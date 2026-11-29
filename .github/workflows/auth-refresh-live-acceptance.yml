@@ -6,6 +6,10 @@ on:
       - gitops-v0.4-final
     paths:
       - "supabase_auth.py"
+      - "supabase_streamlit_auth.py"
+      - "supabase_browser_session_component/**"
+      - "tests/browser/test_supabase_auth_ui.py"
+      - "tests/test_supabase_streamlit_auth.py"
       - "scripts/test_auth_refresh_live.py"
       - ".github/workflows/auth-refresh-live-acceptance.yml"
 
