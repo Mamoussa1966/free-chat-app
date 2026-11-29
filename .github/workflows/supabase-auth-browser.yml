@@ -1,0 +1,60 @@
+name: Supabase Auth browser acceptance (isolated test project)
+
+on:
+  pull_request:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "main.py"
+      - "supabase_streamlit_auth.py"
+      - "supabase_auth.py"
+      - "supabase_browser_session_component/**"
+      - "tests/browser/test_supabase_auth_ui.py"
+      - "requirements.txt"
+      - ".github/workflows/supabase-auth-browser.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-auth-browser-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auth-browser:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.repository == 'Mamoussa1966/free-chat-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'Mamoussa1966'
+    name: Browser / real Supabase Auth login and account switching
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install app and Playwright browser dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt "playwright==1.64.1"
+          python -m playwright install --with-deps chromium
+
+      - name: Run real Auth UI acceptance against pinned test identities
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+          SUPABASE_TEST_USER_A_EMAIL: ${{ secrets.SUPABASE_TEST_USER_A_EMAIL }}
+          SUPABASE_TEST_USER_A_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_A_PASSWORD }}
+          SUPABASE_TEST_USER_B_EMAIL: ${{ secrets.SUPABASE_TEST_USER_B_EMAIL }}
+          SUPABASE_TEST_USER_B_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_B_PASSWORD }}
+        run: pytest -q tests/browser/test_supabase_auth_ui.py
