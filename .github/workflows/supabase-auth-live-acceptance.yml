@@ -14,6 +14,16 @@ on:
         options:
           - signup
           - auth-postgrest
+  pull_request:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "supabase_auth.py"
+      - "supabase_conversation_repository.py"
+      - "supabase_streamlit_auth.py"
+      - "supabase_browser_session_component/**"
+      - "scripts/test_supabase_auth_postgrest_live.py"
+      - ".github/workflows/supabase-auth-live-acceptance.yml"
 
 permissions:
   contents: read
@@ -21,7 +31,13 @@ permissions:
 jobs:
   live-auth-postgrest-isolation:
     name: Real Auth sessions, refresh, and PostgREST RLS
-    if: ${{ inputs.confirm_test_project == 'I_CONFIRM_TEST_PROJECT' }}
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.confirm_test_project == 'I_CONFIRM_TEST_PROJECT') ||
+      (github.event_name == 'pull_request' &&
+       github.repository == 'Mamoussa1966/free-chat-app' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login == 'Mamoussa1966')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -41,6 +57,7 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
+          import hashlib
           import os
           names = (
               "SUPABASE_URL",
@@ -54,7 +71,21 @@ jobs:
           if missing:
               print("LIVE_AUTH_ACCEPTANCE=BLOCKED; missing GitHub Actions repository secrets: " + ", ".join(missing))
               raise SystemExit(2)
-          print("LIVE_AUTH_ACCEPTANCE_CONFIG=PASS")
+          if os.environ["SUPABASE_URL"].strip().rstrip("/") != "https://pidcepvwsezdrlhxqksg.supabase.co":
+              raise SystemExit("LIVE_AUTH_ACCEPTANCE_CONFIG=FAIL; project URL is not the allowlisted test project")
+          expected_key_sha256 = "4466db377d54ad52d16b78002fa97e0cadfff82cd3691b143ecd93ffb0377b32"
+          actual_key_sha256 = hashlib.sha256(os.environ["SUPABASE_PUBLISHABLE_KEY"].strip().encode()).hexdigest()
+          if actual_key_sha256 != expected_key_sha256:
+              raise SystemExit("LIVE_AUTH_ACCEPTANCE_CONFIG=FAIL; test publishable-key fingerprint mismatch")
+          expected_emails = {
+              "A": "f6cfaac879514b2d2f5ace8c2fe076d14c08639d669d40eb2f8cf3af87273d31",
+              "B": "6c53ece92c5e1dcbe3785e183b66ee39f96e61f9b10ff8b4ee497baa54ae3e68",
+          }
+          for label in ("A", "B"):
+              email = os.environ[f"SUPABASE_TEST_USER_{label}_EMAIL"].strip().casefold()
+              if hashlib.sha256(email.encode()).hexdigest() != expected_emails[label]:
+                  raise SystemExit(f"LIVE_AUTH_ACCEPTANCE_CONFIG=FAIL; identity {label} fingerprint mismatch")
+          print("LIVE_AUTH_ACCEPTANCE_CONFIG=PASS; isolated test project, publishable-key fingerprint, and identities pinned")
           PY
 
       - name: Install minimal HTTP dependency
@@ -65,5 +96,5 @@ jobs:
         run: PYTHONPATH=. python scripts/test_supabase_auth_signup_live.py
 
       - name: Run real Auth sign-in/refresh and PostgREST two-owner isolation
-        if: ${{ inputs.phase == 'auth-postgrest' }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.phase == 'auth-postgrest') || github.event_name == 'pull_request' }}
         run: PYTHONPATH=. python scripts/test_supabase_auth_postgrest_live.py
