@@ -10,6 +10,8 @@ on:
       - "conversation_store.py"
       - "conversation_persistence_v26.py"
       - "supabase_conversation_repository.py"
+      - "supabase_streamlit_auth.py"
+      - "pages/12_Supabase_Native_Auth_Denial_Probe.py"
       - "tests/browser/test_mobile_acceptance.py"
       - ".github/workflows/mobile-ui-browser.yml"
   push:
