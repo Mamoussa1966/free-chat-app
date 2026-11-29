@@ -466,3 +466,46 @@ def test_auth_ui_uses_fallback_for_unknown_exception_type():
         pass
 
     assert auth._auth_error_message(UnknownError("private detail"), "fallback") == "fallback"
+
+
+
+def test_pending_browser_clear_ignores_mismatched_empty_ack(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    clear_id = "clear-session-current-user"
+    st.session_state[auth._PENDING_BROWSER_CLEAR] = True
+    st.session_state[auth._PENDING_BROWSER_CLEAR_ID] = clear_id
+    monkeypatch.setattr(
+        auth,
+        "_BROWSER_SESSION_COMPONENT",
+        lambda **_kwargs: {
+            "status": "empty",
+            "clear_id": "clear-session-stale-operation",
+        },
+    )
+
+    result = auth._render_browser_session_bridge(st)
+
+    assert result is None
+    assert st.session_state[auth._PENDING_BROWSER_CLEAR] is True
+    assert st.session_state[auth._PENDING_BROWSER_CLEAR_ID] == clear_id
+
+
+def test_pending_browser_clear_accepts_matching_unavailable_ack(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    clear_id = "clear-session-current-user"
+    st.session_state[auth._PENDING_BROWSER_CLEAR] = True
+    st.session_state[auth._PENDING_BROWSER_CLEAR_ID] = clear_id
+    monkeypatch.setattr(
+        auth,
+        "_BROWSER_SESSION_COMPONENT",
+        lambda **_kwargs: {
+            "status": "unavailable",
+            "clear_id": clear_id,
+        },
+    )
+
+    result = auth._render_browser_session_bridge(st)
+
+    assert result == {"status": "unavailable", "clear_id": clear_id}
+    assert auth._PENDING_BROWSER_CLEAR not in st.session_state
+    assert auth._PENDING_BROWSER_CLEAR_ID not in st.session_state
