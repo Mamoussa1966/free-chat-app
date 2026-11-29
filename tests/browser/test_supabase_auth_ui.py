@@ -184,9 +184,29 @@ def _sign_in(page, email: str, password: str) -> None:
     page.get_by_label("البريد الإلكتروني").first.fill(email)
     page.get_by_label("كلمة المرور").first.fill(password)
     page.get_by_role("button", name="تسجيل الدخول").click()
-    page.locator("h1").filter(has_text="AI Council").wait_for(
-        state="visible", timeout=35_000
-    )
+    try:
+        page.locator("h1").filter(has_text="AI Council").wait_for(
+            state="visible", timeout=35_000
+        )
+    except Exception:
+        state = page.evaluate(
+            """() => {
+              const text = document.body.innerText || "";
+              const sidebar = document.querySelector('[data-testid="stSidebar"]');
+              return {
+                hasCouncilHeading: [...document.querySelectorAll("h1")].some(h => h.innerText.includes("AI Council")),
+                hasLoginHeading: text.includes("تسجيل الدخول إلى مجلس الذكاء الاصطناعي"),
+                hasLoginButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الدخول")),
+                hasLogoutButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الخروج من التخزين السحابي")),
+                hasInvalidCredentialsMessage: text.includes("غير صحيحين"),
+                hasRateLimitMessage: text.includes("الحد المؤقت") || text.includes("تقييد"),
+                hasGenericAuthError: text.includes("تعذر قبول بيانات المصادقة") || text.includes("تعذر إكمال المصادقة"),
+                hasStreamlitException: !!document.querySelector('[data-testid="stException"]'),
+                sidebarExpanded: !!sidebar && sidebar.getAttribute("data-collapsed") === "false"
+              };
+            }"""
+        )
+        raise AssertionError(f"Sign-in did not reach the Council screen: {state}") from None
     _open_sidebar(page)
     sidebar = page.locator('[data-testid="stSidebar"]')
     page.wait_for_function(
