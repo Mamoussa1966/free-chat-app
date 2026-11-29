@@ -124,6 +124,23 @@ def _open_sidebar(page) -> None:
     assert sidebar.locator("button").count() > 0, "Sidebar opened without interactive controls"
 
 
+def _close_sidebar(page) -> None:
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    sidebar.wait_for(state="attached", timeout=10_000)
+    if sidebar.get_attribute("data-collapsed") != "false":
+        return
+
+    # Close the mobile overlay before interacting with the main-room composer.
+    page.mouse.click(30, 30)
+    page.wait_for_function(
+        """() => {
+            const element = document.querySelector('[data-testid="stSidebar"]');
+            return !!element && element.getAttribute("data-collapsed") === "true";
+        }""",
+        timeout=10_000,
+    )
+
+
 def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app):
     from playwright.sync_api import sync_playwright
 
@@ -183,6 +200,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
                 exact=False,
             ).wait_for(state="visible", timeout=15_000)
+            _close_sidebar(page)
 
             # The actual production composer must accept a touch-sized form
             # submission. With all provider credentials removed, this cannot
