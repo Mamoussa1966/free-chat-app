@@ -8,6 +8,7 @@ on:
       - "supabase_auth.py"
       - "scripts/test_auth_refresh_live.py"
       - ".github/workflows/auth-refresh-live-acceptance.yml"
+      - "pages/12_Supabase_Native_Auth_Denial_Probe.py"
 
 permissions:
   contents: read
