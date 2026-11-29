@@ -62,9 +62,12 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "_composer_submission_state(" in source
     assert "disabled=False" in source
-    send_start = source.index("send_clicked = st.button(")
+    form_start = source.index("with st.form(")
+    send_start = source.index("send_clicked = st.form_submit_button(", form_start)
     send_end = source.index("\n\n    prompt = ", send_start)
-    assert "disabled=not" not in source[send_start:send_end]
+    assert "clear_on_submit=False" in source[form_start:send_start]
+    assert "enter_to_submit=False" in source[form_start:send_start]
+    assert "disabled=False" in source[send_start:send_end]
     assert "عدد الأحرف:" in source
     assert "تجاوزت الرسالة الحد المسموح" in source
 
