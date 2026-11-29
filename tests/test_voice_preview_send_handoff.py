@@ -67,8 +67,8 @@ def test_production_preview_and_global_send_are_connected_to_request_path():
     room_send = source.index('st.button("🎤 إرسال الصوت للمجلس"', discard)
 
     resolver_start = source.index("def _pending_voice_recording_for_send(")
-    composer_start = source.index('typed_prompt = st.text_area(', resolver_start)
-    form_start = source.index("with st.form(", composer_start)
+    form_start = source.index("with st.form(", resolver_start)
+    composer_start = source.index('typed_prompt = st.text_area(', form_start)
     global_send = source.index("send_clicked = st.form_submit_button(", form_start)
     send_end = source.index("\n\n    prompt = ", global_send)
     handoff = source.index("pending_voice = _pending_voice_recording_for_send(", send_end)
