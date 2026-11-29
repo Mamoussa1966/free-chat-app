@@ -52,12 +52,33 @@
       }
 
       const saved = localStorage.getItem(storageKey);
-      sendValue(saved
-        ? { status: "ready", payload: saved }
-        : { status: "empty", clear_id: "" });
+      if (saved) {
+        sendValue({ status: "ready", payload: saved });
+        return;
+      }
+
+      // A matching empty acknowledgement already completed a pending clear.
+      // Do not emit a second, semantically identical empty value on the next
+      // render: that extra component event causes another Streamlit rerun and
+      // can race with the user's next login form submission.
+      let previous = null;
+      try {
+        previous = lastSent ? JSON.parse(lastSent) : null;
+      } catch (_error) {
+        previous = null;
+      }
+      if (previous && previous.status === "empty") return;
+      sendValue({ status: "empty", clear_id: "" });
     } catch (_error) {
       // Storage can be disabled by browser policy. Authentication must fail
       // closed to the current connection, not crash the app or expose tokens.
+      let previous = null;
+      try {
+        previous = lastSent ? JSON.parse(lastSent) : null;
+      } catch (_parseError) {
+        previous = null;
+      }
+      if (previous && previous.status === "unavailable") return;
       sendValue({ status: "unavailable", clear_id: clearId });
     }
   }
