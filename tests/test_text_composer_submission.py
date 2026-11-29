@@ -20,12 +20,11 @@ def test_textarea_value_reaches_request_payload_only_after_send_click():
     assert app.session_state["request_cycle_payloads"] == []
 
     # An edit causes a Streamlit rerun, but must not dispatch by itself.
-    app.text_area[0].set_value(message).run()
-    assert not app.exception
+    # Form values stay client-side until the submit click sends them in one batch.
+    app.text_area[0].set_value(message)
     assert app.session_state["request_cycle_payloads"] == []
 
-    # Clicking the explicit send button must pass the current text to the
-    # request-cycle boundary once, preserving the content exactly.
+    # Clicking the explicit submit button forwards the exact text in that batch.
     app.form_submit_button[0].click().run()
     assert not app.exception
     assert app.session_state["request_cycle_payloads"] == [message]
@@ -39,8 +38,8 @@ def test_textarea_value_reaches_request_payload_only_after_send_click():
 def test_production_run_app_wires_exact_text_widget_and_send_event_to_request_path():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     run_app_start = source.index("def run_app() -> None:")
-    composer_start = source.index('typed_prompt = st.text_area(', run_app_start)
-    form_start = source.index("with st.form(", composer_start)
+    form_start = source.index("with st.form(", run_app_start)
+    composer_start = source.index('typed_prompt = st.text_area(', form_start)
     send_button = source.index("send_clicked = st.form_submit_button(", form_start)
     resolver = source.index(
         "prompt = _text_prompt_for_submission(typed_prompt, send_clicked)",
@@ -53,7 +52,7 @@ def test_production_run_app_wires_exact_text_widget_and_send_event_to_request_pa
     )
     send_end = source.index("\n\n    prompt = ", send_button)
 
-    assert composer_start < form_start < send_button < send_end < resolver < submission_gate < request_dispatch
+    assert run_app_start < form_start < composer_start < send_button < send_end < resolver < submission_gate < request_dispatch
     form_block = source[form_start:send_button]
     send_block = source[send_button:send_end]
     assert 'key=f"council_message_form_{st.session_state.input_nonce}"' in form_block
