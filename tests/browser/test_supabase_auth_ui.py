@@ -181,6 +181,19 @@ def _wait_for_login_form(page) -> None:
 
 def _sign_in(page, email: str, password: str) -> None:
     _wait_for_login_form(page)
+    # Streamlit preserves the selected tab across reruns. Explicitly activate
+    # the sign-in tab so a previous signup-tab selection cannot capture input.
+    sign_in_tab = page.get_by_role("tab", name="تسجيل الدخول")
+    if sign_in_tab.count():
+        sign_in_tab.click()
+        page.wait_for_function(
+            """() => {
+              const tab = [...document.querySelectorAll('[role="tab"]')]
+                .find(el => (el.innerText || "").includes("تسجيل الدخول"));
+              return !!tab && tab.getAttribute("aria-selected") === "true";
+            }""",
+            timeout=8_000,
+        )
     page.get_by_label("البريد الإلكتروني").first.fill(email)
     page.get_by_label("كلمة المرور").first.fill(password)
     page.get_by_role("button", name="تسجيل الدخول").click()
