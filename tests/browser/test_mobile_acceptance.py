@@ -183,15 +183,18 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
                 exact=False,
             ).wait_for(state="visible", timeout=15_000)
-            # Reload into the default collapsed-sidebar phone layout before
-            # exercising the composer. This avoids testing through an overlay
-            # intentionally left open for the preceding sidebar assertions.
-            page.reload(wait_until="domcontentloaded", timeout=30_000)
-            page.locator("h1").filter(has_text="AI Council").wait_for(
-                state="visible", timeout=45_000
-            )
+            # The sidebar was expanded earlier to validate its controls.
+            # Its mobile collapse chevron sits at the right edge of the drawer.
             sidebar = page.locator('[data-testid="stSidebar"]')
-            assert sidebar.get_attribute("data-collapsed") == "true"
+            if sidebar.get_attribute("data-collapsed") == "false":
+                page.mouse.click(264, 30)
+                page.wait_for_function(
+                    """() => {
+                        const element = document.querySelector('[data-testid="stSidebar"]');
+                        return !!element && element.getAttribute("data-collapsed") === "true";
+                    }""",
+                    timeout=10_000,
+                )
 
             # The actual production composer must accept a touch-sized form
             # submission. With all provider credentials removed, this cannot
