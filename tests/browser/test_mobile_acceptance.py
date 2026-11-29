@@ -187,7 +187,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # Its mobile collapse chevron sits at the right edge of the drawer.
             sidebar = page.locator('[data-testid="stSidebar"]')
             if sidebar.get_attribute("data-collapsed") == "false":
-                page.mouse.click(264, 30)
+                collapse_button = sidebar.locator(
+                    '[data-testid="stSidebarCollapseButton"] button[aria-label="Collapse sidebar"]'
+                )
+                collapse_button.click()
                 page.wait_for_function(
                     """() => {
                         const element = document.querySelector('[data-testid="stSidebar"]');
