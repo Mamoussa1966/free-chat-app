@@ -204,12 +204,45 @@ def _sign_in(page, email: str, password: str) -> None:
 def _sign_out(page) -> None:
     _open_sidebar(page)
     page.get_by_role("button", name="تسجيل الخروج من التخزين السحابي").click()
-    _wait_for_login_form(page)
-    page.wait_for_function(
-        """(key) => localStorage.getItem(key) === null""",
-        arg=BROWSER_STORAGE_KEY,
-        timeout=20_000,
-    )
+
+    # Test the browser-side encrypted session clear independently from the
+    # Streamlit rerun back to the login screen. This distinguishes a component
+    # bridge failure from a server-side authentication state transition.
+    try:
+        page.wait_for_function(
+            """(key) => localStorage.getItem(key) === null""",
+            arg=BROWSER_STORAGE_KEY,
+            timeout=20_000,
+        )
+    except Exception:
+        state = page.evaluate(
+            """(key) => ({
+              browserSessionCleared: localStorage.getItem(key) === null,
+              hasLoginHeading: (document.body.innerText || "").includes("تسجيل الدخول إلى مجلس الذكاء الاصطناعي"),
+              hasLoginButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الدخول")),
+              hasLogoutButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الخروج من التخزين السحابي")),
+              hasAuthCaption: (document.body.innerText || "").includes("🔐 الحساب:"),
+              hasStreamlitException: !!document.querySelector('[data-testid="stException"]')
+            })""",
+            BROWSER_STORAGE_KEY,
+        )
+        raise AssertionError(f"Logout did not clear the encrypted browser session: {state}") from None
+
+    try:
+        _wait_for_login_form(page)
+    except Exception:
+        state = page.evaluate(
+            """(key) => ({
+              browserSessionCleared: localStorage.getItem(key) === null,
+              hasLoginHeading: (document.body.innerText || "").includes("تسجيل الدخول إلى مجلس الذكاء الاصطناعي"),
+              hasLoginButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الدخول")),
+              hasLogoutButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الخروج من التخزين السحابي")),
+              hasAuthCaption: (document.body.innerText || "").includes("🔐 الحساب:"),
+              hasStreamlitException: !!document.querySelector('[data-testid="stException"]')
+            })""",
+            BROWSER_STORAGE_KEY,
+        )
+        raise AssertionError(f"Logout cleared browser storage but the app did not return to login: {state}") from None
 
 
 def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_council_app):
