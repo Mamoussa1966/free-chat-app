@@ -194,9 +194,25 @@ def _sign_in(page, email: str, password: str) -> None:
             }""",
             timeout=8_000,
         )
-    page.get_by_label("البريد الإلكتروني").first.fill(email)
-    page.get_by_label("كلمة المرور").first.fill(password)
-    page.get_by_role("button", name="تسجيل الدخول").click()
+
+    # Scope every locator to the first Streamlit form (the sign-in form).
+    # The page has other email fields in password recovery and signup panels.
+    sign_in_form = page.get_by_test_id("stForm").first
+    email_field = sign_in_form.get_by_label("البريد الإلكتروني")
+    password_field = sign_in_form.get_by_label("كلمة المرور")
+    email_field.fill(email)
+    password_field.fill(password)
+
+    # Assert the rendered values correspond to the intended disposable account,
+    # without ever printing the email or password.
+    submitted_email_matches = email_field.input_value().strip().casefold() == email.strip().casefold()
+    submitted_password_matches = password_field.input_value() == password
+    if not submitted_email_matches or not submitted_password_matches:
+        raise AssertionError(
+            "The active sign-in form did not retain the intended test-account credentials."
+        )
+
+    sign_in_form.get_by_role("button", name="تسجيل الدخول").click()
     try:
         page.locator("h1").filter(has_text="AI Council").wait_for(
             state="visible", timeout=35_000
@@ -206,6 +222,7 @@ def _sign_in(page, email: str, password: str) -> None:
             """() => {
               const text = document.body.innerText || "";
               const sidebar = document.querySelector('[data-testid="stSidebar"]');
+              const forms = [...document.querySelectorAll('[data-testid="stForm"]')];
               return {
                 hasCouncilHeading: [...document.querySelectorAll("h1")].some(h => h.innerText.includes("AI Council")),
                 hasLoginHeading: text.includes("تسجيل الدخول إلى مجلس الذكاء الاصطناعي"),
@@ -215,11 +232,15 @@ def _sign_in(page, email: str, password: str) -> None:
                 hasRateLimitMessage: text.includes("الحد المؤقت") || text.includes("تقييد"),
                 hasGenericAuthError: text.includes("تعذر قبول بيانات المصادقة") || text.includes("تعذر إكمال المصادقة"),
                 hasStreamlitException: !!document.querySelector('[data-testid="stException"]'),
-                sidebarExpanded: !!sidebar && sidebar.getAttribute("data-collapsed") === "false"
+                sidebarExpanded: !!sidebar && sidebar.getAttribute("data-collapsed") === "false",
+                streamlitFormCount: forms.length,
+                signinInputVisible: [...document.querySelectorAll('input')].some(el => el.offsetParent !== null && (el.getAttribute("aria-label") || "").includes("البريد")),
+                visibleLoginButtonCount: [...document.querySelectorAll("button")].filter(b => b.offsetParent !== null && (b.innerText || "").includes("تسجيل الدخول")).length
               };
             }"""
         )
         raise AssertionError(f"Sign-in did not reach the Council screen: {state}") from None
+
     _open_sidebar(page)
     sidebar = page.locator('[data-testid="stSidebar"]')
     page.wait_for_function(
