@@ -244,6 +244,23 @@ def _sign_out(page) -> None:
         )
         raise AssertionError(f"Logout cleared browser storage but the app did not return to login: {state}") from None
 
+    # Streamlit keeps the mobile sidebar expanded across reruns. Collapse it
+    # after logout so it cannot cover the login form while the next account signs in.
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    if sidebar.get_attribute("data-collapsed") == "false":
+        sidebar.hover()
+        collapse_button = page.get_by_test_id("stSidebarCollapseButton").get_by_role(
+            "button", name="Collapse sidebar"
+        )
+        collapse_button.click()
+        page.wait_for_function(
+            """() => {
+              const el = document.querySelector('[data-testid="stSidebar"]');
+              return !!el && el.getAttribute("data-collapsed") === "true";
+            }""",
+            timeout=10_000,
+        )
+
 
 def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_council_app):
     config = _load_pinned_test_config()
