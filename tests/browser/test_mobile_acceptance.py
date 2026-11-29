@@ -1,7 +1,8 @@
-"""Phone-viewport acceptance smoke for the real Streamlit UI.
+"""Phone-viewport acceptance for the real Streamlit UI and text-send flow.
 
-Runs main.py locally with no secrets, no Auth session, no provider keys, no
-voice input, and no conversation submission. Only local session state changes.
+Runs main.py locally with no secrets, no Auth session, no provider credentials,
+and no voice input. The single message submission is isolated to local session
+state; provider APIs and persistent storage are unavailable.
 """
 from __future__ import annotations
 
@@ -37,6 +38,16 @@ def local_council_app(tmp_path_factory):
     env.pop("SUPABASE_AUTH_ENABLED", None)
     env.pop("SUPABASE_URL", None)
     env.pop("SUPABASE_PUBLISHABLE_KEY", None)
+    # Keep the browser send test entirely offline: remove every built-in
+    # provider credential and the dynamic-seat configuration before startup.
+    for name in (
+        "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
+        "ANTHROPIC_API_KEY", "XAI_API_KEY", "GROK_API_KEY",
+        "KIMI_API_KEY", "MOONSHOT_API_KEY", "DEEPSEEK_API_KEY",
+        "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
+        "AI_COUNCIL_EXTRA_AGENTS",
+    ):
+        env.pop(name, None)
 
     with log_path.open("w", encoding="utf-8") as log_file:
         process = subprocess.Popen(
@@ -172,11 +183,34 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
                 exact=False,
             ).wait_for(state="visible", timeout=15_000)
+            # The sidebar was expanded earlier to validate its controls.
+            # Its mobile collapse chevron sits at the right edge of the drawer.
+            sidebar = page.locator('[data-testid="stSidebar"]')
+            if sidebar.get_attribute("data-collapsed") == "false":
+                collapse_button = sidebar.locator(
+                    '[data-testid="stSidebarCollapseButton"] button[aria-label="Collapse sidebar"]'
+                )
+                collapse_button.click()
+                page.wait_for_function(
+                    """() => {
+                        const element = document.querySelector('[data-testid="stSidebar"]');
+                        return !!element && element.getAttribute("data-collapsed") === "true";
+                    }""",
+                    timeout=10_000,
+                )
 
-            # The actual production composer must remain available to touch users.
-            textareas = page.locator("textarea")
-            assert textareas.count() >= 1
-            assert textareas.first.is_visible()
+            # The actual production composer must accept a touch-sized form
+            # submission. With all provider credentials removed, this cannot
+            # make an outbound AI request or charge an account.
+            message = "MOBILE-SEND-E2E-20261129-A7F3"
+            composer = page.get_by_label("💬 رسالة المجلس")
+            assert composer.is_visible()
+            composer.fill(message)
+            page.get_by_role("button", name="📨 إرسال إلى المجلس").click()
+            page.get_by_text(message, exact=True).wait_for(
+                state="visible", timeout=45_000
+            )
+            assert page.get_by_label("💬 رسالة المجلس").input_value() == ""
 
             dimensions = page.evaluate(
                 """() => ({

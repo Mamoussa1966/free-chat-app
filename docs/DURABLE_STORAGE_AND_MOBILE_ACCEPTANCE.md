@@ -36,7 +36,8 @@ The browser test launches the real main.py entrypoint locally at 390 × 844 with
 
 - The history/clear/backup control order.
 - The independent-new-chat action and its success notice.
-- A visible multiline composer.
+- A visible multiline composer that batches the text, attachments, and submit event in one Streamlit form.
+- A harmless text submission through the real phone-viewport browser UI, verifying that the text appears in the user-message transcript and the composer clears.
 - No document/body horizontal overflow beyond the viewport.
 
-The automated phone-viewport test passes. Actual Android-device acceptance is still required after the reviewed application code is deployed. That manual check should not submit a prompt or call an AI provider.
+The browser submission runs only in a local no-secrets process with built-in provider credentials and dynamic-seat configuration removed. It cannot call an AI provider or modify production storage. Actual Android-device acceptance is still required after the reviewed application code is deployed.

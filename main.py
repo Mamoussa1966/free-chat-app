@@ -6294,49 +6294,54 @@ def run_app() -> None:
     # makes Enter insert a newline; the explicit Send button owns submission.
     input_key = f"council_message_input_{st.session_state.input_nonce}"
     file_key = f"council_message_files_{st.session_state.input_nonce}"
-    typed_prompt = st.text_area(
-        "💬 رسالة المجلس",
-        placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
-        height=120,
-        key=input_key,
-    )
-    direct_files = st.file_uploader(
-        "📎 إرفاق ملفات / صور (اختياري)",
-        accept_multiple_files=True,
-        key=file_key,
-        help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
-    )
-    pending_voice_hint = st.session_state.get("pending_voice_recording")
-    composer_state = _composer_submission_state(
-        typed_prompt,
-        direct_files=direct_files,
-        folder_files=folder_files,
-        voice_submission=voice_submission,
-        pending_voice=pending_voice_hint,
-        active_chat_id=str(chat.get("id") or ""),
-    )
-    st.caption(
-        f"عدد الأحرف: {composer_state['character_count']:,} / {MAX_PROMPT_CHARS:,} "
-        f"· المتبقي: {composer_state['remaining_characters']:,}"
-    )
-    if composer_state["over_limit"]:
-        st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
-    if composer_state["pending_voice_ready"]:
-        st.info(
-            "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
-            "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
+    # Batch text, files, and the submit event in one request. This avoids
+    # mobile races between a textarea update and a separate button click.
+    with st.form(
+        key=f"council_message_form_{st.session_state.input_nonce}",
+        clear_on_submit=False,
+        enter_to_submit=False,
+    ):
+        typed_prompt = st.text_area(
+            "💬 رسالة المجلس",
+            placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
+            height=120,
+            key=input_key,
         )
-    send_clicked = st.button(
-        "📨 إرسال إلى المجلس",
-        type="primary",
-        use_container_width=True,
-        key=f"send_message_{st.session_state.input_nonce}",
-        # Keep the control enabled across mobile Streamlit reruns. Empty/invalid
-        # submissions remain blocked by the prompt/attachment gate below.
-        disabled=False,
-    )
-    if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
-        st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+        direct_files = st.file_uploader(
+            "📎 إرفاق ملفات / صور (اختياري)",
+            accept_multiple_files=True,
+            key=file_key,
+            help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
+        )
+        pending_voice_hint = st.session_state.get("pending_voice_recording")
+        composer_state = _composer_submission_state(
+            typed_prompt,
+            direct_files=direct_files,
+            folder_files=folder_files,
+            voice_submission=voice_submission,
+            pending_voice=pending_voice_hint,
+            active_chat_id=str(chat.get("id") or ""),
+        )
+        st.caption(
+            f"عدد الأحرف: {composer_state['character_count']:,} / {MAX_PROMPT_CHARS:,} "
+            f"· المتبقي: {composer_state['remaining_characters']:,}"
+        )
+        if composer_state["over_limit"]:
+            st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
+        if composer_state["pending_voice_ready"]:
+            st.info(
+                "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
+                "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
+            )
+        send_clicked = st.form_submit_button(
+            "📨 إرسال إلى المجلس",
+            type="primary",
+            use_container_width=True,
+            key=f"send_message_{st.session_state.input_nonce}",
+            disabled=False,
+        )
+        if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
+            st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
 
     prompt = ""
     attachments: list[dict] = []
