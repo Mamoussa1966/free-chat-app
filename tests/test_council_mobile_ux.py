@@ -104,3 +104,6 @@ def test_voice_transcription_requires_explicit_gemini_selection():
     assert 'gemini_voice_selected = "gemini" in set(selected_provider_keys)' in source
     assert 'disabled=not gemini_voice_selected' in source
     assert 'if "gemini" not in set(selected_provider_keys):' in source
+    assert 'two_seat_selection_ready = (' in source
+    assert 'require_two_provider_test,' in source
+    assert 'selection_ok, selection_message = _provider_selection_preflight(' in source
