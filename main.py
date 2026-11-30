@@ -3280,13 +3280,19 @@ def _run_provider_diagnostics(credentials: dict, model_candidates: dict) -> list
 
 
 def _conversation_history_caption(item: dict) -> str:
-    """Distinguish an unsent local draft from an actual conversation history row."""
+    """Distinguish drafts and make saved conversations identifiable in History."""
     messages = item.get("messages") if isinstance(item, dict) else None
     count = len(messages) if isinstance(messages, list) else 0
     if count == 0:
         return "مسودة جديدة • لم تُرسل أي رسالة بعد"
+    conversation_id = str(item.get("id") or "").strip()
+    conversation_ref = f" • ID {conversation_id[:16]}…" if conversation_id else ""
     created_at = str(item.get("created_at") or "").strip()
-    return f"{count} رسالة • {created_at}" if created_at else f"{count} رسالة"
+    return (
+        f"{count} رسالة • {created_at}{conversation_ref}"
+        if created_at
+        else f"{count} رسالة{conversation_ref}"
+    )
 
 def _render_sidebar_conversation_history() -> None:
     """Render owner-scoped saved conversations inside the Streamlit sidebar."""
