@@ -24,7 +24,7 @@ def _padded_range_body(matching_suffix=None, matching_count=0, *, lines=800):
         if candidate != matching_suffix:
             rows.append(f"{candidate}:0")
         index += 1
-    return "\\r\\n".join(rows) + "\\r\\n"
+    return "\r\n".join(rows) + "\r\n"
 
 
 class FakeAuthResponse:
