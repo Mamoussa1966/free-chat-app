@@ -362,7 +362,7 @@ def _validate_historical_scope(evidence: dict, target_ids: list[str], errors: li
     }
 
 
-def verify(evidence_path: Path, manifest_path: Path, archive_path: Path, checksum_path: Path | None = None, expected_commit_sha: str | None = None) -> dict:
+def verify(evidence_path: Path, manifest_path: Path, archive_path: Path, checksum_path: Path | None = None, expected_commit_sha: str | None = None, expected_production_head_sha: str | None = None) -> dict:
     errors: list[str] = []
     evidence = _load_json(evidence_path, "LIVE_EVIDENCE", errors)
     manifest = _load_json(manifest_path, "RELEASE_MANIFEST", errors)
@@ -374,6 +374,8 @@ def verify(evidence_path: Path, manifest_path: Path, archive_path: Path, checksu
         errors.append("MANIFEST_MUST_NOT_PRECLAIM_LIVE_CLOSURE")
     scope_contract = manifest.get("independent_gate_contract") if isinstance(manifest.get("independent_gate_contract"), dict) else {}
     _eq(scope_contract, "target_count_exactly_two", True, "MANIFEST_SCOPE", errors)
+    _eq(scope_contract, "deployed_commit_must_equal_current_production_branch_head", True, "MANIFEST_SCOPE", errors)
+    _eq(scope_contract, "production_branch_head_source", "git fetch refs/heads/gitops-v0.4-final", "MANIFEST_SCOPE", errors)
     _eq(scope_contract, "targeted_canonical_message_request_round_counts_exactly_two", True, "MANIFEST_SCOPE", errors)
     _eq(scope_contract, "full_canonical_history_counts_preserved_and_checked", True, "MANIFEST_SCOPE", errors)
     _eq(scope_contract, "non_target_not_proven_rows_must_be_identity_consistent", True, "MANIFEST_SCOPE", errors)
@@ -578,6 +580,19 @@ def verify(evidence_path: Path, manifest_path: Path, archive_path: Path, checksu
     if SHA40.fullmatch(observed_commit) and SHA40.fullmatch(selected_commit) and observed_commit != selected_commit:
         errors.append("DEPLOYMENT_OBSERVED_COMMIT_DIFFERS_FROM_CHECKED_OUT_COMMIT")
 
+    # A source bundle can prove which files were checked out, but it must also
+    # be the exact current production branch head before this is called a live
+    # production closure. Fresh evidence from an older Streamlit deployment is
+    # not sufficient for the current release.
+    production_head = str(expected_production_head_sha or "").strip().lower()
+    if not SHA40.fullmatch(production_head):
+        errors.append("PRODUCTION_HEAD_SHA_MISSING_OR_INVALID")
+    else:
+        if SHA40.fullmatch(selected_commit) and selected_commit != production_head:
+            errors.append("DEPLOYED_COMMIT_DIFFERS_FROM_CURRENT_PRODUCTION_HEAD")
+        if SHA40.fullmatch(observed_commit) and observed_commit != production_head:
+            errors.append("OBSERVED_RUNTIME_COMMIT_DIFFERS_FROM_CURRENT_PRODUCTION_HEAD")
+
     generated_deploy = str(deploy.get("generated_at_utc") or "")
     try:
         dep_ts = datetime.fromisoformat(generated_deploy.replace("Z", "+00:00"))
@@ -617,6 +632,13 @@ def verify(evidence_path: Path, manifest_path: Path, archive_path: Path, checksu
         "provider_core_identity": EXPECTED_CORE,
         "verified_deployed_commit_sha": selected_commit if SHA40.fullmatch(selected_commit) else "NOT_PROVEN",
         "observed_deployed_commit_sha": observed_commit,
+        "expected_production_head_sha": production_head if SHA40.fullmatch(production_head) else "NOT_PROVEN",
+        "production_head_binding_status": "PASS" if (
+            SHA40.fullmatch(production_head)
+            and SHA40.fullmatch(selected_commit)
+            and selected_commit == production_head
+            and (not SHA40.fullmatch(observed_commit) or observed_commit == production_head)
+        ) else "NOT_PROVEN",
         "deployment_source_bundle_sha256": str(deploy.get("source_bundle_sha256") or "NOT_PROVEN"),
         "deployment_commit_binding_method": "EXACT_GIT_COMMIT_AND_SOURCE_BUNDLE" if observed_commit == selected_commit and SHA40.fullmatch(selected_commit) else ("SOURCE_BUNDLE_MATCH_WITH_EXPLICIT_COMMIT" if SHA40.fullmatch(selected_commit) else "NOT_PROVEN"),
         "target_request_count": 2 if not errors else len(targets),
@@ -656,7 +678,7 @@ def write_verified_manifest(manifest_path: Path, output_path: Path, result: dict
         return False
     closure = manifest.setdefault("bridge_closure_contract", {})
     closure["live_final_closure_proven"] = True
-    closure["status"] = "PASS — independently verified against fresh deployed A/B evidence and exact candidate archive"
+    closure["status"] = "PASS — fresh deployed A/B evidence, exact candidate archive, and current production HEAD independently verified"
     closure["verified_evidence_sha256"] = result.get("evidence_sha256")
     closure["verified_candidate_archive_sha256"] = result.get("release_archive_sha256")
     closure["verified_candidate_manifest_sha256"] = result.get("release_manifest_sha256")
@@ -668,6 +690,8 @@ def write_verified_manifest(manifest_path: Path, output_path: Path, result: dict
         "live_final_closure_proven": True,
         "verified_at_utc": result.get("generated_at_utc"),
         "independent_gate_schema": result.get("schema"),
+        "expected_production_head_sha": result.get("expected_production_head_sha"),
+        "production_head_binding_status": result.get("production_head_binding_status"),
         "evidence_sha256": result.get("evidence_sha256"),
         "candidate_archive": result.get("release_archive"),
         "candidate_archive_sha256": result.get("release_archive_sha256"),
@@ -689,10 +713,11 @@ def main() -> int:
     parser.add_argument("--zip", required=True, type=Path, help="The exact release candidate ZIP to verify")
     parser.add_argument("--sha256", type=Path, help="Detached SHA-256 sidecar for the exact ZIP")
     parser.add_argument("--expected-commit", required=True, help="Exact commit checked out from the deployment attestation")
+    parser.add_argument("--expected-production-head", required=True, help="Exact current gitops-v0.4-final head resolved independently from GitHub")
     parser.add_argument("--output", default=Path("HOTFIX164.30_INDEPENDENT_CLOSURE_RESULT.json"), type=Path)
     parser.add_argument("--verified-manifest-output", type=Path, help="Optional detached verified manifest, created only on PASS")
     args = parser.parse_args()
-    result = verify(args.evidence, args.manifest, args.zip, args.sha256, args.expected_commit)
+    result = verify(args.evidence, args.manifest, args.zip, args.sha256, args.expected_commit, args.expected_production_head)
     if args.verified_manifest_output is not None:
         if write_verified_manifest(args.manifest, args.verified_manifest_output, result):
             result["verified_manifest_status"] = "WRITTEN_AFTER_PASS"

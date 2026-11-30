@@ -40,7 +40,8 @@
     "runtime_attestation_freshness_window_minutes": 30,
     "exact_deployed_source_commit_checked_out_by_workflow": true,
     "runtime_evidence_excluded_from_release_archive": true,
-    "http_attestation_schema_pinned_to_runtime_exporter": true
+    "http_attestation_schema_pinned_to_runtime_exporter": true,
+    "live_deployed_commit_must_match_latest_production_head": true
   },
   "independent_gate_contract": {
     "schema": "hotfix164.30-independent-closure-result/v1",
@@ -71,7 +72,9 @@
     "non_target_not_proven_rows_must_be_identity_consistent": true,
     "non_target_blockers_must_be_exactly_reconstructable": true,
     "target_or_historical_integrity_failures_block_closure": true,
-    "global_audit_may_be_not_proven_only_for_non_target_incomplete_rows": true
+    "global_audit_may_be_not_proven_only_for_non_target_incomplete_rows": true,
+    "deployed_commit_must_equal_current_production_branch_head": true,
+    "production_branch_head_source": "git fetch refs/heads/gitops-v0.4-final"
   },
   "bridge_closure_contract": {
     "authoritative_v26_3_store_required": true,

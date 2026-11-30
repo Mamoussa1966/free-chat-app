@@ -84,7 +84,7 @@ def test_independent_deployment_gate_fails_closed_when_commit_attestation_is_mis
     manifest.write_text("{}", encoding="utf-8")
     archive.write_bytes(b"not a zip")
     checksum.write_text("invalid\n", encoding="utf-8")
-    result = gate.verify(evidence, manifest, archive, checksum, "a" * 40)
+    result = gate.verify(evidence, manifest, archive, checksum, "a" * 40, "a" * 40)
     assert result["status"] == "NOT_PROVEN"
     assert "DEPLOYMENT_ATTESTATION_MISSING" in result["errors"]
     assert result["live_final_closure_proven"] is False

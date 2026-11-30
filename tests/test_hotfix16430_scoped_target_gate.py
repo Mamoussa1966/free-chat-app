@@ -336,7 +336,7 @@ def _valid_inputs(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
 
 def _verify(tmp_path: Path):
     evidence, manifest, archive, checksum = _valid_inputs(tmp_path)
-    result = _load_gate().verify(evidence, manifest, archive, checksum, DEPLOYED_SHA)
+    result = _load_gate().verify(evidence, manifest, archive, checksum, DEPLOYED_SHA, DEPLOYED_SHA)
     return result, evidence, manifest, archive, checksum
 
 
@@ -380,7 +380,7 @@ def test_target_request_cannot_be_downgraded_to_non_target_not_proven(tmp_path):
     ])
     evidence_path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
 
-    blocked = _load_gate().verify(evidence_path, manifest, archive, checksum, DEPLOYED_SHA)
+    blocked = _load_gate().verify(evidence_path, manifest, archive, checksum, DEPLOYED_SHA, DEPLOYED_SHA)
     assert blocked["status"] == "NOT_PROVEN"
     assert blocked["targeted_scope_status"] == "NOT_PROVEN"
     assert any(error.startswith(f"TARGET_DIAGNOSTIC_NOT_PASS:{target_id}") for error in blocked["errors"])
@@ -392,7 +392,7 @@ def test_historical_counter_mismatch_still_blocks_target_closure(tmp_path):
     report["canonical_counts"]["canonical_request_count"] = 13
     evidence_path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
 
-    blocked = _load_gate().verify(evidence_path, manifest, archive, checksum, DEPLOYED_SHA)
+    blocked = _load_gate().verify(evidence_path, manifest, archive, checksum, DEPLOYED_SHA, DEPLOYED_SHA)
     assert blocked["status"] == "NOT_PROVEN"
     assert "HISTORY_MESSAGE_REQUEST_ROUND_COUNTS_DIVERGE" in blocked["errors"]
     assert "HISTORY_CANONICAL_COUNTS_CHANGED_DURING_AUDIT" in blocked["errors"]
@@ -404,7 +404,7 @@ def test_unclassified_global_blocker_is_not_ignored(tmp_path):
     report["blockers"].append("UNRELATED_GLOBAL_BLOCKER")
     evidence_path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
 
-    blocked = _load_gate().verify(evidence_path, manifest, archive, checksum, DEPLOYED_SHA)
+    blocked = _load_gate().verify(evidence_path, manifest, archive, checksum, DEPLOYED_SHA, DEPLOYED_SHA)
     assert blocked["status"] == "NOT_PROVEN"
     assert "HISTORY_BLOCKERS_NOT_EXACTLY_SCOPED_TO_NON_TARGET_NOT_PROVEN_ROWS" in blocked["errors"]
 
@@ -416,7 +416,7 @@ def test_non_target_identity_failure_is_not_waived_as_historical_incompleteness(
     row["canonical_round_binding_status"] = "FAIL"
     evidence_path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
 
-    blocked = _load_gate().verify(evidence_path, manifest, archive, checksum, DEPLOYED_SHA)
+    blocked = _load_gate().verify(evidence_path, manifest, archive, checksum, DEPLOYED_SHA, DEPLOYED_SHA)
     assert blocked["status"] == "NOT_PROVEN"
     assert "HISTORY_13_CANONICAL_ROUND_BINDING_STATUS_NOT_PASS" in blocked["errors"]
 
@@ -432,3 +432,32 @@ def test_release_manifest_declares_targeted_and_historical_scope_separately():
     assert contract["non_target_not_proven_rows_must_be_identity_consistent"] is True
     assert contract["non_target_blockers_must_be_exactly_reconstructable"] is True
     assert contract["target_or_historical_integrity_failures_block_closure"] is True
+    assert contract["deployed_commit_must_equal_current_production_branch_head"] is True
+    assert contract["production_branch_head_source"] == "git fetch refs/heads/gitops-v0.4-final"
+
+
+
+def test_current_production_head_mismatch_blocks_live_deployment_closure(tmp_path):
+    evidence, manifest, archive, checksum = _valid_inputs(tmp_path)
+    stale_production_head = "b" * 40
+    result = _load_gate().verify(
+        evidence, manifest, archive, checksum,
+        expected_commit_sha=DEPLOYED_SHA,
+        expected_production_head_sha=stale_production_head,
+    )
+    assert result["status"] == "NOT_PROVEN"
+    assert result["live_final_closure_proven"] is False
+    assert result["production_head_binding_status"] == "NOT_PROVEN"
+    assert result["expected_production_head_sha"] == stale_production_head
+    assert "DEPLOYED_COMMIT_DIFFERS_FROM_CURRENT_PRODUCTION_HEAD" in result["errors"]
+
+
+def test_missing_current_production_head_fails_closed(tmp_path):
+    evidence, manifest, archive, checksum = _valid_inputs(tmp_path)
+    result = _load_gate().verify(
+        evidence, manifest, archive, checksum,
+        expected_commit_sha=DEPLOYED_SHA,
+    )
+    assert result["status"] == "NOT_PROVEN"
+    assert result["production_head_binding_status"] == "NOT_PROVEN"
+    assert "PRODUCTION_HEAD_SHA_MISSING_OR_INVALID" in result["errors"]
