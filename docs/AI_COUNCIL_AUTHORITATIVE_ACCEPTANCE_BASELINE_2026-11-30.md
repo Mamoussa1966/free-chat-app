@@ -322,3 +322,39 @@ Read-only audit of exact production source SHA `8768e4abcfc133717ff7fe423e05485d
 1. Poll only RLS run #46501977194 and the duplicate push core run #46501893448. Do not rerun the already passing core or Wrangler jobs.
 2. If RLS is SUCCESS and final checks are green, mark PR #131 Ready for review, then close superseded PRs #86/#87/#113 with comments pointing to #131.
 3. Keep #131 unmerged until explicit authorization. Do not deploy or modify production.
+
+## PR #131 FINAL EXACT-HEAD ACCEPTANCE — 2026-11-30 20:07 UTC
+
+This final note supersedes the earlier 20:05 "RLS still in progress" status above.
+
+### PR #131 final disposition
+- [PR #131 — pin verified GitHub Actions dependencies from current production](https://github.com/Mamoussa1966/free-chat-app/pull/131)
+- Branch: `chore/actions-dependencies-current-8768e4a`
+- Exact base: `8768e4abcfc133717ff7fe423e05485de8e0bd17`
+- Final PR head: `1ac298c30c8022c8f25bfa32e204dfeed9fb3f0d`
+- GitHub state: **OPEN / READY FOR REVIEW / NOT MERGED**, mergeable=true at last read.
+- Exact 11-workflow-file diff, no production files: 9 upload-artifact refs pinned to verified v7.0.2 SHA; one checkout reference pinned to verified v7.0.1 SHA; one Supabase setup-cli reference pinned to verified v3.2.0 SHA. Supabase CLI binary remains exactly 2.122.0.
+
+### Final CI and independent archive check
+- Pull-request core CI [#46501977113](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977113): **SUCCESS — 1,062 passed, 3 skipped**.
+- Duplicate push core CI [#46501893448](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501893448): **SUCCESS** on the same exact PR head.
+- Wrangler canary dry-run [#46501977123](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977123): **SUCCESS**, no Cloudflare credentials, no Worker deployment.
+- Supabase local RLS/two-account isolation [#46501977194](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977194): **SUCCESS**. Supabase setup-cli v3.2.0 step passed; local Supabase startup and migration reset/apply passed; SQL files `cloudflare_worker_admin_gateway.test.sql` (2 checks) and `council_conversations_rls.test.sql` (35 checks) completed **37 tests total, all PASS**; local stack shutdown passed.
+- Supabase Preview skipped because Preview branches are disabled in the integration. No setting was changed.
+- CI candidate ZIP SHA-256: `5b1eef904df5691f37049f8d0b98b2172b7e0dd57f7077f127f10f569818bb96`.
+- CI artifact [15417288353](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977113/artifacts/15417288353) size 997,037 bytes; outer SHA-256 `38cb7191e27a6caf6caa3203a54e0c609cb75bfc7467404e744a76bc94c0011f`.
+- The artifact was downloaded to the working environment and independently verified: outer hash matches GitHub; inner ZIP SHA-256 matches the detached sidecar; both outer and inner ZIP integrity checks pass; root contains `main.py`, `conversation_store.py`, `VERSION.txt` and `tests/`.
+- CI attestation explicitly sets `live_deployment_closure_proven=false`. This is a verified CI package candidate only, not a production deployment and not a new live HOTFIX164.30 closure.
+
+### Superseded PR housekeeping
+- PR #85 (Streamlit 1.67.0) closed without merge because the approved requirements/release profile test failed and reported an unauthorized `requirements.txt` change. It remains at 1.66.1 in production to preserve the accepted native composer patch contract.
+- PR #86 (upload-artifact), #87 (Supabase setup-cli) and #113 (checkout) closed without merge after PR #131 recreated their narrow changes from the exact current production base and passed all exact-head checks.
+- Closure comments point to PR #131. The original branch/PR histories remain available; no source or deployment change was made by closing them.
+- PR #126 (stale-base duplicate of #130) remains closed/superseded. PR #130 remains Ready for review/unmerged; its result is separately recorded above.
+- PR #127/#128 probes and PR #112/#118 retain their prior Draft/NO-GO boundaries.
+
+### Production and release boundary
+- Production branch remains `gitops-v0.4-final` at `8768e4abcfc133717ff7fe423e05485de8e0bd17` at the final read of this update.
+- PR #130 and #131 are both Ready for review but unmerged. No PR was merged, no production deployment occurred, and no production database/Auth/RLS/Worker/provider setting was changed.
+- No provider API calls, no account billing changes, no external credits, no Firecrawl/TinyFish sessions and no secret disclosure occurred.
+- Future work: review PR #130 and #131; do not merge automatically. Continue account-level Gemini/Cloudflare Free eligibility as UNVERIFIED unless there is a free, authorized first-party view proving it. Do not use paid credits or expose secrets to resolve private-account status.
