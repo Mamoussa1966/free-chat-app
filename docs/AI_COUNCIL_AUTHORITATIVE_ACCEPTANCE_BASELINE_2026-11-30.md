@@ -85,7 +85,7 @@
 - No message was sent during this test. No provider call or production conversation Message/Request/Round/Bridge mutation was performed or required.
 - Separate automated mobile acceptance on the merged SHA remains successful at simulated viewport 390×844: [run #46488759567](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759567). The browser test covers extra-character rejection, the three audit panels collapsed by default and no horizontal overflow. The user has since confirmed the collapsed state of the three panels and that the full page fits inside the phone viewport and scrolls vertically only, with no horizontal overflow.
 - The user confirmed that entering four separate lines in the physical Android Chrome composer works and the transition to the next line is functional. This is a **physical handset PASS for multiline composer behavior**. The user confirmed that all three technical audit panels (HOTFIX118, Conversation Runtime / Provenance, and V23 Security / Context / Platform Audit) appear collapsed by default on initial page view, without any click. This is a **physical handset PASS for default-collapsed audit panels**. The user also confirmed the page fits the phone viewport and moves vertically only, with no horizontal scrolling. This is a **physical handset PASS for no horizontal overflow**.
-- HOTFIX164.30 deployed-commit closure for SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` remains **NOT_PROVEN** until fresh, read-only app-generated evidence is bound to this exact SHA and the independent closure workflow passes. Do not reuse the evidence JSON or closure result from prior SHA `487fd1d...`.
+- HOTFIX164.30 deployed-commit closure for SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` is **PASS**, completed by independent workflow [#46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439) using fresh read-only app evidence bound to the exact deployed source commit. Full result and artifact hashes are recorded in the final authoritative update below.
 
 ## The remaining tracked acceptance gates
 - [x] Production runtime displays merge SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` and the native Streamlit counter is loaded after the app reboot.
@@ -93,13 +93,13 @@
 - [x] On physical Android Chrome, verify multiline composer behavior: user entered four lines and confirmed that moving to the next line works.
 - [x] On physical Android Chrome, verify all three technical audit panels (HOTFIX118, Conversation Runtime / Provenance, V23 Security / Context / Platform Audit) are collapsed by default on page load without interaction.
 - [x] On physical Android Chrome, verify the page fits within the phone viewport and scrolls vertically only, with no horizontal overflow.
-- [ ] Generate fresh read-only HOTFIX164.30 deployment evidence JSON from the restarted app using the two existing canonical strict-live Bridge Requests. Do not create Requests/Rounds/Bridges or call providers. A dedicated evidence-only branch has already been created from exact production SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`: `evidence/hotfix16430/8768e4a-20261130-android-acceptance`. The remaining action is to export the JSON from the authenticated app session and provide the file; committing that single file to this branch triggers the independent closure workflow.
+- [x] Fresh read-only HOTFIX164.30 report exported from the authenticated application, retained on `evidence/hotfix16430/8768e4a-20261130-android-acceptance`, and independently closed against the exact production SHA by workflow [#46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439). No new Request/Round/Bridge and no provider call occurred.
 
 ## Resume instructions for future sessions
 1. Read this file first, then [Issue #79](https://github.com/Mamoussa1966/free-chat-app/issues/79), then inspect only newer evidence tied to the current production SHA.
 2. Treat `8768e4abcfc133717ff7fe423e05485de8e0bd17` as the current production HEAD until GitHub reports a newer `gitops-v0.4-final` commit.
 3. Do not ask the user to repeat completed Supabase credentials, password reset, backup, restore, Gemini, Cloudflare, Auth refresh, RLS, Worker Admin denial or the historical HOTFIX164.30 closure on SHA `487fd1d...`.
-4. Continue from the live deployment/runtime SHA check, physical Android counter check and fresh HOTFIX164.30 evidence gate. Do not merge or deploy unrelated Draft PRs.
+4. The physical Android acceptance and HOTFIX164.30 deployed-commit closure are complete. Do not repeat them unless production SHA changes or a concrete regression occurs. At each new session, read the final authoritative update and newest Issue #79 comments, then check the current production HEAD and proceed to the next unfinished objective. Do not merge or deploy unrelated Draft PRs.
 
 ---
 
