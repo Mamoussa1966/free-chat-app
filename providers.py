@@ -202,6 +202,7 @@ ERROR_CLASS_QUOTA_EXCEEDED = "QUOTA_EXCEEDED"
 ERROR_CLASS_RATE_LIMITED = "RATE_LIMITED"
 ERROR_CLASS_AUTHENTICATION_ERROR = "AUTHENTICATION_ERROR"
 ERROR_CLASS_API_ERROR = "API_ERROR"
+ERROR_CLASS_PAID_PLAN_REQUIRED = "PAID_PLAN_REQUIRED"
 ERROR_CLASS_TRANSIENT_PROVIDER_ERROR = "TRANSIENT_PROVIDER_ERROR"
 ERROR_CLASS_INVALID_REQUEST = "INVALID_REQUEST"
 ERROR_CLASS_NETWORK_ERROR = "NETWORK_ERROR"
@@ -210,7 +211,7 @@ ERROR_CLASS_UNKNOWN = "UNKNOWN"
 ERROR_CLASSES = (
     ERROR_CLASS_MODEL_UNAVAILABLE, ERROR_CLASS_QUOTA_EXCEEDED,
     ERROR_CLASS_RATE_LIMITED, ERROR_CLASS_AUTHENTICATION_ERROR,
-    ERROR_CLASS_API_ERROR, ERROR_CLASS_TRANSIENT_PROVIDER_ERROR, ERROR_CLASS_INVALID_REQUEST,
+    ERROR_CLASS_API_ERROR, ERROR_CLASS_PAID_PLAN_REQUIRED, ERROR_CLASS_TRANSIENT_PROVIDER_ERROR, ERROR_CLASS_INVALID_REQUEST,
     ERROR_CLASS_NETWORK_ERROR, ERROR_CLASS_TIMEOUT, ERROR_CLASS_UNKNOWN,
 )
 
@@ -657,16 +658,36 @@ def _classify(status: Optional[int], body: str) -> str:
     # provider-specific error code cannot collapse into UNKNOWN merely because
     # the prose message changed.
     structured = ""
+    structured_error_codes = set()
     try:
         import json
         parsed = json.loads(str(body or ""))
-        err = parsed.get("error") if isinstance(parsed, dict) else None
-        if isinstance(err, dict):
-            structured = " ".join(
-                str(err.get(key) or "") for key in ("code", "type", "status", "message", "detail")
-            ).lower()
+        if isinstance(parsed, dict):
+            error_objects = []
+            err = parsed.get("error")
+            if isinstance(err, dict):
+                error_objects.append(err)
+            errors = parsed.get("errors")
+            if isinstance(errors, list):
+                error_objects.extend(item for item in errors if isinstance(item, dict))
+            if error_objects:
+                structured = " ".join(
+                    str(item.get(key) or "")
+                    for item in error_objects
+                    for key in ("code", "type", "status", "message", "detail")
+                ).lower()
+                # Workers AI numeric codes are authoritative only when they
+                # occupy a structured error object's code field. Do not infer
+                # them from arbitrary provider prose, IDs, or other payload data.
+                for item in error_objects:
+                    raw_code = item.get("code")
+                    if isinstance(raw_code, (str, int)) and not isinstance(raw_code, bool):
+                        code = str(raw_code).strip()
+                        if re.fullmatch(r"\d{1,8}", code):
+                            structured_error_codes.add(code)
     except Exception:
         structured = ""
+        structured_error_codes = set()
     low = f"{low} {structured}".strip()
 
     model_markers = (
@@ -691,6 +712,24 @@ def _classify(status: Optional[int], body: str) -> str:
         "requests per minute", "requests per second", "rpm", "rps",
         "rate_limit_exceeded", "rate limit exceeded",
     )
+    # Cloudflare Workers AI uses stable numeric error codes. These codes can
+    # arrive inside a 2xx OpenAI-compatible error object as well as in a
+    # non-2xx REST error envelope; classify them before generic HTTP handling.
+    cf_codes = structured_error_codes
+    if "3036" in cf_codes:
+        return "billing_or_quota"
+    if "3040" in cf_codes:
+        return "http_429_rate_limit_or_quota"
+    if "5035" in cf_codes:
+        return "cloudflare_paid_plan_required"
+    if cf_codes.intersection({"5007", "3042", "5028"}):
+        return "model_not_found_or_invalid"
+    if cf_codes.intersection({"3007", "3008"}):
+        return "timeout"
+    if cf_codes.intersection({"3003", "5004", "3006"}):
+        return "invalid_request"
+    if cf_codes.intersection({"5018", "5016", "3023", "3041"}):
+        return "http_403_permission_denied"
     if any(x in low for x in model_markers) or (status == 404 and "model" in low):
         return "model_not_found_or_invalid"
     # xAI documents that a malformed/incorrect API key can also surface as
@@ -745,6 +784,7 @@ def _canonical_error_classification(error_class: str) -> str:
         "http_404_resource_not_found": "MODEL_UNAVAILABLE",
         "http_429_rate_limit_or_quota": "RATE_LIMITED",
         "billing_or_quota": "QUOTA_EXCEEDED",
+        "cloudflare_paid_plan_required": "PAID_PLAN_REQUIRED",
         "http_401_authentication_failed": "AUTHENTICATION_ERROR",
         "invalid_api_key": "AUTHENTICATION_ERROR",
         "invalid_authorization": "AUTHENTICATION_ERROR",
@@ -784,6 +824,7 @@ def _friendly_error_class(error_class: str) -> str:
         "QUOTA_EXCEEDED": "QUOTA_EXCEEDED",
         "RATE_LIMITED": "RATE_LIMITED",
         "AUTHENTICATION_ERROR": "AUTHENTICATION_ERROR",
+        "PAID_PLAN_REQUIRED": "PAID_PLAN_REQUIRED",
         "API_ERROR": "API_ERROR",
         "TRANSIENT_PROVIDER_ERROR": "TRANSIENT_PROVIDER_ERROR",
         "INVALID_REQUEST": "INVALID_REQUEST",
@@ -1146,6 +1187,65 @@ def _deepseek_model_identity_matches(requested: str, reported: str) -> bool:
     return rep in aliases.get(req, set())
 
 
+def _cloudflare_structured_error(data: dict) -> ProviderError | None:
+    """Translate documented Workers AI error envelopes without exposing raw bodies."""
+    if not isinstance(data, dict):
+        return None
+    error_objects = []
+    if isinstance(data.get("error"), dict):
+        error_objects.append(data["error"])
+    errors = data.get("errors")
+    if isinstance(errors, list):
+        error_objects.extend(item for item in errors if isinstance(item, dict))
+    if not error_objects and data.get("success") is not False:
+        return None
+
+    serialized = json.dumps(data, ensure_ascii=False, sort_keys=True, default=str)
+    internal = _classify(200, serialized)
+    code = ""
+    for item in error_objects:
+        raw_code = item.get("code")
+        if raw_code is not None:
+            code = str(raw_code).strip()[:24]
+            break
+
+    descriptions = {
+        "3036": ("Cloudflare Workers AI daily Free allocation is exhausted; no retry was attempted.", "billing_or_quota"),
+        "3040": ("Cloudflare Workers AI capacity is temporarily unavailable; no retry was attempted.", "http_429_rate_limit_or_quota"),
+        "5035": ("The Cloudflare model requires a Workers Paid plan and was blocked by the zero-cost policy.", "cloudflare_paid_plan_required"),
+        "5007": ("Cloudflare rejected the model identifier; the model is unavailable or invalid.", "model_not_found_or_invalid"),
+        "3042": ("Cloudflare rejected the model identifier; the model is unavailable or invalid.", "model_not_found_or_invalid"),
+        "5028": ("The Cloudflare model is deprecated or unavailable.", "model_not_found_or_invalid"),
+        "3007": ("Cloudflare Workers AI reported an inference timeout.", "timeout"),
+        "3008": ("Cloudflare Workers AI aborted the inference request.", "timeout"),
+        "3003": ("Cloudflare reported an incomplete inference request.", "invalid_request"),
+        "5004": ("Cloudflare rejected the inference input format.", "invalid_request"),
+        "3006": ("The Cloudflare inference request exceeded the provider size limit.", "invalid_request"),
+        "5018": ("The Cloudflare account is not permitted to access this model.", "http_403_permission_denied"),
+        "5016": ("The required Cloudflare model agreement has not been accepted.", "http_403_permission_denied"),
+        "3023": ("Cloudflare has blocked Workers AI service for this account.", "http_403_permission_denied"),
+        "3041": ("The Cloudflare account is not permitted to access this model.", "http_403_permission_denied"),
+    }
+    if code in descriptions:
+        message, internal = descriptions[code]
+    else:
+        message_by_class = {
+            "billing_or_quota": "Cloudflare Workers AI Free allocation or quota is exhausted.",
+            "http_429_rate_limit_or_quota": "Cloudflare Workers AI rate or capacity limit was reached.",
+            "cloudflare_paid_plan_required": "The Cloudflare model requires a Workers Paid plan and was blocked by the zero-cost policy.",
+            "model_not_found_or_invalid": "Cloudflare reported that the selected model is unavailable or invalid.",
+            "http_403_permission_denied": "Cloudflare denied access to the account or model.",
+            "timeout": "Cloudflare Workers AI reported an inference timeout.",
+            "invalid_request": "Cloudflare rejected the inference request.",
+        }
+        message = message_by_class.get(
+            internal,
+            "Cloudflare Workers AI returned a structured error; raw provider details were withheld.",
+        )
+    code_suffix = f" (Cloudflare code {code})" if code.isdigit() else ""
+    return ProviderError(f"{message}{code_suffix}", 200, internal)
+
+
 def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str], timeout: Optional[float] = REQUEST_TIMEOUT, attachments: Optional[list[dict]] = None, deadline: Optional[float] = None) -> str:
     _RUNTIME_ATTESTATION_LOCAL.value = {}
     key = (credential or "").strip()
@@ -1271,9 +1371,9 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             deadline,
             0,
         )
-        if isinstance(data, dict) and isinstance(data.get("error"), dict):
-            err = data.get("error") or {}
-            raise ProviderError(str(err.get("message") or "Cloudflare Workers AI error"), error_class="API_ERROR")
+        structured_error = _cloudflare_structured_error(data)
+        if structured_error is not None:
+            raise structured_error
         text = _chat_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:

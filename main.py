@@ -1746,7 +1746,7 @@ def _worker_failure(seat, exc: Exception, model_candidates: dict | None = None, 
 def _history_attempt_summaries(details: list[dict]) -> list[dict]:
     """Persist only the original compact, non-sensitive classifications in History."""
     allowed = {
-        "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED",
+        "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "PAID_PLAN_REQUIRED",
         "AUTHENTICATION_ERROR", "API_ERROR", "TRANSIENT_PROVIDER_ERROR", "INVALID_REQUEST", "NETWORK_ERROR",
         "TIMEOUT", "UNKNOWN", "DISPATCH_REJECTED", "NOT_EXECUTED", "EXECUTION_STARTED", "PROVIDER_ERROR", "SUCCESS",
     }
@@ -4225,7 +4225,7 @@ def _result_error_classification(result: dict) -> str:
     for detail in reversed(details):
         value = str(detail.get("classification") or "").strip().upper()
         if value in {
-            "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED",
+            "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "PAID_PLAN_REQUIRED",
             "AUTHENTICATION_ERROR", "API_ERROR", "TRANSIENT_PROVIDER_ERROR", "INVALID_REQUEST", "NETWORK_ERROR",
             "TIMEOUT", "UNKNOWN",
         }:
@@ -4238,7 +4238,7 @@ def _result_error_classification(result: dict) -> str:
         if value == PUBLIC_NO_RESPONSE:
             return PUBLIC_NO_RESPONSE
         if value in {
-            "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED",
+            "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "PAID_PLAN_REQUIRED",
             "AUTHENTICATION_ERROR", "API_ERROR", "TRANSIENT_PROVIDER_ERROR", "INVALID_REQUEST", "NETWORK_ERROR",
             "TIMEOUT", "UNKNOWN",
         }:
