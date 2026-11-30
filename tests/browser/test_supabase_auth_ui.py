@@ -1,0 +1,491 @@
+"""Live Supabase Auth browser acceptance on the isolated test project only.
+
+Uses two existing, email-confirmed test accounts. It never signs up users,
+sends email, submits a Council prompt, calls an AI provider, or writes a
+conversation. A temporary Fernet key is generated only for this local test
+process so the encrypted browser-session bridge can be exercised end to end.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
+
+import pytest
+
+pytest.importorskip(
+    "playwright", reason="Supabase Auth browser acceptance requires Playwright Chromium"
+)
+
+from cryptography.fernet import Fernet
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[2]
+TEST_PROJECT_URL = "https://pidcepvwsezdrlhxqksg.supabase.co"
+TEST_PUBLISHABLE_KEY_SHA256 = "4466db377d54ad52d16b78002fa97e0cadfff82cd3691b143ecd93ffb0377b32"
+TEST_EMAIL_SHA256 = {
+    "A": "f6cfaac879514b2d2f5ace8c2fe076d14c08639d669d40eb2f8cf3af87273d31",
+    "B": "6c53ece92c5e1dcbe3785e183b66ee39f96e61f9b10ff8b4ee497baa54ae3e68",
+}
+BROWSER_STORAGE_KEY = "ai_council_supabase_session_v1"
+NEW_CHAT_NOTICE = (
+    "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل "
+    "ولم يتم نقل رسائلها إلى هذه الغرفة."
+)
+
+
+def _required_env(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError("Required isolated-test environment configuration is missing.")
+    return value
+
+
+def _load_pinned_test_config() -> dict[str, str]:
+    url = _required_env("SUPABASE_URL").rstrip("/")
+    key = _required_env("SUPABASE_PUBLISHABLE_KEY")
+    emails = {
+        "A": _required_env("SUPABASE_TEST_USER_A_EMAIL").strip().casefold(),
+        "B": _required_env("SUPABASE_TEST_USER_B_EMAIL").strip().casefold(),
+    }
+    if url != TEST_PROJECT_URL:
+        raise RuntimeError("Auth browser acceptance is blocked: test project URL mismatch.")
+    if hashlib.sha256(key.encode()).hexdigest() != TEST_PUBLISHABLE_KEY_SHA256:
+        raise RuntimeError("Auth browser acceptance is blocked: test publishable-key fingerprint mismatch.")
+    for label, email in emails.items():
+        if hashlib.sha256(email.encode()).hexdigest() != TEST_EMAIL_SHA256[label]:
+            raise RuntimeError(f"Auth browser acceptance is blocked: test identity {label} fingerprint mismatch.")
+    return {
+        "SUPABASE_URL": url,
+        "SUPABASE_PUBLISHABLE_KEY": key,
+        "SUPABASE_TEST_USER_A_EMAIL": emails["A"],
+        "SUPABASE_TEST_USER_A_PASSWORD": _required_env("SUPABASE_TEST_USER_A_PASSWORD"),
+        "SUPABASE_TEST_USER_B_EMAIL": emails["B"],
+        "SUPABASE_TEST_USER_B_PASSWORD": _required_env("SUPABASE_TEST_USER_B_PASSWORD"),
+    }
+
+
+def _toml_string(value: str) -> str:
+    # JSON string quoting is compatible with TOML basic strings.
+    return json.dumps(value, ensure_ascii=True)
+
+
+@pytest.fixture(scope="module")
+def authenticated_council_app():
+    config = _load_pinned_test_config()
+    streamlit_dir = ROOT / ".streamlit"
+    streamlit_dir.mkdir(exist_ok=True)
+    secrets_path = streamlit_dir / "secrets.toml"
+    if secrets_path.exists():
+        raise RuntimeError("Refusing to overwrite an existing Streamlit secrets file.")
+    encryption_key = Fernet.generate_key().decode("ascii")
+    # The app needs only its project URL/key and encryption key. Keep the
+    # disposable test-user credentials in the pytest parent process; never
+    # copy them into Streamlit's temporary secrets file.
+    secrets = {
+        "SUPABASE_URL": config["SUPABASE_URL"],
+        "SUPABASE_PUBLISHABLE_KEY": config["SUPABASE_PUBLISHABLE_KEY"],
+        "SUPABASE_AUTH_ENABLED": "true",
+        "SUPABASE_SESSION_ENCRYPTION_KEY": encryption_key,
+    }
+    process = None
+    created_secrets = False
+    try:
+        # Exclusive creation prevents a check-then-write race from truncating
+        # an existing local secrets file. Mark ownership before writing so a
+        # partial write is also removed by the finally block.
+        with secrets_path.open("x", encoding="utf-8") as secrets_file:
+            created_secrets = True
+            secrets_file.write(
+                "\n".join(f"{name} = {_toml_string(value)}" for name, value in secrets.items()) + "\n"
+            )
+
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        base_url = f"http://127.0.0.1:{port}"
+        env = os.environ.copy()
+        env["STREAMLIT_BROWSER_GATHER_USAGE_STATS"] = "false"
+        for name in (
+            "SUPABASE_AUTH_ENABLED",
+            "SUPABASE_URL",
+            "SUPABASE_PUBLISHABLE_KEY",
+            "SUPABASE_SESSION_ENCRYPTION_KEY",
+            "SUPABASE_TEST_USER_A_EMAIL",
+            "SUPABASE_TEST_USER_A_PASSWORD",
+            "SUPABASE_TEST_USER_B_EMAIL",
+            "SUPABASE_TEST_USER_B_PASSWORD",
+        ):
+            env.pop(name, None)
+
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "streamlit",
+                "run",
+                str(ROOT / "main.py"),
+                "--server.headless=true",
+                f"--server.port={port}",
+                "--server.address=127.0.0.1",
+                "--browser.gatherUsageStats=false",
+            ],
+            cwd=ROOT,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise RuntimeError("The isolated Auth-enabled Council process exited during startup.")
+            try:
+                with urlopen(f"{base_url}/_stcore/health", timeout=1) as response:
+                    if response.status == 200:
+                        break
+            except (URLError, TimeoutError, OSError):
+                time.sleep(0.25)
+        else:
+            raise RuntimeError("The isolated Auth-enabled Council process did not become healthy.")
+        yield base_url
+    finally:
+        try:
+            if process is not None and process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
+        finally:
+            if created_secrets:
+                try:
+                    secrets_path.unlink()
+                except FileNotFoundError:
+                    pass
+
+
+def test_auth_browser_fixture_removes_temporary_secrets_when_server_start_fails(tmp_path, monkeypatch):
+    module = sys.modules[__name__]
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(
+        module,
+        "_load_pinned_test_config",
+        lambda: {
+            "SUPABASE_URL": TEST_PROJECT_URL,
+            "SUPABASE_PUBLISHABLE_KEY": "test-publishable-key",
+            "SUPABASE_TEST_USER_A_EMAIL": "a@example.invalid",
+            "SUPABASE_TEST_USER_A_PASSWORD": "test-password-a",
+            "SUPABASE_TEST_USER_B_EMAIL": "b@example.invalid",
+            "SUPABASE_TEST_USER_B_PASSWORD": "test-password-b",
+        },
+    )
+
+    class FakeSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def bind(self, _address):
+            pass
+
+        def getsockname(self):
+            return ("127.0.0.1", 54321)
+
+    for name, value in {
+        "SUPABASE_TEST_USER_A_EMAIL": "a@example.invalid",
+        "SUPABASE_TEST_USER_A_PASSWORD": "test-password-a",
+        "SUPABASE_TEST_USER_B_EMAIL": "b@example.invalid",
+        "SUPABASE_TEST_USER_B_PASSWORD": "test-password-b",
+    }.items():
+        monkeypatch.setenv(name, value)
+
+    captured = {}
+
+    def fail_to_start(*_args, **kwargs):
+        captured["child_env"] = kwargs["env"]
+        captured["secrets_text"] = (
+            tmp_path / ".streamlit" / "secrets.toml"
+        ).read_text(encoding="utf-8")
+        raise OSError("simulated Streamlit startup failure")
+
+    monkeypatch.setattr(socket, "socket", FakeSocket)
+    monkeypatch.setattr(subprocess, "Popen", fail_to_start)
+
+    fixture_generator = authenticated_council_app.__wrapped__()
+    with pytest.raises(OSError, match="simulated Streamlit startup failure"):
+        next(fixture_generator)
+
+    assert not (tmp_path / ".streamlit" / "secrets.toml").exists()
+    assert not any(
+        name in captured["child_env"]
+        for name in (
+            "SUPABASE_TEST_USER_A_EMAIL",
+            "SUPABASE_TEST_USER_A_PASSWORD",
+            "SUPABASE_TEST_USER_B_EMAIL",
+            "SUPABASE_TEST_USER_B_PASSWORD",
+        )
+    )
+    assert not any(
+        marker in captured["secrets_text"]
+        for marker in (
+            "SUPABASE_TEST_USER_A_EMAIL",
+            "SUPABASE_TEST_USER_A_PASSWORD",
+            "SUPABASE_TEST_USER_B_EMAIL",
+            "SUPABASE_TEST_USER_B_PASSWORD",
+            "a@example.invalid",
+            "b@example.invalid",
+            "test-password-a",
+            "test-password-b",
+        )
+    )
+
+
+
+def _open_sidebar(page) -> None:
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    sidebar.wait_for(state="attached", timeout=15_000)
+    if sidebar.get_attribute("data-collapsed") == "false":
+        return
+    # Streamlit's collapsed mobile sidebar control is a fixed icon-only target.
+    page.mouse.click(30, 30)
+    page.wait_for_function(
+        """() => {
+          const el = document.querySelector('[data-testid="stSidebar"]');
+          return !!el && el.getAttribute("data-collapsed") === "false";
+        }""",
+        timeout=15_000,
+    )
+
+
+def _wait_for_login_form(page) -> None:
+    page.get_by_text("تسجيل الدخول إلى مجلس الذكاء الاصطناعي", exact=False).wait_for(
+        state="visible", timeout=30_000
+    )
+    page.get_by_label("البريد الإلكتروني").first.wait_for(state="visible", timeout=15_000)
+
+
+def _sign_in(page, email: str, password: str) -> None:
+    _wait_for_login_form(page)
+    # Streamlit preserves the selected tab across reruns. Explicitly activate
+    # the sign-in tab so a previous signup-tab selection cannot capture input.
+    sign_in_tab = page.get_by_role("tab", name="تسجيل الدخول")
+    if sign_in_tab.count():
+        sign_in_tab.click()
+        page.wait_for_function(
+            """() => {
+              const tab = [...document.querySelectorAll('[role="tab"]')]
+                .find(el => (el.innerText || "").includes("تسجيل الدخول"));
+              return !!tab && tab.getAttribute("aria-selected") === "true";
+            }""",
+            timeout=8_000,
+        )
+
+    # Scope every locator to the first Streamlit form (the sign-in form).
+    # The page has other email fields in password recovery and signup panels.
+    sign_in_form = page.get_by_test_id("stForm").first
+    email_field = sign_in_form.get_by_label("البريد الإلكتروني")
+    password_field = sign_in_form.get_by_label("كلمة المرور")
+    email_field.fill(email)
+    password_field.fill(password)
+
+    # Assert the rendered values correspond to the intended disposable account,
+    # without ever printing the email or password.
+    submitted_email_matches = email_field.input_value().strip().casefold() == email.strip().casefold()
+    submitted_password_matches = password_field.input_value() == password
+    if not submitted_email_matches or not submitted_password_matches:
+        raise AssertionError(
+            "The active sign-in form did not retain the intended test-account credentials."
+        )
+
+    sign_in_form.get_by_role("button", name="تسجيل الدخول").click()
+    try:
+        page.locator("h1").filter(has_text="AI Council").wait_for(
+            state="visible", timeout=35_000
+        )
+    except Exception:
+        state = page.evaluate(
+            """() => {
+              const text = document.body.innerText || "";
+              const sidebar = document.querySelector('[data-testid="stSidebar"]');
+              const forms = [...document.querySelectorAll('[data-testid="stForm"]')];
+              return {
+                hasCouncilHeading: [...document.querySelectorAll("h1")].some(h => h.innerText.includes("AI Council")),
+                hasLoginHeading: text.includes("تسجيل الدخول إلى مجلس الذكاء الاصطناعي"),
+                hasLoginButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الدخول")),
+                hasLogoutButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الخروج من التخزين السحابي")),
+                hasInvalidCredentialsMessage: text.includes("غير صحيحين"),
+                hasRateLimitMessage: text.includes("الحد المؤقت") || text.includes("تقييد"),
+                hasGenericAuthError: text.includes("تعذر قبول بيانات المصادقة") || text.includes("تعذر إكمال المصادقة"),
+                hasStreamlitException: !!document.querySelector('[data-testid="stException"]'),
+                sidebarExpanded: !!sidebar && sidebar.getAttribute("data-collapsed") === "false",
+                streamlitFormCount: forms.length,
+                signinInputVisible: [...document.querySelectorAll('input')].some(el => el.offsetParent !== null && (el.getAttribute("aria-label") || "").includes("البريد")),
+                visibleLoginButtonCount: [...document.querySelectorAll("button")].filter(b => b.offsetParent !== null && (b.innerText || "").includes("تسجيل الدخول")).length
+              };
+            }"""
+        )
+        raise AssertionError(f"Sign-in did not reach the Council screen: {state}") from None
+
+    _open_sidebar(page)
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    page.wait_for_function(
+        """(email) => {
+          const el = document.querySelector('[data-testid="stSidebar"]');
+          return !!el && el.innerText.includes(email);
+        }""",
+        arg=email,
+        timeout=20_000,
+    )
+    if email not in sidebar.inner_text():
+        raise AssertionError("The authenticated account identity was not displayed.")
+
+
+def _sign_out(page) -> None:
+    _open_sidebar(page)
+    page.get_by_role("button", name="تسجيل الخروج من التخزين السحابي").click()
+
+    # Test the browser-side encrypted session clear independently from the
+    # Streamlit rerun back to the login screen. This distinguishes a component
+    # bridge failure from a server-side authentication state transition.
+    try:
+        page.wait_for_function(
+            """(key) => localStorage.getItem(key) === null""",
+            arg=BROWSER_STORAGE_KEY,
+            timeout=20_000,
+        )
+    except Exception:
+        state = page.evaluate(
+            """(key) => ({
+              browserSessionCleared: localStorage.getItem(key) === null,
+              hasLoginHeading: (document.body.innerText || "").includes("تسجيل الدخول إلى مجلس الذكاء الاصطناعي"),
+              hasLoginButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الدخول")),
+              hasLogoutButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الخروج من التخزين السحابي")),
+              hasAuthCaption: (document.body.innerText || "").includes("🔐 الحساب:"),
+              hasStreamlitException: !!document.querySelector('[data-testid="stException"]')
+            })""",
+            BROWSER_STORAGE_KEY,
+        )
+        raise AssertionError(f"Logout did not clear the encrypted browser session: {state}") from None
+
+    try:
+        _wait_for_login_form(page)
+    except Exception:
+        state = page.evaluate(
+            """(key) => ({
+              browserSessionCleared: localStorage.getItem(key) === null,
+              hasLoginHeading: (document.body.innerText || "").includes("تسجيل الدخول إلى مجلس الذكاء الاصطناعي"),
+              hasLoginButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الدخول")),
+              hasLogoutButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الخروج من التخزين السحابي")),
+              hasAuthCaption: (document.body.innerText || "").includes("🔐 الحساب:"),
+              hasStreamlitException: !!document.querySelector('[data-testid="stException"]')
+            })""",
+            BROWSER_STORAGE_KEY,
+        )
+        raise AssertionError(f"Logout cleared browser storage but the app did not return to login: {state}") from None
+
+    # Streamlit keeps the mobile sidebar expanded across reruns. Collapse it
+    # after logout so it cannot cover the login form while the next account signs in.
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    if sidebar.get_attribute("data-collapsed") == "false":
+        sidebar.hover()
+        collapse_button = page.get_by_test_id("stSidebarCollapseButton").get_by_role(
+            "button", name="Collapse sidebar"
+        )
+        collapse_button.click()
+        page.wait_for_function(
+            """() => {
+              const el = document.querySelector('[data-testid="stSidebar"]');
+              return !!el && el.getAttribute("data-collapsed") === "true";
+            }""",
+            timeout=10_000,
+        )
+
+
+def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_council_app):
+    config = _load_pinned_test_config()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=1,
+            is_mobile=True,
+            has_touch=True,
+        )
+        page = context.new_page()
+        try:
+            page.goto(authenticated_council_app, wait_until="domcontentloaded", timeout=30_000)
+            _sign_in(
+                page,
+                config["SUPABASE_TEST_USER_A_EMAIL"],
+                config["SUPABASE_TEST_USER_A_PASSWORD"],
+            )
+
+            # The browser receives only an opaque Fernet envelope, never raw tokens.
+            page.wait_for_function(
+                """(key) => {
+                  const value = localStorage.getItem(key);
+                  return typeof value === "string" && value.startsWith("gAAAA");
+                }""",
+                arg=BROWSER_STORAGE_KEY,
+                timeout=20_000,
+            )
+            envelope = page.evaluate("(key) => localStorage.getItem(key)", BROWSER_STORAGE_KEY)
+            if any(secret in envelope for secret in (
+                "access_token",
+                "refresh_token",
+                config["SUPABASE_TEST_USER_A_EMAIL"],
+                config["SUPABASE_TEST_USER_B_EMAIL"],
+            )):
+                raise AssertionError("The browser session envelope contains readable identity or token fields.")
+
+            # A fresh page/WebSocket must restore and revalidate the encrypted session.
+            page.reload(wait_until="domcontentloaded", timeout=30_000)
+            page.locator("h1").filter(has_text="AI Council").wait_for(
+                state="visible", timeout=35_000
+            )
+            _open_sidebar(page)
+            if config["SUPABASE_TEST_USER_A_EMAIL"] not in page.locator('[data-testid="stSidebar"]').inner_text():
+                raise AssertionError("Encrypted session restoration did not preserve account A.")
+
+            # Create only a local empty draft; never submit a prompt or call a model.
+            page.get_by_role("button", name="➕ محادثة جديدة مستقلة").click()
+            page.get_by_text(NEW_CHAT_NOTICE, exact=False).wait_for(
+                state="visible", timeout=15_000
+            )
+            _sign_out(page)
+
+            # Switching to B must not inherit A's local draft or account identity.
+            _sign_in(
+                page,
+                config["SUPABASE_TEST_USER_B_EMAIL"],
+                config["SUPABASE_TEST_USER_B_PASSWORD"],
+            )
+            sidebar_text = page.locator('[data-testid="stSidebar"]').inner_text()
+            if config["SUPABASE_TEST_USER_B_EMAIL"] not in sidebar_text:
+                raise AssertionError("Account B was not activated after account switching.")
+            if config["SUPABASE_TEST_USER_A_EMAIL"] in sidebar_text:
+                raise AssertionError("Account A identity leaked into account B's sidebar.")
+            if NEW_CHAT_NOTICE in page.locator("body").inner_text():
+                raise AssertionError("Account A's unsaved conversation draft survived account switching.")
+        finally:
+            # Revoke whichever test identity is active, and clear the encrypted browser record.
+            try:
+                if page.locator('[data-testid="stSidebar"]').count() and page.locator(
+                    '[data-testid="stSidebar"]'
+                ).get_attribute("data-collapsed") is not None:
+                    _sign_out(page)
+            except Exception:
+                pass
+            context.close()
+            browser.close()

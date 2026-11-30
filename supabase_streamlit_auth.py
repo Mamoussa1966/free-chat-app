@@ -312,12 +312,25 @@ def _render_browser_session_bridge(st: Any) -> Any:
     except Exception:
         return None
 
-    if payload and _browser_payload_from_result(result) == payload:
-        state.pop(_PENDING_BROWSER_PAYLOAD, None)
-    if clear_pending and isinstance(result, dict) and result.get("clear_id") == clear_id:
-        if result.get("status") in {"empty", "unavailable"}:
+    if clear_pending:
+        # A Streamlit component can briefly return its previous value before
+        # the browser processes the new clear command. Never expose that stale
+        # encrypted "ready" payload to ensure_supabase_auth while logout or
+        # account switching is in progress: doing so would resurrect the
+        # previous user's session immediately after it was cleared server-side.
+        clear_acknowledged = (
+            isinstance(result, dict)
+            and result.get("clear_id") == clear_id
+            and result.get("status") in {"empty", "unavailable"}
+        )
+        if clear_acknowledged:
             state.pop(_PENDING_BROWSER_CLEAR, None)
             state.pop(_PENDING_BROWSER_CLEAR_ID, None)
+            return result
+        return None
+
+    if payload and _browser_payload_from_result(result) == payload:
+        state.pop(_PENDING_BROWSER_PAYLOAD, None)
     return result
 
 
