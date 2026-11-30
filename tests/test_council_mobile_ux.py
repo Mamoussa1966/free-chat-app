@@ -68,8 +68,11 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     assert "clear_on_submit=False" in source[form_start:send_start]
     assert "enter_to_submit=False" in source[form_start:send_start]
     assert "disabled=False" in source[send_start:send_end]
-    assert "عدد الأحرف:" in source
-    assert "تجاوزت الرسالة الحد المسموح" in source
+    assert "max_chars=MAX_PROMPT_CHARS" in source
+    assert "الحد الأقصى للرسالة:" in source
+    assert "العداد المدمج أثناء الكتابة" in source
+    assert "if len(prompt) > MAX_PROMPT_CHARS:" in source
+    assert "الرسالة تتجاوز الحد المسموح 20,000 حرف." in source
 
 
 def test_default_conversation_view_collapses_heavy_technical_audits():

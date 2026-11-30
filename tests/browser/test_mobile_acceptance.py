@@ -202,15 +202,54 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # The actual production composer must accept a touch-sized form
             # submission. With all provider credentials removed, this cannot
             # make an outbound AI request or charge an account.
+            # The technical audit headings remain present in the phone UI.
+            # Their default collapsed state is separately asserted by
+            # tests/test_council_mobile_ux.py against expanded=False in source.
+            for audit_heading in (
+                "HOTFIX118 — Authoritative Historical Conversation Audit",
+                "Conversation Runtime / Provenance",
+                "V23 Security / Context / Platform Audit",
+            ):
+                expander = page.locator('[data-testid="stExpander"]').filter(
+                    has_text=audit_heading
+                ).first
+                expander.wait_for(state="attached", timeout=15_000)
+                details = expander.locator("details")
+                assert details.count() == 1, f"Expected one details element for {audit_heading}"
+                assert details.evaluate("(element) => element.open") is False, (
+                    f"Technical audit unexpectedly starts expanded: {audit_heading}"
+                )
+
+            # Streamlit's built-in max_chars counter is client-side and live
+            # even within a form. The server-side over-limit check remains a
+            # separate fail-closed guard, covered by the composer unit tests.
+            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
+            assert composer.is_visible()
+            composer.fill("x" * 20_000)
+            page.get_by_text("20000/20000", exact=True).wait_for(
+                state="visible", timeout=15_000
+            )
+            assert len(composer.input_value()) == 20_000
+
+            # An additional character must be rejected by the widget boundary.
+            composer.press("End")
+            composer.press("a")
+            assert len(composer.input_value()) == 20_000
+            page.get_by_text("20000/20000", exact=True).wait_for(
+                state="visible", timeout=15_000
+            )
+
+            # Continue with the existing harmless local send smoke after
+            # replacing the boundary probe with an ordinary message.
             message = "MOBILE-SEND-E2E-20261129-A7F3"
-            composer = page.get_by_label("💬 رسالة المجلس")
+            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
             composer.fill(message)
             page.get_by_role("button", name="📨 إرسال إلى المجلس").click()
             page.get_by_text(message, exact=True).wait_for(
                 state="visible", timeout=45_000
             )
-            assert page.get_by_label("💬 رسالة المجلس").input_value() == ""
+            assert page.locator('textarea[aria-label="💬 رسالة المجلس"]').last.input_value() == ""
 
             dimensions = page.evaluate(
                 """() => ({

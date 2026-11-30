@@ -6501,6 +6501,8 @@ def run_app() -> None:
             "💬 رسالة المجلس",
             placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
             height=120,
+            max_chars=MAX_PROMPT_CHARS,
+            help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
             key=input_key,
         )
         direct_files = st.file_uploader(
@@ -6519,8 +6521,8 @@ def run_app() -> None:
             active_chat_id=str(chat.get("id") or ""),
         )
         st.caption(
-            f"عدد الأحرف: {composer_state['character_count']:,} / {MAX_PROMPT_CHARS:,} "
-            f"· المتبقي: {composer_state['remaining_characters']:,}"
+            f"الحد الأقصى للرسالة: {MAX_PROMPT_CHARS:,} حرف. "
+            "يتحدث العداد المدمج أثناء الكتابة."
         )
         if composer_state["over_limit"]:
             st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
