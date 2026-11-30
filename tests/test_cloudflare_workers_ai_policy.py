@@ -228,3 +228,76 @@ def test_cloudflare_rate_or_quota_exhaustion_does_not_try_another_model(monkeypa
     assert result["status"] == "FAILED"
     assert result["attempted_models"] == [MODEL]
     assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_STOP"
+
+
+def test_cloudflare_numeric_error_codes_map_to_stable_zero_cost_classes():
+    cases = {
+        3036: ("billing_or_quota", "QUOTA_EXCEEDED"),
+        3040: ("http_429_rate_limit_or_quota", "RATE_LIMITED"),
+        5035: ("cloudflare_paid_plan_required", "PAID_PLAN_REQUIRED"),
+        5007: ("model_not_found_or_invalid", "MODEL_UNAVAILABLE"),
+        3042: ("model_not_found_or_invalid", "MODEL_UNAVAILABLE"),
+        3007: ("timeout", "TIMEOUT"),
+        3006: ("invalid_request", "INVALID_REQUEST"),
+        5018: ("http_403_permission_denied", "AUTHENTICATION_ERROR"),
+    }
+    for code, (internal, public) in cases.items():
+        body = json.dumps({"error": {"code": code, "message": "provider detail"}})
+        assert providers._classify(200, body) == internal
+        assert providers._canonical_error_classification(internal) == public
+
+
+def test_cloudflare_structured_success_error_is_sanitized_and_classified():
+    error = providers._cloudflare_structured_error({
+        "error": {
+            "code": 5035,
+            "message": "private provider message containing an opaque token value",
+        }
+    })
+    assert isinstance(error, providers.ProviderError)
+    assert error.status_code == 200
+    assert error.error_class == "cloudflare_paid_plan_required"
+    assert "PAID" in str(error)
+    assert "5035" in str(error)
+    assert "private provider message" not in str(error)
+    assert "opaque token" not in str(error)
+
+
+def test_cloudflare_rest_error_array_classifies_daily_quota_without_retry():
+    error = providers._cloudflare_structured_error({
+        "success": False,
+        "errors": [{"code": 3036, "message": "daily free allocation exhausted"}],
+        "messages": [],
+        "result": None,
+    })
+    assert isinstance(error, providers.ProviderError)
+    assert error.error_class == "billing_or_quota"
+    assert providers._canonical_error_classification(error.error_class) == "QUOTA_EXCEEDED"
+    assert "3036" in str(error)
+
+
+def test_cloudflare_paid_plan_error_stops_without_model_fallback(monkeypatch):
+    values = _configured_values()
+    monkeypatch.setattr(providers, "_setting", _settings(values))
+    seat = _cloudflare_seat()
+
+    with patch(
+        "providers._post",
+        return_value={"error": {"code": 5035, "message": "This model requires a Workers Paid plan."}},
+    ) as post:
+        result = providers.call_seat(
+            seat,
+            "no-cost-only diagnostic",
+            "",
+            1,
+            False,
+            TOKEN,
+            model_candidates=(MODEL,),
+        )
+
+    assert post.call_count == 1
+    assert result["status"] == "FAILED"
+    assert result["attempted_models"] == [MODEL]
+    assert result["attempt_diagnostics"][0]["classification"] == "PAID_PLAN_REQUIRED"
+    assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_STOP"
+    assert result["attempt_summaries"][0]["classification"] == "PAID_PLAN_REQUIRED"
