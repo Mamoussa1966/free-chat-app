@@ -38,11 +38,26 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Resolve current production branch head independently
+        id: production
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/gitops-v0.4-final:refs/remotes/origin/gitops-v0.4-final
+          PRODUCTION_SHA="$(git rev-parse --verify refs/remotes/origin/gitops-v0.4-final)"
+          if [[ ! "$PRODUCTION_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "CURRENT_PRODUCTION_HEAD_SHA_INVALID" >&2
+            exit 1
+          fi
+          echo "sha=$PRODUCTION_SHA" >> "$GITHUB_OUTPUT"
+          echo "CURRENT_PRODUCTION_HEAD_SHA=$PRODUCTION_SHA"
+
       - name: Save fresh app-exported report before checking out deployed source
         id: report
         env:
           EVIDENCE_PATH: ${{ inputs.evidence_path || 'evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json' }}
           FALLBACK_COMMIT: ${{ inputs.deployed_commit_sha || '' }}
+          PRODUCTION_HEAD_SHA: ${{ steps.production.outputs.sha }}
         run: |
           test -f "$EVIDENCE_PATH"
           cp "$EVIDENCE_PATH" "$RUNNER_TEMP/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json"
@@ -53,6 +68,9 @@ jobs:
           att = report.get("deployment_attestation") if isinstance(report, dict) else None
           observed = str((att or {}).get("observed_git_commit_sha") or "").strip().lower()
           fallback = str(os.environ.get("FALLBACK_COMMIT") or "").strip().lower()
+          production_head = str(os.environ.get("PRODUCTION_HEAD_SHA") or "").strip().lower()
+          if not re.fullmatch(r"[0-9a-f]{40}", production_head):
+              raise SystemExit("CURRENT_PRODUCTION_HEAD_SHA_MISSING_OR_INVALID")
           if re.fullmatch(r"[0-9a-f]{40}", observed):
               selected = observed
               method = "runtime_git_sha"
@@ -61,8 +79,10 @@ jobs:
               method = "user_supplied_fallback"
           else:
               raise SystemExit("DEPLOYED_COMMIT_NOT_AVAILABLE: wait for app deployment or enter the exact deployed commit SHA")
+          if selected != production_head:
+              raise SystemExit("DEPLOYED_COMMIT_DIFFERS_FROM_CURRENT_PRODUCTION_HEAD")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"sha={selected}\nmethod={method}\n")
+              out.write(f"sha={selected}\nmethod={method}\nproduction_sha={production_head}\n")
           print(f"DEPLOYED_SOURCE_COMMIT_SELECTED={selected}")
           print(f"COMMIT_SELECTION_METHOD={method}")
           PY
@@ -122,6 +142,7 @@ jobs:
             --zip dist/HOTFIX164.30_FULL_RELEASE_CANDIDATE.zip \
             --sha256 dist/HOTFIX164.30_FULL_RELEASE_CANDIDATE.zip.sha256 \
             --expected-commit "$(git rev-parse HEAD)" \
+            --expected-production-head "${{ steps.production.outputs.sha }}" \
             --output dist/HOTFIX164.30_INDEPENDENT_CLOSURE_RESULT.json \
             --verified-manifest-output dist/HOTFIX164.30_VERIFIED_RELEASE_MANIFEST.json
 
@@ -133,6 +154,41 @@ jobs:
           path: dist/HOTFIX164.30_INDEPENDENT_CLOSURE_RESULT.json
           if-no-files-found: error
           retention-days: 30
+
+      - name: Recheck production HEAD did not move during closure
+        if: ${{ success() }}
+        shell: bash
+        env:
+          EXPECTED_PRODUCTION_SHA: ${{ steps.production.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/gitops-v0.4-final:refs/remotes/origin/gitops-v0.4-final
+          CURRENT_PRODUCTION_SHA="$(git rev-parse --verify refs/remotes/origin/gitops-v0.4-final)"
+          if [[ "$CURRENT_PRODUCTION_SHA" != "$EXPECTED_PRODUCTION_SHA" ]]; then
+            echo "PRODUCTION_HEAD_MOVED_DURING_CLOSURE" >&2
+            echo "INITIAL_PRODUCTION_HEAD=$EXPECTED_PRODUCTION_SHA"
+            echo "CURRENT_PRODUCTION_HEAD=$CURRENT_PRODUCTION_SHA"
+            exit 1
+          fi
+          echo "PRODUCTION_HEAD_STABLE_THROUGH_CLOSURE=PASS"
+          echo "PRODUCTION_HEAD_SHA=$CURRENT_PRODUCTION_SHA"
+
+      - name: Assert final deployment-bound closure PASS
+        if: ${{ success() }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("dist/HOTFIX164.30_INDEPENDENT_CLOSURE_RESULT.json").read_text(encoding="utf-8"))
+          if report.get("status") != "PASS" or report.get("live_final_closure_proven") is not True:
+              raise SystemExit("HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE_NOT_PROVEN")
+          if not report.get("verified_deployed_commit_sha") or report.get("deployment_commit_binding_method") == "NOT_PROVEN":
+              raise SystemExit("HOTFIX164.30_DEPLOYED_COMMIT_IDENTITY_NOT_PROVEN")
+          if report.get("production_head_binding_status") != "PASS":
+              raise SystemExit("HOTFIX164.30_DEPLOYED_COMMIT_DOES_NOT_MATCH_CURRENT_PRODUCTION_HEAD")
+          print("HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE=PASS")
+          print("VERIFIED_DEPLOYED_COMMIT_SHA=" + report["verified_deployed_commit_sha"])
+          PY
 
       - name: Publish candidate artifact only after independently verified deployed closure
         if: ${{ success() }}
@@ -146,18 +202,3 @@ jobs:
             dist/HOTFIX164.30_VERIFIED_RELEASE_MANIFEST.json
           if-no-files-found: error
           retention-days: 30
-
-      - name: Assert final deployment-bound closure PASS
-        if: ${{ success() }}
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          report = json.loads(Path("dist/HOTFIX164.30_INDEPENDENT_CLOSURE_RESULT.json").read_text(encoding="utf-8"))
-          if report.get("status") != "PASS" or report.get("live_final_closure_proven") is not True:
-              raise SystemExit("HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE_NOT_PROVEN")
-          if not report.get("verified_deployed_commit_sha") or report.get("deployment_commit_binding_method") == "NOT_PROVEN":
-              raise SystemExit("HOTFIX164.30_DEPLOYED_COMMIT_IDENTITY_NOT_PROVEN")
-          print("HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE=PASS")
-          print("VERIFIED_DEPLOYED_COMMIT_SHA=" + report["verified_deployed_commit_sha"])
-          PY
