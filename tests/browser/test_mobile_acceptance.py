@@ -210,14 +210,20 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "Conversation Runtime / Provenance",
                 "V23 Security / Context / Platform Audit",
             ):
-                page.get_by_text(audit_heading, exact=False).first.wait_for(
-                    state="attached", timeout=15_000
+                expander = page.locator('[data-testid="stExpander"]').filter(
+                    has_text=audit_heading
+                ).first
+                expander.wait_for(state="attached", timeout=15_000)
+                details = expander.locator("details")
+                assert details.count() == 1, f"Expected one details element for {audit_heading}"
+                assert details.evaluate("(element) => element.open") is False, (
+                    f"Technical audit unexpectedly starts expanded: {audit_heading}"
                 )
 
             # Streamlit's built-in max_chars counter is client-side and live
             # even within a form. The server-side over-limit check remains a
             # separate fail-closed guard, covered by the composer unit tests.
-            composer = page.get_by_label("💬 رسالة المجلس")
+            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
             composer.fill("x" * 20_000)
             page.get_by_text("20000/20000", exact=True).wait_for(
@@ -236,14 +242,14 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # Continue with the existing harmless local send smoke after
             # replacing the boundary probe with an ordinary message.
             message = "MOBILE-SEND-E2E-20261129-A7F3"
-            composer = page.get_by_label("💬 رسالة المجلس")
+            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
             composer.fill(message)
             page.get_by_role("button", name="📨 إرسال إلى المجلس").click()
             page.get_by_text(message, exact=True).wait_for(
                 state="visible", timeout=45_000
             )
-            assert page.get_by_label("💬 رسالة المجلس").input_value() == ""
+            assert page.locator('textarea[aria-label="💬 رسالة المجلس"]').last.input_value() == ""
 
             dimensions = page.evaluate(
                 """() => ({
