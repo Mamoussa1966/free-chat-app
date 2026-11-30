@@ -484,3 +484,21 @@ def test_deployment_workflow_resolves_current_production_before_checkout_and_gat
     assert workflow.index("Assert final deployment-bound closure PASS") < workflow.index(
         "Publish candidate artifact only after independently verified deployed closure"
     )
+
+
+def test_deployment_closure_workflow_triggers_only_from_evidence_branch_and_checks_report_only_diff():
+    workflow = (
+        ROOT / ".github/workflows/hotfix164-30-deployment-commit-closure.yml"
+    ).read_text(encoding="utf-8")
+    assert "evidence/hotfix16430/**" in workflow
+    push_block = workflow.split("  push:", 1)[1].split("\n\npermissions:", 1)[0]
+    assert "gitops-v0.4-final" not in push_block
+    assert "scripts/verify_hotfix16430_evidence_branch.py" in workflow
+    assert "Verify evidence-only branch is based on current production" in workflow
+
+
+def test_release_notes_require_dedicated_evidence_branch_not_production_branch():
+    notes = (ROOT / "HOTFIX164.30_RELEASE_NOTES.md").read_text(encoding="utf-8")
+    assert "evidence/hotfix16430/<unique-run-id>" in notes
+    assert "Never commit this report to" in notes
+    assert "only by the evidence JSON" in notes

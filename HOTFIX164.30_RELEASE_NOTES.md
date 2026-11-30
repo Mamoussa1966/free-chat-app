@@ -10,12 +10,13 @@
 
 ## Required live procedure
 
-1. Deploy this source to the intended Streamlit branch and wait for deployment to finish.
-2. Open the app, run two new real Bridge tests, open **HOTFIX164.30 — Deployed Commit Closure Gate**, select both corresponding canonical Request IDs, run the read-only audit, and download `HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`.
-3. Commit that JSON at `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json` on the repository branch. The source bundle excludes the evidence file itself, so this does not alter its code fingerprint.
-4. Run **HOTFIX164.30 Deployed Commit-Bound Live Closure**. If the app host provides a Git SHA, the workflow checks out exactly that commit. Otherwise, enter the exact deployed commit SHA obtained from the Streamlit deployment details.
+1. Wait until the Streamlit deployment of the current `gitops-v0.4-final` HEAD is complete. Do not use a report from an older runtime.
+2. In the deployed app, open **HOTFIX164.30 — Deployed Commit Closure Gate**. Select two existing canonical Request IDs from the active conversation that already contain valid strict-live Bridge evidence. Run the read-only audit and download `HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`. The audit must not create Requests/Rounds/Bridges or call providers. Do not run the separate projection-repair action unless its own diagnostics specifically require it.
+3. Create a dedicated branch from the current production HEAD, named `evidence/hotfix16430/<unique-run-id>`. Commit **only** the downloaded JSON at `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`. Never commit this report to `gitops-v0.4-final`: doing so advances Production HEAD after the runtime generated its SHA and invalidates the same report.
+4. Pushing the evidence-only branch automatically starts **HOTFIX164.30 Deployed Commit-Bound Live Closure**. The workflow verifies that the branch descends from the exact current production HEAD and differs from it only by the evidence JSON, then validates runtime SHA == production HEAD, source-file hashes, freshness, the complete regression/package checks, and production-head stability at the end.
+5. If the runtime cannot expose its own Git SHA, use the workflow's fallback input only with the exact deployed SHA obtained from Streamlit deployment details. It must still equal current production HEAD.
 
-**Live final closure remains NOT_PROVEN until a fresh exported report passes this new independent gate.** Creating this source package or passing offline tests alone does not prove the deployed app is closed.
+The evidence workflow fails closed when the branch is stale, contains any source-code changes, the report is old, or runtime SHA differs from production. **Live final closure remains NOT_PROVEN until the independent workflow emits `HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE=PASS`.**
 
 ## HOTFIX164.30 schema-alignment correction
 
