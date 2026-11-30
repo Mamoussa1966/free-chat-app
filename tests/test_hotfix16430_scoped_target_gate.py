@@ -476,3 +476,5 @@ def test_deployment_workflow_resolves_current_production_before_checkout_and_gat
     )
     assert "--expected-production-head" in workflow
     assert "DEPLOYED_COMMIT_DIFFERS_FROM_CURRENT_PRODUCTION_HEAD" in workflow
+    assert "Recheck production HEAD did not move during closure" in workflow
+    assert "PRODUCTION_HEAD_MOVED_DURING_CLOSURE" in workflow

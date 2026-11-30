@@ -184,3 +184,21 @@ jobs:
           print("HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE=PASS")
           print("VERIFIED_DEPLOYED_COMMIT_SHA=" + report["verified_deployed_commit_sha"])
           PY
+
+      - name: Recheck production HEAD did not move during closure
+        if: ${{ success() }}
+        shell: bash
+        env:
+          EXPECTED_PRODUCTION_SHA: ${{ steps.production.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/gitops-v0.4-final:refs/remotes/origin/gitops-v0.4-final
+          CURRENT_PRODUCTION_SHA="$(git rev-parse --verify refs/remotes/origin/gitops-v0.4-final)"
+          if [[ "$CURRENT_PRODUCTION_SHA" != "$EXPECTED_PRODUCTION_SHA" ]]; then
+            echo "PRODUCTION_HEAD_MOVED_DURING_CLOSURE" >&2
+            echo "INITIAL_PRODUCTION_HEAD=$EXPECTED_PRODUCTION_SHA"
+            echo "CURRENT_PRODUCTION_HEAD=$CURRENT_PRODUCTION_SHA"
+            exit 1
+          fi
+          echo "PRODUCTION_HEAD_STABLE_THROUGH_CLOSURE=PASS"
+          echo "PRODUCTION_HEAD_SHA=$CURRENT_PRODUCTION_SHA"
