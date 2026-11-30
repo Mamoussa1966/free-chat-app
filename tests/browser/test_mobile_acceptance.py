@@ -202,6 +202,45 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # The actual production composer must accept a touch-sized form
             # submission. With all provider credentials removed, this cannot
             # make an outbound AI request or charge an account.
+            # The technical audit headings remain present in the phone UI.
+            # Their default collapsed state is separately asserted by
+            # tests/test_council_mobile_ux.py against expanded=False in source.
+            for audit_heading in (
+                "HOTFIX118 — Authoritative Historical Conversation Audit",
+                "Conversation Runtime / Provenance",
+                "V23 Security / Context / Platform Audit",
+            ):
+                page.get_by_text(audit_heading, exact=False).first.wait_for(
+                    state="attached", timeout=15_000
+                )
+
+            # Exercise the visible character counter at and beyond the exact
+            # 20,000-character boundary in the real 390x844 browser UI.
+            composer = page.get_by_label("💬 رسالة المجلس")
+            assert composer.is_visible()
+            composer.fill("x" * 20_000)
+            page.get_by_text(
+                "عدد الأحرف: 20,000 / 20,000 · المتبقي: 0", exact=True
+            ).wait_for(state="visible", timeout=15_000)
+
+            composer.fill("x" * 20_001)
+            page.get_by_text(
+                "عدد الأحرف: 20,001 / 20,000 · المتبقي: 0", exact=True
+            ).wait_for(state="visible", timeout=15_000)
+            page.get_by_text(
+                "تجاوزت الرسالة الحد المسموح (20,000 حرف). اختصر النص قبل الإرسال.",
+                exact=True,
+            ).wait_for(state="visible", timeout=15_000)
+
+            # The submit event must be rejected before Request allocation or
+            # provider dispatch; this process has no Auth/storage/provider secrets.
+            page.get_by_role("button", name="📨 إرسال إلى المجلس").click()
+            page.get_by_text(
+                "الرسالة تتجاوز الحد المسموح 20,000 حرف.", exact=True
+            ).wait_for(state="visible", timeout=15_000)
+
+            # Continue with the existing harmless local send smoke after the
+            # over-limit attempt. It proves the normal send path still works.
             message = "MOBILE-SEND-E2E-20261129-A7F3"
             composer = page.get_by_label("💬 رسالة المجلس")
             assert composer.is_visible()
