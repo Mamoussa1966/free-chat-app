@@ -45,6 +45,21 @@ class SubmissionImageValidationTests(unittest.TestCase):
                 [FakeUpload("photo", b"arbitrary", "image/svg+xml")]
             )
 
+    def test_valid_gif_signature_is_accepted_and_normalized(self):
+        gif = b"GIF89a" + b"\x01\x00\x01\x00\x00\x00\x00"
+        prepared = _prepare_submission_uploads(
+            [FakeUpload("photo.gif", gif, "image/gif")]
+        )
+        normalized = normalize_uploaded_files(prepared)
+        self.assertEqual(normalized[0]["mime"], "image/gif")
+        self.assertTrue(is_image(normalized[0]))
+
+    def test_invalid_gif_signature_is_rejected(self):
+        with self.assertRaises(ValueError):
+            _prepare_submission_uploads(
+                [FakeUpload("photo.gif", b"not-a-gif", "image/gif")]
+            )
+
     def test_duplicate_payload_cannot_hide_invalid_image_candidate(self):
         payload = b"not a PNG"
         uploads = [

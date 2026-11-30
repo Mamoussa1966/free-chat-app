@@ -4586,7 +4586,7 @@ def _prepare_submission_uploads(files: list[object]) -> list[object]:
             signature_validators = {
                 "image/png": lambda payload: payload.startswith(b"\x89PNG\r\n\x1a\n"),
                 "image/jpeg": lambda payload: payload.startswith(b"\xff\xd8\xff"),
-                "image/gif": lambda payload: payload[:6] in {"GIF87a", "GIF89a"},
+                "image/gif": lambda payload: payload[:6] in {b"GIF87a", b"GIF89a"},
                 "image/webp": lambda payload: len(payload) >= 12 and payload[:4] == b"RIFF" and payload[8:12] == b"WEBP",
             }
             validator = signature_validators.get(expected_mime)
