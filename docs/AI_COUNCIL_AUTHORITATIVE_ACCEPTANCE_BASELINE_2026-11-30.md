@@ -23,7 +23,7 @@
   - HOTFIX164.15 release/regression gate: [#46488759184](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759184) SUCCESS.
   - HOTFIX164.16 Bridge evidence closure: [#46488759213](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759213) SUCCESS.
   - HOTFIX164.17 per-Request Bridge proof: [#46488759281](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759281) SUCCESS.
-- The post-merge virtual microphone smoke [#46488759175](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759175) was still running in dependency installation at the last check. It is ancillary to the composer fix; prior exact-head voice acceptance already passed at [#46482384377](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46482384377).
+- The post-merge virtual microphone smoke [#46488759175](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759175) also completed SUCCESS; this run is ancillary to the composer fix and matches the prior exact-head voice acceptance.
 - The mobile browser test on the merged SHA verifies live `20000/20000` display, refusal of the 20,001st character, all three audit panels closed by default, and no horizontal overflow at simulated 390×844 viewport. This remains browser evidence, not proof from the user's physical handset.
 
 ## Non-negotiable engineering constraints
