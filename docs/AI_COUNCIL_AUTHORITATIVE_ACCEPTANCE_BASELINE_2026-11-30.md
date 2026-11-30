@@ -217,3 +217,20 @@ This is a read-only follow-up after final acceptance. It does not authorize a pr
 1. Re-poll exact-head PR #130 checks and update this section with actual final result.
 2. If all required checks pass, keep PR Draft pending maintainer review and do not merge automatically.
 3. Continue the next independent engineering task only after reviewing the live production SHA, this baseline and Issue #79. Keep account-level provider eligibility gated; do not substitute public pricing facts for private account status.
+
+## PR #130 exact-head validation update — 2026-11-30 19:55 UTC
+
+This update supersedes the earlier PR #130 check status in the 19:53 section. The actual run outputs were read from GitHub Actions job details and logs.
+
+- PR #130 head remains `69c00ca7250d84f2c618bf105849eb2a93444660`; PR remains Draft/open. Production HEAD independently rechecked: `8768e4abcfc133717ff7fe423e05485de8e0bd17` (unchanged).
+- AI Council CI [run #46500129232](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232): **SUCCESS**. Frozen provider identity, HOTFIX164.30 identity, non-preclaimed live closure, production core gate, full test suite and archive integrity all passed. Exact suite result: **1,063 passed, 3 skipped**. The release-candidate package ZIP SHA-256 is `027c80716cc74e280f6c622ed2e6fc2a929620cadf0db813375b10da73f10acf`; detached checksum verification passed and `unzip -t` reported no compressed-data errors. Candidate artifact was uploaded by the CI workflow.
+- Voice virtual-microphone browser smoke [run #46500129288](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129288): **SUCCESS**, `2 passed`.
+- Browser/Auth login, encrypted session restore and account-switch isolation: **SUCCESS**, `2 passed`, using the dedicated test identities and masked secret values. [Workflow #46500129171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129171).
+- Browser phone viewport acceptance: **SUCCESS**, `1 passed`, on the CI virtual phone viewport. This is an automated browser test; it is not an additional physical Android test. It does not replace or invalidate the five already completed physical handset checks.
+- Supabase Preview: **SKIPPED** because preview branches are disabled in the Supabase project integration. This is not a failed test and does not authorize enabling Preview.
+- Supabase local RLS/two-account isolation [run #46500129166](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129166): still **IN_PROGRESS** at the last check. Local Supabase stack startup passed; reset/apply versioned migrations was still running; the RLS SQL test step had not started. No production database or RLS policy was touched. Do not call this PASS until GitHub reports the job completed successfully.
+- Python version matrix was **SKIPPED** by workflow conditions. Do not mislabel it as passed.
+- Current PR decision: keep #130 **Draft / unmerged** while the local RLS workflow finishes. No production deployment or live closure is implied by branch CI. No further user action is required for these checks.
+
+### Next action
+Re-read only the still-running RLS job for #46500129166 and final exact-head check-runs on PR #130. If RLS completes successfully, record the result and keep the PR in Draft pending explicit merge authorization. If it fails, inspect its actual logs, identify the exact cause and fix only if the failure is attributable to this change. Do not rerun successful jobs merely to refresh the timestamp.
