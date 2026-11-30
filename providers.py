@@ -683,7 +683,7 @@ def _classify(status: Optional[int], body: str) -> str:
                     raw_code = item.get("code")
                     if isinstance(raw_code, (str, int)) and not isinstance(raw_code, bool):
                         code = str(raw_code).strip()
-                        if re.fullmatch(r"\\d{1,8}", code):
+                        if re.fullmatch(r"\d{1,8}", code):
                             structured_error_codes.add(code)
     except Exception:
         structured = ""
