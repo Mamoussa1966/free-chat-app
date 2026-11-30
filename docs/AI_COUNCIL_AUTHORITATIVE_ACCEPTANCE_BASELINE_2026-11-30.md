@@ -100,3 +100,53 @@
 2. Treat `8768e4abcfc133717ff7fe423e05485de8e0bd17` as the current production HEAD until GitHub reports a newer `gitops-v0.4-final` commit.
 3. Do not ask the user to repeat completed Supabase credentials, password reset, backup, restore, Gemini, Cloudflare, Auth refresh, RLS, Worker Admin denial or the historical HOTFIX164.30 closure on SHA `487fd1d...`.
 4. Continue from the live deployment/runtime SHA check, physical Android counter check and fresh HOTFIX164.30 evidence gate. Do not merge or deploy unrelated Draft PRs.
+
+---
+
+## FINAL AUTHORITATIVE UPDATE — HOTFIX164.30 CLOSED (2026-11-30 19:37 UTC)
+
+This section is the newest controlling status and **supersedes the earlier "remaining HOTFIX164.30 gate" and "fresh report still required" statements above**. The evidence was obtained and the independent deployed-commit closure is now complete.
+
+### Production identity and branch immutability
+- Production branch: `gitops-v0.4-final`.
+- Production HEAD independently re-read from GitHub after the workflow: `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- The fresh authenticated application attestation reported the same SHA from `git_rev_parse_HEAD`, generated at `2026-11-30T19:32:29+00:00`.
+- The independent workflow confirmed that the evidence-only branch was based on the exact production SHA and that production HEAD remained unchanged throughout closure: `PRODUCTION_HEAD_STABLE_THROUGH_CLOSURE=PASS`.
+- Evidence-only branch: `evidence/hotfix16430/8768e4a-20261130-android-acceptance`.
+- Evidence commit / workflow head: `de7d984c797535ba6978e9369223dfce61f557a5`.
+- Fresh raw application report is retained at `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json` on that evidence branch. No production source commit was made for this evidence update.
+
+### Fresh application evidence — read-only, no dispatch
+- Attestation: `read_only=true`; `provider_api_calls_made=0); `cascade_execution=0).
+- Read-only audit side effects: `new_requests=0`, `new_rounds=0`, `new_bridges=0`.
+- Canonical counts at audit time: 16 messages, 16 Requests, 16 Rounds; canonical history hash remained stable.
+- Explicit target Request `025b74c0d0e044ac9a54cb56d4bd85f8` (Round 1): **PASS**. All ten required artifact categories present; request/round binding, execution identity, result identity and strict live Bridge proof passed.
+- Explicit target Request `947c8cd69e0c4349892423af4751a426` (Round 2): **PASS**. All ten required artifact categories present; request/round binding, execution identity, result identity and strict live Bridge proof passed.
+- Strict live Bridge proof: `PASS`, exactly two selected target records, no missing evidence or failure reasons. Raw Bridge IDs/values and raw prompt/HTTP bodies were not exported.
+- Two unrelated historical Requests remain individually `NOT_PROVEN`: `58f1dba1a5164b8caa12eb00be111b4c` and `6758325c035a492680030ed83a6368a7`, due to missing historical cascade summaries/executed-model artifacts. They were not silently relabeled PASS and were not substituted for either selected target.
+
+### Independent GitHub Actions deployed-commit closure
+- Workflow: [HOTFIX164.30 Deployed Commit-Bound Live Closure — run #46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439).
+- Result: **SUCCESS**; final assertion emitted `HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE=PASS`.
+- Independent result: `status=PASS`, `live_final_closure_proven=true`, `production_head_binding_status=PASS`, `targeted_scope_status=PASS`, `historical_scope_status=PASS`, `verified_manifest_status=WRITTEN_AFTER_PASS`.
+- Exact identity binding method: `EXACT_GIT_COMMIT_AND_SOURCE_BUNDLE`.
+- Deployment source bundle SHA-256: `1b0f47bc482b8a9839f1614a0f281e62bf2e8f257b97fc79d1d60f7023594fc8`.
+- Fresh evidence SHA-256: `949b26c66dc187052de82ad03aa7a260ff1ee0d217586a6f428e6e292add3e5a`.
+- Full offline regression suite: **1,062 passed, 3 skipped**. Production core gate and frozen provider/request lifecycle contracts passed.
+- The workflow created the full root-level release candidate, verified its detached SHA-256, bound it to the deployed SHA/source bundle, rechecked production HEAD and uploaded the candidate only after the final closure assertion passed.
+
+### Release candidate and reproducible integrity records
+- GitHub Actions verified candidate artifact: [artifact 15414996985](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439/artifacts/15414996985).
+- Artifact name: `HOTFIX164.30-deployed-commit-closure-verified-candidate`; size 950,418 bytes; GitHub artifact SHA-256: `fb5a0f612582406a40dda78c6a0ee6642a24133f1368cfd56db332e3ee0918b7`. The downloaded ZIP was independently re-hashed locally and matched this digest.
+- The outer artifact contains four files: the full release ZIP, its detached checksum, the independent closure result JSON and the verified release manifest.
+- Full release candidate ZIP SHA-256 (detached checksum independently recomputed and matched): `d9cb8c4b5f4ef5c08af735f5dd19950c605f2a20a7122aa40857a4d9b6305930`.
+- HOTFIX164.30 release manifest SHA-256: `dd36ee8b60f164c055ba9c8ddaa41e0e48d95524a6b74829f723c5e1b0b4fa2e`.
+- The full release ZIP was inspected: 548 entries and required root entries `main.py`, `conversation_store.py`, `VERSION.txt` and `tests/` are present.
+- GitHub Actions artifacts expire on 2026-12-30. Their IDs/digests and the independent outcome are preserved in this durable repository baseline; do not mistake the temporary artifact-retention window for permanent archival of the binary itself.
+
+### Physical Android acceptance and current disposition
+- All five physical Android Chrome checks are complete and PASS: live counter while typing; red counter at exactly 20,000 and rejection of 20,001; four-line multiline entry; all three audit panels collapsed by default; phone-width fit with vertical-only scrolling/no horizontal overflow.
+- PR #129 is merged; current production SHA is `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- **No remaining HOTFIX164.30 deployed-commit closure gate.** Do not ask the user to export the report again, re-enter either target Request ID, repeat the physical Android checks, or rerun the successful 1,062-test suite unless production source/configuration changes or a concrete regression occurs.
+- For every future session: read this baseline and the newest comments on Issue #79 first; then check whether `gitops-v0.4-final` has advanced beyond `8768e4abcfc133717ff7fe423e05485de8e0bd17`. Continue from the newest recorded state only. If the production SHA is unchanged and no regression is reported, move to the next uncompleted project objective rather than replaying completed acceptance.
+- No user action is currently required for this closure.
