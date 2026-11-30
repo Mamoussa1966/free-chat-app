@@ -183,3 +183,37 @@ This is a read-only follow-up after final acceptance. It does not authorize a pr
 - Its read-only instructions explicitly prohibit Firecrawl, TinyFish or any browser/provider/service that consumes user credits; no paid credits, billing changes, token/secret edits, plan upgrades, feature enablement or provider dispatch are permitted. If no authorized no-extra-cost session is available, the task must report account-specific data as unverified rather than infer a Free plan or zero usage.
 - The duplicate automation `6aef6367c42c81918c3c27cfc15f0aec` remains disabled; it was not reactivated, avoiding duplicate monitoring.
 - This scheduled run is for the 1 December 2026 final report only; do not continue monitoring after that date.
+
+---
+
+## SELF-EXECUTED ENGINEERING CONTINUATION — 2026-11-30 19:53 UTC
+
+### Repository and task state revalidated
+- Read the production branch again before work: `gitops-v0.4-final` remains at `8768e4abcfc133717ff7fe423e05485de8e0bd17`. No production commit or deployment was made.
+- Read Issue #79, the latest baseline, all open PRs and their current heads. No production SHA drift was observed.
+- The existing daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` was updated successfully at 2026-11-30 19:52 UTC. It is enabled, retains its daily Asia/Riyadh schedule, and now begins every run by reading this baseline and Issue #79 and rechecking Production HEAD. The previous stale embedded production SHA was replaced with instructions to fetch the live head each time. It prohibits credits-consuming tools, provider calls before free-account eligibility verification, secrets exposure, and unapproved merge/deploy.
+- The existing Cloudflare final-report automation remains a separate task ending after 2026-12-01. Its no-extra-credit restriction is preserved.
+
+### Safe UI correction opened from current production HEAD — PR #130
+- A known usability issue remained in the saved-conversation sidebar: captions showed message count/timestamp but not a stable Conversation ID, making it harder to distinguish similar saved chats and to reopen the intended canonical history.
+- Instead of relying on stale PR #126 (based on `487fd1d...`, which is behind current production), created a fresh branch from exact current production SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`: `fix/history-visible-conversation-id-current-8768e4a`.
+- PR: [#130 — Improve saved conversation identification in sidebar history](https://github.com/Mamoussa1966/free-chat-app/pull/130).
+- PR head: `69c00ca7250d84f2c618bf105849eb2a93444660`; exact PR base SHA at creation: `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- Only two files changed: `main.py` and `tests/test_conversation_history_caption.py`. Captions for saved conversations with messages include the first 16 characters of the saved Conversation ID. Message count and timestamp remain; empty local drafts retain their old draft label. Tests cover the timestamp and missing-timestamp cases.
+- Scope is UI-only: no schema, database/persistence behavior, Auth/RLS, secrets, provider dispatch, canonical Request/Round/Bridge lifecycle, billing, or production records changed.
+- PR #130 remains **Draft / unmerged**. Do not treat it as deployed or ask the user to test it on production.
+- Exact-head CI run [#46500129232](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232) started on head `69c00ca...`; at the last recorded check, the full regression/release-package build was in progress after Python setup, dependency installation and frozen HOTFIX164.30 identity contract all passed.
+- Voice virtual-microphone smoke run [#46500129288](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129288) started on the same head; at the last recorded check, dependencies were installing. Neither run was complete at this update. Read final conclusions before changing PR status; fix only a concrete failure. PR #130 is not a blocker for HOTFIX164.30 and must not be merged without explicit authorization.
+- Old PR #126 remains Draft/unmerged and based on `487fd1d...`; it is superseded as an implementation route by PR #130. Do not merge both.
+
+### Official free-tier documentation rechecked (public docs only; account billing remains unverified)
+- Cloudflare Workers AI pricing page, last updated 2026-11-18, confirms 10,000 Neurons/day on Workers Free, reset at 00:00 UTC. If a Workers Free account exceeds the allocation, further operations fail; on Workers Paid usage above allocation is billed at $0.011 per 1,000 Neurons. Do not upgrade. Source: [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+- Cloudflare's 2026-07-28 changelog explicitly identifies `@cf/zai-org/glm-4.7-flash` as still available on Workers Free and names models restricted to Workers Paid. The currently committed adapter allowlist uses `@cf/zai-org/glm-4.7-flash`. Source: [Cloudflare model eligibility changelog](https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/).
+- The pricing page's public status does not prove this user's specific Cloudflare account is Free. Configuration confirmation flags are not a live billing API. Account plan/billing state remains **UNVERIFIED** until a free, authorized first-party view is available; no Cloudflare API/provider request was made.
+- Google's current Gemini Developer API pricing page lists Free-tier access as limited to certain models, with free input/output tokens for eligible rows and Google AI Studio access; it explicitly states Free-tier content is used to improve Google's products. The current page lists `gemini-3.8-flash` Standard free input/output tokens, but that is not proof that the user's exact project is unattached to paid billing or that its selected quota is Free. Source: [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing).
+- Gemini project billing/eligibility remains **UNVERIFIED**. Keep dispatch blocked until the exact project is independently confirmed Free and not billing-linked. No key was read or printed and no API inference request was made.
+
+### Next action
+1. Re-poll exact-head PR #130 checks and update this section with actual final result.
+2. If all required checks pass, keep PR Draft pending maintainer review and do not merge automatically.
+3. Continue the next independent engineering task only after reviewing the live production SHA, this baseline and Issue #79. Keep account-level provider eligibility gated; do not substitute public pricing facts for private account status.
