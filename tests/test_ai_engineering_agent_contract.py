@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from scripts.ai_agent_guard import validate_changes
 
 
@@ -41,3 +43,13 @@ def test_agent_guard_rejects_destructive_changes():
 
 def test_agent_guard_accepts_no_change_as_a_noop():
     assert validate_changes([]) == []
+
+ 
+def test_agent_cooldown_uses_artifact_time_and_blocks_manual_bypass():
+    workflow = Path(".github/workflows/ai-maintenance-agent.yml").read_text(encoding="utf-8")
+    assert "Date.parse(a.created_at)" in workflow
+    assert "Date.parse(run.created_at)" not in workflow
+    assert "if (context.eventName === 'schedule')" not in workflow
+    assert workflow.index("Persist 30-minute model-call cooldown before invocation") < workflow.index(
+        "Run Gemini CLI with file-only tool allowlist"
+    )
