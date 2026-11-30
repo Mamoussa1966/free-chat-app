@@ -177,3 +177,9 @@ This is a read-only follow-up after final acceptance. It does not authorize a pr
 2. Continue with the outstanding account-level no-cost eligibility review for Cloudflare Workers Free and Google AI Studio Free Tier. Public pricing documentation is not a substitute for account billing-state verification.
 3. Keep Gemini, Cloudflare Workers AI and autonomous automation gated until their exact account/project eligibility is proven. No provider call, plan upgrade, payment method, API Gateway credit purchase or credential exposure is authorized by this note.
 4. Do not reopen or replay the completed physical Android, HOTFIX164.30, backup/restore, Auth/RLS, voice, mobile or 1,062-test regression evidence unless the deployed SHA changes or a concrete regression is observed.
+
+### Scheduled Cloudflare account review — verified enabled
+- Existing automation `Automation_96148afec6088191bafa1fd20e1e32e0`, title `مراقبة Cloudflare اليومية حتى 1 ديسمبر 2026`, was re-enabled on 2026-11-30 for its final scheduled report at `2026-12-01T09:00:00+03:00` (Asia/Riyadh). A subsequent Automations read confirmed `is_enabled=true` and the exact next-run time.
+- Its read-only instructions explicitly prohibit Firecrawl, TinyFish or any browser/provider/service that consumes user credits; no paid credits, billing changes, token/secret edits, plan upgrades, feature enablement or provider dispatch are permitted. If no authorized no-extra-cost session is available, the task must report account-specific data as unverified rather than infer a Free plan or zero usage.
+- The duplicate automation `6aef6367c42c81918c3c27cfc15f0aec` remains disabled; it was not reactivated, avoiding duplicate monitoring.
+- This scheduled run is for the 1 December 2026 final report only; do not continue monitoring after that date.
