@@ -658,16 +658,36 @@ def _classify(status: Optional[int], body: str) -> str:
     # provider-specific error code cannot collapse into UNKNOWN merely because
     # the prose message changed.
     structured = ""
+    structured_error_codes = set()
     try:
         import json
         parsed = json.loads(str(body or ""))
-        err = parsed.get("error") if isinstance(parsed, dict) else None
-        if isinstance(err, dict):
-            structured = " ".join(
-                str(err.get(key) or "") for key in ("code", "type", "status", "message", "detail")
-            ).lower()
+        if isinstance(parsed, dict):
+            error_objects = []
+            err = parsed.get("error")
+            if isinstance(err, dict):
+                error_objects.append(err)
+            errors = parsed.get("errors")
+            if isinstance(errors, list):
+                error_objects.extend(item for item in errors if isinstance(item, dict))
+            if error_objects:
+                structured = " ".join(
+                    str(item.get(key) or "")
+                    for item in error_objects
+                    for key in ("code", "type", "status", "message", "detail")
+                ).lower()
+                # Workers AI numeric codes are authoritative only when they
+                # occupy a structured error object's code field. Do not infer
+                # them from arbitrary provider prose, IDs, or other payload data.
+                for item in error_objects:
+                    raw_code = item.get("code")
+                    if isinstance(raw_code, (str, int)) and not isinstance(raw_code, bool):
+                        code = str(raw_code).strip()
+                        if re.fullmatch(r"\\d{1,8}", code):
+                            structured_error_codes.add(code)
     except Exception:
         structured = ""
+        structured_error_codes = set()
     low = f"{low} {structured}".strip()
 
     model_markers = (
@@ -695,7 +715,7 @@ def _classify(status: Optional[int], body: str) -> str:
     # Cloudflare Workers AI uses stable numeric error codes. These codes can
     # arrive inside a 2xx OpenAI-compatible error object as well as in a
     # non-2xx REST error envelope; classify them before generic HTTP handling.
-    cf_codes = set(re.findall(r"(?<![0-9])(3036|3040|5035|5007|3042|5028|3006|3007|3008|3003|5004|5018|5016|3023|3041)(?![0-9])", low))
+    cf_codes = structured_error_codes
     if "3036" in cf_codes:
         return "billing_or_quota"
     if "3040" in cf_codes:
