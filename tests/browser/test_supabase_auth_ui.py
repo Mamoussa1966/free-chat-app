@@ -87,8 +87,12 @@ def authenticated_council_app():
     if secrets_path.exists():
         raise RuntimeError("Refusing to overwrite an existing Streamlit secrets file.")
     encryption_key = Fernet.generate_key().decode("ascii")
+    # The app needs only its project URL/key and encryption key. Keep the
+    # disposable test-user credentials in the pytest parent process; never
+    # copy them into Streamlit's temporary secrets file.
     secrets = {
-        **config,
+        "SUPABASE_URL": config["SUPABASE_URL"],
+        "SUPABASE_PUBLISHABLE_KEY": config["SUPABASE_PUBLISHABLE_KEY"],
         "SUPABASE_AUTH_ENABLED": "true",
         "SUPABASE_SESSION_ENCRYPTION_KEY": encryption_key,
     }
@@ -115,6 +119,10 @@ def authenticated_council_app():
             "SUPABASE_URL",
             "SUPABASE_PUBLISHABLE_KEY",
             "SUPABASE_SESSION_ENCRYPTION_KEY",
+            "SUPABASE_TEST_USER_A_EMAIL",
+            "SUPABASE_TEST_USER_A_PASSWORD",
+            "SUPABASE_TEST_USER_B_EMAIL",
+            "SUPABASE_TEST_USER_B_PASSWORD",
         ):
             env.pop(name, None)
 
@@ -194,7 +202,21 @@ def test_auth_browser_fixture_removes_temporary_secrets_when_server_start_fails(
         def getsockname(self):
             return ("127.0.0.1", 54321)
 
-    def fail_to_start(*_args, **_kwargs):
+    for name, value in {
+        "SUPABASE_TEST_USER_A_EMAIL": "a@example.invalid",
+        "SUPABASE_TEST_USER_A_PASSWORD": "test-password-a",
+        "SUPABASE_TEST_USER_B_EMAIL": "b@example.invalid",
+        "SUPABASE_TEST_USER_B_PASSWORD": "test-password-b",
+    }.items():
+        monkeypatch.setenv(name, value)
+
+    captured = {}
+
+    def fail_to_start(*_args, **kwargs):
+        captured["child_env"] = kwargs["env"]
+        captured["secrets_text"] = (
+            tmp_path / ".streamlit" / "secrets.toml"
+        ).read_text(encoding="utf-8")
         raise OSError("simulated Streamlit startup failure")
 
     monkeypatch.setattr(socket, "socket", FakeSocket)
@@ -205,6 +227,28 @@ def test_auth_browser_fixture_removes_temporary_secrets_when_server_start_fails(
         next(fixture_generator)
 
     assert not (tmp_path / ".streamlit" / "secrets.toml").exists()
+    assert not any(
+        name in captured["child_env"]
+        for name in (
+            "SUPABASE_TEST_USER_A_EMAIL",
+            "SUPABASE_TEST_USER_A_PASSWORD",
+            "SUPABASE_TEST_USER_B_EMAIL",
+            "SUPABASE_TEST_USER_B_PASSWORD",
+        )
+    )
+    assert not any(
+        marker in captured["secrets_text"]
+        for marker in (
+            "SUPABASE_TEST_USER_A_EMAIL",
+            "SUPABASE_TEST_USER_A_PASSWORD",
+            "SUPABASE_TEST_USER_B_EMAIL",
+            "SUPABASE_TEST_USER_B_PASSWORD",
+            "a@example.invalid",
+            "b@example.invalid",
+            "test-password-a",
+            "test-password-b",
+        )
+    )
 
 
 
