@@ -426,3 +426,30 @@ This section is the controlling status for PR #131 and supersedes the 20:12 "val
 - Production `gitops-v0.4-final` remains at `8768e4abcfc133717ff7fe423e05485de8e0bd17`. Neither PR #130 nor #131 was merged. No production app deploy, database/Auth/RLS mutation, provider call, Worker deployment, billing change, secret access/change, or credit-consuming service was used.
 - Do not rerun successful suites on these exact heads. If a maintainer later merges either PR with authorization, re-read production HEAD, confirm the deployed Streamlit Runtime SHA, then evaluate only the new release gates required by that new SHA.
 - Account-level Cloudflare Workers Free and Gemini AI Studio Free Tier billing eligibility remain **UNVERIFIED**; public pricing and app confirmation flags do not prove private account billing state. Keep both provider dispatch paths blocked unless a free, authorized first-party account view independently confirms eligibility.
+
+## FINAL REPOSITORY SUPPLY-CHAIN AND MERGE-GOVERNANCE AUDIT — 2026-11-30 20:18 UTC
+
+### GitHub Actions source inventory
+- Read all 24 `.github/workflows/*.yml` files on PR #131's final head `8a25c74d6d8e5b8dd6d2c62e9e43beae2e31eb45`.
+- Checked every `uses:` reference. All workflow action references now use immutable 40-character commit SHAs; there are no remaining floating `@v6`, `@v7`, `@v4` action tags in the 24 workflow files.
+- The repository's `.github` directory contains only `dependabot.yml`, `rulesets/`, and `workflows/`; no separate `.github/actions/` composite-action directory was present at the production HEAD.
+- Dependabot continues weekly pip and GitHub Actions updates. Its proposed updates are subject to exact-current-head CI and code review; a version bump alone is not accepted.
+- Workflow trigger/permission review found release-write permissions on release-publishing workflows that use `GITHUB_TOKEN` to create immutable GitHub Releases; read-only CI, test, RLS, status-report and dry-run workflows declare `contents: read` (status report additionally `actions: read`). The production Auth acceptance workflow is `workflow_dispatch` only and includes the exact project-confirmation input gate; no such workflow was run in this review.
+
+### Actual active GitHub repository ruleset — governance finding
+- Read the live repository ruleset API, not merely the checked-in JSON file.
+- Ruleset ID: `25483477`; name: `AI Council production branch protection`; scope includes `refs/heads/gitops-v0.4-final`; enforcement is `active`.
+- Active rules include: deny branch deletion, deny non-fast-forward pushes, require linear history, allow only squash PR merges, require strict successful status check `CI / regression-and-package`, and require review-thread resolution.
+- `bypass_actors=[]`; GitHub reports `current_user_can_bypass=never`.
+- **Governance gap:** the live ruleset has `required_approving_review_count=0`, `require_code_owner_review=false`, and `require_last_push_approval=false`. This means successful CI is required but a human approval is not technically mandatory by this active ruleset.
+- The checked-in copy `.github/rulesets/gitops-v0.4-final.ruleset.json` has the same zero-approval configuration. This repository file is descriptive/configuration history; editing it alone would not mutate the active GitHub-hosted ruleset.
+- The connected GitHub tool surface in this session exposes ruleset reads but no ruleset update/write action. No paid browser/credit-consuming route was used to bypass that capability limitation. Therefore the active rule was **not changed**. Preserve this as an open governance hardening item rather than claiming branch protection enforces a human review.
+- Operational rule for this project: PR #130 and PR #131 remain unmerged pending explicit maintainer authorization, regardless of their green checks and mergeable status. A future active ruleset write should set at least one approving review, consider CODEOWNERS and last-push approval, and then re-read the live ruleset to prove it took effect.
+
+### Final state at this audit
+- Production `gitops-v0.4-final` remains SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- PR #130: Ready for review, open, unmerged.
+- PR #131: Ready for review, open, unmerged; final expanded head `8a25c74d6d8e5b8dd6d2c62e9e43beae2e31eb45`; exact-head core CI SUCCESS (1,062 passed / 3 skipped), duplicate push CI SUCCESS, Wrangler dry-run SUCCESS, local RLS SUCCESS (37 SQL tests), artifact SHA/ZIP validation independently PASS.
+- PR #131 verified CI candidate artifact: outer SHA-256 `497d913779631cb29fc9c1d080504aeaf653ea3bba6349d82a7739d975a4edb8`; nested candidate SHA-256 `57d5801754361d5de9537ff4fa6ec1bd3bb5682a8e20f78589e6c66f2c31c85e`. Attestation clearly says `live_deployment_closure_proven=false`; no deployment is implied.
+- Current account-level Cloudflare Workers Free and Gemini AI Studio Free/no-billing status remains UNVERIFIED. No provider call, credit-consuming service, billing change, secret access, production data mutation or deployment occurred.
+- The next session should read this baseline and Issue #79's latest comment, re-read production SHA and actual ruleset, then proceed from any newly authorized task; do not repeat the completed CI or acceptance suites.
