@@ -37,4 +37,27 @@ class AttachmentTests(unittest.TestCase):
     def test_image_magic_mismatch_rejected(self):
         with self.assertRaises(ValueError): normalize_uploaded_files([FakeUpload("x.png", b"not-a-png", "image/png")])
 
+    def test_image_with_generic_mime_is_validated_and_normalized(self):
+        png = b"\x89PNG\r\n\x1a\n" + b"valid-image-payload"
+        item = normalize_uploaded_files([FakeUpload("image.png", png, "application/octet-stream")])[0]
+        self.assertEqual(item["mime"], "image/png")
+
+    def test_image_extension_with_generic_mime_rejects_non_image_bytes(self):
+        with self.assertRaises(ValueError):
+            normalize_uploaded_files([FakeUpload("image.png", b"not-a-png", "application/octet-stream")])
+
+    def test_image_extension_and_declared_mime_must_agree(self):
+        png = b"\x89PNG\r\n\x1a\n" + b"valid-image-payload"
+        with self.assertRaises(ValueError):
+            normalize_uploaded_files([FakeUpload("image.png", png, "image/jpeg")])
+
+    def test_duplicate_fingerprint_cannot_bypass_image_validation(self):
+        payload = b"not-a-png"
+        uploads = [
+            FakeUpload("payload.bin", payload, "application/octet-stream"),
+            FakeUpload("spoofed.png", payload, "application/octet-stream"),
+        ]
+        with self.assertRaises(ValueError):
+            normalize_uploaded_files(uploads)
+
 if __name__ == "__main__": unittest.main()
