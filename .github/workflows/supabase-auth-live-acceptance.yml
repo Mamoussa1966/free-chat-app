@@ -107,14 +107,15 @@ jobs:
       github.repository == 'Mamoussa1966/free-chat-app' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == 'Mamoussa1966' &&
-      github.event.pull_request.head.ref == 'test/production-cloudflare-nonoperator-http-20261130'
+      github.event.pull_request.head.ref == 'test/production-cloudflare-nonoperator-http-20261130' &&
+      vars.PRODUCTION_NONOPERATOR_RPC_TEST_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_PROD_URL }}
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PROD_PUBLISHABLE_KEY }}
-      SUPABASE_TEST_USER_EMAIL: ${{ secrets.SUPABASE_PROD_TEST_USER_B_EMAIL }}
-      SUPABASE_TEST_USER_PASSWORD: ${{ secrets.SUPABASE_PROD_TEST_USER_B_PASSWORD }}
+      SUPABASE_TEST_USER_EMAIL: ${{ secrets.SUPABASE_PROD_NONOPERATOR_TEST_USER_EMAIL }}
+      SUPABASE_TEST_USER_PASSWORD: ${{ secrets.SUPABASE_PROD_NONOPERATOR_TEST_USER_PASSWORD }}
     steps:
       - name: Checkout source without persisted GitHub credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
