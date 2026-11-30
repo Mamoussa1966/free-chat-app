@@ -49,6 +49,17 @@ Automated unit/source tests in `tests/test_council_mobile_ux.py` cover:
 
 Important qualification: these checks are automated code/unit assertions. The 390 × 844 Playwright smoke is a simulated phone viewport; it is **not a physical Android Chrome acceptance** and does not independently prove touch behavior on the user's handset.
 
+## Live composer counter and mobile browser acceptance — PASS on isolated PR #129
+
+- The application branch in PR #129 uses Streamlit 1.66.1 native `max_chars=MAX_PROMPT_CHARS` (20,000) so the counter is updated client-side during typing even inside the form. The independent server-side prompt-limit guard remains in place before Request/continuation allocation and provider dispatch.
+- Exact PR head: `2d6be94cb32da2042776d4b75e83d489d54737c0`.
+- Browser run [#46482384351](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46482384351): SUCCESS, 1 passed. The actual Streamlit UI at 390 × 844 showed `20000/20000`, refused an additional character, and verified the three technical audit expanders' rendered `<details>` elements were closed by default. The existing harmless local send/clear and no-horizontal-overflow checks also passed.
+- AI Council CI [#46482384595](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46482384595): SUCCESS, 1,062 passed, 3 skipped; release identity, ZIP integrity, detached SHA-256, and artifact upload passed.
+- Isolated local Supabase RLS [#46482384435](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46482384435): SUCCESS.
+- Voice virtual-microphone browser smoke [#46482384377](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46482384377): SUCCESS.
+- Supabase Auth UI login/encrypted restore/account switching also passed in workflow #46482384351.
+- PR #129 remains Draft/unmerged. These are isolated CI/browser results; no production deploy or production data/policy change occurred. A future merge requires a new runtime attestation and HOTFIX164.30 closure against the new production SHA.
+
 ## Remaining physical-device acceptance
 - [ ] Actual Android Chrome smoke: confirm the deployed app opens, the composer accepts multiline text and the 20,000-character counter/limit behaves as expected, and heavy audit panels start collapsed. No provider call or production-data mutation is required for this check.
 - Do not repeat the already-passing Auth, backup/restore, voice, provider or HOTFIX164.30 closure tests merely to create new logs.
