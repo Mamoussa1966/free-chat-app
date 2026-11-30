@@ -66,10 +66,11 @@
 ## Physical Android Chrome acceptance — partial live-device result (2026-11-30)
 - User-reported live production session: sign-in with the pre-existing production Supabase Auth account succeeded; the app opened and previous conversations were visible again. No new account was created and no password reset was performed.
 - The app-rendered runtime reported `git_rev_parse_HEAD=487fd1d24d8cac2180a76102725ef4c5a8e07569`, matching the production SHA in this baseline.
-- The composer visibly rendered the live character status `عدد الأحرف: 0 / 20,000 · المتبقي: 20,000`. This confirms the counter is present in the deployed UI, but does not yet prove acceptance of exactly 20,000 characters or rejection of character 20,001.
-- The page showed no active round and the user did not report sending a test message. No provider invocation or deliberate production conversation mutation was requested by this smoke check.
-- Partial handset acceptance status: authentication and prior-history restoration PASS (user-reported); live counter visibility PASS (observed in supplied live-page output). Still NOT_PROVEN: actual 20,000/20,001 enforcement, multiline/touch behavior, collapsed-by-default state of all three audit panels, and absence of horizontal overflow.
-- Do not mark the complete physical Android gate PASS until the remaining four checks are explicitly reported. Do not send the 20,000-character test payload to the council.
+- The user explicitly reports that the character counter did **not** appear on the physical Android screen. Although the text extraction pasted from the page earlier contained the phrase `عدد الأحرف: 0 / 20,000 · المتبقي: 20,000`, that extracted text is not reliable proof that the counter was visually rendered or visible on the handset. Counter visibility is therefore **NOT_PROVEN / reported absent**, not PASS.
+- Authentication and prior-history restoration remain PASS (user-reported). No test message or provider request was sent.
+- Still NOT_PROVEN: physical counter visibility and enforcement at 20,000/20,001; multiline/touch behavior; collapsed-by-default state of all three audit panels; and absence of horizontal overflow.
+- Do not ask the user to submit the 20,000-character payload until the visible counter/control issue is resolved. Do not send test text to the council.
+
 
 ## The only remaining tracked acceptance gate
 - [ ] Complete the physical Android Chrome smoke on the deployed application: verify exact 20,000-character acceptance and rejection of character 20,001, multiline composer/touch interaction, all three technical audit panels collapsed by default, and no horizontal overflow. Authentication/history restoration and live counter visibility have already been reported PASS as recorded above. No AI provider call or production conversation-data mutation is necessary.
