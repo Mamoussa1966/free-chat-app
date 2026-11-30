@@ -478,3 +478,9 @@ def test_deployment_workflow_resolves_current_production_before_checkout_and_gat
     assert "DEPLOYED_COMMIT_DIFFERS_FROM_CURRENT_PRODUCTION_HEAD" in workflow
     assert "Recheck production HEAD did not move during closure" in workflow
     assert "PRODUCTION_HEAD_MOVED_DURING_CLOSURE" in workflow
+    assert workflow.index("Recheck production HEAD did not move during closure") < workflow.index(
+        "Assert final deployment-bound closure PASS"
+    )
+    assert workflow.index("Assert final deployment-bound closure PASS") < workflow.index(
+        "Publish candidate artifact only after independently verified deployed closure"
+    )
