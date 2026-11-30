@@ -93,7 +93,7 @@
 - [x] On physical Android Chrome, verify multiline composer behavior: user entered four lines and confirmed that moving to the next line works.
 - [x] On physical Android Chrome, verify all three technical audit panels (HOTFIX118, Conversation Runtime / Provenance, V23 Security / Context / Platform Audit) are collapsed by default on page load without interaction.
 - [x] On physical Android Chrome, verify the page fits within the phone viewport and scrolls vertically only, with no horizontal overflow.
-- [ ] Generate fresh read-only HOTFIX164.30 deployment evidence JSON from the restarted app using two existing canonical strict-live Bridge Requests. Do not create Requests/Rounds/Bridges or call providers. Commit only `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json` to a new evidence-only branch from exact current production SHA; require independent closure PASS.
+- [ ] Generate fresh read-only HOTFIX164.30 deployment evidence JSON from the restarted app using the two existing canonical strict-live Bridge Requests. Do not create Requests/Rounds/Bridges or call providers. A dedicated evidence-only branch has already been created from exact production SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`: `evidence/hotfix16430/8768e4a-20261130-android-acceptance`. The remaining action is to export the JSON from the authenticated app session and provide the file; committing that single file to this branch triggers the independent closure workflow.
 
 ## Resume instructions for future sessions
 1. Read this file first, then [Issue #79](https://github.com/Mamoussa1966/free-chat-app/issues/79), then inspect only newer evidence tied to the current production SHA.
