@@ -292,3 +292,33 @@ Read-only audit of exact production source SHA `8768e4abcfc133717ff7fe423e05485d
 - Static source review found no bypass requiring an emergency production patch; existing production gates are fail-closed when the required explicit flags/account binding are absent.
 - Account-level Cloudflare and Gemini Free eligibility remains unverified. Do not dispatch either provider to "test" whether billing is enabled.
 - Do not change provider code, Streamlit Secrets or account billing in response to public pricing alone. A future Gemini project/key-bound attestation is a separate engineering candidate, not a current production failure.
+
+## CURRENT-HEAD CI DEPENDENCY REFRESH — PR #131 (2026-11-30 20:05 UTC)
+
+### Scope
+- Current production base at branch creation was `8768e4abcfc133717ff7fe423e05485de8e0bd17`; production remains unchanged.
+- Branch: `chore/actions-dependencies-current-8768e4a`.
+- PR: [#131 — Pin verified GitHub Actions dependencies from current production](https://github.com/Mamoussa1966/free-chat-app/pull/131), Draft/open at this update.
+- Head: `1ac298c30c8022c8f25bfa32e204dfeed9fb3f0d`; base SHA exact production `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- Exactly 11 workflow files changed; compare result is 11 commits ahead, 0 behind. The changes apply only these three dependency updates:
+  1. Nine `actions/upload-artifact` references pinned to verified immutable commit `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (v7.0.2).
+  2. Cloudflare canary check's `actions/checkout` moved from v6 to verified immutable commit `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1).
+  3. Supabase RLS workflow's `supabase/setup-cli` moved to verified immutable commit `689adcfb80d947100a1eab127289b97d1fb07b13` (v3.2.0), while the Supabase CLI executable itself remains pinned to `2.122.0`.
+- GitHub API reports valid verified signatures for all three upstream release commits. No application code, schema, auth/RLS policy, secrets, provider dispatch, production data or Worker/deployment configuration changed.
+- Official upstream release records: [actions/upload-artifact v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2), [actions/checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1), [supabase/setup-cli v3.2.0](https://github.com/supabase/setup-cli/releases/tag/v3.2.0).
+
+### Exact-head validation at 20:05 UTC
+- AI Council core CI [#46501977113](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977113): **SUCCESS**; exact suite **1,062 passed, 3 skipped**. Frozen provider identity, HOTFIX164.30 release identity, production core gate and package archive integrity passed. Candidate ZIP SHA-256: `5b1eef904df5691f37049f8d0b98b2172b7e0dd57f7077f127f10f569818bb96`. CI artifact [15417288353](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977113/artifacts/15417288353) outer digest SHA-256: `38cb7191e27a6caf6caa3203a54e0c609cb75bfc7467404e744a76bc94c0011f`.
+- Cloudflare canary dry-run [#46501977123](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977123): **SUCCESS**. Wrangler install and Worker build/check passed with no Cloudflare credentials; no Worker deployment or provider API call occurred.
+- Supabase local RLS/two-account isolation [#46501977194](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977194): **IN PROGRESS** at the last poll. The pinned Supabase setup action completed successfully; local Supabase stack startup remained active, migrations and SQL tests had not yet begun. Do not call this RLS result PASS until the GitHub run/job concludes SUCCESS.
+- Supabase Preview: skipped because preview branches are disabled in the project integration.
+- A duplicate push-triggered core run [#46501893448](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501893448) on the same final PR head was still in progress at the last read. The PR-event core run #46501977113 is already SUCCESS; capture the duplicate run's conclusion when it completes, but do not rerun it manually.
+
+### Superseded dependency PRs
+- PR #85 (Streamlit 1.67.0): closed without merge after inspection of failing exact-PR logs. The approved release profile pins `streamlit==1.66.1`; the test `test_candidate_requirements_match_the_approved_streamlit_patch_profile` failed and the release guard reported unauthorized `requirements.txt` modification. See [PR #85 review comment](https://github.com/Mamoussa1966/free-chat-app/pull/85#issuecomment-7290356636). Do not retry the bump without an explicit compatibility/release-profile change and exact-current-head tests.
+- Previous PRs #86 (upload-artifact v7.0.2), #87 (Supabase setup-cli v3.2.0), and #113 (checkout v7) were based on old production SHA `76fbd735...`. Their earlier checks passed on those historical heads. PR #131 deliberately reconstructs their minimal changes on exact current production base; do not close the old PRs until #131's RLS and all exact-head checks finish successfully.
+
+### Next action
+1. Poll only RLS run #46501977194 and the duplicate push core run #46501893448. Do not rerun the already passing core or Wrangler jobs.
+2. If RLS is SUCCESS and final checks are green, mark PR #131 Ready for review, then close superseded PRs #86/#87/#113 with comments pointing to #131.
+3. Keep #131 unmerged until explicit authorization. Do not deploy or modify production.
