@@ -88,3 +88,23 @@ def test_privacy_notice_warns_against_secrets_and_sensitive_content():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية" in source
     assert "قد تُستخدم البيانات لتحسين منتجات Google" in source
+
+
+def test_per_message_provider_selection_is_a_hard_dispatch_gate():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'council_selected_providers_' in source
+    assert 'OPERATOR_DID_NOT_SELECT_PROVIDER' in source
+    assert 'selected_seat_keys=selected_provider_keys' in source
+    assert 'require_two_models=require_two_provider_test' in source
+    assert 'لم يتم اختيار أي مزود. عند الإرسال ستُحفظ رسالة المستخدم دون استدعاء أي نموذج.' in source
+
+
+def test_voice_transcription_requires_explicit_gemini_selection():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'gemini_voice_selected = (' in source
+    assert '"gemini" in set(selected_provider_keys) and two_seat_selection_ready' in source
+    assert 'disabled=not gemini_voice_selected' in source
+    assert 'if "gemini" not in set(selected_provider_keys):' in source
+    assert 'two_seat_selection_ready = (' in source
+    assert 'require_two_provider_test,' in source
+    assert 'selection_ok, selection_message = _provider_selection_preflight(' in source

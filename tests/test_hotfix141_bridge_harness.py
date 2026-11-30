@@ -44,4 +44,5 @@ def test_harness_bridge_value_is_application_generated_not_user_prompt_extracted
 def test_normal_request_semantics_remain_single_lifecycle():
     main = read("main.py")
     assert 'if harness_abc:' in main
-    assert 'results = _run_council(prompt, chat, rounds' in main
+    assert 'results = _run_council(' in main
+    assert 'selected_seat_keys=selected_provider_keys' in main
