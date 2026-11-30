@@ -58,7 +58,7 @@ def test_pwned_password_query_sends_only_five_sha1_characters(monkeypatch):
 
     def fake_get(url, *, headers, timeout):
         calls.append((url, headers, timeout))
-        return FakeAuthResponse(200, f"{suffix}:12345\r\n")
+        return FakeAuthResponse(200, _padded_range_body(suffix, 12345))
 
     monkeypatch.setattr(supabase_auth.requests, "get", fake_get)
 
@@ -76,7 +76,7 @@ def test_pwned_password_query_sends_only_five_sha1_characters(monkeypatch):
 def test_pwned_password_query_ignores_zero_count_padding(monkeypatch):
     password = "unique-test-password-2026"
     digest = hashlib.sha1(password.encode("utf-8")).hexdigest().upper()
-    response = f"{digest[5:]}:0\r\n" + ("A" * 35) + ":0\r\n"
+    response = _padded_range_body(digest[5:], 0)
     monkeypatch.setattr(
         supabase_auth.requests,
         "get",
