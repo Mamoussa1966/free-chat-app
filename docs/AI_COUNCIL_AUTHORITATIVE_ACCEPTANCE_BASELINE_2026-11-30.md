@@ -265,3 +265,30 @@ This is the controlling update for PR #130 and supersedes the 19:53/19:55 in-pro
 2. Keep Production HEAD at `8768e4...` until GitHub reports otherwise; if PR #130 is explicitly approved and merged later, verify the new deployed Runtime SHA before any production-closure claim.
 3. The next independent blocker remains private account-level proof that Cloudflare is Workers Free and the Gemini project is Free Tier/not billing-linked. Public pricing research does not answer private account status. Keep provider dispatch blocked and do not request or expose secrets.
 4. Continue only from the newest baseline and Issue #79 state, not any superseded PR #126 or stale production SHA.
+
+## ZERO-COST PROVIDER GATE SOURCE AUDIT — 2026-11-30 19:59 UTC
+
+Read-only audit of exact production source SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`. No provider request was made and no tests were rerun; the exact-head CI suite on PR #130 already passed the unchanged provider core.
+
+### What the production code enforces
+- `ZERO_COST_API_PROVIDER_KEYS` contains only `gemini` and `cloudflare_workers_ai`. Any other seat is blocked before provider dispatch, even if a credential and `*_FREE_MODELS` list are present.
+- `get_model_candidates_for_dispatch()` first enforces the zero-cost policy, then requires a credential, and then filters candidates against explicit allowlists. Gemini accepts only `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`. Cloudflare accepts only `@cf/zai-org/glm-4.7-flash` and at most one model; there is no intra-provider fallback.
+- The Cloudflare reserved identity is pinned to its own credential name, model setting and official Cloudflare API endpoint. User-supplied endpoint redirects are ignored. Dispatch requires a valid 32-character Account ID and a separate confirmation Account ID matching it exactly, plus the explicit Workers Free confirmation flag.
+- The Cloudflare error adapter maps daily Free quota exhaustion and paid-plan-required error 5035 to stable policy classes. Quota, capacity and paid-plan errors stop the cascade; no second Cloudflare model is attempted.
+- Voice transcription is subject to Gemini's explicit Free Tier gate and model allowlist.
+- The existing regression suite covers disabled Gemini confirmation, allowlist filtering, blocking non-Gemini providers, voice no-network behavior, Cloudflare account-ID mismatch/invalid-ID/absent-confirmation, reserved endpoint/credential pinning, disallowed-model direct seat selection, no fallback on quota/paid-plan errors, and sanitized structured errors. The 1,063-test exact-head CI passed these tests.
+
+### Residual attestation limitation — Gemini
+- Unlike the Cloudflare account gate, `gemini_free_tier_is_confirmed()` currently checks only the boolean operator flag `GEMINI_API_ZERO_COST_CONFIRMED`; it does not cryptographically or structurally bind that confirmation to a Google project ID or API-key fingerprint.
+- This is a known residual configuration risk if a Gemini API key/project is replaced while the boolean remains true. The application cannot infer private Google billing state from the API key. Until the exact AI Studio project's Free Tier and no-billing status have been independently confirmed, leave the flag false/unset and keep all Gemini text and voice dispatch blocked.
+- Any future change of the Gemini API key or underlying AI Studio project must invalidate the previous Free Tier confirmation and require re-verification before the flag is enabled. A stronger project/key-bound confirmation could be designed as a separate safety PR, but it must not require printing, exposing or copying raw API keys or adding a paid Google API call. No such code or secret change was made in this turn.
+
+### Current official public Free-tier facts
+- Google's official pricing page currently lists free Standard input/output for `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`; the Free tier is limited to eligible models and Google states Free-tier content is used to improve its products. Sources: [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing), [Gemini 3.6 Flash pricing row](https://ai.google.dev/gemini-api/docs/pricing?hl=ar), [Gemini 3.5 Flash-Lite pricing row](https://ai.google.dev/gemini-api/docs/pricing.md).
+- These public rows describe eligible-model price under Free Tier, not the actual tier/billing configuration of the user's AI Studio project.
+- Cloudflare Workers Free remains 10,000 Neurons/day, daily reset 00:00 UTC. Workers Free requests fail closed after allowance exhaustion; Workers Paid is billable above allocation and may require a paid plan for some models. The account-specific Cloudflare plan remains UNVERIFIED. Sources: [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [Cloudflare model eligibility changelog](https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/).
+
+### Result
+- Static source review found no bypass requiring an emergency production patch; existing production gates are fail-closed when the required explicit flags/account binding are absent.
+- Account-level Cloudflare and Gemini Free eligibility remains unverified. Do not dispatch either provider to "test" whether billing is enabled.
+- Do not change provider code, Streamlit Secrets or account billing in response to public pricing alone. A future Gemini project/key-bound attestation is a separate engineering candidate, not a current production failure.
