@@ -94,7 +94,7 @@ jobs:
       - name: Create model-call cooldown record
         if: steps.gate.outputs.should_run == 'true'
         run: |
-          printf 'workflow_run=%s\\ncreated_at=%s\\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_STARTED_AT" > "$RUNNER_TEMP/agent-run-lock.txt"
+          printf 'workflow_run=%s\\ncreated_at=%s\\n' "$GITHUB_RUN_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RUNNER_TEMP/agent-run-lock.txt"
 
       - name: Run Gemini CLI with file-only tool allowlist
         id: agent
