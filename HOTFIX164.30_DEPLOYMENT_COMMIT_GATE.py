@@ -372,6 +372,8 @@ def verify(evidence_path: Path, manifest_path: Path, archive_path: Path, checksu
     _eq(manifest, "deployed_release_label", EXPECTED_APP_IDENTITY, "MANIFEST", errors)
     if (manifest.get("bridge_closure_contract") or {}).get("live_final_closure_proven") is not False:
         errors.append("MANIFEST_MUST_NOT_PRECLAIM_LIVE_CLOSURE")
+    release_contract = manifest.get("release_contract") if isinstance(manifest.get("release_contract"), dict) else {}
+    _eq(release_contract, "live_deployed_commit_must_match_latest_production_head", True, "MANIFEST_RELEASE", errors)
     scope_contract = manifest.get("independent_gate_contract") if isinstance(manifest.get("independent_gate_contract"), dict) else {}
     _eq(scope_contract, "target_count_exactly_two", True, "MANIFEST_SCOPE", errors)
     _eq(scope_contract, "deployed_commit_must_equal_current_production_branch_head", True, "MANIFEST_SCOPE", errors)

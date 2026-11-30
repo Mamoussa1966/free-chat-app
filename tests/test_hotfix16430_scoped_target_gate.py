@@ -345,6 +345,8 @@ def test_explicit_targets_pass_while_global_history_remains_14_and_non_target_ga
 
     assert result["status"] == "PASS", result["errors"]
     assert result["live_final_closure_proven"] is True
+    assert result["production_head_binding_status"] == "PASS"
+    assert result["expected_production_head_sha"] == DEPLOYED_SHA
     assert result["targeted_scope_status"] == "PASS"
     assert result["historical_scope_status"] == "PASS"
     assert result["historical_scope"]["canonical_history_count"] == 14
@@ -461,3 +463,16 @@ def test_missing_current_production_head_fails_closed(tmp_path):
     assert result["status"] == "NOT_PROVEN"
     assert result["production_head_binding_status"] == "NOT_PROVEN"
     assert "PRODUCTION_HEAD_SHA_MISSING_OR_INVALID" in result["errors"]
+
+
+
+def test_deployment_workflow_resolves_current_production_before_checkout_and_gate(tmp_path):
+    workflow = (
+        ROOT / ".github/workflows/hotfix164-30-deployment-commit-closure.yml"
+    ).read_text(encoding="utf-8")
+    assert "git fetch --no-tags origin refs/heads/gitops-v0.4-final" in workflow
+    assert workflow.index("Resolve current production branch head independently") < workflow.index(
+        "Checkout exact commit claimed by the deployed app"
+    )
+    assert "--expected-production-head" in workflow
+    assert "DEPLOYED_COMMIT_DIFFERS_FROM_CURRENT_PRODUCTION_HEAD" in workflow
