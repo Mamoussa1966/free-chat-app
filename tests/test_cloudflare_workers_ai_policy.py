@@ -301,3 +301,8 @@ def test_cloudflare_paid_plan_error_stops_without_model_fallback(monkeypatch):
     assert result["attempt_diagnostics"][0]["classification"] == "PAID_PLAN_REQUIRED"
     assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_STOP"
     assert result["attempt_summaries"][0]["classification"] == "PAID_PLAN_REQUIRED"
+
+
+def test_cloudflare_numeric_error_parser_does_not_match_code_substrings():
+    body = json.dumps({"error": {"code": 13036, "message": "unknown provider diagnostic"}})
+    assert providers._classify(200, body) == "provider_error"
