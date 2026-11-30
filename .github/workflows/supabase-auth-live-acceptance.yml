@@ -100,6 +100,28 @@ jobs:
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.phase == 'auth-postgrest') || github.event_name == 'pull_request' }}
         run: PYTHONPATH=. python scripts/test_supabase_auth_postgrest_live.py
 
+  production-nonoperator-gate-config:
+    name: Verify production non-operator gate flag (boolean only)
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.repository == 'Mamoussa1966/free-chat-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'Mamoussa1966' &&
+      github.actor == 'Mamoussa1966' &&
+      github.event.pull_request.head.ref == 'test/production-cloudflare-nonoperator-http-20261130'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report only whether production gate is enabled
+        env:
+          PRODUCTION_GATE_FLAG: ${{ vars.PRODUCTION_NONOPERATOR_RPC_TEST_ENABLED }}
+        shell: bash
+        run: |
+          if [ "$PRODUCTION_GATE_FLAG" = "true" ]; then
+            echo "PRODUCTION_NONOPERATOR_GATE_FLAG=ENABLED"
+          else
+            echo "PRODUCTION_NONOPERATOR_GATE_FLAG=DISABLED_OR_MISSING"
+          fi
+
   production-worker-admin-nonoperator-http:
     name: Real production Worker Admin non-operator HTTP denial
     if: >-
