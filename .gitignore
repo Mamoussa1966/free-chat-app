@@ -13,7 +13,3 @@ build/
 *.key
 *.sha256
 RELEASE_MANIFEST.json
-
-# Gemini CLI transient workspace and Google Cloud credential artifacts
-.gemini/
-gha-creds-*.json
