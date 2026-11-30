@@ -101,7 +101,8 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
 
 def test_voice_transcription_requires_explicit_gemini_selection():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'gemini_voice_selected = "gemini" in set(selected_provider_keys)' in source
+    assert 'gemini_voice_selected = (' in source
+    assert '"gemini" in set(selected_provider_keys) and two_seat_selection_ready' in source
     assert 'disabled=not gemini_voice_selected' in source
     assert 'if "gemini" not in set(selected_provider_keys):' in source
     assert 'two_seat_selection_ready = (' in source
