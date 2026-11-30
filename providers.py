@@ -695,7 +695,7 @@ def _classify(status: Optional[int], body: str) -> str:
     # Cloudflare Workers AI uses stable numeric error codes. These codes can
     # arrive inside a 2xx OpenAI-compatible error object as well as in a
     # non-2xx REST error envelope; classify them before generic HTTP handling.
-    cf_codes = set(re.findall(r"(?<!\\d)(3036|3040|5035|5007|3042|5028|3006|3007|3008|3003|5004|5018|5016|3023|3041)(?!\\d)", low))
+    cf_codes = set(re.findall(r"(?<![0-9])(3036|3040|5035|5007|3042|5028|3006|3007|3008|3003|5004|5018|5016|3023|3041)(?![0-9])", low))
     if "3036" in cf_codes:
         return "billing_or_quota"
     if "3040" in cf_codes:
