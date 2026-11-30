@@ -234,3 +234,34 @@ This update supersedes the earlier PR #130 check status in the 19:53 section. Th
 
 ### Next action
 Re-read only the still-running RLS job for #46500129166 and final exact-head check-runs on PR #130. If RLS completes successfully, record the result and keep the PR in Draft pending explicit merge authorization. If it fails, inspect its actual logs, identify the exact cause and fix only if the failure is attributable to this change. Do not rerun successful jobs merely to refresh the timestamp.
+
+## PR #130 FINAL EXACT-HEAD ACCEPTANCE — 2026-11-30 19:57 UTC
+
+This is the controlling update for PR #130 and supersedes the 19:53/19:55 in-progress notes immediately above.
+
+### Final checks and test evidence
+- Production HEAD rechecked: `8768e4abcfc133717ff7fe423e05485de8e0bd17` (unchanged).
+- PR #130 head: `69c00ca7250d84f2c618bf105849eb2a93444660`; base exact production SHA: `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- PR status: **OPEN / READY FOR REVIEW / NOT MERGED**. Mergeable=true at last GitHub read. No production deployment occurred.
+- AI Council full core suite and package: [run #46500129232](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232) **SUCCESS**, **1,063 passed, 3 skipped**. Frozen provider identity, HOTFIX164.30 identity, no-preclaimed-live-closure guard, production core gate, archive creation, ZIP check and detached SHA-256 sidecar verification passed.
+- Candidate ZIP SHA-256: `027c80716cc74e280f6c622ed2e6fc2a929620cadf0db813375b10da73f10acf`.
+- CI artifact [15416855881](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232/artifacts/15416855881), name `HOTFIX164.30-automation-foundation-46500129232-1`, 996,746 bytes, GitHub outer artifact SHA-256 `f6fb31264afffd09b8c8763b4944bda065b2310d6bdea8785b7fbb4f2e8812b9`.
+- The artifact was downloaded, independently re-hashed and inspected. Outer artifact hash matched GitHub. Nested candidate ZIP sidecar matched its internal SHA-256 `027c807...`; both ZIP integrity checks passed. Required root entries `main.py`, `conversation_store.py`, `VERSION.txt` and `tests/` were present. Its CI attestation explicitly records `live_deployment_closure_proven=false`; do not present this candidate as a production deployment or a new HOTFIX164.30 live closure.
+- Voice virtual-microphone/audio preview: [run #46500129288](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129288) **SUCCESS — 2 passed**.
+- Browser Auth UI, encrypted session restore and account switching: [run #46500129171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129171) **SUCCESS — 2 passed**, using the dedicated test identities; secret values were masked.
+- Browser real-app phone viewport: same [run #46500129171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129171), **SUCCESS — 1 passed**. This is a simulated browser viewport, not an additional physical handset test.
+- Local Supabase RLS/two-account isolation: [run #46500129166](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129166) **SUCCESS — 37 SQL tests passed** across the Cloudflare Worker Admin gateway and Council conversation RLS SQL files. Local Supabase stack shutdown also passed.
+- Supabase Preview skipped because preview branches are disabled in the project integration. Optional Python version matrix skipped by workflow condition; neither skipped check is called PASS.
+- All completed exact-head checks on PR #130 ended SUCCESS or intentionally SKIPPED; no failed check remained.
+
+### PR lifecycle and superseded branch cleanup
+- PR #130 was moved from Draft to **Ready for review** after exact-head checks passed. It remains unmerged pending explicit maintainer authorization. A detailed check report was posted at [PR #130 comment #7290185857](https://github.com/Mamoussa1966/free-chat-app/pull/130#issuecomment-7290185857).
+- Old PR #126 had the same change but was based on stale production SHA `487fd1d...`. It was closed as superseded by current-head PR #130; its history and branch remain available. No production code changed. Closure comment: [PR #126 comment #7290186838](https://github.com/Mamoussa1966/free-chat-app/pull/126#issuecomment-7290186838).
+- No PR was merged. No production source, production Supabase database/RLS/Auth setting, provider credential, Cloudflare plan or Worker was mutated by this work.
+- No provider API calls or billable external-service credits were used.
+
+### Continuation after this acceptance
+1. PR #130 is code-complete and validated; it awaits maintainer review/merge authorization only. Do not duplicate it or rerun its complete successful suite.
+2. Keep Production HEAD at `8768e4...` until GitHub reports otherwise; if PR #130 is explicitly approved and merged later, verify the new deployed Runtime SHA before any production-closure claim.
+3. The next independent blocker remains private account-level proof that Cloudflare is Workers Free and the Gemini project is Free Tier/not billing-linked. Public pricing research does not answer private account status. Keep provider dispatch blocked and do not request or expose secrets.
+4. Continue only from the newest baseline and Issue #79 state, not any superseded PR #126 or stale production SHA.
