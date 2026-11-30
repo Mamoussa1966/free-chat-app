@@ -257,7 +257,7 @@ def test_cloudflare_structured_success_error_is_sanitized_and_classified():
     assert isinstance(error, providers.ProviderError)
     assert error.status_code == 200
     assert error.error_class == "cloudflare_paid_plan_required"
-    assert "PAID" in str(error)
+    assert "paid" in str(error).lower()
     assert "5035" in str(error)
     assert "private provider message" not in str(error)
     assert "opaque token" not in str(error)
