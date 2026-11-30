@@ -1,3 +1,4 @@
+.git/
 # Never send authentication, provider, persistence, infrastructure, or release-control internals to the free-tier model.
 .github/
 .streamlit/
