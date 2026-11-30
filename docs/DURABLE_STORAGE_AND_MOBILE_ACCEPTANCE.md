@@ -4,7 +4,7 @@
 Application-side Message → Request → Round checkpoints are merged and present in the current production source.
 
 - Implementation PR: [#110 — Add durable Round checkpoints and real phone UI acceptance](https://github.com/Mamoussa1966/free-chat-app/pull/110), merged on 2026-11-11.
-- Merge commit: `b4883ff5f33aa721c42909a2b09f2b2f2baf8325e8`.
+- Merge commit: `b4883ff5f33aa721c42909a2b09a2f2baf8325e8`.
 - Current production HEAD: `487fd1d24d8cac2180a76102725ef4c5a8e07569`, independently confirmed as a descendant of that merge commit (9 commits ahead, 0 behind).
 - The runtime persists the validated canonical Message/Request/Round chain as STARTED before provider dispatch, and persists completed Round state/results before another Round begins.
 - When authenticated Supabase persistence is enabled, missing owner-scoped checkpoint acknowledgement fails closed. It prevents provider dispatch or the next Round and records a failed canonical Request checkpoint on a best-effort basis.
