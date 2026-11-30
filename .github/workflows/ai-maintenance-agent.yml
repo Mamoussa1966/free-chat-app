@@ -1,10 +1,11 @@
 name: AI Council autonomous maintenance agent
 
 on:
-  # 24/7 availability with a 15-minute free-tier-aware cadence.
-  # Offset minutes avoid the top-of-hour Actions load spike.
+  # Five-minute scheduler heartbeat; a persistent artifact gate caps model calls
+  # to one per 30 minutes so the free API quota is not exhausted by polling.
+  # Offset minute 2 avoids the top-of-hour Actions load spike.
   schedule:
-    - cron: "3,18,33,48 * * * *"
+    - cron: "2-57/5 * * * *"
   workflow_dispatch:
   push:
     branches:
@@ -51,7 +52,26 @@ jobs:
               pr.head.ref.startsWith('bot/ai-maintenance-')
             );
             const allowedEvent = ['schedule', 'workflow_dispatch', 'push'].includes(context.eventName);
-            const shouldRun = keyPresent && freeTierConfirmed && !pending && allowedEvent;
+            let cooldownActive = false;
+            if (context.eventName === 'schedule') {
+              const recent = await github.rest.actions.listWorkflowRuns({
+                owner, repo, workflow_id: 'ai-maintenance-agent.yml', per_page: 20
+              });
+              for (const run of recent.data.workflow_runs) {
+                if (run.id === context.runId) continue;
+                if (Date.now() - Date.parse(run.created_at) > 30 * 60 * 1000) continue;
+                const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+                  owner, repo, run_id: run.id, per_page: 100
+                });
+                if (artifacts.data.artifacts.some(a =>
+                  !a.expired && a.name.startsWith('ai-agent-model-lock-')
+                )) {
+                  cooldownActive = true;
+                  break;
+                }
+              }
+            }
+            const shouldRun = keyPresent && freeTierConfirmed && !pending && !cooldownActive && allowedEvent;
             core.setOutput('should_run', String(shouldRun));
             if (!keyPresent) {
               core.notice('AI agent is safely paused: repository secret GEMINI_API_KEY is not configured.');
@@ -59,8 +79,10 @@ jobs:
               core.notice('AI agent is safely paused: set repository variable AI_AGENT_GEMINI_FREE_TIER_CONFIRMED=true only after confirming the Gemini project is Free Tier and not billing-linked.');
             } else if (pending) {
               core.notice(`AI agent is paused while Draft PR #${pending.number} awaits review and exact-head CI.`);
+            } else if (cooldownActive) {
+              core.notice('Five-minute heartbeat observed; the 30-minute model-call cooldown is active.');
             } else {
-              core.notice('No pending AI-agent PR found; starting one isolated maintenance cycle.');
+              core.notice('No pending AI-agent PR or cooldown found; starting one isolated maintenance cycle.');
             }
 
       - name: Install Python for deterministic guard and tests
@@ -68,6 +90,11 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v5.6.0
         with:
           python-version: '3.11'
+
+      - name: Create model-call cooldown record
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          printf 'workflow_run=%s\\ncreated_at=%s\\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_STARTED_AT" > "$RUNNER_TEMP/agent-run-lock.txt"
 
       - name: Run Gemini CLI with file-only tool allowlist
         id: agent
@@ -188,6 +215,15 @@ jobs:
           **Security boundary:** no shell tools were exposed to the model; no provider, Supabase, Cloudflare, auth, secrets, or persistence-core files are in the agent allowlist."
 
           gh workflow run ci.yml --ref "$BRANCH" --repo "$GITHUB_REPOSITORY"
+
+      - name: Persist 30-minute model-call cooldown
+        if: always() && steps.gate.outputs.should_run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-agent-model-lock-${{ github.run_id }}
+          path: ${{ runner.temp }}/agent-run-lock.txt
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Record no-op or paused cycle
         if: always()
