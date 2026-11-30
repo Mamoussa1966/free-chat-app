@@ -47,7 +47,7 @@ def test_production_run_app_wires_exact_text_widget_and_send_event_to_request_pa
     )
     submission_gate = source.index("if prompt or attachments:", resolver)
     request_dispatch = source.index(
-        "_run_council(prompt, chat, rounds, credentials, attachments, model_candidates, user_message_id, request_id, bridge_controls)",
+        "selected_seat_keys=selected_provider_keys",
         submission_gate,
     )
     send_end = source.index("\n\n    prompt = ", send_button)
