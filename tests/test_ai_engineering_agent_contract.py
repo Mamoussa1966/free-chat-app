@@ -44,7 +44,7 @@ def test_agent_guard_rejects_destructive_changes():
 def test_agent_guard_accepts_no_change_as_a_noop():
     assert validate_changes([]) == []
 
- 
+
 def test_agent_cooldown_uses_artifact_time_and_blocks_manual_bypass():
     workflow = Path(".github/workflows/ai-maintenance-agent.yml").read_text(encoding="utf-8")
     assert "Date.parse(a.created_at)" in workflow
