@@ -76,7 +76,7 @@ def test_production_preview_and_global_send_are_connected_to_request_path():
     voice_submission = source.index("voice_submission = (transcript_text, audio_bytes, mime, fingerprint)", transcription)
     request_gate = source.index("if prompt or attachments:", voice_submission)
     request_dispatch = source.index(
-        "_run_council(prompt, chat, rounds, credentials, attachments, model_candidates, user_message_id, request_id, bridge_controls)",
+        "selected_seat_keys=selected_provider_keys",
         request_gate,
     )
 
