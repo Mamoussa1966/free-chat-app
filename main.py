@@ -2041,6 +2041,19 @@ def _assert_provider_boundary(prompt: str, provider_prompt: str, bridge_controls
             raise RuntimeError("bridge value leaked into provider-layer prompt")
 
 
+def _provider_selection_preflight(selected_seat_keys, *, require_two_models: bool = False) -> tuple[bool, str]:
+    """Validate the operator's explicit per-message provider selection before lifecycle allocation."""
+    selected = tuple(dict.fromkeys(
+        str(key).strip() for key in (selected_seat_keys or ()) if str(key).strip()
+    ))
+    if require_two_models and len(selected) < 2:
+        return False, (
+            "اختبار مشاركة السياق يتطلب اختيار مقعدين مختلفين على الأقل. "
+            "لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزود."
+        )
+    return True, ""
+
+
 def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candidates) -> tuple[bool, str]:
     """HOTFIX132 authoritative pre-execution dispatch contract.
 
@@ -2167,7 +2180,7 @@ def hotfix1634_bridge_boundary_self_test() -> dict:
 
 
 
-def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None) -> list[dict]:
+def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None) -> list[dict]:
     # HOTFIX125.4: a continuation may never reach the round/provider layer.  The
     # orchestrator gate normally catches this earlier; this invariant is defense-in-depth.
     for msg in chat.get("messages", []):
@@ -2228,9 +2241,31 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
     # Keep an immutable lookup for the transaction target identity check.
     seat_by_key = dict(by_key)
     bridge_order = _round_provider_execution_order(seats, strict_live_bridge)
+    selected_set = (
+        None
+        if selected_seat_keys is None
+        else {str(key).strip() for key in selected_seat_keys if str(key).strip()}
+    )
     # Keep the legacy source-inspection seam while executing the dependency
     # order selected above; the false branch is intentionally unreachable.
     for seat in SEATS if False else bridge_order:
+        if selected_set is not None and seat.key not in selected_set:
+            # Explicit user selection is a hard dispatch boundary, not prompt prose.
+            # Unselected seats do not claim execution ownership and cannot call an API.
+            results[seat.key] = {
+                "seat": seat.key, "name": seat.name, "label": seat.label,
+                "status": "NOT_SELECTED", "classification": "NOT_SELECTED",
+                "dispatch_decision": "DISPATCH_SUPPRESSED",
+                "dispatch_reason": "OPERATOR_DID_NOT_SELECT_PROVIDER",
+                "dispatch_accepted": False, "dispatch_gate": "EXPLICIT_PROVIDER_SELECTION",
+                "mode": "internal", "model": "", "executed_model": "", "content": "",
+                "attempt_summaries": [], "attempt_telemetry": [], "attempted_models": [],
+                "official_authenticated": False, "execution_started": False,
+                "runtime_execution_events": [], "request_id": request_id, "round": round_no,
+                "request_routed": False,
+                "model_candidates_configured": bool(model_candidates.get(seat.key)),
+            }
+            continue
         execution_id = execution_ledger.claim(seat.key)
         dispatch_ok, dispatch_reason = _dispatch_gate(
             seat, request_id, round_no, credentials.get(seat.key), model_candidates.get(seat.key)
@@ -2842,13 +2877,20 @@ def _durable_round_checkpoint(
     return True
 
 
-def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "") -> list[dict]:
+def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None) -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
     # request is returned from its immutable in-chat result cache.
     request_id = str(request_id or "").strip()
     if not request_id:
         raise ValueError("request_id is required")
+    normalized_selected_seat_keys = (
+        None
+        if selected_seat_keys is None
+        else tuple(dict.fromkeys(
+            str(key).strip() for key in selected_seat_keys if str(key).strip()
+        ))
+    )
     if str(continuation_request_id or "").strip():
         if str(request_id).strip() != str(continuation_request_id).strip():
             raise RuntimeError("Continuation request identity mismatch: no new Request ID is permitted")
@@ -2886,6 +2928,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             "bridge_runtime_contract": "STRICT_LIVE" if _is_strict_live_bridge_prompt(user_prompt, bridge_controls) else "LEGACY_COMPATIBILITY",
         }
         chat.setdefault("request_records", []).append(record)
+    if normalized_selected_seat_keys is not None:
+        record["selected_seat_keys"] = list(normalized_selected_seat_keys)
+        record["provider_selection_mode"] = "EXPLICIT_OPERATOR_SELECTION"
     canonical_upsert_request(chat, record, st.session_state)
     canonical_upsert_message(chat, {
         "message_id": current_user_message_id,
@@ -2952,7 +2997,18 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             ):
                 raise RuntimeError("SUPABASE_ROUND_START_CHECKPOINT_NOT_CONFIRMED")
             lifecycle.record("PROVIDER_EXECUTION", round_id=round_no, status="STARTED")
-            round_results = _run_round(user_prompt, chat, round_no, credentials, attachments, model_candidates, current_user_message_id, deadline, request_id, bridge_controls)
+            if normalized_selected_seat_keys is None:
+                # Preserve the legacy all-eligible behavior for internal callers/tests.
+                round_results = _run_round(
+                    user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                    current_user_message_id, deadline, request_id, bridge_controls,
+                )
+            else:
+                round_results = _run_round(
+                    user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                    current_user_message_id, deadline, request_id, bridge_controls,
+                    normalized_selected_seat_keys,
+                )
             seen_keys = set()
             for result in round_results:
                 result["request_id"] = request_id
@@ -3090,7 +3146,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     return all_results
 
 
-def _run_hotfix141_abc_harness(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, base_user_message_id: str) -> list[dict]:
+def _run_hotfix141_abc_harness(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, base_user_message_id: str, selected_seat_keys: tuple[str, ...] | None = None) -> list[dict]:
     """Execute three real Request Lifecycles sequentially from one user submission.
 
     Each lifecycle gets a fresh runtime Request ID and its own application-owned
@@ -3113,10 +3169,17 @@ def _run_hotfix141_abc_harness(user_prompt: str, chat: dict, rounds: int, creden
         # Bridge control is generated by the application, not extracted from the
         # user prompt. The opaque value is never inserted into provider prompts.
         bridge_value = f"HOTFIX141_RUNTIME_{label}_{uuid.uuid4().hex}"
-        results = _run_council(
-            user_prompt, chat, 1, credentials, attachments, model_candidates,
-            synthetic_message_id, request_id, [("BRIDGE_RESULT", bridge_value)]
-        )
+        if selected_seat_keys is None:
+            results = _run_council(
+                user_prompt, chat, 1, credentials, attachments, model_candidates,
+                synthetic_message_id, request_id, [("BRIDGE_RESULT", bridge_value)]
+            )
+        else:
+            results = _run_council(
+                user_prompt, chat, 1, credentials, attachments, model_candidates,
+                synthetic_message_id, request_id, [("BRIDGE_RESULT", bridge_value)],
+                selected_seat_keys=selected_seat_keys,
+            )
         record = next(r for r in chat.get("request_records", []) if r.get("request_id") == request_id)
         metrics = copy.deepcopy(record.get("request_metrics") or {})
         bridge_audits = [
@@ -3638,7 +3701,7 @@ def _voice_player(text: str, label: str = "🔊 استمع") -> None:
     st.iframe(f"<button id='speakBtn' style='padding:6px 10px'>{safe_label}</button><script>const b=document.getElementById('speakBtn'),t={safe_text};b.onclick=()=>{{if(!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=/[\\u0600-\\u06FF]/.test(t)?'ar-SA':'en-US';window.speechSynthesis.speak(u);}};</script>", height=44)
 
 
-def _render_user_room(chat: dict, credentials: dict, model_candidates: dict):
+def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, selected_provider_keys: tuple[str, ...] = ()):
     voice_submission = None
     pending_voice = st.session_state.get("pending_voice_recording")
     if (
@@ -3685,7 +3748,10 @@ def _render_user_room(chat: dict, credentials: dict, model_candidates: dict):
                 st.session_state.last_voice_error = ""
                 st.session_state["pending_voice_recording"] = {}
                 st.rerun()
-            if st.button("🎤 إرسال الصوت للمجلس", type="primary", use_container_width=True, key=f"send_voice_{st.session_state.voice_nonce}"):
+            gemini_voice_selected = "gemini" in set(selected_provider_keys)
+            if not gemini_voice_selected:
+                st.caption("إرسال الصوت متوقف حتى تختار Gemini صراحةً ضمن المشاركين؛ لا يحدث أي استدعاء صوتي تلقائي.")
+            if st.button("🎤 إرسال الصوت للمجلس", type="primary", use_container_width=True, key=f"send_voice_{st.session_state.voice_nonce}", disabled=not gemini_voice_selected):
                 fingerprint = hashlib.sha256(audio_bytes).hexdigest()
                 seen = st.session_state.voice_fingerprints.get(chat["id"], set())
                 if len(audio_bytes) > MAX_VOICE_BYTES:
@@ -4122,10 +4188,11 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             st.divider()
 
 
-def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict):
+def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = ()):
     """Render the user room plus all configured provider seats in a stable 2-column grid."""
     rooms = [None, *get_seats()]
     voice_submission = None
+    selected_provider_keys = tuple(str(key) for key in (selected_provider_keys or ()))
     for index in range(0, len(rooms), 2):
         cols = st.columns(2, gap="medium")
         left = rooms[index]
@@ -4134,7 +4201,7 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict):
             # Preserve the user's voice submission. Previously the result was
             # overwritten with None on every later row while rendering AI seats.
             if left is None:
-                voice_submission = _render_user_room(chat, credentials, model_candidates)
+                voice_submission = _render_user_room(chat, credentials, model_candidates, selected_provider_keys)
             else:
                 _render_ai_room(chat, left, model_candidates)
         with cols[1]:
@@ -6286,7 +6353,49 @@ def run_app() -> None:
             st.metric("نجاح آخر جولة", round_value)
         st.caption("عدد الوكلاء المهيئين يعكس الاعتماد وقائمة النماذج وسياسة المجانية فقط؛ ولا يعني اختبار اتصال حيًا أو توافر حصة لحظيًا.")
     st.markdown("**تنبيه الخصوصية:** لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية. في Gemini Free Tier قد تُستخدم البيانات لتحسين منتجات Google وفق شروط الطبقة المجانية؛ راجع سياسة المزود قبل إرسال أي محتوى خاص.")
-    voice_submission = _render_agent_rooms(chat, model_candidates, credentials)
+
+    # Explicit per-message provider selection. Empty selection means user-only
+    # message persistence; no provider is called unless the operator selects it.
+    eligible_provider_seats = [
+        seat for seat in get_seats()
+        if credentials.get(seat.key)
+        and model_candidates.get(seat.key)
+        and not provider_zero_cost_policy_block_reason(seat)
+    ]
+    eligible_provider_keys = [seat.key for seat in eligible_provider_seats]
+    provider_labels = {
+        seat.key: (
+            f"{seat.name} · المقعد {seat.room_slot} · "
+            f"{', '.join(model_candidates.get(seat.key) or ())}"
+        )
+        for seat in eligible_provider_seats
+    }
+    selection_nonce = int(st.session_state.get("input_nonce") or 0)
+    with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):
+        selected_provider_keys = tuple(st.multiselect(
+            "اختر المقاعد التي ستتلقى هذه الرسالة",
+            options=eligible_provider_keys,
+            default=[],
+            format_func=lambda key: provider_labels.get(key, key),
+            key=f"council_selected_providers_{selection_nonce}",
+            help="المقاعد غير المختارة لن تتلقى الرسالة ولن تنفذ أي طلب API.",
+        ))
+        require_two_provider_test = bool(st.checkbox(
+            "اختبار مشاركة السياق بين نموذجين (يتطلب مقعدين مختلفين)",
+            value=False,
+            key=f"council_require_two_providers_{selection_nonce}",
+        ))
+        if selected_provider_keys:
+            st.caption(f"المقاعد المحددة لهذه الرسالة: {len(selected_provider_keys)}")
+        else:
+            st.info("لم يتم اختيار أي مزود. عند الإرسال ستُحفظ رسالة المستخدم دون استدعاء أي نموذج.")
+        st.caption("اختيار المقاعد هنا هو قفل تقني للإرسال؛ كتابة «لا تستدعِ نموذجًا» داخل نص الرسالة وحدها لا تغيّر التوجيه.")
+        if require_two_provider_test and len(selected_provider_keys) < 2:
+            st.warning("اختبار مشاركة السياق لن يبدأ حتى تختار مقعدين مختلفين على الأقل.")
+
+    voice_submission = _render_agent_rooms(
+        chat, model_candidates, credentials, selected_provider_keys
+    )
     folder_files = _render_attachment_picker()
 
     # HOTFIX156: mobile-first multiline composer. Streamlit's chat_input treats
@@ -6358,6 +6467,9 @@ def run_app() -> None:
             send_clicked,
         )
         if pending_voice:
+            if "gemini" not in set(selected_provider_keys):
+                st.error("لم يُستدع Gemini: اختر مقعد Gemini صراحةً ضمن المشاركين قبل تفريغ الصوت.")
+                return
             audio_bytes = pending_voice["audio_bytes"]
             mime = pending_voice["mime"]
             fingerprint = pending_voice["fingerprint"]
@@ -6419,6 +6531,13 @@ def run_app() -> None:
     # and send any test prompt, including HOTFIX163.1 test text. The local
     # read-only diagnostic is exposed only through its explicit sidebar control.
     if prompt or attachments:
+        selection_ok, selection_message = _provider_selection_preflight(
+            selected_provider_keys,
+            require_two_models=require_two_provider_test,
+        )
+        if not selection_ok:
+            st.error(selection_message)
+            return
         if not prompt:
             prompt = "حلّل المرفقات المرفقة واذكر أهم ما تحتويه."
         # HOTFIX164.20: a clearly labeled read-only forensics command is a UI action,
@@ -6518,7 +6637,7 @@ def run_app() -> None:
         chat["request_ids"].append(fingerprint)
         chat["request_ids"] = chat["request_ids"][-MAX_REQUEST_IDS:]
         canonical_round_base = _authoritative_round_base(chat)
-        chat["request_records"].append({"request_id": request_id, "fingerprint": fingerprint, "rounds": rounds, "canonical_round_base": canonical_round_base, "created_at": _now(), "identity_authority": "RUNTIME_REQUEST_ID", "canonical_request_ordinal": len(chat.get("request_records", [])) + 1})
+        chat["request_records"].append({"request_id": request_id, "fingerprint": fingerprint, "rounds": rounds, "canonical_round_base": canonical_round_base, "created_at": _now(), "identity_authority": "RUNTIME_REQUEST_ID", "canonical_request_ordinal": len(chat.get("request_records", [])) + 1, "selected_seat_keys": list(selected_provider_keys), "provider_selection_mode": "EXPLICIT_OPERATOR_SELECTION"})
         record0 = next(r for r in chat["request_records"] if r.get("request_id") == request_id)
         attach_request_identity(record0, chat, user_message_id, request_id)
         # V26.3.8: RequestRecord is inserted into the canonical ConversationRecord
@@ -6573,7 +6692,8 @@ def run_app() -> None:
                 if envelope is not None:
                     chat["request_records"].remove(envelope)
                 harness_reports = _run_hotfix141_abc_harness(
-                    prompt, chat, rounds, credentials, attachments, model_candidates, user_message_id
+                    prompt, chat, rounds, credentials, attachments, model_candidates,
+                    user_message_id, selected_provider_keys,
                 )
                 st.session_state.last_hotfix141_harness = copy.deepcopy(harness_reports)
                 if chat.get("messages") and isinstance(chat["messages"][-1], dict):
@@ -6587,7 +6707,11 @@ def run_app() -> None:
                             last_results.extend(copy.deepcopy(rec.get("results") or []))
                 results = last_results
             else:
-                results = _run_council(prompt, chat, rounds, credentials, attachments, model_candidates, user_message_id, request_id, bridge_controls)
+                results = _run_council(
+                    prompt, chat, rounds, credentials, attachments, model_candidates,
+                    user_message_id, request_id, bridge_controls,
+                    selected_seat_keys=selected_provider_keys,
+                )
         st.session_state.last_results = [_public_result(r) for r in results]
         # V24 authoritative ledgers derive only from application-owned runtime results.
         ensure_store(chat); touch(chat)
