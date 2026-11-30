@@ -84,13 +84,13 @@
 - At exactly 20,000 characters the counter changes to red; an attempted 20,001st character is not entered by the composer. This is a **physical handset PASS** for live counter visibility/update and the 20,000-character input boundary. The server-side length guard remains independently present in `main.py`.
 - No message was sent during this test. No provider call or production conversation Message/Request/Round/Bridge mutation was performed or required.
 - Separate automated mobile acceptance on the merged SHA remains successful at simulated viewport 390×844: [run #46488759567](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759567). The browser test covers extra-character rejection, the three audit panels collapsed by default and no horizontal overflow; those three items are **not yet confirmed on the user's physical handset**.
-- The user's physical handset has not yet supplied direct confirmation for multiline/touch interaction, the default-collapsed state of all three technical audit panels, or absence of horizontal overflow. Do not label those specific physical checks PASS until observed.
+- The user confirmed that entering four separate lines in the physical Android Chrome composer works and the transition to the next line is functional. This is a **physical handset PASS for multiline composer behavior**. The default-collapsed state of all three technical audit panels and absence of horizontal overflow remain unconfirmed on the physical handset; do not label either PASS until observed.
 - HOTFIX164.30 deployed-commit closure for SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` remains **NOT_PROVEN** until fresh, read-only app-generated evidence is bound to this exact SHA and the independent closure workflow passes. Do not reuse the evidence JSON or closure result from prior SHA `487fd1d...`.
 
 ## The remaining tracked acceptance gates
 - [x] Production runtime displays merge SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` and the native Streamlit counter is loaded after the app reboot.
 - [x] On physical Android Chrome, the native counter updates while typing, turns red at 20,000 characters, and rejects the attempted 20,001st character without sending the message.
-- [ ] On physical Android Chrome, verify multiline/touch interaction in the composer.
+- [x] On physical Android Chrome, verify multiline composer behavior: user entered four lines and confirmed that moving to the next line works.
 - [ ] On physical Android Chrome, verify all three technical audit panels are collapsed by default.
 - [ ] On physical Android Chrome, verify there is no horizontal overflow.
 - [ ] Generate fresh read-only HOTFIX164.30 deployment evidence JSON from the restarted app using two existing canonical strict-live Bridge Requests. Do not create Requests/Rounds/Bridges or call providers. Commit only `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json` to a new evidence-only branch from exact current production SHA; require independent closure PASS.
