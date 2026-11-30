@@ -3701,7 +3701,7 @@ def _voice_player(text: str, label: str = "🔊 استمع") -> None:
     st.iframe(f"<button id='speakBtn' style='padding:6px 10px'>{safe_label}</button><script>const b=document.getElementById('speakBtn'),t={safe_text};b.onclick=()=>{{if(!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=/[\\u0600-\\u06FF]/.test(t)?'ar-SA':'en-US';window.speechSynthesis.speak(u);}};</script>", height=44)
 
 
-def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, selected_provider_keys: tuple[str, ...] = ()):
+def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, selected_provider_keys: tuple[str, ...] = (), require_two_provider_test: bool = False):
     voice_submission = None
     pending_voice = st.session_state.get("pending_voice_recording")
     if (
@@ -3748,9 +3748,16 @@ def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, sel
                 st.session_state.last_voice_error = ""
                 st.session_state["pending_voice_recording"] = {}
                 st.rerun()
-            gemini_voice_selected = "gemini" in set(selected_provider_keys)
-            if not gemini_voice_selected:
+            two_seat_selection_ready = (
+                not require_two_provider_test or len(set(selected_provider_keys)) >= 2
+            )
+            gemini_voice_selected = (
+                "gemini" in set(selected_provider_keys) and two_seat_selection_ready
+            )
+            if "gemini" not in set(selected_provider_keys):
                 st.caption("إرسال الصوت متوقف حتى تختار Gemini صراحةً ضمن المشاركين؛ لا يحدث أي استدعاء صوتي تلقائي.")
+            elif not two_seat_selection_ready:
+                st.caption("إرسال الصوت متوقف لأن اختبار مشاركة السياق يتطلب مقعدين محددين قبل أي استدعاء.")
             if st.button("🎤 إرسال الصوت للمجلس", type="primary", use_container_width=True, key=f"send_voice_{st.session_state.voice_nonce}", disabled=not gemini_voice_selected):
                 fingerprint = hashlib.sha256(audio_bytes).hexdigest()
                 seen = st.session_state.voice_fingerprints.get(chat["id"], set())
@@ -4188,7 +4195,7 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             st.divider()
 
 
-def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = ()):
+def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = (), require_two_provider_test: bool = False):
     """Render the user room plus all configured provider seats in a stable 2-column grid."""
     rooms = [None, *get_seats()]
     voice_submission = None
@@ -4201,7 +4208,10 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, s
             # Preserve the user's voice submission. Previously the result was
             # overwritten with None on every later row while rendering AI seats.
             if left is None:
-                voice_submission = _render_user_room(chat, credentials, model_candidates, selected_provider_keys)
+                voice_submission = _render_user_room(
+                    chat, credentials, model_candidates, selected_provider_keys,
+                    require_two_provider_test,
+                )
             else:
                 _render_ai_room(chat, left, model_candidates)
         with cols[1]:
@@ -6394,7 +6404,8 @@ def run_app() -> None:
             st.warning("اختبار مشاركة السياق لن يبدأ حتى تختار مقعدين مختلفين على الأقل.")
 
     voice_submission = _render_agent_rooms(
-        chat, model_candidates, credentials, selected_provider_keys
+        chat, model_candidates, credentials, selected_provider_keys,
+        require_two_provider_test,
     )
     folder_files = _render_attachment_picker()
 
@@ -6467,6 +6478,13 @@ def run_app() -> None:
             send_clicked,
         )
         if pending_voice:
+            selection_ok, selection_message = _provider_selection_preflight(
+                selected_provider_keys,
+                require_two_models=require_two_provider_test,
+            )
+            if not selection_ok:
+                st.error(selection_message)
+                return
             if "gemini" not in set(selected_provider_keys):
                 st.error("لم يُستدع Gemini: اختر مقعد Gemini صراحةً ضمن المشاركين قبل تفريغ الصوت.")
                 return
