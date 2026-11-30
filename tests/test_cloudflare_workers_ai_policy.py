@@ -306,3 +306,25 @@ def test_cloudflare_paid_plan_error_stops_without_model_fallback(monkeypatch):
 def test_cloudflare_numeric_error_parser_does_not_match_code_substrings():
     body = json.dumps({"error": {"code": 13036, "message": "unknown provider diagnostic"}})
     assert providers._classify(200, body) == "provider_error"
+
+
+def test_cloudflare_numeric_error_codes_are_read_only_from_structured_code_fields():
+    payload = {
+        "error": {
+            "code": 9999,
+            "message": "opaque diagnostic mentions Cloudflare codes 3036 and 5035",
+        }
+    }
+    assert providers._classify(200, json.dumps(payload)) == "provider_error"
+    assert providers._classify(200, "opaque diagnostic mentions Cloudflare code 3036") == "provider_error"
+
+
+def test_cloudflare_rest_error_code_array_uses_only_its_code_field():
+    payload = {
+        "success": False,
+        "errors": [{
+            "code": 9999,
+            "message": "unrelated text mentions 3036 and 5035",
+        }],
+    }
+    assert providers._classify(200, json.dumps(payload)) == "provider_error"
