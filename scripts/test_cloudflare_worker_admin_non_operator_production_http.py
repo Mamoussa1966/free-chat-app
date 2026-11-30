@@ -79,6 +79,9 @@ def main() -> int:
         raise SafeProbeError("configured key is not a public publishable/anon key")
 
     session = requests.Session()
+    # Do not inherit HTTP(S)_PROXY or other proxy settings from the runner
+    # environment when sending production credentials or bearer tokens.
+    session.trust_env = False
     access_token: str | None = None
     timeout = (5, 20)
     base_headers = {"apikey": publishable_key, "Accept": "application/json"}
