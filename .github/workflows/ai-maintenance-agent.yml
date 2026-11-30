@@ -37,9 +37,11 @@ jobs:
         uses: actions/github-script@ed597411d8f924073e98dfc5c65a23a2325f34cd # v8.0.0
         env:
           AGENT_KEY_PRESENT: ${{ secrets.GEMINI_API_KEY != '' }}
+          AGENT_FREE_TIER_CONFIRMED: ${{ vars.AI_AGENT_GEMINI_FREE_TIER_CONFIRMED == 'true' }}
         with:
           script: |
             const keyPresent = process.env.AGENT_KEY_PRESENT === 'true';
+            const freeTierConfirmed = process.env.AGENT_FREE_TIER_CONFIRMED === 'true';
             const { owner, repo } = context.repo;
             const pulls = await github.paginate(github.rest.pulls.list, {
               owner, repo, state: 'open', per_page: 100
@@ -49,10 +51,12 @@ jobs:
               pr.head.ref.startsWith('bot/ai-maintenance-')
             );
             const allowedEvent = ['schedule', 'workflow_dispatch', 'push'].includes(context.eventName);
-            const shouldRun = keyPresent && !pending && allowedEvent;
+            const shouldRun = keyPresent && freeTierConfirmed && !pending && allowedEvent;
             core.setOutput('should_run', String(shouldRun));
             if (!keyPresent) {
               core.notice('AI agent is safely paused: repository secret GEMINI_API_KEY is not configured.');
+            } else if (!freeTierConfirmed) {
+              core.notice('AI agent is safely paused: set repository variable AI_AGENT_GEMINI_FREE_TIER_CONFIRMED=true only after confirming the Gemini project is Free Tier and not billing-linked.');
             } else if (pending) {
               core.notice(`AI agent is paused while Draft PR #${pending.number} awaits review and exact-head CI.`);
             } else {
