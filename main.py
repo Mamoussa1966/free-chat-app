@@ -4148,7 +4148,7 @@ def _result_error_classification(result: dict) -> str:
     for detail in reversed(details):
         value = str(detail.get("classification") or "").strip().upper()
         if value in {
-            "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED",
+            "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "PAID_PLAN_REQUIRED",
             "AUTHENTICATION_ERROR", "API_ERROR", "TRANSIENT_PROVIDER_ERROR", "INVALID_REQUEST", "NETWORK_ERROR",
             "TIMEOUT", "UNKNOWN",
         }:
@@ -4161,7 +4161,7 @@ def _result_error_classification(result: dict) -> str:
         if value == PUBLIC_NO_RESPONSE:
             return PUBLIC_NO_RESPONSE
         if value in {
-            "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED",
+            "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "PAID_PLAN_REQUIRED",
             "AUTHENTICATION_ERROR", "API_ERROR", "TRANSIENT_PROVIDER_ERROR", "INVALID_REQUEST", "NETWORK_ERROR",
             "TIMEOUT", "UNKNOWN",
         }:
