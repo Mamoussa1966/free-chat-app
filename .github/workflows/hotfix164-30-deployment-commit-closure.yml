@@ -14,9 +14,11 @@ on:
         default: ""
         type: string
 
+  # Evidence is committed to a dedicated branch, never to production.
+  # This avoids moving production HEAD after the deployed app generated its attestation.
   push:
     branches:
-      - gitops-v0.4-final
+      - evidence/hotfix16430/**
     paths:
       - evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json
 
@@ -51,6 +53,19 @@ jobs:
           fi
           echo "sha=$PRODUCTION_SHA" >> "$GITHUB_OUTPUT"
           echo "CURRENT_PRODUCTION_HEAD_SHA=$PRODUCTION_SHA"
+
+      - name: Verify evidence-only branch is based on current production
+        env:
+          PRODUCTION_SHA: ${{ steps.production.outputs.sha }}
+          EVIDENCE_SHA: ${{ github.sha }}
+          EVIDENCE_BRANCH: ${{ github.ref_name }}
+          EVIDENCE_PATH: ${{ inputs.evidence_path || 'evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json' }}
+        run: |
+          python scripts/verify_hotfix16430_evidence_branch.py \
+            --production-sha "$PRODUCTION_SHA" \
+            --evidence-sha "$EVIDENCE_SHA" \
+            --branch "$EVIDENCE_BRANCH" \
+            --evidence-path "$EVIDENCE_PATH"
 
       - name: Save fresh app-exported report before checking out deployed source
         id: report
