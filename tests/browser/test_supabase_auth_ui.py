@@ -92,43 +92,49 @@ def authenticated_council_app():
         "SUPABASE_AUTH_ENABLED": "true",
         "SUPABASE_SESSION_ENCRYPTION_KEY": encryption_key,
     }
-    secrets_path.write_text(
-        "\n".join(f"{name} = {_toml_string(value)}" for name, value in secrets.items()) + "\n",
-        encoding="utf-8",
-    )
-
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    base_url = f"http://127.0.0.1:{port}"
-    env = os.environ.copy()
-    env["STREAMLIT_BROWSER_GATHER_USAGE_STATS"] = "false"
-    for name in (
-        "SUPABASE_AUTH_ENABLED",
-        "SUPABASE_URL",
-        "SUPABASE_PUBLISHABLE_KEY",
-        "SUPABASE_SESSION_ENCRYPTION_KEY",
-    ):
-        env.pop(name, None)
-
-    process = subprocess.Popen(
-        [
-            sys.executable,
-            "-m",
-            "streamlit",
-            "run",
-            str(ROOT / "main.py"),
-            "--server.headless=true",
-            f"--server.port={port}",
-            "--server.address=127.0.0.1",
-            "--browser.gatherUsageStats=false",
-        ],
-        cwd=ROOT,
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    process = None
+    created_secrets = False
     try:
+        # Exclusive creation prevents a check-then-write race from truncating
+        # an existing local secrets file. Mark ownership before writing so a
+        # partial write is also removed by the finally block.
+        with secrets_path.open("x", encoding="utf-8") as secrets_file:
+            created_secrets = True
+            secrets_file.write(
+                "\n".join(f"{name} = {_toml_string(value)}" for name, value in secrets.items()) + "\n"
+            )
+
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        base_url = f"http://127.0.0.1:{port}"
+        env = os.environ.copy()
+        env["STREAMLIT_BROWSER_GATHER_USAGE_STATS"] = "false"
+        for name in (
+            "SUPABASE_AUTH_ENABLED",
+            "SUPABASE_URL",
+            "SUPABASE_PUBLISHABLE_KEY",
+            "SUPABASE_SESSION_ENCRYPTION_KEY",
+        ):
+            env.pop(name, None)
+
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "streamlit",
+                "run",
+                str(ROOT / "main.py"),
+                "--server.headless=true",
+                f"--server.port={port}",
+                "--server.address=127.0.0.1",
+                "--browser.gatherUsageStats=false",
+            ],
+            cwd=ROOT,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             if process.poll() is not None:
@@ -143,17 +149,63 @@ def authenticated_council_app():
             raise RuntimeError("The isolated Auth-enabled Council process did not become healthy.")
         yield base_url
     finally:
-        if process.poll() is None:
-            process.terminate()
-            try:
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
         try:
-            secrets_path.unlink()
-        except FileNotFoundError:
+            if process is not None and process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
+        finally:
+            if created_secrets:
+                try:
+                    secrets_path.unlink()
+                except FileNotFoundError:
+                    pass
+
+
+def test_auth_browser_fixture_removes_temporary_secrets_when_server_start_fails(tmp_path, monkeypatch):
+    module = sys.modules[__name__]
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(
+        module,
+        "_load_pinned_test_config",
+        lambda: {
+            "SUPABASE_URL": TEST_PROJECT_URL,
+            "SUPABASE_PUBLISHABLE_KEY": "test-publishable-key",
+            "SUPABASE_TEST_USER_A_EMAIL": "a@example.invalid",
+            "SUPABASE_TEST_USER_A_PASSWORD": "test-password-a",
+            "SUPABASE_TEST_USER_B_EMAIL": "b@example.invalid",
+            "SUPABASE_TEST_USER_B_PASSWORD": "test-password-b",
+        },
+    )
+
+    class FakeSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def bind(self, _address):
             pass
+
+        def getsockname(self):
+            return ("127.0.0.1", 54321)
+
+    def fail_to_start(*_args, **_kwargs):
+        raise OSError("simulated Streamlit startup failure")
+
+    monkeypatch.setattr(socket, "socket", FakeSocket)
+    monkeypatch.setattr(subprocess, "Popen", fail_to_start)
+
+    fixture_generator = authenticated_council_app.__wrapped__()
+    with pytest.raises(OSError, match="simulated Streamlit startup failure"):
+        next(fixture_generator)
+
+    assert not (tmp_path / ".streamlit" / "secrets.toml").exists()
+
 
 
 def _open_sidebar(page) -> None:
