@@ -4526,6 +4526,77 @@ def _render_attachment_picker() -> list[dict]:
     return list(folder or [])
 
 
+class _PreparedImageUpload:
+    """Expose validated image metadata without mutating Streamlit's UploadedFile."""
+
+    def __init__(self, name: str, mime: str, data: bytes):
+        self.name = name
+        self.type = mime
+        self._data = data
+
+    def getvalue(self) -> bytes:
+        return self._data
+
+
+_IMAGE_UPLOAD_MIME_BY_EXTENSION = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
+_GENERIC_UPLOAD_MIMES = {"", "application/octet-stream", "binary/octet-stream"}
+
+
+def _prepare_submission_uploads(files: list[object]) -> list[object]:
+    """Validate every image candidate before the attachment layer removes duplicates.
+
+    Browser MIME values are untrusted. A supported image extension may supply a
+    missing/generic MIME, but its bytes must match the corresponding signature.
+    A declared image MIME and a supported image extension must agree.
+    """
+    prepared: list[object] = []
+    for uploaded in files:
+        name = str(getattr(uploaded, "name", "attachment") or "attachment")
+        mime = str(getattr(uploaded, "type", None) or "").split(";", 1)[0].strip().lower()
+        extension = os.path.splitext(name.replace("\\", "/").rsplit("/", 1)[-1])[1].lower()
+        extension_mime = _IMAGE_UPLOAD_MIME_BY_EXTENSION.get(extension)
+        declared_mime = "image/jpeg" if mime == "image/jpg" else mime
+
+        if extension_mime or declared_mime.startswith("image/"):
+            try:
+                data = bytes(uploaded.getvalue())
+            except Exception as exc:
+                raise ValueError(f"تعذر قراءة المرفق المصنف كصورة: {name}.") from exc
+
+            if extension_mime:
+                if declared_mime in _GENERIC_UPLOAD_MIMES:
+                    expected_mime = extension_mime
+                elif declared_mime in _IMAGE_UPLOAD_MIME_BY_EXTENSION.values():
+                    if declared_mime != extension_mime:
+                        raise ValueError(f"المرفق {name} مرفوض: امتداد الصورة لا يطابق نوع MIME المعلن.")
+                    expected_mime = declared_mime
+                else:
+                    raise ValueError(f"المرفق {name} مرفوض: نوع MIME لا يطابق امتداد الصورة.")
+            else:
+                if extension:
+                    raise ValueError(f"المرفق {name} مرفوض: نوع MIME للصورة لا يطابق امتداد الملف.")
+                expected_mime = declared_mime
+
+            signature_ok = {
+                "image/png": lambda payload: payload.startswith(b"\x89PNG\r\n\x1a\n"),
+                "image/jpeg": lambda payload: payload.startswith(b"\xff\xd8\xff"),
+                "image/gif": lambda payload: payload[:6] in {b"GIF87a", b"GIF89a"},
+                "image/webp": lambda payload: len(payload) >= 12 and payload[:4] == b"RIFF" and payload[8:12] == b"WEBP",
+            }[expected_mime](data)
+            if not signature_ok:
+                raise ValueError(f"المرفق {name} مرفوض: محتوى الصورة لا يطابق نوع الملف المعلن.")
+            prepared.append(_PreparedImageUpload(name, expected_mime, data))
+        else:
+            prepared.append(uploaded)
+    return prepared
+
+
 def _submission_files(submission, folder_files: list[object]) -> list[dict] | None:
     # HOTFIX156: accept both legacy st.chat_input submissions and the new
     # mobile-friendly st.file_uploader list used with the multiline composer.
@@ -4537,7 +4608,8 @@ def _submission_files(submission, folder_files: list[object]) -> list[dict] | No
     if not files:
         return []
     try:
-        return normalize_uploaded_files(files)
+        validated_files = _prepare_submission_uploads(files)
+        return normalize_uploaded_files(validated_files)
     except ValueError as exc:
         st.error(str(exc))
         return None

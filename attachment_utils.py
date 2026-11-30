@@ -19,14 +19,6 @@ MAX_ARCHIVE_RATIO = 200
 
 TEXT_EXTENSIONS = {".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".xml", ".yaml", ".yml", ".py", ".js", ".ts", ".jsx", ".tsx", ".java", ".kt", ".kts", ".go", ".rs", ".c", ".h", ".cpp", ".hpp", ".cs", ".php", ".rb", ".swift", ".sql", ".html", ".css", ".scss", ".ini", ".toml", ".log", ".sh", ".bat", ".ps1"}
 IMAGE_MIMES = {"image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"}
-IMAGE_MIME_BY_EXTENSION = {
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".webp": "image/webp",
-    ".gif": "image/gif",
-}
-GENERIC_UPLOAD_MIMES = {"application/octet-stream", "binary/octet-stream"}
 
 
 def _safe_name(name: str) -> str:
@@ -77,22 +69,15 @@ def _validate_docx_container(data: bytes) -> None:
 
 def _image_signature_ok(data: bytes, mime: str, name: str) -> bool:
     ext = os.path.splitext(name)[1].lower()
-    canonical_mime = "image/jpeg" if mime == "image/jpg" else mime
-    extension_mime = IMAGE_MIME_BY_EXTENSION.get(ext)
-    if canonical_mime in IMAGE_MIMES and extension_mime and canonical_mime != extension_mime:
-        return False
-    expected_mime = canonical_mime if canonical_mime in IMAGE_MIMES else extension_mime
-    if expected_mime is None:
-        return True
-    if expected_mime == "image/png":
+    if mime == "image/png" or ext == ".png":
         return data.startswith(b"\x89PNG\r\n\x1a\n")
-    if expected_mime == "image/jpeg":
+    if mime in {"image/jpeg", "image/jpg"} or ext in {".jpg", ".jpeg"}:
         return data.startswith(b"\xff\xd8\xff")
-    if expected_mime == "image/gif":
+    if mime == "image/gif" or ext == ".gif":
         return data[:6] in {b"GIF87a", b"GIF89a"}
-    if expected_mime == "image/webp":
+    if mime == "image/webp" or ext == ".webp":
         return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
-    return False
+    return True
 
 
 def normalize_uploaded_files(files: Iterable[object]) -> list[dict]:
@@ -111,27 +96,6 @@ def normalize_uploaded_files(files: Iterable[object]) -> list[dict]:
         if len(data) > MAX_FILE_BYTES:
             raise ValueError(f"الملف {name} أكبر من الحد المسموح 10 MB.")
         fingerprint = hashlib.sha256(data).digest()
-        ext = os.path.splitext(name)[1].lower()
-        if ext == ".docx":
-            try:
-                _validate_docx_container(data)
-            except ValueError as exc:
-                raise ValueError(f"المرفق {name} مرفوض: {exc}") from exc
-        extension_mime = IMAGE_MIME_BY_EXTENSION.get(ext)
-        if extension_mime:
-            canonical_mime = "image/jpeg" if mime == "image/jpg" else mime
-            if canonical_mime in IMAGE_MIMES:
-                if canonical_mime != extension_mime:
-                    raise ValueError(f"المرفق {name} مرفوض: امتداد الصورة لا يطابق نوع MIME المعلن.")
-                mime = canonical_mime
-            elif mime in GENERIC_UPLOAD_MIMES:
-                mime = extension_mime
-            else:
-                raise ValueError(f"المرفق {name} مرفوض: نوع MIME لا يطابق امتداد الصورة.")
-        if mime in IMAGE_MIMES and not _image_signature_ok(data, mime, name):
-            raise ValueError(f"المرفق {name} مرفوض: محتوى الصورة لا يطابق نوع الملف المعلن.")
-        # Validate each candidate before de-duplicating it. A duplicate must not
-        # bypass extension, MIME, or archive checks merely because its bytes were seen.
         if fingerprint in seen:
             continue
         if len(result) >= MAX_FILES:
@@ -139,6 +103,14 @@ def normalize_uploaded_files(files: Iterable[object]) -> list[dict]:
         if total + len(data) > MAX_TOTAL_BYTES:
             raise ValueError("إجمالي المرفقات يتجاوز الحد المسموح 25 MB للرسالة الواحدة.")
         seen.add(fingerprint)
+        ext = os.path.splitext(name)[1].lower()
+        if ext == ".docx":
+            try:
+                _validate_docx_container(data)
+            except ValueError as exc:
+                raise ValueError(f"المرفق {name} مرفوض: {exc}") from exc
+        if mime in IMAGE_MIMES and not _image_signature_ok(data, mime, name):
+            raise ValueError(f"المرفق {name} مرفوض: محتوى الصورة لا يطابق نوع الملف المعلن.")
         result.append({"name": name, "mime": mime, "size": len(data), "data": data, "sha256": hashlib.sha256(data).hexdigest()})
         total += len(data)
     return result
