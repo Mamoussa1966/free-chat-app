@@ -358,3 +358,38 @@ This final note supersedes the earlier 20:05 "RLS still in progress" status abov
 - PR #130 and #131 are both Ready for review but unmerged. No PR was merged, no production deployment occurred, and no production database/Auth/RLS/Worker/provider setting was changed.
 - No provider API calls, no account billing changes, no external credits, no Firecrawl/TinyFish sessions and no secret disclosure occurred.
 - Future work: review PR #130 and #131; do not merge automatically. Continue account-level Gemini/Cloudflare Free eligibility as UNVERIFIED unless there is a free, authorized first-party view proving it. Do not use paid credits or expose secrets to resolve private-account status.
+
+## PR #131 EXPANDED ACTION PINNING — NEW HEAD VALIDATION IN PROGRESS (2026-11-30 20:12 UTC)
+
+This update supersedes the prior PR #131 Ready-for-review state on head `1ac298...`. The PR was deliberately expanded after a repository-wide read-only inventory found additional floating Action tags in release/closure workflows.
+
+### Updated scope
+- Production base remains `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- Branch: `chore/actions-dependencies-current-8768e4a`.
+- New PR head: `8a25c74d6d8e5b8dd6d2c62e9e43beae2e31eb45`.
+- Compare at new head: 12 commits ahead, 0 behind, 14 workflow files changed.
+- PR #131 was converted back to **Draft** while new exact-head checks run; it remains open and unmerged.
+
+### Full action pin set now included
+All listed upstream commit references were read from official release tags and GitHub reported valid verified commit signatures:
+- `actions/checkout` v7.0.1 — `3d3c42e5aac5ba805825da76410c181273ba90b1`
+- `actions/setup-python` v7.1.0 — `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`
+- `actions/upload-artifact` v7.0.2 — `cf430e030ddbb5b0abf93d22962f4752f3646cd9`
+- `actions/download-artifact` v4.3.0 — `d3f86a106a0bac45b974a628896c90dbdf5c8093`
+- `supabase/setup-cli` v3.2.0 — `689adcfb80d947100a1eab127289b97d1fb07b13`
+- Supabase CLI executable remains pinned separately to `2.122.0`.
+- Source changes are workflow YAML only; no application code, migrations, Auth/RLS config, production secrets, provider dispatch, Cloudflare Worker deployment, production data or billing changes.
+
+### New exact-head CI started on 8a25c74
+- Core pull-request CI [#46503432410](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432410): **IN_PROGRESS** at last poll.
+- Duplicate push-triggered core CI [#46503421169](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503421169): **IN_PROGRESS** at last poll.
+- Supabase local RLS run [#46503432036](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432036): **IN_PROGRESS** at last poll.
+- Cloudflare canary Wrangler dry-run [#46503432249](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432249): **SUCCESS**, no credentials and no Worker deployment.
+- Supabase Preview is not reported yet in this update; prior exact-head integration behavior skipped Preview because project Preview branches are disabled.
+- The previous successful checks on head `1ac298...` remain historical evidence only; they do not substitute for checks on the expanded head `8a25c74...`.
+
+### Continuation
+1. Poll only the new exact-head runs #46503432410, #46503421169, #46503432036, and verify PR #131 check-run state.
+2. If all required checks pass, independently verify the new candidate artifact and hashes; then mark PR #131 Ready for review (not merge).
+3. If a check fails, inspect the exact failure and repair only that specific workflow reference.
+4. Production remains at `8768e4...`; do not merge or deploy PR #131 without explicit authorization.
