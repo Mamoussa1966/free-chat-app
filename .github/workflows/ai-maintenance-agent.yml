@@ -53,22 +53,22 @@ jobs:
             );
             const allowedEvent = ['schedule', 'workflow_dispatch', 'push'].includes(context.eventName);
             let cooldownActive = false;
-            if (context.eventName === 'schedule') {
-              const recent = await github.rest.actions.listWorkflowRuns({
-                owner, repo, workflow_id: 'ai-maintenance-agent.yml', per_page: 20
+            const recent = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: 'ai-maintenance-agent.yml', per_page: 20
+            });
+            for (const run of recent.data.workflow_runs) {
+              if (run.id === context.runId) continue;
+              const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+                owner, repo, run_id: run.id, per_page: 100
               });
-              for (const run of recent.data.workflow_runs) {
-                if (run.id === context.runId) continue;
-                if (Date.now() - Date.parse(run.created_at) > 30 * 60 * 1000) continue;
-                const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
-                  owner, repo, run_id: run.id, per_page: 100
-                });
-                if (artifacts.data.artifacts.some(a =>
-                  !a.expired && a.name.startsWith('ai-agent-model-lock-')
-                )) {
-                  cooldownActive = true;
-                  break;
-                }
+              if (artifacts.data.artifacts.some(a =>
+                !a.expired &&
+                a.name.startsWith('ai-agent-model-lock-') &&
+                a.created_at &&
+                Date.now() - Date.parse(a.created_at) < 30 * 60 * 1000
+              )) {
+                cooldownActive = true;
+                break;
               }
             }
             const shouldRun = keyPresent && freeTierConfirmed && !pending && !cooldownActive && allowedEvent;
@@ -95,6 +95,15 @@ jobs:
         if: steps.gate.outputs.should_run == 'true'
         run: |
           printf 'workflow_run=%s\\ncreated_at=%s\\n' "$GITHUB_RUN_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RUNNER_TEMP/agent-run-lock.txt"
+
+      - name: Persist 30-minute model-call cooldown before invocation
+        if: steps.gate.outputs.should_run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-agent-model-lock-${{ github.run_id }}
+          path: ${{ runner.temp }}/agent-run-lock.txt
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Run Gemini CLI with file-only tool allowlist
         id: agent
@@ -219,15 +228,6 @@ jobs:
           **Security boundary:** no shell tools were exposed to the model; no provider, Supabase, Cloudflare, auth, secrets, or persistence-core files are in the agent allowlist."
 
           gh workflow run ci.yml --ref "$BRANCH" --repo "$GITHUB_REPOSITORY"
-
-      - name: Persist 30-minute model-call cooldown
-        if: always() && steps.gate.outputs.should_run == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ai-agent-model-lock-${{ github.run_id }}
-          path: ${{ runner.temp }}/agent-run-lock.txt
-          if-no-files-found: error
-          retention-days: 1
 
       - name: Record no-op or paused cycle
         if: always()
