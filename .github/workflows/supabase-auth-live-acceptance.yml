@@ -107,6 +107,7 @@ jobs:
       github.repository == 'Mamoussa1966/free-chat-app' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == 'Mamoussa1966' &&
+      github.actor == 'Mamoussa1966' &&
       github.event.pull_request.head.ref == 'test/production-cloudflare-nonoperator-http-20261130' &&
       vars.PRODUCTION_NONOPERATOR_RPC_TEST_ENABLED == 'true'
     runs-on: ubuntu-latest
