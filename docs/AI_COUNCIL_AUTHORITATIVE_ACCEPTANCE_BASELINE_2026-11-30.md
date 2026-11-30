@@ -393,3 +393,36 @@ All listed upstream commit references were read from official release tags and G
 2. If all required checks pass, independently verify the new candidate artifact and hashes; then mark PR #131 Ready for review (not merge).
 3. If a check fails, inspect the exact failure and repair only that specific workflow reference.
 4. Production remains at `8768e4...`; do not merge or deploy PR #131 without explicit authorization.
+
+## PR #131 FINAL EXPANDED-HEAD ACCEPTANCE — 2026-11-30 20:16 UTC
+
+This section is the controlling status for PR #131 and supersedes the 20:12 "validation in progress" text immediately above.
+
+### Final revision and exact-head checks
+- Production branch at final verification: `gitops-v0.4-final`, SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` (unchanged).
+- PR #131 branch: `chore/actions-dependencies-current-8768e4a`; final head `8a25c74d6d8e5b8dd6d2c62e9e43beae2e31eb45`; exact base equals current production SHA; 12 commits ahead / 0 behind / 14 workflow files.
+- PR #131 is **OPEN / READY FOR REVIEW / NOT MERGED**, mergeable=true at last read.
+- AI Council PR core CI [#46503432410](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432410): **SUCCESS**, exact suite **1,062 passed, 3 skipped**. Frozen provider identity, HOTFIX164.30 identity, production core gate, full regression suite, release package build and detached checksum all passed.
+- Duplicate push core CI [#46503421169](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503421169): **SUCCESS** on the same final head.
+- Cloudflare canary Wrangler dry-run [#46503432249](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432249): **SUCCESS**, no Cloudflare credential used, no Worker deployment.
+- Supabase local RLS/two-account isolation [#46503432036](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432036): **SUCCESS**, **37 SQL tests passed** (2 files: `cloudflare_worker_admin_gateway.test.sql` and `council_conversations_rls.test.sql`). Local stack startup, versioned migration reset/apply, tests and local stack shutdown all passed.
+- Supabase Preview: **SKIPPED** because preview branches are disabled in the project integration; no Preview setting or billing was changed.
+- The full inventory of all 24 `.github/workflows/*.yml` files was read at the final PR head. Every `uses:` entry now references an immutable 40-character SHA; no floating v6/v7/v4 action tag remains.
+- Pinned verified release commits: checkout v7.0.1 `3d3c42e5aac5ba805825da76410c181273ba90b1`; setup-python v7.1.0 `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`; upload-artifact v7.0.2 `cf430e030ddbb5b0abf93d22962f4752f3646cd9`; download-artifact v4.3.0 `d3f86a106a0bac45b974a628896c90dbdf5c8093`; supabase/setup-cli v3.2.0 `689adcfb80d947100a1eab127289b97d1fb07b13`. GitHub API verified valid signatures for all five upstream commits. Supabase CLI binary remains independently pinned to `2.122.0`.
+
+### Candidate artifact — downloaded and independently verified
+- GitHub artifact: [15417229777 — HOTFIX164.30-automation-foundation-46503432410-1](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432410/artifacts/15417229777).
+- Outer artifact size: 997,830 bytes.
+- Outer artifact SHA-256 from GitHub and independent local re-hash: `497d913779631cb29fc9c1d080504aeaf653ea3bba6349d82a7739d975a4edb8` (exact match).
+- Nested release candidate ZIP SHA-256: `57d5801754361d5de9537ff4fa6ec1bd3bb5682a8e20f78589e6c66f2c31c85e`; its detached sidecar verification passed.
+- Both outer ZIP and nested ZIP integrity tests passed. Required root entries `main.py`, `conversation_store.py`, `VERSION.txt` and `tests/` are present.
+- Attestation `HOTFIX164.30_AUTOMATION_FOUNDATION_CI_ATTESTATION.json` identifies workflow merge ref `131/merge`, commit `dc73246a27cc1396c16b6428ca4f30e60c59e3cd`, `sidecar_verified=true`, `full_release_roundtrip=true`, but explicitly `live_deployment_closure_proven=false`. This remains a verified CI candidate only, not a production deployment or a new HOTFIX164.30 live closure.
+- The new artifact is a GitHub Actions artifact and is subject to GitHub's normal retention window. Its IDs and cryptographic hashes are recorded here.
+
+### PR lifecycle and production boundary
+- PR #131 was marked Ready for review only after all expanded-head checks passed. Detailed final PR comment: [#7290646651](https://github.com/Mamoussa1966/free-chat-app/pull/131#issuecomment-7290646651).
+- PR #130 remains Ready for review/unmerged; it is the UI-only saved Conversation ID caption fix. Its final checks and artifact hashes are recorded in the earlier PR #130 section.
+- Superseded PRs #85, #86, #87, #113, and #126 are closed unmerged. Their branch history remains available. PR #112/#118/#127/#128 retain their existing Draft/NO-GO/test-only boundaries.
+- Production `gitops-v0.4-final` remains at `8768e4abcfc133717ff7fe423e05485de8e0bd17`. Neither PR #130 nor #131 was merged. No production app deploy, database/Auth/RLS mutation, provider call, Worker deployment, billing change, secret access/change, or credit-consuming service was used.
+- Do not rerun successful suites on these exact heads. If a maintainer later merges either PR with authorization, re-read production HEAD, confirm the deployed Streamlit Runtime SHA, then evaluate only the new release gates required by that new SHA.
+- Account-level Cloudflare Workers Free and Gemini AI Studio Free Tier billing eligibility remain **UNVERIFIED**; public pricing and app confirmation flags do not prove private account billing state. Keep both provider dispatch paths blocked unless a free, authorized first-party account view independently confirms eligibility.
