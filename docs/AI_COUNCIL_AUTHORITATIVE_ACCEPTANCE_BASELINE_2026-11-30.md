@@ -38,6 +38,7 @@
 - Exact production HTTP and Auth/RLS run [#46478782851](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46478782851): SUCCESS.
 - Exact-head AI Council CI and release package run [#46478782865](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46478782865): SUCCESS.
 - PR #128 remains Draft/unmerged; it is test/evidence wiring, not an application release. Do not merge as a byproduct of this test.
+- PR #129 (mobile composer boundary and audit-heading browser assertions) is Draft/unmerged at head `958f7aa7aa73f2b5306eb163db929c479a3fd7b6`; test-only. Exact-head CI is running. Do not merge or deploy without reviewing its final checks.
 
 ## Verified complete — authenticated storage / backup / restore
 - PR #110 durable Round checkpoints is merged; its merge commit `b4883ff5f33aa721c42909a2b09a2f2baf8325e8` is an ancestor of current production HEAD (9 commits ahead, 0 behind).
