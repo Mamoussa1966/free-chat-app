@@ -214,33 +214,27 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     state="attached", timeout=15_000
                 )
 
-            # Exercise the visible character counter at and beyond the exact
-            # 20,000-character boundary in the real 390x844 browser UI.
+            # Streamlit's built-in max_chars counter is client-side and live
+            # even within a form. The server-side over-limit check remains a
+            # separate fail-closed guard, covered by the composer unit tests.
             composer = page.get_by_label("💬 رسالة المجلس")
             assert composer.is_visible()
             composer.fill("x" * 20_000)
-            page.get_by_text(
-                "عدد الأحرف: 20,000 / 20,000 · المتبقي: 0", exact=True
-            ).wait_for(state="visible", timeout=15_000)
+            page.get_by_text("20000/20000", exact=True).wait_for(
+                state="visible", timeout=15_000
+            )
+            assert len(composer.input_value()) == 20_000
 
-            composer.fill("x" * 20_001)
-            page.get_by_text(
-                "عدد الأحرف: 20,001 / 20,000 · المتبقي: 0", exact=True
-            ).wait_for(state="visible", timeout=15_000)
-            page.get_by_text(
-                "تجاوزت الرسالة الحد المسموح (20,000 حرف). اختصر النص قبل الإرسال.",
-                exact=True,
-            ).wait_for(state="visible", timeout=15_000)
+            # An additional character must be rejected by the widget boundary.
+            composer.press("End")
+            composer.press("a")
+            assert len(composer.input_value()) == 20_000
+            page.get_by_text("20000/20000", exact=True).wait_for(
+                state="visible", timeout=15_000
+            )
 
-            # The submit event must be rejected before Request allocation or
-            # provider dispatch; this process has no Auth/storage/provider secrets.
-            page.get_by_role("button", name="📨 إرسال إلى المجلس").click()
-            page.get_by_text(
-                "الرسالة تتجاوز الحد المسموح 20,000 حرف.", exact=True
-            ).wait_for(state="visible", timeout=15_000)
-
-            # Continue with the existing harmless local send smoke after the
-            # over-limit attempt. It proves the normal send path still works.
+            # Continue with the existing harmless local send smoke after
+            # replacing the boundary probe with an ordinary message.
             message = "MOBILE-SEND-E2E-20261129-A7F3"
             composer = page.get_by_label("💬 رسالة المجلس")
             assert composer.is_visible()
