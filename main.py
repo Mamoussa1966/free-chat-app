@@ -4583,12 +4583,16 @@ def _prepare_submission_uploads(files: list[object]) -> list[object]:
                     raise ValueError(f"المرفق {name} مرفوض: نوع MIME للصورة لا يطابق امتداد الملف.")
                 expected_mime = declared_mime
 
-            signature_ok = {
+            signature_validators = {
                 "image/png": lambda payload: payload.startswith(b"\x89PNG\r\n\x1a\n"),
                 "image/jpeg": lambda payload: payload.startswith(b"\xff\xd8\xff"),
-                "image/gif": lambda payload: payload[:6] in {b"GIF87a", b"GIF89a"},
+                "image/gif": lambda payload: payload[:6] in {"GIF87a", "GIF89a"},
                 "image/webp": lambda payload: len(payload) >= 12 and payload[:4] == b"RIFF" and payload[8:12] == b"WEBP",
-            }[expected_mime](data)
+            }
+            validator = signature_validators.get(expected_mime)
+            if validator is None:
+                raise ValueError(f"المرفق {name} مرفوض: صيغة الصورة غير مدعومة.")
+            signature_ok = validator(data)
             if not signature_ok:
                 raise ValueError(f"المرفق {name} مرفوض: محتوى الصورة لا يطابق نوع الملف المعلن.")
             prepared.append(_PreparedImageUpload(name, expected_mime, data))

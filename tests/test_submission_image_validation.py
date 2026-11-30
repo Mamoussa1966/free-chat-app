@@ -39,6 +39,12 @@ class SubmissionImageValidationTests(unittest.TestCase):
                 [FakeUpload("photo.png", png, "image/jpeg")]
             )
 
+    def test_unsupported_image_mime_without_extension_is_rejected_cleanly(self):
+        with self.assertRaises(ValueError):
+            _prepare_submission_uploads(
+                [FakeUpload("photo", b"arbitrary", "image/svg+xml")]
+            )
+
     def test_duplicate_payload_cannot_hide_invalid_image_candidate(self):
         payload = b"not a PNG"
         uploads = [
