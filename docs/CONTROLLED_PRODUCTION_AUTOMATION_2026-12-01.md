@@ -23,7 +23,7 @@ These exclusions preserve the existing $0 provider policy and separate the app-c
 
 File: .github/workflows/controlled-account-acceptance.yml
 
-All outbound requests from this workflow use HTTP GET only. It does not perform model calls, database writes, authentication writes, Worker deployments, or Cloudflare observability POST queries.
+All outbound requests from this workflow use HTTP GET only. It does not perform model calls, database writes, authentication writes, Worker deployments, or Cloudflare observability POST queries. Once enabled, the workflow also runs daily at 10:15 Asia/Riyadh on the default production branch. Scheduled execution is disabled unless the Environment variable below is explicitly set. Manual execution and the one-time branch-validation push are restricted to the repository owner.
 
 It reads only:
 - Supabase project Auth configuration via GET /v1/projects/{ref}/config/auth.
@@ -42,8 +42,9 @@ Configure this environment once:
 - Secret SUPABASE_MGMT_READ_TOKEN: a Supabase project-scoped token restricted to project wzhsilufajemyqtednie, only the Auth config read permission and PostgREST config read permission.
 - Secret CLOUDFLARE_READONLY_API_TOKEN: Cloudflare token with Workers Metadata Read-Only scoped to the one Worker ai-council-cloudflare-canary, plus account-level Workers AI Read, Account Analytics Read, and Billing Read.
 - Variable CLOUDFLARE_ACCOUNT_ID: the account identifier, stored as a protected environment variable.
+- Variable CONTROLLED_ACCOUNT_READS_ENABLED with the exact value `I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` only after both read-only tokens and the account ID are configured. This unlocks the daily schedule; without it, scheduled reads are skipped.
 - Restrict deployment branches to the controlled automation branch and gitops-v0.4-final.
-- The workflow job also requires the trigger actor to be Mamoussa1966.
+- Manual and push-triggered runs require actor Mamoussa1966; scheduled runs require the enable variable above.
 
 Never paste tokens into ChatGPT, Issues, source files, workflow variables, or build logs. Do not use a Global Cloudflare API key, Supabase service_role key, or any write permission in this read-only environment.
 
