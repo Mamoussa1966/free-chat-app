@@ -34,8 +34,8 @@ def _check(
         "app": {"slug": app_slug, "owner": {"login": app_owner}},
         "output": {
             "summary": (
-                f"Build ID: [{build}](https://dash.cloudflare.com/account/workers/services/view/{script}/production/builds/{build})\n"
-                f"Script: [{script}](https://dash.cloudflare.com/account/workers/services/view/{script}/production)\n"
+                f"Build ID: [{build}](https://dash.cloudflare.com/{account_id}/workers/services/view/{script}/production/builds/{build})\n"
+                f"Script: [{script}](https://dash.cloudflare.com/{account_id}/workers/services/view/{script}/production)\n"
                 f"Version ID: {version}\n"
             )
         },
