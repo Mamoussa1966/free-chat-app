@@ -38,10 +38,12 @@ Workers AI neuron usage is intentionally reported as UNVERIFIED: this GET-only w
 Required GitHub Actions Environment: acceptance-readonly
 
 Configure this environment once:
+- Add a required reviewer who is not the workflow dispatcher and enable prevention of self-review; account-read tokens can reveal configuration and billing metadata.
 - Secret SUPABASE_MGMT_READ_TOKEN: a Supabase project-scoped token restricted to project wzhsilufajemyqtednie, only the Auth config read permission and PostgREST config read permission.
 - Secret CLOUDFLARE_READONLY_API_TOKEN: Cloudflare token with Workers Metadata Read-Only scoped to the one Worker ai-council-cloudflare-canary, plus account-level Workers AI Read, Account Analytics Read, and Billing Read.
 - Variable CLOUDFLARE_ACCOUNT_ID: the account identifier, stored as a protected environment variable.
 - Restrict deployment branches to the controlled automation branch and gitops-v0.4-final.
+- The workflow job also requires the trigger actor to be Mamoussa1966.
 
 Never paste tokens into ChatGPT, Issues, source files, workflow variables, or build logs. Do not use a Global Cloudflare API key, Supabase service_role key, or any write permission in this read-only environment.
 
@@ -62,7 +64,7 @@ Before any write, it verifies:
 6. A human reviewer other than the PR author approved that exact head SHA.
 7. The ruleset-required CI / regression-and-package check succeeded on that exact SHA.
 8. No check is pending or failed.
-9. The changed-file set contains no SQL/migrations, Supabase Edge Functions, Cloudflare Worker infrastructure, secrets, or local environment files.
+9. The changed-file set contains no .github automation/workflow, any Supabase infrastructure, Cloudflare Worker infrastructure, SQL, secrets, or local environment files.
 
 Only then does the promotion job reference the production environment, merge the exact SHA using squash (without an admin bypass), verify the production branch points to the returned merge commit, explicitly dispatch CI against that production SHA, wait for that CI to succeed, and dispatch the existing read-only production status report.
 
@@ -89,7 +91,7 @@ For repository-wide protection, set the ruleset to:
 - Approval of the most recent reviewable push by someone other than the last pusher.
 - Keep required thread resolution and strict status checks enabled.
 
-A separate independent collaborator must provide the review. The GitHub connection can read this ruleset but does not expose a Ruleset write action; no broad Administration token is requested.
+A separate independent collaborator must provide the review. The GitHub connection can read this ruleset but does not expose a Ruleset write action; no broad Administration token is requested. Because the controlled promotion workflow explicitly blocks all .github/ changes, the initial workflow-bootstrap PR must be merged manually by the repository owner after a separate independent review and exact-head CI; the automatic promotion workflow is intended for later application-only PRs.
 
 ## Current state at creation
 
