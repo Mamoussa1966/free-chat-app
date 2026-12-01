@@ -1131,3 +1131,69 @@ No Production source/DB/Auth/RLS/Secrets/Worker/operator/conversation-data chang
 - The current Public Beta decision remains NO-GO/BLOCKED; no launch approval or risk acceptance is inferred.
 - Latest supporting Issue #79 comment: [#7302358769](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302358769).
 - No Production source, DB/Auth/RLS, Secrets, Edge Function, Worker, operator record, conversation data or provider account changed. No provider API call, inference, paid action or credit-consuming browser was used.
+
+
+---
+
+## Live security review — 2026-12-01
+
+This is the newest live read-only Security/Auth/Performance/Release-gate review; supporting detail is in [Issue #79 comment #7302453151](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302453151).
+
+### Supabase project and advisors
+
+- Production project `wzhsilufajemyqtednie`, `ai-council-storage-prod`: ACTIVE_HEALTHY; ap-south-1; PostgreSQL 17.11.0.003.
+- Organization `pkpwycynhupcycirckog`: Free (`tier_free`). Applied migrations=5; latest `20261110091030_enforce_terminal_request_round_lifecycle`.
+- Security: exactly 2 WARN — `authenticated_security_definer_function_executable` on intentional authenticated facade `public.cloudflare_worker_admin_dispatch`, and `auth_leaked_password_protection` disabled.
+- Performance: exactly 2 INFO — unindexed `created_by` and `updated_by` FKs on `private_cloudflare.worker_admin_operators`.
+- Health: zero lints/issues; check complete.
+- Metadata counts only: `public.council_conversations` rows=2; `worker_admin_allowlist`=1; `worker_admin_versions`=4; `worker_admin_audit`=8; `worker_admin_operators`=1. No record content or personal IDs read.
+
+### Worker Admin gateway / private schema authorization
+
+- 14 functions in `private_cloudflare` reference that schema: owner postgres, SECURITY INVOKER, fixed search_path, no EXECUTE to anon/authenticated/service_role/PUBLIC.
+- Only public-schema function referencing `private_cloudflare` is `public.cloudflare_worker_admin_dispatch`: owner postgres; SECURITY DEFINER; search_path `pg_catalog, auth, private_cloudflare`; authenticated EXECUTE true; anon/service_role/PUBLIC false.
+- It validates authenticated non-anonymous/non-deleted/non-banned user; requires enabled operator and allowed action; enforces AAL2 for all non-list operations; list maps to inspect and requires null worker name/empty object payload; delete is unsupported; register and set_policy reject delete/allow_delete; payload bounded. This accounts for the intentionally remaining Security Advisor warning. Do not revoke or mutate.
+- Private schema USAGE false for anon/authenticated/service_role. Four private tables have RLS and FORCE RLS enabled, postgres-only ALL policies, and no SELECT/INSERT/UPDATE/DELETE privileges for those client roles.
+- `worker_admin_delete` is non-executable to client roles and requires a test-only unprotected allowlist entry, exact matching delete permission/confirmation, identity reread, empty references, disabled workers.dev and post-delete 404. It was not called.
+- `worker_admin_set_policy` includes explicit exact-confirmation demotion from production protection, accessible only via the operator/AAL2 gateway. Continue monitoring it as a privileged path.
+- Aggregate-only operator check: 1 row, 1 enabled, creator=owner, updated_by NULL. Allowlist: 1 enabled staging row, 0 production rows, 0 delete-enabled rows.
+- Audit: 8 rows; append-only BEFORE UPDATE/DELETE and context triggers active; operator audit and no-delete triggers active.
+- `current_setting('pgrst.db_schemas',true)` returned NULL; exposed Data API schemas remain UNVERIFIED.
+- Production Edge Function `cloudflare-worker-admin`: ACTIVE v2, verify_jwt=true, source SHA-256 `752108ca1ef1787c06e8872822a14877b9efea57854bce9e2bde3314df5e8044`. Source uses publishable/legacy anon key, validates current user via getUser, forwards user's JWT to RPC; no service-role/secret key read. Source read only, no invocation/deploy.
+
+### Council conversation persistence
+
+- `public.council_conversations`: RLS=ON, FORCE RLS=ON.
+- authenticated has SELECT/INSERT/UPDATE/DELETE; anon and service_role have none.
+- Four authenticated-only owner policies: SELECT/DELETE use `auth.uid() IS NOT NULL AND owner_id=(SELECT auth.uid())`; INSERT checks owner_id in WITH CHECK; UPDATE enforces owner_id in both USING and WITH CHECK.
+- Row count=2 is metadata only; no canonical_record or conversation content queried.
+
+### Performance
+
+- `worker_admin_operators`: 1 row, heap 8192 bytes, total 32768 bytes; cumulative stats seq_scan 272, seq_tup_read 260, idx_scan 17, idx_tup_fetch 9, insert 1, updates/deletes 0. The security review itself ran SELECTs; do not attribute cumulative increases to user workload.
+- EXPLAIN ANALYZE of created_by and updated_by filters used Seq Scan, one buffer hit each, execution 0.073ms and 0.075ms. No measured index benefit; no DDL/index change.
+- pg_stat_statements filtered metadata only; no actionable slow query established.
+
+### Auth / Password
+
+- Actual hosted Auth settings and minimum password remain UNVERIFIED via connected read-only account surface. Last user-visible Dashboard screenshot/data from 2026-11-12 is historical, not a current API read. Preserve the selected 12-character minimum; do not change to 14 or save settings.
+- Current official Supabase password documentation: leaked-password check through HaveIBeenPwned is Pro+; fewer than 8 characters not recommended; reauthentication for a session created within 24h is distinct from requiring current password. Organization is Free; no upgrade. Reference: [Supabase Password Security](https://supabase.com/docs/guides/auth/password-security).
+- MFA enrollment/enforcement for all users is not proven by provider availability/configuration alone.
+
+### GitHub / Release
+
+- Direct branch ref confirms `gitops-v0.4-final` HEAD=`20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Active ruleset #25483477 covers default branch and `gitops-v0.4-final`; strict required `CI / regression-and-package`, linear history, deletion/non-fast-forward prohibited, no bypass actors and current_user_can_bypass=never. However required approval count=0 and code-owner review=false; retain as release-governance WARN.
+- Production CI #46580993079 completed SUCCESS on exact SHA.
+- Publish #46580994092 completed SKIPPED; no release produced.
+- All six PRs #134/#133/#128/#127/#118/#112 remain OPEN/Draft/Unmerged per the fresh inventory in comment #7302327467. No merge/ready transition.
+- Streamlit runtime SHA remains UNVERIFIED. Cloudflare account plan/billing, Observability/Log Explorer usage and active canary traffic remain UNVERIFIED.
+
+### Decision
+
+- Security remains WARN (2) with bounded gateway/RLS controls; performance INFO (2) without measured indexing benefit; Health PASS (0 lints).
+- Auth settings, Cloudflare account billing/traffic and Streamlit runtime remain UNVERIFIED.
+- Public Beta remains **NO-GO / BLOCKED** until outstanding gates are proven and owner explicitly accepts any residual risks.
+- No source/DB/Auth/RLS/secret/Worker/operator/conversation write, no provider call, no tests, CI, merge, release or paid/credit service used in this review.
+- Next bounded engineering work remains a safe internal provider dispatch contract preserving mocked adapter tests, described in comment #7302327467; no patch until design/tests are ready.
+
