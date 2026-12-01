@@ -3257,3 +3257,13 @@ All four post-merge full validation jobs completed SUCCESS on the exact current 
 - Public Beta: **NO-GO / BLOCKED**.
 - Immediate account execution remains constrained by the available integration: no workflow_dispatch action is exposed. A valid owner-triggered production workflow run is the only immediate path without changing repository security policy. For the Streamlit evidence, the authenticated app must generate and download its own report; source/CI artifacts cannot substitute for process evidence.
 - No Cloudflare/Supabase/Worker/Auth/RLS/DB/Secrets/token/billing change, no production source mutation, no model inference, and no conversation lifecycle write occurred in this attempt.
+
+
+---
+
+## FOLLOW-UP — immediate-run limitation and daily engineering prompt hardened (2026-12-01)
+
+- Daily Engineering automation `Automation_47dfcab693cc819181915f7498af1219` was successfully updated at `2026-12-01T18:28:09Z`; it remains enabled with next run `2026-12-02T09:00:00+03:00`. Its final prompt section now records the exact Production SHA `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`, current Cloudflare Build check evidence, stale account run #46701977512, the account workflow's owner/ref guard, and the absence of a workflow-dispatch action in this GitHub integration. It explicitly forbids rerunning the stale successful account job, bypassing guardrails, or manufacturing a Production trigger.
+- The automation now directs future runs to use an actual owner-triggered `workflow_dispatch` on `gitops-v0.4-final` only when an invocation capability is present; otherwise to report the connector limitation accurately and inspect only real scheduled artifacts. Streamlit proof remains restricted to the authenticated live app's read-only audit/export; no synthetic Request/Round/Bridge or projection repair.
+- This changes only the saved automation instructions, not repository source, the workflow schedule, GitHub Actions secrets, Cloudflare settings, Worker traffic, Streamlit runtime, or any account.
+- Latest supporting Issue #79 continuation: [comment #7320987317](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7320987317).
