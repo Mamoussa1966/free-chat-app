@@ -3211,3 +3211,49 @@ All four post-merge full validation jobs completed SUCCESS on the exact current 
 - Streamlit live process SHA/start time and fresh HOTFIX164.30 two-existing-Request closure remain **UNVERIFIED / NOT PROVEN**. The UI audit is read-only but requires two explicit existing canonical Request IDs; never auto-select or create them. Its projection-repair control is separate and must not be used.
 - **HOTFIX164.30 current-Production live closure remains NOT PROVEN; PUBLIC BETA remains NO-GO / BLOCKED.**
 
+
+
+---
+
+## IMMEDIATE CONTINUATION — live Cloudflare/Streamlit evidence attempt (2026-12-01)
+
+### Exact Production and Cloudflare GitHub Build proof
+
+- Re-read of protected `gitops-v0.4-final`: `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; PR #141 is merged at this exact SHA.
+- GitHub Check Runs endpoint for this exact commit returned `Workers Builds: ai-council-cloudflare-canary`: completed SUCCESS, head SHA exactly `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`, App `cloudflare-workers-and-pages` owned by `cloudflare`, Build ID `5fd505ea-212c-4755-a14a-8bd40d453824`, Version ID `cf7ec155-3cf5-4e10-8146-f45364ff0cb8`, exact account and Worker dashboard links. Check run: [#142880087993](https://github.com/Mamoussa1966/free-chat-app/runs/142880087993).
+- This is valid build/source evidence for current Production SHA. It is **not yet evidence that the active Cloudflare deployment currently serves that Version ID**; that requires the account-read workflow's deployment API response and version-to-check correlation.
+
+### Attempt to obtain a fresh Cloudflare account report immediately
+
+- Current account workflow: `.github/workflows/controlled-account-acceptance.yml`; Workflow ID `436857046`; it supports `workflow_dispatch` and the daily cron `15 7 * * *` (10:15 Asia/Riyadh). Its job is restricted to `refs/heads/gitops-v0.4-final`; a manual run additionally requires actor `Mamoussa1966`. Permissions are `contents:read`, `actions:read`, `checks:read`; the script performs allowlisted Cloudflare GETs and one fixed GraphQL query-only POST. No mutations are allowed.
+- The only existing account-read run currently visible is [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512), event `workflow_dispatch`, but it ran on stale source SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1` at `2026-12-01T17:20:26Z`; it predates PR #139/#140/#141 and cannot prove current Production.
+- Its exact sanitized artifact #15516032299, created `2026-12-01T17:20:34.863876Z`, SHA-256 `c301dfa0ec01853ccc50ab73008315aeaf0b06f30e77b4521bbf3820304d14ca`, reports:
+  - Deployment list HTTP 200; latest deployment present; one serving version; 100% traffic.
+  - Script settings HTTP 200, but old parser returned Observability `not_returned`; do not infer disabled.
+  - Worker health HTTP 200; `ok`, service identity and release identity all matched.
+  - Analytics HTTP 200 but 0 rows; requests/errors/subrequests metrics all absent; `PARTIAL_UNVERIFIED`.
+  - Billable usage HTTP 403; Workers AI usage UNVERIFIED.
+  - Subscriptions and billing history HTTP 200 but zero records; not evidence of Free plan, no bill or no charge.
+  - Overall `PARTIAL_UNVERIFIED`.
+- The connected GitHub tools in this execution expose GET-only `fetch` for GitHub API reads, and no workflow-dispatch action. The existing successful stale run cannot safely be rerun as a substitute: it would retain its old source SHA and its successful job is not eligible for the failed/cancelled-job rerun path. No new current-SHA account-read run has been created. Do not claim it ran.
+- Do not bypass the actor/ref guard, modify Production solely to manufacture a trigger, broaden tokens, reuse a token, or change the workflow's safety boundary to work around this connector limitation. The next valid report must be a genuine `workflow_dispatch` by repository owner on `gitops-v0.4-final`, or the next scheduled Production run, then be validated by its `source_sha`, `run_id`, `created_at_utc` and artifact digest.
+
+### Streamlit runtime and HOTFIX164.30 source contract
+
+- Direct public page retrieval of the Streamlit app was inaccessible from the current read interface; it is not evidence that the app is down. GitHub cannot impersonate the authenticated active Streamlit session.
+- Read-only source inspection on current Production confirms:
+  - Runtime report calls `build_runtime_deployment_attestation()`, which uses actual local `git rev-parse HEAD` when available, Linux `/proc/self/stat` + `/proc/uptime` for actual process start time, and nine-file source SHA-256 bundle.
+  - `HOTFIX16420_DEFAULT_TARGET_REQUEST_IDS = ("", "")`; target defaults are explicitly blank.
+  - The page shows existing canonical Request IDs for manual selection only. It does not auto-select candidates.
+  - Read-only form submit label is `🔎 تدقيق معرّف/معرّفي الطلب الصريحين`.
+  - Downloaded live report filename is `HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`.
+  - The separate `🛠️ إصلاح إسقاط Bridge من الدليل القانوني الموجود فقط` control is mutating and must not be pressed for closure.
+- Streamlit runtime SHA/PID/process-start/source-bundle and HOTFIX164.30 closure on `f055100...` remain **UNVERIFIED / NOT PROVEN** until the fresh report is generated inside the already-authenticated active app session and independently checked against this exact Production SHA. No synthetic Request/Round/Bridge was created; no provider was called; no projection repair occurred.
+
+### Current disposition and next precise actions
+
+- Current source build evidence: PASS for `f055100...`; active deployment/source/traffic mapping: UNVERIFIED pending a current account-read artifact.
+- Current live Streamlit attestation and HOTFIX164.30 closure: NOT PROVEN.
+- Public Beta: **NO-GO / BLOCKED**.
+- Immediate account execution remains constrained by the available integration: no workflow_dispatch action is exposed. A valid owner-triggered production workflow run is the only immediate path without changing repository security policy. For the Streamlit evidence, the authenticated app must generate and download its own report; source/CI artifacts cannot substitute for process evidence.
+- No Cloudflare/Supabase/Worker/Auth/RLS/DB/Secrets/token/billing change, no production source mutation, no model inference, and no conversation lifecycle write occurred in this attempt.
