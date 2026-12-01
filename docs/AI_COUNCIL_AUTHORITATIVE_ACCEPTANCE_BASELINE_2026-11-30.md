@@ -567,3 +567,10 @@ This is the newest controlling continuation after PR #130/#131 merged. Earlier b
 - Do not attempt to clear the old error by mutating remote migration history. Do not claim hosted integration fixed before a post-merge check succeeds.
 - No further code change or repeat of the 1,063-test suite/37 SQL tests is needed unless the code changes or new evidence shows a regression.
 - Production remains at `f5ca2a...` while PR #132 is unmerged.
+
+## Streamlit live-runtime verification attempt after PR #131 (2026-12-01)
+- The latest production GitHub SHA remains `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- A no-login, read-only probe of the public Streamlit health endpoint `/_stcore/health` was attempted through the available web access, but the host returned an inaccessible/internal-error result. The normal public app URL was also inaccessible through the current runtime network route. No browser session requiring paid credits, Firecrawl, TinyFish, credentials, cookies or other secrets was used.
+- GitHub's read-only production status report [#46576229755](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576229755) is tied to `f5ca2...` and proves source/CI health only; it explicitly does not attest to Streamlit Community Cloud live runtime. The earlier HOTFIX164.30 closure #46496993439 remains tied to `8768e4...` only.
+- Therefore live Streamlit runtime commit binding remains **UNVERIFIED**. Do not infer a deployment from green GitHub CI, do not reuse prior-SHA HOTFIX evidence, and do not invent an attestation. Recheck only via a supported, authorized, no-extra-cost first-party source when one is available.
+- PR #132 remains Ready for review/unmerged; it is a one-file migration filename correction. Local core CI and local RLS passed (1,063/3 and 37 SQL tests), but no merge was made because the user's earlier explicit authorization covered PRs #130 and #131 only. The hosted Supabase post-merge confirmation remains pending that separate PR #132 merge authorization.
