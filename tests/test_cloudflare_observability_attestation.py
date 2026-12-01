@@ -176,3 +176,24 @@ def test_non_mapping_payload_fails_closed() -> None:
 
     assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
     assert result["missing_fields"]
+
+def test_unhashable_propagation_policy_is_unverified_not_an_exception() -> None:
+    settings = _complete_settings()
+    settings["observability"]["traces"]["propagation_policy"] = {"unsafe": "payload"}
+
+    result = summarize_worker_script_observability(settings)
+
+    assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
+    assert "observability.traces.propagation_policy" in result["missing_fields"]
+    assert result["settings"]["observability_traces_propagation_policy"] == "not_returned"
+
+
+def test_extreme_integer_sampling_rate_is_unverified_without_overflow() -> None:
+    settings = _complete_settings()
+    settings["observability"]["head_sampling_rate"] = 10**10000
+
+    result = summarize_worker_script_observability(settings)
+
+    assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
+    assert "observability.head_sampling_rate" in result["missing_fields"]
+    assert result["settings"]["observability_head_sampling_rate"] == "not_returned"
