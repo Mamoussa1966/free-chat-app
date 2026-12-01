@@ -1679,3 +1679,19 @@ No merge authorization exists for any open PR.
 - Cloudflare final-monitor automations remain disabled. No duplicate automation was created.
 - This continuation made no production SQL/DDL/Auth/RLS/Secrets/Edge Function/Worker/operator/ruleset change, no Git merge or deployment, no provider API call or inference, no new Message/Request/Round/Bridge, and used no paid tool/credit.
 - Preserve $0, no credentials in logs/chat, no paid browser, no unapproved merge, and all nine NO-GO gates.
+
+
+---
+
+## PR #135 latest exact-head test checkpoint — 2026-12-01 (supersedes prior PR #135 SHA above)
+
+A subsequent commit was pushed to PR #135 during this continuation. All PR #135 status/testing claims in the immediately preceding addendum that name head `9151ca35dc7b2451b718c4953adb2a1d327de9e6` are historical and are superseded for current status by this checkpoint.
+
+- Current PR #135 exact head: `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; base remains current production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; PR remains OPEN / DRAFT / UNMERGED.
+- The source changes are unchanged from the reviewed dispatch-boundary hardening. The new test specifically rejects legacy Gemini IDs `gemini-2.5-flash` and `gemini-2.5-pro` when the current application allow-list contains only `gemini-3.5-flash-lite`, protecting against the documented Dec 1 redirects that could lead to billable target models.
+- Exact-head PR CI #46617466487: SUCCESS; full pytest `1,068 passed, 3 skipped`; ZIP integrity and SHA-256 verification passed. Candidate archive SHA-256: `565c19fdb566cb636b653660ccf2228a02931c30a6809a6770fda2f9bb2ae139`.
+- Exact-head push CI #46617456952: SUCCESS; full pytest `1,068 passed, 3 skipped`; ZIP integrity and SHA-256 verification passed. The two CI artifacts were built independently; their archive digests differ as expected for separate builds.
+- Phone viewport #46617466604: SUCCESS, 1 test passed. Supabase Auth/encrypted restore/account switching #46617466604: SUCCESS, 2 tests passed. Isolated Supabase RLS #46617466607: SUCCESS; job log states all tests successful. Virtual microphone/audio preview #46617466461: SUCCESS, 2 tests passed.
+- Python compatibility matrix #46617466614 and Supabase Preview #142538140787: SKIPPED, not PASS.
+- No external provider request/inference was made. No production data or configuration changed.
+- This exact-head update is a CI evidence refresh for PR #135 only. Keep Draft/unmerged; no review or merge authorization is implied.
