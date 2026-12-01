@@ -1055,3 +1055,19 @@ No provider API request, inference, quota probe, credential use, account login, 
 - At every session start, read this baseline, Issue #79 body and its newest comment; then obtain current Production/PR evidence. Never trust a saved SHA pointer alone.
 - After meaningful work, append one new dated checkpoint to this baseline and Issue #79; serialize baseline writes. Update both recurring prompt pointers to the exact new baseline commit/blob/comment references.
 - Continue seeking Streamlit runtime SHA and Cloudflare account-level billing/traffic proof only via free, authorized, first-party read-only sources. If unavailable, retain UNVERIFIED.
+
+
+---
+
+## Provider-dispatch boundary trace — 2026-12-01
+
+This is a read-only source-trace result and supersedes earlier wording that described this provider-boundary review as wholly pending.
+
+- Production branch files read: `providers.py` blob `33d9d1ea5d8039be673f3c18241750bba981f70f`; `main.py` blob `e2b8b100cb953e6335d3c01ba0e9bbd77a255dc0`.
+- `get_model_candidates_for_dispatch()` in providers.py returns candidates only for the explicitly gated Gemini and Cloudflare Workers AI seats; other provider seats return an empty tuple. `capture_model_candidates()` derives the runtime snapshot from that function.
+- Main application startup captures that snapshot server-side. The UI multiselect accepts provider seat keys, not model identifiers. `_run_round()` passes the application-owned snapshot through `_dispatch_gate()` and `_round_model_candidates()` to `call_seat()`. `diagnostic_seat()` separately intersects caller-supplied candidates with the approved candidates.
+- `call_seat()` itself still trusts caller-supplied candidates for non-Cloudflare seats; Cloudflare candidates are revalidated inside the function. This is a **confirmed internal defense-in-depth gap**, but the focused trace did **not** establish an externally user-controlled path to arbitrary model candidates. Do not label it an externally exploitable vulnerability.
+- No code patch was made because the connected GitHub read surface in this trace did not expose a repository tree/code-search operation to enumerate every test/call site. Compatibility impact on direct provider/cascade tests has not yet been mapped.
+- Next safe engineering step: enumerate every production/test call site; add a narrow all-seat boundary intersection with `get_model_candidates_for_dispatch(seat)`; preserve Gemini/Cloudflare identity, order, cascade behavior, zero transport retries and Request determinism; add focused positive/negative injected-candidate tests; run only the affected focused tests and exact-head CI; open a Draft PR from the current Production base. No merge or provider activation without separate authorization.
+- Full trace, file links, line ranges, and explicit scope caveat: [Issue #79 comment #7302276759](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302276759).
+- No source/DB/Auth/RLS/Secret/Worker/operator/conversation-data mutation and no provider API call occurred in this trace.
