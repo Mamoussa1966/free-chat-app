@@ -3362,3 +3362,13 @@ A second strictly read-only privilege inspection was performed after the first S
 - This supports the intended boundary: PostgREST-visible public gateway is the only observed authenticated entrypoint; internal helper routines in `private_cloudflare` are not directly exposed to either API role.
 - This reduces the risk surface of the public `SECURITY DEFINER` gateway but does **not** clear the current Supabase Security Advisor warning. The public gateway remains executable by authenticated users and must remain reviewed, monitored and fail-closed. No policy/function/grant/schema change was made.
 - Combined with the prior check: `anon` cannot execute the gateway; authenticated caller identity is validated, operator enrollment/action allowlisted, AAL2 required for non-list actions, and helper schema usage is denied to API roles. This is a control assessment, not a waiver or formal risk acceptance.
+
+
+---
+
+## CURRENT GOVERNANCE / POSTGREST CONFIG READ — 2026-12-01
+
+- Direct GitHub read of active repository Ruleset `25483477` confirms: enforcement active; no bypass actors; production refs include the default branch and `refs/heads/gitops-v0.4-final`; required status check `CI / regression-and-package` is strict; deletion, non-fast-forward and non-linear history are prohibited; squash is the only merge method; review-thread resolution is required; stale reviews are dismissed.
+- The ruleset explicitly has `required_approving_review_count=0` and `require_last_push_approval=false`. With the single-owner account model, this is not independent human review and gate 6 remains **NOT SATISFIED**. No ruleset change was made.
+- A second read-only SQL check of current Postgres session settings returned `NULL` for `pgrst.db_schemas`, `pgrst.db_extra_search_path`, `pgrst.db_max_rows`, `pgrst.db_pre_request`, and `pgrst.server_port`. This interface does not expose the hosted PostgREST runtime configuration through these settings; it does not prove the hosted exposed-schema allowlist. Gate 5 remains **UNVERIFIED** pending the protected account-read workflow's Management API `/postgrest` read on the exact current Production SHA.
+- No branch protection, PostgREST, database, Auth or other production configuration was changed.
