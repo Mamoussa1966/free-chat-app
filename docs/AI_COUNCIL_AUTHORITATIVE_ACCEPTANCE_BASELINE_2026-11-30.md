@@ -737,3 +737,76 @@ The old statements in `docs/CLOUDFLARE_WORKER_ADMIN_GATEWAY.md` saying that the 
 - No direct Production DB/Auth/RLS/Edge Function/Secrets/operator/Worker mutation, deploy, rollback, or merge without appropriate explicit authorization.
 - Do not repeat Android, Auth/RLS, backup/restore, voice, or exact-head test suites that already passed unless a related source change or concrete regression justifies it.
 - Keep Streamlit runtime SHA, Cloudflare account billing, Worker active traffic and operator-owner identity as **UNVERIFIED** until first-party evidence is obtained.
+
+
+---
+
+## Weekly official API free-tier review — 2026-12-01
+
+This report was executed inline from the enabled weekly automation `Automation_23faf3bbda7081918aff464ea39b3b9a` using official provider documentation only. No API request, inference, credential use, dashboard login, account-setting modification or paid tool was used. Account-specific eligibility remains unverified.
+
+### Google Gemini Developer API
+
+Official sources checked:
+- Pricing: https://ai.google.dev/gemini-api/docs/pricing
+- Rate limits / usage tiers: https://ai.google.dev/gemini-api/docs/rate-limits
+
+Findings:
+- The official Standard pricing tables show Free Tier input/output as free of charge for `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-3.5-flash-lite`. Other model availability must be verified by exact model and current pricing table; don't infer Free eligibility from family or marketing.
+- Google's Free tier grants limited access to certain models, free input/output tokens and AI Studio access, but Google explicitly marks Free-tier content as used to improve Google products. Paid tier says content is not used to improve products. This is a data confidentiality concern for private Council conversations and must be considered before use.
+- API limits are model/project-dependent and include RPM, TPM and RPD; AI Studio shows actual current limits, which can change by model/account. RPD resets at midnight Pacific time. Exact project limits are not available from public docs alone.
+- Usage tier table: Free qualification is an active project/free trial (some projects require verification); Tier 1 requires setup and linking an active billing account. Thus the existence of a valid key or API model config does not prove Free/no-billing. A project linked to active billing moves out of Free eligibility.
+- Avoid paid ancillary tools: Google Search/Maps grounding can become billable after allowance; don't enable such tools in the $0-only Council path.
+- Account/project-level billing linkage and Free tier status remain **UNVERIFIED**. No Google Cloud/AI Studio dashboard session was used.
+
+### Groq API
+
+Official sources checked:
+- Rate limits: https://console.groq.com/docs/rate-limits
+- Billing FAQs: https://console.groq.com/docs/billing-faqs
+- Data use: https://console.groq.com/docs/your-data
+
+Findings:
+- Groq documents Free Plan Limits and Developer Plan Limits as separate tables; exact current limits for an organization are available in its own Console Limits page. Rate-limit dimensions include RPM, RPD, TPM, TPD, and audio seconds; limits are organization-level and model-specific. Do not copy the page's Developer table as Free limits or guess the Council's exact quotas.
+- Moving from Free to Developer requires a valid payment method (credit card, US bank account or SEPA debit) and Developer is pay-as-you-go. Developer includes configurable spend limits, but that tier requires payment; do not upgrade or add a payment method.
+- By default, Groq says inference customer data is not retained. Usage metadata is retained; inputs/outputs may be temporarily logged for reliability or suspected abuse for up to 30 days. Zero Data Retention is available in Data Controls, but the Council's actual account setting has not been read. Batch files may persist for up to 30 days; fine-tuning datasets/weights until deleted. Do not use those stateful features.
+- Actual Groq organization plan, model permissions, exact quota table, and ZDR settings remain **UNVERIFIED**. No console dashboard session or API request was used.
+
+### Cloudflare Workers AI
+
+Official sources checked:
+- Pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
+- Model availability change: https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/
+- Workers account limits: https://developers.cloudflare.com/workers/platform/limits/
+- Data use: https://developers.cloudflare.com/workers-ai/platform/data-usage/
+
+Findings:
+- Official pricing currently documents a 10,000 Neurons/day free allocation. On Workers Free, use beyond the included allocation fails rather than charging; on Workers Paid, use above the included allocation is billed at $0.011 per 1,000 Neurons. The limit is documented as resetting daily at 00:00 UTC.
+- Cloudflare's July 28, 2026 changelog explicitly lists `@cf/zai-org/glm-4.7-flash` as still available on Workers Free; selected more resource-intensive models (including `@cf/zai-org/glm-5.2` and Kimi K2.6/K2.7-code at that time) require Workers Paid. Keep the Council's explicit model allow-list narrow and recheck model eligibility before changes.
+- The general Workers account limit page, last updated Nov 25, 2026, says Workers Free provides 100,000 requests/day and 10 ms CPU; Workers spending limits can reject new invocations at a configured threshold. The user's account plan and actual spending-limit settings were not read; don't rely on an assumed $0 spend threshold.
+- Cloudflare states that Workers AI customer content is not used to train the provided AI models or improve Cloudflare/third-party services absent explicit consent; content may be stored when paired with Cloudflare storage products such as R2/KV/DO/Vectorize.
+- The Cloudflare account's plan/billing, Neurons usage, spending-limit configuration, exact Worker deployment and active traffic remain **UNVERIFIED**. A CI canary build and an active Supabase Edge Function are not evidence of active Worker AI inference.
+- Search index and direct page metadata returned different last-updated labels for the pricing page; record the content check date as 2026-12-01 and don't assert an unambiguous last-updated date for the pricing document.
+
+### Project policy decision — no change to provider activation
+
+| Provider | Public free offering documented? | Account-specific $0/no-billing proof | Council status |
+|---|---|---|---|
+| Gemini API | Yes, selected models only | Not obtained | BLOCKED / UNVERIFIED |
+| Groq API | Yes, Free Plan documented | Not obtained | BLOCKED / UNVERIFIED |
+| Cloudflare Workers AI | Yes, 10,000 Neurons/day on Workers Free; GLM-4.7-Flash documented as eligible | Not obtained | BLOCKED / UNVERIFIED |
+
+No provider was activated. No provider API validation call, inference, test prompt or quota probe was sent. Do not add billing methods, upgrade, use paid fallback, enable AI Gateway credits, or rely on README/secret presence as billing proof. Keep official API-only, explicit `*_FREE_MODELS`, no Local Engine, no Dynamic Model Discovery and no automatic model selection.
+
+### Operational implications
+
+1. Gemini Free may involve Google product-improvement use of submitted content; never send sensitive/private Council history until data-use acceptability is explicitly established.
+2. Never enable Search/Maps grounding or other separately billed tools within the $0-only path.
+3. Groq ZDR status must be account-verified before any confidential content is sent; do not assume the default setting is identical to enabled ZDR.
+4. Cloudflare Free plan must be confirmed at account level before relying on the daily hard-stop. If account is Paid, overages can bill.
+5. The weekly monitoring automation remains enabled and must compare official published terms/last-updated dates and account-level evidence only. If no verifiable account proof exists, continue to report UNVERIFIED and do not test the provider API.
+
+### Weekly automation result
+- Automation `Automation_23faf3bbda7081918aff464ea39b3b9a` was invoked once immediately after its prompt update and executed inline in this turn using the official-source review above.
+- The weekly task remains enabled, Asia/Riyadh timezone, next scheduled occurrence `2026-12-06T09:00:00+03:00`.
+- Daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` remains enabled and was already updated to reread this baseline and Issue #79 at the start of every run.
