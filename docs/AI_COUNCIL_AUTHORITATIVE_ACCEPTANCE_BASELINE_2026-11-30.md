@@ -3349,3 +3349,16 @@ This addendum supersedes only the earlier gate-7 and gate-8 status text for the 
 ### Re-entry rule for the next engineering session
 
 Read this baseline first, then the newest Issue #79 comment, then directly re-fetch Production HEAD, all open PR exact heads/bases/reviews/checks, and the newest actual scheduled Cloudflare account-read run/artifact. Do not repeat completed tests. The immediate unresolved engineering evidence is the real Cloudflare account report on `f055100...`; Streamlit runtime evidence and HOTFIX164.30 closure on this SHA are no longer outstanding. Engineering remains the sole writer of this baseline and Issue #79; Provider and Security automations remain report-only.
+
+
+---
+
+## SECURITY REVIEW SUPPLEMENT — private Worker-admin schema is not directly executable by API roles (2026-12-01)
+
+A second strictly read-only privilege inspection was performed after the first SECURITY DEFINER review:
+
+- Schema `private_cloudflare`: `anon_has_usage=false`; `authenticated_has_usage=false`.
+- Schema contains 14 functions; 0 are SECURITY DEFINER; 0 are executable by `anon`; 0 are executable by `authenticated`; 0 authenticated-executable SECURITY DEFINER helpers.
+- This supports the intended boundary: PostgREST-visible public gateway is the only observed authenticated entrypoint; internal helper routines in `private_cloudflare` are not directly exposed to either API role.
+- This reduces the risk surface of the public `SECURITY DEFINER` gateway but does **not** clear the current Supabase Security Advisor warning. The public gateway remains executable by authenticated users and must remain reviewed, monitored and fail-closed. No policy/function/grant/schema change was made.
+- Combined with the prior check: `anon` cannot execute the gateway; authenticated caller identity is validated, operator enrollment/action allowlisted, AAL2 required for non-list actions, and helper schema usage is denied to API roles. This is a control assessment, not a waiver or formal risk acceptance.
