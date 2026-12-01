@@ -3123,3 +3123,47 @@ The preceding inventory's caution about inconsistent check metadata is supersede
 - PR #118 remains Draft/OPEN/UNMERGED and based on stale SHA `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0`, which is an ancestor older than current Production `9dc2e49ca8dd86294a44b579253306dd9fad01bc`. Its CI success does not prove compatibility after rebase and does not authorize merge.
 
 No PR branch or source was changed. The open PR inventory and no-stale-base-merge rule remain in force.
+
+
+---
+
+## FOLLOW-UP — PR #141 merged: no-extra-token Cloudflare active Version/source binding (2026-12-01 18:19 UTC)
+
+### Merge identity and checks before merge
+
+- PR [#141](https://github.com/Mamoussa1966/free-chat-app/pull/141) merged normally via Squash at `2026-12-01T18:19:39Z`.
+- PR head `788c5363f4373e5d779f0623134ae1d6ad4fcbc4`; merge SHA `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- Direct Production ref read after merge confirmed `gitops-v0.4-final` = `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- Exact PR-head Push run [#46712991075](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46712991075) and PR run [#46713137563](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713137563) both completed SUCCESS: **1,111 passed / 3 skipped / 0 failed**, ZIP round-trip and SHA-256 sidecar PASS. The three skipped items were the existing browser tests in the non-Playwright regression job. Supabase Preview was skipped because no preview branch exists.
+- PR #141 changed exactly four files: `.github/workflows/controlled-account-acceptance.yml`, `cloudflare_build_attestation.py`, `tests/test_cloudflare_build_check_attestation.py`, and `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md`.
+- No Cloudflare Builds API, new Cloudflare credential, token scope change, Cloudflare setting/deployment/traffic mutation, Supabase/Auth/RLS change, provider inference, billing action or conversation lifecycle write occurred.
+- Ruleset bypass was not used; this is owner single-account authorization, not independent human review.
+
+### Active Cloudflare source binding in Production
+
+- The former `CLOUDFLARE_BUILDS_USER_READ_TOKEN` / Cloudflare Builds API path has been removed from the active workflow. The workflow now uses GitHub's built-in `GITHUB_TOKEN` with only the additional `checks: read` repository permission and calls the Check Runs endpoint for the **exact current `GITHUB_SHA`**.
+- The checker accepts only a completed/success run named `Workers Builds: ai-council-cloudflare-canary`, from official GitHub App `cloudflare-workers-and-pages` owned by `cloudflare`, on the exact same SHA.
+- It validates that both the Script and Build dashboard URLs carry the exact configured Cloudflare account ID and exact Worker name, Build ID in the URL equals the check's `external_id`, and a valid Version ID is present.
+- Every active Cloudflare deployment Version ID must match one of those exact-SHA Cloudflare build checks. All Version IDs must be unique and all deployment traffic percentages must be numeric and sum to 100%. A mismatch yields MISMATCH; missing/malformed/incomplete data, too many versions/checks, or no successful exact-SHA check yields UNVERIFIED.
+- Public artifact output is allowlisted: aggregate counts, traffic percentages, source SHA and branch context only. Build IDs, Version IDs, raw check summaries and tokens are not exported.
+- A prior first-party example of the Cloudflare check on SHA `9dc2e49...` emitted Version ID `d661d1f7-5b29-428b-b0ac-929898993088`, but this is not proof of the active deployment. The new scheduled read must compare the active Cloudflare deployment Version ID to that build check before mapping is PASS.
+
+### Post-merge validation status at this checkpoint
+
+The following exact merge-SHA jobs had started and were **IN_PROGRESS** at the last poll; their final conclusions must be re-read:
+- AI Council CI #46713421074 / job #142878862865.
+- HOTFIX164.16 #46713421073 / job #142878862502.
+- HOTFIX164.17 #46713421076 / job #142878863117.
+- HOTFIX164.15 #46713421008 / job #142878862241.
+- Supabase Preview check #142878855309 was also IN_PROGRESS.
+
+The pre-merge exact-head full suite is 1,111 passed / 3 skipped. Do not claim post-merge PASS until all four jobs complete. HOTFIX164.15 publish must remain SKIPPED unless its independent live-closure gate is proven.
+
+### Streamlit and release disposition
+
+- Production HEAD: `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- The account-read workflow is daily at 10:15 Asia/Riyadh, exact Production-ref guarded, and still read-only. No new scheduled account-read artifact has yet been observed on SHA `f055100...`; the next scheduled occurrence after the 2026-12-01 merge is 2026-12-02 10:15 Asia/Riyadh.
+- Streamlit runtime SHA/process start time and the fresh HOTFIX164.30 two-existing-Request closure remain **UNVERIFIED / NOT PROVEN**. Live runtime proof must come from the active Streamlit process, not from Cloudflare/GitHub source metadata.
+- Cloudflare account plan, Observability/Log Explorer entitlements, ingestion totals, billable usage/Workers AI remain UNVERIFIED. PR141 closes only the method for correlating active Worker Versions to the current Git commit once the next account read runs.
+- **HOTFIX164.30 current-Production live closure remains NOT PROVEN; PUBLIC BETA remains NO-GO / BLOCKED.**
+
