@@ -34,81 +34,85 @@ def _complete_settings() -> dict:
 
 def test_complete_settings_pass_and_keep_an_allowlisted_summary() -> None:
     result = summarize_worker_script_observability(_complete_settings())
-
     assert result["status"] == "PASS"
     assert result["missing_fields"] == []
-    summary = result["settings"]
-    assert summary["observability_agents_enabled"] is False
-    assert summary["observability_redact_query_string"] is True
-    assert summary["observability_traces_propagation_policy"] == "authenticated"
-    assert summary["observability_traces_destinations"] == {
-        "returned": True,
-        "count": 2,
-        "cloudflare_count": 1,
-        "other_count": 1,
+    assert result["settings"]["observability_agents_enabled"] is False
+    assert result["settings"]["observability_redact_query_string"] is True
+    assert result["settings"]["observability_traces_propagation_policy"] == "authenticated"
+    assert result["settings"]["observability_traces_destinations"] == {
+        "returned": True, "count": 2, "cloudflare_count": 1, "other_count": 1
     }
 
 
-def test_missing_observability_object_fails_closed() -> None:
+def test_missing_root_observability_object_fails_closed() -> None:
     result = summarize_worker_script_observability({"logpush": False})
+    assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
+    assert "observability" in result["missing_fields"]
+    assert "observability.enabled" in result["missing_fields"]
 
+
+def test_missing_required_root_enabled_fails_closed() -> None:
+    result = summarize_worker_script_observability({"observability": {}})
     assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
     assert "observability.enabled" in result["missing_fields"]
-    assert "observability.agents.enabled" in result["missing_fields"]
-    assert "observability.issues.enabled" in result["missing_fields"]
-    assert result["settings"]["observability_enabled"] == "not_returned"
 
 
-def test_missing_agents_and_issues_controls_are_unverified() -> None:
-    settings = _complete_settings()
-    del settings["observability"]["agents"]
-    del settings["observability"]["issues"]
+def test_optional_subobjects_absent_are_not_assumed_disabled() -> None:
+    result = summarize_worker_script_observability({"observability": {"enabled": False}})
+    assert result["status"] == "PASS"
+    assert result["settings"]["observability_enabled"] is False
+    assert result["settings"]["observability_agents_enabled"] == "not_returned"
+    assert result["settings"]["observability_issues_enabled"] == "not_returned"
+    assert result["settings"]["observability_logs_enabled"] == "not_returned"
+    assert result["settings"]["observability_traces_enabled"] == "not_returned"
+    assert "observability.agents" in result["optional_fields_not_returned"]
+    assert "observability.logs" in result["optional_fields_not_returned"]
+    assert "observability.traces" in result["optional_fields_not_returned"]
 
-    result = summarize_worker_script_observability(settings)
 
-    assert "observability.agents.enabled" in result["missing_fields"]
-    assert "observability.agents.persist" in result["missing_fields"]
-    assert "observability.agents.head_sampling_rate" in result["missing_fields"]
-    assert "observability.issues.enabled" in result["missing_fields"]
+def test_present_logs_object_requires_enabled_and_invocation_logs_booleans() -> None:
+    result = summarize_worker_script_observability({
+        "observability": {"enabled": True, "logs": {"enabled": True}}
+    })
+    assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
+    assert "observability.logs.invocation_logs" in result["missing_fields"]
 
 
-def test_missing_persist_sampling_redaction_and_propagation_are_unverified() -> None:
-    settings = _complete_settings()
-    observability = settings["observability"]
-    del observability["head_sampling_rate"]
-    del observability["redact_query_string"]
-    del observability["agents"]["persist"]
-    del observability["logs"]["persist"]
-    del observability["logs"]["head_sampling_rate"]
-    del observability["traces"]["persist"]
-    del observability["traces"]["head_sampling_rate"]
-    del observability["traces"]["propagation_policy"]
+def test_sparse_logs_object_with_required_fields_passes_and_keeps_optional_missing() -> None:
+    result = summarize_worker_script_observability({
+        "observability": {"enabled": True, "logs": {"enabled": True, "invocation_logs": False}}
+    })
+    assert result["status"] == "PASS"
+    assert result["settings"]["observability_logs_enabled"] is True
+    assert result["settings"]["observability_logs_persist"] == "not_returned"
+    assert "observability.logs.persist" in result["optional_fields_not_returned"]
+    assert "observability.logs.destinations" in result["optional_fields_not_returned"]
 
-    result = summarize_worker_script_observability(settings)
 
-    for field in (
-        "observability.head_sampling_rate",
-        "observability.redact_query_string",
-        "observability.agents.persist",
-        "observability.logs.persist",
-        "observability.logs.head_sampling_rate",
-        "observability.traces.persist",
-        "observability.traces.head_sampling_rate",
-        "observability.traces.propagation_policy",
+def test_missing_optional_fields_are_not_reported_as_false_or_blocking() -> None:
+    result = summarize_worker_script_observability({"observability": {"enabled": True}})
+    assert result["status"] == "PASS"
+    for key in (
+        "observability_head_sampling_rate",
+        "observability_redact_query_string",
+        "observability_agents_persist",
+        "observability_logs_head_sampling_rate",
+        "observability_traces_persist",
+        "observability_traces_destinations",
+        "observability_traces_propagation_policy",
     ):
-        assert field in result["missing_fields"]
+        assert result["settings"][key] in {"not_returned", "api_default_not_explicit"}
+    assert "observability.head_sampling_rate" in result["optional_fields_not_returned"]
 
 
-def test_malformed_types_and_out_of_range_rates_do_not_pass() -> None:
+def test_malformed_required_and_present_optional_values_do_not_pass() -> None:
     settings = _complete_settings()
     settings["logpush"] = "false"
     settings["observability"]["enabled"] = 1
     settings["observability"]["head_sampling_rate"] = 1.2
     settings["observability"]["logs"]["enabled"] = "false"
     settings["observability"]["traces"]["destinations"] = ["cloudflare", 4]
-
     result = summarize_worker_script_observability(settings)
-
     assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
     for field in (
         "logpush",
@@ -124,65 +128,61 @@ def test_destination_names_are_never_returned() -> None:
     settings = _complete_settings()
     settings["observability"]["logs"]["destinations"] = ["private-destination-name"]
     settings["observability"]["traces"]["destinations"] = ["cloudflare", "private-destination-name"]
-
     result = summarize_worker_script_observability(settings)
-
-    rendered = repr(result)
-    assert "private-destination-name" not in rendered
-    assert "external-sink" not in rendered
+    assert "private-destination-name" not in repr(result)
+    assert "external-sink" not in repr(result)
     assert result["settings"]["observability_logs_destinations"]["other_count"] == 1
 
 
-def test_empty_destinations_are_verified_but_missing_arrays_are_not() -> None:
+def test_empty_destinations_are_verified_but_absent_destinations_are_optional() -> None:
     settings = _complete_settings()
     result = summarize_worker_script_observability(settings)
     assert result["status"] == "PASS"
     assert result["settings"]["observability_logs_destinations"]["count"] == 0
-
     del settings["observability"]["traces"]["destinations"]
     result = summarize_worker_script_observability(settings)
-    assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
-    assert "observability.traces.destinations" in result["missing_fields"]
+    assert result["status"] == "PASS"
+    assert "observability.traces.destinations" in result["optional_fields_not_returned"]
 
 
-def test_explicit_null_trace_policy_is_not_conflated_with_missing() -> None:
+def test_null_propagation_policy_is_distinct_from_omitted_policy() -> None:
     settings = _complete_settings()
     settings["observability"]["traces"]["propagation_policy"] = None
-
     result = summarize_worker_script_observability(settings)
-
     assert result["status"] == "PASS"
     assert result["settings"]["observability_traces_propagation_policy"] == "not_enabled_for_account"
-
     del settings["observability"]["traces"]["propagation_policy"]
     result = summarize_worker_script_observability(settings)
-    assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
-    assert "observability.traces.propagation_policy" in result["missing_fields"]
+    assert result["status"] == "PASS"
+    assert result["settings"]["observability_traces_propagation_policy"] == "not_returned"
+    assert "observability.traces.propagation_policy" in result["optional_fields_not_returned"]
 
 
 def test_missing_logpush_is_not_reported_as_disabled() -> None:
-    settings = _complete_settings()
-    del settings["logpush"]
-
-    result = summarize_worker_script_observability(settings)
-
-    assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
+    result = summarize_worker_script_observability({"observability": {"enabled": True}})
+    assert result["status"] == "PASS"
     assert result["settings"]["logpush"] == "not_returned"
-    assert "logpush" in result["missing_fields"]
+    assert "logpush" in result["optional_fields_not_returned"]
+
+
+def test_malformed_optional_subobject_is_unverified() -> None:
+    result = summarize_worker_script_observability({
+        "observability": {"enabled": True, "agents": "disabled"}
+    })
+    assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
+    assert "observability.agents" in result["missing_fields"]
 
 
 def test_non_mapping_payload_fails_closed() -> None:
     result = summarize_worker_script_observability(None)
-
     assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
     assert result["missing_fields"]
+
 
 def test_unhashable_propagation_policy_is_unverified_not_an_exception() -> None:
     settings = _complete_settings()
     settings["observability"]["traces"]["propagation_policy"] = {"unsafe": "payload"}
-
     result = summarize_worker_script_observability(settings)
-
     assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
     assert "observability.traces.propagation_policy" in result["missing_fields"]
     assert result["settings"]["observability_traces_propagation_policy"] == "not_returned"
@@ -191,9 +191,7 @@ def test_unhashable_propagation_policy_is_unverified_not_an_exception() -> None:
 def test_extreme_integer_sampling_rate_is_unverified_without_overflow() -> None:
     settings = _complete_settings()
     settings["observability"]["head_sampling_rate"] = 10**10000
-
     result = summarize_worker_script_observability(settings)
-
     assert result["status"] == "UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS"
     assert "observability.head_sampling_rate" in result["missing_fields"]
     assert result["settings"]["observability_head_sampling_rate"] == "not_returned"
