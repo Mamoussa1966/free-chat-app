@@ -1,0 +1,3351 @@
+# AI Council — Authoritative Acceptance Baseline (2026-11-30)
+
+> This is the current durable engineering baseline. It supersedes earlier progress summaries and older status text where those conflict. Verify the linked exact-run evidence before changing a completed item. Do not repeat successful tests unless source/configuration changes or a real regression occurs.
+
+## Source of truth
+- Repository: `Mamoussa1966/free-chat-app`
+- Production branch: `gitops-v0.4-final`
+- Production HEAD (verified after PR #129 merge, 2026-11-30): `8768e4abcfc133717ff7fe423e05485de8e0bd17`
+- Branch is protected.
+- Frozen provider/core identity: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- Application release identity: `HOTFIX164.30 — DEPLOYED-COMMIT-BOUND LIVE CLOSURE`.
+- This refreshed ledger is stored on evidence-only branch `evidence/acceptance/20261130-8768e4a-mobile-fix`, based on the current production commit; it is not a production commit.
+
+## Latest release status — PR #129 merged (2026-11-30)
+- User explicitly authorized review and merge of PR #129 only.
+- PR #129, [Fix live 20,000-character counter in mobile composer](https://github.com/Mamoussa1966/free-chat-app/pull/129), was reviewed and squash-merged into `gitops-v0.4-final`.
+- Merge commit and current production branch HEAD: `8768e4abcfc133717ff7fe423e05485de8e0bd17`. GitHub confirms the PR is closed/merged and the protected production branch points to this exact SHA.
+- The merge changes only three files: `main.py`, `tests/browser/test_mobile_acceptance.py`, and `tests/test_council_mobile_ux.py`. The application change adds `max_chars=MAX_PROMPT_CHARS` to the Streamlit text area and explanatory Arabic help; it removes the stale Python caption count. The independent server-side `len(prompt) > MAX_PROMPT_CHARS` guard remains before continuation, Request, Round, Bridge and provider-dispatch work.
+- Runtime dependency is pinned to `streamlit==1.66.1`, the version validated with the native `max_chars` browser-side counter.
+- Exact merge-commit checks succeeded:
+  - AI Council CI / release package: [#46488759161](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759161) SUCCESS.
+  - Mobile phone-viewport browser acceptance: [#46488759567](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759567) SUCCESS.
+  - HOTFIX164.15 release/regression gate: [#46488759184](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759184) SUCCESS.
+  - HOTFIX164.16 Bridge evidence closure: [#46488759213](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759213) SUCCESS.
+  - HOTFIX164.17 per-Request Bridge proof: [#46488759281](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759281) SUCCESS.
+- The post-merge virtual microphone smoke [#46488759175](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759175) also completed SUCCESS; this run is ancillary to the composer fix and matches the prior exact-head voice acceptance.
+- The mobile browser test on the merged SHA verifies live `20000/20000` display, refusal of the 20,001st character, all three audit panels closed by default, and no horizontal overflow at simulated 390×844 viewport. This remains browser evidence, not proof from the user's physical handset.
+
+## Non-negotiable engineering constraints
+- $0 only. No paid API/provider, paid fallback, local engine, dynamic model discovery, billing change, paid runner top-up or project upgrade.
+- Official provider APIs only, explicit Free-model allowlists, no implicit dispatch to unselected providers.
+- Production writes, Auth/RLS changes, operator enrollment changes, secrets changes and Worker deployment require a specific verified defect and a safe isolated plan; none is authorized by this ledger.
+- Never place secrets, passwords, OTPs, API tokens, JWTs, refresh tokens or cookies in chat, logs, commits or reports.
+- Read-only diagnostics must not create Message/Request/Round/Bridge records or trigger provider calls.
+- Never repeat a successful live test only to generate a newer timestamp.
+
+## Historical deployed-commit closure — prior production SHA 487fd1d (not the current SHA)
+- Fresh app-generated attestation: `2026-11-30T15:34:06Z`.
+- App-observed `git_rev_parse_HEAD` and current production branch HEAD both equal `487fd1d24d8cac2180a76102725ef4c5a8e07569`.
+- Complete nine-file source map; source-bundle SHA-256 `e7ab6633a493c365ffa32c8156734761cc51b17e4ee2dc7a5038dc78a950a34a`.
+- Two selected canonical Requests #1 and #2 each passed Bridge proof, request/round/response binding, prepared HTTP body integrity, nine-phase sequence, and no-identity-leak checks.
+- Canonical counts were 16 Messages, 16 Requests and 16 Rounds; identity chain/counters consistent; history hash stable; no audit-created records.
+- Two non-target historical Requests individually remain `NOT_PROVEN` because cascade summaries and executed-model artifacts are absent. The independent gate classified these exact rows as non-target historical blockers, while both selected targets and historical-scope classification passed. Do not describe those two individual records as PASS.
+- Independent closure run [#46452717606](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46452717606): SUCCESS; `targeted_scope_status=PASS`, `historical_scope_status=PASS`, no errors, and `HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE=PASS`.
+- Full regression, release ZIP integrity, detached SHA-256 validation and evidence artifact upload passed in that run.
+
+## Verified complete — production Worker Admin non-operator denial
+- Dedicated test identity was checked read-only: Auth user exists, confirmed email, non-anonymous, not currently banned, and not enrolled in `private_cloudflare.worker_admin_operators`.
+- Real production Auth password sign-in and `/auth/v1/user` verification passed.
+- Real PostgREST RPC returned outer HTTP 200 with JSON `code=admin_access_denied` and `reason=operator_not_enrolled`.
+- A read-only production audit lookup found exactly one matching record: `gateway_denied:deploy`, internal security status 403, `api_success=false`, reason `operator_not_enrolled`, expected authenticated gateway interface and matching actor.
+- Probe used an intentionally empty deploy payload and was rejected before any Worker helper. No deploy operation was recorded.
+- Exact production HTTP and Auth/RLS run [#46478782851](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46478782851): SUCCESS.
+- Exact-head AI Council CI and release package run [#46478782865](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46478782865): SUCCESS.
+- PR #128 remains Draft/unmerged; it is test/evidence wiring, not an application release. Do not merge as a byproduct of this test.
+- PR #129 (live 20,000-character mobile composer boundary) is **squash-merged** into `gitops-v0.4-final` at `8768e4abcfc133717ff7fe423e05485de8e0bd17`; it is no longer Draft/unmerged. Its browser, CI, voice and HOTFIX164.15–164.17 post-merge checks are recorded in the Latest release section above. Physical Android Chrome validation is separately tracked below.
+
+## Verified complete — authenticated storage / backup / restore
+- PR #110 durable Round checkpoints is merged; its merge commit `b4883ff5f33aa721c42909a2b09a2f2baf8325e8` is an ancestor of current production HEAD (9 commits ahead, 0 behind).
+- Production terminal Request/Round state monotonicity migration `20261110091030` is applied; production smoke attempts to downgrade terminal states were rejected and canonical hash remained unchanged.
+- PR #80 is merged. On its final head, live test-project Auth refresh-token rotation passed for both isolated test accounts: [run #42471791300](https://github.com/Mamoussa1966/free-chat-app/actions/runs/42471791300).
+- Insert-only restore and two-account RLS isolation passed: [run #42471791270](https://github.com/Mamoussa1966/free-chat-app/actions/runs/42471791270). It tested insert of missing row, skip/no-overwrite of existing IDs, idempotency, cross-owner read/list/delete/overwrite denial and scoped cleanup.
+- Production logical DB export and isolated PostgreSQL 17 restore, schema/extension/RLS/row-count compare, SHA-256, AES-256-GCM/scrypt encryption, decrypt round trip and plaintext removal passed: [run #42460521449](https://github.com/Mamoussa1966/free-chat-app/actions/runs/42460521449).
+- Encrypted off-site copy was verified in Dropbox: `/AI-Council-Backups/supabase-db-dump-2026-11-08.zip` (240,624 bytes). No public link was created.
+- Backup snapshot had zero Storage objects. Project-level Auth/API/JWT and Edge Function secrets/settings are not contained in the database archive.
+
+## Verified complete — mobile code/browser checks (not physical handset proof)
+- PR #110 is merged; its mobile browser smoke passed at 390 × 844: [run #42788914829](https://github.com/Mamoussa1966/free-chat-app/actions/runs/42788914829).
+- Follow-up mobile UI browser smoke passed at PR #126 exact head: [run #46446641797](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46446641797).
+- Unit/source tests cover exact 20,000-character allowance, rejection beyond 20,000, character count/remaining display, and collapsed audit expander defaults.
+- Those checks do not constitute a real physical Android Chrome acceptance.
+
+## Other PR boundaries
+- PR #125 is merged (password screening hardening). Native Supabase Free-plan leaked-password protection remains disabled by the Free plan; this is a documented residual limitation, not evidence of an unexpected application failure.
+- PR #126 (saved-history ID caption) is Draft/unmerged; optional UI, not required for the core security acceptance.
+- PR #127 (isolated test-project non-operator HTTP probe) is Draft/unmerged; historical test-only evidence.
+- PR #128 (production non-operator HTTP test) is Draft/unmerged; required proof is already captured, but the PR remains an isolated test/evidence change.
+- PR #118 autonomous Gemini agent remains paused/Draft. Do not enable unless the Google AI Studio project is verified to be Free Tier and not billing-linked.
+- PR #112 Clerk pilot is superseded by native Supabase Auth; keep it isolated and Draft, do not merge or delete its test artifacts.
+
+## Physical Android Chrome acceptance — post-merge (2026-11-30)
+- The user-confirmed production runtime checkout SHA is `8768e4abcfc133717ff7fe423e05485de8e0bd17`, matching the protected `gitops-v0.4-final` branch and the PR #129 squash-merge commit.
+- Following the Streamlit Community Cloud reboot, the user confirmed on a physical Android Chrome session that the native Streamlit counter is visible and updates while typing.
+- At exactly 20,000 characters the counter changes to red; an attempted 20,001st character is not entered by the composer. This is a **physical handset PASS** for live counter visibility/update and the 20,000-character input boundary. The server-side length guard remains independently present in `main.py`.
+- No message was sent during this test. No provider call or production conversation Message/Request/Round/Bridge mutation was performed or required.
+- Separate automated mobile acceptance on the merged SHA remains successful at simulated viewport 390×844: [run #46488759567](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46488759567). The browser test covers extra-character rejection, the three audit panels collapsed by default and no horizontal overflow. The user has since confirmed the collapsed state of the three panels and that the full page fits inside the phone viewport and scrolls vertically only, with no horizontal overflow.
+- The user confirmed that entering four separate lines in the physical Android Chrome composer works and the transition to the next line is functional. This is a **physical handset PASS for multiline composer behavior**. The user confirmed that all three technical audit panels (HOTFIX118, Conversation Runtime / Provenance, and V23 Security / Context / Platform Audit) appear collapsed by default on initial page view, without any click. This is a **physical handset PASS for default-collapsed audit panels**. The user also confirmed the page fits the phone viewport and moves vertically only, with no horizontal scrolling. This is a **physical handset PASS for no horizontal overflow**.
+- HOTFIX164.30 deployed-commit closure for SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` is **PASS**, completed by independent workflow [#46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439) using fresh read-only app evidence bound to the exact deployed source commit. Full result and artifact hashes are recorded in the final authoritative update below.
+
+## The remaining tracked acceptance gates
+- [x] Production runtime displays merge SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` and the native Streamlit counter is loaded after the app reboot.
+- [x] On physical Android Chrome, the native counter updates while typing, turns red at 20,000 characters, and rejects the attempted 20,001st character without sending the message.
+- [x] On physical Android Chrome, verify multiline composer behavior: user entered four lines and confirmed that moving to the next line works.
+- [x] On physical Android Chrome, verify all three technical audit panels (HOTFIX118, Conversation Runtime / Provenance, V23 Security / Context / Platform Audit) are collapsed by default on page load without interaction.
+- [x] On physical Android Chrome, verify the page fits within the phone viewport and scrolls vertically only, with no horizontal overflow.
+- [x] Fresh read-only HOTFIX164.30 report exported from the authenticated application, retained on `evidence/hotfix16430/8768e4a-20261130-android-acceptance`, and independently closed against the exact production SHA by workflow [#46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439). No new Request/Round/Bridge and no provider call occurred.
+
+## Resume instructions for future sessions
+1. Read this file first, then [Issue #79](https://github.com/Mamoussa1966/free-chat-app/issues/79), then inspect only newer evidence tied to the current production SHA.
+2. Treat `8768e4abcfc133717ff7fe423e05485de8e0bd17` as the current production HEAD until GitHub reports a newer `gitops-v0.4-final` commit.
+3. Do not ask the user to repeat completed Supabase credentials, password reset, backup, restore, Gemini, Cloudflare, Auth refresh, RLS, Worker Admin denial or the historical HOTFIX164.30 closure on SHA `487fd1d...`.
+4. The physical Android acceptance and HOTFIX164.30 deployed-commit closure are complete. Do not repeat them unless production SHA changes or a concrete regression occurs. At each new session, read the final authoritative update and newest Issue #79 comments, then check the current production HEAD and proceed to the next unfinished objective. Do not merge or deploy unrelated Draft PRs.
+
+---
+
+## FINAL AUTHORITATIVE UPDATE — HOTFIX164.30 CLOSED (2026-11-30 19:37 UTC)
+
+This section is the newest controlling status and **supersedes the earlier "remaining HOTFIX164.30 gate" and "fresh report still required" statements above**. The evidence was obtained and the independent deployed-commit closure is now complete.
+
+### Production identity and branch immutability
+- Production branch: `gitops-v0.4-final`.
+- Production HEAD independently re-read from GitHub after the workflow: `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- The fresh authenticated application attestation reported the same SHA from `git_rev_parse_HEAD`, generated at `2026-11-30T19:32:29+00:00`.
+- The independent workflow confirmed that the evidence-only branch was based on the exact production SHA and that production HEAD remained unchanged throughout closure: `PRODUCTION_HEAD_STABLE_THROUGH_CLOSURE=PASS`.
+- Evidence-only branch: `evidence/hotfix16430/8768e4a-20261130-android-acceptance`.
+- Evidence commit / workflow head: `de7d984c797535ba6978e9369223dfce61f557a5`.
+- Fresh raw application report is retained at `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json` on that evidence branch. No production source commit was made for this evidence update.
+
+### Fresh application evidence — read-only, no dispatch
+- Attestation: `read_only=true`; `provider_api_calls_made=0); `cascade_execution=0).
+- Read-only audit side effects: `new_requests=0`, `new_rounds=0`, `new_bridges=0`.
+- Canonical counts at audit time: 16 messages, 16 Requests, 16 Rounds; canonical history hash remained stable.
+- Explicit target Request `025b74c0d0e044ac9a54cb56d4bd85f8` (Round 1): **PASS**. All ten required artifact categories present; request/round binding, execution identity, result identity and strict live Bridge proof passed.
+- Explicit target Request `947c8cd69e0c4349892423af4751a426` (Round 2): **PASS**. All ten required artifact categories present; request/round binding, execution identity, result identity and strict live Bridge proof passed.
+- Strict live Bridge proof: `PASS`, exactly two selected target records, no missing evidence or failure reasons. Raw Bridge IDs/values and raw prompt/HTTP bodies were not exported.
+- Two unrelated historical Requests remain individually `NOT_PROVEN`: `58f1dba1a5164b8caa12eb00be111b4c` and `6758325c035a492680030ed83a6368a7`, due to missing historical cascade summaries/executed-model artifacts. They were not silently relabeled PASS and were not substituted for either selected target.
+
+### Independent GitHub Actions deployed-commit closure
+- Workflow: [HOTFIX164.30 Deployed Commit-Bound Live Closure — run #46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439).
+- Result: **SUCCESS**; final assertion emitted `HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE=PASS`.
+- Independent result: `status=PASS`, `live_final_closure_proven=true`, `production_head_binding_status=PASS`, `targeted_scope_status=PASS`, `historical_scope_status=PASS`, `verified_manifest_status=WRITTEN_AFTER_PASS`.
+- Exact identity binding method: `EXACT_GIT_COMMIT_AND_SOURCE_BUNDLE`.
+- Deployment source bundle SHA-256: `1b0f47bc482b8a9839f1614a0f281e62bf2e8f257b97fc79d1d60f7023594fc8`.
+- Fresh evidence SHA-256: `949b26c66dc187052de82ad03aa7a260ff1ee0d217586a6f428e6e292add3e5a`.
+- Full offline regression suite: **1,062 passed, 3 skipped**. Production core gate and frozen provider/request lifecycle contracts passed.
+- The workflow created the full root-level release candidate, verified its detached SHA-256, bound it to the deployed SHA/source bundle, rechecked production HEAD and uploaded the candidate only after the final closure assertion passed.
+
+### Release candidate and reproducible integrity records
+- GitHub Actions verified candidate artifact: [artifact 15414996985](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439/artifacts/15414996985).
+- Artifact name: `HOTFIX164.30-deployed-commit-closure-verified-candidate`; size 950,418 bytes; GitHub artifact SHA-256: `fb5a0f612582406a40dda78c6a0ee6642a24133f1368cfd56db332e3ee0918b7`. The downloaded ZIP was independently re-hashed locally and matched this digest.
+- The outer artifact contains four files: the full release ZIP, its detached checksum, the independent closure result JSON and the verified release manifest.
+- Full release candidate ZIP SHA-256 (detached checksum independently recomputed and matched): `d9cb8c4b5f4ef5c08af735f5dd19950c605f2a20a7122aa40857a4d9b6305930`.
+- HOTFIX164.30 release manifest SHA-256: `dd36ee8b60f164c055ba9c8ddaa41e0e48d95524a6b74829f723c5e1b0b4fa2e`.
+- The full release ZIP was inspected: 548 entries and required root entries `main.py`, `conversation_store.py`, `VERSION.txt` and `tests/` are present.
+- GitHub Actions artifacts expire on 2026-12-30. Their IDs/digests and the independent outcome are preserved in this durable repository baseline; do not mistake the temporary artifact-retention window for permanent archival of the binary itself.
+
+### Physical Android acceptance and current disposition
+- All five physical Android Chrome checks are complete and PASS: live counter while typing; red counter at exactly 20,000 and rejection of 20,001; four-line multiline entry; all three audit panels collapsed by default; phone-width fit with vertical-only scrolling/no horizontal overflow.
+- PR #129 is merged; current production SHA is `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- **No remaining HOTFIX164.30 deployed-commit closure gate.** Do not ask the user to export the report again, re-enter either target Request ID, repeat the physical Android checks, or rerun the successful 1,062-test suite unless production source/configuration changes or a concrete regression occurs.
+- For every future session: read this baseline and the newest comments on Issue #79 first; then check whether `gitops-v0.4-final` has advanced beyond `8768e4abcfc133717ff7fe423e05485de8e0bd17`. Continue from the newest recorded state only. If the production SHA is unchanged and no regression is reported, move to the next uncompleted project objective rather than replaying completed acceptance.
+- No user action is currently required for this closure.
+
+## NEXT-PHASE STATUS — ZERO-COST PROVIDER AND OPEN-PR GATES (2026-11-30)
+
+This is a read-only follow-up after final acceptance. It does not authorize a provider dispatch, billing change, deployment, PR merge or account mutation.
+
+### Official zero-cost provider policy snapshot
+- Cloudflare's official Workers AI pricing page, last updated 2026-11-18, states that Workers Free has **10,000 Neurons/day**. The allowance resets at 00:00 UTC. On Workers Free, operations fail after the allowance is exceeded; using more requires signing up for Workers Paid, where overage is billable. The Council remains strictly Workers Free; do not upgrade, purchase AI Gateway credits or enable any paid fallback. Source: [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+- Cloudflare's 2026-07-28 changelog explicitly lists `@cf/zai-org/glm-4.7-flash` among models still available on Workers Free, and lists several models restricted to Workers Paid. Source: [Select models now require the Workers Paid plan](https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/). Production README currently allowlists only `@cf/zai-org/glm-4.7-flash` for the reserved Cloudflare Workers AI adapter.
+- The production README requires `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the explicit model allowlist, a Cloudflare extra-agent declaration, `CLOUDFLARE_WORKERS_FREE_PLAN_CONFIRMED=true`, and `CLOUDFLARE_WORKERS_FREE_CONFIRMED_ACCOUNT_ID` equal to the configured account ID. Importantly, these values are **operator attestations, not a live Cloudflare billing/plan API**. A matching account ID prevents stale confirmation from being reused after the account changes; it does not prove that the account is actually on Workers Free. See [production README at deployed SHA](https://github.com/Mamoussa1966/free-chat-app/blob/8768e4abcfc133717ff7fe423e05485de8e0bd17/README.md).
+- Therefore, Cloudflare account-level eligibility remains unverified until the account's actual plan and billing state are inspected in the Cloudflare dashboard. Do not send a Workers AI test request merely because the config flags are present. Do not use models Cloudflare marks as requiring a paid billing method.
+- Google's official Gemini Developer API pricing page lists free input/output usage for eligible models on the Free tier, but it is a limited model tier and says Free-tier content may be used to improve Google's products. Paid features and model rows must not be mistaken for Free-tier eligibility. Source: [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing).
+- The production policy requires explicit operator confirmation that the exact Google AI Studio project is Free Tier and not billing-linked before Gemini dispatch. That confirmation is not inferred from the presence of an API key. Until independently confirmed, keep Gemini text and voice dispatch blocked; no Gemini API request was made as part of this follow-up.
+
+### Open work inventory — do not merge implicitly
+- PR #128, production Worker Admin non-operator denial probe: still Draft/test-only. Production denial evidence is already recorded in workflow [#46478782851](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46478782851) and in the issue history; do not merge this test harness as a production release.
+- PR #127, isolated test-project non-operator probe: still Draft/test-only and historical evidence; no merge required for the accepted production result.
+- PR #126, saved-history visible conversation ID UX: Draft/optional. Not a release blocker.
+- PR #118, autonomous maintenance agent: Draft/NO-GO until the exact Gemini project is verified Free and not billing-linked. Its documented latest exact-head CI passed, but **no Gemini API inference request was made**. Do not enable its schedule or merge its inference path under the current no-cost restriction.
+- PR #112, Clerk Development pilot: Draft/NO-GO for production and superseded as a primary authentication path by native Supabase Auth. Keep its test migrations, test table and records isolated for audit; do not merge, deploy Clerk as primary auth, or delete its evidence. The duplicate Clerk email-delivery investigation remained unresolved in the pilot report; it does not block the accepted native Supabase Auth production path.
+- Open Dependabot PRs (#113, #87, #86 and #85) remain separate dependency-maintenance proposals. Review them against exact current production SHA and CI before any merge; none is implicitly authorized by this acceptance.
+- Current non-PR open issue inventory contained only Issue #79. This issue remains open as the durable acceptance/resume index, not because the just-completed HOTFIX164.30 closure is pending.
+
+### Resume ordering for the next session
+1. Read this baseline and the latest Issue #79 comments. Verify production HEAD before touching source.
+2. Continue with the outstanding account-level no-cost eligibility review for Cloudflare Workers Free and Google AI Studio Free Tier. Public pricing documentation is not a substitute for account billing-state verification.
+3. Keep Gemini, Cloudflare Workers AI and autonomous automation gated until their exact account/project eligibility is proven. No provider call, plan upgrade, payment method, API Gateway credit purchase or credential exposure is authorized by this note.
+4. Do not reopen or replay the completed physical Android, HOTFIX164.30, backup/restore, Auth/RLS, voice, mobile or 1,062-test regression evidence unless the deployed SHA changes or a concrete regression is observed.
+
+### Scheduled Cloudflare account review — verified enabled
+- Existing automation `Automation_96148afec6088191bafa1fd20e1e32e0`, title `مراقبة Cloudflare اليومية حتى 1 ديسمبر 2026`, was re-enabled on 2026-11-30 for its final scheduled report at `2026-12-01T09:00:00+03:00` (Asia/Riyadh). A subsequent Automations read confirmed `is_enabled=true` and the exact next-run time.
+- Its read-only instructions explicitly prohibit Firecrawl, TinyFish or any browser/provider/service that consumes user credits; no paid credits, billing changes, token/secret edits, plan upgrades, feature enablement or provider dispatch are permitted. If no authorized no-extra-cost session is available, the task must report account-specific data as unverified rather than infer a Free plan or zero usage.
+- The duplicate automation `6aef6367c42c81918c3c27cfc15f0aec` remains disabled; it was not reactivated, avoiding duplicate monitoring.
+- This scheduled run is for the 1 December 2026 final report only; do not continue monitoring after that date.
+
+---
+
+## SELF-EXECUTED ENGINEERING CONTINUATION — 2026-11-30 19:53 UTC
+
+### Repository and task state revalidated
+- Read the production branch again before work: `gitops-v0.4-final` remains at `8768e4abcfc133717ff7fe423e05485de8e0bd17`. No production commit or deployment was made.
+- Read Issue #79, the latest baseline, all open PRs and their current heads. No production SHA drift was observed.
+- The existing daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` was updated successfully at 2026-11-30 19:52 UTC. It is enabled, retains its daily Asia/Riyadh schedule, and now begins every run by reading this baseline and Issue #79 and rechecking Production HEAD. The previous stale embedded production SHA was replaced with instructions to fetch the live head each time. It prohibits credits-consuming tools, provider calls before free-account eligibility verification, secrets exposure, and unapproved merge/deploy.
+- The existing Cloudflare final-report automation remains a separate task ending after 2026-12-01. Its no-extra-credit restriction is preserved.
+
+### Safe UI correction opened from current production HEAD — PR #130
+- A known usability issue remained in the saved-conversation sidebar: captions showed message count/timestamp but not a stable Conversation ID, making it harder to distinguish similar saved chats and to reopen the intended canonical history.
+- Instead of relying on stale PR #126 (based on `487fd1d...`, which is behind current production), created a fresh branch from exact current production SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`: `fix/history-visible-conversation-id-current-8768e4a`.
+- PR: [#130 — Improve saved conversation identification in sidebar history](https://github.com/Mamoussa1966/free-chat-app/pull/130).
+- PR head: `69c00ca7250d84f2c618bf105849eb2a93444660`; exact PR base SHA at creation: `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- Only two files changed: `main.py` and `tests/test_conversation_history_caption.py`. Captions for saved conversations with messages include the first 16 characters of the saved Conversation ID. Message count and timestamp remain; empty local drafts retain their old draft label. Tests cover the timestamp and missing-timestamp cases.
+- Scope is UI-only: no schema, database/persistence behavior, Auth/RLS, secrets, provider dispatch, canonical Request/Round/Bridge lifecycle, billing, or production records changed.
+- PR #130 remains **Draft / unmerged**. Do not treat it as deployed or ask the user to test it on production.
+- Exact-head CI run [#46500129232](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232) started on head `69c00ca...`; at the last recorded check, the full regression/release-package build was in progress after Python setup, dependency installation and frozen HOTFIX164.30 identity contract all passed.
+- Voice virtual-microphone smoke run [#46500129288](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129288) started on the same head; at the last recorded check, dependencies were installing. Neither run was complete at this update. Read final conclusions before changing PR status; fix only a concrete failure. PR #130 is not a blocker for HOTFIX164.30 and must not be merged without explicit authorization.
+- Old PR #126 remains Draft/unmerged and based on `487fd1d...`; it is superseded as an implementation route by PR #130. Do not merge both.
+
+### Official free-tier documentation rechecked (public docs only; account billing remains unverified)
+- Cloudflare Workers AI pricing page, last updated 2026-11-18, confirms 10,000 Neurons/day on Workers Free, reset at 00:00 UTC. If a Workers Free account exceeds the allocation, further operations fail; on Workers Paid usage above allocation is billed at $0.011 per 1,000 Neurons. Do not upgrade. Source: [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+- Cloudflare's 2026-07-28 changelog explicitly identifies `@cf/zai-org/glm-4.7-flash` as still available on Workers Free and names models restricted to Workers Paid. The currently committed adapter allowlist uses `@cf/zai-org/glm-4.7-flash`. Source: [Cloudflare model eligibility changelog](https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/).
+- The pricing page's public status does not prove this user's specific Cloudflare account is Free. Configuration confirmation flags are not a live billing API. Account plan/billing state remains **UNVERIFIED** until a free, authorized first-party view is available; no Cloudflare API/provider request was made.
+- Google's current Gemini Developer API pricing page lists Free-tier access as limited to certain models, with free input/output tokens for eligible rows and Google AI Studio access; it explicitly states Free-tier content is used to improve Google's products. The current page lists `gemini-3.8-flash` Standard free input/output tokens, but that is not proof that the user's exact project is unattached to paid billing or that its selected quota is Free. Source: [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing).
+- Gemini project billing/eligibility remains **UNVERIFIED**. Keep dispatch blocked until the exact project is independently confirmed Free and not billing-linked. No key was read or printed and no API inference request was made.
+
+### Next action
+1. Re-poll exact-head PR #130 checks and update this section with actual final result.
+2. If all required checks pass, keep PR Draft pending maintainer review and do not merge automatically.
+3. Continue the next independent engineering task only after reviewing the live production SHA, this baseline and Issue #79. Keep account-level provider eligibility gated; do not substitute public pricing facts for private account status.
+
+## PR #130 exact-head validation update — 2026-11-30 19:55 UTC
+
+This update supersedes the earlier PR #130 check status in the 19:53 section. The actual run outputs were read from GitHub Actions job details and logs.
+
+- PR #130 head remains `69c00ca7250d84f2c618bf105849eb2a93444660`; PR remains Draft/open. Production HEAD independently rechecked: `8768e4abcfc133717ff7fe423e05485de8e0bd17` (unchanged).
+- AI Council CI [run #46500129232](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232): **SUCCESS**. Frozen provider identity, HOTFIX164.30 identity, non-preclaimed live closure, production core gate, full test suite and archive integrity all passed. Exact suite result: **1,063 passed, 3 skipped**. The release-candidate package ZIP SHA-256 is `027c80716cc74e280f6c622ed2e6fc2a929620cadf0db813375b10da73f10acf`; detached checksum verification passed and `unzip -t` reported no compressed-data errors. Candidate artifact was uploaded by the CI workflow.
+- Voice virtual-microphone browser smoke [run #46500129288](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129288): **SUCCESS**, `2 passed`.
+- Browser/Auth login, encrypted session restore and account-switch isolation: **SUCCESS**, `2 passed`, using the dedicated test identities and masked secret values. [Workflow #46500129171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129171).
+- Browser phone viewport acceptance: **SUCCESS**, `1 passed`, on the CI virtual phone viewport. This is an automated browser test; it is not an additional physical Android test. It does not replace or invalidate the five already completed physical handset checks.
+- Supabase Preview: **SKIPPED** because preview branches are disabled in the Supabase project integration. This is not a failed test and does not authorize enabling Preview.
+- Supabase local RLS/two-account isolation [run #46500129166](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129166): still **IN_PROGRESS** at the last check. Local Supabase stack startup passed; reset/apply versioned migrations was still running; the RLS SQL test step had not started. No production database or RLS policy was touched. Do not call this PASS until GitHub reports the job completed successfully.
+- Python version matrix was **SKIPPED** by workflow conditions. Do not mislabel it as passed.
+- Current PR decision: keep #130 **Draft / unmerged** while the local RLS workflow finishes. No production deployment or live closure is implied by branch CI. No further user action is required for these checks.
+
+### Next action
+Re-read only the still-running RLS job for #46500129166 and final exact-head check-runs on PR #130. If RLS completes successfully, record the result and keep the PR in Draft pending explicit merge authorization. If it fails, inspect its actual logs, identify the exact cause and fix only if the failure is attributable to this change. Do not rerun successful jobs merely to refresh the timestamp.
+
+## PR #130 FINAL EXACT-HEAD ACCEPTANCE — 2026-11-30 19:57 UTC
+
+This is the controlling update for PR #130 and supersedes the 19:53/19:55 in-progress notes immediately above.
+
+### Final checks and test evidence
+- Production HEAD rechecked: `8768e4abcfc133717ff7fe423e05485de8e0bd17` (unchanged).
+- PR #130 head: `69c00ca7250d84f2c618bf105849eb2a93444660`; base exact production SHA: `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- PR status: **OPEN / READY FOR REVIEW / NOT MERGED**. Mergeable=true at last GitHub read. No production deployment occurred.
+- AI Council full core suite and package: [run #46500129232](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232) **SUCCESS**, **1,063 passed, 3 skipped**. Frozen provider identity, HOTFIX164.30 identity, no-preclaimed-live-closure guard, production core gate, archive creation, ZIP check and detached SHA-256 sidecar verification passed.
+- Candidate ZIP SHA-256: `027c80716cc74e280f6c622ed2e6fc2a929620cadf0db813375b10da73f10acf`.
+- CI artifact [15416855881](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232/artifacts/15416855881), name `HOTFIX164.30-automation-foundation-46500129232-1`, 996,746 bytes, GitHub outer artifact SHA-256 `f6fb31264afffd09b8c8763b4944bda065b2310d6bdea8785b7fbb4f2e8812b9`.
+- The artifact was downloaded, independently re-hashed and inspected. Outer artifact hash matched GitHub. Nested candidate ZIP sidecar matched its internal SHA-256 `027c807...`; both ZIP integrity checks passed. Required root entries `main.py`, `conversation_store.py`, `VERSION.txt` and `tests/` were present. Its CI attestation explicitly records `live_deployment_closure_proven=false`; do not present this candidate as a production deployment or a new HOTFIX164.30 live closure.
+- Voice virtual-microphone/audio preview: [run #46500129288](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129288) **SUCCESS — 2 passed**.
+- Browser Auth UI, encrypted session restore and account switching: [run #46500129171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129171) **SUCCESS — 2 passed**, using the dedicated test identities; secret values were masked.
+- Browser real-app phone viewport: same [run #46500129171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129171), **SUCCESS — 1 passed**. This is a simulated browser viewport, not an additional physical handset test.
+- Local Supabase RLS/two-account isolation: [run #46500129166](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129166) **SUCCESS — 37 SQL tests passed** across the Cloudflare Worker Admin gateway and Council conversation RLS SQL files. Local Supabase stack shutdown also passed.
+- Supabase Preview skipped because preview branches are disabled in the project integration. Optional Python version matrix skipped by workflow condition; neither skipped check is called PASS.
+- All completed exact-head checks on PR #130 ended SUCCESS or intentionally SKIPPED; no failed check remained.
+
+### PR lifecycle and superseded branch cleanup
+- PR #130 was moved from Draft to **Ready for review** after exact-head checks passed. It remains unmerged pending explicit maintainer authorization. A detailed check report was posted at [PR #130 comment #7290185857](https://github.com/Mamoussa1966/free-chat-app/pull/130#issuecomment-7290185857).
+- Old PR #126 had the same change but was based on stale production SHA `487fd1d...`. It was closed as superseded by current-head PR #130; its history and branch remain available. No production code changed. Closure comment: [PR #126 comment #7290186838](https://github.com/Mamoussa1966/free-chat-app/pull/126#issuecomment-7290186838).
+- No PR was merged. No production source, production Supabase database/RLS/Auth setting, provider credential, Cloudflare plan or Worker was mutated by this work.
+- No provider API calls or billable external-service credits were used.
+
+### Continuation after this acceptance
+1. PR #130 is code-complete and validated; it awaits maintainer review/merge authorization only. Do not duplicate it or rerun its complete successful suite.
+2. Keep Production HEAD at `8768e4...` until GitHub reports otherwise; if PR #130 is explicitly approved and merged later, verify the new deployed Runtime SHA before any production-closure claim.
+3. The next independent blocker remains private account-level proof that Cloudflare is Workers Free and the Gemini project is Free Tier/not billing-linked. Public pricing research does not answer private account status. Keep provider dispatch blocked and do not request or expose secrets.
+4. Continue only from the newest baseline and Issue #79 state, not any superseded PR #126 or stale production SHA.
+
+## ZERO-COST PROVIDER GATE SOURCE AUDIT — 2026-11-30 19:59 UTC
+
+Read-only audit of exact production source SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`. No provider request was made and no tests were rerun; the exact-head CI suite on PR #130 already passed the unchanged provider core.
+
+### What the production code enforces
+- `ZERO_COST_API_PROVIDER_KEYS` contains only `gemini` and `cloudflare_workers_ai`. Any other seat is blocked before provider dispatch, even if a credential and `*_FREE_MODELS` list are present.
+- `get_model_candidates_for_dispatch()` first enforces the zero-cost policy, then requires a credential, and then filters candidates against explicit allowlists. Gemini accepts only `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`. Cloudflare accepts only `@cf/zai-org/glm-4.7-flash` and at most one model; there is no intra-provider fallback.
+- The Cloudflare reserved identity is pinned to its own credential name, model setting and official Cloudflare API endpoint. User-supplied endpoint redirects are ignored. Dispatch requires a valid 32-character Account ID and a separate confirmation Account ID matching it exactly, plus the explicit Workers Free confirmation flag.
+- The Cloudflare error adapter maps daily Free quota exhaustion and paid-plan-required error 5035 to stable policy classes. Quota, capacity and paid-plan errors stop the cascade; no second Cloudflare model is attempted.
+- Voice transcription is subject to Gemini's explicit Free Tier gate and model allowlist.
+- The existing regression suite covers disabled Gemini confirmation, allowlist filtering, blocking non-Gemini providers, voice no-network behavior, Cloudflare account-ID mismatch/invalid-ID/absent-confirmation, reserved endpoint/credential pinning, disallowed-model direct seat selection, no fallback on quota/paid-plan errors, and sanitized structured errors. The 1,063-test exact-head CI passed these tests.
+
+### Residual attestation limitation — Gemini
+- Unlike the Cloudflare account gate, `gemini_free_tier_is_confirmed()` currently checks only the boolean operator flag `GEMINI_API_ZERO_COST_CONFIRMED`; it does not cryptographically or structurally bind that confirmation to a Google project ID or API-key fingerprint.
+- This is a known residual configuration risk if a Gemini API key/project is replaced while the boolean remains true. The application cannot infer private Google billing state from the API key. Until the exact AI Studio project's Free Tier and no-billing status have been independently confirmed, leave the flag false/unset and keep all Gemini text and voice dispatch blocked.
+- Any future change of the Gemini API key or underlying AI Studio project must invalidate the previous Free Tier confirmation and require re-verification before the flag is enabled. A stronger project/key-bound confirmation could be designed as a separate safety PR, but it must not require printing, exposing or copying raw API keys or adding a paid Google API call. No such code or secret change was made in this turn.
+
+### Current official public Free-tier facts
+- Google's official pricing page currently lists free Standard input/output for `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`; the Free tier is limited to eligible models and Google states Free-tier content is used to improve its products. Sources: [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing), [Gemini 3.6 Flash pricing row](https://ai.google.dev/gemini-api/docs/pricing?hl=ar), [Gemini 3.5 Flash-Lite pricing row](https://ai.google.dev/gemini-api/docs/pricing.md).
+- These public rows describe eligible-model price under Free Tier, not the actual tier/billing configuration of the user's AI Studio project.
+- Cloudflare Workers Free remains 10,000 Neurons/day, daily reset 00:00 UTC. Workers Free requests fail closed after allowance exhaustion; Workers Paid is billable above allocation and may require a paid plan for some models. The account-specific Cloudflare plan remains UNVERIFIED. Sources: [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [Cloudflare model eligibility changelog](https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/).
+
+### Result
+- Static source review found no bypass requiring an emergency production patch; existing production gates are fail-closed when the required explicit flags/account binding are absent.
+- Account-level Cloudflare and Gemini Free eligibility remains unverified. Do not dispatch either provider to "test" whether billing is enabled.
+- Do not change provider code, Streamlit Secrets or account billing in response to public pricing alone. A future Gemini project/key-bound attestation is a separate engineering candidate, not a current production failure.
+
+## CURRENT-HEAD CI DEPENDENCY REFRESH — PR #131 (2026-11-30 20:05 UTC)
+
+### Scope
+- Current production base at branch creation was `8768e4abcfc133717ff7fe423e05485de8e0bd17`; production remains unchanged.
+- Branch: `chore/actions-dependencies-current-8768e4a`.
+- PR: [#131 — Pin verified GitHub Actions dependencies from current production](https://github.com/Mamoussa1966/free-chat-app/pull/131), Draft/open at this update.
+- Head: `1ac298c30c8022c8f25bfa32e204dfeed9fb3f0d`; base SHA exact production `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- Exactly 11 workflow files changed; compare result is 11 commits ahead, 0 behind. The changes apply only these three dependency updates:
+  1. Nine `actions/upload-artifact` references pinned to verified immutable commit `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (v7.0.2).
+  2. Cloudflare canary check's `actions/checkout` moved from v6 to verified immutable commit `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1).
+  3. Supabase RLS workflow's `supabase/setup-cli` moved to verified immutable commit `689adcfb80d947100a1eab127289b97d1fb07b13` (v3.2.0), while the Supabase CLI executable itself remains pinned to `2.122.0`.
+- GitHub API reports valid verified signatures for all three upstream release commits. No application code, schema, auth/RLS policy, secrets, provider dispatch, production data or Worker/deployment configuration changed.
+- Official upstream release records: [actions/upload-artifact v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2), [actions/checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1), [supabase/setup-cli v3.2.0](https://github.com/supabase/setup-cli/releases/tag/v3.2.0).
+
+### Exact-head validation at 20:05 UTC
+- AI Council core CI [#46501977113](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977113): **SUCCESS**; exact suite **1,062 passed, 3 skipped**. Frozen provider identity, HOTFIX164.30 release identity, production core gate and package archive integrity passed. Candidate ZIP SHA-256: `5b1eef904df5691f37049f8d0b98b2172b7e0dd57f7077f127f10f569818bb96`. CI artifact [15417288353](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977113/artifacts/15417288353) outer digest SHA-256: `38cb7191e27a6caf6caa3203a54e0c609cb75bfc7467404e744a76bc94c0011f`.
+- Cloudflare canary dry-run [#46501977123](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977123): **SUCCESS**. Wrangler install and Worker build/check passed with no Cloudflare credentials; no Worker deployment or provider API call occurred.
+- Supabase local RLS/two-account isolation [#46501977194](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977194): **IN PROGRESS** at the last poll. The pinned Supabase setup action completed successfully; local Supabase stack startup remained active, migrations and SQL tests had not yet begun. Do not call this RLS result PASS until the GitHub run/job concludes SUCCESS.
+- Supabase Preview: skipped because preview branches are disabled in the project integration.
+- A duplicate push-triggered core run [#46501893448](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501893448) on the same final PR head was still in progress at the last read. The PR-event core run #46501977113 is already SUCCESS; capture the duplicate run's conclusion when it completes, but do not rerun it manually.
+
+### Superseded dependency PRs
+- PR #85 (Streamlit 1.67.0): closed without merge after inspection of failing exact-PR logs. The approved release profile pins `streamlit==1.66.1`; the test `test_candidate_requirements_match_the_approved_streamlit_patch_profile` failed and the release guard reported unauthorized `requirements.txt` modification. See [PR #85 review comment](https://github.com/Mamoussa1966/free-chat-app/pull/85#issuecomment-7290356636). Do not retry the bump without an explicit compatibility/release-profile change and exact-current-head tests.
+- Previous PRs #86 (upload-artifact v7.0.2), #87 (Supabase setup-cli v3.2.0), and #113 (checkout v7) were based on old production SHA `76fbd735...`. Their earlier checks passed on those historical heads. PR #131 deliberately reconstructs their minimal changes on exact current production base; do not close the old PRs until #131's RLS and all exact-head checks finish successfully.
+
+### Next action
+1. Poll only RLS run #46501977194 and the duplicate push core run #46501893448. Do not rerun the already passing core or Wrangler jobs.
+2. If RLS is SUCCESS and final checks are green, mark PR #131 Ready for review, then close superseded PRs #86/#87/#113 with comments pointing to #131.
+3. Keep #131 unmerged until explicit authorization. Do not deploy or modify production.
+
+## PR #131 FINAL EXACT-HEAD ACCEPTANCE — 2026-11-30 20:07 UTC
+
+This final note supersedes the earlier 20:05 "RLS still in progress" status above.
+
+### PR #131 final disposition
+- [PR #131 — pin verified GitHub Actions dependencies from current production](https://github.com/Mamoussa1966/free-chat-app/pull/131)
+- Branch: `chore/actions-dependencies-current-8768e4a`
+- Exact base: `8768e4abcfc133717ff7fe423e05485de8e0bd17`
+- Final PR head: `1ac298c30c8022c8f25bfa32e204dfeed9fb3f0d`
+- GitHub state: **OPEN / READY FOR REVIEW / NOT MERGED**, mergeable=true at last read.
+- Exact 11-workflow-file diff, no production files: 9 upload-artifact refs pinned to verified v7.0.2 SHA; one checkout reference pinned to verified v7.0.1 SHA; one Supabase setup-cli reference pinned to verified v3.2.0 SHA. Supabase CLI binary remains exactly 2.122.0.
+
+### Final CI and independent archive check
+- Pull-request core CI [#46501977113](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977113): **SUCCESS — 1,062 passed, 3 skipped**.
+- Duplicate push core CI [#46501893448](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501893448): **SUCCESS** on the same exact PR head.
+- Wrangler canary dry-run [#46501977123](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977123): **SUCCESS**, no Cloudflare credentials, no Worker deployment.
+- Supabase local RLS/two-account isolation [#46501977194](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977194): **SUCCESS**. Supabase setup-cli v3.2.0 step passed; local Supabase startup and migration reset/apply passed; SQL files `cloudflare_worker_admin_gateway.test.sql` (2 checks) and `council_conversations_rls.test.sql` (35 checks) completed **37 tests total, all PASS**; local stack shutdown passed.
+- Supabase Preview skipped because Preview branches are disabled in the integration. No setting was changed.
+- CI candidate ZIP SHA-256: `5b1eef904df5691f37049f8d0b98b2172b7e0dd57f7077f127f10f569818bb96`.
+- CI artifact [15417288353](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46501977113/artifacts/15417288353) size 997,037 bytes; outer SHA-256 `38cb7191e27a6caf6caa3203a54e0c609cb75bfc7467404e744a76bc94c0011f`.
+- The artifact was downloaded to the working environment and independently verified: outer hash matches GitHub; inner ZIP SHA-256 matches the detached sidecar; both outer and inner ZIP integrity checks pass; root contains `main.py`, `conversation_store.py`, `VERSION.txt` and `tests/`.
+- CI attestation explicitly sets `live_deployment_closure_proven=false`. This is a verified CI package candidate only, not a production deployment and not a new live HOTFIX164.30 closure.
+
+### Superseded PR housekeeping
+- PR #85 (Streamlit 1.67.0) closed without merge because the approved requirements/release profile test failed and reported an unauthorized `requirements.txt` change. It remains at 1.66.1 in production to preserve the accepted native composer patch contract.
+- PR #86 (upload-artifact), #87 (Supabase setup-cli) and #113 (checkout) closed without merge after PR #131 recreated their narrow changes from the exact current production base and passed all exact-head checks.
+- Closure comments point to PR #131. The original branch/PR histories remain available; no source or deployment change was made by closing them.
+- PR #126 (stale-base duplicate of #130) remains closed/superseded. PR #130 remains Ready for review/unmerged; its result is separately recorded above.
+- PR #127/#128 probes and PR #112/#118 retain their prior Draft/NO-GO boundaries.
+
+### Production and release boundary
+- Production branch remains `gitops-v0.4-final` at `8768e4abcfc133717ff7fe423e05485de8e0bd17` at the final read of this update.
+- PR #130 and #131 are both Ready for review but unmerged. No PR was merged, no production deployment occurred, and no production database/Auth/RLS/Worker/provider setting was changed.
+- No provider API calls, no account billing changes, no external credits, no Firecrawl/TinyFish sessions and no secret disclosure occurred.
+- Future work: review PR #130 and #131; do not merge automatically. Continue account-level Gemini/Cloudflare Free eligibility as UNVERIFIED unless there is a free, authorized first-party view proving it. Do not use paid credits or expose secrets to resolve private-account status.
+
+## PR #131 EXPANDED ACTION PINNING — NEW HEAD VALIDATION IN PROGRESS (2026-11-30 20:12 UTC)
+
+This update supersedes the prior PR #131 Ready-for-review state on head `1ac298...`. The PR was deliberately expanded after a repository-wide read-only inventory found additional floating Action tags in release/closure workflows.
+
+### Updated scope
+- Production base remains `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- Branch: `chore/actions-dependencies-current-8768e4a`.
+- New PR head: `8a25c74d6d8e5b8dd6d2c62e9e43beae2e31eb45`.
+- Compare at new head: 12 commits ahead, 0 behind, 14 workflow files changed.
+- PR #131 was converted back to **Draft** while new exact-head checks run; it remains open and unmerged.
+
+### Full action pin set now included
+All listed upstream commit references were read from official release tags and GitHub reported valid verified commit signatures:
+- `actions/checkout` v7.0.1 — `3d3c42e5aac5ba805825da76410c181273ba90b1`
+- `actions/setup-python` v7.1.0 — `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`
+- `actions/upload-artifact` v7.0.2 — `cf430e030ddbb5b0abf93d22962f4752f3646cd9`
+- `actions/download-artifact` v4.3.0 — `d3f86a106a0bac45b974a628896c90dbdf5c8093`
+- `supabase/setup-cli` v3.2.0 — `689adcfb80d947100a1eab127289b97d1fb07b13`
+- Supabase CLI executable remains pinned separately to `2.122.0`.
+- Source changes are workflow YAML only; no application code, migrations, Auth/RLS config, production secrets, provider dispatch, Cloudflare Worker deployment, production data or billing changes.
+
+### New exact-head CI started on 8a25c74
+- Core pull-request CI [#46503432410](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432410): **IN_PROGRESS** at last poll.
+- Duplicate push-triggered core CI [#46503421169](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503421169): **IN_PROGRESS** at last poll.
+- Supabase local RLS run [#46503432036](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432036): **IN_PROGRESS** at last poll.
+- Cloudflare canary Wrangler dry-run [#46503432249](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432249): **SUCCESS**, no credentials and no Worker deployment.
+- Supabase Preview is not reported yet in this update; prior exact-head integration behavior skipped Preview because project Preview branches are disabled.
+- The previous successful checks on head `1ac298...` remain historical evidence only; they do not substitute for checks on the expanded head `8a25c74...`.
+
+### Continuation
+1. Poll only the new exact-head runs #46503432410, #46503421169, #46503432036, and verify PR #131 check-run state.
+2. If all required checks pass, independently verify the new candidate artifact and hashes; then mark PR #131 Ready for review (not merge).
+3. If a check fails, inspect the exact failure and repair only that specific workflow reference.
+4. Production remains at `8768e4...`; do not merge or deploy PR #131 without explicit authorization.
+
+## PR #131 FINAL EXPANDED-HEAD ACCEPTANCE — 2026-11-30 20:16 UTC
+
+This section is the controlling status for PR #131 and supersedes the 20:12 "validation in progress" text immediately above.
+
+### Final revision and exact-head checks
+- Production branch at final verification: `gitops-v0.4-final`, SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` (unchanged).
+- PR #131 branch: `chore/actions-dependencies-current-8768e4a`; final head `8a25c74d6d8e5b8dd6d2c62e9e43beae2e31eb45`; exact base equals current production SHA; 12 commits ahead / 0 behind / 14 workflow files.
+- PR #131 is **OPEN / READY FOR REVIEW / NOT MERGED**, mergeable=true at last read.
+- AI Council PR core CI [#46503432410](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432410): **SUCCESS**, exact suite **1,062 passed, 3 skipped**. Frozen provider identity, HOTFIX164.30 identity, production core gate, full regression suite, release package build and detached checksum all passed.
+- Duplicate push core CI [#46503421169](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503421169): **SUCCESS** on the same final head.
+- Cloudflare canary Wrangler dry-run [#46503432249](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432249): **SUCCESS**, no Cloudflare credential used, no Worker deployment.
+- Supabase local RLS/two-account isolation [#46503432036](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432036): **SUCCESS**, **37 SQL tests passed** (2 files: `cloudflare_worker_admin_gateway.test.sql` and `council_conversations_rls.test.sql`). Local stack startup, versioned migration reset/apply, tests and local stack shutdown all passed.
+- Supabase Preview: **SKIPPED** because preview branches are disabled in the project integration; no Preview setting or billing was changed.
+- The full inventory of all 24 `.github/workflows/*.yml` files was read at the final PR head. Every `uses:` entry now references an immutable 40-character SHA; no floating v6/v7/v4 action tag remains.
+- Pinned verified release commits: checkout v7.0.1 `3d3c42e5aac5ba805825da76410c181273ba90b1`; setup-python v7.1.0 `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`; upload-artifact v7.0.2 `cf430e030ddbb5b0abf93d22962f4752f3646cd9`; download-artifact v4.3.0 `d3f86a106a0bac45b974a628896c90dbdf5c8093`; supabase/setup-cli v3.2.0 `689adcfb80d947100a1eab127289b97d1fb07b13`. GitHub API verified valid signatures for all five upstream commits. Supabase CLI binary remains independently pinned to `2.122.0`.
+
+### Candidate artifact — downloaded and independently verified
+- GitHub artifact: [15417229777 — HOTFIX164.30-automation-foundation-46503432410-1](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46503432410/artifacts/15417229777).
+- Outer artifact size: 997,830 bytes.
+- Outer artifact SHA-256 from GitHub and independent local re-hash: `497d913779631cb29fc9c1d080504aeaf653ea3bba6349d82a7739d975a4edb8` (exact match).
+- Nested release candidate ZIP SHA-256: `57d5801754361d5de9537ff4fa6ec1bd3bb5682a8e20f78589e6c66f2c31c85e`; its detached sidecar verification passed.
+- Both outer ZIP and nested ZIP integrity tests passed. Required root entries `main.py`, `conversation_store.py`, `VERSION.txt` and `tests/` are present.
+- Attestation `HOTFIX164.30_AUTOMATION_FOUNDATION_CI_ATTESTATION.json` identifies workflow merge ref `131/merge`, commit `dc73246a27cc1396c16b6428ca4f30e60c59e3cd`, `sidecar_verified=true`, `full_release_roundtrip=true`, but explicitly `live_deployment_closure_proven=false`. This remains a verified CI candidate only, not a production deployment or a new HOTFIX164.30 live closure.
+- The new artifact is a GitHub Actions artifact and is subject to GitHub's normal retention window. Its IDs and cryptographic hashes are recorded here.
+
+### PR lifecycle and production boundary
+- PR #131 was marked Ready for review only after all expanded-head checks passed. Detailed final PR comment: [#7290646651](https://github.com/Mamoussa1966/free-chat-app/pull/131#issuecomment-7290646651).
+- PR #130 remains Ready for review/unmerged; it is the UI-only saved Conversation ID caption fix. Its final checks and artifact hashes are recorded in the earlier PR #130 section.
+- Superseded PRs #85, #86, #87, #113, and #126 are closed unmerged. Their branch history remains available. PR #112/#118/#127/#128 retain their existing Draft/NO-GO/test-only boundaries.
+- Production `gitops-v0.4-final` remains at `8768e4abcfc133717ff7fe423e05485de8e0bd17`. Neither PR #130 nor #131 was merged. No production app deploy, database/Auth/RLS mutation, provider call, Worker deployment, billing change, secret access/change, or credit-consuming service was used.
+- Do not rerun successful suites on these exact heads. If a maintainer later merges either PR with authorization, re-read production HEAD, confirm the deployed Streamlit Runtime SHA, then evaluate only the new release gates required by that new SHA.
+- Account-level Cloudflare Workers Free and Gemini AI Studio Free Tier billing eligibility remain **UNVERIFIED**; public pricing and app confirmation flags do not prove private account billing state. Keep both provider dispatch paths blocked unless a free, authorized first-party account view independently confirms eligibility.
+
+## FINAL REPOSITORY SUPPLY-CHAIN AND MERGE-GOVERNANCE AUDIT — 2026-11-30 20:18 UTC
+
+### GitHub Actions source inventory
+- Read all 24 `.github/workflows/*.yml` files on PR #131's final head `8a25c74d6d8e5b8dd6d2c62e9e43beae2e31eb45`.
+- Checked every `uses:` reference. All workflow action references now use immutable 40-character commit SHAs; there are no remaining floating `@v6`, `@v7`, `@v4` action tags in the 24 workflow files.
+- The repository's `.github` directory contains only `dependabot.yml`, `rulesets/`, and `workflows/`; no separate `.github/actions/` composite-action directory was present at the production HEAD.
+- Dependabot continues weekly pip and GitHub Actions updates. Its proposed updates are subject to exact-current-head CI and code review; a version bump alone is not accepted.
+- Workflow trigger/permission review found release-write permissions on release-publishing workflows that use `GITHUB_TOKEN` to create immutable GitHub Releases; read-only CI, test, RLS, status-report and dry-run workflows declare `contents: read` (status report additionally `actions: read`). The production Auth acceptance workflow is `workflow_dispatch` only and includes the exact project-confirmation input gate; no such workflow was run in this review.
+
+### Actual active GitHub repository ruleset — governance finding
+- Read the live repository ruleset API, not merely the checked-in JSON file.
+- Ruleset ID: `25483477`; name: `AI Council production branch protection`; scope includes `refs/heads/gitops-v0.4-final`; enforcement is `active`.
+- Active rules include: deny branch deletion, deny non-fast-forward pushes, require linear history, allow only squash PR merges, require strict successful status check `CI / regression-and-package`, and require review-thread resolution.
+- `bypass_actors=[]`; GitHub reports `current_user_can_bypass=never`.
+- **Governance gap:** the live ruleset has `required_approving_review_count=0`, `require_code_owner_review=false`, and `require_last_push_approval=false`. This means successful CI is required but a human approval is not technically mandatory by this active ruleset.
+- The checked-in copy `.github/rulesets/gitops-v0.4-final.ruleset.json` has the same zero-approval configuration. This repository file is descriptive/configuration history; editing it alone would not mutate the active GitHub-hosted ruleset.
+- The connected GitHub tool surface in this session exposes ruleset reads but no ruleset update/write action. No paid browser/credit-consuming route was used to bypass that capability limitation. Therefore the active rule was **not changed**. Preserve this as an open governance hardening item rather than claiming branch protection enforces a human review.
+- Operational rule for this project: PR #130 and PR #131 remain unmerged pending explicit maintainer authorization, regardless of their green checks and mergeable status. A future active ruleset write should set at least one approving review, consider CODEOWNERS and last-push approval, and then re-read the live ruleset to prove it took effect.
+
+### Final state at this audit
+- Production `gitops-v0.4-final` remains SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- PR #130: Ready for review, open, unmerged.
+- PR #131: Ready for review, open, unmerged; final expanded head `8a25c74d6d8e5b8dd6d2c62e9e43beae2e31eb45`; exact-head core CI SUCCESS (1,062 passed / 3 skipped), duplicate push CI SUCCESS, Wrangler dry-run SUCCESS, local RLS SUCCESS (37 SQL tests), artifact SHA/ZIP validation independently PASS.
+- PR #131 verified CI candidate artifact: outer SHA-256 `497d913779631cb29fc9c1d080504aeaf653ea3bba6349d82a7739d975a4edb8`; nested candidate SHA-256 `57d5801754361d5de9537ff4fa6ec1bd3bb5682a8e20f78589e6c66f2c31c85e`. Attestation clearly says `live_deployment_closure_proven=false`; no deployment is implied.
+- Current account-level Cloudflare Workers Free and Gemini AI Studio Free/no-billing status remains UNVERIFIED. No provider call, credit-consuming service, billing change, secret access, production data mutation or deployment occurred.
+- The next session should read this baseline and Issue #79's latest comment, re-read production SHA and actual ruleset, then proceed from any newly authorized task; do not repeat the completed CI or acceptance suites.
+
+---
+
+# AUTHORITATIVE UPDATE — PR #130 AND PR #131 MERGED (2026-12-01)
+
+**This is the newest controlling status. It supersedes earlier sections that describe PR #130/#131 as Draft, Ready for review, or unmerged, and supersedes earlier statements that production remained at SHA `8768e4...`.** Preserve those earlier entries as historical audit trail only.
+
+## Exact production commits after the authorized merges
+- Repository: `Mamoussa1966/free-chat-app`.
+- Production branch: `gitops-v0.4-final`.
+- Production now independently verified at: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- PR #130 squash merge: `8cb831f7022102f91012fcf20c517b5fe5a1734d`, merged 2026-12-01T04:25:25Z.
+- PR #131 squash merge: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`, merged 2026-12-01T04:29:27Z.
+- Production HEAD read back from GitHub after both merges and confirmed at the PR #131 merge SHA. No direct push to the protected production branch or bypass was used.
+
+## PR #130 — saved conversation identification
+- [PR #130](https://github.com/Mamoussa1966/free-chat-app/pull/130) is CLOSED / MERGED.
+- Exact reviewed PR head: `69c00ca7250d84f2c618bf105849eb2a93444660`; base: previous production SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- Squash merge commit / production checkpoint: `8cb831f7022102f91012fcf20c517b5fe5a1734d`.
+- Change scope: only `main.py` and `tests/test_conversation_history_caption.py` (2 files; 18 additions, 4 deletions). Saved-history captions now display the first 16 characters of the existing conversation ID while preserving message count, timestamp and blank-draft label. The history loader already uses the same canonical saved conversation identity; no new ID or storage behavior was introduced.
+- Exact-head core CI: [#46500129232](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232) SUCCESS — **1,063 passed, 3 skipped**.
+- Other exact-head checks: browser phone viewport, Supabase Auth encrypted restore/account switching, local Supabase RLS/two-account isolation, and virtual microphone/audio preview all SUCCESS. RLS run [#46500129166](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129166): **37 SQL tests passed**. Browser/Auth [#46500129171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129171). Voice [#46500129288](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129288). Supabase Preview and optional Python matrix skips were environmental/workflow skips, not failures.
+- Post-merge checks on checkpoint SHA `8cb831f...`: AI Council CI [#46575627356](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627356), mobile browser [#46575627347](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627347), HOTFIX164.15 [#46575627551](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627551), HOTFIX164.16 [#46575627349](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627349), HOTFIX164.17 [#46575627360](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627360), and voice [#46575627361](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627361) all SUCCESS. Full regression counts reported **1,063 passed, 3 skipped**.
+
+## PR #131 — immutable GitHub Actions dependency pins and artifact compatibility
+- [PR #131](https://github.com/Mamoussa1966/free-chat-app/pull/131) is CLOSED / MERGED.
+- Final exact reviewed head: `22899626e086ced9fc0254287e03c020b4951933`; exact base following PR #130: `8cb831f7022102f91012fcf20c517b5fe5a1734d`.
+- Squash merge / current production: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- Change scope: 14 workflow YAML files only (35 insertions, 35 deletions). All external `uses:` references across the 24 workflow files containing actions were pinned to immutable 40-character commit SHAs; the inventory enumerated all 25 workflow YAML paths. No runtime Python, migration/schema, Auth/RLS policy, secrets, provider, production data, billing, Cloudflare Worker config or deployment code was changed.
+- Upstream-verified immutable action versions:
+  - `actions/checkout` v7.0.1 — `3d3c42e5aac5ba805825da76410c181273ba90b1`.
+  - `actions/setup-python` v7.1.0 — `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`.
+  - `actions/upload-artifact` v7.0.2 — `cf430e030ddbb5b0abf93d22962f4752f3646cd9`.
+  - `actions/download-artifact` v8.0.2 — `9000827ccba6bdab643e8b6fd33ac0654aef8333`.
+  - `supabase/setup-cli` v3.2.0 — `689adcfb80d947100a1eab127289b97d1fb07b13`; Supabase CLI executable remains pinned at `2.122.0`.
+- **Important review finding corrected before merge:** the initial expanded PR paired upload-artifact v7.0.2 with download-artifact v4.3.0 in `.github/workflows/hotfix164-15-release.yml`. We did not merge that state. We verified the upstream v7.0.2 upload and v8.0.2 download release metadata (both use `@actions/artifact v6.3.1`), corrected the download action to v8.0.2 and then revalidated. The correction was committed as `0280500a659ad83f0edaff5327f6fb780013f97c`; after PR #130 changed production base, the final branch was rebuilt on the new base without changing its 14-file diff, resulting in tested head `22899626...`.
+- Final exact-head core CI push [#46575697713](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575697713) and PR event [#46575705095](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575705095): SUCCESS, **1,063 passed, 3 skipped**, HOTFIX164.30 release identity, production core gate, file preservation, candidate ZIP checksum, detached SHA-256 and archive integrity passed.
+- Final exact-head Supabase local RLS [#46575705117](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575705117): SUCCESS — isolated local stack start, migrations, **37 SQL tests passed**, stack teardown and checkout cleanup passed.
+- Final exact-head Wrangler dry-run [#46575705149](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575705149): SUCCESS; no Cloudflare credentials, API call or Worker deployment.
+- Supabase Preview: SKIPPED because Preview branches are disabled in the project integration; no setting was changed. This is a documented integration skip, not a test failure.
+- Final PR131 candidate artifact [15452830616](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575697713/artifacts/15452830616) uploaded after exact-head CI passed. It is a CI candidate, not a production deployment.
+- Live GitHub ruleset #25483477 was re-read before merge: active; strict required `CI / regression-and-package`; required thread resolution; squash-only; 0 required approvals; no bypass actors and current user `can_bypass=never`. We left ruleset untouched. Both PRs had no unresolved review threads; formal approving reviews were not required by the active ruleset. The owner explicitly authorized review and merge in this conversation.
+
+## Post-merge checks on the final production SHA `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`
+All four triggered production push workflows completed **SUCCESS** on this exact final SHA:
+- AI Council CI [#46576104756](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576104756): SUCCESS — **1,063 passed, 3 skipped**; release identity, production core gate, file preservation, SHA-256 sidecar, ZIP integrity and artifact upload passed.
+- HOTFIX164.15 [#46576104758](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576104758): SUCCESS — **1,063 passed, 3 skipped**; publish job intentionally SKIPPED because the trigger was a push, not a manually dispatched release. No GitHub Release was created.
+- HOTFIX164.16 [#46576104742](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576104742): SUCCESS — **1,063 passed, 3 skipped**, scope guards and candidate archive checks passed.
+- HOTFIX164.17 [#46576104815](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576104815): SUCCESS — **1,063 passed, 3 skipped**, scope guards and candidate archive checks passed.
+- The latest production branch read after those runs still points to `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- These are GitHub source/CI checks; they do not independently prove that Streamlit Community Cloud has finished pulling the new commit.
+
+## Deployment binding caveat — do not reuse the previous SHA's closure
+- HOTFIX164.30 independent deployed-commit closure remains a valid PASS for the earlier deployed SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` only (workflow [#46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439)). That evidence must not be represented as a new closure for `f5ca2a...`.
+- The current application source has not changed in PR #131, but the production commit identity did change after both merges. A fresh runtime/source-bundle attestation and independent HOTFIX164.30 closure must be bound to `f5ca2a...` only after the live Streamlit runtime is independently observed on that SHA.
+- No Firecrawl, TinyFish, paid browser credits, API keys, provider calls, billing changes, app secrets, production database writes or Worker deployments were used to complete these PR reviews/merges.
+- Do not ask the user to repeat PR tests, RLS, mobile, voice, or HOTFIX acceptance that are already green. Do not infer that Streamlit is deployed merely because GitHub merge and CI passed. Check a supported, no-extra-cost first-party runtime/status source first; if no free authorized view exists, report the runtime binding as UNVERIFIED rather than request repeated work or make up an attestation.
+
+## Current continuation after PR #130/#131
+- Production HEAD: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- PR #130 and #131 are closed/merged. Their old Draft/Ready/unmerged statuses above this section are historical only.
+- Do not rerun the successful 1,063-test suite, 37 SQL tests, Wrangler dry-run or PR browser checks unless changed source or a concrete regression requires it.
+- Keep PR #112 Clerk and PR #118 Gemini automation isolated/Draft/NO-GO. Keep provider dispatch disabled until exact account-level Free/no-billing eligibility is independently proven.
+- The next engineering step is to preserve this baseline and Issue #79 with the final merge SHA/checks, then determine the next unfinished work item without repeating acceptance.
+
+## Production status report — latest final-SHA snapshot (2026-12-01 04:30 UTC)
+- Read-only report [#46576229755](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576229755), generated at `2026-12-01T04:30:37.566645Z`, is bound to production branch SHA `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- Report-level `report_status=WARN`; exact current-commit CI is explicitly `PASS` and latest current-commit run #46576104756 is SUCCESS.
+- Report says that in the last 30 days the production branch's current-commit run history saw 64 runs, 64 successes, 0 failures, 0 cancellations.
+- The repository-wide 1,000-run sample is broader and contains 80 failed and 187 cancelled runs; the displayed latest failure samples point to non-production QA/test branches (for example `qa/mobile-composer-limit-audit-browser-20261130` and `test/production-cloudflare-nonoperator-http-20261130`). Do not present the repository-wide WARN as a failure of current production SHA. Do not hide it either; retain both scopes separately.
+- Artifact #15453350121, outer SHA-256 `70c727af2ab0eff6500f6ddce3f500f742cd0c3523aa8166ebbf0240d796b8b0`, contains `AI_COUNCIL_PRODUCTION_STATUS_REPORT.json` and is retained by GitHub for its normal artifact period.
+- This workflow is a read-only GitHub/workflow status report; it does not attest that Streamlit Community Cloud is running the new SHA. Runtime/source-bundle commit binding remains UNVERIFIED for `f5ca2a...` until independently observed through a no-extra-cost authorized first-party runtime source.
+
+---
+
+# AUTHORITATIVE UPDATE — PR #132 SUPABASE MIGRATION HISTORY ALIGNMENT (2026-12-01)
+
+This is the newest controlling continuation after PR #130/#131 merged. Earlier baseline entries remain as historical audit trail; use this section for the current migration-sync issue and PR #132.
+
+## Production identity and root cause
+- Production branch: `gitops-v0.4-final`.
+- Latest verified Production HEAD remains `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- The post-merge Supabase GitHub check on that SHA failed with the exact message: `Remote migration versions not found in local migrations directory.`
+- Supabase project read-only metadata: `ai-council-storage-prod`, project ref `wzhsilufajemyqtednie`, region `ap-south-1`, state `ACTIVE_HEALTHY`.
+- Read-only remote migration list and read-only `supabase_migrations.schema_migrations` query confirmed five remote migrations. Four already matched the local repository; one same-named migration had a version mismatch:
+  - Remote: `20261109133151 / cloudflare_worker_authenticated_gateway`.
+  - Production Git tree before fix: `supabase/migrations/20261109100000_cloudflare_worker_authenticated_gateway.sql`.
+- The mismatched migration was originally introduced in PR #89 / commit `baee76b792bf95f33c00bfe122a2285ad6c57d7b` on 2026-11-09. Its SQL file contents were unchanged thereafter.
+
+## PR #132 — rename-only correction; reviewed and ready for maintainer review
+- [PR #132](https://github.com/Mamoussa1966/free-chat-app/pull/132) — `fix(supabase): align gateway migration version with remote history`.
+- Branch: `fix/supabase-preview-migration-version-align-20261201`.
+- Exact base: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- Exact tested head: `a9c6131e9916fc1f5fb190e24ab1bbbfdf9f7fc0`.
+- Single-file rename:
+  - Old: `supabase/migrations/20261109100000_cloudflare_worker_authenticated_gateway.sql`.
+  - New: `supabase/migrations/20261109133151_cloudflare_worker_authenticated_gateway.sql`.
+- Exact same Git blob SHA on both names: `76f93ddfc82a9f07f1316a5d70ecf691ea598825`. Git compare reports one `renamed` file, zero additions and zero deletions. No SQL statement/content was modified.
+- The new version now aligns exactly with the already-existing remote migration history. No remote `migration repair`, `db push`, `apply_migration`, direct SQL/DDL, production database write, Auth/RLS change, secret, Edge Function or Worker action was performed.
+
+## Exact-head validation — all executable local/CI checks succeeded
+- Core PR CI [#46577069688](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46577069688): **SUCCESS — 1,063 passed, 3 skipped**. Frozen HOTFIX164.30 identity, Production Core Gate, file preservation, candidate archive build, detached SHA-256, ZIP integrity and artifact upload all passed.
+- Duplicate push core CI [#46577048068](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46577048068): **SUCCESS** on the same exact SHA.
+- Supabase local RLS [#46577069704](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46577069704): **SUCCESS — 37 SQL tests passed** across `cloudflare_worker_admin_gateway.test.sql` and `council_conversations_rls.test.sql`.
+- The RLS run explicitly booted the isolated local stack, ran `supabase db reset --local`, applied all five migrations in order including `20261109133151_cloudflare_worker_authenticated_gateway.sql`, ran `supabase test db --local` with `All tests successful; Files=2, Tests=37`, then stopped the local stack and completed job cleanup.
+- Supabase Preview check on the PR was **SKIPPED**, with explicit reason `Creating a new preview branch per PR is disabled`. This is not a PASS and was not changed; no Preview branch was created or billed.
+- PR #132 has one commit ahead, zero behind production; compare confirms a single rename-only file. It was reviewed in GitHub and marked Ready for review. It remains open/unmerged. The prior authorization for PRs #130/#131 did **not** authorize merge of this newly discovered PR #132.
+
+## What remains to prove
+- The rename is locally verified against the remote migration version metadata and clean local migrations/RLS passed.
+- The only remaining definitive confirmation is the Supabase GitHub integration result after PR #132 is merged into production. The PR Preview workflow cannot provide it because Preview branch creation is disabled.
+- Do not attempt to clear the old error by mutating remote migration history. Do not claim hosted integration fixed before a post-merge check succeeds.
+- No further code change or repeat of the 1,063-test suite/37 SQL tests is needed unless the code changes or new evidence shows a regression.
+- Production remains at `f5ca2a...` while PR #132 is unmerged.
+
+## Streamlit live-runtime verification attempt after PR #131 (2026-12-01)
+- The latest production GitHub SHA remains `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- A no-login, read-only probe of the public Streamlit health endpoint `/_stcore/health` was attempted through the available web access, but the host returned an inaccessible/internal-error result. The normal public app URL was also inaccessible through the current runtime network route. No browser session requiring paid credits, Firecrawl, TinyFish, credentials, cookies or other secrets was used.
+- GitHub's read-only production status report [#46576229755](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576229755) is tied to `f5ca2...` and proves source/CI health only; it explicitly does not attest to Streamlit Community Cloud live runtime. The earlier HOTFIX164.30 closure #46496993439 remains tied to `8768e4...` only.
+- Therefore live Streamlit runtime commit binding remains **UNVERIFIED**. Do not infer a deployment from green GitHub CI, do not reuse prior-SHA HOTFIX evidence, and do not invent an attestation. Recheck only via a supported, authorized, no-extra-cost first-party source when one is available.
+- PR #132 remains Ready for review/unmerged; it is a one-file migration filename correction. Local core CI and local RLS passed (1,063/3 and 37 SQL tests), but no merge was made because the user's earlier explicit authorization covered PRs #130 and #131 only. The hosted Supabase post-merge confirmation remains pending that separate PR #132 merge authorization.
+
+## PR #132 — Squash merge and production-head verification (2026-12-01)
+
+**This section supersedes all earlier statements in this baseline/Issue #79 that PR #132 was open, unmerged, or awaiting authorization.** The repository owner explicitly authorized PR #132 in this conversation.
+
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/132
+- PR state: CLOSED / MERGED at 2026-12-01T04:49:02Z; merge method: Squash.
+- GitHub merge response: merged=true; merge commit: 20c0a34ebcead9503d53a93aa54b736aa8acfb3e.
+- Immediately after merge, GitHub branch API independently confirmed protected production branch gitops-v0.4-final HEAD exactly 20c0a34ebcead9503d53a93aa54b736aa8acfb3e. PR API independently returned state=closed, merged=true, and matching merge_commit_sha.
+- Merge was conditional on expected PR head a9c6131e9916fc1f5fb190e24ab1bbbfdf9f7fc0; GitHub accepted that exact head.
+- Parent commit is prior production f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe.
+- PR diff was exactly one rename, 0 additions, 0 deletions, 0 content changes: 20261109100000_cloudflare_worker_authenticated_gateway.sql → 20261109133151_cloudflare_worker_authenticated_gateway.sql. Git blob was preserved byte-for-byte (76f93ddfc82a9f07f1316a5d70ecf691ea598825). No SQL statement/body change was made.
+- Before merge, exact PR head core CI succeeded (1,063 passed, 3 skipped) in #46577069688; duplicate push CI succeeded in #46577048068; local Supabase RLS succeeded in #46577069704, replaying all five local migrations and passing 37 SQL tests. Do not repeat without source change or regression.
+- PR-time Supabase Preview was SKIPPED because preview branch creation is disabled. This is not a pass.
+- Post-merge workflows were triggered on 20c0a34ebcead9503d53a93aa54b736aa8acfb3e: AI Council CI #46578461452, HOTFIX164.17 #46578461500, HOTFIX164.15 #46578461407, HOTFIX164.16 #46578461408. At the time of this baseline update, all four were IN_PROGRESS. Supabase post-merge check #142406757192 was also IN_PROGRESS (Waiting for branch action run to complete). Re-read exact-head checks before claiming final outcomes.
+- No manual migration repair, db push, apply_migration, SQL/DDL, schema/data/Auth/RLS/Secrets/Worker change was performed by the assistant. The Supabase GitHub integration may automatically evaluate the corrected migration after merge; inspect its actual result separately.
+- Production source HEAD is now 20c0a34ebcead9503d53a93aa54b736aa8acfb3e. This does not prove Streamlit Community Cloud serves that SHA. Live Streamlit runtime binding remains UNVERIFIED until an independently observed first-party, no-extra-cost source attests it. Do not reuse older HOTFIX164.30 evidence from SHA 8768e4....
+- Preserve $0-only restrictions: no Firecrawl/TinyFish or other credit-bearing browser, no paid fallback, no Gemini/Cloudflare Workers AI calls until private account eligibility is independently proven, and no manual production DB change.
+
+## PR #132 — final post-merge verification (2026-12-01)
+
+**This section supersedes the immediately preceding IN_PROGRESS status for checks on this same merge SHA.** The production head remains 20c0a34ebcead9503d53a93aa54b736aa8acfb3e.
+
+- Protected branch gitops-v0.4-final was re-read after checks and still points to 20c0a34ebcead9503d53a93aa54b736aa8acfb3e. PR #132 is closed/merged; merge commit is 20c0a34ebcead9503d53a93aa54b736aa8acfb3e.
+- Post-merge AI Council CI [#46578461452](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46578461452): SUCCESS. Required check `CI / regression-and-package` completed success on this exact SHA.
+- HOTFIX164.15 [#46578461407](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46578461407): SUCCESS. Its release-publish job was SKIPPED because this push did not carry current exact-SHA HOTFIX164.30 closure evidence; no GitHub Release was created.
+- HOTFIX164.16 [#46578461408](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46578461408): SUCCESS.
+- HOTFIX164.17 [#46578461500](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46578461500): SUCCESS.
+- Supabase GitHub App post-merge check `Supabase Preview` [check run #142406981711](https://github.com/Mamoussa1966/free-chat-app/runs/142406981711): SUCCESS on the merge event. This is the hosted integration result after the corrected filename was merged; it supersedes the pre-merge Preview SKIPPED state and supports that the migration-version mismatch is now accepted by the integration. No manual migration repair/db push/apply_migration/SQL/DDL was run.
+- Cloudflare Workers Builds check [#142407136169](https://github.com/Mamoussa1966/free-chat-app/runs/142407136169): SUCCESS for script `ai-council-cloudflare-canary`, build ID `cbfdd960-a3d2-4da4-80b0-6c2a8907845e`, version ID `bc4b8c79-ae58-4438-bc8d-089da544bfc8`; its Details URL is a production/builds page. This proves a successful build/version record for the canary. It does NOT by itself prove whether that version became the active deployment or received traffic. Cloudflare docs distinguish created versions from active deployments; inspect the authoritative Deployments view before claiming an active rollout. The push-triggered build behavior is documented at https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/ and https://developers.cloudflare.com/workers/versions-and-deployments/ . No manual Wrangler deploy/rollback or account setting change was performed.
+- Read-only Production Status Report [run #46578565151](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46578565151) completed SUCCESS; report artifact ID 15453203788, SHA-256 `62d5f735bf23081dcc493a9828039663f71e3e2a4cf29fe98a194996ae7133f9`. The artifact identifies production branch/head exactly and `current_commit_status=PASS`; 65/65 production-branch workflow runs in the last 30 days succeeded. Overall report_status is WARN because its repository-wide 1,000-run sample included 76 failures and 183 cancelled runs, with latest failures on QA/test branches, not the production HEAD. Treat the WARN as repo-wide hygiene, not a red current-production CI gate.
+- The report explicitly sets `this_report_proves_current_live_deployment=false`. Streamlit runtime/source SHA binding remains UNVERIFIED. GitHub merge, GitHub CI, Supabase check and Cloudflare canary build do not prove Streamlit Community Cloud is serving this SHA. Older HOTFIX164.30 evidence on `8768e4...` remains inapplicable.
+- Continue with a free, read-only first-party check of Cloudflare canary active deployment/traffic and plan/billing only if an authorized account view is available. Never use paid browser credits, Firecrawl, TinyFish or API secrets. Keep Gemini/Workers AI provider calls blocked until account-level Free/no-billing eligibility is proven.
+- The daily engineering automation remains enabled and its prompt has been updated to mark PR #132 as merged, to re-read this baseline/Issue #79 on every run, and to re-check the exact production SHA and post-merge checks.
+
+## PR #133 — Gemini Free-tier project/key attestation binding (2026-12-01, open Draft)
+
+- New independent Draft PR: https://github.com/Mamoussa1966/free-chat-app/pull/133
+- Branch: `fix/gemini-free-tier-confirmation-binding-20261201`; base production SHA `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; current tested head after test-message correction `e178e3da6c1cee5306adc6b7a4b66dde54a18734`.
+- Root cause addressed: Gemini zero-cost confirmation had been a single Boolean (`GEMINI_API_ZERO_COST_CONFIRMED`) and did not expire when the selected Google project or API key changed.
+- Added project ID match (`GEMINI_PROJECT_ID` vs `GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID`) and SHA-256 key fingerprint binding (`GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256`) with constant-time comparison. Voice transcription checks the exact credential passed into it. This remains an operator assertion, not a billing API or proof of Free eligibility.
+- Added docs/Secrets-example instructions and tests for project switch, key rotation, missing project binding, and mismatched voice credential. Test-only credentials are synthetic; network is mocked. No production secrets were read, displayed or changed; no provider API calls were made.
+- Initial run on earlier head `514853845f3e61b7bfc4d1beb29563fb8eed00fb`: 1,066 passed / 3 skipped / 1 failed because an existing test expected the text `Free Tier`; implementation error was not indicated. Wording was corrected on the same branch, producing head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`.
+- New push CI run #46579426371 and PR CI run #46579434617 were IN_PROGRESS at the time of this note; verify exact-head check-runs before any PASS claim. Supabase Preview check #142409936971 is SKIPPED because this feature branch has no associated Supabase branch; the PR makes no migration/DB change.
+- PR #133 remains Draft, open, unmerged. No merge authorization has been given for it. Do not mark ready or merge until exact-head core CI is green and the change is reviewed. Gemini remains blocked until private account-level Free/no-billing eligibility is independently verified.
+- Google Cloud project ID format in code follows official current requirements: 6–30 lowercase letters/digits/hyphens, starts with a letter, no trailing hyphen: https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects.
+- The feature branch protects production only if all current entry paths continue to use candidate filtering; continue checking direct dispatch boundaries and fail-closed behavior. Do not send API calls to prove the policy.
+
+## PR #133 — Gemini Free-tier project/key binding: exact-head CI PASS (2026-12-01)
+
+**This section supersedes the earlier note that PR #133 exact-head CI was still IN_PROGRESS.**
+
+- PR #133 remains OPEN / DRAFT / UNMERGED: https://github.com/Mamoussa1966/free-chat-app/pull/133
+- Feature branch: `fix/gemini-free-tier-confirmation-binding-20261201`; tested head: `e178e3da6c1cee5306adc6b7a4b66dde54a18734`; base remains production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Exact tested-head Push CI [#46579426371](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46579426371): SUCCESS — **1,067 passed / 3 skipped / 0 failed**.
+- Exact tested-head PR CI [#46579434617](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46579434617): SUCCESS — **1,067 passed / 3 skipped / 0 failed**.
+- One earlier run on superseded head `514853845f3e61b7bfc4d1beb29563fb8eed00fb` had 1,066 pass / 3 skipped / 1 failure from a legacy assertion expecting the literal text `Free Tier`; wording was corrected; both exact latest-head reruns now pass.
+- Supabase Preview [check #142409936971](https://github.com/Mamoussa1966/free-chat-app/runs/142409936971): SKIPPED because this branch has no associated Supabase branch. There is no migration, schema, or database change in PR #133; this is not a failed code gate.
+- Feature behavior is local/fail-closed only: project ID exact equality plus key SHA-256 fingerprint; voice entry point checks the actual passed credential. Tests use synthetic keys and mocked network. No production secrets or real keys were read or changed, no provider API calls were made, and no Gemini was activated.
+- Keep PR #133 Draft/unmerged. The user's explicit merge authorization in this session applied to PR #132 only; it does not authorize #133. The new attestation does not replace account-level Google AI Studio Free/no-billing proof. Do not enable Gemini without that independent proof.
+- Current latest production HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; no change to production from PR #133.
+
+## Follow-up audit candidate — internal provider dispatch boundary (not changed in PR #133)
+
+- Review observed that `providers.call_seat(...)` accepts a caller-supplied `model_candidates` tuple for non-Cloudflare seats; Cloudflare has an additional in-function revalidation path, while other seats may use the supplied tuple. Multiple legacy/internal cascade tests deliberately exercise this low-level function directly with synthetic seats/keys/model IDs.
+- Current observed application-side dispatch contract is expected to collect candidates through `get_model_candidates_for_dispatch` / `capture_model_candidates` before invoking the provider, while diagnostics also filter candidates first. No public HTTP/UI entry point calling `call_seat` with arbitrary user-supplied candidates was established in this review; therefore do not characterize this as an externally exploitable vulnerability without a full call-graph/taint review.
+- Preserve as a separate hardening task: trace every production caller from the Streamlit request path; establish whether untrusted data can influence `model_candidates`; then add a provider-boundary allowlist/credential revalidation only with an explicit compatibility plan and targeted tests. Do not weaken the $0 provider block and do not dispatch any API calls.
+- Not changed in PR #133, which remains narrowly scoped to Gemini project/key attestation; avoid a broad unreviewed rewrite of `call_seat` or its cascade contract.
+
+
+---
+
+## Authoritative continuation update — 2026-12-01 05:15 UTC
+
+This section supersedes older entries in this file that describe PR #132 as unmerged, or describe the Cloudflare Admin Edge Function/UI as test-only/not deployed/not present. Historical records remain for audit chronology; use this section for current state and always re-read GitHub at the next run.
+
+### 1. Production source identity and merges
+
+- Repository: `Mamoussa1966/free-chat-app`.
+- Production branch: `gitops-v0.4-final`.
+- Direct GitHub branch API read: HEAD `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Merge commit is GitHub verified/signed and has parent `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- PR #130, #131 and #132 are MERGED. PR #132 was explicitly authorized by the repository owner, Squash merged at 2026-12-01T04:49:02Z. Supabase post-merge integration check passed; no SQL body change, remote migration repair, DB push, or manual DDL occurred.
+- Streamlit Community Cloud live runtime SHA remains **UNVERIFIED**. GitHub merge/CI is not runtime attestation.
+- Cloudflare Workers canary Build ID `cbfdd960-a3d2-4da4-80b0-6c2a8907845e` and Version ID `bc4b8c79-ae58-4438-bc8d-089da544bfc8` have a successful GitHub build record. This does not attest active traffic, current Worker deployment, or account billing plan.
+
+### 2. PR #133 — Gemini project/key binding — open, Draft, do not merge
+
+- URL: https://github.com/Mamoussa1966/free-chat-app/pull/133
+- Base: production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Exact tested head: `e178e3da6c1cee5306adc6b7a4b66dde54a18734`.
+- Two exact-head runs passed: Push `46579426371` and PR `46579434617`; each job completed successfully and reported 1,067 passed / 3 skipped / 0 failed in the PR record. Supabase Preview is skipped because no DB preview branch/migration is involved.
+- Scope binds the user's Gemini Free confirmation to the Google project ID and a SHA-256 fingerprint of the exact API key; voice dispatch rechecks the actual supplied key. No key value was read, printed, rotated, or created. No Gemini API call was made.
+- This binding is a code-level stale-consent safeguard; it does not prove Google account Free/no-billing status.
+- PR #133 is OPEN / DRAFT / UNMERGED. No merge authorization exists. The owner authorized only PR #132; do not merge #133 or mark it ready without separate authorization.
+
+### 3. PR #134 — Cloudflare Admin documentation reconciliation — open, Draft, do not merge
+
+- URL: https://github.com/Mamoussa1966/free-chat-app/pull/134
+- Branch: `docs/cloudflare-gateway-production-state-20261201`.
+- Base: `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Exact head/commit: `23fde462cd5c8928a20d98f87f77c8ec01aecd41`.
+- Diff confirmed exactly one documentation file, `docs/CLOUDFLARE_WORKER_ADMIN_GATEWAY.md`, with no application or SQL code changes.
+- AI Council CI run `46581099567`: SUCCESS; the single required job `CI / regression-and-package` completed all steps without failure.
+- PR remains OPEN / DRAFT / UNMERGED. It is documentation-only and is not an authorization to deploy, modify Cloudflare, or alter Supabase. No merge authorization exists.
+
+### 4. Cloudflare Worker Admin — production state found by read-only verification
+
+The old statements in `docs/CLOUDFLARE_WORKER_ADMIN_GATEWAY.md` saying that the Edge Function was test-only and no Streamlit page existed are stale. The documentation reconciliation in PR #134 corrects them using the following observations:
+
+**Supabase Edge Functions**
+- Production project `wzhsilufajemyqtednie`: `cloudflare-worker-admin` status ACTIVE, version 2, `verify_jwt=true`, updated `2026-12-01T04:49:38.265Z`.
+- Test project `pidcepvwsezdrlhxqksg`: same function ACTIVE, version 3, `verify_jwt=true`, updated `2026-11-09T12:05:45.266Z`.
+- The deployed `index.ts` contents returned by Supabase for both projects match the GitHub source `supabase/functions/cloudflare-worker-admin/index.ts` byte-for-byte. This proves source parity for the Edge Function only; it does not prove that any Cloudflare Worker is deployed or receiving traffic.
+
+**Streamlit source page**
+- Production source contains `pages/10_Cloudflare_Worker_Admin.py`, a multipage administration surface with overview, MFA, Worker registration, policy, versions, deploy/rollback, and metadata tabs.
+- The page requires an authenticated Supabase session and uses the publishable/legacy anon key with the user's JWT; non-`list` operations are protected by DB-side AAL2.
+- Presence in the Git source does not prove the hosted Streamlit runtime serves the current commit. Runtime SHA is still **UNVERIFIED**.
+
+**Read-only production SQL authorization inspection**
+- `public.cloudflare_worker_admin_dispatch(text,text,jsonb,text,uuid)` owner is `postgres`, `SECURITY DEFINER=true`, fixed `search_path=pg_catalog, auth, private_cloudflare`.
+- Explicit EXECUTE ACL: `postgres` and `authenticated`. `anon` and `service_role` cannot execute.
+- Function validates `auth.uid()`, JWT role/anonymous status, current user state (deleted/banned), enabled operator enrollment, per-operator `allowed_actions`, fixed operations and payload, and requires `aal2` for all operations except read-only `list`. Worker deletion is unsupported.
+- Authenticated has no USAGE on `private_cloudflare` and no direct SELECT on operator/audit tables. Private helper functions are `SECURITY INVOKER`, have fixed `search_path=pg_catalog, private_cloudflare`, and no EXECUTE grant to authenticated/anon.
+- Aggregate metadata found exactly one enabled Production operator row. Its enabled action set is: `inspect`, `register`, `refresh_versions`, `update_metadata`, `upload_version`, `deploy`, `rollback`, `set_policy`. Delete is absent. No operator UUID or personal data was copied into the record.
+- **Open privileged-assignment gate:** the operator UUID/identity was not independently matched to the repository owner or an explicit approval record. Do not assume authorization from the row's existence. Do not disable, amend, re-enroll, or invoke the operator/Worker controls as part of this audit. Keep identity confirmation UNVERIFIED until a trusted approved source exists.
+
+**Security Advisor warning**
+- The Security Advisor warning `authenticated_security_definer_function_executable` is caused by this intentional authenticated RPC façade. This is still a warning and is not suppressed.
+- The function is constrained as documented above, but a privileged SECURITY DEFINER path remains sensitive. Treat the warning as accepted-but-monitored, not as PASS or as an automatically exploitable vulnerability. Re-review on changes to function body, owner, ACL, search_path, operator records or AAL2 logic. Do not revoke or change the grant without a fully tested replacement path.
+
+### 5. Supabase leaked-password protection / Free-plan boundary
+
+- Production Supabase organization is on the Free plan; project is ACTIVE_HEALTHY.
+- The production Auth Advisor reports HaveIBeenPwned leaked-password protection disabled.
+- Current official Supabase documentation states leaked-password protection is available on Pro Plan and above: https://supabase.com/docs/guides/auth/password-security
+- Do not upgrade or create a paid dependency. Record this as a Free-plan limitation. Maintain the strongest password length/complexity and MFA settings available on Free, without claiming that these fully replace HIBP checks on direct Auth API paths.
+- Supabase Security Advisor guidance for authenticated SECURITY DEFINER warnings: https://supabase.com/docs/guides/observability/advisors?lint=0029_authenticated_security_definer_function_executable
+
+### 6. Provider dispatch boundary follow-up (no API calls)
+
+- `main.py` obtains credentials using `capture_credentials()` and candidates using `capture_model_candidates()` on each Streamlit rerun. `capture_model_candidates()` resolves via `get_model_candidates_for_dispatch()`, which enforces configured credential and provider-specific zero-cost/model allow-list guards.
+- The observed production call path sends those app-owned candidate snapshots to `call_seat()`; the `_dispatch_gate` checks request identity, round, credential and nonempty candidates. No HTTP/UI path accepting arbitrary user-provided candidate IDs was established in the reviewed call graph.
+- Lower-level `providers.call_seat()` still accepts an explicit candidate tuple for non-Cloudflare seats; this is a defense-in-depth/internal API hardening candidate. Do not call it an externally exploitable vulnerability without further taint/call-graph proof. Any future change must preserve cascade compatibility and add narrow tests.
+- Cloudflare performs an additional in-function account/plan/credential/model allow-list recheck. PR #133 strengthens Gemini project/key consent at the candidate resolver boundary, but does not independently prove account billing.
+- No Gemini, Groq or Workers AI API/provider calls were made. Do not enable a provider without account-level Free/no-billing evidence.
+
+### 7. Persistent automations and next-run state
+
+- Daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` remains enabled, timezone Asia/Riyadh, daily flexible schedule. Prompt updated 2026-12-01 to read this baseline, Issue #79 latest comment and live production HEAD first; it now contains the PR #132/#133/#134 states and new Supabase/Cloudflare security gates.
+- Weekly API-free-tier review `Automation_23faf3bbda7081918aff464ea39b3b9a` remains enabled, timezone Asia/Riyadh, next run 2026-12-06 09:00. Prompt updated to require official sources, account-specific proof, no API calls and no paid browser/credits.
+- Cloudflare account monitor `Automation_96148afec6088191bafa1fd20e1e32e0` remains enabled through its configured final check on 2026-12-01; it must stop after that date as already specified. No session/credit workaround.
+- Historical daily security/public-beta automation remains disabled; no duplicate automation was re-enabled.
+
+### 8. Global constraints reaffirmed
+
+- $0 only. No paid plan, card, credit, AI Gateway, Local Engine, or paid fallback.
+- No Firecrawl/TinyFish/credit-consuming browser; no provider calls pending actual account-level Free proof.
+- No secret/token/OTP/JWT/password/cookie/private Auth identity exposure.
+- No direct Production DB/Auth/RLS/Edge Function/Secrets/operator/Worker mutation, deploy, rollback, or merge without appropriate explicit authorization.
+- Do not repeat Android, Auth/RLS, backup/restore, voice, or exact-head test suites that already passed unless a related source change or concrete regression justifies it.
+- Keep Streamlit runtime SHA, Cloudflare account billing, Worker active traffic and operator-owner identity as **UNVERIFIED** until first-party evidence is obtained.
+
+
+---
+
+## Weekly official API free-tier review — 2026-12-01
+
+This report was executed inline from the enabled weekly automation `Automation_23faf3bbda7081918aff464ea39b3b9a` using official provider documentation only. No API request, inference, credential use, dashboard login, account-setting modification or paid tool was used. Account-specific eligibility remains unverified.
+
+### Google Gemini Developer API
+
+Official sources checked:
+- Pricing: https://ai.google.dev/gemini-api/docs/pricing
+- Rate limits / usage tiers: https://ai.google.dev/gemini-api/docs/rate-limits
+
+Findings:
+- The official Standard pricing tables show Free Tier input/output as free of charge for `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-3.5-flash-lite`. Other model availability must be verified by exact model and current pricing table; don't infer Free eligibility from family or marketing.
+- Google's Free tier grants limited access to certain models, free input/output tokens and AI Studio access, but Google explicitly marks Free-tier content as used to improve Google products. Paid tier says content is not used to improve products. This is a data confidentiality concern for private Council conversations and must be considered before use.
+- API limits are model/project-dependent and include RPM, TPM and RPD; AI Studio shows actual current limits, which can change by model/account. RPD resets at midnight Pacific time. Exact project limits are not available from public docs alone.
+- Usage tier table: Free qualification is an active project/free trial (some projects require verification); Tier 1 requires setup and linking an active billing account. Thus the existence of a valid key or API model config does not prove Free/no-billing. A project linked to active billing moves out of Free eligibility.
+- Avoid paid ancillary tools: Google Search/Maps grounding can become billable after allowance; don't enable such tools in the $0-only Council path.
+- Account/project-level billing linkage and Free tier status remain **UNVERIFIED**. No Google Cloud/AI Studio dashboard session was used.
+
+### Groq API
+
+Official sources checked:
+- Rate limits: https://console.groq.com/docs/rate-limits
+- Billing FAQs: https://console.groq.com/docs/billing-faqs
+- Data use: https://console.groq.com/docs/your-data
+
+Findings:
+- Groq documents Free Plan Limits and Developer Plan Limits as separate tables; exact current limits for an organization are available in its own Console Limits page. Rate-limit dimensions include RPM, RPD, TPM, TPD, and audio seconds; limits are organization-level and model-specific. Do not copy the page's Developer table as Free limits or guess the Council's exact quotas.
+- Moving from Free to Developer requires a valid payment method (credit card, US bank account or SEPA debit) and Developer is pay-as-you-go. Developer includes configurable spend limits, but that tier requires payment; do not upgrade or add a payment method.
+- By default, Groq says inference customer data is not retained. Usage metadata is retained; inputs/outputs may be temporarily logged for reliability or suspected abuse for up to 30 days. Zero Data Retention is available in Data Controls, but the Council's actual account setting has not been read. Batch files may persist for up to 30 days; fine-tuning datasets/weights until deleted. Do not use those stateful features.
+- Actual Groq organization plan, model permissions, exact quota table, and ZDR settings remain **UNVERIFIED**. No console dashboard session or API request was used.
+
+### Cloudflare Workers AI
+
+Official sources checked:
+- Pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
+- Model availability change: https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/
+- Workers account limits: https://developers.cloudflare.com/workers/platform/limits/
+- Data use: https://developers.cloudflare.com/workers-ai/platform/data-usage/
+
+Findings:
+- Official pricing currently documents a 10,000 Neurons/day free allocation. On Workers Free, use beyond the included allocation fails rather than charging; on Workers Paid, use above the included allocation is billed at $0.011 per 1,000 Neurons. The limit is documented as resetting daily at 00:00 UTC.
+- Cloudflare's July 28, 2026 changelog explicitly lists `@cf/zai-org/glm-4.7-flash` as still available on Workers Free; selected more resource-intensive models (including `@cf/zai-org/glm-5.2` and Kimi K2.6/K2.7-code at that time) require Workers Paid. Keep the Council's explicit model allow-list narrow and recheck model eligibility before changes.
+- The general Workers account limit page, last updated Nov 25, 2026, says Workers Free provides 100,000 requests/day and 10 ms CPU; Workers spending limits can reject new invocations at a configured threshold. The user's account plan and actual spending-limit settings were not read; don't rely on an assumed $0 spend threshold.
+- Cloudflare states that Workers AI customer content is not used to train the provided AI models or improve Cloudflare/third-party services absent explicit consent; content may be stored when paired with Cloudflare storage products such as R2/KV/DO/Vectorize.
+- The Cloudflare account's plan/billing, Neurons usage, spending-limit configuration, exact Worker deployment and active traffic remain **UNVERIFIED**. A CI canary build and an active Supabase Edge Function are not evidence of active Worker AI inference.
+- Search index and direct page metadata returned different last-updated labels for the pricing page; record the content check date as 2026-12-01 and don't assert an unambiguous last-updated date for the pricing document.
+
+### Project policy decision — no change to provider activation
+
+| Provider | Public free offering documented? | Account-specific $0/no-billing proof | Council status |
+|---|---|---|---|
+| Gemini API | Yes, selected models only | Not obtained | BLOCKED / UNVERIFIED |
+| Groq API | Yes, Free Plan documented | Not obtained | BLOCKED / UNVERIFIED |
+| Cloudflare Workers AI | Yes, 10,000 Neurons/day on Workers Free; GLM-4.7-Flash documented as eligible | Not obtained | BLOCKED / UNVERIFIED |
+
+No provider was activated. No provider API validation call, inference, test prompt or quota probe was sent. Do not add billing methods, upgrade, use paid fallback, enable AI Gateway credits, or rely on README/secret presence as billing proof. Keep official API-only, explicit `*_FREE_MODELS`, no Local Engine, no Dynamic Model Discovery and no automatic model selection.
+
+### Operational implications
+
+1. Gemini Free may involve Google product-improvement use of submitted content; never send sensitive/private Council history until data-use acceptability is explicitly established.
+2. Never enable Search/Maps grounding or other separately billed tools within the $0-only path.
+3. Groq ZDR status must be account-verified before any confidential content is sent; do not assume the default setting is identical to enabled ZDR.
+4. Cloudflare Free plan must be confirmed at account level before relying on the daily hard-stop. If account is Paid, overages can bill.
+5. The weekly monitoring automation remains enabled and must compare official published terms/last-updated dates and account-level evidence only. If no verifiable account proof exists, continue to report UNVERIFIED and do not test the provider API.
+
+### Weekly automation result
+- Automation `Automation_23faf3bbda7081918aff464ea39b3b9a` was invoked once immediately after its prompt update and executed inline in this turn using the official-source review above.
+- The weekly task remains enabled, Asia/Riyadh timezone, next scheduled occurrence `2026-12-06T09:00:00+03:00`.
+- Daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` remains enabled and was already updated to reread this baseline and Issue #79 at the start of every run.
+
+
+---
+
+## Final Cloudflare Observability account-monitor report — 2026-12-01
+
+This is the final report for `Automation_96148afec6088191bafa1fd20e1e32e0`. It was executed inline once on 2026-12-01 and then the automation was disabled as its prompt required stopping after the December 1 report. No Cloudflare dashboard login, API token, browser credit, Firecrawl, TinyFish or billable account operation was used.
+
+### 1. Cloudflare's new pricing effective today
+
+Official Cloudflare Observability pricing says that from **2026-12-01** all standard Cloudflare logs/traces use the new common pricing model. Existing Workers Observability customers on Free/Pro/Business move automatically on that date; ingestion charges apply only to data received on/after the change.
+
+**Shared Observability datasets and allowances**
+- Included pooled logs/traces: Cloudflare Traces, Workers Logs, Workers Traces, Containers logs, R2 Data Access Logs, AI Gateway logs, Issues.
+- Free plan: 0.5 GB/day ingestion and seven-day retention. At the daily ingestion cap, Cloudflare stops ingesting new data; ingestion resumes at 00:00 UTC. No extra ingestion is available on the Free plan; this is a hard stop, not an automatic paid fallback.
+- Paid plan: 50 GB per billing cycle ingestion and 10 GB-month storage included. Additional ingestion costs $0.25/GB; additional storage costs $0.10/GB-month. Paid usage continues automatically after the included allowance is exhausted. Ingestion and storage are separate meters.
+- Queries, dashboards, alerts and analytics do not add separate charges under the new shared Observability pricing.
+- The new pricing page was last updated Oct 25, 2026; content checked 2026-12-01.
+
+**Log Explorer (Legacy) remains separate**
+- Log Explorer datasets do not consume the shared Observability pool.
+- Price: $1 per GB ingested, with 30-day retention. Treat enablement and charges independently from Workers Logs/Observability; do not confuse add-on state with Workers plan.
+- Standard Observability pooled datasets have seven-day retention.
+
+Official source: https://developers.cloudflare.com/observability/pricing/
+
+### 2. Dataset and ingestion measurement
+
+Cloudflare says ingestion is measured pre-compression and includes event body, default enriched attributes and custom attributes; dropped events are excluded. Sampling before storage reduces ingestion and storage. Dataset documentation reports estimated average event sizes (not a substitute for the actual account's byte metrics): Workers 4.84 KB, Containers 1.88 KB, R2 Data Access Logs 1.55 KB, AI Gateway 2 KB, Issues 2.64 KB. Actual daily consumption cannot be computed from event count alone without measured sizes. Avoid double counting across shared-pool datasets.
+
+Official source: https://developers.cloudflare.com/observability/logs/datasets/
+
+### 3. Prior Workers Logs limits are superseded today
+
+Workers Logs documentation last updated 2026-11-30 previously listed 200,000 daily events / three-day retention for Workers Free and 20 million/month for Paid, and stated that new pricing begins 2026-12-01. Do not reuse those old event-count or retention figures as today's common Observability allowance. Today's shared pricing is GB ingestion + storage as above. New Workers default Observability to enabled, but worker-specific config can override it.
+
+Official source: https://developers.cloudflare.com/workers/observability/logs/workers-logs/
+
+### 4. AI Council canary source-level setting
+
+Production Git source at `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` contains:
+- `cloudflare/ai-council-cloudflare-canary/wrangler.jsonc`, blob `ee6e3974e37d66aa87965d8a82cbbf029202647e`, with `"observability": {"enabled": false}`.
+- Canary README, blob `c91c6c9094e5534cc03960e92ab66afe7b2d3a08`, explicitly says Observability is initially disabled to avoid unnecessary events; canary is a health-only Worker without user data, secrets, external fetches or database connections.
+
+This is **source configuration evidence only**. It does not prove that the current deployed Worker uses this config, nor that other Cloudflare Workers/datasets are disabled.
+
+### 5. Actual account checks — UNVERIFIED, not zero
+
+No connected, free, authorized Cloudflare account read surface was available in this session. The following must remain **UNVERIFIED**:
+- Workers account plan Free vs Paid.
+- Observability plan/entitlement and Billable Usage ingestion/storage meters.
+- All dataset daily consumption, measured GB/MB, percentage of 0.5 GB daily Free allowance, measurement window and reset timestamp.
+- Log Explorer add-on/legacy dataset activation and separate metered ingestion.
+- Billing page, invoices and unexpected line items.
+- Account-wide list of enabled Workers and per-Worker Observability settings.
+- Active deployed canary version and live health/traffic.
+
+No prior report run was present in automation metadata (`last_run=null` before this final run), so no genuine consumption baseline or trend comparison exists. Do not record usage as zero or state that no invoice exists.
+
+### 6. Alert level and safe decision
+
+**Status: AMBER / ACCOUNT BILLING UNVERIFIED.** No paid subscription or unexpected charge is proven, so do not raise a false confirmed-billing incident. But because paid-plan usage continues automatically beyond allowance, an account on Paid with logs enabled could incur charges. Keep the account-level billing/usage gate open until first-party evidence exists. No settings were changed or services enabled/disabled.
+
+For AI Council's canary, Git source explicitly disables Observability; this reduces expected canary log ingestion if that exact config is deployed, but it does not establish overall account usage.
+
+### 7. Monitor automation closed
+
+- `Automation_96148afec6088191bafa1fd20e1e32e0` issued its one final 2026-12-01 report inline.
+- It is now disabled to satisfy the instruction to stop after the Dec 1 final report. No further checks are scheduled by this task.
+- No historical consumption baseline exists because its prior run record was null.
+- Keep daily engineering and weekly official API free-tier reviews enabled.
+
+
+---
+
+## Final automation and record synchronization — 2026-12-01
+
+This closure metadata is the latest state and supersedes earlier automation/baseline pointers where they differ.
+
+- Production branch `gitops-v0.4-final` was re-read after all work: HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Latest permanent baseline before this synchronization was `c8d71e4ce79f9573840fc4df6801666e1cbc2513`; this update will supersede it.
+- Latest Issue #79 evidence comments:
+  - Cloudflare/Supabase deployment and privilege audit: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7301535398
+  - Weekly Gemini/Groq/Workers AI official Free-tier report: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7301582535
+  - Final Cloudflare Observability Dec 1 report: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7301622416
+- PR #133 remains OPEN / DRAFT / UNMERGED; no merge authorization.
+- PR #134 remains OPEN / DRAFT / UNMERGED; no merge authorization.
+- Daily engineering automation `Automation_47dfcab693cc819181915f7498af1219`: **enabled**, Asia/Riyadh, daily flexible schedule; prompt now includes the final Cloudflare Observability pricing and account-level unknowns; next scheduled occurrence was `2026-12-01T09:00:00+03:00`.
+- Weekly official API Free-tier automation `Automation_23faf3bbda7081918aff464ea39b3b9a`: **enabled**, Asia/Riyadh, weekly Sunday; next occurrence `2026-12-06T09:00:00+03:00`; prompt includes provider pricing, limits, privacy and account-specific verification requirements.
+- Final Cloudflare account-monitor automation `Automation_96148afec6088191bafa1fd20e1e32e0`: **disabled** after its one final report on 2026-12-01, exactly as its instructions required. Do not recreate it unless separately requested.
+- Actual Cloudflare Workers/Observability/Log Explorer plan, Billable Usage and invoice values remain UNVERIFIED. The canary source explicitly disables observability but is not deployment proof.
+- A free direct fetch of the Streamlit URL and `/_stcore/health` returned an access/internal error from the web retrieval layer. This is not proof the app is down. Keep Streamlit live runtime SHA **UNVERIFIED**.
+- No Production DB/Auth/RLS/Secrets/Edge Function/operator/Worker configuration was modified; no provider API calls or paid services were used.
+
+At the next session start, always reread this latest baseline, Issue #79's newest comment and live GitHub Production HEAD before acting. Historical entries remain for audit chronology; do not treat their stale statuses or SHAs as current.
+
+
+---
+
+## Supabase Auth settings read-only boundary — 2026-12-01
+
+- A fresh read-only `get_issues(type=security,severity=warning)` returned a complete Security Advisor result with the same two warnings already recorded: `auth_leaked_password_protection` and the intentional monitored `authenticated_security_definer_function_executable` on the Cloudflare admin RPC.
+- The currently connected Supabase tool surface does not provide a read-only Auth configuration endpoint for the configured minimum password length/strength. Therefore the exact live value (12 vs 14 characters) remains **UNVERIFIED**; do not infer it from the user's earlier UI report or application-side validation, and do not change it through SQL or another route.
+- No Auth setting was changed. HIBP remains disabled under the Free-plan constraint as recorded above.
+
+
+---
+
+## Engineering continuation checkpoint — 2026-12-01 (fresh verification after 6dbc7c5)
+
+This section supersedes earlier open-PR counts, stale automation pointers, and any older check status that conflicts with the fresh reads below. It does not supersede historical evidence tied to a different commit.
+
+### Production source and exact-head CI
+
+- Production branch: `gitops-v0.4-final`.
+- Fresh GitHub branch read: HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; no production source change was made in this continuation.
+- Fresh exact-commit checks on the production SHA:
+  - AI Council CI push run [#46580993079](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46580993079): SUCCESS.
+  - Publish workflow for this push [#46580994092](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46580994092): SKIPPED; no release was created.
+  - A Supabase Preview check observed on this commit was SKIPPED; never count this as PASS. The linked Supabase integration does not have preview branch creation enabled. No DB migration is present in PR #134.
+- The prior post-merge production workflows on `20c0a34...` remain PASS: AI Council CI #46578461452, HOTFIX164.15 #46578461407, HOTFIX164.16 #46578461408, HOTFIX164.17 #46578461500, and Supabase integration check #142406981711.
+- Repository ruleset [#25483477](https://github.com/Mamoussa1966/free-chat-app/rules/25483477) was read directly and is ACTIVE for the production branch: required strict status `CI / regression-and-package`, Squash-only merge, resolved review threads, no deletion/non-fast-forward, and no bypass actors. Important governance limitation: `required_approving_review_count=0`, so the ruleset does not enforce a human approval. The branch-protection endpoint itself returned 403 to the integration; do not claim more protection details than the readable ruleset exposes.
+
+### Open pull-request inventory — fresh list (six, all Draft/Open/Unmerged)
+
+| PR | Head SHA | Current finding / exact-head evidence | Guard |
+|---|---|---|---|
+| [#134](https://github.com/Mamoussa1966/free-chat-app/pull/134) | `23fde462cd5c8928a20d98f87f77c8ec01aecd41` | Documentation-only reconciliation of the Cloudflare/Supabase production state. Exact-head CI [#46581099567](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46581099567) SUCCESS; one required CI job completed successfully. No review submissions or review threads. | Keep Draft and unmerged absent separate owner authorization. |
+| [#133](https://github.com/Mamoussa1966/free-chat-app/pull/133) | `e178e3da6c1cee5306adc6b7a4b66dde54a18734` | Gemini Free-tier attestation binds exact GCP project ID and API-key SHA-256; voice checks the credential passed. Push CI #46579426371 and PR CI #46579434617 SUCCESS, 1,067 passed / 3 skipped / 0 failed on exact head. No review submissions or threads. | Keep Draft and unmerged; the binding is not account billing proof. Gemini remains blocked pending project-specific Free/no-billing evidence and privacy assessment. |
+| [#128](https://github.com/Mamoussa1966/free-chat-app/pull/128) | `88195a335992f549f24d45045bf963403b4376c6` | Production non-operator negative acceptance was already performed with the dedicated non-operator test identity: authenticated RPC denied with `admin_access_denied / operator_not_enrolled`; no Worker helper/deploy was reached. CI run #46478782851 and AI Council CI #46478782865 SUCCESS. | This was a controlled production denial probe with an audit entry. Do not repeat or merge this test-only PR. |
+| [#127](https://github.com/Mamoussa1966/free-chat-app/pull/127) | `90e1572974e8dc57751576e8ae55e98abf78e6bd` | Same authorization denial probe is pinned to the isolated Supabase Test project. Supabase Auth live acceptance #46463019938 and AI Council CI #46463019658 SUCCESS. | Test-only, Draft; do not repeat absent regression or merge. |
+| [#118](https://github.com/Mamoussa1966/free-chat-app/pull/118) | `f0290f4888474fe2fe6039e99267c49ec4948139` | Autonomous maintenance-agent proposal uses Gemini CLI with an explicit model and restricted file tools; AI Council CI #46397067255 SUCCESS. | Draft/NO-GO. Do not activate scheduler or invoke Gemini until private account Free/no-billing and data-use approval are independently established. |
+| [#112](https://github.com/Mamoussa1966/free-chat-app/pull/112) | `f33a0f3a728221ffbe69bd422b462b4aa76e29d0` | Isolated Clerk pilot; prior CI/Auth refresh/PostgREST/RLS/browser/mobile/voice checks succeeded. No production auth migration. | Draft/NO-GO; Native Supabase Auth remains production path. Do not merge or delete pilot records/migrations. |
+
+No PR merge was performed in this continuation. Existing authorization to merge #132 does not authorize any new PR.
+
+### Production Supabase, security and identity gates
+
+- Production project `wzhsilufajemyqtednie` and Test project `pidcepvwsezdrlhxqksg` both report `ACTIVE_HEALTHY`; organization plan is Free.
+- Fresh Security Advisor read still returns exactly two warnings:
+  1. `auth_leaked_password_protection`: HIBP leaked-password protection is disabled.
+  2. `authenticated_security_definer_function_executable`: expected warning for the authenticated-only Cloudflare Admin dispatcher.
+- Current official Supabase Password Security documentation [https://supabase.com/docs/guides/auth/password-security](https://supabase.com/docs/guides/auth/password-security) explicitly says leaked-password protection is available on Pro Plan and above. No paid upgrade or workaround is authorized.
+- The actual hosted Auth minimum password length/strength remains UNVERIFIED (12 vs 14). Connected Supabase tools do not expose a read-only Auth configuration action. No SQL, secret or write API was used to infer/change it.
+- Prior read-only gateway inspection remains current unless source/DB changes: one enabled Production operator row has the full supported action set except delete; identity has not been matched to owner approval. Do not alter or re-enroll it without proper verification and approval.
+
+### Cloudflare gateway source and live-runtime distinction
+
+- Supabase production `cloudflare-worker-admin` Edge Function remains ACTIVE v2 with `verify_jwt=true`; its deployed source previously matched the Git file byte-for-byte. This does not prove Cloudflare Worker canary traffic is active.
+- Cloudflare account Workers plan/billing, Observability meter values, Log Explorer entitlement, invoices, and active canary deployment/traffic remain UNVERIFIED.
+- Streamlit Community Cloud page and `/_stcore/health` were freshly attempted through the free web fetch path and both returned inaccessible/Internal Error. This is a retrieval failure, not proof the app is down. Runtime SHA remains UNVERIFIED.
+- No Firecrawl/TinyFish/browser credits, provider calls, account tokens, production secrets, or private user data were used.
+
+### Daily engineering execution and automation state
+
+- The enabled daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` was explicitly invoked with `run_now`; it returned an inline execution prompt ("Ready to run in this conversation"), not a completed background run record. The current conversation then carried out that saved review instruction against GitHub and Supabase sources. Do not represent the tool response as an independently recorded successful automation run.
+- Daily engineering remains ENABLED, Asia/Riyadh, daily target 09:00; weekly API Free-tier review `Automation_23faf3bbda7081918aff464ea39b3b9a` remains ENABLED, next 2026-12-06 09:00 Asia/Riyadh.
+- Final Cloudflare account-monitor task `Automation_96148afec6088191bafa1fd20e1e32e0` remains DISABLED after its required final 2026-12-01 report; do not recreate it.
+- The prompts must be updated to read this baseline, Issue #79's newest comment, live Production HEAD, all six open PRs and exact-head checks at the start of every future run. Preserve $0/no-secret/no-provider/no-unauthorized-merge constraints.
+
+### Internal provider-boundary hardening review
+
+- `providers.call_seat(..., model_candidates=...)` still accepts an explicit candidate tuple for non-Cloudflare seats; the Cloudflare seat performs an in-function allowlist recheck.
+- The observed Streamlit request path captures candidates via `capture_model_candidates()`, which resolves through `get_model_candidates_for_dispatch()`, and passes those app-owned candidates into `call_seat`. No public HTTP/UI path accepting arbitrary user input as `model_candidates` was established.
+- Keep this as internal hardening follow-up, not a confirmed externally exploitable vulnerability. Do not change the cascade or force model compatibility without a call-graph/taint review and targeted regression plan. No provider API calls were used.
+
+### Next safe actions
+
+1. Continue fresh read-only inspection of GitHub, Supabase and official docs, and update the permanent baseline/Issue #79 after meaningful results.
+2. Keep PR #133/#134 Draft and unmerged absent explicit authorization; keep #127/#128/#112/#118 test/pilot proposals out of production.
+3. Pursue no-cost first-party Cloudflare plan/traffic evidence and Streamlit runtime binding only if an authorized free read-only source becomes available. Otherwise preserve UNVERIFIED.
+4. Do not repeat successful mobile/Auth/RLS/voice/backup tests or existing controlled production denial probes without a specific regression.
+5. Do not activate Gemini/Groq/Workers AI, paid features, or autonomous provider workflows until account-level zero-cost eligibility and privacy are independently proven.
+
+
+## Final persistence sync — 2026-12-01
+
+- This continuation's detailed report is persisted in Issue #79 comment [#7301735077](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7301735077); the Issue body has also been updated as the resumption index.
+- The daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` prompt was successfully updated and remains ENABLED, Asia/Riyadh daily at its existing 09:00 target. Its new instructions include the current production SHA, the six-PR inventory, current security gates, and this report/issue as the first references.
+- The weekly official API Free-tier automation `Automation_23faf3bbda7081918aff464ea39b3b9a` prompt was successfully updated and remains ENABLED on its existing weekly Sunday schedule, next 2026-12-06 09:00 Asia/Riyadh.
+- Neither automation schedule was changed. The Cloudflare final monitor remains DISABLED per its completed one-time final-report instruction.
+- The immediate daily automation `run_now` response was an inline task request, not a completed background run. The saved engineering prompt was executed in this conversation with direct GitHub/Supabase reads; do not claim a separately recorded background run.
+- No new production source, Auth, RLS, DB, Secret, Edge Function, operator, Worker or conversation-data mutation occurred. No provider API request, Firecrawl/TinyFish/browser credit, or paid action occurred.
+
+
+---
+
+## Latest continuation — daily engineering and provider review (2026-12-01)
+
+This section is the newest chronological resumption record. It supersedes every older baseline or prompt statement that calls the official API Free-tier review weekly/Sunday, treats an older evidence SHA as current, or claims a Cloudflare monitor is active. Historical test evidence remains valid only for the exact source SHA and run that produced it.
+
+### Production source pointer and limitation
+
+- Production branch: `gitops-v0.4-final`.
+- Newest GitHub repository commit search on 2026-12-01 returned `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`, matching the last recorded Production HEAD after PR #132. No newer repository commit was observed.
+- The connected GitHub read surface confirms that the production branch exists and that `20c0a34...` is the newest repository commit, but it does not expose a direct branch-ref SHA read action in this session. Therefore this checkpoint describes `20c0a34...` as the latest confirmed/consistent Production pointer, not as a freshly returned branch-ref response.
+- Production CI evidence remains AI Council CI #46580993079 SUCCESS; publish run #46580994092 SKIPPED (no release). Do not equate CI/source state with Streamlit deployment.
+- Streamlit Community Cloud runtime/source SHA remains UNVERIFIED. Prior endpoint retrieval errors do not prove the app is down.
+
+### Open PR inventory
+
+Fresh Issue reads on 2026-12-01 confirmed all six entries below remain OPEN. The latest exact-head record remains Issue #79 comment #7301735077. Their Draft/Unmerged flags and SHAs below are last recorded in that exact-head inventory; re-read PR detail before any action.
+
+| PR | Last recorded exact head | State / guard |
+|---|---|---|
+| #134 | `23fde462cd5c8928a20d98f87f77c8ec01aecd41` | Documentation-only Cloudflare gateway reconciliation; CI #46581099567 SUCCESS; Draft/Open/Unmerged. No merge authorization. |
+| #133 | `e178e3da6c1cee5306adc6b7a4b66dde54a18734` | Gemini project/key confirmation binding; 1,067 passed / 3 skipped; Draft/Open/Unmerged. Does not prove account Free/no-billing. No merge authorization. |
+| #128 | `88195a335992f549f24d45045bf963403b4376c6` | Production non-operator denial probe completed; denied as `admin_access_denied / operator_not_enrolled`; do not repeat. Draft/Open/Unmerged. |
+| #127 | `90e1572974e8dc57751576e8ae55e98abf78e6bd` | Isolated Test-project non-operator denial probe completed; do not repeat. Draft/Open/Unmerged. |
+| #118 | `f0290f4888474fe2fe6039e99267c49ec4948139` | Gemini autonomous maintenance proposal remains Draft/NO-GO; do not activate or merge. |
+| #112 | `f33a0f3a728221ffbe69bd422b462b4aa76e29d0` | Isolated Clerk pilot remains test-only Draft/NO-GO; Native Supabase Auth remains production path. |
+
+No merge, Ready-for-review transition, deployment, rollback, branch-protection change or direct Production write occurred in this continuation.
+
+### Automation state — freshly verified
+
+- Engineering automation `Automation_47dfcab693cc819181915f7498af1219`: ENABLED, Asia/Riyadh, daily. Its prompt was updated successfully with mandatory continuity reads, $0/security constraints, serial evidence writes and correction of the provider-review cadence.
+- Official API Free-tier review `Automation_23faf3bbda7081918aff464ea39b3b9a`: ENABLED, Asia/Riyadh, DAILY. Its prompt was updated successfully. This daily schedule supersedes all older prompt/baseline text calling it weekly or Sunday.
+- Both tasks were invoked with `run_now`; both returned an inline execution prompt (“Ready to run in this conversation”), not a completed background-run record. Their saved instructions were executed in this conversation. Do not claim an independent completed background run.
+- Cloudflare account monitor `Automation_96148afec6088191bafa1fd20e1e32e0`: DISABLED after its final required report on 2026-12-01. Do not recreate without a separate request.
+
+### Daily official-source provider review — 2026-12-01
+
+No provider API request, inference, quota probe, credential use, account login, account setting change or billing action occurred.
+
+- **Gemini API: BLOCKED / account UNVERIFIED.** Public free model pricing is not proof of this project's Free eligibility or no-billing status. Exact quotas/model availability are project-specific. Unpaid-service content may be used by Google to improve products and may be human-reviewed under applicable terms; confidential Council conversation history must not be sent to Gemini Free. PR #133's project ID/key-fingerprint binding is a freshness control, not billing evidence. Official references: [pricing](https://ai.google.dev/gemini-api/docs/pricing), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [terms](https://ai.google.dev/gemini-api/terms).
+- **Groq API: BLOCKED / account settings UNVERIFIED.** Official rate-limit documentation says the exact limits are organization-specific and visible in the organization's Limits page; public tables are Developer-plan summaries, not Free-plan limits. Rate dimensions include RPM/RPD/TPM/TPD and audio seconds; exceeded limits return HTTP 429. Developer tier is pay-as-you-go and requires a valid payment method. Inference content may be retained up to 30 days for reliability/abuse monitoring unless Zero Data Retention is enabled; actual ZDR status remains unverified. References: [rate limits](https://console.groq.com/docs/rate-limits), [billing FAQ](https://console.groq.com/docs/billing-faqs), [data use](https://console.groq.com/docs/your-data).
+- **Cloudflare Workers AI: public Free allowance documented; account plan UNVERIFIED.** Official pricing currently documents 10,000 Neurons/day on Workers Free, reset at 00:00 UTC, with operations failing after the Free allocation is exhausted. On Workers Paid, usage beyond the allocation is billed at $0.011/1,000 Neurons. Some models require Paid billing; the model catalog/changelog lists `@cf/zai-org/glm-4.7-flash` and `@cf/google/gemma-4-26b-a4b-it` as Free-available. Standard inference is zero-retention after processing and Customer Content is not used to train models, with storage/logging/stateful feature exceptions. Actual account Workers plan, billing, spend control, meter, active canary traffic and invoices remain UNVERIFIED. References: [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [Workers AI limits](https://developers.cloudflare.com/workers-ai/platform/limits/), [account spending limits](https://developers.cloudflare.com/workers/platform/limits/), [data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/), [model plan notice](https://developers.cloudflare.com/changelog/product/workers-ai/).
+
+**Provider decision unchanged:** Gemini, Groq and Workers AI remain BLOCKED/UNVERIFIED for AI Council dispatch until relevant account/project Free/no-billing, exact model eligibility and no-charge hard-stop behavior are independently confirmed from authorized free first-party read-only account data. No provider calls or model activation.
+
+### Safety and regression preservation
+
+- $0 only; no paid plans, cards, credits, billing, paid fallback, Local Engine, Dynamic Model Discovery, automatic model selection, Firecrawl, TinyFish or credit-consuming browser.
+- No Production source, DB, Auth, RLS, Secrets, Edge Function, Worker, operator, or conversation-data mutation; no PR merge.
+- No rerun of successful mobile, Auth/refresh, RLS, backup/restore, voice, HOTFIX164.30 closure or controlled denial probes absent a relevant source change or concrete regression.
+- Supabase Production/Test state, Security Advisor warnings and Auth password-length boundary remain as previously recorded; actual hosted minimum password strength (12 vs14) is UNVERIFIED.
+- Cloudflare account billing/Observability/Log Explorer/active traffic remain UNVERIFIED. The final account-monitor automation is disabled by design.
+
+### Permanent Issue #79 report and next actions
+
+- Detailed 2026-12-01 continuation and provider review: [Issue #79 comment #7302243118](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302243118).
+- At every session start, read this baseline, Issue #79 body and its newest comment; then obtain current Production/PR evidence. Never trust a saved SHA pointer alone.
+- After meaningful work, append one new dated checkpoint to this baseline and Issue #79; serialize baseline writes. Update both recurring prompt pointers to the exact new baseline commit/blob/comment references.
+- Continue seeking Streamlit runtime SHA and Cloudflare account-level billing/traffic proof only via free, authorized, first-party read-only sources. If unavailable, retain UNVERIFIED.
+
+
+---
+
+## Provider-dispatch boundary trace — 2026-12-01
+
+This is a read-only source-trace result and supersedes earlier wording that described this provider-boundary review as wholly pending.
+
+- Production branch files read: `providers.py` blob `33d9d1ea5d8039be673f3c18241750bba981f70f`; `main.py` blob `e2b8b100cb953e6335d3c01ba0e9bbd77a255dc0`.
+- `get_model_candidates_for_dispatch()` in providers.py returns candidates only for the explicitly gated Gemini and Cloudflare Workers AI seats; other provider seats return an empty tuple. `capture_model_candidates()` derives the runtime snapshot from that function.
+- Main application startup captures that snapshot server-side. The UI multiselect accepts provider seat keys, not model identifiers. `_run_round()` passes the application-owned snapshot through `_dispatch_gate()` and `_round_model_candidates()` to `call_seat()`. `diagnostic_seat()` separately intersects caller-supplied candidates with the approved candidates.
+- `call_seat()` itself still trusts caller-supplied candidates for non-Cloudflare seats; Cloudflare candidates are revalidated inside the function. This is a **confirmed internal defense-in-depth gap**, but the focused trace did **not** establish an externally user-controlled path to arbitrary model candidates. Do not label it an externally exploitable vulnerability.
+- No code patch was made because the connected GitHub read surface in this trace did not expose a repository tree/code-search operation to enumerate every test/call site. Compatibility impact on direct provider/cascade tests has not yet been mapped.
+- Next safe engineering step: enumerate every production/test call site; add a narrow all-seat boundary intersection with `get_model_candidates_for_dispatch(seat)`; preserve Gemini/Cloudflare identity, order, cascade behavior, zero transport retries and Request determinism; add focused positive/negative injected-candidate tests; run only the affected focused tests and exact-head CI; open a Draft PR from the current Production base. No merge or provider activation without separate authorization.
+- Full trace, file links, line ranges, and explicit scope caveat: [Issue #79 comment #7302276759](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302276759).
+- No source/DB/Auth/RLS/Secret/Worker/operator/conversation-data mutation and no provider API call occurred in this trace.
+
+
+---
+
+## Direct ref and provider call-site inventory — 2026-12-01
+
+This section supersedes the earlier temporary limitation statement in the previous continuation report.
+
+### Production branch ref — direct read completed
+
+- GitHub Git Data endpoint `GET /repos/Mamoussa1966/free-chat-app/git/ref/heads/gitops-v0.4-final` returned exact ref `refs/heads/gitops-v0.4-final` and object SHA `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- This is now a direct branch-ref verification, not merely a repository commit-search inference.
+- PR #133 and #134 each report the same exact base SHA `20c0a34...`.
+
+### Fresh PR metadata on 2026-12-01
+
+All six PRs individually fetched as OPEN / Draft / Unmerged. Their exact heads and PR-reported base SHAs are:
+
+| PR | Head SHA | Base SHA | Mergeable |
+|---|---|---|---|
+| #134 | `23fde462cd5c8928a20d98f87f77c8ec01aecd41` | `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` | true |
+| #133 | `e178e3da6c1cee5306adc6b7a4b66dde54a18734` | `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` | true |
+| #128 | `88195a335992f549f24d45045bf963403b4376c6` | `487fd1d24d8cac2180a76102725ef4c5a8e07569` | true |
+| #127 | `90e1572974e8dc57751576e8ae55e98abf78e6bd` | `487fd1d24d8cac2180a76102725ef4c5a8e07569` | true |
+| #118 | `f0290f4888474fe2fe6039e99267c49ec4948139` | `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0` | true |
+| #112 | `f33a0f3a728221ffbe69bd422b462b4aa76e29d0` | `b4883ff5f33aa721c42909a2b09a2f2baf8325e8` | false |
+
+Mergeability is metadata only, not permission. No PR changed state, was merged, marked Ready, or rebased.
+
+### Expanded provider-boundary call-site/test inventory
+
+- GitHub code search on the current Production commit returned 36 file-level results for `call_seat(` and 15 test files for `providers.call_seat(`.
+- The active route remains: `main.py` captures app-owned candidates through `capture_model_candidates()`; UI choice is provider seat keys only; `_dispatch_gate()` and `_round_model_candidates()` pass the approved snapshot; `diagnostic_seat()` separately intersects candidates with `get_model_candidates_for_dispatch()`.
+- Direct adapter tests deliberately pass synthetic candidate names to test transport and cascade mechanics across seats, including `tests/test_core.py`, `test_cascade_order.py`, `test_hotfix17_fixes.py`, `test_hotfix62_latency_contract.py`, `test_hotfix64_seat_budget.py`, `test_gemini_latency.py`, `test_gemini_latency_hardening.py`, `test_model_execution_identity.py`, `test_model_identity_attestation.py`, `test_execution_identity.py`, `test_deepseek_integration.py`, `test_grok_integration.py`, `test_claude_integration.py`, `test_provider_runtime.py`, `test_no_response_public_diagnostic.py`, `test_hotfix87_provider_reliability.py`, and Cloudflare-specific policy tests.
+- An unconditional all-seat allowlist intersection in `call_seat()` would block those adapter-level tests and requires an explicit safe test-only adaptation. It must not turn fake test candidates into real provider API calls.
+- The residual issue remains an internal defense-in-depth concern for direct non-Cloudflare calls, not an established external user-controlled route.
+- No code patch and no test rerun was performed. The next safe engineering step is to design a narrow internal dispatcher contract so application/provider calls require the server-owned, policy-approved candidate snapshot while adapter tests use explicit mocked/fake call boundaries; add negative injection tests proving no HTTP request; run only targeted policy/dispatch/cascade/identity suites; open a Draft PR. Do not merge or activate a provider.
+- Detailed report: [Issue #79 comment #7302327467](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302327467).
+
+No Production source/DB/Auth/RLS/Secrets/Worker/operator/conversation-data change; no API call, CI run or paid/credit action.
+
+
+
+---
+
+## Security and Public Beta daily monitor reactivated — 2026-12-01
+
+- Dedicated Security/Auth/Performance/Public Beta monitoring automation `Automation_6af2e67dd9b481918a6478b70cf1e1b7` was re-enabled and renamed `متابعة الأمن وجاهزية Public Beta`.
+- It is ENABLED with a daily Asia/Riyadh schedule target at 10:00, after the 09:00 engineering and provider-review tasks.
+- Its prompt was updated with current baseline/Issue #79/Production/PR pointers, all $0 and read-only constraints, explicit Auth settings UNVERIFIED, current Security Advisor warnings, Cloudflare and Streamlit runtime UNVERIFIED, and Public Beta NO-GO until evidence plus owner approval.
+- This monitor is explicitly report-only/read-only: it must not write the baseline or Issue #79 body and must not modify other automation prompts. The engineering daily task owns consolidated permanent evidence updates to avoid parallel file-write races.
+- The three active daily tasks are now:
+  1. Engineering `Automation_47dfcab693cc819181915f7498af1219`: 09:00 Asia/Riyadh.
+  2. API Free-tier review `Automation_23faf3bbda7081918aff464ea39b3b9a`: 09:00 Asia/Riyadh.
+  3. Security/Auth/Performance/Public Beta `Automation_6af2e67dd9b481918a6478b70cf1e1b7`: 10:00 Asia/Riyadh.
+- Cloudflare final account monitor `Automation_96148afec6088191bafa1fd20e1e32e0` and Observability expiry monitor `Automation_6aef6367c42c81918c3c27cfc15f0aec` remain DISABLED after their defined final-report windows ended 2026-12-01. Do not recreate them.
+- The three daily automation schedules are enabled; this does not claim an autonomous run has already completed for today. Previous `run_now` results returned inline prompts, and the corresponding work was executed directly in this conversation.
+- The current Public Beta decision remains NO-GO/BLOCKED; no launch approval or risk acceptance is inferred.
+- Latest supporting Issue #79 comment: [#7302358769](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302358769).
+- No Production source, DB/Auth/RLS, Secrets, Edge Function, Worker, operator record, conversation data or provider account changed. No provider API call, inference, paid action or credit-consuming browser was used.
+
+
+---
+
+## Live security review — 2026-12-01
+
+This is the newest live read-only Security/Auth/Performance/Release-gate review; supporting detail is in [Issue #79 comment #7302453151](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302453151).
+
+### Supabase project and advisors
+
+- Production project `wzhsilufajemyqtednie`, `ai-council-storage-prod`: ACTIVE_HEALTHY; ap-south-1; PostgreSQL 17.11.0.003.
+- Organization `pkpwycynhupcycirckog`: Free (`tier_free`). Applied migrations=5; latest `20261110091030_enforce_terminal_request_round_lifecycle`.
+- Security: exactly 2 WARN — `authenticated_security_definer_function_executable` on intentional authenticated facade `public.cloudflare_worker_admin_dispatch`, and `auth_leaked_password_protection` disabled.
+- Performance: exactly 2 INFO — unindexed `created_by` and `updated_by` FKs on `private_cloudflare.worker_admin_operators`.
+- Health: zero lints/issues; check complete.
+- Metadata counts only: `public.council_conversations` rows=2; `worker_admin_allowlist`=1; `worker_admin_versions`=4; `worker_admin_audit`=8; `worker_admin_operators`=1. No record content or personal IDs read.
+
+### Worker Admin gateway / private schema authorization
+
+- 14 functions in `private_cloudflare` reference that schema: owner postgres, SECURITY INVOKER, fixed search_path, no EXECUTE to anon/authenticated/service_role/PUBLIC.
+- Only public-schema function referencing `private_cloudflare` is `public.cloudflare_worker_admin_dispatch`: owner postgres; SECURITY DEFINER; search_path `pg_catalog, auth, private_cloudflare`; authenticated EXECUTE true; anon/service_role/PUBLIC false.
+- It validates authenticated non-anonymous/non-deleted/non-banned user; requires enabled operator and allowed action; enforces AAL2 for all non-list operations; list maps to inspect and requires null worker name/empty object payload; delete is unsupported; register and set_policy reject delete/allow_delete; payload bounded. This accounts for the intentionally remaining Security Advisor warning. Do not revoke or mutate.
+- Private schema USAGE false for anon/authenticated/service_role. Four private tables have RLS and FORCE RLS enabled, postgres-only ALL policies, and no SELECT/INSERT/UPDATE/DELETE privileges for those client roles.
+- `worker_admin_delete` is non-executable to client roles and requires a test-only unprotected allowlist entry, exact matching delete permission/confirmation, identity reread, empty references, disabled workers.dev and post-delete 404. It was not called.
+- `worker_admin_set_policy` includes explicit exact-confirmation demotion from production protection, accessible only via the operator/AAL2 gateway. Continue monitoring it as a privileged path.
+- Aggregate-only operator check: 1 row, 1 enabled, creator=owner, updated_by NULL. Allowlist: 1 enabled staging row, 0 production rows, 0 delete-enabled rows.
+- Audit: 8 rows; append-only BEFORE UPDATE/DELETE and context triggers active; operator audit and no-delete triggers active.
+- `current_setting('pgrst.db_schemas',true)` returned NULL; exposed Data API schemas remain UNVERIFIED.
+- Production Edge Function `cloudflare-worker-admin`: ACTIVE v2, verify_jwt=true, source SHA-256 `752108ca1ef1787c06e8872822a14877b9efea57854bce9e2bde3314df5e8044`. Source uses publishable/legacy anon key, validates current user via getUser, forwards user's JWT to RPC; no service-role/secret key read. Source read only, no invocation/deploy.
+
+### Council conversation persistence
+
+- `public.council_conversations`: RLS=ON, FORCE RLS=ON.
+- authenticated has SELECT/INSERT/UPDATE/DELETE; anon and service_role have none.
+- Four authenticated-only owner policies: SELECT/DELETE use `auth.uid() IS NOT NULL AND owner_id=(SELECT auth.uid())`; INSERT checks owner_id in WITH CHECK; UPDATE enforces owner_id in both USING and WITH CHECK.
+- Row count=2 is metadata only; no canonical_record or conversation content queried.
+
+### Performance
+
+- `worker_admin_operators`: 1 row, heap 8192 bytes, total 32768 bytes; cumulative stats seq_scan 272, seq_tup_read 260, idx_scan 17, idx_tup_fetch 9, insert 1, updates/deletes 0. The security review itself ran SELECTs; do not attribute cumulative increases to user workload.
+- EXPLAIN ANALYZE of created_by and updated_by filters used Seq Scan, one buffer hit each, execution 0.073ms and 0.075ms. No measured index benefit; no DDL/index change.
+- pg_stat_statements filtered metadata only; no actionable slow query established.
+
+### Auth / Password
+
+- Actual hosted Auth settings and minimum password remain UNVERIFIED via connected read-only account surface. Last user-visible Dashboard screenshot/data from 2026-11-12 is historical, not a current API read. Preserve the selected 12-character minimum; do not change to 14 or save settings.
+- Current official Supabase password documentation: leaked-password check through HaveIBeenPwned is Pro+; fewer than 8 characters not recommended; reauthentication for a session created within 24h is distinct from requiring current password. Organization is Free; no upgrade. Reference: [Supabase Password Security](https://supabase.com/docs/guides/auth/password-security).
+- MFA enrollment/enforcement for all users is not proven by provider availability/configuration alone.
+
+### GitHub / Release
+
+- Direct branch ref confirms `gitops-v0.4-final` HEAD=`20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Active ruleset #25483477 covers default branch and `gitops-v0.4-final`; strict required `CI / regression-and-package`, linear history, deletion/non-fast-forward prohibited, no bypass actors and current_user_can_bypass=never. However required approval count=0 and code-owner review=false; retain as release-governance WARN.
+- Production CI #46580993079 completed SUCCESS on exact SHA.
+- Publish #46580994092 completed SKIPPED; no release produced.
+- All six PRs #134/#133/#128/#127/#118/#112 remain OPEN/Draft/Unmerged per the fresh inventory in comment #7302327467. No merge/ready transition.
+- Streamlit runtime SHA remains UNVERIFIED. Cloudflare account plan/billing, Observability/Log Explorer usage and active canary traffic remain UNVERIFIED.
+
+### Decision
+
+- Security remains WARN (2) with bounded gateway/RLS controls; performance INFO (2) without measured indexing benefit; Health PASS (0 lints).
+- Auth settings, Cloudflare account billing/traffic and Streamlit runtime remain UNVERIFIED.
+- Public Beta remains **NO-GO / BLOCKED** until outstanding gates are proven and owner explicitly accepts any residual risks.
+- No source/DB/Auth/RLS/secret/Worker/operator/conversation write, no provider call, no tests, CI, merge, release or paid/credit service used in this review.
+- Next bounded engineering work remains a safe internal provider dispatch contract preserving mocked adapter tests, described in comment #7302327467; no patch until design/tests are ready.
+
+
+
+---
+
+## Daily automation single-writer protocol — 2026-12-01
+
+The automation prompts have been adjusted to prevent parallel writes to the same evidence file or Issue.
+
+- Provider API review `Automation_23faf3bbda7081918aff464ea39b3b9a`: ENABLED, daily target 08:00 Asia/Riyadh beginning 2026-12-02; explicitly report-only. It may not write the repository, baseline, Issue #79, or automation prompts.
+- Engineering `Automation_47dfcab693cc819181915f7498af1219`: ENABLED, daily target 09:00 Asia/Riyadh; the sole recurring writer for baseline file, consolidated Issue #79 comment/body, and all three task pointers.
+- Security/Public Beta `Automation_6af2e67dd9b481918a6478b70cf1e1b7`: ENABLED, daily target 10:00 Asia/Riyadh; explicitly report-only.
+- Daily targets are flexible recurring targets, not guaranteed exact times. The intended order is provider report, engineering consolidation, security/Public Beta report.
+- Engineering must read same-day reports when completed; when unavailable, retain prior evidence and report the missing input rather than inventing results.
+- Both Cloudflare final-report monitors remain disabled.
+- No production source/database/Auth/RLS/secrets/Worker/operator/provider-account mutation occurred with these schedule/prompt changes.
+- Supporting Issue #79 comment: [#7302485487](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302485487).
+
+
+---
+
+## Authoritative daily engineering continuation — 2026-12-01 08:10 UTC (supersedes prior PR inventory and current-run pointers)
+
+This addendum is the newest status record. Historical sections above remain useful for chronology but must not override the exact-head verification and automation order below.
+
+### Production source and checks
+
+- Production branch: `gitops-v0.4-final`.
+- Direct GitHub branch ref remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Production required CI remains SUCCESS; publish workflow is SKIPPED (no release). Supabase Preview is SKIPPED and is not a passing check.
+- Production runtime SHA in Streamlit Community Cloud remains UNVERIFIED. Cloudflare account plan/billing, Observability/Log Explorer meters/invoices, and active canary traffic remain UNVERIFIED.
+- No production code, deployment, DB, Auth, RLS, Secret, operator, Worker or account setting was changed.
+
+### New Draft PR #135 — runtime dispatch allowlist revalidation
+
+- URL: https://github.com/Mamoussa1966/free-chat-app/pull/135
+- Branch: `fix/verified-free-model-dispatch-gate-20261201`
+- Current exact head: `514bcc34ec9de12146177f33c7a90d153fafbabf`
+- Base: `gitops-v0.4-final` at `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`
+- Exactly two files: `main.py`, `tests/test_hotfix132_dispatch_gate.py`.
+- The actual Streamlit user-submission route and the HOTFIX141 A/B/C runtime harness opt into an application-owned, fresh `get_model_candidates_for_dispatch(seat)` snapshot immediately before dispatch. All supplied candidates are compared against the allowlist. Any unapproved or mixed list fails closed. This is a local check and does not contact a provider.
+- Internal offline adapter/harness call signatures are preserved when the explicit live-runtime enforcement flag is absent. This maintains test isolation and synthetic-model compatibility.
+- Current exact-head required CI push and PR runs both SUCCESS: [#46604250723](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46604250723) and [#46604257241](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46604257241). The regression suite reports **1,065 passed, 3 skipped**; release ZIP integrity and SHA-256 sidecar checks succeeded.
+- Exact-head Python matrix and Supabase Preview jobs are SKIPPED (not PASS). At the time of this addendum, dedicated phone-browser, Auth/restore/account-switching, Supabase RLS two-account and virtual-microphone jobs are still IN_PROGRESS; append a follow-up only after exact-head completion.
+- Two intermediate code heads were rejected and superseded: `bf4f762d...` produced 20 offline harness failures because the resolver was invoked in synthetic tests; `384a393c...` produced one observer-signature failure because an optional argument was passed even when not enforcing. The call path was corrected. Do not attribute these intermediate failures to current head `514bcc34...`.
+- PR #135 is OPEN / DRAFT / UNMERGED. No merge, Ready-for-review transition or deployment is authorized.
+
+### Current open PR inventory — seven, all open Draft/unmerged
+
+- #135 — dispatch allowlist revalidation, current head `514bcc34ec9de12146177f33c7a90d153fafbabf`, exact-head required CI PASS; separate browser/Auth/RLS/voice checks pending.
+- #134 — Cloudflare gateway documentation reconciliation, head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`, exact-head CI passed.
+- #133 — Gemini Free confirmation project/key binding, head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`, exact-head CI passed; not proof of account billing tier.
+- #128 — production non-operator denial probe already completed; do not repeat.
+- #127 — isolated Test-project non-operator denial probe already completed; do not repeat.
+- #118 — autonomous Gemini maintenance agent, Draft/NO-GO; do not activate without account-specific Free/no-billing and privacy approval.
+- #112 — isolated Clerk pilot, Draft/NO-GO; Native Supabase Auth remains production path.
+
+No PR is authorized for merge. Existing #132 merge authorization does not extend to any other PR.
+
+### Daily provider review — official-source check on 2026-12-01
+
+No API test, inference, credential, billing or account-login action was performed.
+
+- Gemini Developer API pricing lists selected Standard models including `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash` and `gemini-3.5-flash-lite` with Free input/output. The Free tier explicitly permits using content to improve Google products. Rate limits (RPM/TPM/RPD) are project-specific and RPD resets at midnight Pacific. Account/project Free tier and no-billing linkage remain UNVERIFIED. Paid per-token prices on the official page change on 2027-01-01 for listed models; this does not change the project decision.
+  - Official references: https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/docs/rate-limits
+- Groq Free limits are organization/model-specific and visible in the org Console; the public rate-limit table is Developer-tier baseline and must not be used as Free limits. Developer tier is pay-as-you-go and requires a valid payment method. Inference data is not retained by default, but reliability/abuse logs may retain customer inputs/outputs up to 30 days unless ZDR is enabled. Project tier, exact quotas and ZDR configuration remain UNVERIFIED.
+  - Official references: https://console.groq.com/docs/rate-limits, https://console.groq.com/docs/billing-faqs, https://console.groq.com/docs/your-data
+- Cloudflare Workers AI Workers Free allowance is 10,000 Neurons/day, resets 00:00 UTC, and Free requests fail when the allowance is exhausted; Workers Paid usage over the allowance is charged at $0.011 per 1,000 Neurons. `@cf/zai-org/glm-4.7-flash` remains a Free-listed candidate. The account plan, spending-limit configuration and active Worker traffic remain UNVERIFIED. Standard inference content is not retained after processing and is not used to train models, subject to storage/logging/stateful-feature exceptions.
+  - Official references: https://developers.cloudflare.com/workers-ai/platform/pricing/, https://developers.cloudflare.com/workers/platform/limits/, https://developers.cloudflare.com/workers-ai/platform/data-usage/
+- Decision: Gemini, Groq and Cloudflare Workers AI remain BLOCKED / UNVERIFIED for Council dispatch until exact account-level Free/no-billing and stop behavior are independently proven. Gemini Free is unsuitable for confidential Council history unless its data-use implications are assessed and explicitly accepted. No provider call was made.
+
+### Security and Public Beta status
+
+- Production and Test Supabase remain ACTIVE_HEALTHY; Production organization plan remains Free.
+- Latest Security Advisor: two WARNs — authenticated-only SECURITY DEFINER Cloudflare gateway facade (intentional, monitored), and HIBP leaked-password protection disabled (Free-plan limitation). No paid upgrade.
+- Performance Advisor: two INFO notices for unindexed operator metadata fields; Health Advisor: zero warnings. No index/DDL change is justified by current measurement.
+- Private helper functions/tables remain restricted, RLS/FORCE RLS is enabled on private data, and public conversation access policies are owner-bound through `auth.uid()`.
+- One enabled production operator row remains; an independent match to an owner-authorized identity/approval record is still UNVERIFIED. Do not change or re-enroll the operator.
+- Actual hosted Auth password minimum/strength remains UNVERIFIED. Do not infer 12/14 or change the setting through secrets/SQL/paid browser.
+- Public Beta remains NO-GO/BLOCKED pending Streamlit runtime/source identity, Cloudflare plan/billing/traffic evidence, operator-owner authorization and final release-governance closure.
+
+### Automation schedule and write ownership — authoritative
+
+- Provider review `Automation_23faf3bbda7081918aff464ea39b3b9a`: ENABLED, daily, Asia/Riyadh target 08:00, first next run 2026-12-02. Today's report was executed in this conversation from the stored instruction; `run_now` returned an inline prompt, not an independent completed background run.
+- Engineering `Automation_47dfcab693cc819181915f7498af1219`: ENABLED, daily, Asia/Riyadh target 09:00. This is the sole writer of the permanent baseline and Issue #79.
+- Security/Public Beta `6af2e67dd9b481918a6478b70cf1e1b7`: ENABLED, daily, Asia/Riyadh target 10:00, report-only. Today's recorded read-only report completed at approximately 10:56 Riyadh time.
+- Cloudflare final-monitor automations remain disabled after their required Dec 1 final report; do not recreate.
+- Single-writer protocol: engineering reads baseline + Issue #79 newest comment + live Production branch/PRs/checks; publishes one chronological Issue #79 report; appends one dated superseding baseline addendum; then refreshes Issue #79 and automation pointers. Provider/security tasks are report-only and never write the baseline. Serialize all writes to this file.
+- Preserve $0, no paid/credit-consuming services, no provider calls, no secrets, no unauthorized merges, no production mutations, and no repetition of successful tests absent relevant code/config change or concrete regression.
+
+### Latest report pointer
+
+- This continuation's issue report: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7304964638
+- Latest permanent baseline branch remains `evidence/acceptance/20261130-8768e4a-mobile-fix`; refresh its exact Commit and Blob SHA in Issue #79 immediately after this append operation.
+
+
+---
+
+## PR #135 exact-head acceptance closure — 2026-12-01 08:11 UTC (supersedes previous IN_PROGRESS state)
+
+All previously pending workflow checks have now completed against exact PR head `514bcc34ec9de12146177f33c7a90d153fafbabf`.
+
+| Gate | Exact run | Result |
+|---|---:|---|
+| Required core CI — push | #46604250723 | PASS |
+| Required core CI — PR | #46604257241 | PASS |
+| Python regression suite | Included in core CI | 1,065 passed / 3 skipped |
+| Release ZIP and SHA-256 sidecar | Included in core CI | PASS |
+| Real Council phone viewport | #46604257289 | PASS |
+| Supabase Auth login / encrypted restore / account switching | #46604257289 | PASS |
+| Supabase RLS two-account isolation | #46604257298 | PASS |
+| Virtual microphone and audio preview | #46604257333 | PASS |
+| Python version matrix | #46604257311 | SKIPPED — not PASS |
+| Supabase Preview | #46604257241 | SKIPPED — not PASS |
+
+- PR #135 remains Draft / Open / Unmerged: https://github.com/Mamoussa1966/free-chat-app/pull/135.
+- Current PR head: `514bcc34ec9de12146177f33c7a90d153fafbabf`; base Production SHA: `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Changed files remain only `main.py` and `tests/test_hotfix132_dispatch_gate.py`.
+- The change scopes fresh zero-cost allowlist revalidation to the actual Streamlit user-submission path and the HOTFIX141 A/B/C runtime harness. Offline adapter/test callers retain their historic synthetic-model call contracts.
+- No provider API/inference call, production write, DB/Auth/RLS/Secret/Worker/operator mutation, deploy, merge or billing action occurred.
+- Production branch remains directly verified at `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Python matrix and Supabase Preview are intentionally recorded as SKIPPED, never PASS.
+- Streamlit runtime SHA, Cloudflare account billing/plan/active traffic, actual hosted Auth settings, and independent owner approval for the enabled Worker operator remain UNVERIFIED. Public Beta remains NO-GO/BLOCKED.
+
+### Newest Issue #79 evidence
+- Initial engineering continuation: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7304964638
+- Exact-head test closure: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7305038316
+- The newest Issue #79 body resume pointer and all three automation prompts must point to the baseline commit/blob produced by this addendum.
+
+
+---
+
+## Formal Public Beta governance decision — owner-provided criteria (2026-12-01)
+
+### Decision
+
+**PUBLIC BETA: NO-GO / BLOCKED.** This is the current governing release decision. Do not soften, infer, or override it because unrelated tests pass. No Public Beta launch recommendation is authorized until the release gates below are independently evidenced and the owner explicitly accepts any remaining residual risks.
+
+### Mandatory release gates (all nine remain open until evidence closes them)
+
+1. **Security Advisor warnings:** both current warnings remain open. Record each warning's current finding, severity, affected object/control, remediation or documented compensating control, and a fresh post-change Advisor result. Do not describe a warning as closed merely because it is understood or accepted.
+2. **Leaked-password protection:** unavailable on the current Supabase Free plan. Do not recommend a paid upgrade under the $0 constraint. Treat as an explicit residual risk; document compensating controls and obtain explicit owner risk acceptance before any GO decision. Acceptance does not mean the Advisor finding is technically fixed.
+3. **Live Auth configuration:** read the actual hosted Auth settings through an authorized, read-only first-party interface. Record password minimum/strength, providers, email/OTP settings, session/refresh and relevant security controls. Current values remain UNVERIFIED; do not infer 12/14 or change settings.
+4. **Worker Admin operator authorization:** independently prove the enabled operator's identity matches an owner-authorized approval/identity record and permitted actions. A database row or successful denial test alone is not proof of owner approval. No re-enrollment or privilege change without authorization.
+5. **Exposed schemas:** independently inspect the actual Supabase API exposed-schema configuration and compare it with the intended minimal schema set and private-schema isolation. Current setting remains UNVERIFIED; do not infer from SQL grants/RLS alone.
+6. **GitHub branch protection / rulesets:** verify the effective rules on the production branch and required PR paths. Current state does not prove mandatory human review by an authorized reviewer. Establish and verify required human approval and dismissal/stale-review protections where supported; no self-approval or bypass assumption.
+7. **Live Runtime SHA:** independently read the running Streamlit runtime's deployed commit SHA and compare it exactly with the intended production branch commit. Runtime identity remains UNVERIFIED; do not infer from GitHub HEAD or a successful CI run.
+8. **HOTFIX164.30 production binding:** revalidate the HOTFIX164.30 closure evidence against the exact current production HEAD and prove the closure artifacts/requests/rounds/bridge evidence are bound to that deployed commit. Historical PASS is not current-production proof. Do not create new Requests/Rounds/Bridges merely to repeat a read-only audit.
+9. **Cloudflare plan, billing and traffic:** verify the actual account plan, billing/payment status, spend limits/hard stops, Workers AI billing exposure, Observability/Log Explorer usage and invoices, active Worker deployment/version and real traffic from authorized first-party account evidence. Public documentation and a successful canary build are not account-level proof.
+
+### GO decision rule
+
+- All nine gates must have an evidence record with source, timestamp, exact project/account/commit/object scope, verifier, and PASS/FAIL/UNVERIFIED status.
+- Any technically unresolved control must remain explicitly residual; only the owner can provide explicit written risk acceptance. No agent, automation, CI run, PR author or assistant may infer owner consent.
+- No GO recommendation until the evidence is current, cross-checked, and the owner has explicitly approved the remaining risk profile.
+- Until then: NO-GO / BLOCKED. No launch, public announcement, production deployment, account/plan upgrade, billing enablement, security setting change, operator privilege change, or PR merge on the basis of this decision alone.
+
+### Automation and continuity requirements
+
+- At every engineering start, read this decision before choosing work. Preserve all nine gates verbatim in the daily engineering prompt and current Issue #79 resume pointer.
+- Engineering automation is the sole writer of the permanent baseline and Issue #79. Provider/security automations are report-only.
+- Work may proceed in parallel only where operations are read-only or isolated and do not conflict. Serialize writes to this baseline file.
+- Keep the $0 constraint, no paid credits/tools, no provider inference, no secrets in logs, no unauthorized production mutations, no unapproved PR merge, and no unnecessary retesting.
+
+
+
+---
+
+## Authoritative engineering continuation — 2026-12-01 09:13 UTC (supersedes earlier PR #135 exact-head pointers)
+
+### Production identity and PR #132 closure
+- Production branch: `gitops-v0.4-final`.
+- Direct GitHub ref read at this checkpoint: `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- PR #132 is CLOSED/MERGED by Squash at that exact production HEAD. No subsequent production commit has been made in this continuation.
+- Supabase production project `wzhsilufajemyqtednie` is `ACTIVE_HEALTHY`, PostgreSQL 17.11, region `ap-south-1`.
+- Remote migration ledger contains five versions and the five local migration filenames on production exactly match versions/names:
+  - `20261024180631 / 20261023000000_council_conversations`
+  - `20261024180641 / 20261024134656_restrict_rls_auto_enable_execute`
+  - `20261109050950 / cloudflare_worker_admin_allowlist_release_rollback`
+  - `20261109133151 / cloudflare_worker_authenticated_gateway`
+  - `20261110091030 / enforce_terminal_request_round_lifecycle`
+- PR #132 therefore fixed the recorded remote/local filename-version mismatch. This was verified read-only; no `db push`, `apply_migration`, production SQL/DDL, Auth/RLS/Secrets or Edge Function mutation occurred.
+
+### PR #135 current exact-head and work completed
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/135
+- State: OPEN / DRAFT / UNMERGED. Merge authorization: NOT GRANTED.
+- Base: production HEAD `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Exact head at this checkpoint: `9151ca35dc7b2451b718c4953adb2a1d327de9e6`.
+- Branch: `fix/verified-free-model-dispatch-gate-20261201`.
+- Scope includes the previously reviewed application-level revalidation of the current zero-cost model allow-list immediately before dispatch on the live user-submission path, plus two behavioral regression tests in `tests/test_hotfix132_dispatch_gate.py`:
+  1. empty freshly-approved candidate set must block provider invocation;
+  2. requested candidates outside the fresh allow-list must block provider invocation.
+- Both tests intercept `call_seat`; no real external provider/API request is made.
+- The mobile browser check exposed a timing race in the test: it read the submitted textarea value immediately after the user message became visible, before the completed-request persistence rerun increments `input_nonce` and presents a fresh composer. The app's send logic was not changed. `tests/browser/test_mobile_acceptance.py` now waits for the post-submit rerun to render an empty composer (15-second bounded wait), then asserts the new composer is empty.
+- An earlier exact-head mobile attempt at `46db13c663bda8817ae2ca6c9c8769559e63881e` failed only at the immediate stale-widget-value assertion. The corrected exact-head mobile run below passed.
+
+### Exact-head verification — head 9151ca35
+- AI Council CI PR run #46613707681: SUCCESS. Full regression suite: **1,067 passed, 3 skipped, 0 failed**. Release ZIP validation and SHA-256 sidecar verification passed.
+- AI Council CI push run #46613697774: SUCCESS.
+- Candidate artifact for PR run: `HOTFIX164.30-automation-foundation-46613707681-1`, artifact ID `15469084513`, size 999,317 bytes, SHA-256 `52e7c8bc72a4de57299076ea30fc0aacac650bdbfa46980d682bd66a94ab6d83`.
+- Mobile UI/phone viewport run #46613707634: SUCCESS; test log: 1 passed.
+- Supabase Auth login / encrypted restore / account-switching run #46613707634: SUCCESS; test log: 2 passed.
+- Virtual microphone / audio preview run #46613707823: SUCCESS; test log: 2 passed.
+- Supabase RLS/two-account isolation run #46613707586: SUCCESS; isolated local Supabase stack started, all five versioned migrations applied by `supabase db reset --local`, `supabase test db --local` returned `All tests successful`, `Files=2, Tests=37`; `supabase stop --no-backup` and cleanup completed successfully. No production database was modified.
+- Python compatibility matrix run #46613707848: SKIPPED (not PASS).
+- Supabase Preview check #142525142345: SKIPPED because preview branch creation is disabled in the Supabase GitHub integration (not PASS, not a database test failure).
+- Required production ruleset check `CI / regression-and-package` is green on the exact PR head. PR #135 remains DRAFT pending review/owner authorization; do not mark Ready, merge or deploy without a separate explicit instruction.
+- Workflow links: https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613707681 ; https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613697774 ; https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613707634 ; https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613707823 ; https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613707586 .
+
+### Current read-only security and governance snapshot
+- Supabase Security Advisor still reports exactly two WARN findings:
+  1. `auth_leaked_password_protection`: leaked-password protection disabled; Supabase Free plan limitation remains. No upgrade/paid plan.
+  2. `authenticated_security_definer_function_executable`: signed-in users may execute `public.cloudflare_worker_admin_dispatch(...)`, a monitored `SECURITY DEFINER` RPC. Keep the documented guardrails and monitoring; no ACL/function mutation was made.
+- Official remediation references:
+  - https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+  - https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable
+- GitHub production ruleset #25483477 is ACTIVE and strict on required `CI / regression-and-package`, requires review-thread resolution, allows Squash only, and has no bypass actors. However `required_approving_review_count=0`; therefore the human-approval gate is NOT satisfied (do not describe the ruleset as requiring an authorized human reviewer).
+- Actual hosted Supabase Auth settings (password length/strength, providers, OTP/email, sessions) remain UNVERIFIED because no authorized read-only Auth settings interface is exposed through available connected actions.
+- Supabase API exposed-schema configuration remains UNVERIFIED. Read-only SELECT probes for `pgrst.db_schemas` and `pgrst.db_extra_search_path` in `pg_db_role_setting` and `pg_settings` returned no rows; this does not prove that no custom schema is exposed. The official [Supabase custom-schema guide](https://supabase.com/docs/guides/api/using-custom-schemas) locates custom-schema exposure in Dashboard → API Settings, and no authorized read-only Dashboard/API setting reader is available here. No setting was changed.
+- Streamlit Community Cloud live runtime SHA remains UNVERIFIED. Production branch HEAD and green CI are not deployment proof.
+- Cloudflare account plan/billing/payment/spend limits, active Worker version and real traffic, Observability/Log Explorer usage/invoices remain UNVERIFIED.
+- Worker Admin operator identity/permission-to-owner-approval independent match remains UNVERIFIED.
+- HOTFIX164.30 historical evidence has not been revalidated against the current production SHA in this continuation.
+
+### Open PRs and decision
+- PR #133 remains Draft/open/unmerged; Gemini Free-tier project/key binding is an operator attestation bound to current GCP project and API-key fingerprint, not an authoritative billing-state lookup. Do not merge or enable Gemini from this evidence alone.
+- PR #134 remains Draft/open/unmerged; documentation-only Cloudflare status reconciliation.
+- Existing PRs #112/#118/#127/#128 remain open Drafts/isolated work; do not merge without explicit instruction.
+- PR #135 is the only actively updated code candidate in this continuation, but remains Draft/open/unmerged. No PR #135 merge authorization.
+- Seven open PRs at this checkpoint: #135, #134, #133, #128, #127, #118, #112.
+- Public Beta remains **NO-GO / BLOCKED** under the existing nine-gate decision in Issue #79 comment #7305996771. The current checks above do not close hosted Auth, actual API exposure, operator owner proof, human-review enforcement, live Streamlit identity, current-SHA HOTFIX164.30 evidence or Cloudflare account/traffic gates.
+
+### Recurring continuity protocol
+- Daily Provider Free-tier review: enabled, next 2026-12-02 around 08:00 Asia/Riyadh; report-only; never perform provider inference/API tests.
+- Daily Engineering evidence writer: enabled, next 2026-12-02 around 09:00 Asia/Riyadh; sole writer of this baseline and Issue #79.
+- Daily Security/Public Beta review: enabled, next 2026-12-02 around 10:00 Asia/Riyadh; report-only; do not write the baseline or Issue #79.
+- Cloudflare final monitor tasks remain disabled; do not recreate them.
+- Preserve strict $0/no credits/no paid fallback/no Local Engine/no secrets/no provider calls/no production mutations/no unauthorized PR merge. Re-read this newest checkpoint, Issue #79 newest comment, direct production branch ref and exact PR heads/checks at each start. Older PR #135 head/check statements above are historical; the latest exact head/check block in this file and newest Issue #79 comment are authoritative.
+
+
+---
+
+## Engineering and deployment continuation — 2026-12-01 09:30 UTC (latest verified checkpoint)
+
+### 1. Production identity and automated report
+- Direct GitHub production branch ref `gitops-v0.4-final` remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Exact production CI run #46578461452 on this SHA is SUCCESS.
+- Read-only production report run #46578565151 generated `2026-12-01T04:50:08Z`; report status WARN. It confirms:
+  - exact production commit `20c0a34...`;
+  - current commit CI PASS;
+  - 65/65 production-branch runs succeeded in its 30-day window;
+  - repository-wide sample: 594 successes, 76 failures, 183 cancelled among 1,000 sampled runs; listed recent failures are QA/test branches, not the production branch's current commit;
+  - `deployment_closure.this_report_proves_current_live_deployment = false`.
+- The report artifact `AI_COUNCIL_PRODUCTION_STATUS_REPORT-46578565151-1` was downloaded read-only and parsed. It is source/CI status, not Streamlit runtime proof.
+- Latest HOTFIX164.30 workflow recorded by that report remains old successful run #46496993439 on historical SHA `8768e4a...`; it does not close current production HEAD `20c0a34...`.
+
+### 2. Streamlit Community Cloud — exact live SHA is still UNVERIFIED
+- Production source contains `build_runtime_deployment_attestation()`, which reads actual checkout HEAD using `git rev-parse --verify HEAD`, computes deterministic hashes for the required source files, and derives process start time from Linux `/proc`. `_runtime_commit_summary` refuses to display proof unless a valid 40-hex SHA and source are present.
+- This is a suitable in-app attestation design, but reading the source function does not prove what the hosted process is serving.
+- Current read-only attempt to open the Streamlit app and `/_stcore/health` failed at the network/DNS access boundary (temporary name-resolution failure; web open returned Internal Error). This is not evidence that the service is down.
+- Official Streamlit Community Cloud documentation describes opening the app while signed in and using **Manage app → Cloud logs** as the primary live troubleshooting view; workspace management also exposes app settings and analytics. See:
+  - https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app
+  - https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app
+- No connected Streamlit account/session or authenticated workspace reader is available to this automation, and no unauthenticated API/endpoint documented by Streamlit has been identified for reading the deployed Git SHA. Do not infer runtime SHA from GitHub branch head, CI, or a successful public login-page response.
+- Status remains **UNVERIFIED**. No Streamlit reboot, deploy, settings change, or secrets access was performed.
+
+### 3. Cloudflare — distinguish source, dry-run, Supabase gateway, and real Worker deployment
+- Production repo workflow `.github/workflows/cloudflare-canary-check.yml` is explicitly titled `Wrangler dry-run (no Cloudflare credentials)`. Its job runs `npm run check`; logs show `wrangler deploy --dry-run` followed by `--dry-run: exiting now.` It does not deploy a Worker or query account billing/traffic.
+- Latest observed dry-run #46575705149 passed on CI dependency branch commit `22899626e086ced9fc0254287e03c020b4951933`; it is a build-only result, not active Worker proof.
+- Supabase Production Edge Function `cloudflare-worker-admin` is currently ACTIVE v2 and `verify_jwt=true`. A read-only fetch of the deployed Edge Function source returned 6,513 characters and compared byte-for-byte (after normalizing CRLF/LF) with the Git file `supabase/functions/cloudflare-worker-admin/index.ts`, blob `b6464b3383e94dd9243b43077905b3b59fb65d82`. This verifies the Supabase gateway source/version, **not** the separately managed Cloudflare Worker deployment or traffic.
+- Current official Cloudflare Workers documentation (updated 2026-11-25) lists a `Metadata Read-Only` role that can view Workers metadata, settings, and observability data/metrics/logs/traces without viewing source or secrets. The current connected tool inventory has no Cloudflare account connector or authorized Cloudflare dashboard session; no read-only Cloudflare credential was available. See https://developers.cloudflare.com/workers/authorization/workers/ and https://developers.cloudflare.com/workers/observability/metrics-and-analytics/.
+- Cloudflare account plan, payment/billing exposure, spend caps, Workers AI usage, active Worker version/requests, Observability/Log Explorer usage, and invoices remain **UNVERIFIED**. No Cloudflare token, paid browser service, API request, deployment, or account mutation was used.
+
+### 4. Supabase — refreshed live read-only state
+- Organization `AI Council` plan: `free`; production project `wzhsilufajemyqtednie`: `ACTIVE_HEALTHY`, PostgreSQL 17.11, region `ap-south-1`.
+- Security Advisor remains complete with two WARN findings:
+  - `auth_leaked_password_protection`: disabled, Free-plan limitation.
+  - `authenticated_security_definer_function_executable`: `authenticated` can execute `public.cloudflare_worker_admin_dispatch(...)`, which remains SECURITY DEFINER.
+- Production gateway Edge Function metadata/source facts are recorded in section 3 above; no DDL, SQL write, grant, Auth change, RLS change, Edge Function deployment, secret update, or database mutation occurred.
+- Hosted Auth controls (password policy, providers, OTP/email, MFA/session policy), and the hosted Data API exposed-schema setting remain UNVERIFIED. Earlier SELECT probes of `pgrst.db_schemas` / `db_extra_search_path` returned no rows and do not prove the hosted schema allowlist.
+- The production GitHub repo ruleset #25483477 is active, strict required CI, review-thread resolution, Squash-only and no bypass actors, but required approving review count remains **0**. Human independent approval is not enforced.
+
+### 5. PR #135 — application dispatch revalidation exact-head review
+- PR #135: https://github.com/Mamoussa1966/free-chat-app/pull/135
+- State OPEN / DRAFT / UNMERGED; no merge authorization. Base `20c0a34...`; exact head `9151ca35dc7b2451b718c4953adb2a1d327de9e6`.
+- The PR description was refreshed to include its exact tested head, all final verification results, artifact ID and checksum; no source files changed in that metadata update.
+- Exact-head checks remain green:
+  - PR CI #46613707681 and push CI #46613697774: SUCCESS; **1,067 passed, 3 skipped, 0 failed**; ZIP and SHA-256 sidecar valid.
+  - Phone viewport #46613707634: PASS (1 test).
+  - Supabase Auth/encrypted restore/account switch #46613707634: PASS (2 tests).
+  - Virtual mic/audio #46613707823: PASS (2 tests).
+  - Local Supabase RLS #46613707586: PASS, 2 SQL files / 37 tests, migrations replayed locally and stack stopped.
+  - Python compatibility matrix and Supabase Preview: SKIPPED, not PASS.
+- The model dispatch fix validates the live user-submission candidate tuple against a fresh application-owned `get_model_candidates_for_dispatch(seat)` allowlist immediately before provider execution; it fails closed on empty or mismatched model lists. Focused regression tests prove rejection occurs before `call_seat`. No actual inference/provider API call occurred.
+- No PR #135 review submission exists yet. Keep it Draft/unmerged. No branch or production code changed after the tested head.
+
+### 6. PR #133 — remaining Gemini confirmation dependency
+- Current production `providers.py` still has a boolean-only `gemini_free_tier_is_confirmed()` that checks the confirmation setting but does not bind it to the active GCP project ID and API-key fingerprint.
+- PR #133 remains OPEN / DRAFT / UNMERGED, base current production SHA `20c0a34...`, exact head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`.
+- Its proposed change binds the operator Free-tier attestation to the exact configured project ID and SHA-256 fingerprint of the active key, including the key passed to voice transcription; a project switch or key rotation invalidates stale confirmation. Its README explicitly says this is **not** a Google billing-state API.
+- Exact-head PR CI #46579434617 and push CI #46579426371: SUCCESS, 1,067 passed / 3 skipped, ZIP integrity passed. Python matrix and Supabase Preview SKIPPED.
+- PR #133 is not merged and has no merge authorization. Even if merged, the project/account billing status still requires independent account-level Free/no-billing evidence before enabling Gemini sends.
+
+### 7. PR #136 — new documentation handoff candidate
+- PR #136: https://github.com/Mamoussa1966/free-chat-app/pull/136
+- OPEN / READY FOR REVIEW (not Draft) / UNMERGED; base `20c0a34...`; exact head `712d89fe8acf13d2ea36ad5145063068069d19f6`; one file only: `PROJECT_HANDOFF_CURRENT.md` (208 additions, 0 deletions).
+- Its PR CI push #46615180064 and PR run #46615189402: SUCCESS; Supabase Preview SKIPPED. It does not change application source or perform deployment.
+- The file contains no detected secret/API key/bearer token or personal Auth identifiers. It does document detailed privileged gateway/RPC behavior, allow-listed Worker admin actions, and current security architecture. Because the repository is public, treat that level of detail as a disclosure-review item before any merge. No formal review exists, and no merge authorization was granted.
+- Merging any docs PR into `gitops-v0.4-final` can trigger Streamlit source redeployment even though only Markdown changes. Keep PR #136 unmerged until reviewed and a post-merge runtime SHA/HOTFIX164.30 re-attestation can be completed.
+
+### 8. Current open PR inventory and governance
+- Eight open PRs currently observed: #136, #135, #134, #133, #128, #127, #118, #112.
+- #136 ready-for-review documentation; #135/#134/#133/#128/#127/#118/#112 remain Draft. PRs #128/#127/#118/#112 target older base SHAs and should not be treated as current-ready candidates without revalidation/rebase and exact-head CI.
+- No PR was merged in this continuation. No GitHub ruleset, branch protection, release, deployment or production setting changed.
+- Keep the formal Public Beta decision **NO-GO / BLOCKED** under all nine gates in Issue #79 comment #7305996771. Current CI, source checks and gateway Edge Function parity do not close hosted Auth, Data API schema exposure, operator owner approval, human review requirement, Streamlit live SHA, current-HEAD HOTFIX164.30 closure, or Cloudflare account/billing/traffic gates.
+
+### 9. Automation and resumption
+- Daily provider review (08:00), engineering single evidence writer (09:00), Security/Public Beta report-only (10:00), all Asia/Riyadh, remain enabled. Cloudflare final monitors remain disabled.
+- Provider and Security/Public Beta tasks must remain report-only and must never write this baseline or Issue #79. Engineering is the only persistent evidence writer.
+- Latest baseline/issue pointers must be copied into all three automation prompts after this commit; re-read exact live production ref, all open PR heads and statuses at each start.
+- Preserve $0, no paid/credit-consuming browser/agent services, no provider inference, no secrets in logs/chat/artifacts, no production mutations, and no unapproved PR merge.
+
+
+---
+
+## Daily provider-plan review and security refresh — 2026-12-01
+
+### Scope and method
+- Executed the saved report-only provider review instruction inline in this conversation after `run_now` returned an `inline_run` prompt. It is not an independently completed background automation run; task run history remains unchanged.
+- Read current first-party documentation for Gemini API pricing/model transition, Groq rate limits/billing/data use, and Cloudflare Workers AI pricing/data use/model availability. No API requests, model inference, credentials, keys, billing/plan actions, or account mutations were performed.
+- Read Supabase production metadata and Security Advisor again, plus live GitHub production ref/ruleset and PR #135 exact-head checks.
+
+### Google Gemini API
+- First-party pricing page read on 2026-12-01:
+  - Gemini 3.8 Flash Standard: Free Tier text input/output marked free; the page states Free-tier content is used to improve Google products. Paid-tier listed rates rise on 2027-01-01 (input $0.75→$1.50 and output $3.75→$7.50 per 1M tokens); this is not a Free Tier price change but is relevant if an account has inadvertently moved to Paid.
+  - Gemini 3.6 Flash Standard: Free Tier input/output marked free; Free content improves Google products.
+  - Gemini 3.5 Flash-Lite Standard: Free Tier input/output marked free; Free content improves Google products.
+  - Gemini 3.1 Flash-Lite Standard: Free Tier input/output marked free; the same Free-tier data-use warning applies.
+  - Grounding tools are not available in Free Tier for the listed current models in their pricing tables. Avoid tool/grounding additions that can create paid charges.
+- The same official pricing page now carries explicit deprecation warnings effective 2026-12-01:
+  - Requests to `gemini-2.5-pro` are automatically redirected to Gemini 3.8 Flash and billed at the target model rate.
+  - Requests to `gemini-2.5-flash` are automatically redirected to Gemini 3.5 Flash-Lite and billed at the target model rate.
+  - Current Council explicit approved Gemini model IDs are in the 3.x family and do not include these two legacy IDs. Preserve the explicit allowlist; do not add legacy names or rely on redirects to preserve free usage.
+- The public Free Tier exists, but account/project linkage to billing and account quota are private/account-specific and remain **UNVERIFIED**. PR #133 binds an operator attestation to project ID and API-key fingerprint; that mechanism is not a billing-state API and PR #133 remains Draft/unmerged.
+- Privacy assessment: Free Gemini is not acceptable for confidential/private Council history without an explicit owner decision, because its official pricing page marks Free-tier content as used to improve Google products. No prompt or conversation content was sent.
+
+Official sources:
+- https://ai.google.dev/gemini-api/docs/pricing
+- https://ai.google.dev/gemini-api/docs/deprecations
+
+### Groq API
+- First-party rate-limits documentation says rate limits are organization-level and the exact current values are available from the signed-in organization's Limits page. It distinguishes RPM/RPD/TPM/TPD and audio-second limits; the public table labels its listed rates as Developer-plan base limits, not Free-tier limits. Do not quote Developer table limits as Free quota.
+- First-party Billing FAQ says upgrading from Free to Developer requires a valid payment method (credit card, US bank account, or SEPA debit) and is pay-as-you-go, with threshold/month-end billing and optional spend limits. No payment method or upgrade is authorized for AI Council.
+- First-party data-use documentation says usage metadata is always collected but does not contain customer inputs/outputs. Inference content is not retained by default, but may be temporarily logged for reliability/abuse for up to 30 days; account administrators can opt in to Zero Data Retention in Data Controls. Actual Council organization Free status, exact quotas and ZDR configuration remain **UNVERIFIED**.
+- No provider API request was made. Groq remains disabled under the Council's current allowlist/policy; no change to provider settings.
+
+Official sources:
+- https://console.groq.com/docs/rate-limits
+- https://console.groq.com/docs/billing-faqs
+- https://console.groq.com/docs/your-data
+
+### Cloudflare Workers AI
+- First-party pricing page last updated 2026-11-18:
+  - Workers Free includes 10,000 Neurons per day at no charge; limits reset 00:00 UTC.
+  - Further operations fail when the Free plan allocation is exceeded.
+  - On Workers Paid, the same first 10,000 Neurons/day allocation applies and usage above it is billed at $0.011 per 1,000 Neurons.
+  - Some models require paid billing or prepaid AI Gateway credits; these remain excluded by Council policy.
+- First-party Workers AI changelog confirms `@cf/zai-org/glm-4.7-flash` remains among models available on Workers Free. The current Council reserved model remains this exact model; no dynamic model discovery or substitution is allowed.
+- Official data-use page last updated 2026-10-16 states standard non-stateful inference inputs/outputs are not retained after processing and are not used to train AI models. Stateful combinations/features can retain content when Workers AI is combined with R2/KV/DO/Vectorize, Gateway logging/caching, or batch/stateful features; these conditions must be separately reviewed before enabling.
+- Account plan/billing/payment/spend limits, actual Neuron meter, active Worker version and request traffic, and Observability/Log Explorer/invoices remain **UNVERIFIED**; the prior CI canary is a `wrangler deploy --dry-run` without Cloudflare credentials, not a deployed Worker test.
+- Official documentation shows that a Workers `Metadata Read-Only` role can view Workers metadata/settings and observability metrics/logs/traces without code or secrets. No connected Cloudflare account session/connector or authorized read-only token exists in this execution environment. No paid browser credits were used.
+
+Official sources:
+- https://developers.cloudflare.com/workers-ai/platform/pricing/
+- https://developers.cloudflare.com/workers-ai/platform/data-usage/
+- https://developers.cloudflare.com/changelog/product/workers-ai/
+- https://developers.cloudflare.com/workers/authorization/workers/
+
+### Daily provider decision
+| Provider | Public price docs | Account-level Free / no-billing | Privacy / account config | Council dispatch |
+|---|---|---|---|---|
+| Gemini API | Selected 3.x Standard models publicly Free | UNVERIFIED | Free-tier training/data improvement use; account billing and quotas unverified | BLOCKED |
+| Groq API | Free→Developer plan path documented; exact Free organization caps require Console | UNVERIFIED | ZDR/account settings unverified; default inference no retention except limited reliability/abuse exceptions | BLOCKED |
+| Cloudflare Workers AI | 10,000 Neurons/day Free allocation; approved GLM-4.7 Flash listed Free-available | UNVERIFIED | account plan/usage/traffic/observability unverified; standard inference no-retention/no-training per docs, exceptions for stateful/logging | BLOCKED |
+
+No confirmed account-specific change was found. Keep all three disabled pending independent, free, authorized, first-party account-level proof and (for Gemini) explicit acceptance of Free-tier data use. No card, upgrade, AI Gateway credits or paid overage can be enabled under the $0 rule.
+
+### Security refresh — 2026-12-01
+- Supabase Production project `wzhsilufajemyqtednie` remains `ACTIVE_HEALTHY`, PostgreSQL 17.11, region `ap-south-1`.
+- Security Advisor remains complete with the same two WARN findings:
+  1. `auth_leaked_password_protection` — leaked-password protection disabled (Free-plan constraint).
+  2. `authenticated_security_definer_function_executable` — authenticated role can execute `public.cloudflare_worker_admin_dispatch(...)`, a SECURITY DEFINER RPC.
+- Active GitHub ruleset #25483477 remains strict CI, review-thread resolution, Squash-only and no bypass actor, but `required_approving_review_count=0`; independent human approval is not enforced.
+- Hosted Auth password/provider/MFA/session controls; actual Data API exposed-schema allowlist; independent Worker Admin operator-to-owner-approval match; Streamlit live runtime SHA; current-production-SHA HOTFIX164.30 evidence; Cloudflare account plan/billing/traffic are still **UNVERIFIED**.
+- No production DDL/SQL/grant/Auth/RLS/Data API/Edge Function/Secret/Worker/operator/ruleset change was made. No provider request or inference was made.
+
+### Automation execution boundary
+- Provider `run_now` returned an inline prompt ready for this conversation; no new independently completed background run was recorded. This conversation executed the saved official-source report-only review.
+- Security/Public Beta `run_now` likewise returned an inline prompt; the fresh direct Supabase Advisor/project read and GitHub ruleset/PR inspection above were executed in this conversation. No new background-run completion is claimed.
+- Both tasks remain report-only. The Engineering automation alone writes this baseline and Issue #79.
+- Enabled schedules remain unchanged: Provider 08:00, Engineering 09:00, Security/Public Beta 10:00 Asia/Riyadh. Cloudflare final monitor automations remain disabled.
+- Public Beta remains **NO-GO / BLOCKED** under the nine-gate decision. Strict $0/no provider calls/no paid credits/no secrets/no production mutations/no unapproved PR merges.
+
+
+---
+
+## Engineering continuation — exact production deployment, PR #135 and live security checks (2026-12-01)
+
+This addendum is newer than the preceding provider/security report. It supersedes older Streamlit/Cloudflare statements where noted. All checks below were read-only. No production settings, source, database, identity, provider, Worker, billing, deployment or merge state was changed.
+
+### 1. Exact production source and workflow status
+- Direct live GitHub ref: `gitops-v0.4-final` = `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Latest production CI run #46614594151 completed SUCCESS on this exact SHA.
+- Publish workflow #46614594346 is SKIPPED; no Public Beta release was published.
+- Production branch ruleset #25483477 is active, but requires zero approving reviews; `require_code_owner_review=false` and `require_last_push_approval=false`. Review-thread resolution and Squash-only remain active; no bypass actors. Human approval is not enforced by the current ruleset.
+
+### 2. PR #135 exact-head review
+- PR #135 is OPEN / DRAFT / UNMERGED, base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`, head `9151ca35dc7b2451b718c4953adb2a1d327de9e6`, three files changed, six commits. No submitted PR review exists.
+- In the real Streamlit submission path, `run_app` passes `enforce_zero_cost_model_policy=True`. Immediately before dispatch, `_run_round` re-reads `get_model_candidates_for_dispatch(seat)`; `_dispatch_gate` rejects an empty allow-list or any requested candidate outside the fresh allow-list before `call_seat`.
+- The HOTFIX141 A/B/C harness also opts into the strict policy. The flag defaults false for isolated adapter/harness compatibility; future production call paths must explicitly enable it. Current `main.py` live submission and harness call sites were inspected.
+- Provider allow-list logic permits only explicitly configured models from exact Gemini/Cloudflare Workers AI model allow-lists when the provider policy and credentials pass. Gemini requires a code-level project/key confirmation; Cloudflare requires matching code-level account confirmation. These code/config checks are not proof of actual account billing or Free plan.
+- Streamlit Secrets remain authoritative over environment variables for matching settings.
+- Exact-head CI run #46613707681: SUCCESS; full suite `1,067 passed, 3 skipped`; release ZIP integrity and SHA-256 sidecar verified. Push CI #46613697774: SUCCESS. Phone viewport #46613707634: SUCCESS (1 test); Auth/encrypted restore/account switch in the same run: SUCCESS (2 tests); isolated local Supabase RLS #46613707586: SUCCESS (37 SQL assertions across two SQL files; five migrations replayed locally and stack stopped); virtual microphone/audio #46613707823: SUCCESS (2 tests).
+- Python compatibility matrix #46613707848 and Supabase Preview #142525142345 are SKIPPED, not PASS.
+- New dispatch tests use mocked adapter calls and prove that an empty or mismatched model allow-list produces zero provider invocations. No real provider request or inference was made.
+- Keep PR #135 Draft and unmerged. Passing tests do not authorize merge.
+
+### 3. Current open PR inventory
+Eight PRs remain OPEN / UNMERGED:
+- #135 — head `9151ca35dc7b2451b718c4953adb2a1d327de9e6`, Draft, dispatch allow-list hardening.
+- #136 — head `712d89fe8acf13d2ea36ad5145063068069d19f6`, open documentation-only handoff, not merged.
+- #134 — head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`, Draft, Cloudflare gateway documentation correction.
+- #133 — head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`, Draft, Gemini project/key fingerprint confirmation (not billing verification).
+- #128 — head `88195a335992f549f24d45045bf963403b4376c6`, Draft, based on historical production SHA `487fd1d...`.
+- #127 — head `90e1572974e8dc57751576e8ae55e98abf78e6bd`, Draft, based on historical production SHA `487fd1d...`.
+- #118 — head `f0290f4888474fe2fe6039e99267c49ec4948139`, Draft, guarded AI maintenance proposal.
+- #112 — head `f33a0f3a728221ffbe69bd422b462b4aa76e29d0`, Draft isolated historical Clerk pilot; mergeability false.
+No merge authorization exists for any open PR.
+
+### 4. Streamlit Community Cloud
+- Official Streamlit documentation describes the configured GitHub repository/branch/entrypoint as the app source and says pushes are reflected automatically; dependency changes trigger a full redeploy. This general platform behavior does not prove the actual configured coordinates or runtime identity of this app.
+- No authenticated Community Cloud runtime diagnostic, deployed process SHA, source-bundle hash or process start time was available in this read-only execution. Public URL/CI/branch HEAD must not be substituted for process identity.
+- Streamlit live runtime SHA/source bundle = **UNVERIFIED**. No reboot or deployment was triggered.
+
+### 5. Cloudflare Workers — corrected deployment evidence
+- **Correction to earlier dry-run-only notes:** there is a separate native Cloudflare Workers Builds check on the exact current production SHA, not merely the repository's Wrangler dry-run workflow.
+- Check-run #142407136169, named `Workers Builds: ai-council-cloudflare-canary`, is SUCCESS, emitted by the official Cloudflare Workers and Pages GitHub App, head SHA `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`, completed `2026-12-01T04:50:03Z`.
+- Cloudflare production build ID: `cbfdd960-a3d2-4da4-80b0-6c2a8907845e`; Worker: `ai-council-cloudflare-canary`; returned Version ID: `bc4b8c79-ae58-4438-bc8d-089da544bfc8`.
+- Official build details: https://dash.cloudflare.com/1171975142d29fc55425b752629bb8bd/workers/services/view/ai-council-cloudflare-canary/production/builds/cbfdd960-a3d2-4da4-80b0-6c2a8907845e
+- The separate `.github/workflows/cloudflare-canary-check.yml` remains a no-credentials Wrangler dry-run/build workflow only; it does not deploy.
+- Wrangler configuration does not store the Cloudflare Workers Builds Git connection, selected production branch, build/deploy commands, root directory, trigger paths or build token. Those settings are owned by Cloudflare Workers Builds Dashboard/API. A successful native production build check and returned Version ID do not by themselves prove the active deployment currently serves requests, successful external `/health` response, real traffic, account billing/limits or Observability/Log Explorer usage.
+- Cloudflare account plan, payment/billing, spend controls, Workers AI billable exposure, active Worker runtime/health/traffic, Observability ingestion/retention, Log Explorer subscription and invoices remain **UNVERIFIED**. No Cloudflare account session or authorized free read-only account connector was available; no paid browser/credits were used.
+- Production `docs/CLOUDFLARE_WORKER_ADMIN_GATEWAY.md` remains stale about the Production Edge Function state; open PR #134 is documentation-only and not merged.
+
+### 6. Production Supabase — fresh read-only verification
+- Project `wzhsilufajemyqtednie`: `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.003, region `ap-south-1`. Organization plan = Free.
+- Security Advisor: exactly two WARN findings: `auth_leaked_password_protection`; `authenticated_security_definer_function_executable` on `public.cloudflare_worker_admin_dispatch(...)`.
+- Performance Advisor: two INFO findings for unindexed `created_by` and `updated_by` foreign keys on `private_cloudflare.worker_admin_operators`. Health Advisor: zero findings.
+- Fresh read-only SQL: public dispatcher SECURITY DEFINER, owner `postgres`, fixed search_path `pg_catalog, auth, private_cloudflare`; EXECUTE privileges: anon=false, authenticated=true, service_role=false. Schema USAGE on `private_cloudflare`: anon=false, authenticated=false, service_role=false.
+- Production Edge Function `cloudflare-worker-admin`: ACTIVE v2, `verify_jwt=true`, deployed source SHA-256 `752108ca1ef1787c06e8872822a14877b9efea57854bce9e2bde3314df5e8044`. Retrieved deployed `index.ts` matches byte-for-byte the current production Git source (Git blob `b6464b3383e94dd9243b43077905b3b59fb65d82`).
+- Hosted Data API exposed-schema setting remains NOT VERIFIED. Earlier empty/no-row PostgREST settings probes do not prove which schemas are enabled in the hosted dashboard. Do not grant schema usage, relocate the RPC, or change the public dispatcher until the exposed-schema setting is independently read and a reversible migration/test plan is reviewed.
+- Hosted Auth password/provider/MFA/session controls and independent owner approval for the enabled Worker Admin operator remain NOT VERIFIED. HIBP remains disabled on the Free plan; no upgrade or workaround attempted.
+
+### 7. Release gates — all nine retained
+1. Two Security Advisor WARN findings remain open.
+2. Leaked-password protection unavailable on Free; explicit owner risk acceptance/compensating control decision remains outstanding.
+3. Hosted Auth settings are NOT VERIFIED.
+4. Independent owner approval for the enabled Worker Admin operator/actions is NOT PROVEN.
+5. Hosted Data API exposed-schema allow-list is NOT VERIFIED.
+6. Active Ruleset #25483477 requires zero approving reviews; mandatory human-review gate remains BLOCKED.
+7. Streamlit live runtime SHA/source bundle is NOT VERIFIED.
+8. HOTFIX164.30 report is not freshly bound to current production SHA `20c0a34...`; current-SHA final closure is NOT PROVEN.
+9. Cloudflare actual plan/billing/spend caps, Workers AI exposure, active Worker health/traffic, Observability usage and Log Explorer/invoices remain NOT VERIFIED.
+
+**PUBLIC BETA = NO-GO / BLOCKED.** No current evidence supports GO.
+
+### 8. Automation continuity and side effects
+- Provider review `Automation_23faf3bbda7081918aff464ea39b3b9a`: enabled, daily flexible 08:00 Asia/Riyadh, report-only.
+- Engineering writer `Automation_47dfcab693cc819181915f7498af1219`: enabled, daily flexible 09:00 Asia/Riyadh, sole persistent baseline/Issue #79 writer.
+- Security/Public Beta `6af2e67dd9b481918a6478b70cf1e1b7`: enabled, daily flexible 10:00 Asia/Riyadh, report-only.
+- Cloudflare final-monitor automations remain disabled. No duplicate automation was created.
+- This continuation made no production SQL/DDL/Auth/RLS/Secrets/Edge Function/Worker/operator/ruleset change, no Git merge or deployment, no provider API call or inference, no new Message/Request/Round/Bridge, and used no paid tool/credit.
+- Preserve $0, no credentials in logs/chat, no paid browser, no unapproved merge, and all nine NO-GO gates.
+
+
+---
+
+## PR #135 latest exact-head test checkpoint — 2026-12-01 (supersedes prior PR #135 SHA above)
+
+A subsequent commit was pushed to PR #135 during this continuation. All PR #135 status/testing claims in the immediately preceding addendum that name head `9151ca35dc7b2451b718c4953adb2a1d327de9e6` are historical and are superseded for current status by this checkpoint.
+
+- Current PR #135 exact head: `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; base remains current production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; PR remains OPEN / DRAFT / UNMERGED.
+- The source changes are unchanged from the reviewed dispatch-boundary hardening. The new test specifically rejects legacy Gemini IDs `gemini-2.5-flash` and `gemini-2.5-pro` when the current application allow-list contains only `gemini-3.5-flash-lite`, protecting against the documented Dec 1 redirects that could lead to billable target models.
+- Exact-head PR CI #46617466487: SUCCESS; full pytest `1,068 passed, 3 skipped`; ZIP integrity and SHA-256 verification passed. Candidate archive SHA-256: `565c19fdb566cb636b653660ccf2228a02931c30a6809a6770fda2f9bb2ae139`.
+- Exact-head push CI #46617456952: SUCCESS; full pytest `1,068 passed, 3 skipped`; ZIP integrity and SHA-256 verification passed. The two CI artifacts were built independently; their archive digests differ as expected for separate builds.
+- Phone viewport #46617466604: SUCCESS, 1 test passed. Supabase Auth/encrypted restore/account switching #46617466604: SUCCESS, 2 tests passed. Isolated Supabase RLS #46617466607: SUCCESS; job log states all tests successful. Virtual microphone/audio preview #46617466461: SUCCESS, 2 tests passed.
+- Python compatibility matrix #46617466614 and Supabase Preview #142538140787: SKIPPED, not PASS.
+- No external provider request/inference was made. No production data or configuration changed.
+- This exact-head update is a CI evidence refresh for PR #135 only. Keep Draft/unmerged; no review or merge authorization is implied.
+
+
+---
+
+## Authoritative engineering continuation — nine-gate review and exact PR #135 verification (2026-12-01)
+
+This addendum supersedes earlier status statements for the checks and timestamps recorded below. It does not declare Public Beta GO: all nine release gates remain mandatory and several require account-specific or owner-controlled evidence unavailable through the connected read-only tools.
+
+### A. Start-of-run sequence completed
+1. Read this permanent acceptance baseline first (prior blob `667df5de2c4a14e63aad82d959f949d5ed76da6e`, branch head `b7f447507e77a24b5a089e307823bbecb893733a`).
+2. Read newest Issue #79 comment `7306921116`.
+3. Directly re-fetched Production branch ref, current PR inventory, exact PR #135 check-runs and job logs, Ruleset, Supabase project/plan/Advisors, Edge Function state, HOTFIX evidence, and automation definitions.
+4. Current direct Production ref is still `gitops-v0.4-final = 20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+
+### B. PR #135 — exact current state and detailed evidence
+- PR #135 remains OPEN / DRAFT / UNMERGED; base SHA `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; exact head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; 3 files changed, 7 commits; no submitted PR review and no merge authorization.
+- Current-head PR CI run #46617466487 SUCCESS, exact head verified in job metadata. Full pytest result from the job log: `1,068 passed, 3 skipped`; release ZIP integrity passed and candidate SHA-256 is `565c19fdb566cb636b653660ccf2228a02931c30a6809a6770fda2f9bb2ae139`.
+- Current-head push CI run #46617456952 SUCCESS.
+- Phone viewport run #46617466604: 1 passed. Auth login/encrypted restore/account switching in the same workflow: 2 passed. Isolated local Supabase RLS run #46617466607: job log reports all tests successful, 2 SQL files / 37 tests. Virtual microphone/audio run #46617466461: 2 passed.
+- Python compatibility matrix #46617466614 and Supabase Preview #142538140787 are SKIPPED, not PASS.
+- The new `test_dispatch_gate_rejects_legacy_gemini_models_with_billable_redirects` rejects `gemini-2.5-flash` and `gemini-2.5-pro` when they are not in the explicit current allow-list. No provider API call/inference occurs in this test.
+- Source review confirms the actual Streamlit user-submission path enables `enforce_zero_cost_model_policy=True`; immediately before provider dispatch, it re-reads the application-owned `get_model_candidates_for_dispatch(seat)` list and rejects empty or mismatched candidates before `call_seat`. Existing adapter/harness defaults remain backward compatible.
+- Production `providers.py` and PR #135 contain the same explicit Gemini 3.x allow-list: `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`; neither legacy 2.5 ID is included. Cloudflare Workers AI allow-list is only `@cf/zai-org/glm-4.7-flash`.
+- No external provider request/inference, Secret, billing, account, DB, Auth/RLS, deployment or production source change occurred. Preserve PR #135 as Draft/unmerged. Do not rerun successful jobs without a relevant diff or regression.
+
+### C. All currently open PRs — directly re-read
+Eight PRs are OPEN / UNMERGED:
+- #135 — head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`, Draft; dispatch allow-list enforcement.
+- #136 — head `712d89fe8acf13d2ea36ad5145063068069d19f6`, documentation-only handoff; Open, not merged.
+- #134 — head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`, Draft; Cloudflare gateway documentation.
+- #133 — head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`, Draft; project/key fingerprint binding, not account billing proof.
+- #128 — head `88195a335992f549f24d45045bf963403b4376c6`, Draft; base SHA is historical `487fd1d24d8cac2180a76102725ef4c5a8e07569`.
+- #127 — head `90e1572974e8dc57751576e8ae55e98abf78e6bd`, Draft; base SHA is historical `487fd1d24d8cac2180a76102725ef4c5a8e07569`.
+- #118 — head `f0290f4888474fe2fe6039e99267c49ec4948139`, Draft; guarded AI engineering agent.
+- #112 — head `f33a0f3a728221ffbe69bd422b462b4aa76e29d0`, Draft; isolated Clerk pilot, superseded by native Supabase Auth; mergeability false.
+No PR was merged or made Ready as part of this review.
+
+### D. Production CI, Cloudflare canary and source-only safety review
+- Production CI run #46614594151: SUCCESS on exact Production SHA `20c0a34...`. Publish run #46614594346: SKIPPED; no Public Beta release.
+- Cloudflare Workers Builds check #142407136169 is SUCCESS on exact Production SHA `20c0a34...`, issued by Cloudflare Workers and Pages GitHub App; Build ID `cbfdd960-a3d2-4da4-80b0-6c2a8907845e`; Worker `ai-council-cloudflare-canary`; reported Version ID `bc4b8c79-ae58-4438-bc8d-089da544bfc8`.
+- The current canary Worker source is a deliberately health-only handler: GET/HEAD at `/` and `/health`; unrelated paths return 404; non-GET/HEAD methods return 405; it returns a small `ok/service/release` JSON response. It uses no secrets, data store, external fetch, database or user data. Wrangler config has `workers_dev=true` and `observability.enabled=false`. These are source/config facts, not proof of live traffic or account-wide settings.
+- Cloudflare documentation expressly warns that the most recent successful build need not equal the version receiving live traffic; the active deployment and all version traffic percentages must be read from the deployments endpoint, then mapped back to builds. This live-deployment/traffic evidence is not yet available here. A scoped Workers `Metadata Read-Only` permission is documented to expose metadata/settings/observability metrics/logs/traces without script source or secrets. No connected Cloudflare account integration/session or free first-party metadata read is available in this session. Cloudflare billing, plan, spend caps, Workers AI exposure, Observability/Log Explorer usage and invoices remain UNVERIFIED.
+- The separate GitHub Wrangler dry-run remains non-deploying; do not confuse it with the successful native Workers Builds check.
+- Streamlit Community Cloud documentation says app source follows its configured GitHub repo/branch/entrypoint, but that does not reveal the live process SHA. Community Cloud workspace/logs were not accessible through the connected read-only app tools; no running process SHA, source-bundle hash or start time was obtained. No app reboot/deploy was triggered. Streamlit live identity remains UNVERIFIED.
+
+### E. Supabase Production — freshly re-read
+- Project `wzhsilufajemyqtednie`: ACTIVE_HEALTHY, PostgreSQL 17.11.0.003, region `ap-south-1`; organization plan Free.
+- Security Advisor: exactly two WARN findings:
+  1. `auth_leaked_password_protection` — native leaked-password check disabled.
+  2. `authenticated_security_definer_function_executable` — authenticated EXECUTE on `public.cloudflare_worker_admin_dispatch(...)` SECURITY DEFINER.
+- Performance Advisor: two INFO findings for missing covering indexes on foreign keys `worker_admin_operators.created_by` and `updated_by`. Health Advisor: zero findings.
+- Fresh production SQL read again confirms dispatcher SECURITY DEFINER; owner `postgres`; fixed search_path `pg_catalog, auth, private_cloudflare`; EXECUTE: anon=false, authenticated=true, service_role=false. Schema USAGE on `private_cloudflare`: anon=false, authenticated=false, service_role=false.
+- Production Edge Function `cloudflare-worker-admin` is ACTIVE v2, `verify_jwt=true`; deployed source hash `752108ca1ef1787c06e8872822a14877b9efea57854bce9e2bde3314df5e8044`; retrieved deployed `index.ts` matches the Git source byte-for-byte.
+- Actual hosted Auth configuration and actual Data API exposed-schema allow-list are NOT VERIFIED. The connected Supabase actions do not expose the read-only Management API configuration endpoint. Official Supabase docs identify `GET /v1/projects/{ref}/config/auth` with `auth_config_read` as the direct Auth-config read, and an experimental `GET /v2/projects/{ref}/config` that includes Auth and Data API configuration but needs multiple read scopes. SQL `current_setting('pgrst.db_schemas',true)` returning NULL or no `pg_settings` row is not proof of hosted Exposed Schemas.
+- The enabled Production Worker Admin operator identity/actions still lack an independently verified owner approval record. A database row, `created_by=user_id`, or a successful non-operator denial does not substitute for owner authorization. No operator identity or personal data was exported.
+
+### F. Nine Public Beta gates — explicit status, do not imply closure
+1. **Security Advisor warnings — OPEN / FAIL:** two current WARN findings remain.
+2. **Leaked-password residual risk — OPEN / OWNER DECISION REQUIRED:** native HIBP protection is Pro+ only per current Supabase documentation; project is Free. No paid upgrade. A compensating-control and explicit written owner residual-risk acceptance remain required; acceptance would not erase the technical Advisor warning.
+3. **Hosted Auth settings — UNVERIFIED:** use the documented first-party Auth-config read endpoint; actual live minimum password length/complexity, providers, confirmation/recovery, MFA and session settings were not available from connected actions.
+4. **Worker Admin operator authorization — NOT PROVEN:** independently match active operator/action grants to a separate owner approval record without exposing UUID/email. No authorization mutation.
+5. **Hosted API Exposed Schemas — UNVERIFIED:** obtain the actual hosted Data API configuration; PostgreSQL GUC absence is insufficient. Do not change grants/schema/RPC first.
+6. **GitHub human review — BLOCKED:** Ruleset #25483477 is active and protects Production, but required approving reviews=0, code-owner review=false, last-push approval=false. CI is required and strict; thread resolution, squash-only, no bypass actors remain. No Ruleset edit was performed.
+7. **Streamlit runtime identity — UNVERIFIED:** no live process SHA/source-bundle/start-time attestation. GitHub HEAD and CI are not runtime evidence.
+8. **HOTFIX164.30 current-Production closure — NOT PROVEN:** Production branch evidence JSON remains generated `2026-11-10T05:15:29Z`, says `status=NOT_PROVEN`, and records deployed Git SHA `a8011cd7b8747840ea3039af13dbc16e3ceb933b`, which differs from current Production SHA `20c0a34...`. Its two selected target Request IDs and strict live bridge proof are internally PASS, but that does not close the overall deployed-commit attestation. No new Request/Round/Bridge was created; no app report from current runtime was available.
+9. **Cloudflare account/deployment/usage — PARTIAL / UNVERIFIED:** exact Production Workers Builds check succeeded and returned a Version ID; active deployment traffic percentages/health response, actual plan/billing/payment/spend controls, Workers AI meter, Observability and Log Explorer usage/invoices remain unavailable. Do not infer zero usage or Free plan from missing data.
+
+**Decision: PUBLIC BETA = NO-GO / BLOCKED.** All nine gate statuses are retained explicitly. Do not declare GO until every gate has current scoped evidence and the owner explicitly accepts any residual risk in writing.
+
+### G. Official read paths identified (no account settings changed)
+- Supabase Auth config: `GET /v1/projects/{ref}/config/auth`, scope `auth:read` / fine-grained permission `auth_config_read`.
+- Supabase effective project config (experimental/Alpha): `GET /v2/projects/{ref}/config`, which includes Auth and Data API; requires multiple read scopes including `auth_config_read` and `data_api_config_read`.
+- Cloudflare live Worker deployment: list active deployments and version traffic percentages before mapping the active Version ID to a build/commit. Cloudflare docs specify a user-owned token for Builds API; the Workers role `Metadata Read-Only` is the least-privilege member role for metadata and observability. No token was requested, created or pasted.
+- Streamlit: live app diagnostics/logs belong to the Community Cloud workspace; repo SHA alone does not attest a deployed process.
+- No Cloudflare or Streamlit connector was present in the available plugin search results. Do not use paid TinyFish/Firecrawl/browser credits.
+
+### H. Existing automations and side effects
+- Provider review: enabled, daily flexible 08:00 Asia/Riyadh, report-only.
+- Engineering: enabled, daily flexible 09:00 Asia/Riyadh, sole writer of the permanent baseline and Issue #79.
+- Security/Public Beta: enabled, daily flexible 10:00 Asia/Riyadh, report-only.
+- Cloudflare final monitors remain disabled; no duplicate automation created.
+- No PR merged; no production branch/source/DB/DDL/Auth/RLS/Data API/Edge Function/Worker/operator/ruleset change; no provider API call/inference; no Secrets or credentials read/exported; no new Request/Round/Bridge; no paid credits used.
+
+
+---
+
+## Authoritative engineering continuation — 2026-12-01 (fresh read-only revalidation)
+
+This addendum supersedes earlier status pointers in this file where they conflict. Read this section only after the baseline body and the newest Issue #79 comment; re-read all live sources at the next session.
+
+### 1. Source of truth and current branch state
+- Permanent acceptance baseline before this addendum: commit `026f21da1af76c9febea5361850564e6cc8e4c0a`; blob `85029845a7aeaba3df50bab77aabb7a247be1960`.
+- Latest Issue #79 comment read first after the baseline: `#7307160530`.
+- Direct GitHub read of `gitops-v0.4-final`: Production HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`. No production branch movement observed.
+- Current open PR inventory: eight — #135, #136, #134, #133, #128, #127, #118, #112. No PR was merged in this continuation.
+- PR #136 is now OPEN / READY FOR REVIEW (not Draft), exact head `712d89fe8acf13d2ea36ad5145063068069d19f6`, base current Production SHA, documentation-only `PROJECT_HANDOFF_CURRENT.md`. It remains unmerged. The public file contains detailed privileged Worker Admin gateway/operator architecture; conduct a public-disclosure review before any merge. No merge authorization.
+- PR #135 remains OPEN / DRAFT / UNMERGED, exact head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`, base current Production SHA, three changed files. GitHub review list is empty. No review, Ready conversion, merge or deploy was performed.
+- Older-base PRs requiring rebase/revalidation before any future merge review: #128 and #127 (base `487fd1d...`), #118 (base `9bb006b...`), #112 (base `b4883ff...`; mergeable=false). Treat these as stale relative to Production HEAD.
+
+### 2. PR #135 exact-head and source review
+- Existing exact-head results were re-read from GitHub for `2aebe972...`; no test rerun was performed.
+- AI Council CI #46617466487: SUCCESS, 1,068 passed / 3 skipped / 0 failed; release ZIP and SHA-256 sidecar passed.
+- Push CI #46617456952: SUCCESS.
+- Phone/Auth browser run #46617466604: SUCCESS (phone 1 test; Auth/encrypted restore/account switch 2 tests).
+- Voice virtual-microphone run #46617466461: SUCCESS (2 tests).
+- Isolated local Supabase RLS #46617466607: SUCCESS (2 SQL files / 37 tests); this is local isolated validation, not a production write/test.
+- Python compatibility #46617466614: SKIPPED. Supabase Preview #142538140787: SKIPPED. Do not report either as PASS.
+- Code patch review confirms the real Streamlit user-submission path enables `enforce_zero_cost_model_policy=True`; immediately before dispatch it obtains a fresh application-owned `get_model_candidates_for_dispatch(seat)` snapshot and rejects empty or non-allowlisted/mixed candidates before `call_seat`. The exact-head regression tests prove legacy `gemini-2.5-flash` and `gemini-2.5-pro` identifiers are rejected before provider execution. No provider HTTP/API call or inference occurred.
+- Adapter/harness compatibility remains intentionally preserved for non-production fake-candidate tests. No code change or test rerun was required in this continuation.
+
+### 3. Supabase Production fresh reread
+- Project `wzhsilufajemyqtednie`: `ACTIVE_HEALTHY`; PostgreSQL `17.11.0.003`; region `ap-south-1`. Organization `pkpwycynhupcycirckog` remains Free.
+- Fresh Security Advisor observation at `2026-12-01T10:17Z`: exactly two WARN findings — `auth_leaked_password_protection` and `authenticated_security_definer_function_executable` on `public.cloudflare_worker_admin_dispatch(...)`.
+- Fresh Performance Advisor: two INFO findings for unindexed FKs `worker_admin_operators.created_by` and `updated_by`. Health Advisor: zero lint findings.
+- No change to Auth, database, grants, RLS, Data API, functions, secrets, operator records, or production deployment was made.
+- The first warning remains a Free-plan feature limitation (HIBP protection Pro+ according to current Supabase docs). No upgrade or billing change. The second warning concerns the intentional authenticated RPC boundary; no privilege revocation was attempted without a replacement design and impact test.
+- Hosted Auth configuration remains UNVERIFIED: the connected Supabase actions have no read-only Management API config reader. Official read endpoint is `GET /v1/projects/{ref}/config/auth`, permission `auth_config_read` / scope `auth:read`.
+- Hosted Data API Exposed Schemas remains UNVERIFIED: the current SQL setting probe returning NULL is not authoritative. The experimental `GET /v2/projects/{ref}/config` includes `api.db_schema`, but requires `data_api_config_read` plus other read scopes and is not exposed by the connected tools.
+- Worker Admin operator owner approval remains NOT PROVEN; an enabled row or created_by/user_id match is not a separate consent record.
+
+### 4. Current provider/API policy review — official documentation only
+No Gemini, Groq or Cloudflare Workers AI requests, inference, credential tests, plan changes or secrets access occurred. Keep all API dispatch blocked until account-specific Free/no-billing, quotas/hard-stop and privacy eligibility are verified.
+- Gemini: current public pricing lists Free input/output for selected models, but explicitly states Free-tier content may be used to improve Google products; Paid says content is not used for product improvement. The project-specific tier, rate limits and billing linkage remain UNVERIFIED. Official Google AI Developers Forum staff statement dated 2026-11-19 says from 2026-12-01 requests using legacy `gemini-2.5-pro` and `gemini-2.5-flash` are automatically routed to `gemini-3.8-flash` and `gemini-3.5-flash-lite`, respectively, and billed at target rates. PR #135's allowlist rejection is therefore an essential defense; do not allow old IDs or redirects.
+- Groq: rate limits are organization-level and the Free quota is account/Console specific; public docs do not provide this project's exact cap. Upgrading to Developer requires a valid payment method and pay-as-you-go billing. Inference data is not retained by default, but reliability/abuse logs can retain customer content up to 30 days; ZDR is an account Data Controls setting and the project's actual state is UNVERIFIED.
+- Cloudflare Workers AI: official pricing lists 10,000 Neurons/day for Workers Free, with requests stopping when the free allocation is exhausted; Workers Paid bills usage above the allocation at $0.011 per 1,000 Neurons. Account plan/payment/spend controls and live usage remain UNVERIFIED. Cloudflare's Workers AI data-usage docs say standard inference content is processed only as needed, not retained afterwards, and not used to train models; stateful storage/logging/caching features are exceptions.
+- Cloudflare Observability pricing effective 2026-12-01: shared Free allowance 0.5 GB/day and seven-day retention; Paid includes 50 GB ingestion per billing cycle and 10 GB-month storage then charges $0.25/GB ingestion and $0.10/GB-month storage; Log Explorer remains separate at $1/GB ingested with 30-day retention. Actual plan, eligible datasets, usage meters, Log Explorer entitlement, billing and invoices are UNVERIFIED; never record usage as zero without a first-party reading.
+
+### 5. Streamlit and Cloudflare deploy/read verification boundaries
+- Streamlit Community Cloud deployed process SHA, source-bundle digest and process start-time remain UNVERIFIED. No authenticated Community Cloud workspace/log connector is available. No reboot, deployment or app wake-up was triggered.
+- Cloudflare native Workers Builds check #142407136169 remains SUCCESS on Production SHA `20c0a34...`, Build ID `cbfdd960-a3d2-4da4-80b0-6c2a8907845e`, Worker `ai-council-cloudflare-canary`, emitted Version ID `bc4b8c79-ae58-4438-bc8d-089da544bfc8`. A successful build/version emission is not proof that this version is currently serving traffic.
+- Cloudflare documentation says the first active deployment record is the currently-serving deployment and contains version IDs plus traffic percentages. The read-only endpoint is `GET /accounts/{account_id}/workers/scripts/{script_name}/deployments`; every serving version must be mapped back to its build commit. No Cloudflare account reader/token/tool is connected here, so active traffic/health, plan/billing/payment/spend controls, Workers AI usage, Observability/Log Explorer usage and invoices remain UNVERIFIED. The health-only canary source's `observability.enabled=false` is source config, not account-wide proof.
+- A documented Cloudflare Workers `Metadata Read-Only` role can read metadata/settings/metrics/logs/traces without source/secrets; it is the least-privilege first-party route for future account verification. No credential/token was requested or created.
+
+### 6. Automation status and execution boundary
+- Provider review task `Automation_23faf3bbda7081918aff464ea39b3b9a`: ENABLED, flexible DAILY 08:00 Asia/Riyadh (first scheduled run 2026-12-02). Its `run_now` returned an inline prompt, not a completed background run; its saved last completed run is still 2026-11-29. This continuation performed the official-source review in the current conversation only. Provider task remains report-only.
+- Engineering task `Automation_47dfcab693cc819181915f7498af1219`: ENABLED, flexible DAILY 09:00 Asia/Riyadh (sole permanent baseline/Issue #79 writer). Its `run_now` likewise returned an inline prompt; this continuation is the inline execution, not a new background run.
+- Security/Public Beta task `6af2e67dd9b481918a6478b70cf1e1b7`: ENABLED, flexible DAILY 10:00 Asia/Riyadh. It has a recorded completed read-only run on 2026-12-01; Security and Beta checks described above remain report-only.
+- Cloudflare final-monitor task `Automation_96148afec6088191bafa1fd20e1e32e0` remains DISABLED after its Dec 1 final report; do not recreate or re-enable it.
+- No paid services/credits, provider API calls/inference, secrets, production writes, PR merges/deploys, or new Requests/Rounds/Bridges occurred.
+
+### 7. Nine Public Beta release gates — current disposition
+1. Security Advisor warnings: **OPEN / FAIL** — two WARN remain.
+2. Leaked-password residual risk: **OWNER DECISION REQUIRED** — HIBP control is Pro+; preserve Free/$0. Explicit written residual-risk acceptance is missing and would not remove the Advisor warning.
+3. Hosted Auth settings: **UNVERIFIED** — missing authorized first-party read of actual hosted config.
+4. Worker Admin operator owner approval: **NOT PROVEN** — no independent authorization record verified.
+5. Hosted Data API Exposed Schemas: **UNVERIFIED** — actual hosted API config unavailable.
+6. GitHub required human review: **BLOCKED** — active ruleset #25483477 still requires 0 approving reviews; code-owner review and last-push approval false.
+7. Streamlit runtime identity: **UNVERIFIED** — live process SHA/source bundle/start time unavailable.
+8. HOTFIX164.30 current-Production closure: **NOT PROVEN** — existing evidence generated 2026-11-10 references old deployed SHA `a8011cd7b8747840ea3039af13dbc16e3ceb933b`, not current Production `20c0a34...`; no new Request/Round/Bridge created.
+9. Cloudflare deployment/account: **PARTIAL / UNVERIFIED** — build succeeded but active serving version/traffic/health and plan/billing/usage/invoices not read.
+
+**Final decision remains PUBLIC BETA = NO-GO / BLOCKED.** No gate may be relabelled PASS without the scoped evidence above and any required explicit owner consent. Preserve all strict $0 and no-production-change constraints.
+
+
+---
+
+## Owner access and authorization matrix — 2026-12-01 (least privilege; no credentials in chat)
+
+This section records the exact owner-controlled access required to close the remaining account-read and approval gates. It is not an authorization to perform production writes, merge PRs, deploy or change billing.
+
+### 1. Current source revalidation
+- Read this baseline first, then newest Issue #79 comment `7308001691`, then direct production ref and open PRs.
+- Production `gitops-v0.4-final` remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- PR #135 remains OPEN / DRAFT / UNMERGED at exact head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; exact-head core checks remain SUCCESS with `1,068 passed / 3 skipped`. Python Compatibility and Supabase Preview are SKIPPED. The other open PRs remain #136, #134, #133, #128, #127, #118, #112. No merge occurred.
+- Supabase catalog-only reread of Worker Admin tables shows no separate approval field/table. The active operator row is enabled, has eight allowed actions, `created_by` matches `user_id`, and `updated_by` is null. These facts are not independent owner consent; do not expose UUIDs or infer approval.
+
+### 2. Supabase — two separate, project-scoped Management API reads
+Connected Supabase database/advisor reads already work. Only hosted Auth and hosted PostgREST config are unavailable through the current connected actions. The least-privilege Management API reads are:
+
+**Auth configuration (Gate 3)**
+- Endpoint: `GET /v1/projects/wzhsilufajemyqtednie/config/auth`
+- Fine-grained permission: `auth_config_read`; OAuth scope: `auth:read`.
+- Restrict the token to project `wzhsilufajemyqtednie`. No Auth write permission is needed.
+- The response may contain provider secret/config fields. A repository workflow must filter and redact all secret/key/token/password/JWT/SMTP values before logs or artifacts; retain only non-secret effective settings needed for acceptance.
+
+**PostgREST / Data API exposed schemas (Gate 5)**
+- Preferred narrow endpoint: `GET /v1/projects/wzhsilufajemyqtednie/postgrest`
+- Fine-grained permission: `data_api_config_read`; OAuth scope: `rest:read`.
+- Do **not** grant `data_api_config_secret_read`; no JWT secret is needed to read `db_schema`, `db_extra_search_path` and safe numeric limits. The workflow must still redact any field named `jwt_secret`.
+- Do not use the broader Alpha `GET /v2/projects/{ref}/config` unless the narrow endpoint is unavailable; the Alpha endpoint requires eight read permissions across database, Auth, Data API, Realtime and Storage, far more than these two gates need.
+
+**Delivery mechanism**
+- Create one fine-grained read-only token restricted to this project with only `auth_config_read` and `data_api_config_read`.
+- Store it only as a GitHub Actions Environment secret named `SUPABASE_MGMT_READ_TOKEN` in an environment dedicated to acceptance evidence. Never paste it into ChatGPT, Issue #79, a commit, a log or a workflow variable. Do not grant `database_read`, `database_config_write`, `auth_config_write`, `data_api_config_write`, service-role or organization-wide management access.
+
+### 3. Cloudflare — one scoped read-only token
+For Worker/account evidence (Gate 9), create a custom API token limited to the AI Council account. Use only:
+- `Workers Metadata Read-Only`, scoped to the single Worker `ai-council-cloudflare-canary`: deployment/version assignments, Worker settings, metrics/logs/traces without source code or secret values.
+- `Workers AI Read`, account-scoped: Workers AI metadata/usage visibility; no inference or model run.
+- `Account Analytics Read`, account-scoped: account analytics and usage queries.
+- `Billing Read`, account-scoped: plan/subscriptions, billing history, billable usage and invoices.
+
+Store the token only as GitHub Actions Environment secret `CLOUDFLARE_READONLY_API_TOKEN`; put the account ID in a protected Actions variable/secret `CLOUDFLARE_ACCOUNT_ID`. The Worker name is a non-secret constant. No global API key is allowed.
+
+Explicitly exclude: `Workers Scripts Write`, `Workers AI Write`, `Billing Write`, `Account Settings Write`, `Workers Admin`, `Editor`, `Observability Write`, deploy/rollback/purge or any provider inference. A successful build is not a live deployment; evidence must read actual deployment versions and traffic percentages, Worker settings/observability and billing/usage. Raw logs and billing PII must be filtered; persist only redacted aggregates and exact version/traffic/health facts.
+
+### 4. Streamlit Community Cloud — no new account credential requested
+- Community Cloud logs can be viewed by the signed-in app manager; Streamlit documents that logs are only visible to people with GitHub write access to the app repository. Do not grant ChatGPT or any automation a GitHub write/admin role merely to obtain logs.
+- The owner can use `Manage app → Cloud logs → Download log`, but raw logs must not be shared because they may contain secrets or private request material.
+- Preferred evidence is the app's existing read-only runtime/deployment attestation report containing observed Git SHA, source-bundle digest and process start time. The owner exports only the sanitized JSON/report from the live app; no prompt, Request, Round, Bridge, provider send or runtime mutation is needed. The report then supports Gate 7 and the current-SHA HOTFIX164.30 closure (Gate 8).
+
+### 5. GitHub human-review rule (Gate 6)
+- The current Ruleset #25483477 is ACTIVE but has `required_approving_review_count=0`, `require_code_owner_review=false`, and `require_last_push_approval=false`.
+- To make an independent review enforceable, the owner should change the Ruleset in GitHub Settings → Rules → Rulesets to require **at least one approving review** and **approval of the most recent reviewable push by someone other than the last pusher**. Use a trusted independent collaborator with repository Write (or higher) access as reviewer; the PR author cannot be the independent reviewer.
+- The ChatGPT GitHub connection currently provides read-only Ruleset retrieval, not Ruleset editing. Do not create a broad GitHub `Administration: write` PAT or store it as a workflow secret. The owner can make this narrow change in the GitHub UI; afterward the existing read surface can independently verify it.
+- CODEOWNERS review may be enabled only after a reviewed `CODEOWNERS` file is present and maps the protected paths to a genuine independent code owner.
+
+### 6. Explicit owner decisions — separate from read tokens
+These approvals must never be implied from the general project goal:
+
+1. **Worker Admin operator approval (Gate 4):** after a privacy-preserving read reveals a masked operator fingerprint and the exact eight configured actions, the owner must explicitly approve or reject that precise identity/action set. Store only a non-reversible pseudonymous binding and the decision in a private owner-controlled evidence location; do not put operator UUID/email or sensitive admin detail in this public repository/Issue.
+2. **HIBP residual risk (Gate 2):** Supabase native leaked-password protection is not available on the current Free plan. The owner may explicitly accept a documented compensating-control/residual-risk exception for a no-cost beta, but that does not make the technical HIBP Advisor finding disappear. No paid upgrade is permitted.
+3. **SECURITY DEFINER Advisor warning (Gate 1):** a code/migration redesign may be proposed in a Draft PR and verified in an isolated environment. No production SQL/DDL/grant/function change until a specific reviewed migration, rollback plan and separate production authorization are presented. Do not revoke `authenticated EXECUTE` or change the function to `SECURITY INVOKER` blindly; the current Edge Function calls this authenticated RPC.
+4. **Ruleset change (Gate 6):** owner authorization is required for the new review settings; actual independent approval must then come from a different trusted reviewer.
+5. **PR #135:** it remains Draft/unmerged. A separate explicit merge authorization is required after independent review and exact-head checks. No current approval exists.
+6. **Any production deploy, migration, Auth/RLS/Secrets, operator, Worker, billing or plan change:** separate explicit authorization per named operation. No blanket authorization.
+
+### 7. Proposed repository-only automation (not yet created or run)
+After the owner creates the two read-only token secrets above and approves repository-only work, create a dedicated workflow on the evidence branch that:
+- runs only on an explicit owner-triggered evidence event;
+- uses only GitHub `contents: read` permissions and a restricted Actions Environment;
+- performs the Supabase and Cloudflare GET/analytics reads only;
+- never invokes AI APIs or changes database/account/Worker/Ruleset configuration;
+- redacts secret-shaped fields, raw logs, PII and UUIDs before artifacts;
+- writes a sanitized JSON report with timestamp, endpoint names, status codes, masked project/Worker identity and evidence hashes;
+- fails closed if any token scope is wider than the stated read-only set or if the response contains unredacted sensitive fields.
+
+No new workflow, Actions secret, deploy, provider call, production write or merge was created in this continuation. This matrix is the current owner-access request; all nine gate statuses remain as in the preceding acceptance addendum until the relevant evidence or explicit decision exists.
+
+### 8. Official reference links
+- Supabase Auth read: https://supabase.com/docs/reference/api/v1-get-auth-service-config
+- Supabase PostgREST read: https://supabase.com/docs/reference/api/v1-get-postgrest-service-config
+- Supabase broad Alpha config (avoid if narrow routes work): https://supabase.com/docs/reference/api/v2-get-project-config
+- Cloudflare Worker deployment read: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/list/
+- Cloudflare Worker metadata/observability role: https://developers.cloudflare.com/workers/authorization/workers/
+- Cloudflare token permission groups: https://developers.cloudflare.com/fundamentals/api/reference/permissions/
+- Cloudflare Billing Read: https://developers.cloudflare.com/billing/understand/billing-permissions/
+- Streamlit app logs: https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app
+- Streamlit repository permissions: https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy
+- GitHub ruleset update permissions: https://docs.github.com/en/rest/repos/rules
+
+
+
+---
+
+## AUTHORITATIVE UPDATE — Controlled Account Evidence and Production Promotion Workflows (2026-12-01)
+
+### Owner authorization and bounded execution
+- On 2026-12-01 the owner explicitly authorized creation of repository automation with read, write, modification and production-promotion capabilities.
+- The authorization was implemented as two bounded workflows, not as unrestricted standing credentials or an instruction to bypass review:
+  1. A GET-only Supabase/Cloudflare acceptance workflow using narrowly scoped read-only tokens and a sanitized artifact.
+  2. An owner-triggered, exact-SHA production promotion workflow requiring independent human approval, exact-head CI, no active changes-requested review, stable production base, protected Environment approval, and a second full pre-merge revalidation.
+- The promotion workflow is blocked from automated changes to all `.github/`, all Supabase infrastructure, Cloudflare Worker infrastructure, SQL, secrets and environment files. The bootstrap PR adding the privileged workflow code is excluded from automated promotion and requires a separate independent review and manual merge.
+- The $0 provider policy remains intact: no inference, paid fallback, provider API test, credit spend or billing change is part of these workflows.
+
+### Durable implementation
+- New branch: `automation/controlled-production-workflows-20261201`.
+- Final branch head: `05ab7880e52224b63a0826f69d89e8cf4ad6e052`.
+- Base Production SHA: `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Comparison: 13 commits ahead, 0 behind; exactly three new files, 891 additions, 0 deletions.
+- Pull request: [#137 — Add guarded account acceptance and controlled production promotion workflows](https://github.com/Mamoussa1966/free-chat-app/pull/137). It is OPEN, ready for review, not merged; current PR metadata reports mergeable after GitHub recalculation.
+- Added files:
+  - `.github/workflows/controlled-account-acceptance.yml`
+  - `.github/workflows/controlled-production-promotion.yml`
+  - `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md`
+- The account workflow uses fixed allowlisted endpoints, GET only, no redirects, response size caps, strict field allowlists, no raw config/logs/PII/credential material, and a 90-day sanitized JSON artifact. It is scheduled daily at 10:15 Asia/Riyadh after the workflow is merged to the default branch, but schedule execution remains disabled until the owner sets `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` in the `acceptance-readonly` Environment. Manual and push-triggered account runs require the repository owner actor.
+- The production promotion workflow verifies PR state, exact full SHA, current production base, latest independent reviewer approval on the exact SHA, no active changes-requested review, GitHub Actions CI check from app ID 15368, no pending or failing checks, and app-only changed-file scope. It repeats critical checks immediately before merge and refuses if Production advanced while an Environment approval was pending. If post-merge CI fails, it records failure and stops; it does not make an unreviewed automatic rollback.
+- Production Environment requires a reviewer other than the dispatcher, prevention of self-review and branch restriction to `gitops-v0.4-final`. Repository Ruleset #25483477 still currently requires zero approvals globally and must be changed separately by the owner; this connected GitHub action surface has no Ruleset write operation.
+
+### Validation and exact evidence
+- Exact final-head CI push: [run #46632227053](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632227053) — SUCCESS on `05ab7880e52224b63a0826f69d89e8cf4ad6e052`.
+- Exact final-head PR CI: [run #46632240274](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632240274) — SUCCESS on the same SHA.
+- Latest read-only account workflow run: [#46632227111](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632227111) — BLOCKED/FAIL-CLOSED because the owner-controlled Environment inputs are not configured. Missing input names: `SUPABASE_MGMT_READ_TOKEN`, `CLOUDFLARE_READONLY_API_TOKEN`, and `CLOUDFLARE_ACCOUNT_ID`; no credential value was read, received or logged.
+- Sanitized account artifact: [artifact ID 15478798395](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632227111/artifacts/15478798395), SHA-256 `b88b0db15836254cd6be2b9595e97f0b2a4a96a54bf2f64789dd9d1d4c4f2f85`, uploaded 2026-12-01; 90-day retention. Sanitized report SHA-256: `067fe4cb188b0da7caa0925d08743df9209f483f4ce15a99db49b751c1abf44c`. 
+- The first workflow run had an incorrect checkout pin. The pin was corrected to the same full immutable SHA already used by existing workflows; subsequent run passed checkout and executed the report code. This earlier setup defect is not the current blocker.
+- Workflow files are source-reviewed; the account workflow's actual script executed under Actions and demonstrated fail-closed behavior. The promotion workflow itself has not been executed because it does not exist on Production until PR #137 is separately reviewed and merged.
+
+### Explicit non-actions / unchanged state
+- Production branch remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; PR #137 and all existing PRs remain unmerged.
+- No GitHub Actions secrets or variables were created by ChatGPT.
+- No Supabase Management API token or Cloudflare API token was created, read, or stored.
+- No Supabase database/Auth/RLS/Data API/function/secret/operator changes, Cloudflare Worker deploy/settings/traffic changes, billing/plan changes or Streamlit reboot/deploy occurred.
+- No new conversation Message, Request, Round or Bridge records were created.
+- Supabase remains Free / ACTIVE_HEALTHY. Security Advisor remains at two WARN findings (`auth_leaked_password_protection` and `authenticated_security_definer_function_executable`); no warning was hidden or altered.
+- Public Beta remains **NO-GO / BLOCKED**. PR #137 implements workflow capability, not evidence that the nine beta release gates have passed.
+
+### Owner setup required before the workflows can perform account reads or production promotion
+1. Create the GitHub Actions Environment `acceptance-readonly`; add only the project-scoped Supabase token with Auth config read + Data API config read, a Cloudflare token with **Individual Workers Metadata Read-Only** scoped only to `ai-council-cloudflare-canary` plus account-level **Billing Read**, and protected `CLOUDFLARE_ACCOUNT_ID`. The workflow does not query Workers AI usage or account analytics, so it does not request Workers AI Read or Account Analytics Read. Set `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` only after all three account inputs are in place. Restrict branches to the evidence/automation branch and Production branch. Never paste values into chat or repository.
+2. Create the GitHub Actions Environment `production`; require a trusted reviewer other than the dispatcher, enable prevention of self-review, and restrict it to `gitops-v0.4-final`. Only then set `PRODUCTION_DEPLOYMENT_ENABLED=I_CONFIGURED_PRODUCTION_REVIEWERS`.
+3. Update Ruleset #25483477 in GitHub UI to require at least one approving review and approval of the latest reviewable push by a person other than the last pusher.
+4. Have a trusted independent collaborator review PR #137. Since it changes privileged workflow definitions under `.github/`, it intentionally cannot be merged by the automated promotion workflow.
+5. After PR #137 merges, a later application-only PR can use the controlled promotion workflow with the exact SHA, independent approval and successful exact-head checks.
+
+**Current decision:** workflow implementation is committed to a non-production branch and PR #137 is open for independent review. Production source, database, Auth, Worker and billing state are unchanged.
+
+
+### Final implementation recheck — 2026-12-01
+- Final workflow branch SHA: `05ab7880e52224b63a0826f69d89e8cf4ad6e052`; comparison against Production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`: 13 ahead, 0 behind.
+- PR #137 latest source SHA matches the final branch SHA; PR is OPEN / not merged / base is Production / mergeable=true at the latest check.
+- Both exact-head checks are PASS: push CI [#46632227053](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632227053) and PR CI [#46632240274](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632240274).
+- Account workflow latest fail-closed run #46632227111 produced artifact #15478798395; report SHA `067fe4cb188b0da7caa0925d08743df9209f483f4ce15a99db49b751c1abf44c`; artifact SHA `b88b0db15836254cd6be2b9595e97f0b2a4a96a54bf2f64789dd9d1d4c4f2f85`.
+- Cloudflare API contract validation was completed against current official documentation: deployment-list payload has `result.deployments`; script-level settings endpoint is `/script-settings`; account subscriptions return a result list; billing history returns an array and supports `Billing Read`. The workflow summarizes only allowlisted plan/billing indicators and discards subscription, invoice and URL identifiers. Official references: [Worker deployments](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/), [Worker script settings](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/), [account subscriptions](https://developers.cloudflare.com/api/resources/accounts/subresources/subscriptions/), [billing history](https://developers.cloudflare.com/api/resources/billing/subresources/history/).
+- Daily account monitor schedule is 10:15 Asia/Riyadh, only activated by the explicit environment latch after tokens/ID configuration; no account reads have succeeded yet.
+- The Cloudflare account-read credential is intentionally least privilege: Individual Workers Metadata Read-Only scoped to the single canary Worker plus Billing Read. Workers AI neuron usage and analytics remain explicitly UNVERIFIED.
+
+
+---
+
+## Owner-authorized account-read expansion and exact-head verification — 2026-12-01
+
+This addendum is the newest authoritative continuation and supersedes older workflow scope, PR-head, CI-run and account-read statements where they conflict. No evidence has been fabricated and no Production mutation was performed.
+
+### 1. Owner authorization and operating boundary
+- The owner explicitly authorized controlled workflows for account-level reading, repository write/update, and reviewed Production promotion on 2026-12-01.
+- This authorization permits the engineering path to be built and run; it does not create external access tokens, GitHub Environment variables, required reviewers, or independent human reviews.
+- The connected GitHub action surface supports repository file/PR/issue operations, but does not expose repository Environment secrets/variables, Environment reviewer administration, Ruleset write operations, or Actions workflow dispatch. No credential was requested or pasted into chat.
+- Keep all credential values out of chat, commits, artifacts and logs. Add them only in the GitHub Actions Environment `acceptance-readonly`.
+
+### 2. PR #137 — controlled account acceptance and production promotion
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/137
+- Status: OPEN / READY FOR REVIEW / UNMERGED; no review submissions are present.
+- Current exact head: `befc58652d4a7f125d39f0b98bf3a7742daaf1a9`.
+- Base: current Production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- The three files remain limited to:
+  - `.github/workflows/controlled-account-acceptance.yml`
+  - `.github/workflows/controlled-production-promotion.yml`
+  - `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md`
+- Exact-head checks:
+  - AI Council CI push #46636894627: SUCCESS.
+  - AI Council CI PR #46636901910: SUCCESS.
+  - Full regression suite: **1,063 passed / 3 skipped / 0 failed**.
+  - Release candidate ZIP, detached SHA-256 sidecar and package verification succeeded. Candidate SHA-256: `d22687ff1f99e68324d5d42482d23e6b58826a1154a966441cc0e834672d41ce`.
+  - CI evidence artifact #15480454436; artifact SHA-256 `9faa3d75bcba8f883b24cf884cff44264b14b0f9c6dd13521aaf6ccaca719992`.
+- The Account Acceptance workflow was executed on current branch SHA and failed closed exactly as designed:
+  - Run #46636894618: FAILURE because the protected Environment inputs were empty.
+  - Missing values by variable name only: `SUPABASE_MGMT_READ_TOKEN`, `CLOUDFLARE_READONLY_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; `CLOUDFLARE_WORKER_HEALTH_URL` is also unset.
+  - Sanitized artifact #15483210085; artifact SHA-256 `71ae2f53bd2c2f7279077d48dc152cccd9023ed8f9d372b00c3bec179dac437a`.
+  - Report SHA-256 `bc97439e68e4e7b1bbd922df45b08d6e79a717055143ec461eb72e808e81ea02`.
+  - The Python source compiled and ran, emitted the fail-closed report, and uploaded the artifact. Because inputs were empty, no Supabase or Cloudflare account API request was issued. This is a workflow/input validation result, **not** account evidence.
+- PR #137 changes privileged workflow definitions. The independent review list remains empty. The promotion workflow deliberately excludes `.github/` changes, so this bootstrap PR requires an independent trusted human review and manual owner merge; do not use the later app-only promotion workflow to merge it.
+- User authorization does not replace an independent reviewer, and the PR remains unmerged.
+
+### 3. Updated read-only account workflow contract
+The account workflow now has the following bounded queries:
+- Supabase Auth config: `GET /v1/projects/{ref}/config/auth`, scoped to `auth_config_read`.
+- Supabase PostgREST config: `GET /v1/projects/{ref}/postgrest`, scoped to `data_api_config_read`.
+- Cloudflare deployment list and script settings for the single canary Worker; records deployment version traffic percentages but deliberately omits raw version IDs from the public artifact.
+- Cloudflare subscription and billing-history GETs under `Billing Read`.
+- Public canary health GET to the owner-configured `CLOUDFLARE_WORKER_HEALTH_URL`, constrained to the exact `ai-council-cloudflare-canary.<account-subdomain>.workers.dev/health` form and expected service/release response.
+- One fixed Cloudflare GraphQL Analytics POST query, using `workersInvocationsAdaptive` for the prior 24 hours. Cloudflare Analytics GraphQL supports queries only and does not support mutations. Requires account-level `Account Analytics Read`. It stores sums of returned adaptive rows with an explicit completeness/sampling caveat; it does not read Worker logs or payloads.
+- Optional Cloudflare Alpha/restricted `GET /billable/usage` over a maximum 31-day window. Requires the chosen Billing Read credential to be accepted by that API; a permission or plan restriction yields `UNVERIFIED`. The documented endpoint returns metered quantities (including free-tier usage) but currently has no rated cost fields. The public artifact stores counts/units only; it does not infer zero cost or no billing.
+- Report artifact is intentionally reduced to allowlisted booleans and aggregates; it excludes raw Auth config, exact password length, schema names, account IDs, Worker version IDs, health URL/body, raw invoice rows, raw logs and secrets. This matters because GitHub states that anyone with repository read access can download workflow artifacts.
+- The required token profile is:
+  - Supabase: project-scoped `auth_config_read` + `data_api_config_read` only.
+  - Cloudflare: `Individual Workers Metadata Read-Only` for `ai-council-cloudflare-canary`; account-level `Account Analytics Read`; account-level `Billing Read`.
+  - GitHub Environment variables: `CLOUDFLARE_ACCOUNT_ID` (32 hex chars), `CLOUDFLARE_WORKER_HEALTH_URL` (validated exact canary health URL), and the scheduled-run latch `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS`.
+- No Workers AI inference permission, Worker script write, billing write, Supabase service_role token, or secret-reading scope is requested.
+- Cloudflare version-to-build commit mapping remains `UNVERIFIED`: Cloudflare's documented Builds-by-version workflow requires a Builds configuration permission stronger than the selected read-only profile. Do not request edit-capable access merely to fill this gap.
+- Streamlit runtime SHA/start time still require a sanitized attestation emitted by the actual running app.
+
+### 4. Supabase Production and account facts — latest direct read
+- Production project `wzhsilufajemyqtednie`: ACTIVE_HEALTHY / PostgreSQL 17.11.0.003; organization `pkpwycynhupcycirckog`: Free.
+- Security Advisor: 2 WARN — `auth_leaked_password_protection` and `authenticated_security_definer_function_executable` for `public.cloudflare_worker_admin_dispatch(...)`.
+- Performance Advisor: 2 INFO — unindexed foreign keys `worker_admin_operators.created_by` and `updated_by`.
+- Health Advisor: zero findings.
+- Hosted Auth config and hosted Data API Exposed Schemas are not yet verified through their first-party Management API endpoints because the protected read token is not configured. A SQL GUC returning NULL is not evidence of the dashboard's Exposed Schemas list.
+- Active Worker Admin operator owner consent remains NOT PROVEN. The database row and created_by/user_id match are not a separate approval record.
+
+### 5. Current nine Public Beta gates
+1. Security Advisor warnings: **OPEN / FAIL** — two WARN remain.
+2. Leaked-password residual risk: **OWNER DECISION REQUIRED** — native HIBP control is not available on Free according to current Supabase docs. No upgrade or billing change. Explicit written residual-risk acceptance is still absent and would not erase the Advisor warning.
+3. Hosted Auth config: **UNVERIFIED** — waiting for the project-scoped Auth config read token and successful current report.
+4. Worker Admin operator owner approval: **NOT PROVEN** — no independent consent record matched to the active operator.
+5. Hosted Data API Exposed Schemas: **UNVERIFIED** — waiting for the project-scoped Data API config read token and successful current report.
+6. GitHub independent review enforcement: **BLOCKED** — Ruleset #25483477 remains active with approving review count 0, code-owner review false and latest-push approval false. The connected GitHub tool does not offer Ruleset write access.
+7. Streamlit runtime identity: **UNVERIFIED** — live process SHA/source-bundle/start-time still not obtained from the deployed app.
+8. HOTFIX164.30 current-production closure: **NOT PROVEN** — evidence file on Production still carries an old deployed SHA `a8011cd7b8747840ea3039af13dbc16e3ceb933b` and 2026-11-10 timestamp. No new Message/Request/Round/Bridge was created.
+9. Cloudflare deployment/account: **PARTIAL / UNVERIFIED** — the workflow now supports active deployment/traffic, script settings, a direct health GET, Analytics query and optional usage meter, but the account read token/ID/health URL are not configured. Version-to-source commit, actual plan/billing, Workers AI metered usage and Observability/Log Explorer remain unverified until current first-party reads.
+
+**Public Beta decision remains NO-GO / BLOCKED.** CI PASS on PR #137 is software verification only and is not an account-read result or Production deployment.
+
+### 6. Unchanged Production and safeguards
+- Direct Production branch `gitops-v0.4-final` remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- PR #135 remains OPEN / DRAFT / UNMERGED at `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; its last exact-head results remain 1,068 passed / 3 skipped, with phone/Auth/RLS/voice PASS and Python/Supabase Preview SKIPPED.
+- No PR was merged, no Production deploy/reboot occurred, no Supabase DB/Auth/RLS/Edge Function/secret/operator change occurred, no Cloudflare Worker/settings/traffic/billing change occurred, and no provider API inference was sent.
+- No new conversation Message, Request, Round or Bridge records were created.
+- All PR merges and promotion remain fail-closed pending exact-head independent human review and protected Environment approval.
+- Strict $0 and no paid/credit-consuming tools remain in force.
+
+### 7. Official API references for this addendum
+- Supabase Auth config read: https://supabase.com/docs/reference/api/v1-get-auth-service-config
+- Supabase PostgREST config read: https://supabase.com/docs/reference/api/v1-get-postgrest-service-config
+- Cloudflare Worker deployments and traffic percentages: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/list/
+- Cloudflare Workers Analytics GraphQL: https://developers.cloudflare.com/analytics/graphql-api/tutorials/querying-workers-metrics/
+- Cloudflare GraphQL supports Queries only (no Mutations): https://github.com/cloudflare/skills/blob/main/skills/cloudflare/references/graphql-api/api.md
+- Cloudflare account billable usage Alpha/restricted: https://developers.cloudflare.com/api/resources/billing/subresources/usage/methods/get_account_usage_v2/
+- GitHub Actions artifacts are downloadable by repository readers: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts
+
+
+---
+
+## Authoritative continuation — production-only account-secret boundary and final PR #137 verification (2026-12-01)
+
+This section supersedes older PR #137 head/check and account-workflow trigger statements above. It does not change Production.
+
+### 1. Live references checked before this addendum
+- Previous permanent baseline commit: `5a19cc3e70facdff36769f89cd4550c2120500db`; blob `a9ac0bfdcfd1f1f8fe715f4933fd03292db7f61c`.
+- Newest Issue #79 comment read before refreshing live GitHub refs: `#7309800992`.
+- Production branch direct read: `gitops-v0.4-final = 20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Open PR inventory remains eight: #137, #135, #136, #134, #133, #128, #127, #118, #112. No PR merged.
+
+### 2. PR #137 — latest exact head and required CI
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/137
+- Current exact head: `ce47122c75d52a2cbdd9b52ad0f4ac6447642fa1`; current base remains Production `20c0a34...`.
+- State: OPEN / READY FOR REVIEW / UNMERGED / mergeable. Review list remains empty.
+- Exact-head push CI #46637985602: SUCCESS.
+- Exact-head PR CI #46637996709: SUCCESS.
+- Both runs execute the required `CI / regression-and-package` job.
+- Full suite: **1,063 passed / 3 skipped / 0 failed**.
+- Verified production-core gate, release identity, file-preservation contract, ZIP build/checksum and compressed archive integrity all PASS.
+- Candidate SHA-256: `35f04a0a0ad5aead2268834112a7cc5ae80c96fc76698e6c896fb6b26bc685f6`.
+- CI artifact #15483246296; artifact archive SHA-256 `31f430418f6d7a74051cc38049630280b5d78cdc229369d12dcc823b33a95ac1`.
+- PR description updated with the final exact-head evidence. No review submitted, no Ready conversion needed, no merge and no deployment.
+
+### 3. Security correction: account secrets are now Production-branch-only
+- The account-read Workflow no longer has a `push` trigger. It supports only owner-only `workflow_dispatch` and the daily schedule.
+- The repository default branch was directly verified as `gitops-v0.4-final`; therefore the daily schedule executes on the intended Production branch after bootstrap merge.
+- The `acceptance-readonly` GitHub Environment must restrict deployment branches to `gitops-v0.4-final` only. Do not permit the feature/automation branch.
+- This avoids granting a long-lived read-only account token to workflow code that can be altered on a PR branch before independent review. The manual dispatch condition also requires the repository owner, and the scheduled job requires the exact environment enable latch.
+- The PR #137 account workflow files were not deployed to Production and the account-read workflow was not re-run after this security change; the account Environment is not configured.
+- The last account run #46636894618 occurred before push-trigger removal. It failed closed because the protected Environment inputs were empty. No account API request was sent.
+
+### 4. Account read workflow safeguards — final design
+- Supabase Auth and PostgREST config reads are project-scoped to `auth_config_read` and `data_api_config_read`.
+- Cloudflare account read token requires Individual Workers Metadata Read-Only for only `ai-council-cloudflare-canary`, Account Analytics Read for a fixed GraphQL Query, and Billing Read for subscription/billing history and optional billable usage.
+- `CLOUDFLARE_ACCOUNT_ID` is validated as 32 hex characters.
+- Optional `CLOUDFLARE_WORKER_HEALTH_URL` is validated as exact HTTPS canary hostname and `/health` path. No auth token is sent to the public health endpoint, and the URL/raw response body is not persisted.
+- Cloudflare deployments report traffic percentages and serving-version count. An empty deployment list or missing serving-version breakdown is UNVERIFIED, not PASS.
+- Cloudflare Analytics does not convert omitted metrics to zero. Each of requests/errors/subrequests is separately marked present/omitted; no rows, missing fields, or the 1,000-row cap keep the totals UNVERIFIED/partial.
+- The only POST is a hard-coded GraphQL Analytics **query**; the endpoint supports Query operations and no Mutations. No provider inference or database/resource write.
+- Billable usage is Alpha/restricted. If it returns a permission/account error, Workers AI usage remains UNVERIFIED. If available, only aggregate records/units and product-family names are reported; exact quantities and rated costs are omitted.
+- Public Actions artifacts are downloadable by repository readers, so the JSON report stores only minimal booleans/aggregates, no raw Auth configuration, actual password length, schema names, account ID, Worker version IDs, health URL/body, raw billing rows, usage quantities/costs or secrets.
+- Active Worker Version-to-build commit mapping remains UNVERIFIED because the dedicated Builds-by-version lookup requires stronger Builds permission than the read-only profile. Do not request an edit-capable token solely to close this mapping.
+- Streamlit live process SHA/start time remains UNVERIFIED until the actual running app emits a fresh redacted runtime attestation.
+
+### 5. Missing first-party inputs — account reads have not yet succeeded
+The account workflow's last read attempt #46636894618 failed closed and uploaded artifact #15483210085 (SHA-256 `71ae2f53bd2c2f7279077d48dc152cccd9023ed8f9d372b00c3bec179dac437a`). The three mandatory values were empty:
+- `SUPABASE_MGMT_READ_TOKEN`
+- `CLOUDFLARE_READONLY_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+The health URL was also unset:
+- `CLOUDFLARE_WORKER_HEALTH_URL`
+
+No value was read from an actual account and no account API request was sent. This run is workflow/input fail-closed evidence only.
+
+### 6. Nine Public Beta gates — unchanged disposition
+1. Security Advisor warnings: **OPEN / FAIL** (two WARN).
+2. Leaked-password residual risk: **OWNER DECISION REQUIRED** (HIBP Pro+; project remains Free; no upgrade). No explicit written residual-risk acceptance was present.
+3. Hosted Auth settings: **UNVERIFIED** (wait for protected first-party config read).
+4. Worker Admin operator owner approval: **NOT PROVEN** (active operator identity/action list still not independently matched with a separate consent record).
+5. Hosted Data API Exposed Schemas: **UNVERIFIED** (wait for first-party PostgREST config read).
+6. GitHub independent approval enforcement: **BLOCKED** (Ruleset #25483477 still requires zero approvals; CODEOWNERS and latest-push approval false).
+7. Streamlit live runtime identity: **UNVERIFIED** (no live SHA/source-bundle/start-time attestation).
+8. HOTFIX164.30 current-production closure: **NOT PROVEN** (existing 2026-11-10 evidence identifies old deployed SHA `a8011cd7b8747840ea3039af13dbc16e3ceb933b`, not current Production). No new Message/Request/Round/Bridge created.
+9. Cloudflare account/deployment/usage: **PARTIAL / UNVERIFIED** (account token/env not configured; active Worker, traffic/health, account plan/billing/meter, Observability and version-to-build mapping remain unread).
+
+**Decision remains PUBLIC BETA = NO-GO / BLOCKED.** PR CI PASS is not account-read evidence, Production deployment proof, or closure of any account/runtime gate.
+
+### 7. Unchanged production and constraints
+- Production direct HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- PR #135 remains OPEN / DRAFT / UNMERGED at exact head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; previous exact-head suite was 1,068 passed / 3 skipped, with phone/Auth/RLS/voice PASS and Python/Supabase Preview SKIPPED. No unnecessary rerun.
+- PR #137 remains OPEN / READY FOR REVIEW / UNMERGED. A trusted independent collaborator review is required before manual owner merge because this bootstrap PR modifies `.github/workflows`; no review can be fabricated.
+- No production source merge/deploy/reboot; no Supabase DB/Auth/RLS/Data API/Edge Function/secret/operator changes; no Cloudflare Worker/settings/traffic/billing mutation; no provider inference; no paid tools/credits; no new conversation Message/Request/Round/Bridge.
+- Automation duties stay: Engineering task sole baseline/Issue #79 writer; Provider and Security tasks report-only; Cloudflare final monitor remains disabled. Existing daily schedules and enabled state are unchanged.
+
+
+---
+
+## ENGINEERING CONTINUATION — 2026-12-01 (live account, deployment-path, and exact-head revalidation)
+
+This addendum records a new read-only engineering pass. It supersedes prior open-PR counts, exact-head pointers, and account-read status statements where they conflict. It does **not** authorize a merge, production deployment, or account-setting mutation.
+
+### 1. Ordered source-of-truth re-read
+
+- Permanent acceptance baseline read first from evidence branch \`evidence/acceptance/20261130-8768e4a-mobile-fix\`, prior HEAD \`ac656a25ce6307dea3ae0419aa4a5fb3b06ccaeb\`, blob \`c4085f8fd47fc034116d5f32421961e31ab078d1\`.
+- Issue #79 and latest comment read second. Previous latest comment: [#7309938145](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7309938145).
+- Production ref independently read from GitHub: \`gitops-v0.4-final = 20c0a34ebcead9503d53a93aa54b736aa8acfb3e\`.
+- Repository default branch is \`gitops-v0.4-final\`.
+- Current open PR inventory: **9** (not 8). The direct inventory and per-PR metadata were fetched on this pass.
+
+### 2. Current open PRs and exact-head CI evidence
+
+| PR | State / base | Exact head | Current evidence |
+|---|---|---|---|
+| [#137](https://github.com/Mamoussa1966/free-chat-app/pull/137) | OPEN / READY FOR REVIEW / UNMERGED; base is current Production | \`ce47122c75d52a2cbdd9b52ad0f4ac6447642fa1\` | Push CI [#46637985602](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46637985602) and PR CI [#46637996709](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46637996709) SUCCESS; 1,063 passed / 3 skipped / 0 failed; release ZIP/checksum validation and artifact upload succeeded. GitHub review list is empty. |
+| [#135](https://github.com/Mamoussa1966/free-chat-app/pull/135) | OPEN / DRAFT / UNMERGED; base is current Production | \`2aebe9728a7f588d7c62bb2df8281cc35e5a4279\` | CI [#46617466487](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46617466487), mobile [#46617466604](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46617466604), voice [#46617466461](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46617466461), and isolated RLS [#46617466607](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46617466607) SUCCESS; 1,068 passed / 3 skipped. Dependabot Python compatibility #46617466614 SKIPPED. |
+| [#136](https://github.com/Mamoussa1966/free-chat-app/pull/136) | OPEN / READY / UNMERGED; base is current Production | \`712d89fe8acf13d2ea36ad5145063068069d19f6\` | Push #46615180064 and PR #46615189402 SUCCESS. |
+| [#134](https://github.com/Mamoussa1966/free-chat-app/pull/134) | OPEN / DRAFT / UNMERGED; base is current Production | \`23fde462cd5c8928a20d98f87f77c8ec01aecd41\` | Push #46581073427 and PR #46581099567 SUCCESS. |
+| [#133](https://github.com/Mamoussa1966/free-chat-app/pull/133) | OPEN / DRAFT / UNMERGED; base is current Production | \`e178e3da6c1cee5306adc6b7a4b66dde54a18734\` | Push #46579426371 and PR #46579434617 SUCCESS; Dependabot compatibility #46579434673 SKIPPED. |
+| [#128](https://github.com/Mamoussa1966/free-chat-app/pull/128) | OPEN / DRAFT / UNMERGED; stale base \`487fd1d24d8cac2180a76102725ef4c5a8e07569\` | \`88195a335992f549f24d45045bf963403b4376c6\` | CI #46478782865 SUCCESS; production non-operator denial probe #46478782851 SUCCESS on that historical PR head. Rebase/current-head review required before treating it as mergeable work. |
+| [#127](https://github.com/Mamoussa1966/free-chat-app/pull/127) | OPEN / DRAFT / UNMERGED; stale base \`487fd1d24d8cac2180a76102725ef4c5a8e07569\` | \`90e1572974e8dc57751576e8ae55e98abf78e6bd\` | CI #46463019658 SUCCESS; isolated PostgREST denial probe #46463019938 SUCCESS on that historical PR head. Rebase/current-head review required. |
+| [#118](https://github.com/Mamoussa1966/free-chat-app/pull/118) | OPEN / DRAFT / UNMERGED; stale base \`9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0\` | \`f0290f4888474fe2fe6039e99267c49ec4948139\` | CI #46397067255 SUCCESS on the old base/head. Keep paused/Draft; no activation. |
+| [#112](https://github.com/Mamoussa1966/free-chat-app/pull/112) | OPEN / DRAFT / UNMERGED; stale base \`b4883ff5f33aa721c42909a2b09a2f2baf8325e8\`; GitHub currently reports not mergeable | \`f33a0f3a728221ffbe69bd422b462b4aa76e29d0\` | Historical RLS/Auth/refresh/voice/mobile checks succeeded on this old head. Keep the Clerk pilot isolated and Draft; do not merge. |
+
+The current-head baseline is therefore nine open PRs. Green historical checks on stale bases are not current-production evidence. No PR was approved, marked ready, merged, rebased, or deployed in this pass.
+
+### 3. Production-head regression and status report
+
+- Direct Production SHA remains \`20c0a34ebcead9503d53a93aa54b736aa8acfb3e\`.
+- Exact-head AI Council CI [#46578461452](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46578461452): SUCCESS; job log records **1,063 passed / 3 skipped**.
+- Existing production release/closure-related checks #46578461407, #46578461408, and #46578461500 also completed SUCCESS. No test was re-run merely to refresh a timestamp.
+- Read-only Production Status Report [#46578565151](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46578565151) completed as a GitHub Actions workflow, but its internal \`report_status=WARN\`. It independently bound the report to Production SHA \`20c0a34...\`, recorded current-commit CI PASS, 65 production-branch CI runs and 0 CI failures in the last 30 days, and 1,000 repository workflow runs with 76 workflow failures across the repository. The sampled recent failures include QA/test branches and an old evidence-branch run; they are not evidence that current Production CI failed. The report recorded \`provider_api_calls=0\` and \`repository_mutations=0\`.
+- This status workflow is repository/CI reporting, not a live Streamlit process attestation.
+
+### 4. Supabase — fresh first-party read-only results
+
+Read directly through the connected Supabase project integration; all SQL in this pass was SELECT/catalog inspection only.
+
+- Project \`ai-council-storage-prod\`: \`ACTIVE_HEALTHY\`; PostgreSQL \`17.11.0.003\`; organization plan \`Free\`.
+- Migration history: five migrations; latest version \`20261110091030\` (\`enforce_terminal_request_round_lifecycle\`).
+- Current Advisors: Security **2 WARN**; Performance **2 INFO** (two unindexed foreign keys on \`private_cloudflare.worker_admin_operators.created_by/updated_by\`); Health **0**.
+- Current catalog inspection found 14 \`private_cloudflare\` functions, all owned by \`postgres\`, \`SECURITY INVOKER\`, with explicit search paths. None grants \`EXECUTE\` to \`PUBLIC\`, \`anon\`, \`authenticated\`, or \`service_role\`.
+- The only public-schema routine in this gateway path is \`public.cloudflare_worker_admin_dispatch\`: owner \`postgres\`, \`SECURITY DEFINER\`, fixed search path \`pg_catalog, auth, private_cloudflare\`; \`EXECUTE\` is true only for \`authenticated\`, false for \`PUBLIC\`, \`anon\`, and \`service_role\`.
+- Read-only source inspection of the current function confirms checks for \`auth.uid()\`, authenticated/non-anonymous/active user, enabled operator enrollment, per-operation allowlist, and AAL2 on every non-list operation. The list operation requires inspect and rejects worker name/payload. Delete is not in the public dispatch operation allowlist. These checks mitigate exposure but do **not** erase the live Security Advisor warning: the public \`SECURITY DEFINER\` endpoint remains **WARN / open** pending an explicit security disposition.
+- \`worker_admin_operators\`, \`worker_admin_allowlist\`, and \`worker_admin_audit\` each have RLS and FORCE RLS enabled. Each has one policy. \`anon\`, \`authenticated\`, and \`service_role\` have no schema USAGE on \`private_cloudflare\` and no SELECT privilege on these three tables.
+- \`current_setting('pgrst.db_schemas', true)\` returned NULL. This is **not evidence** of the hosted Data API Exposed Schemas setting; that gate remains UNVERIFIED.
+- The Security Advisor's leaked-password finding remains open. Project/organization plan is Free. There is no first-party hosted Auth config read in this pass; do not infer dashboard settings from SQL/Advisor data.
+- Active Worker Admin operator enrollment is not a separate owner-consent record. Owner approval remains NOT PROVEN.
+
+### 5. Cloudflare and Streamlit deployment evidence
+
+**Cloudflare**
+- The GitHub commit check \`Workers Builds: ai-council-cloudflare-canary\` [check #142407136169](https://github.com/Mamoussa1966/free-chat-app/commit/20c0a34ebcead9503d53a93aa54b736aa8acfb3e/checks) completed SUCCESS for Production SHA \`20c0a34...\`; it reports build \`cbfdd960-a3d2-4da4-80b0-6c2a8907845e\` and version \`bc4b8c79-ae58-4438-bc8d-089da544bfc8\`.
+- This proves a Cloudflare Workers Build emitted a version. It does **not** prove that version is currently receiving traffic, that the health endpoint is live, the version-to-source mapping, the account plan/billing, Workers AI usage, or Observability/Log Explorer consumption.
+- The bounded account-read workflow is present in PR #137, has no push trigger, and is owner-manual/schedule gated. Its prior read attempt #46636894618 failed closed on empty protected Environment inputs; no Cloudflare/Supabase account API request was sent. No successful account read is recorded. Cloudflare account/deployment/usage is **PARTIAL / UNVERIFIED**.
+- No Cloudflare API credential or account ID/health URL is available to this session through an authorized read-only account connection. Do not use paid browser credits or ask for tokens in chat.
+
+**Streamlit**
+- The production status report did not query the Streamlit Community Cloud live process. No authenticated app-generated attestation bound to current SHA \`20c0a34...\` and process start time was generated in this pass.
+- The in-production \`evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json\` remains dated \`2026-11-10T05:15:29Z\`, observes old SHA \`a8011cd7b8747840ea3039af13dbc16e3ceb933b\`, and has top-level status \`NOT_PROVEN\`. This artifact is not current-deployment proof.
+- \`HOTFIX164.30_FINAL_CLOSURE_STATUS.md\` on current Production explicitly says NOT_PROVEN until fresh deployed-app evidence passes the independent workflow. Current-production HOTFIX164.30 closure remains **NOT PROVEN**.
+- Do not wake/restart a sleeping Streamlit app merely to obtain a newer timestamp. Obtain a fresh read-only app-generated attestation only in a known active session, then bind it to this exact production SHA and run the existing independent closure workflow.
+
+### 6. GitHub branch protection and human review
+
+- Direct read of active Ruleset #25483477, \`AI Council production branch protection\`, confirms required status check \`CI / regression-and-package\`, strict checks, required thread resolution, linear history, deletion/non-fast-forward restrictions, and squash-only merge.
+- Its pull-request rule currently has \`required_approving_review_count=0\`, \`require_code_owner_review=false\`, and \`require_last_push_approval=false\`. Repository-wide independent-review enforcement is therefore **BLOCKED**.
+- The connector exposes no Ruleset write or Environment-secret/reviewer-administration operation. Do not request broad GitHub Administration credentials just to bypass this limitation.
+- PR #137 changes privileged \`.github/workflows\` and remains unmerged with an empty review list. It requires an independent trusted review and manual owner merge; the later promotion workflow intentionally excludes \`.github/\` changes.
+
+### 7. Current nine Public Beta gates
+
+1. Security Advisor: **OPEN / WARN** — two live warnings remain; the gateway warning is understood but not suppressed or revoked.
+2. Leaked-password residual risk: **OWNER DECISION REQUIRED** — Free-plan limitation; no written residual-risk acceptance; no upgrade.
+3. Hosted Auth settings: **UNVERIFIED** — no project-scoped Management API read token configured.
+4. Worker Admin operator owner approval: **NOT PROVEN** — no independent consent record matching the active operator.
+5. Hosted Data API Exposed Schemas: **UNVERIFIED** — database GUC returned NULL; no first-party config API read.
+6. GitHub independent review enforcement: **BLOCKED** — Ruleset #25483477 has zero required approvals.
+7. Streamlit live runtime identity: **UNVERIFIED** — no current process SHA/source-bundle/start-time attestation.
+8. HOTFIX164.30 current-Production closure: **NOT PROVEN** — only evidence is old (2026-11-10, SHA \`a8011cd...\`).
+9. Cloudflare account/deployment/usage: **PARTIAL / UNVERIFIED** — build record exists; traffic/health/account/billing/usage/observability/source mapping not proven.
+
+**Decision: PUBLIC BETA = NO-GO / BLOCKED.** Green CI and a successful Workers Build check do not close these account/runtime/security gates.
+
+### 8. Automation continuity and safe next actions
+
+- Existing recurring tasks remain enabled and unchanged in schedule: Engineering daily 09:00, Provider review daily 08:00 (next scheduled from 2026-12-02), Security/Public Beta daily 10:00, all Asia/Riyadh.
+- Engineering remains the sole writer of this baseline and Issue #79. Provider and Security tasks remain report-only. Cloudflare final-monitor tasks remain disabled; do not re-enable them.
+- Next session must repeat the ordered read: this permanent baseline → newest Issue #79 comment → direct production ref → current open PRs/reviews → exact-head CI and existing reports.
+- Next safe engineering order:
+  1. Obtain an independent trusted approval of exact PR #137 head \`ce47122...\`; do not fabricate or self-approve a review.
+  2. Complete owner-side GitHub Environment setup for \`acceptance-readonly\` and \`production\` with least-privilege secrets/variables, exact Production-only branch restrictions, a separate required production reviewer, and prevention of self-review. Never paste tokens into chat or repository.
+  3. Only after #137 has an independent review and is manually merged by its owner, use the bounded read-only workflow to obtain real Supabase/Cloudflare settings evidence. Do not dispatch it while secrets remain absent.
+  4. Obtain a fresh Streamlit attestation from an active deployed session without forcing a wake/restart; then run the current-SHA HOTFIX164.30 closure.
+  5. Keep the nine-gate decision NO-GO until each gate has its own evidence or the user explicitly accepts a residual risk.
+- No production branch/source change, PR merge, deployment, Supabase DB/Auth/RLS/Edge Function/secret/operator mutation, Cloudflare Worker/settings/traffic/billing change, provider API request/inference, or new Message/Request/Round/Bridge record was performed in this pass. Only read-only GitHub/Supabase inspection was used before this evidence-ledger update.
+
+
+---
+
+## SESSION RESUMPTION — 2026-12-01 (ordered reread, PR revalidation, and safe account-read review)
+
+This checkpoint supersedes earlier session pointers and exact-head summaries where they conflict. It does not authorize or perform a Production merge, deployment, or account-setting mutation.
+
+### 1. Required source order completed
+
+1. Read the permanent acceptance baseline first from \`evidence/acceptance/20261130-8768e4a-mobile-fix\`: prior commit \`a044478458109a141a81ae36f834347073d11ca1\`, prior file blob \`44ba09b487c90c8d03bd78266ad1d36573dd7279\`.
+2. Read the raw GitHub comments for Issue #79 second. The newest comment at this checkpoint was [#7311733527](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7311733527), created \`2026-12-01T12:50:53Z\`. A normalized comments connector returned stale data; the raw GitHub issue-comments endpoint was used to select the newest comment by \`created_at\`.
+3. Re-read the direct Production branch ref, PR inventory, each PR's head/base/state, key review submissions, current exact-head workflow runs, and live Supabase evidence.
+
+### 2. Current Production ref and open PRs
+
+- Direct Production ref: \`gitops-v0.4-final = 20c0a34ebcead9503d53a93aa54b736aa8acfb3e\`.
+- Nine PRs remain open and unmerged:
+  - #137: READY FOR REVIEW, exact head \`ce47122c75d52a2cbdd9b52ad0f4ac6447642fa1\`, base is current Production, mergeable. Review list remains empty. This PR contains privileged workflow definitions.
+  - #135: DRAFT, exact head \`2aebe9728a7f588d7c62bb2df8281cc35e5a4279\`, base current Production.
+  - #136: READY FOR REVIEW, exact head \`712d89fe8acf13d2ea36ad5145063068069d19f6\`, base current Production.
+  - #134: DRAFT, exact head \`23fde462cd5c8928a20d98f87f77c8ec01aecd41\`, base current Production.
+  - #133: DRAFT, exact head \`e178e3da6c1cee5306adc6b7a4b66dde54a18734\`, base current Production.
+  - #128: DRAFT, head \`88195a335992f549f24d45045bf963403b4376c6\`, stale base \`487fd1d24d8cac2180a76102725ef4c5a8e07569\`.
+  - #127: DRAFT, head \`90e1572974e8dc57751576e8ae55e98abf78e6bd\`, stale base \`487fd1d24d8cac2180a76102725ef4c5a8e07569\`.
+  - #118: DRAFT, head \`f0290f4888474fe2fe6039e99267c49ec4948139\`, stale base \`9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0\`; keep paused.
+  - #112: DRAFT, head \`f33a0f3a728221ffbe69bd422b462b4aa76e29d0\`, stale base \`b4883ff5f33aa721c42909a2b09a2f2baf8325e8\`, GitHub currently reports not mergeable; keep isolated.
+- Review submissions were checked for PRs #137, #135, and #136; all three review lists were empty. In particular, PR #137 has **no independent trusted approval**. No review was fabricated or submitted by the automation.
+
+### 3. Exact-head CI and existing checks — no unnecessary reruns
+
+- Production HEAD \`20c0a34...\`: AI Council CI push run [#46630017701](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46630017701) SUCCESS. Earlier exact-head regression job [#46578461452](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46578461452) recorded **1,063 passed / 3 skipped**; release/closure checks #46578461407, #46578461408 and #46578461500 were also successful.
+- PR #137 exact head: push #46637985602 and PR #46637996709 SUCCESS; full suite **1,063 passed / 3 skipped / 0 failed**, release archive/checksum verification passed.
+- PR #135 exact head: CI #46617456952 and #46617466487 SUCCESS; mobile #46617466604, voice #46617466461, and isolated RLS #46617466607 SUCCESS; **1,068 passed / 3 skipped**. Dependabot compatibility #46617466614 SKIPPED (not PASS).
+- PR #136: push #46615180064 and PR #46615189402 SUCCESS.
+- PR #134: push #46581073427 and PR #46581099567 SUCCESS.
+- PR #133: push #46579426371 and PR #46579434617 SUCCESS; Dependabot compatibility #46579434673 SKIPPED.
+- PR #128 historical head: CI #46478782865 and Supabase Auth live acceptance #46478782851 SUCCESS, but the PR base is stale.
+- PR #127 historical head: CI #46463019658 and Auth probe #46463019938 SUCCESS, but the PR base is stale.
+- PR #118 historical head: CI #46397056234 and #46397067255 SUCCESS, but keep paused/Draft and stale-base.
+- PR #112 historical head: CI #46269204525 and #46269210071, Auth/refresh/RLS/voice/mobile checks SUCCESS, but stale-base and currently not mergeable.
+- Production Status Report [#46578565151](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46578565151) workflow completed SUCCESS, while the report's internal status was WARN. It recorded 65 Production-branch CI runs / 0 CI failures and 76 workflow failures across 1,000 repository workflow runs; recent sampled failures included QA/test branches, not the current Production SHA. It recorded zero provider API calls and zero repository mutations.
+- No tests were re-run just to refresh timestamps.
+
+### 4. PR #137 controlled-workflow code and documentation review
+
+- Re-read the exact workflow sources on PR #137's branch:
+  - \`.github/workflows/controlled-account-acceptance.yml\` blob \`848d3382889713ace17d4664e7cdd288ed183723\`.
+  - \`.github/workflows/controlled-production-promotion.yml\` blob \`c741fdb95223873c87a03a4b0a3acd50f75cff33\`.
+  - \`docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md\` blob \`5a246f8f507072cbf262ada029b3011fbfd4d8d7\`.
+- Account workflow currently uses only owner-only manual dispatch and daily schedule; **no push trigger**. The required \`acceptance-readonly\` Environment must permit Production branch only. The account-read job has an owner/schedule latch and uses bounded fixed API paths, response limits, no redirects, allowlisted/sanitized output, and no account write/inference operation.
+- Required account permissions are exact and least-privilege:
+  - Supabase project token: \`auth_config_read\` and \`data_api_config_read\`.
+  - Cloudflare token: Individual Workers Metadata Read-Only for the single canary Worker, Account Analytics Read for the fixed GraphQL Query, and Billing Read for subscriptions/billing history and optional restricted billable usage.
+  - Required non-secret variables: Cloudflare 32-hex account ID, exact canary \`workers.dev/health\` URL, and the schedule enable latch.
+- Cloudflare GraphQL uses POST transport but fixed GraphQL Query only; it performs no mutation. Analytics omissions/sampling caps and unavailable Alpha usage remain UNVERIFIED. The workflow explicitly does not map Cloudflare Worker version to source commit or claim Streamlit runtime identity.
+- Promotion workflow requires owner dispatch, full expected SHA and confirmation phrase, exact-head independent human approval, current Production base, successful required exact-head CI, no pending/failed checks, app-only file scope, a protected Production Environment reviewer and a second verification immediately before normal squash merge. It excludes \`.github/\`, Supabase, Cloudflare, SQL and secret/config changes. It cannot bypass branch protection.
+- Neither connected GitHub tools nor the available GitHub actions expose Environment secret/variable/reviewer administration, Ruleset mutation, or direct workflow_dispatch. The Environment endpoint could not be read through the connected fetch surface. No account secrets were configured or accessed, and no privileged workflow was dispatched.
+- The PR #137 description contained stale historical statements that conflicted with the final workflow (notably the former push-trigger wording and earlier Cloudflare scope). I replaced the PR description with one concise authoritative current summary; the source head did not change and no CI rerun was needed. PR remains open and unreviewed.
+
+### 5. Fresh Supabase first-party read-only evidence
+
+Observed through the connected Supabase integration on \`2026-12-01\`; SQL remained SELECT/catalog inspection only.
+
+- Project \`ai-council-storage-prod\`: \`ACTIVE_HEALTHY\`, PostgreSQL \`17.11.0.003\`; organization plan \`Free\`; five migrations; latest \`20261110091030\`.
+- Advisor snapshot (finding timestamps around \`2026-12-01T13:10:22Z\`): Security **2 WARN**, Performance **2 INFO**, Health **0**.
+  - Security: \`authenticated_security_definer_function_executable\` for the public authenticated Worker Admin dispatch SECURITY DEFINER function; \`auth_leaked_password_protection\`.
+  - Performance: two unindexed foreign keys on \`private_cloudflare.worker_admin_operators.created_by\` and \`updated_by\`.
+- The 14 internal \`private_cloudflare\` functions remain \`SECURITY INVOKER\` with no EXECUTE to PUBLIC/anon/authenticated/service_role. The public dispatch function has fixed search_path and EXECUTE only for authenticated, with user/active-account/operator/allowlist/AAL2 checks; this does not erase the Advisor warning.
+- Three private gateway tables have RLS and FORCE RLS. anon/authenticated/service_role have no schema USAGE and no SELECT on those tables. \`pgrst.db_schemas\` returned NULL, not the hosted Data API Exposed Schemas configuration.
+- Read-only aggregate operator checks: 1 operator row / 1 enabled; created_by matches user_id; no missing actor links; 1 enabled allowlist row; 0 production-protected allowlist rows; 8 audit rows. No consent-related column exists in these three tables; this is **not** a separate owner-consent record. Operator owner approval remains NOT PROVEN.
+- Audit triggers are enabled: append-only BEFORE UPDATE/DELETE on worker_admin_audit, context-setting BEFORE INSERT, operator audit AFTER INSERT/UPDATE, and operator no-delete trigger. No operator/audit write was made.
+- Hosted Auth configuration still lacks a Management API read; Supabase's connected project tool exposes project/database operations but not the required Auth/PostgREST Management API settings read. Do not infer hosted Auth from SQL or Advisors.
+
+### 6. Streamlit and Cloudflare — verified limits
+
+- Cloudflare native Workers Builds check [#142407136169](https://github.com/Mamoussa1966/free-chat-app/commit/20c0a34ebcead9503d53a93aa54b736aa8acfb3e/checks) succeeded and emitted a build/version. It does not prove live traffic, health, account plan/billing, Workers AI usage or Observability.
+- The repo's current canary README documents GET \`/health\` and expected release \`canary-2026-11-09.2\`, but does not contain the full public \`workers.dev\` URL. The protected account Environment still lacks the exact health URL and tokens; do not invent the hostname or send a guessed request.
+- No Cloudflare account-read credential is connected. The latest account-read attempt [#46636894618](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46636894618) failed closed on empty Environment values and sent no account API request.
+- Streamlit's deployed process was not queried. Do not open a sleeping app merely to generate evidence. Runtime SHA/start time and current-SHA HOTFIX164.30 closure remain UNVERIFIED / NOT PROVEN. Existing evidence remains dated 2026-11-10 and observes old SHA \`a8011cd7b8747840ea3039af13dbc16e3ceb933b\`.
+
+### 7. Nine gates and release decision
+
+1. Security Advisor warnings: **OPEN / WARN** (two).
+2. Leaked-password residual risk: **OWNER DECISION REQUIRED**; no paid upgrade and no written acceptance.
+3. Hosted Auth settings: **UNVERIFIED**.
+4. Worker Admin operator owner approval: **NOT PROVEN**.
+5. Hosted Data API Exposed Schemas: **UNVERIFIED**.
+6. GitHub independent review enforcement: **BLOCKED** (Ruleset #25483477 has 0 required approvals; CODEOWNERS and latest-push approval false).
+7. Streamlit live runtime identity: **UNVERIFIED**.
+8. HOTFIX164.30 current Production closure: **NOT PROVEN**.
+9. Cloudflare active account/deployment/usage/health/observability: **PARTIAL / UNVERIFIED**.
+
+**Public Beta remains NO-GO / BLOCKED.** No production source merge/deployment, Supabase Auth/DB/RLS/operator mutation, Cloudflare worker/settings/traffic/billing mutation, provider inference, paid action, or Message/Request/Round/Bridge creation occurred in this pass.
+
+### 8. Automation and continuity
+
+- Engineering daily task: enabled, 09:00 Asia/Riyadh; sole durable baseline and Issue #79 writer.
+- Provider review: enabled, 08:00 Asia/Riyadh from 2026-12-02; strictly report-only, no provider calls/inference and no GitHub writes.
+- Security/Public Beta review: enabled, 10:00 Asia/Riyadh; strictly read-only/report-only.
+- Cloudflare final monitoring tasks remain disabled; do not re-enable without the previously defined free/no-credits access condition.
+- Existing three automation prompts currently point to this baseline and Issue #79 checkpoint #7311733527. They must be refreshed after the next authoritative baseline/Issue comment write while preserving their schedules and enabled state.
+- ChatGPT internal Memory could not be written through the available session capability. Do not claim an internal Memory update. The authoritative durable sources remain this GitHub baseline, Issue #79, and the scheduled task prompts; at every new session read them in the required order.
+- Next safe action: obtain a trusted independent reviewer for exact PR #137 head and owner-configure the two GitHub Environments/Ruleset through GitHub Settings. Then, after bootstrap merge, run the account-read workflow on Production only. Separately obtain a fresh app-generated Streamlit attestation from a naturally active app session and run the existing independent HOTFIX164.30 closure. No guessed credentials or addresses, no fabricated approval, and no automatic NO-GO→GO transition.
+
+
+---
+
+## SESSION RESUMPTION — 2026-12-01 (second verification pass: protected account-read prerequisites)
+
+This addendum supersedes the prior session's current-status pointers wherever a newer timestamp or exact live read below is available. It records a read-only verification pass and does not authorize or perform production changes.
+
+### 1. Required read order and current identity
+
+- Read this permanent baseline first from evidence branch `evidence/acceptance/20261130-8768e4a-mobile-fix`, at prior commit `fc306f20e20edeab844b18065f8138c39fdbc1cb`, blob `97b61a75e5b9b5117944f32124141185bdca1a74`.
+- Read the raw GitHub Issue #79 comments endpoint second and sort by `created_at`. Latest comment at this checkpoint: [#7312299248](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7312299248), created `2026-12-01T13:13:50Z`.
+- Directly re-read `refs/heads/gitops-v0.4-final`: Production HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Re-read all nine open PR records, current bases/heads, check-runs and review submissions. This pass does not assume a previously stored SHA remains current.
+
+### 2. Current PR inventory, exact-head checks and reviews
+
+Nine PRs remain open/unmerged:
+- #137 READY FOR REVIEW, exact head `ce47122c75d52a2cbdd9b52ad0f4ac6447642fa1`, base current Production `20c0a34...`; privileged `.github/workflows` bootstrap code.
+- #136 READY FOR REVIEW, exact head `712d89fe8acf13d2ea36ad5145063068069d19f6`, base current Production.
+- #135 DRAFT, exact head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`, base current Production.
+- #134 DRAFT, exact head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`, base current Production.
+- #133 DRAFT, exact head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`, base current Production.
+- #128 DRAFT, exact head `88195a335992f549f24d45045bf963403b4376c6`, stale base `487fd1d24d8cac2180a76102725ef4c5a8e07569`.
+- #127 DRAFT, exact head `90e1572974e8dc57751576e8ae55e98abf78e6bd`, stale base `487fd1d24d8cac2180a76102725ef4c5a8e07569`.
+- #118 DRAFT, exact head `f0290f4888474fe2fe6039e99267c49ec4948139`, stale base `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0`.
+- #112 DRAFT, exact head `f33a0f3a728221ffbe69bd422b462b4aa76e29d0`, stale base `b4883ff5f33aa721c42909a2b09a2f2baf8325e8`; GitHub reports not mergeable.
+
+Exact-head check reads:
+- Production HEAD `20c0a34...`: latest `CI / regression-and-package` check [#46630017701](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46630017701) SUCCESS. Existing exact-head regression/release checks #46578461452, #46578461407, #46578461408 and #46578461500 remain SUCCESS; full regression is recorded as 1,063 passed / 3 skipped. No rerun was triggered for timestamps.
+- PR #137 exact head: push/PR CI #46637985602 and #46637996709 SUCCESS; recorded full suite 1,063 passed / 3 skipped; release archive/checksum checks passed.
+- PR #136 exact head: #46615180064 and #46615189402 SUCCESS.
+- PR #135 exact head: #46617456952 and #46617466487 SUCCESS; browser/mobile #46617466604, voice #46617466461 and isolated RLS #46617466607 SUCCESS; recorded full suite 1,068 passed / 3 skipped. Python compatibility check #46617466614 was SKIPPED, not PASS.
+- PR #134 exact-head CI #46581073427 and #46581099567 SUCCESS.
+- PR #133 exact-head CI #46579426371 and #46579434617 SUCCESS; Python compatibility check #46579434673 SKIPPED.
+- PR #128 historical-base CI #46478772053/#46478782865 SUCCESS, plus Auth and production non-operator denial checks #46478782851 SUCCESS; stale base.
+- PR #127 historical-base CI #46462941640/#46463019658 SUCCESS, plus Auth probe #46463019938 SUCCESS; stale base.
+- PR #118 historical-base CI #46397056234/#46397067255 SUCCESS; paused/stale base.
+- PR #112 historical-base CI and Auth/refresh/RLS/mobile/voice checks #46269204525/#46269210071 and associated jobs SUCCESS; stale base and not mergeable.
+- Review submissions: #137, #136, #135, #134, #133, #128, #127 and #112 have no reviews. #118 only has an owner COMMENTED review, not an approval. **PR #137 has no independent trusted reviewer approval.** Do not manufacture a review, self-approve, or treat owner authorization as independent review.
+
+### 3. Active Ruleset and promotion boundary
+
+- Direct read of active repository Ruleset #25483477 confirms required check `CI / regression-and-package` with strict checks, required review-thread resolution, linear history, deletion/non-fast-forward restrictions, and squash-only merge.
+- Its pull-request parameters still have `required_approving_review_count=0`, `require_code_owner_review=false`, and `require_last_push_approval=false`. Therefore independent review is not yet enforced by the active ruleset.
+- `current_user_can_bypass=never`; no bypass actor is configured.
+- Available connected GitHub actions expose no Ruleset write, Environment secret/variable/reviewer administration, or workflow-dispatch operation. Do not use broad admin credentials or an alternate path to bypass protections.
+- PR #137 account/promotion workflows were read on their exact head. The account reader is manual-owner/schedule gated, has no push trigger, uses fixed account endpoints and bounded read-only methods, sanitizes public artifacts, and treats unavailable metrics as UNVERIFIED. The promotion workflow requires an independent exact-head approval, current base, successful exact-head CI, no pending/failed checks, app-only change scope, and protected production Environment review before a normal squash merge. PR #137 remains unmerged and cannot be completed safely until the trusted review and owner-side bootstrap prerequisites exist.
+
+### 4. Supabase production — fresh first-party read-only check
+
+- Project `ai-council-storage-prod` (`wzhsilufajemyqtednie`) remains `ACTIVE_HEALTHY`, PostgreSQL `17.11.0.003`; organization plan remains Free.
+- Fresh `get_issues(type=all, severity=info)`: Security **2 WARN**, Performance **2 INFO**, Health **0 issues**. Security findings remain:
+  1. `auth_leaked_password_protection`: leaked-password protection disabled. Current Supabase documentation lists this feature as Pro+; no upgrade or paid action is allowed.
+  2. `authenticated_security_definer_function_executable`: authenticated role can execute the public Worker Admin SECURITY DEFINER RPC.
+- Two INFO findings remain unindexed foreign keys on `private_cloudflare.worker_admin_operators.created_by` and `updated_by`.
+- Fresh SELECT/catalog-only SQL reconfirmed:
+  - `current_setting('pgrst.db_schemas', true)` and `pgrst.db_extra_search_path` both return NULL; this is not the hosted Data API Exposed Schemas setting.
+  - `public.cloudflare_worker_admin_dispatch(text,text,jsonb,text,uuid)` is SECURITY DEFINER, owned by postgres, with fixed `search_path=pg_catalog, auth, private_cloudflare`.
+  - anon/authenticated/service_role have no USAGE on `private_cloudflare`.
+  - Four internal `private_cloudflare` tables have RLS and FORCE RLS; anon/authenticated/service_role have no SELECT privilege. Earlier catalog verification found 14 internal helper routines SECURITY INVOKER without EXECUTE to PUBLIC/anon/authenticated/service_role.
+  - These controls help constrain the public dispatch surface but do not suppress or close the Advisor warning. Do not remove its authenticated EXECUTE grant blindly because it is the intended gateway; any redesign needs a separate tested security plan.
+- Hosted Auth settings and hosted Data API Exposed Schemas remain **UNVERIFIED** because the connected Supabase project tools do not provide those Management API/Studio configuration reads. Do not infer them from database GUCs or catalog state.
+- No DB/Auth/RLS/function/operator write was performed.
+
+### 5. Protected account-read workflow — precise failure reason
+
+- Owner-only/schedule account-read workflow run [#46636894618](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46636894618) was inspected down to the job logs.
+- The protected `acceptance-readonly` Environment supplied empty values for all of:
+  - `SUPABASE_MGMT_READ_TOKEN`
+  - `CLOUDFLARE_READONLY_API_TOKEN`
+  - `CLOUDFLARE_ACCOUNT_ID`
+  - `CLOUDFLARE_WORKER_HEALTH_URL`
+- The workflow stopped with `BLOCKED_OR_FAILED` on `SUPABASE_MGMT_READ_TOKEN`, `CLOUDFLARE_READONLY_API_TOKEN`, and `CLOUDFLARE_ACCOUNT_ID`. The health URL was also empty. The log proves no Supabase or Cloudflare account API request was sent.
+- A sanitized fail-closed artifact was uploaded (artifact ID `15483210085`, SHA-256 `71ae2f53bd2c2f7279077d48dc152cccd9023ed8f9d372b00c3bec179dac437a`). This is evidence of safe blocking only, not successful account acceptance.
+- **Do not rerun** while those protected values are absent. Do not request/paste tokens in chat, code or issue. The necessary setup is via GitHub Settings by an owner/admin with least-privilege scopes and Production-only Environment branch restrictions:
+  - Supabase project-only Management API read scope: `auth_config_read` and `data_api_config_read`.
+  - Cloudflare: single-Worker Metadata Read-Only, Account Analytics Read, and Billing Read (plus account ID and the exact known health URL).
+  - Store credentials only as restricted `acceptance-readonly` Environment secrets; set non-secret variables there. Do not grant broad Admin or deployment rights to the read-only job.
+
+### 6. Cloudflare and Streamlit evidence boundary
+
+- Native Cloudflare Workers Builds check [#142407136169](https://github.com/Mamoussa1966/free-chat-app/commit/20c0a34ebcead9503d53a93aa54b736aa8acfb3e/checks) remains SUCCESS and records build `cbfdd960-a3d2-4da4-80b0-6c2a8907845e` and version `bc4b8c79-ae58-4438-bc8d-089da544bfc8`. This establishes that a build/version was emitted only; it does not prove active traffic, live health, plan/billing, Workers AI usage, Observability, or version-to-source mapping.
+- Production canary README documents GET `/health` and expected release `canary-2026-11-09.2`, but the exact public `workers.dev` hostname is not present in the repository. No guessed health URL was requested.
+- Production `wrangler.jsonc` sets source-level `observability.enabled=false`; that is not proof of deployed or account-wide Observability state.
+- No Cloudflare account token/API connection is available through the current tool set. Account plan, billing, metered usage, active deployment traffic and live health remain **PARTIAL / UNVERIFIED**.
+- Streamlit live process SHA/start time is still **UNVERIFIED**. The current-production HOTFIX164.30 closure is **NOT PROVEN** until a fresh in-app read-only runtime attestation is bound to the exact current Production SHA and passes the independent closure workflow. Do not wake a sleeping app merely to produce a timestamp.
+
+### 7. Current nine Public Beta gates
+
+1. Security Advisor warnings: **OPEN / WARN (2)**.
+2. Leaked-password protection: **OWNER DECISION REQUIRED**; Free plan does not provide the Pro+ protection feature; no paid upgrade and no explicit residual-risk acceptance recorded.
+3. Hosted Auth configuration: **UNVERIFIED**.
+4. Worker Admin operator owner approval/consent: **NOT PROVEN**; operator enrollment is not an independent consent record.
+5. Hosted Data API Exposed Schemas: **UNVERIFIED**.
+6. GitHub independent review enforcement: **BLOCKED**; Ruleset #25483477 requires 0 approvals and does not require code-owner/latest-push approval.
+7. Streamlit live runtime identity: **UNVERIFIED**.
+8. HOTFIX164.30 current-Production closure: **NOT PROVEN**.
+9. Cloudflare account/deployment/health/usage/Observability: **PARTIAL / UNVERIFIED**.
+
+**PUBLIC BETA = NO-GO / BLOCKED.** Green CI and a successful Worker build do not close runtime, account, or independent-review gates.
+
+### 8. Automation and change accounting
+
+- The three existing task automations were re-peeked after the prior baseline and Issue update; all are enabled with unchanged schedules:
+  - Engineering daily 09:00 Asia/Riyadh.
+  - Provider review daily 08:00 Asia/Riyadh (next scheduled 2026-12-02).
+  - Security/Public Beta review daily 10:00 Asia/Riyadh.
+- Engineering remains the sole baseline/Issue #79 writer. Provider and Security remain strictly report-only. Cloudflare final-monitor tasks remain disabled; do not recreate them.
+- No production branch/source change, PR merge, deployment, Supabase mutation, Cloudflare account/Worker mutation, provider API call/inference, paid action, secret disclosure, or Message/Request/Round/Bridge write occurred in this pass.
+- The only intended durable mutations from this session are this evidence-branch baseline update, a dated Issue #79 checkpoint, and refreshing the three existing task prompts to point to the resulting checkpoint. Do not claim an internal ChatGPT Memory write; that capability is unavailable in this session.
+
+### 9. Mandatory next-session sequence
+
+1. Read this baseline FIRST.
+2. Read the raw newest Issue #79 comment SECOND (sort comments by `created_at`; do not rely on stale normalized ordering).
+3. Re-fetch `gitops-v0.4-final` HEAD, all open PR heads/bases/reviews, and exact-head CI.
+4. Do not merge PR #137 until a trusted independent reviewer approves its exact current head. Do not self-review.
+5. Only after owner configures the protected `acceptance-readonly` secrets/variables with least privilege, run the existing account-read workflow from Production; do not rerun while inputs are absent.
+6. Obtain Cloudflare live health/account/deployment/usage and Streamlit runtime attestation only with supported, exact first-party data. No guessed hostname and no sleeping-app wake.
+7. Reassess all nine gates from evidence; keep Public Beta NO-GO until all pass or an explicit, scoped owner residual-risk decision is documented.
+
+
+
+---
+
+## SESSION RESUMPTION — 2026-12-01 (owner-controlled secondary-account review policy)
+
+This addendum supersedes earlier references in this baseline that made an **independent human reviewer** a mandatory condition for continuing the owner-managed project. The repository owner explicitly stated that he is the best-qualified person to review his own project and that he controls a second GitHub account selected as the production Environment reviewer. The review policy is therefore recorded as **owner-controlled two-account approval**, not independent human assurance.
+
+### Owner decision and rationale
+
+- The primary PR author/account is `Mamoussa1966`.
+- The repository owner selected a separate GitHub account under his control for the required review and production Environment approval.
+- GitHub and the workflow can distinguish GitHub login identities but cannot establish whether two logins belong to the same human.
+- The owner accepts responsibility for reviewing the exact candidate and accepts the residual risk of controlling both GitHub accounts. Do not describe this as an independent human review.
+- GitHub does not allow the PR author to approve their own PR. A different GitHub login is therefore still needed to satisfy the Ruleset's one-approval and latest-push approval requirements; for the approval to count, the second account must have repository Write or Admin permission. The second account must also be the required reviewer in the protected `production` Environment; keep Prevent self-review enabled so the primary dispatching login cannot approve its own deployment.
+
+### Changes made on PR #137
+
+- PR: [#137](https://github.com/Mamoussa1966/free-chat-app/pull/137), still OPEN / READY FOR REVIEW / UNMERGED.
+- Author: `Mamoussa1966`.
+- Production base SHA remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Updated PR head: `e2940a8e3a96bf3fbebdbcc99081224a23c446b2`.
+- Updated `.github/workflows/controlled-production-promotion.yml` to describe and report approval from a **non-author GitHub user account**, rather than claim an independent human approval. The preflight and pre-merge revalidation still require that approval to be on the exact current 40-character PR head SHA.
+- Updated `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md` and PR description to state the owner-controlled two-account model and its limitations.
+- The workflow's actual authorization boundary remains: PR open/non-Draft/same-repository/current production base/mergeable; approval by a GitHub User login different from the author, on the exact head; successful exact-head `CI / regression-and-package`; no pending/failed checks; app-only file scope; owner-only dispatch; exact-SHA confirmation; protected `production` Environment; normal squash merge with no bypass; exact post-merge CI.
+- PR #137 contains `.github/workflows/` files and is intentionally excluded from the automatic app-only promotion workflow. It must be merged manually through GitHub after account-level approval and exact-head CI are complete.
+
+### Verified Ruleset state after the owner's update
+
+Ruleset #25483477, `AI Council production branch protection`, is active and directly re-read after the owner saved the update:
+- `required_approving_review_count=1`.
+- `require_last_push_approval=true`.
+- `dismiss_stale_reviews_on_push=true`.
+- `required_review_thread_resolution=true`.
+- Required check `CI / regression-and-package` retained.
+- Linear history, squash-only, deletion and non-fast-forward protections retained.
+- `current_user_can_bypass=never`; no bypass actors.
+
+### Current exact-head CI and review state
+
+- New exact PR head `e2940a8e3a96bf3fbebdbcc99081224a23c446b2`.
+- Push CI [#46693985881](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46693985881): IN_PROGRESS at latest check.
+- PR CI [#46694004929](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46694004929): IN_PROGRESS at latest check.
+- Supabase Preview check skipped because this PR is not linked to a Supabase preview branch; this is not a CI failure.
+- No PR review submission is present yet.
+- The second account's exact GitHub username and its repository Write/Admin permission were not independently established in this pass. Verify its permission before relying on its approval.
+- No workflow_dispatch, account-read, production merge, deployment, or privileged action was executed.
+
+### Next actions
+
+1. Let exact-head CI on `e2940a8e3a96bf3fbebdbcc99081224a23c446b2` complete and verify success; do not reuse earlier checks from the prior head.
+2. Ensure the owner's second GitHub account has Write or Admin permission on the repository.
+3. Sign in using that secondary account, review PR #137's **current exact diff**, then submit an **Approve** review on the exact head SHA. Do not approve an older commit.
+4. Keep the same secondary account as required reviewer of the `production` Environment; keep Prevent self-review enabled. The primary owner account remains the only authorized dispatcher for the promotion workflow.
+5. Because PR #137 modifies `.github/workflows/`, do not use the app-only automated promotion workflow for it. After exact-head CI and the required account-level approval pass, the repository owner may perform the normal squash merge without bypass. Re-read PR state and production ref immediately before merging.
+6. Do not run account acceptance until the owner confirms all four protected `acceptance-readonly` inputs are saved. Secret values remain private and must never be copied into chat.
+7. Public Beta remains **NO-GO / BLOCKED** until all remaining technical acceptance gates have evidence or the owner records narrowly scoped residual-risk decisions.
+
+This addendum records a governance choice, not proof of independent oversight. Production HEAD was not changed by these changes; no production deployment, Supabase/Cloudflare mutation, provider inference, paid action, or Message/Request/Round/Bridge creation occurred.
+
+
+### Follow-up verification — exact-head CI complete (2026-12-01 16:42 UTC)
+
+- Latest PR #137 head remains `e2940a8e3a96bf3fbebdbcc99081224a23c446b2`.
+- Push CI [#46693985881](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46693985881): **SUCCESS**.
+- PR CI [#46694004929](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46694004929): **SUCCESS**.
+- PR #137 remains OPEN / READY FOR REVIEW / UNMERGED; no review submission has been recorded.
+- The owner-controlled secondary GitHub account must still submit an APPROVE review against the current exact head; confirm it has Write or Admin permission, since GitHub only counts approvals from authorized collaborators.
+- Do not dispatch the promotion workflow or merge until that exact-head account approval is present and `production` Environment requirements are configured. The primary account remains the authorized workflow dispatcher; the selected secondary account is the required Environment reviewer with Prevent self-review enabled.
+- Production branch remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; no merge or deployment occurred.
+
+
+---
+
+## SESSION RESUMPTION — 2026-12-01 (single-account owner authorization and PR #137 bootstrap merge)
+
+This section supersedes the prior secondary-account / independent-review prerequisites and older PR #137 status paragraphs. It records the actual one-account owner decision and exact GitHub state. It does **not** claim independent human review or Public Beta readiness.
+
+### 1. Owner governance decision — one GitHub account
+
+- The repository owner stated that only one GitHub account is available and that attempts to register/use another account were unsuccessful.
+- The owner rejects blocking project continuity on a separate-person reviewer requirement and accepts responsibility for reviewing and authorizing their own project changes.
+- The selected operating model is **owner self-review / self-authorization**, not independent human review and not owner-controlled two-account approval.
+- The repository-owner account is `Mamoussa1966`. No second account is present or assumed.
+- `Prevent self-review` and the Environment setting requiring a different approver were disabled by the owner for the single-account model.
+- Do not describe this model as independent assurance. Preserve the residual risk in reports and release decisions.
+
+### 2. Ruleset #25483477 — live post-save verification
+
+Directly re-read from GitHub after the owner saved the update at approximately 2026-12-01 20:01 Asia/Riyadh:
+
+- `required_approving_review_count=0`.
+- `require_last_push_approval=false`.
+- `dismiss_stale_reviews_on_push=true`.
+- `required_review_thread_resolution=true`.
+- Required status check `CI / regression-and-package` retained with strict policy.
+- Linear history, squash-only merge, deletion and non-fast-forward protections retained.
+- `current_user_can_bypass=never`; no bypass actors.
+- The zero-approval configuration is required because GitHub does not permit the author to approve their own PR. It is a conscious one-account owner-authorization model, not a replacement for independent review.
+
+### 3. PR #137 — exact merge record
+
+- PR: [#137](https://github.com/Mamoussa1966/free-chat-app/pull/137), title “Add guarded account acceptance and controlled production promotion”.
+- Author: `Mamoussa1966`.
+- Final PR head before merge: `2424114fafc33fd6fa90101d65c796938a059256`.
+- Base immediately before merge: `gitops-v0.4-final` at `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Changed files were exactly:
+  1. `.github/workflows/controlled-account-acceptance.yml` (read-only account acceptance; no push trigger).
+  2. `.github/workflows/controlled-production-promotion.yml` (owner-only manual workflow; exact 40-character SHA, explicit `OWNER-SELF-REVIEW <full SHA>` input, exact-head CI/current-base/file-scope revalidation, normal squash merge without bypass, and exact post-merge CI dispatch).
+  3. `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md` (single-account owner self-authorization policy and limitations).
+- No application Python, SQL/migration, Supabase configuration, Cloudflare Worker source/settings, provider configuration, or conversation data changed.
+- Exact-head checks before merge: Push CI [#46696981855](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46696981855) SUCCESS; PR CI [#46696991908](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46696991908) SUCCESS; Supabase Preview was SKIPPED because no preview branch was linked.
+- PR review threads were empty. The PR bootstrap contains `.github/workflows/` changes and is excluded by its own app-only promotion workflow; it was therefore merged by the normal GitHub squash-merge path, not through that workflow.
+- GitHub returned `merged=true`; merge commit: `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`, merged at `2026-12-01T17:04:35Z`.
+- Direct re-read of `refs/heads/gitops-v0.4-final` immediately after merge confirmed Production HEAD equals `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`.
+- No branch-protection bypass was used.
+
+### 4. Post-merge checks — do not mark PASS prematurely
+
+At the first post-merge check read, the following exact-merge-SHA runs were **IN_PROGRESS**, not PASS or FAIL:
+
+- AI Council CI [#46698847209](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847209).
+- HOTFIX164.15 Regression and Final Closure Gate [#46698847093](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847093).
+- HOTFIX164.16 Bridge Runtime Evidence Closure [#46698847040](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847040).
+- HOTFIX164.17 Per-Request Bridge Runtime Proof [#46698847096](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847096).
+- Supabase Preview job/check was also IN_PROGRESS on the merge SHA and is expected to be treated according to its actual final conclusion.
+
+Re-read these exact run IDs and the production ref before making any post-merge status claim. Do not rerun successful checks merely to obtain a newer timestamp.
+
+### 5. Account acceptance and protected Environments
+
+- The owner reported saving the two secrets in `acceptance-readonly`: `SUPABASE_MGMT_READ_TOKEN` and `CLOUDFLARE_READONLY_API_TOKEN`; and the Cloudflare variables `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_WORKER_HEALTH_URL`.
+- Token values were not requested, read, displayed, logged, or committed.
+- The connected GitHub tool surface does not expose Environment secret/variable/reviewer administration, so the existence and values of these inputs cannot be independently confirmed from this session.
+- The prior account-read run [#46636894618](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46636894618) failed closed on empty Environment inputs and sent no Supabase or Cloudflare account API requests. It is historical blocking evidence only.
+- No new account-read `workflow_dispatch` was run in this pass. The available GitHub tools do not expose workflow dispatch. The user must not assume that saving the inputs alone proves that credentials/scopes/health URL work.
+- The daily schedule latch `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` must remain unset until the first manual read succeeds; only then may the owner deliberately enable the schedule.
+- Production Environment variable `PRODUCTION_DEPLOYMENT_ENABLED=I_CONFIGURED_PRODUCTION_REVIEWERS` and its current reviewer/branch restrictions were not independently readable through the connected GitHub tool surface. Do not claim they are verified.
+- The one-account promotion workflow's exact-SHA owner attestation is an explicit self-authorization input. It must not be described as independent review.
+
+### 6. Current Public Beta decision and remaining gates
+
+**PUBLIC BETA = NO-GO / BLOCKED.** PR #137 merged only the guarded workflows; it did not close the acceptance gates.
+
+1. Supabase Security Advisor: two warnings remain (Free-plan leaked-password protection disabled; authenticated execution of the monitored SECURITY DEFINER Worker Admin gateway). Two performance INFO findings remain.
+2. Leaked-password protection is a Free-plan limitation; no paid upgrade is allowed. Owner residual-risk acceptance is not recorded as a distinct gate decision.
+3. Hosted Supabase Auth configuration remains UNVERIFIED until a successful bounded Management API read.
+4. Worker Admin operator owner consent remains NOT PROVEN by a distinct owner-consent record.
+5. Hosted Data API Exposed Schemas remain UNVERIFIED until a successful Management API read.
+6. GitHub governance now allows owner self-authorization with zero required PR approvals; independent human review is **not** present. The owner accepts this governance risk.
+7. Streamlit live process SHA/start time remains UNVERIFIED.
+8. HOTFIX164.30 deployed-commit closure for the current Production SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1` remains NOT PROVEN until a fresh in-app runtime attestation is bound to this exact SHA and the independent closure workflow passes.
+9. Cloudflare active deployment/health, account plan/billing, usage, Observability and exact active-version/source mapping remain PARTIAL / UNVERIFIED.
+
+### 7. No-side-effect accounting
+
+- The merge changed only the two GitHub workflow files and one documentation file.
+- No Supabase SQL/DDL/Auth/RLS/Edge Function/secret/operator write was made.
+- No Cloudflare Worker source/settings/traffic/billing change was made.
+- No provider API request or inference occurred.
+- No paid plan, credit, or browser automation service was used.
+- No Message/Request/Round/Bridge record was created or changed.
+- Post-merge CI/HOTFIX workflows were triggered by the normal GitHub push event and were observed in progress; inspect their actual final states.
+
+### 8. Resume sequence
+
+1. Read this baseline, then the newest Issue #79 comment.
+2. Re-read Production HEAD and the four exact post-merge run IDs above, plus any additional checks attached to the exact SHA.
+3. Verify whether the account-read workflow can be dispatched from GitHub Actions UI by the owner; do not enable the schedule latch yet. Its first run must be on `gitops-v0.4-final`, use the saved least-privilege values, and report sanitized outcomes only.
+4. Verify the production Environment configuration separately; the connected API does not expose those settings.
+5. Obtain a fresh Streamlit runtime attestation only from a naturally active session; do not wake a sleeping application solely to manufacture evidence.
+6. Reassess all nine gates. Keep Public Beta NO-GO until every gate has independent evidence or an explicit scoped owner decision allowed by policy.
+
+
+
+---
+
+## FOLLOW-UP — exact Production merge checks completed (2026-12-01)
+
+This follow-up supersedes the earlier "post-merge checks in progress" statement above.
+
+### Exact merge-SHA checks
+
+Production remains at `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`. The following runs all completed **SUCCESS** on that exact SHA:
+
+- AI Council CI [#46698847209](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847209): SUCCESS. Full pytest suite **1,063 passed / 3 skipped / 0 failed**; both recorded full-suite summaries show that count. Release candidate ZIP integrity check passed. The workflow explicitly recorded `live_deployment_closure_proven=false`; this is an archive/automation-foundation proof, not deployed-runtime closure. Artifact [#15513989590](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847209/artifacts/15513989590); candidate ZIP SHA-256 `4e4735c06017993c8b3be09ff23dc772c38dfafa9ae68f1be49f974941803bb4`.
+- HOTFIX164.15 Regression and Final Closure Gate [#46698847093](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847093): SUCCESS. Full pytest suite **1,063 passed / 3 skipped**; version contract PASS; release ZIP and SHA-256 sidecar created and artifact uploaded. The separate "Publish only after explicit final-closure evidence" job was **SKIPPED**, consistent with current live closure not being proven. Artifact [#15513649724](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847093/artifacts/15513649724).
+- HOTFIX164.16 Bridge Runtime Evidence Closure [#46698847040](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847040): SUCCESS. Full pytest suite **1,063 passed / 3 skipped**; version contract and HOTFIX164.16 scope guards PASS; ZIP/SHA sidecar and artifact upload completed. Artifact [#15514649560](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847040/artifacts/15514649560).
+- HOTFIX164.17 Per-Request Bridge Runtime Proof [#46698847096](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847096): SUCCESS. Full pytest suite **1,063 passed / 3 skipped**; version contract and per-request scope guards PASS; ZIP/SHA sidecar and artifact upload completed. Artifact [#15513889606](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847096/artifacts/15513889606).
+- Supabase Preview check on the exact merge SHA completed SUCCESS [check #142826831087](https://github.com/Mamoussa1966/free-chat-app/runs/142826831087).
+- Cloudflare Workers Builds app check on the exact merge SHA completed SUCCESS [check #142826883893](https://github.com/Mamoussa1966/free-chat-app/runs/142826883893). This proves a build emitted, not active traffic, account billing/usage, live health, or source-version binding.
+
+### Read-only Production Status Report
+
+- [Production Status Report run #46699060599](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46699060599) and its job completed SUCCESS; its **internal report status is WARN**, not PASS.
+- The report bound to Production SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1` and recorded `current_commit_ci_status=PASS`, 66 Production CI runs / 0 CI failures in the last 30 days, and 83 workflow failures among the 1,000 recent repository workflow runs sampled.
+- Its recent failure sample included earlier account-acceptance attempts on the automation feature branch (including #46636894618), not the current Production merge SHA. The earlier account attempt was confirmed to fail closed on missing Environment inputs and issued no account API request.
+- It reported zero provider API calls and zero repository mutations. The sanitized artifact is [#15513154970](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46699060599/artifacts/15513154970).
+
+### Current disposition
+
+- Production HEAD remains `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`.
+- PR #137 is CLOSED/MERGED by squash; no further merge action is required for this bootstrap.
+- **HOTFIX164.30 live deployed-commit closure remains NOT PROVEN** for this Production SHA. Candidate packaging and offline regression passing do not substitute for a fresh app-generated runtime attestation plus exact-SHA closure proof.
+- No new controlled account acceptance workflow dispatch was performed. The connected GitHub tools still lack a workflow-dispatch operation and cannot inspect protected Environment secrets/variables. The owner reports that the two read-only secrets and Cloudflare account/health variables were saved, but their actual presence/scopes remain unverified until the read-only workflow runs successfully.
+- The account-read schedule latch remains intentionally disabled; do not enable it before a successful manual Production-branch run.
+- **Public Beta remains NO-GO / BLOCKED**. The remaining gates include Supabase Auth/Exposed Schemas and Advisor residuals, separate Worker Admin owner-consent evidence, Streamlit runtime SHA, current-SHA HOTFIX164.30 closure, Cloudflare active health/traffic/plan/billing/usage/Observability, and the accepted owner self-authorization governance risk.
+
+No Supabase/Cloudflare account write, Worker deployment/config change, provider inference, paid action, or Message/Request/Round/Bridge record creation occurred in these post-merge workflow checks.
+
+
+---
+
+## FOLLOW-UP — controlled account acceptance run #46701977512 (2026-12-01 17:20 UTC)
+
+### Execution identity
+
+- Owner manually dispatched **AI Council Controlled Account Acceptance (read-only)** on `gitops-v0.4-final`.
+- GitHub Actions run [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512): workflow and the single read-only account-evidence job **completed SUCCESS**.
+- Exact checked source SHA: `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`. A fresh branch read after execution confirmed `gitops-v0.4-final` still points to this SHA.
+- Sanitized artifact [#15516032299](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512/artifacts/15516032299); archive digest `sha256:ee2952b0ef2b23122d7ea95d7c0b7486d8c21ceb9d6303513bda5b73e1183113`. Embedded report SHA-256: `c301dfa0ec01853ccc50ab73008315aeaf0b06f30e77b4521bbf3820304d14ca`.
+- **Important distinction:** workflow/job conclusion SUCCESS; sanitized report's `overall_status=PARTIAL_UNVERIFIED`. A successful Actions job is not full account acceptance.
+
+### Verified read results
+
+- Supabase Auth endpoint HTTP 200 / PASS. Signup is not disabled; email autoconfirm is off. Password minimum is at least 12 characters but not 14. Leaked-password protection is disabled; CAPTCHA is disabled. Lowercase, uppercase, digits and symbols are required. TOTP enrollment and verification are enabled. Password-change reauthentication is not required.
+- Supabase PostgREST HTTP 200 / PASS. Two exposed schemas were reported; `public` is exposed, while the private Cloudflare schema is not exposed and is not in the extra search path. Max rows is 1,000. DB pool value was not returned.
+- Cloudflare Deployments HTTP 200 / PASS. Latest deployment was present; one serving version carried 100% of reported traffic at query time.
+- Cloudflare Worker script settings HTTP 200 / PASS; Logpush reported false. Observability-enabled state was not returned and remains UNVERIFIED.
+- Cloudflare subscriptions and billing-history endpoints each returned HTTP 200 / PASS with zero records returned. This is not proof of a Free plan, no future charges, or absence of all billing arrangements.
+- Configured Worker health endpoint returned HTTP 200 / PASS; `ok`, service identity and release identity checks matched.
+- All account read methods were bounded to GET and a fixed GraphQL query-only POST. No GraphQL mutation, provider inference, database write, Auth/RLS write, Worker deployment/settings write, or raw-log/secret persistence occurred.
+
+### Outstanding / UNVERIFIED
+
+- Cloudflare Workers Analytics returned HTTP 200 but zero adaptive rows and none of the requests/errors/subrequests metrics. This is missing telemetry, not zero usage; full-window request totals are not proven.
+- Cloudflare billable-usage endpoint returned HTTP 403. Workers AI usage remains UNVERIFIED; no zero-usage or zero-cost conclusion is permitted.
+- Exact active Worker version-to-source-commit mapping was not queried and remains UNVERIFIED.
+- Cloudflare Observability-enabled state was not returned.
+- Streamlit live process SHA and process start time remain UNVERIFIED; an application runtime attestation is still required.
+- Report status is **PARTIAL_UNVERIFIED**, with zero optional failures and four explicit unverified-item groups (Analytics completeness, billable usage/Workers AI, Worker source mapping, Streamlit runtime attestation; Observability is also not returned in script settings).
+
+### Operating decision
+
+- Keep `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` **unset**. The first run completed technically, but the report is partial and must not be promoted to full acceptance or used to enable recurring monitoring as a green gate.
+- Do not change token scopes or grant write permissions to address HTTP 403 without first confirming the exact official endpoint permission/availability requirement.
+- **HOTFIX164.30 deployed-commit closure remains NOT PROVEN; Public Beta remains NO-GO / BLOCKED.** This account-read workflow does not attest the Streamlit runtime or close the deployed-commit gate.
+- No application, database, Auth/RLS, Cloudflare Worker, provider, billing, or conversation-state write was performed by this run.
+
+
+---
+
+## FOLLOW-UP — PR #138 merged: production-only daily account-read automation (2026-12-01 17:33 UTC)
+
+### Repository change and identity
+
+- PR [#138](https://github.com/Mamoussa1966/free-chat-app/pull/138) **MERGED by normal Squash merge**, expected exact head `07b7326a7fd94a633ef9f6cd98e4c37e878fd9e4`; merge commit `6e9edd8be729efdca3e287dc58ac906af64c00e6`.
+- Direct branch re-read after merge confirms `gitops-v0.4-final` now equals `6e9edd8be729efdca3e287dc58ac906af64c00e6`.
+- Exact PR-head validation: both required `CI / regression-and-package` check runs [#46704285702](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704285702) and [#46704202137](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704202137) completed SUCCESS. Supabase Preview was SKIPPED because there is no preview branch; not a failure.
+- The PR changed exactly two files: `.github/workflows/controlled-account-acceptance.yml` and `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md` (23 additions / 7 deletions). No application Python, database, Auth/RLS, Cloudflare Worker source/settings, provider configuration, secrets, or conversation data changed.
+- No branch-protection bypass was used. This repository has the explicit one-account owner-authorization model (zero required approvals), not independent human review.
+
+### Account-read workflow behavior now active in Production
+
+- The existing daily schedule is now enabled without the obsolete `CONTROLLED_ACCOUNT_READS_ENABLED` latch. The workflow still requires the exact ref `refs/heads/gitops-v0.4-final`; manual dispatch additionally requires actor `Mamoussa1966`.
+- The `acceptance-readonly` Environment and existing least-privilege secrets/variables were retained. No token scope was widened and no credential value was read or exposed.
+- The fixed Cloudflare Workers Analytics GraphQL query now selects `dimensions { datetime scriptName status }` plus aggregate `requests/errors/subrequests`; no raw rows are persisted.
+- Schedule: daily at 10:15 Asia/Riyadh (07:15 UTC). Because PR #138 merged after today's scheduled time, first expected run under this revision is the next scheduled occurrence, 2026-12-02 10:15 Asia/Riyadh. This is scheduled, not yet an observed execution.
+- The former schedule variable is no longer used by the workflow. Keep it unset/remove only through a separate environment cleanup review if desired; it is harmless when unused.
+
+### Post-merge CI state at this checkpoint
+
+The following exact merge-SHA runs were created and still IN_PROGRESS at this checkpoint; re-read their final conclusions before describing them as passed:
+- AI Council CI #46704569550 — job #142847021340.
+- HOTFIX164.15 / Full regression suite and fresh ZIP round-trip #46704569331 — job #142847021001.
+- HOTFIX164.16 / Full regression, production core, and ZIP round-trip #46704569377 — job #142847020395.
+- HOTFIX164.17 / Release validator, full tests, and ZIP round-trip #46704569366 — job #142847019649.
+- Supabase Preview check #142847012793 was IN_PROGRESS at the last observation.
+
+### Explicit limitations and launch status
+
+- Latest account-read report remains run #46701977512, internal status `PARTIAL_UNVERIFIED`; the merged query shape has not yet been rerun. Do not mark Analytics/billable usage/Observability/Worker source mapping solved until a later artifact proves it.
+- Cloudflare billable-usage HTTP 403 means Workers AI usage remains UNVERIFIED, not zero. Empty subscriptions/billing records do not prove Free plan or absence of charges. Worker version-to-source mapping remains UNVERIFIED because the endpoint uses a user-owned Workers CI Read credential path; do not grant Edit permission or reuse the account-owned token.
+- The app already contains the HOTFIX164.30 runtime attestation generator (real git HEAD + Linux procfs process start time + source bundle SHA). It is emitted only by the live app's read-only HOTFIX164.30 gate. It requires an active Streamlit session and two explicitly selected existing canonical Request IDs; the app deliberately does not auto-select IDs. The separate projection-repair control is mutating and must not be used as part of the read-only audit.
+- No current GitHub connector action can dispatch a workflow. Do not claim an immediate post-merge account-read execution. The next daily scheduled run is the automatic production read path.
+- **HOTFIX164.30 current-production live closure remains NOT PROVEN. PUBLIC BETA remains NO-GO / BLOCKED.** This PR activates monitoring only; it does not close any of the nine Public Beta gates or attest Streamlit's live runtime.
+- This merge caused no provider inference, paid action, Supabase/Cloudflare account mutation, Worker deployment/settings change, or Message/Request/Round/Bridge creation.
+
+
+---
+
+## FOLLOW-UP — exact merge-SHA regression and deployment checks completed (2026-12-01 17:36 UTC)
+
+Production remains at `6e9edd8be729efdca3e287dc58ac906af64c00e6`.
+
+### Exact merge-SHA validation
+
+All core checks listed below completed SUCCESS on the exact production merge SHA:
+- AI Council CI [#46704569550](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569550): **SUCCESS**, full suite **1,063 passed / 3 skipped / 0 failed**. Release candidate archive round-trip passed; SHA sidecar verified; artifact [#15516514103](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569550/artifacts/15516514103), SHA-256 `ab2836e707ffd1c14a2d6233fa8fe74c850d6718ca136dd98632804cab6c37c8`. CI attestation explicitly says `live_deployment_closure_proven=false`.
+- HOTFIX164.15 [#46704569366](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569366): **SUCCESS**, full suite **1,063 passed / 3 skipped**; release ZIP and detached SHA sidecar passed. The separate publish-only-after-final-closure job was **SKIPPED** because live closure remains unproven. Artifact [#15516644153](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569366/artifacts/15516644153).
+- HOTFIX164.16 [#46704569331](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569331): **SUCCESS**, full suite **1,063 passed / 3 skipped**, ZIP round-trip and SHA validation passed. Artifact [#15518021882](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569331/artifacts/15518021882).
+- HOTFIX164.17 [#46704569377](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569377): **SUCCESS**, full suite **1,063 passed / 3 skipped**, ZIP round-trip and SHA validation passed. Artifact [#15517966682](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569377/artifacts/15517966682).
+- Supabase Preview check [#142847415431](https://github.com/Mamoussa1966/free-chat-app/runs/142847415431): **SUCCESS**.
+- Cloudflare Workers Builds check [#142847414100](https://github.com/Mamoussa1966/free-chat-app/runs/142847414100): **SUCCESS**; emitted Build ID `053a8276-812d-442b-8ce1-ab99987cf7da`, Version ID `55785667-26c3-4ed0-a36f-0337e86961a2`. This proves build/version emission only; it is not proof of live traffic health, billing, or the version's source commit mapping.
+
+### Current read-only production status job
+
+- Production/workflow status job [#46705041646](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46705041646) was still **IN_PROGRESS** at the time of this update. No artifact/report had been uploaded yet. Re-read its final status later; do not label this report PASS or WARN before its artifact is inspected.
+
+### Live runtime and acceptance disposition
+
+- The scheduled account-read workflow has not yet run on the new merge SHA. Its next expected schedule is 2026-12-02 10:15 Asia/Riyadh. The previous account-read artifact remains #15516032299 / run #46701977512 with `PARTIAL_UNVERIFIED`; do not attribute its data to the new query revision.
+- Cloudflare Workers Analytics completeness, billable usage/Workers AI, Observability state, and exact active version-to-source mapping remain UNVERIFIED. The Builds check does not close these gaps.
+- Streamlit live process SHA/start time and the fresh HOTFIX164.30 two-Request Bridge closure remain UNVERIFIED / NOT PROVEN. The release-candidate attestation explicitly reports `live_deployment_closure_proven=false`.
+- **Public Beta remains NO-GO / BLOCKED.** Do not publish or launch based on CI/build passes. No provider inference, paid action, Supabase or Cloudflare account mutation, Worker deployment/settings write, or conversation Message/Request/Round/Bridge creation occurred in these checks.
+
+
+---
+
+## FOLLOW-UP — Production Status Report #46705041646 inspected; current gate inventory (2026-12-01 17:36 UTC)
+
+### Production status report
+
+- Read-only Production Status Report [#46705041646](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46705041646) completed SUCCESS, but the artifact's internal `report_status=WARN`. Artifact [#15516269634](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46705041646/artifacts/15516269634), SHA-256 `0565e63d451d570505a6c20614b0252923661d51982e60598933f9bb21bdec1c`.
+- It binds directly to Production SHA `6e9edd8be729efdca3e287dc58ac906af64c00e6`; current-commit CI is PASS.
+- In the last 30 days: **67/67 Production CI runs succeeded, zero failed**.
+- In a sample of 1,000 repository-wide workflow runs from the same period: 632 succeeded, 80 failed, 158 cancelled. The failure sample contains historical feature-branch controlled-account-acceptance attempts (#46636894618, etc.); those occurred on `automation/controlled-production-workflows-20261201`, not Production. The report remains WARN; do not infer production instability from all repository failures or claim all repository workflows are green.
+- The report's prior successful HOTFIX164.30 live-closure run is [#46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439), based on old evidence branch SHA `de7d984c797535ba6978e9369223dfce61f557a5`. The report explicitly says `this_report_proves_current_live_deployment=false`; do not treat that as closure for current Production SHA.
+
+### Current ruleset and open PR inventory
+
+- Ruleset #25483477 is ACTIVE, no bypass actors; required CI `CI / regression-and-package` remains strict; squash-only, linear history, required review-thread resolution, stale-review dismissal, deletion and non-fast-forward protections retained.
+- Required PR approvals = 0; latest-push approval = false; code-owner review = false. This is the recorded one-account owner self-authorization model, not independent human review.
+- Eight PRs remain open and unmerged; re-fetch exact heads/bases/checks before any action:
+  - #136 docs handoff, head `712d89fe8acf13d2ea36ad5145063068069d19f6`, base still `20c0a34...`.
+  - #135 free-model dispatch guard (Draft), head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`, base still `20c0a34...`.
+  - #134 Cloudflare gateway docs (Draft), head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`, base still `20c0a34...`.
+  - #133 Gemini project/key binding (Draft), head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`, base still `20c0a34...`.
+  - #128/#127 Worker Admin non-operator probes (Draft), both base `487fd1d...`.
+  - #118 guarded free-tier agent (Draft), base `9bb006b...`.
+  - #112 isolated Clerk pilot (Draft), base `b4883ff...`.
+- The open PR bases above predate current Production; none was rebased or merged in this pass. No stale PR is treated as merge-ready without current-base review and exact-head checks.
+
+### Final current state
+
+- Production: `6e9edd8be729efdca3e287dc58ac906af64c00e6`.
+- Production CI and HOTFIX164.15/16/17 exact-SHA checks PASS, 1,063 passed / 3 skipped. HOTFIX164.15 publish remains SKIPPED because `live_deployment_closure_proven=false`.
+- PR #138 merged and enabled the production-ref-guarded daily read-only account workflow (10:15 Asia/Riyadh); next scheduled occurrence is 2026-12-02. No new account-read artifact has run on the merge SHA yet.
+- Last account-read report #46701977512 remains PARTIAL_UNVERIFIED. Cloudflare analytics completeness, billable usage/Workers AI, Observability setting, Worker version/source mapping remain UNVERIFIED. Streamlit live SHA/start time remains UNVERIFIED.
+- HOTFIX164.30 current-Production closure NOT PROVEN; **Public Beta NO-GO / BLOCKED**.
+- No account mutations, database/Auth/RLS changes, Worker deployment/settings changes, provider inference, paid actions, or conversation lifecycle creation occurred.
+
+
+---
+
+## FOLLOW-UP — exact-head review of all eight open PRs (2026-12-01 17:40 UTC)
+
+Production remains `6e9edd8be729efdca3e287dc58ac906af64c00e6`. All eight open PRs were re-read against their current head SHA; all remain unmerged and all have stale base SHAs.
+
+- **#136** — required CI / regression-and-package PASS on head `712d89fe8acf13d2ea36ad5145063068069d19f6`; Supabase Preview SKIPPED; zero submitted reviews.
+- **#135** — required CI PASS; Browser Auth login/encrypted restore/account switching PASS; mobile viewport PASS; Supabase RLS/two-account isolation PASS; voice virtual microphone/audio preview PASS. Python matrix and Supabase Preview SKIPPED; zero submitted reviews.
+- **#134** — required CI PASS on head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`; Supabase Preview SKIPPED; zero submitted reviews.
+- **#133** — required CI PASS; Python regression matrix and Supabase Preview SKIPPED; zero submitted reviews.
+- **#128** — required CI PASS; real Auth sessions/refresh/PostgREST RLS PASS; real production Worker Admin non-operator HTTP denial PASS; boolean gate flag PASS. Python matrix and Supabase Preview SKIPPED; zero submitted reviews.
+- **#127** — required CI PASS; real Auth sessions/refresh/PostgREST RLS PASS. Python matrix and Supabase Preview SKIPPED; zero submitted reviews.
+- **#118** — Draft, base stale. The PR API still returns head `f0290f4888474ffe2fe6039e99267c49ec4948139`, but the check-runs endpoint returned HTTP 422 “No commit found for SHA”, and querying Actions runs for that head returned no runs. One OWNER COMMENTED review exists on an earlier SHA; no approval. Treat exact-head CI as **UNVERIFIED**, not PASS.
+- **#112** — required CI PASS; browser Auth login/encrypted restore/account switching PASS; live Auth refresh/two-account renewal PASS; real Auth sessions/refresh/PostgREST RLS PASS; mobile viewport PASS; voice preview PASS. Python matrix and Supabase Preview SKIPPED; zero submitted reviews.
+
+### Merge / rebase decision
+
+- No PR above was merged, approved, or rebased in this review. Their base SHAs are stale relative to current production: #136/#135/#134/#133 based on `20c0a34...`; #128/#127 on `487fd1d...`; #118 on `9bb006b...`; #112 on `b4883ff...`.
+- Green exact-head CI on an old base is not a merge authorization and does not guarantee compatibility with current Production. Before considering any of them, refresh the base, inspect the new diff, and re-run exact-head checks. Preserve each PR's existing draft/review status and task-specific authorization boundaries.
+- The current one-account ruleset still has zero approval requirements; an OWNER COMMENTED review is not an approval and owner self-authorization is not independent review.
+
+No PR source, branch head, production source, account setting, or test data was changed in this review.
+
+
+---
+
+## FOLLOW-UP — PR #139 merged: Cloudflare version/source attestation and Observability read hardening (2026-12-01 17:55 UTC)
+
+### Merge identity and validation
+
+- PR [#139](https://github.com/Mamoussa1966/free-chat-app/pull/139) merged by normal Squash at `2026-12-01T17:55:58Z`; PR head `49cc56b99b8682fb0545b0125b91cd246ad28f44`; merge SHA `127128600a5862bb33856db3e94d0fc6b0b3ecf9`.
+- A direct post-merge read confirmed `gitops-v0.4-final` = `127128600a5862bb33856db3e94d0fc6b0b3ecf9`.
+- Exact-head CI before merge: both AI Council Push and PR checks succeeded; full suite **1,076 passed / 3 skipped / 0 failed**, up from 1,063 due to 13 new focused tests. Release candidate ZIP round-trip and SHA-256 sidecar passed. Artifact [#15520676239](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46708143059/artifacts/15520676239), SHA-256 `35121c237348ed92fce2eeca5b904321a97db5cfcde36571b0081bf7b09ed31d`. CI attestation continued to report `live_deployment_closure_proven=false`.
+- Supabase Preview and Python compatibility matrix were skipped (no Supabase preview branch / matrix not run), not failures.
+- Four files changed only: `.github/workflows/controlled-account-acceptance.yml`, `cloudflare_build_attestation.py`, `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md`, and `tests/test_cloudflare_build_attestation.py`. No Worker source/settings/deployment/routes/traffic, Supabase/Auth/RLS, provider config, billing, token, conversation record or production account settings changed.
+- PR exact base was the then-current Production SHA `6e9edd8...`; no bypass was used. Owner self-authorization is not independent review.
+
+### Cloudflare Builds source mapping
+
+- The workflow now reads all active version IDs from the latest deployment, capped at Cloudflare's documented maximum of 20. It calls the Get Builds-by-Worker-Version API only when a dedicated optional `CLOUDFLARE_BUILDS_USER_READ_TOKEN` secret exists.
+- Critical token boundary: Cloudflare's Builds API guide requires a **user-owned token**; account-owned tokens are rejected as `Invalid token` even when the endpoint's permission is adequate. The existing `CLOUDFLARE_READONLY_API_TOKEN` is never reused for Builds.
+- The optional token is intended to have only Worker Metadata Read-Only scoped to the target account/Worker. No Workers CI Write/Edit permission is requested. If the secret is absent, the workflow does not call the endpoint and emits `UNVERIFIED_USER_OWNED_READ_TOKEN_REQUIRED`. If denied or incomplete, it remains UNVERIFIED.
+- A `PASS` requires every active version to have a unique valid UUID, a successful build, exact `gitops-v0.4-final` branch + `GITHUB_SHA`, and valid serving traffic percentages totaling 100%. More than 20 versions, invalid/duplicate IDs, missing metadata, non-success builds, branch/SHA mismatch, or incomplete traffic split cannot pass.
+- The artifact retains only a redacted summary (traffic percentage, build outcome, public source branch and commit SHA); raw API payload, version IDs, tokens and logs are not persisted.
+- Thirteen focused tests cover exact matches, mismatch, missing data, identity/traffic caps, duplicates and redaction.
+
+### Observability configuration read
+
+- Script-settings parsing now recognizes only correctly typed fields and separately records root `observability.enabled`, logs enabled/invocation-logs/persist/sampling rate, traces enabled/persist/sampling rate, and Issues enabled.
+- Missing values remain `not_returned` and are recorded as UNVERIFIED, never inferred to be disabled. This is a script-level setting read, not account-wide Observability/Log Explorer entitlement, ingestion volume, or billing proof.
+
+### Post-merge exact SHA checks
+
+At the first post-merge check, all five checks were still queued/in progress on `127128600a5862bb33856db3e94d0fc6b0b3ecf9` and must be re-read before reporting final conclusions:
+- AI Council CI #46708872766 / job #142862521030.
+- HOTFIX164.16 #46708872713 / job #142862520269.
+- HOTFIX164.17 #46708872654 / job #142862519540.
+- HOTFIX164.15 #46708872711 / job #142862519406.
+- Supabase Preview #142862516831.
+
+The next scheduled read-only account acceptance run remains 2026-12-02 10:15 Asia/Riyadh. This merge occurred after the day's scheduled time; no account-read result from the new version has yet been observed.
+
+### Streamlit runtime identity — unchanged limitation
+
+- Production `main.py` computes a current runtime attestation on the active Streamlit process using actual `git rev-parse HEAD`, Linux `/proc/self/stat` + `/proc/uptime` for process start time, and SHA-256 for the nine-file source bundle.
+- The UI shows the actual runtime checkout SHA, source method and process start timestamp/PID, and has a separate **HOTFIX164.30 — Deployed Commit Closure Gate**.
+- The closure gate is read-only and requires two explicit, distinct Request IDs already present in the user's active canonical conversation. Defaults are blank; the app deliberately does not select targets automatically. The projection-repair control is a separate mutating action and was not used.
+- The connected GitHub/Cloudflare read tools cannot impersonate the user's authenticated Streamlit session. Direct public Streamlit fetch attempts were unavailable from the current read tools; that is an access-tool limitation, not proof the app is down. Runtime SHA/process-start and the fresh two-Request HOTFIX164.30 closure remain **UNVERIFIED / NOT PROVEN**.
+- Do not create test Requests/Rounds/Bridges to manufacture this proof. The existing UI-generated report must come from the live application process and two existing canonical IDs.
+
+### Current disposition
+
+- Production HEAD: `127128600a5862bb33856db3e94d0fc6b0b3ecf9`.
+- The prior account-read report #46701977512 remains `PARTIAL_UNVERIFIED`; new read-only workflow code has not yet been exercised on the latest merge SHA.
+- Cloudflare active build/source mapping, Observability settings, account-wide plan/entitlements, Log Explorer status, billable usage/Workers AI usage remain UNVERIFIED pending future scheduled read and (for Builds API) the optional user-owned read token.
+- HOTFIX164.30 live deployment closure remains NOT PROVEN. **Public Beta remains NO-GO / BLOCKED.**
+- No paid action, provider inference, Cloudflare/Supabase account mutation, Worker deployment, secret write, or conversation lifecycle write occurred.
+
+
+
+## Engineering continuation — PR #139 merged / PR #140 Observability completeness (2026-12-01 18:04 UTC)
+
+### Current production identity
+- Directly fetched `gitops-v0.4-final` = `127128600a5862bb33856db3e94d0fc6b0b3ecf9` (merge of PR #139 by normal Squash at 17:55:58 UTC). This supersedes older Production SHA `6e9edd8...` in preceding historical sections.
+- Latest exact-Production run #46710214568 completed SUCCESS on the same SHA; job `CI / regression-and-package` completed SUCCESS. The publish job #46710217500 was SKIPPED and Supabase Preview #142867294680 was SKIPPED; these are not production deployment evidence.
+- Post-merge checks on this SHA: Workers Builds #142863284592 SUCCESS; HOTFIX164.15 #46708872711 SUCCESS; HOTFIX164.16 #46708872713 SUCCESS; HOTFIX164.17 #46708872654 SUCCESS; Supabase Preview #142862891696 SUCCESS. The publish-only-after-final-closure step was SKIPPED because `live_deployment_closure_proven=false`.
+- Production Status Report run #46709282877 completed SUCCESS with internal `report_status=WARN`, artifact #15520760623 (SHA-256 `2006389f7433aa97ba161c4d5ec0b3f72f6cbb7bc6f351068fa7deb86796e0c5`). It binds to current SHA, states current-commit CI PASS, 68/68 Production CI runs succeeded and zero Production CI failures in the prior 30 days; a 1,000-run repository-wide sample includes 75 failures, mostly historical controlled-account workflow failures on a feature branch. The report must remain WARN; do not infer that all repository workflows are green.
+
+### PR #139 — Cloudflare active version to source binding (merged)
+- PR #139 merged by ordinary Squash; source head `49cc56b99b8682fb0545b0125b91cd246ad28f44`; merge SHA `127128600a5862bb33856db3e94d0fc6b0b3ecf9`. Normal branch/ruleset path; no bypass.
+- Exact PR head suite: 1,076 passed / 3 skipped / 0 failed; release ZIP and detached SHA-256 sidecar verified. Artifact #15520676239, SHA-256 `35121c237348ed92fce2eeca5b904321a97db5cfcde36571b0081bf7b09ed31d`.
+- Bounded Builds-by-version GET reads the active deployment's serving version IDs (max 20) then checks each build's success, branch, exact commit, and complete 100% traffic split. The separate optional `CLOUDFLARE_BUILDS_USER_READ_TOKEN` remains distinct from account-owned `CLOUDFLARE_READONLY_API_TOKEN`. Cloudflare Builds API guide requires user-owned identity and account-owned tokens can be rejected: https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/
+- Endpoint-specific GET accepts `Workers Metadata Read-Only` and up to 20 version IDs: https://developers.cloudflare.com/api/resources/workers_builds/methods/get_builds_by_version/
+- The optional secret's presence/configuration was not independently verified and no successful Builds-by-version account read has yet been observed. Active version/source mapping therefore remains **UNVERIFIED**, despite the GitHub Cloudflare Workers Builds check PASS (build-check success is not account-level source mapping or active traffic proof).
+
+### PR #140 — nested Observability evidence completeness (open Draft)
+- PR [#140](https://github.com/Mamoussa1966/free-chat-app/pull/140) is Draft/open/unmerged, base = exact Production SHA `127128600a5862bb33856db3e94d0fc6b0b3ecf9`, head `7375b37c87812d26d3677d18e9fff5024669e696`. Three files changed: workflow projection, pure helper `cloudflare_observability_attestation.py`, and focused tests.
+- Two exact-head `CI / regression-and-package` runs (#46709933720 and #46709991446) completed SUCCESS. The inspected complete test log recorded **1,088 passed / 3 skipped / 0 failed** and completed release ZIP/SHA verification. Python compatibility #46709991409 and Supabase Preview #142866521555 were SKIPPED, not failures and not PASS. No submitted PR review exists; do not merge without a final code review and the applicable explicit merge authorization.
+- Static review against Cloudflare's current Get Worker Script Settings schema confirms the helper covers root observability, Agents, Issues, Logs, Traces, sampling/persistence, query-string redaction, destinations and trace propagation. Official schema: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/methods/get/ and https://developers.cloudflare.com/api/typescript/resources/workers/subresources/scripts/subresources/settings/methods/get/
+- The helper treats absent/malformed typed values as `not_returned` and raises `UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS`; nullable sampling rates remain explicit API defaults, null trace propagation policy is represented as not enabled for the account, and destination names are not exported (counts only). This is a static source/CI finding, not a live Cloudflare account read.
+- PR #140 is evidence completeness hardening only. It does not establish Cloudflare account plan, subscription, Log Explorer status, account-wide Observability entitlement, billable ingestion/retention, Workers AI usage, or invoice status.
+
+### Scheduled next read and Streamlit boundary
+- The production-ref-guarded, read-only account workflow enabled by PR #138 is next expected around 2026-12-02 10:15 Asia/Riyadh. It must be observed as a real run and its artifact inspected before claiming any account read. Since PR #139 is now on Production, the new account read can exercise Builds mapping; it still skips that query if the dedicated user-owned token is unavailable.
+- The last actual account read before PR #139 remains #46701977512 with internal `PARTIAL_UNVERIFIED`: Analytics had no metrics, billable usage returned 403, Workers AI usage/Observability and active version/source binding remained UNVERIFIED. Missing rows and 403 do not imply zero usage, Free plan or zero billing.
+- Streamlit live process SHA, process start time, source bundle attestation and fresh current-SHA HOTFIX164.30 two-Request closure are **UNVERIFIED / NOT PROVEN**. The app source does implement the read-only report, but GitHub CI and account workflows cannot impersonate an authenticated active Streamlit session. Never wake/restart a sleeping app. The only acceptable app-side evidence is a fresh report from the already active app with two manually selected existing canonical Request IDs. Never fabricate IDs or use the separate mutating Bridge projection-repair action.
+
+### Immediate next engineering sequence
+1. Review PR #140's exact head and preserve Draft until code review/merge authorization; it is the current small code-quality follow-up.
+2. Inspect the actual scheduled account-read artifact after 2026-12-02 10:15 Asia/Riyadh; verify Cloudflare active version/build/source mapping, nested Observability flags, Analytics completeness, billable usage, Workers AI usage, subscriptions and billing separately. Do not interpret missing metrics or 403 as zero.
+3. Obtain a fresh Streamlit process attestation and current-SHA HOTFIX164.30 report only from an already active authenticated session; no message/provider call or projection repair.
+4. Reconcile the nine release gates from current evidence. Public Beta remains **NO-GO / BLOCKED** until all gates are independently proven or an explicitly documented residual-risk decision is made.
+
+### Side effects
+- PR #139 was merged normally as the already-reviewed bounded read-only implementation. PR #140 remains Draft; no production setting, Worker deployment/traffic, token, secret, billing, Supabase/Auth/RLS, provider, or conversation state was changed by this continuation.
+- No provider inference, paid service, paid browser credits, Worker Logs/Traces/Observability activation, app wake/restart, or HOTFIX164.30 projection repair occurred.
+
+
+---
+
+## FOLLOW-UP — PR #140 merged: Cloudflare Observability schema-faithful evidence (2026-12-01 18:10 UTC)
+
+### Merge identity and validation
+
+- PR [#140](https://github.com/Mamoussa1966/free-chat-app/pull/140) merged normally via Squash at `2026-12-01T18:10:16Z`.
+- PR head `4e722a58a7b10531893d13c2727adaf28bd918f4`; merge commit `9dc2e49ca8dd86294a44b579253306dd9fad01bc`.
+- Direct post-merge read confirmed `gitops-v0.4-final` equals `9dc2e49ca8dd86294a44b579253306dd9fad01bc`.
+- Exact PR-head Push and PR CI both succeeded on the same SHA: full suite **1,092 passed / 3 skipped / 0 failed**, ZIP round-trip and SHA-256 sidecar PASS. The three browser-based tests were intentionally skipped because this CI job does not install Playwright Chromium. PR #140 changed four files: controlled-account workflow, pure Observability summary helper, tests, and docs.
+- The first CI attempt #46711140112 had one **test assertion bug** (membership test attempted to hash a dict). That assertion was corrected in the test-only file; the final exact-head run #46711323570 and PR run #46711336680 both passed. No application behavior defect or account mutation was identified.
+- Artifact [#15521516434](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711323570/artifacts/15521516434), digest `sha256:be6e22d51099e8ab58a0c18978e99ed0e25809eb69cca870f7d006f926b5627f`.
+- No branch bypass, no Cloudflare account API write, no Worker configuration/deployment/traffic change, no DB/Auth/RLS mutation, no provider call, no billing action, no secret/token scope change, and no conversation lifecycle write.
+
+### Cloudflare Observability schema semantics
+
+- Verified against current Cloudflare Worker Script Settings API schema (official documentation):
+  - `observability.enabled` is the required root boolean when the Observability object is present.
+  - `agents`, `issues`, `logs`, and `traces` objects are optional.
+  - Most nested sampling/persistence/destination/redaction/propagation controls are optional; sampling fields may be nullable. Trace `propagation_policy=null` explicitly means the propagation feature is not enabled for the account.
+  - If a `logs` object is returned, its `enabled` and `invocation_logs` booleans are required in the settings schema.
+- Helper `cloudflare_observability_attestation.py` now separates:
+  - `missing_fields`: missing/malformed required controls or malformed present values; yields `UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS`.
+  - `optional_fields_not_returned`: schema-optional fields omitted/null. These remain `not_returned` or `api_default_not_explicit`; never converted to false.
+  - explicit null trace propagation: `not_enabled_for_account`, distinct from an omitted field.
+- Destination names remain redacted. Only bounded counts and Cloudflare-vs-other destination counts are stored.
+- The account report records both the per-Worker `observability_settings_status` and optional-field paths. This is script-level configuration evidence only; it does not establish account-wide plan, Observability entitlement, Log Explorer subscription, actual ingestion volume, or billing.
+
+Official references:
+- [Cloudflare Get Worker Script Settings](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/methods/get/)
+- [Cloudflare Workers API TypeScript schema](https://developers.cloudflare.com/api/typescript/resources/workers/subresources/scripts/)
+
+### Post-merge validation at checkpoint
+
+The four post-merge exact-SHA runs had been queued/in progress at initial inspection; re-read final conclusions before further status updates:
+- AI Council CI #46711608335 / job #142872315521.
+- HOTFIX164.15 #46711608391 / job #142872314085.
+- HOTFIX164.16 #46711608199 / job #142872313912.
+- HOTFIX164.17 #46711608551 / job #142872315697.
+- Supabase Preview #142872307648.
+
+### Current Production / release disposition
+
+- Production SHA: `9dc2e49ca8dd86294a44b579253306dd9fad01bc`.
+- Previous exact-head validation on prior SHA `1271286...`: AI Council + HOTFIX164.15/16/17 all SUCCESS with **1,076 passed / 3 skipped**; HOTFIX164.15 publish skipped as `live_deployment_closure_proven=false`.
+- Cloudflare official Workers Builds check on the prior SHA `1271286...` was SUCCESS, official app `cloudflare-workers-and-pages` owned by `cloudflare`, Build ID `61745f5e-1c2e-471e-9032-539dd2382cc7`, Version ID `f088fa32-4826-4d66-9332-08d1b541cf66`. This is a useful first-party build attestation bound to that old SHA; the active-deployment version ID still must be compared before claiming live traffic/source binding. Do not claim this proves the new SHA `9dc2e49...`.
+- New daily account read remains scheduled 10:15 Asia/Riyadh, next expected 2026-12-02. No new account-read report yet exists for SHA `9dc2e49...`.
+- Streamlit live runtime SHA/process start time and fresh HOTFIX164.30 two-Request closure remain **UNVERIFIED / NOT PROVEN**. The audit requires two explicitly selected existing canonical Request IDs; never auto-select or create IDs.
+- Cloudflare plan, Observability/Log Explorer entitlements, actual ingestion, billable usage/Workers AI and live source/traffic mapping remain UNVERIFIED until a fresh account read.
+- **HOTFIX164.30 live deployment closure remains NOT PROVEN; PUBLIC BETA remains NO-GO / BLOCKED.**
+
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #140 merged; Production SHA 9dc2e49 (2026-12-01)
+
+This section is the newest controlling checkpoint and supersedes earlier statements in this file that PR #140 is Draft/unmerged or that Production is still at 127128600a5862bb33856db3e94d0fc6b0b3ecf9.
+
+### Current Production identity
+
+- Repository: `Mamoussa1966/free-chat-app`.
+- Protected Production branch: `gitops-v0.4-final`.
+- Direct GitHub branch read after merge: `9dc2e49ca8dd86294a44b579253306dd9fad01bc`.
+- PR [#140](https://github.com/Mamoussa1966/free-chat-app/pull/140), “fix(cloudflare): fail closed on missing Observability controls”, is CLOSED/MERGED at `2026-12-01T18:10:16Z`.
+- PR #140 source head: `4e722a58a7b10531893d13c2727adaf28bd918f4`; merge commit and current Production HEAD: `9dc2e49ca8dd86294a44b579253306dd9fad01bc`. Base was the then-current Production SHA `127128600a5862bb33856db3e94d0fc6b0b3ecf9`.
+- PR review-submission endpoint returned zero reviews. CI success is test evidence, not an independent human review. The active ruleset still has zero required approving reviews under the recorded one-account owner model; never describe this as independent review.
+
+### PR #140 exact-head and post-merge validation
+
+- Exact PR-head AI Council CI run [#46711336680](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711336680): SUCCESS. Full suite: **1,092 passed / 3 skipped / 0 failed**; release candidate ZIP round-trip and integrity checks completed. Dependabot Python Compatibility run #46711336707 was SKIPPED, not PASS.
+- Post-merge exact-Production workflows on SHA `9dc2e49ca8dd86294a44b579253306dd9fad01bc`:
+  - [AI Council CI #46711608335](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711608335): SUCCESS.
+  - [HOTFIX164.15 #46711608391](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711608391): SUCCESS; full suite **1,092 passed / 3 skipped**; final publish-only-after-live-closure job SKIPPED.
+  - [HOTFIX164.16 #46711608199](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711608199): SUCCESS; full suite **1,092 passed / 3 skipped**; artifact #15521817169 uploaded.
+  - [HOTFIX164.17 #46711608551](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711608551): SUCCESS; full suite **1,092 passed / 3 skipped**.
+- These are source/CI/release-package checks. They do not prove Streamlit Community Cloud deployed this SHA, do not prove Cloudflare Worker traffic runs this SHA, and do not establish HOTFIX164.30 live closure.
+- AI Council CI candidate attestation continues to report `live_deployment_closure_proven=false`. Do not publish or claim deployment from these green CI runs.
+
+### Cloudflare Observability code change
+
+- PR #140 adds `cloudflare_observability_attestation.py` and focused regression tests, and replaces ad hoc workflow projection with a typed, privacy-preserving helper.
+- It records required/malformed fields separately from schema-optional controls not returned by Cloudflare. Optional fields remain `not_returned` / `api_default_not_explicit`; they are never converted to `false`. Destination names are not exported (counts only).
+- If the root Observability object is absent, this acceptance policy keeps per-Worker state UNVERIFIED rather than asserting disabled. If the object is returned, its `enabled` control must be boolean. Optional Agents/Issues/Logs/Traces remain unknown when absent; when Logs is present, its schema-required `enabled` and `invocation_logs` booleans must be present and typed.
+- This is a code/static/test improvement, not a Cloudflare account read, entitlement finding or proof that any Observability feature is enabled/disabled. No Workers Logs/Traces/Observability, Logpush, routes, traffic, billing or settings were activated or changed by the PR.
+- Official Cloudflare schema: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/methods/get/ and https://developers.cloudflare.com/api/typescript/resources/workers/subresources/scripts/
+
+### Latest actual Cloudflare account evidence — still pre-merge
+
+- Last captured account read remains run [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512), artifact #15516032299, report timestamp `2026-12-01T17:20:34.863876Z`, source SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`. It predates PR #139 and PR #140 and must NOT be attributed to current Production SHA.
+- Sanitized report SHA-256: `c301dfa0ec01853ccc50ab73008315aeaf0b06f30e77b4521bbf3820304d14ca`; overall status `PARTIAL_UNVERIFIED`.
+- What this prior account read did establish at that time: latest Worker deployment endpoint HTTP 200; one serving Worker version carrying 100% traffic; health endpoint HTTP 200 with expected service and release identity; script-settings HTTP 200; subscriptions and billing-history endpoints HTTP 200 but zero rows returned.
+- What it did NOT establish: the report returned no Analytics rows and no requests/errors/subrequests metrics (Analytics `PARTIAL_UNVERIFIED`); billable usage returned HTTP 403 (`UNVERIFIED_ALPHA_OR_PERMISSION`); Workers AI usage remained UNVERIFIED; Worker active-version-to-build/source mapping had not yet been queried; root Observability was `not_returned` in the old projection. Empty subscriptions or billing rows do not prove Free plan, no charge, or no invoice.
+- Current Production workflow now has the bounded active-version Builds-by-version read. It calls that endpoint only if a separate optional user-owned `CLOUDFLARE_BUILDS_USER_READ_TOKEN` is configured. It never reuses `CLOUDFLARE_READONLY_API_TOKEN`. The read must map every active serving version (maximum 20) to a successful build on exact `gitops-v0.4-final` + current `GITHUB_SHA`, with serving traffic totaling 100%, before source binding can PASS. Presence of the optional secret has not been independently verified; do not claim the new query was exercised.
+- The production-ref-guarded read-only account workflow remains scheduled daily at 07:15 UTC / 10:15 Asia/Riyadh. The next expected run is **2026-12-02 10:15 Asia/Riyadh**. Inspect its actual run ID and sanitized artifact; do not infer it ran from the schedule. This continuation did not dispatch or rerun a stale account workflow.
+- The connector has no Cloudflare account-read action and GitHub fetch access is GET-only; no secret values are visible or to be copied. No account token, permission, account setting or billable service was modified.
+
+### Current PR inventory — re-read after PR #140 merge
+
+The following remain OPEN/UNMERGED with bases older than Production SHA `9dc2e49ca8dd86294a44b579253306dd9fad01bc`. Exact-head workflow reads returned successes on their old heads, but their CI must be repeated after any rebase/update to current Production. Do not treat green old-base CI as merge readiness.
+
+- #135 Draft; base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`. AI Council CI, mobile browser, voice browser and Supabase RLS runs succeeded; Python compatibility skipped.
+- #136 non-Draft; base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; head `712d89fe8acf13d2ea36ad5145063068069d19f6`. AI Council CI succeeded.
+- #134 Draft; base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`. AI Council CI succeeded.
+- #133 Draft; base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`. AI Council CI succeeded; Python compatibility skipped.
+- #128 Draft; base `487fd1d24d8cac2180a76102725ef4c5a8e07569`; head `88195a335992f549f24d45045bf963403b4376c6`. AI Council CI and production Auth/PostgREST non-operator denial succeeded; Python compatibility skipped.
+- #127 Draft; base `487fd1d24d8cac2180a76102725ef4c5a8e07569`; head `90e1572974e8dc57751576e8ae55e98abf78e6bd`. AI Council CI and isolated Auth/PostgREST checks succeeded; Python compatibility skipped.
+- #118 Draft; base `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0`; head `f0290f4888474fe2fe6039e99267c49ec4948139`. The available run listing returns a CI success record but exact-head commit/check metadata has historically been inconsistent; do not upgrade the gate without a direct check-run proof.
+- #112 Draft; base `b4883ff5f33aa721c42909a2b09a2f2baf8325e8`; head `f33a0f3a728221ffbe69bd422b462b4aa76e29d0`. AI Council CI, Auth, RLS, mobile and voice runs succeeded; Python compatibility skipped. This remains a superseded isolated Clerk pilot; do not merge or delete its test artifacts.
+
+No listed PR was rebased, changed, approved or merged in this continuation. No PR #140 review submissions were returned; do not claim independent review.
+
+### Streamlit runtime identity and HOTFIX164.30 — unchanged blocker
+
+- Runtime SHA, actual Streamlit process start timestamp/PID, nine-file source-bundle SHA and fresh HOTFIX164.30 closure on current Production SHA remain **UNVERIFIED / NOT PROVEN**.
+- Existing source generates these values from the active Streamlit process using actual Git HEAD and Linux process metadata. The HOTFIX164.30 gate is read-only and requires two explicit, distinct Request IDs already in the user's canonical history. The app UI session is authenticated and cannot be impersonated by GitHub/Cloudflare GET connectors.
+- Never wake/restart a sleeping app, manufacture an attestation, invent IDs, create Message/Request/Round/Bridge records, send a message/provider call, or use the separate mutating Bridge projection-repair control.
+- Previous successful HOTFIX164.30 closure on old source/evidence SHA is historical and does not close this new Production SHA.
+
+### Nine Public Beta gates — current disposition
+
+1. Security Advisor: still a monitored authenticated SECURITY DEFINER gateway warning; inspect exact current advisor output before treating it as changed.
+2. Leaked-password protection: residual limitation on Free plan; no paid upgrade. Record owner's risk disposition separately; do not infer the protection can be enabled on Free.
+3. Hosted Auth settings: not fully verifiable via supported project-scoped read action; no inference from source code.
+4. Worker Admin operator owner-approval: active operator record exists historically, but separate owner-consent/identity binding remains NOT PROVEN. Do not modify operator enrollment.
+5. Hosted Data API exposed schemas: remains UNVERIFIED; missing PostgREST setting from the available SQL interface does not prove actual hosted settings.
+6. GitHub independent review: one-account owner model; zero required approval count is not independent human review. Keep code protections, do not weaken them.
+7. Streamlit live runtime SHA/process start/source bundle: UNVERIFIED.
+8. HOTFIX164.30 current-Production deployed-commit closure with two existing canonical Requests: NOT PROVEN.
+9. Cloudflare active Worker/source/traffic, plan/entitlement, Observability/Log Explorer, Analytics completeness, billable/Workers AI usage, subscriptions/invoices: PARTIAL/UNVERIFIED as detailed above.
+
+**Public Beta remains NO-GO / BLOCKED.** CI success, source merge, one Worker version serving 100%, a successful health response, or empty billing rows cannot substitute for all nine gates.
+
+### Side effects and resumption order
+
+- This continuation changed no Production source beyond the previously merged PR #140; no Cloudflare/Supabase/Auth/RLS/DB/secret/token/Worker setting/traffic/deployment/billing change, no provider inference, and no conversation lifecycle record was created.
+- At the next engineering session: read this permanent baseline first; then fetch Issue #79 and its newest comment; then directly fetch current Production branch SHA, all open PR exact heads/bases/reviews/checks, and any new scheduled account-read artifact. Do not trust any static SHA or date in historical text.
+- Engineering is the sole writer of this baseline and Issue #79. Provider/security automation results are report-only. The daily engineering automation should be updated to this current Production SHA and constraints, while retaining its existing Asia/Riyadh daily schedule.
+
+
+---
+
+## CORRECTION — direct exact-head check-run verification for open PR #118 (2026-12-01)
+
+The preceding inventory's caution about inconsistent check metadata is superseded by a direct GitHub check-runs GET made against PR #118's exact head SHA `f0290f4888474fe2fe6039e99267c49ec4948139`.
+
+- AI Council CI / regression-and-package run [#46397056234](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46397056234): SUCCESS.
+- A later exact-head AI Council CI run [#46397067255](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46397067255): SUCCESS.
+- Dependabot Python Compatibility [#46397067253](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46397067253): SKIPPED.
+- Supabase Preview: SKIPPED.
+- Submitted PR review inventory: one OWNER COMMENTED review dated 2026-11-30T10:00:05Z; no APPROVED review. COMMENTED is not approval.
+- PR #118 remains Draft/OPEN/UNMERGED and based on stale SHA `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0`, which is an ancestor older than current Production `9dc2e49ca8dd86294a44b579253306dd9fad01bc`. Its CI success does not prove compatibility after rebase and does not authorize merge.
+
+No PR branch or source was changed. The open PR inventory and no-stale-base-merge rule remain in force.
+
+
+---
+
+## FOLLOW-UP — PR #141 merged: no-extra-token Cloudflare active Version/source binding (2026-12-01 18:19 UTC)
+
+### Merge identity and checks before merge
+
+- PR [#141](https://github.com/Mamoussa1966/free-chat-app/pull/141) merged normally via Squash at `2026-12-01T18:19:39Z`.
+- PR head `788c5363f4373e5d779f0623134ae1d6ad4fcbc4`; merge SHA `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- Direct Production ref read after merge confirmed `gitops-v0.4-final` = `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- Exact PR-head Push run [#46712991075](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46712991075) and PR run [#46713137563](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713137563) both completed SUCCESS: **1,111 passed / 3 skipped / 0 failed**, ZIP round-trip and SHA-256 sidecar PASS. The three skipped items were the existing browser tests in the non-Playwright regression job. Supabase Preview was skipped because no preview branch exists.
+- PR #141 changed exactly four files: `.github/workflows/controlled-account-acceptance.yml`, `cloudflare_build_attestation.py`, `tests/test_cloudflare_build_check_attestation.py`, and `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md`.
+- No Cloudflare Builds API, new Cloudflare credential, token scope change, Cloudflare setting/deployment/traffic mutation, Supabase/Auth/RLS change, provider inference, billing action or conversation lifecycle write occurred.
+- Ruleset bypass was not used; this is owner single-account authorization, not independent human review.
+
+### Active Cloudflare source binding in Production
+
+- The former `CLOUDFLARE_BUILDS_USER_READ_TOKEN` / Cloudflare Builds API path has been removed from the active workflow. The workflow now uses GitHub's built-in `GITHUB_TOKEN` with only the additional `checks: read` repository permission and calls the Check Runs endpoint for the **exact current `GITHUB_SHA`**.
+- The checker accepts only a completed/success run named `Workers Builds: ai-council-cloudflare-canary`, from official GitHub App `cloudflare-workers-and-pages` owned by `cloudflare`, on the exact same SHA.
+- It validates that both the Script and Build dashboard URLs carry the exact configured Cloudflare account ID and exact Worker name, Build ID in the URL equals the check's `external_id`, and a valid Version ID is present.
+- Every active Cloudflare deployment Version ID must match one of those exact-SHA Cloudflare build checks. All Version IDs must be unique and all deployment traffic percentages must be numeric and sum to 100%. A mismatch yields MISMATCH; missing/malformed/incomplete data, too many versions/checks, or no successful exact-SHA check yields UNVERIFIED.
+- Public artifact output is allowlisted: aggregate counts, traffic percentages, source SHA and branch context only. Build IDs, Version IDs, raw check summaries and tokens are not exported.
+- A prior first-party example of the Cloudflare check on SHA `9dc2e49...` emitted Version ID `d661d1f7-5b29-428b-b0ac-929898993088`, but this is not proof of the active deployment. The new scheduled read must compare the active Cloudflare deployment Version ID to that build check before mapping is PASS.
+
+### Post-merge validation status at this checkpoint
+
+The following exact merge-SHA jobs had started and were **IN_PROGRESS** at the last poll; their final conclusions must be re-read:
+- AI Council CI #46713421074 / job #142878862865.
+- HOTFIX164.16 #46713421073 / job #142878862502.
+- HOTFIX164.17 #46713421076 / job #142878863117.
+- HOTFIX164.15 #46713421008 / job #142878862241.
+- Supabase Preview check #142878855309 was also IN_PROGRESS.
+
+The pre-merge exact-head full suite is 1,111 passed / 3 skipped. Do not claim post-merge PASS until all four jobs complete. HOTFIX164.15 publish must remain SKIPPED unless its independent live-closure gate is proven.
+
+### Streamlit and release disposition
+
+- Production HEAD: `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- The account-read workflow is daily at 10:15 Asia/Riyadh, exact Production-ref guarded, and still read-only. No new scheduled account-read artifact has yet been observed on SHA `f055100...`; the next scheduled occurrence after the 2026-12-01 merge is 2026-12-02 10:15 Asia/Riyadh.
+- Streamlit runtime SHA/process start time and the fresh HOTFIX164.30 two-existing-Request closure remain **UNVERIFIED / NOT PROVEN**. Live runtime proof must come from the active Streamlit process, not from Cloudflare/GitHub source metadata.
+- Cloudflare account plan, Observability/Log Explorer entitlements, ingestion totals, billable usage/Workers AI remain UNVERIFIED. PR141 closes only the method for correlating active Worker Versions to the current Git commit once the next account read runs.
+- **HOTFIX164.30 current-Production live closure remains NOT PROVEN; PUBLIC BETA remains NO-GO / BLOCKED.**
+
+
+
+---
+
+## FOLLOW-UP — PR #141 post-merge exact-SHA checks and Cloudflare Build completed (2026-12-01 18:21 UTC)
+
+### Exact Production SHA
+
+- Production `gitops-v0.4-final` is `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; direct branch read and PR #141 merge record match exactly.
+- PR #141 [merged normally via Squash](https://github.com/Mamoussa1966/free-chat-app/pull/141), merge SHA `f055100...`.
+
+### Post-merge tests — all PASS
+
+All four post-merge full validation jobs completed SUCCESS on the exact current Production SHA:
+- AI Council CI [#46713421074](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421074): **1,111 passed / 3 skipped / 0 failed**; release candidate ZIP round-trip and SHA-256 sidecar PASS. Artifact [#15522433112](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421074/artifacts/15522433112), digest `sha256:8b620dead4c65bafe2eb1bf0433219f7d54226e8273b9a7cc9d43061551f7457`.
+- HOTFIX164.15 [#46713421008](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421008): SUCCESS, **1,111 passed / 3 skipped**; artifact [#15522903277](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421008/artifacts/15522903277). Its separate publish job [#142879420547](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421008/job/142879420547) remains **SKIPPED** because the live-closure gate is not proven.
+- HOTFIX164.16 [#46713421073](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421073): SUCCESS, **1,111 passed / 3 skipped**.
+- HOTFIX164.17 [#46713421076](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421076): SUCCESS, **1,111 passed / 3 skipped**.
+- Supabase Preview [#142879236442](https://github.com/Mamoussa1966/free-chat-app/runs/142879236442): SUCCESS.
+
+### Cloudflare exact-commit build check
+
+- Cloudflare Workers Builds check [#142880087993](https://github.com/Mamoussa1966/free-chat-app/runs/142880087993) completed SUCCESS on exact SHA `f055100...`.
+- GitHub App identity verified: `cloudflare-workers-and-pages`, owner `cloudflare`.
+- Build ID `5fd505ea-212c-4755-a14a-8bd40d453824`; Version ID `cf7ec155-3cf5-4e10-8146-f45364ff0cb8`; Worker `ai-council-cloudflare-canary`; Cloudflare account link matches the configured account identity.
+- **Important:** this is a first-party build/version attestation for SHA `f055100...`. It does **not yet prove** that the active Cloudflare Deployment currently routes traffic to Version `cf7ec155...`; the next account-read workflow must compare its live deployment list with this check's Version ID and traffic split.
+- No Cloudflare Builds API, extra Cloudflare secret/token, or new Cloudflare write permission is used. Source binding runs via GitHub `checks: read` on the exact commit.
+
+### Production Status Report
+
+- Read-only Production Status Report [#46713622611](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713622611) completed SUCCESS; artifact [#15521489754](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713622611/artifacts/15521489754), digest `sha256:88aec1b645b53ae26642b9f6d99ea677f1e3f63e05796acc5789af6387767bfe`.
+- Internal `report_status=WARN`, bound to exact SHA `f055100...`; current commit CI PASS.
+- Last 30 days: **70/70 Production CI runs succeeded, zero production CI failures/cancellations**.
+- Repository-wide sample of 1,000 workflow runs: 646 succeeded, 76 failed, 148 cancelled. This includes prior intermediate/feature branch workflow failures; it is not a Production CI failure count.
+- The report records prior HOTFIX164.30 closure run #46496993439 on old SHA `de7d984...` and explicitly says it does not prove the current live deployment.
+
+### Account read / Streamlit runtime still outstanding
+
+- Daily read-only account acceptance is scheduled for **2026-12-02 10:15 Asia/Riyadh** (workflow cron `15 7 * * *` UTC) and is restricted to exact `gitops-v0.4-final`. No post-PR141 account-read artifact has run yet.
+- The next account read will compare active Cloudflare Deployment Version IDs and percentages against check run #142880087993; only all-version exact match + 100% traffic sum can produce source mapping PASS. Otherwise it stays UNVERIFIED/MISMATCH.
+- Cloudflare account plan, Observability/Log Explorer entitlements, actual ingestion, billable usage and Workers AI usage remain UNVERIFIED.
+- Streamlit live process SHA/start time and fresh HOTFIX164.30 two-existing-Request closure remain **UNVERIFIED / NOT PROVEN**. The UI audit is read-only but requires two explicit existing canonical Request IDs; never auto-select or create them. Its projection-repair control is separate and must not be used.
+- **HOTFIX164.30 current-Production live closure remains NOT PROVEN; PUBLIC BETA remains NO-GO / BLOCKED.**
+
+
+
+---
+
+## IMMEDIATE CONTINUATION — live Cloudflare/Streamlit evidence attempt (2026-12-01)
+
+### Exact Production and Cloudflare GitHub Build proof
+
+- Re-read of protected `gitops-v0.4-final`: `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; PR #141 is merged at this exact SHA.
+- GitHub Check Runs endpoint for this exact commit returned `Workers Builds: ai-council-cloudflare-canary`: completed SUCCESS, head SHA exactly `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`, App `cloudflare-workers-and-pages` owned by `cloudflare`, Build ID `5fd505ea-212c-4755-a14a-8bd40d453824`, Version ID `cf7ec155-3cf5-4e10-8146-f45364ff0cb8`, exact account and Worker dashboard links. Check run: [#142880087993](https://github.com/Mamoussa1966/free-chat-app/runs/142880087993).
+- This is valid build/source evidence for current Production SHA. It is **not yet evidence that the active Cloudflare deployment currently serves that Version ID**; that requires the account-read workflow's deployment API response and version-to-check correlation.
+
+### Attempt to obtain a fresh Cloudflare account report immediately
+
+- Current account workflow: `.github/workflows/controlled-account-acceptance.yml`; Workflow ID `436857046`; it supports `workflow_dispatch` and the daily cron `15 7 * * *` (10:15 Asia/Riyadh). Its job is restricted to `refs/heads/gitops-v0.4-final`; a manual run additionally requires actor `Mamoussa1966`. Permissions are `contents:read`, `actions:read`, `checks:read`; the script performs allowlisted Cloudflare GETs and one fixed GraphQL query-only POST. No mutations are allowed.
+- The only existing account-read run currently visible is [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512), event `workflow_dispatch`, but it ran on stale source SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1` at `2026-12-01T17:20:26Z`; it predates PR #139/#140/#141 and cannot prove current Production.
+- Its exact sanitized artifact #15516032299, created `2026-12-01T17:20:34.863876Z`, SHA-256 `c301dfa0ec01853ccc50ab73008315aeaf0b06f30e77b4521bbf3820304d14ca`, reports:
+  - Deployment list HTTP 200; latest deployment present; one serving version; 100% traffic.
+  - Script settings HTTP 200, but old parser returned Observability `not_returned`; do not infer disabled.
+  - Worker health HTTP 200; `ok`, service identity and release identity all matched.
+  - Analytics HTTP 200 but 0 rows; requests/errors/subrequests metrics all absent; `PARTIAL_UNVERIFIED`.
+  - Billable usage HTTP 403; Workers AI usage UNVERIFIED.
+  - Subscriptions and billing history HTTP 200 but zero records; not evidence of Free plan, no bill or no charge.
+  - Overall `PARTIAL_UNVERIFIED`.
+- The connected GitHub tools in this execution expose GET-only `fetch` for GitHub API reads, and no workflow-dispatch action. The existing successful stale run cannot safely be rerun as a substitute: it would retain its old source SHA and its successful job is not eligible for the failed/cancelled-job rerun path. No new current-SHA account-read run has been created. Do not claim it ran.
+- Do not bypass the actor/ref guard, modify Production solely to manufacture a trigger, broaden tokens, reuse a token, or change the workflow's safety boundary to work around this connector limitation. The next valid report must be a genuine `workflow_dispatch` by repository owner on `gitops-v0.4-final`, or the next scheduled Production run, then be validated by its `source_sha`, `run_id`, `created_at_utc` and artifact digest.
+
+### Streamlit runtime and HOTFIX164.30 source contract
+
+- Direct public page retrieval of the Streamlit app was inaccessible from the current read interface; it is not evidence that the app is down. GitHub cannot impersonate the authenticated active Streamlit session.
+- Read-only source inspection on current Production confirms:
+  - Runtime report calls `build_runtime_deployment_attestation()`, which uses actual local `git rev-parse HEAD` when available, Linux `/proc/self/stat` + `/proc/uptime` for actual process start time, and nine-file source SHA-256 bundle.
+  - `HOTFIX16420_DEFAULT_TARGET_REQUEST_IDS = ("", "")`; target defaults are explicitly blank.
+  - The page shows existing canonical Request IDs for manual selection only. It does not auto-select candidates.
+  - Read-only form submit label is `🔎 تدقيق معرّف/معرّفي الطلب الصريحين`.
+  - Downloaded live report filename is `HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`.
+  - The separate `🛠️ إصلاح إسقاط Bridge من الدليل القانوني الموجود فقط` control is mutating and must not be pressed for closure.
+- Streamlit runtime SHA/PID/process-start/source-bundle and HOTFIX164.30 closure on `f055100...` remain **UNVERIFIED / NOT PROVEN** until the fresh report is generated inside the already-authenticated active app session and independently checked against this exact Production SHA. No synthetic Request/Round/Bridge was created; no provider was called; no projection repair occurred.
+
+### Current disposition and next precise actions
+
+- Current source build evidence: PASS for `f055100...`; active deployment/source/traffic mapping: UNVERIFIED pending a current account-read artifact.
+- Current live Streamlit attestation and HOTFIX164.30 closure: NOT PROVEN.
+- Public Beta: **NO-GO / BLOCKED**.
+- Immediate account execution remains constrained by the available integration: no workflow_dispatch action is exposed. A valid owner-triggered production workflow run is the only immediate path without changing repository security policy. For the Streamlit evidence, the authenticated app must generate and download its own report; source/CI artifacts cannot substitute for process evidence.
+- No Cloudflare/Supabase/Worker/Auth/RLS/DB/Secrets/token/billing change, no production source mutation, no model inference, and no conversation lifecycle write occurred in this attempt.
+
+
+---
+
+## FOLLOW-UP — immediate-run limitation and daily engineering prompt hardened (2026-12-01)
+
+- Daily Engineering automation `Automation_47dfcab693cc819181915f7498af1219` was successfully updated at `2026-12-01T18:28:09Z`; it remains enabled with next run `2026-12-02T09:00:00+03:00`. Its final prompt section now records the exact Production SHA `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`, current Cloudflare Build check evidence, stale account run #46701977512, the account workflow's owner/ref guard, and the absence of a workflow-dispatch action in this GitHub integration. It explicitly forbids rerunning the stale successful account job, bypassing guardrails, or manufacturing a Production trigger.
+- The automation now directs future runs to use an actual owner-triggered `workflow_dispatch` on `gitops-v0.4-final` only when an invocation capability is present; otherwise to report the connector limitation accurately and inspect only real scheduled artifacts. Streamlit proof remains restricted to the authenticated live app's read-only audit/export; no synthetic Request/Round/Bridge or projection repair.
+- This changes only the saved automation instructions, not repository source, the workflow schedule, GitHub Actions secrets, Cloudflare settings, Worker traffic, Streamlit runtime, or any account.
+- Latest supporting Issue #79 continuation: [comment #7320987317](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7320987317).
+
+
+---
+
+## AUTHORITATIVE ADDENDUM — current Production HOTFIX164.30 report, Cloudflare boundary, and security read (2026-12-01)
+
+This addendum supersedes only the earlier gate-7 and gate-8 status text for the exact Production SHA below. Historical evidence and historical blockers are retained. It does not close Cloudflare account/plan/usage or the overall Public Beta decision.
+
+### Production identity and exact-head CI — re-read 2026-12-01
+
+- Protected Production ref: `gitops-v0.4-final`.
+- Direct GitHub ref read: `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- The branch remained at that SHA after the fresh application report was independently checked.
+- All eight open PRs were re-read; their bases are stale relative to current Production. None was rebased, approved, merged, or otherwise changed.
+- The four exact-Production validation runs are already complete and must not be repeated absent a relevant change/regression:
+  - [AI Council CI #46713421074](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421074) — SUCCESS; 1,111 passed / 3 skipped / 0 failed; release ZIP round-trip and detached SHA-256 passed.
+  - [HOTFIX164.15 #46713421008](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421008) — validation SUCCESS; 1,111 passed / 3 skipped; its distinct publish-only-after-closure job #142879420547 is SKIPPED (not executed).
+  - [HOTFIX164.16 #46713421073](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421073) — SUCCESS; 1,111 passed / 3 skipped.
+  - [HOTFIX164.17 #46713421076](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421076) — SUCCESS; 1,111 passed / 3 skipped.
+  - Supabase Preview check #142879236442 — SUCCESS.
+- Exact-SHA Cloudflare build check [#142880087993](https://github.com/Mamoussa1966/free-chat-app/runs/142880087993) — SUCCESS on `f055100...`, official Cloudflare GitHub App identity `cloudflare-workers-and-pages` (owner `cloudflare`), Worker `ai-council-cloudflare-canary`, Build ID `5fd505ea-212c-4755-a14a-8bd40d453824`, Version ID `cf7ec155-3cf5-4e10-8146-f45364ff0cb8`. This is source-build attestation only; it is NOT evidence that current active traffic is serving that Version ID.
+
+### Fresh Streamlit live runtime evidence — gate 7 PASS
+
+- Application-owned, authenticated, read-only report generated at `2026-12-01T18:31:18+00:00`.
+- `deployment_attestation.observed_git_commit_sha` = `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`, source `git_rev_parse_HEAD`.
+- Runtime process PID = `291`; Linux procfs process start time = `2026-11-30T19:30:27.607Z`; process uptime at attestation = `82850` seconds.
+- Exact nine-file source bundle was complete, with no missing files. Bundle SHA-256: `b57f633cbe383dfd5d3c24fa61bbe2036a254083c32b6facfd5adea7dd9c4d7d`.
+- Each of the nine source-file SHA-256 entries in the report was independently fetched from `gitops-v0.4-final` and matched byte-for-byte after SHA-256 recomputation.
+- Read-only flags: provider API calls 0; raw payload/secrets exported false; new Requests/Rounds/Bridges 0; provider execution 0; cascade execution 0.
+- Result: **Public Beta gate 7 — PASS** for this exact Production SHA/report. This is application process evidence, not merely source/CI evidence.
+
+### Independent HOTFIX164.30 closure — gate 8 PASS, with execution-mode qualification
+
+- The independent gate script from exact Production source was run locally against the fresh app-exported report and the release candidate ZIP retrieved from exact-Production CI artifact #15522433112 (run #46713421074).
+- Result JSON: `HOTFIX164.30_INDEPENDENT_CLOSURE_RESULT.json`; generated `2026-12-01T18:42:15+00:00`.
+- `status=PASS`, `live_final_closure_proven=true`, `targeted_scope_status=PASS`, `historical_scope_status=PASS`, `production_head_binding_status=PASS`, `deployment_commit_binding_method=EXACT_GIT_COMMIT_AND_SOURCE_BUNDLE`, `target_request_count=2`, and `errors=[]`.
+- Evidence SHA-256: `d60a7c3cf73e3fdf56dfa689d864ca67d8038d020dd08fd3609b335daca1f571`.
+- Release manifest SHA-256: `dd36ee8b60f164c055ba9c8ddaa41e0e48d95524a6b74829f723c5e1b0b4fa2e`.
+- Release archive SHA-256: `00d5f4a02e60a48f2764f9a2941fb9aa999166b1d50075a38a99de05bea9a4a3`.
+- Two explicitly selected, already-existing canonical Request IDs both passed: `025b74c0d0e044ac9a54cb56d4bd85f8` and `947c8cd69e0c4349892423af4751a426`. Each has the required artifacts, strict Bridge evidence, request/round/response binding, prepared-body integrity, nine-phase runtime sequence, and no identity leak. Bridge hashes are distinct.
+- Complete canonical history remains 16 Messages / 16 Requests / 16 Rounds; execution starts = 31 with the independent event count consistent. Audit history hash and read-only state remained stable.
+- Two non-target historic records remain individually `NOT_PROVEN`, explicitly and without being promoted to PASS: `58f1dba1a5164b8caa12eb00be111b4c` and `6758325c035a492680030ed83a6368a7`, each missing historical `EXECUTED_MODELS` and `CASCADE_SUMMARIES`. The gate verified that these are exactly scoped, identity-consistent non-target historical blockers; they do not invalidate the two explicitly targeted closure rows.
+- **Execution-mode qualification:** this independent gate result was produced locally by running the exact current-Production verifier with the exact-Production CI artifact and fresh app report. The GitHub Actions `workflow_dispatch` wrapper was not invoked and no new GitHub closure workflow run is claimed. Existing CI runs were not repeated. This status is sufficient for the independent verifier's result but must not be described as a new Actions run.
+
+### Cloudflare account, active deployment, plan and usage — gate 9 remains PARTIAL / UNVERIFIED
+
+- The only actual account-read artifact still available is old run [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512), artifact #15516032299, source SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`; it predates current Production and cannot be used to assert current deployment/plan/usage.
+- That stale read had deployment HTTP 200 and one serving version at 100%, health HTTP 200 with identity match, settings HTTP 200, Analytics with no returned rows/metrics, billable usage HTTP 403, Workers AI UNVERIFIED, and empty subscription/billing-history rows. These are historical observations only. Missing/403/empty is not zero use, Free plan, or no charge.
+- Current source now correlates every active serving Version ID with Cloudflare's official successful GitHub build check on exact Production SHA, and validates account/Worker/Build ID, unique versions and traffic total. However, no current-SHA account-read artifact has yet executed this correlation. Build check #142880087993 alone is not active traffic evidence.
+- Cloudflare script-settings/Observability is typed and privacy preserving. Optional missing fields remain `not_returned`; absent root Observability is not false/disabled. No logging or Observability service was enabled.
+- Account subscription and billing history reads are designed to report rate-plan IDs, prices, amounts due and unpaid states in sanitized form, but the previous empty rows are not a plan/charge attestation. Billable usage endpoint is Alpha/restricted and previously 403; Workers AI consumption remains UNVERIFIED. No broader token scopes were requested or configured.
+- The workflow is exact Production-ref guarded and scheduled daily for 07:15 UTC / 10:15 Asia/Riyadh. The next genuine scheduled account run is expected **2026-12-02 10:15 Asia/Riyadh**. Inspect actual run ID, source SHA and artifact digest; do not infer execution from schedule. The current GitHub connector offers GET-only API reads and does not expose workflow dispatch; do not bypass the guard or manufacture a Production commit.
+- No Cloudflare, Worker, traffic, billing, credential, token, environment or Supabase setting was changed in this continuation.
+
+### Fresh Supabase Security Advisor and Worker Admin review — read-only
+
+- Current Security Advisor returned two warnings:
+  1. `auth_leaked_password_protection`: leaked-password protection disabled (Free-plan residual limitation).
+  2. `authenticated_security_definer_function_executable`: authenticated users can execute `public.cloudflare_worker_admin_dispatch(text,text,jsonb,text,uuid)`.
+- Read-only database inspection confirmed the dispatch function is `SECURITY DEFINER`, owned by `postgres`, has a pinned `search_path=pg_catalog, auth, private_cloudflare`, allows `authenticated` but not `anon`, and checks the current authenticated non-anonymous, non-deleted, non-banned user; operator enrollment; allowed action; AAL2 for non-list actions; and bounded per-operation payload/confirmation rules. It records denials in the restricted audit table. This inspection is a control review, not a waiver of the Security Advisor warning.
+- The `private_cloudflare.worker_admin_operators` table has RLS enabled and only a `postgres` ALL policy/grants. Aggregate-only query: 1 operator row, 1 enabled, 1 allowed deploy, 1 allowed inspect, 1 row has `created_by=user_id`, 0 missing creator, 0 self-updater. No user IDs or emails were exported.
+- The operator table has no owner-approval/consent field. `created_by=user_id` is not independent owner approval or a binding to the GitHub account owner. Operator owner-consent gate remains **NOT PROVEN**. No enrollment, database, policy, function, or Auth change was made.
+- Security Advisor remains OPEN; no warning was suppressed.
+
+### Nine Public Beta gates — corrected current state
+
+1. Security Advisor warning / SECURITY DEFINER review: **OPEN — warning persists; code guard reviewed read-only, no risk waiver recorded**.
+2. Leaked-password protection: **OPEN — disabled on Free plan; residual risk not yet explicitly accepted**.
+3. Hosted Auth settings: **UNVERIFIED — awaiting genuine current-SHA scoped account read**.
+4. Worker Admin operator owner-consent / identity binding: **NOT PROVEN — only postgres may manage enrollment; no explicit owner-approval record or identity binding found**.
+5. Hosted Data API exposed schemas: **UNVERIFIED — awaiting current scoped PostgREST configuration read**.
+6. Independent GitHub review: **NOT SATISFIED — one-account owner model; no independent human approval. Existing branch protection retained**.
+7. Streamlit live runtime SHA/PID/process start/source bundle: **PASS** for report at 2026-12-01 18:31:18 UTC and Production SHA `f055100...`.
+8. HOTFIX164.30 current-Production two-existing-Request deployed-commit closure: **PASS** from independent local gate; no new GitHub Actions closure run was invoked.
+9. Cloudflare active Worker/source/traffic/plan/Observability/Analytics/billable usage/Workers AI/subscriptions/invoices: **PARTIAL / UNVERIFIED** pending a genuine current-SHA account report and documented plan/usage visibility.
+
+**Overall release disposition: PUBLIC BETA = NO-GO / BLOCKED.** Gates 7 and 8 are now closed; the other gates listed as open/unverified must not be silently promoted. No source code, Production setting, Worker, route, traffic split, Auth/RLS/DB, secret, token, billing state, conversation lifecycle entity, or provider was changed. No successful CI or browser/handset test was rerun.
+
+### Re-entry rule for the next engineering session
+
+Read this baseline first, then the newest Issue #79 comment, then directly re-fetch Production HEAD, all open PR exact heads/bases/reviews/checks, and the newest actual scheduled Cloudflare account-read run/artifact. Do not repeat completed tests. The immediate unresolved engineering evidence is the real Cloudflare account report on `f055100...`; Streamlit runtime evidence and HOTFIX164.30 closure on this SHA are no longer outstanding. Engineering remains the sole writer of this baseline and Issue #79; Provider and Security automations remain report-only.
