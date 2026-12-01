@@ -31,12 +31,13 @@ It reads only these fixed account surfaces:
 - Cloudflare deployments and script settings for the single Worker `ai-council-cloudflare-canary`.
 - Cloudflare account subscriptions and billing history.
 - Cloudflare Workers Analytics through one fixed `workersInvocationsAdaptive` GraphQL query over the prior 24 hours. `Account Analytics Read` is required; only the returned aggregate request/error/subrequest sums are retained, with a note that adaptive rows may be sampled/limited.
+- Active Worker version-to-source mapping through `GET /builds/builds?version_ids=...`, limited to the IDs in the latest deployment record (maximum 20). The same existing read token is used without expanding permissions; HTTP 401/403 or incomplete metadata remains UNVERIFIED. No build configuration, source, deployment, or traffic is changed.
 - Cloudflare account billable-usage `GET /billable/usage` over the previous 31 days. This is an Alpha/restricted endpoint; it may return 403 or be unavailable for the account. If unavailable, Workers AI usage remains `UNVERIFIED`. The endpoint returns metered quantities including free-tier consumption, but currently does not return rated cost fields. The report stores only product-family names, record counts, and whether Workers AI records/units were returned; no exact quantities or costs are stored.
 - A public GET to the explicitly configured `CLOUDFLARE_WORKER_HEALTH_URL`, constrained to the exact canary Worker hostname under `workers.dev` and the `/health` path. It checks HTTP 200 and the expected `ok`, service and release identity; the URL itself and response body are not persisted.
 
 Raw API responses, tokens, JWT secrets, SMTP/OAuth secrets, provider secrets, invoice links, invoice identifiers, billing descriptions, raw logs and PII are never written to logs or artifacts. The repository is public, and GitHub documents that anyone with repository read access can download Actions artifacts; therefore the report stores only bounded booleans and aggregate fields, not raw Auth settings, exact password length, exposed schema names, version IDs, account IDs or raw billing rows. Billing history is reduced to summary indicators. Billable usage omits exact quantities and all cost fields.
 
-A successful deployment list proves the active deployment record and traffic percentages, not a healthy HTTP response or the Git commit for each version. The health probe independently checks the `/health` response. Cloudflare's Get Builds by Worker Version endpoint documents `Workers CI Read` as an accepted permission. The current token is account-owned and only has Worker Metadata Read-Only/Account Analytics Read/Billing Read; Cloudflare's Builds setup guide states that the Builds API requires a user-owned token. We therefore do not send the account token to this endpoint or widen it to an Edit permission; active version-to-source-commit mapping remains explicitly `UNVERIFIED`. Workers AI usage remains `UNVERIFIED` if the optional Alpha endpoint is not readable. Streamlit runtime SHA and process start time still require the app's own sanitized runtime attestation.
+A successful deployment list proves the active deployment record and traffic percentages, not a healthy HTTP response or the Git commit for each version. The health probe independently checks the `/health` response. Cloudflare's Get Builds by Worker Version endpoint accepts Workers Metadata Read-Only, Workers CI Read, or Workers CI Write. Cloudflare's higher-level Builds setup guide separately warns that some Builds API operations require a user-owned token. The workflow now probes this exact endpoint using only the existing read token; it does not add Workers CI Write/Edit or change token ownership. A 401/403 or missing commit/branch metadata remains explicitly `UNVERIFIED`. Workers AI usage remains `UNVERIFIED` if the optional Alpha endpoint is not readable. Streamlit runtime SHA and process start time still require the app's own sanitized runtime attestation.
 
 Required GitHub Actions Environment: acceptance-readonly
 
@@ -123,3 +124,19 @@ The repository owner explicitly authorized unattended, bounded, zero-cost accoun
 The run report remains diagnostic rather than a green launch gate. Empty Analytics rows do not mean zero traffic; the billable-usage 403 does not prove zero cost or zero Workers AI usage. Workers Builds source mapping remains unverified because Cloudflare documents a user-owned token for the Builds API; the account-owned token is not repurposed or upgraded. Streamlit runtime evidence continues to require a fresh app-generated HOTFIX164.30 report and independent closure workflow.
 
 This monitoring authorization does not authorize Public Beta release or weaken any of the nine acceptance gates.
+
+
+---
+
+## Follow-up — Cloudflare active version/source read probe (2026-12-01)
+
+The read-only account workflow now resolves version IDs from the latest active deployment and makes a single fixed GET to `/builds/builds?version_ids=...` for those active versions only (up to 20, as documented). It retains only the serving traffic percentage, build outcome, branch and public source commit SHA needed to compare against `GITHUB_REF_NAME` and `GITHUB_SHA`. No version identifier, raw API body, token, build configuration, or private log is persisted.
+
+The probe reuses the existing account-scoped Worker Metadata Read-Only credential and fails closed:
+- PASS only when every active serving version maps to a successful build from the exact current Production branch and commit.
+- A 401/403 records `UNVERIFIED_PERMISSION_OR_USER_TOKEN_TYPE`; no token scope is widened and no new token is created.
+- Missing IDs/build records/branch/commit metadata remain UNVERIFIED; a mismatch is explicitly reported and is never converted into a pass.
+
+Script-settings allowlisting also distinguishes a missing Observability object from false values and separately records `observability.enabled`, `observability.logs.enabled`, and `observability.traces.enabled` only when Cloudflare returns typed booleans. Absence remains `not_returned`, not OFF.
+
+The account workflow is still production-ref-guarded, daily, read-only, and uses no provider inference or billable actions.
