@@ -1112,3 +1112,22 @@ Mergeability is metadata only, not permission. No PR changed state, was merged, 
 
 No Production source/DB/Auth/RLS/Secrets/Worker/operator/conversation-data change; no API call, CI run or paid/credit action.
 
+
+
+---
+
+## Security and Public Beta daily monitor reactivated — 2026-12-01
+
+- Dedicated Security/Auth/Performance/Public Beta monitoring automation `Automation_6af2e67dd9b481918a6478b70cf1e1b7` was re-enabled and renamed `متابعة الأمن وجاهزية Public Beta`.
+- It is ENABLED with a daily Asia/Riyadh schedule target at 10:00, after the 09:00 engineering and provider-review tasks.
+- Its prompt was updated with current baseline/Issue #79/Production/PR pointers, all $0 and read-only constraints, explicit Auth settings UNVERIFIED, current Security Advisor warnings, Cloudflare and Streamlit runtime UNVERIFIED, and Public Beta NO-GO until evidence plus owner approval.
+- This monitor is explicitly report-only/read-only: it must not write the baseline or Issue #79 body and must not modify other automation prompts. The engineering daily task owns consolidated permanent evidence updates to avoid parallel file-write races.
+- The three active daily tasks are now:
+  1. Engineering `Automation_47dfcab693cc819181915f7498af1219`: 09:00 Asia/Riyadh.
+  2. API Free-tier review `Automation_23faf3bbda7081918aff464ea39b3b9a`: 09:00 Asia/Riyadh.
+  3. Security/Auth/Performance/Public Beta `Automation_6af2e67dd9b481918a6478b70cf1e1b7`: 10:00 Asia/Riyadh.
+- Cloudflare final account monitor `Automation_96148afec6088191bafa1fd20e1e32e0` and Observability expiry monitor `Automation_6aef6367c42c81918c3c27cfc15f0aec` remain DISABLED after their defined final-report windows ended 2026-12-01. Do not recreate them.
+- The three daily automation schedules are enabled; this does not claim an autonomous run has already completed for today. Previous `run_now` results returned inline prompts, and the corresponding work was executed directly in this conversation.
+- The current Public Beta decision remains NO-GO/BLOCKED; no launch approval or risk acceptance is inferred.
+- Latest supporting Issue #79 comment: [#7302358769](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302358769).
+- No Production source, DB/Auth/RLS, Secrets, Edge Function, Worker, operator record, conversation data or provider account changed. No provider API call, inference, paid action or credit-consuming browser was used.
