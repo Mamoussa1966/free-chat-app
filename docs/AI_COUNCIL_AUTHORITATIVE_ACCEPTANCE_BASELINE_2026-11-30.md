@@ -2746,3 +2746,42 @@ No Supabase/Cloudflare account write, Worker deployment/config change, provider 
 - Do not change token scopes or grant write permissions to address HTTP 403 without first confirming the exact official endpoint permission/availability requirement.
 - **HOTFIX164.30 deployed-commit closure remains NOT PROVEN; Public Beta remains NO-GO / BLOCKED.** This account-read workflow does not attest the Streamlit runtime or close the deployed-commit gate.
 - No application, database, Auth/RLS, Cloudflare Worker, provider, billing, or conversation-state write was performed by this run.
+
+
+---
+
+## FOLLOW-UP — PR #138 merged: production-only daily account-read automation (2026-12-01 17:33 UTC)
+
+### Repository change and identity
+
+- PR [#138](https://github.com/Mamoussa1966/free-chat-app/pull/138) **MERGED by normal Squash merge**, expected exact head `07b7326a7fd94a633ef9f6cd98e4c37e878fd9e4`; merge commit `6e9edd8be729efdca3e287dc58ac906af64c00e6`.
+- Direct branch re-read after merge confirms `gitops-v0.4-final` now equals `6e9edd8be729efdca3e287dc58ac906af64c00e6`.
+- Exact PR-head validation: both required `CI / regression-and-package` check runs [#46704285702](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704285702) and [#46704202137](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704202137) completed SUCCESS. Supabase Preview was SKIPPED because there is no preview branch; not a failure.
+- The PR changed exactly two files: `.github/workflows/controlled-account-acceptance.yml` and `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md` (23 additions / 7 deletions). No application Python, database, Auth/RLS, Cloudflare Worker source/settings, provider configuration, secrets, or conversation data changed.
+- No branch-protection bypass was used. This repository has the explicit one-account owner-authorization model (zero required approvals), not independent human review.
+
+### Account-read workflow behavior now active in Production
+
+- The existing daily schedule is now enabled without the obsolete `CONTROLLED_ACCOUNT_READS_ENABLED` latch. The workflow still requires the exact ref `refs/heads/gitops-v0.4-final`; manual dispatch additionally requires actor `Mamoussa1966`.
+- The `acceptance-readonly` Environment and existing least-privilege secrets/variables were retained. No token scope was widened and no credential value was read or exposed.
+- The fixed Cloudflare Workers Analytics GraphQL query now selects `dimensions { datetime scriptName status }` plus aggregate `requests/errors/subrequests`; no raw rows are persisted.
+- Schedule: daily at 10:15 Asia/Riyadh (07:15 UTC). Because PR #138 merged after today's scheduled time, first expected run under this revision is the next scheduled occurrence, 2026-12-02 10:15 Asia/Riyadh. This is scheduled, not yet an observed execution.
+- The former schedule variable is no longer used by the workflow. Keep it unset/remove only through a separate environment cleanup review if desired; it is harmless when unused.
+
+### Post-merge CI state at this checkpoint
+
+The following exact merge-SHA runs were created and still IN_PROGRESS at this checkpoint; re-read their final conclusions before describing them as passed:
+- AI Council CI #46704569550 — job #142847021340.
+- HOTFIX164.15 / Full regression suite and fresh ZIP round-trip #46704569331 — job #142847021001.
+- HOTFIX164.16 / Full regression, production core, and ZIP round-trip #46704569377 — job #142847020395.
+- HOTFIX164.17 / Release validator, full tests, and ZIP round-trip #46704569366 — job #142847019649.
+- Supabase Preview check #142847012793 was IN_PROGRESS at the last observation.
+
+### Explicit limitations and launch status
+
+- Latest account-read report remains run #46701977512, internal status `PARTIAL_UNVERIFIED`; the merged query shape has not yet been rerun. Do not mark Analytics/billable usage/Observability/Worker source mapping solved until a later artifact proves it.
+- Cloudflare billable-usage HTTP 403 means Workers AI usage remains UNVERIFIED, not zero. Empty subscriptions/billing records do not prove Free plan or absence of charges. Worker version-to-source mapping remains UNVERIFIED because the endpoint uses a user-owned Workers CI Read credential path; do not grant Edit permission or reuse the account-owned token.
+- The app already contains the HOTFIX164.30 runtime attestation generator (real git HEAD + Linux procfs process start time + source bundle SHA). It is emitted only by the live app's read-only HOTFIX164.30 gate. It requires an active Streamlit session and two explicitly selected existing canonical Request IDs; the app deliberately does not auto-select IDs. The separate projection-repair control is mutating and must not be used as part of the read-only audit.
+- No current GitHub connector action can dispatch a workflow. Do not claim an immediate post-merge account-read execution. The next daily scheduled run is the automatic production read path.
+- **HOTFIX164.30 current-production live closure remains NOT PROVEN. PUBLIC BETA remains NO-GO / BLOCKED.** This PR activates monitoring only; it does not close any of the nine Public Beta gates or attest Streamlit's live runtime.
+- This merge caused no provider inference, paid action, Supabase/Cloudflare account mutation, Worker deployment/settings change, or Message/Request/Round/Bridge creation.
