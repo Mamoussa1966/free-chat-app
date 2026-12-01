@@ -1,4 +1,5 @@
 import unittest
+import hashlib
 from unittest.mock import patch
 from providers import transcribe_audio_gemini
 
@@ -11,8 +12,19 @@ class VoiceResilienceTests(unittest.TestCase):
         self.assertIn("invalid_audio_mime", result["error"])
     def test_explicit_model_is_used(self):
         fake = {"candidates": [{"content": {"parts": [{"text": "hello"}]}}]}
+        settings = {
+            "GEMINI_API_ZERO_COST_CONFIRMED": "true",
+            "GEMINI_PROJECT_ID": "ai-council-test-1",
+            "GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID": "ai-council-test-1",
+            "GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256": hashlib.sha256(
+                b"dummy"
+            ).hexdigest(),
+        }
         def setting(names):
-            return "true" if "GEMINI_API_ZERO_COST_CONFIRMED" in tuple(names) else None
+            for name in names:
+                if name in settings:
+                    return settings[name]
+            return None
         with patch("providers._setting", side_effect=setting):
             with patch("providers._post", return_value=fake) as post:
                 result = transcribe_audio_gemini(b"audio", "audio/webm; codecs=opus", "dummy", ("gemini-3.8-flash",))
