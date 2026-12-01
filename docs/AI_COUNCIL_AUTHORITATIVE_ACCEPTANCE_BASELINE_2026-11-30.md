@@ -642,3 +642,98 @@ This is the newest controlling continuation after PR #130/#131 merged. Earlier b
 - Current observed application-side dispatch contract is expected to collect candidates through `get_model_candidates_for_dispatch` / `capture_model_candidates` before invoking the provider, while diagnostics also filter candidates first. No public HTTP/UI entry point calling `call_seat` with arbitrary user-supplied candidates was established in this review; therefore do not characterize this as an externally exploitable vulnerability without a full call-graph/taint review.
 - Preserve as a separate hardening task: trace every production caller from the Streamlit request path; establish whether untrusted data can influence `model_candidates`; then add a provider-boundary allowlist/credential revalidation only with an explicit compatibility plan and targeted tests. Do not weaken the $0 provider block and do not dispatch any API calls.
 - Not changed in PR #133, which remains narrowly scoped to Gemini project/key attestation; avoid a broad unreviewed rewrite of `call_seat` or its cascade contract.
+
+
+---
+
+## Authoritative continuation update — 2026-12-01 05:15 UTC
+
+This section supersedes older entries in this file that describe PR #132 as unmerged, or describe the Cloudflare Admin Edge Function/UI as test-only/not deployed/not present. Historical records remain for audit chronology; use this section for current state and always re-read GitHub at the next run.
+
+### 1. Production source identity and merges
+
+- Repository: `Mamoussa1966/free-chat-app`.
+- Production branch: `gitops-v0.4-final`.
+- Direct GitHub branch API read: HEAD `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Merge commit is GitHub verified/signed and has parent `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- PR #130, #131 and #132 are MERGED. PR #132 was explicitly authorized by the repository owner, Squash merged at 2026-12-01T04:49:02Z. Supabase post-merge integration check passed; no SQL body change, remote migration repair, DB push, or manual DDL occurred.
+- Streamlit Community Cloud live runtime SHA remains **UNVERIFIED**. GitHub merge/CI is not runtime attestation.
+- Cloudflare Workers canary Build ID `cbfdd960-a3d2-4da4-80b0-6c2a8907845e` and Version ID `bc4b8c79-ae58-4438-bc8d-089da544bfc8` have a successful GitHub build record. This does not attest active traffic, current Worker deployment, or account billing plan.
+
+### 2. PR #133 — Gemini project/key binding — open, Draft, do not merge
+
+- URL: https://github.com/Mamoussa1966/free-chat-app/pull/133
+- Base: production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Exact tested head: `e178e3da6c1cee5306adc6b7a4b66dde54a18734`.
+- Two exact-head runs passed: Push `46579426371` and PR `46579434617`; each job completed successfully and reported 1,067 passed / 3 skipped / 0 failed in the PR record. Supabase Preview is skipped because no DB preview branch/migration is involved.
+- Scope binds the user's Gemini Free confirmation to the Google project ID and a SHA-256 fingerprint of the exact API key; voice dispatch rechecks the actual supplied key. No key value was read, printed, rotated, or created. No Gemini API call was made.
+- This binding is a code-level stale-consent safeguard; it does not prove Google account Free/no-billing status.
+- PR #133 is OPEN / DRAFT / UNMERGED. No merge authorization exists. The owner authorized only PR #132; do not merge #133 or mark it ready without separate authorization.
+
+### 3. PR #134 — Cloudflare Admin documentation reconciliation — open, Draft, do not merge
+
+- URL: https://github.com/Mamoussa1966/free-chat-app/pull/134
+- Branch: `docs/cloudflare-gateway-production-state-20261201`.
+- Base: `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Exact head/commit: `23fde462cd5c8928a20d98f87f77c8ec01aecd41`.
+- Diff confirmed exactly one documentation file, `docs/CLOUDFLARE_WORKER_ADMIN_GATEWAY.md`, with no application or SQL code changes.
+- AI Council CI run `46581099567`: SUCCESS; the single required job `CI / regression-and-package` completed all steps without failure.
+- PR remains OPEN / DRAFT / UNMERGED. It is documentation-only and is not an authorization to deploy, modify Cloudflare, or alter Supabase. No merge authorization exists.
+
+### 4. Cloudflare Worker Admin — production state found by read-only verification
+
+The old statements in `docs/CLOUDFLARE_WORKER_ADMIN_GATEWAY.md` saying that the Edge Function was test-only and no Streamlit page existed are stale. The documentation reconciliation in PR #134 corrects them using the following observations:
+
+**Supabase Edge Functions**
+- Production project `wzhsilufajemyqtednie`: `cloudflare-worker-admin` status ACTIVE, version 2, `verify_jwt=true`, updated `2026-12-01T04:49:38.265Z`.
+- Test project `pidcepvwsezdrlhxqksg`: same function ACTIVE, version 3, `verify_jwt=true`, updated `2026-11-09T12:05:45.266Z`.
+- The deployed `index.ts` contents returned by Supabase for both projects match the GitHub source `supabase/functions/cloudflare-worker-admin/index.ts` byte-for-byte. This proves source parity for the Edge Function only; it does not prove that any Cloudflare Worker is deployed or receiving traffic.
+
+**Streamlit source page**
+- Production source contains `pages/10_Cloudflare_Worker_Admin.py`, a multipage administration surface with overview, MFA, Worker registration, policy, versions, deploy/rollback, and metadata tabs.
+- The page requires an authenticated Supabase session and uses the publishable/legacy anon key with the user's JWT; non-`list` operations are protected by DB-side AAL2.
+- Presence in the Git source does not prove the hosted Streamlit runtime serves the current commit. Runtime SHA is still **UNVERIFIED**.
+
+**Read-only production SQL authorization inspection**
+- `public.cloudflare_worker_admin_dispatch(text,text,jsonb,text,uuid)` owner is `postgres`, `SECURITY DEFINER=true`, fixed `search_path=pg_catalog, auth, private_cloudflare`.
+- Explicit EXECUTE ACL: `postgres` and `authenticated`. `anon` and `service_role` cannot execute.
+- Function validates `auth.uid()`, JWT role/anonymous status, current user state (deleted/banned), enabled operator enrollment, per-operator `allowed_actions`, fixed operations and payload, and requires `aal2` for all operations except read-only `list`. Worker deletion is unsupported.
+- Authenticated has no USAGE on `private_cloudflare` and no direct SELECT on operator/audit tables. Private helper functions are `SECURITY INVOKER`, have fixed `search_path=pg_catalog, private_cloudflare`, and no EXECUTE grant to authenticated/anon.
+- Aggregate metadata found exactly one enabled Production operator row. Its enabled action set is: `inspect`, `register`, `refresh_versions`, `update_metadata`, `upload_version`, `deploy`, `rollback`, `set_policy`. Delete is absent. No operator UUID or personal data was copied into the record.
+- **Open privileged-assignment gate:** the operator UUID/identity was not independently matched to the repository owner or an explicit approval record. Do not assume authorization from the row's existence. Do not disable, amend, re-enroll, or invoke the operator/Worker controls as part of this audit. Keep identity confirmation UNVERIFIED until a trusted approved source exists.
+
+**Security Advisor warning**
+- The Security Advisor warning `authenticated_security_definer_function_executable` is caused by this intentional authenticated RPC façade. This is still a warning and is not suppressed.
+- The function is constrained as documented above, but a privileged SECURITY DEFINER path remains sensitive. Treat the warning as accepted-but-monitored, not as PASS or as an automatically exploitable vulnerability. Re-review on changes to function body, owner, ACL, search_path, operator records or AAL2 logic. Do not revoke or change the grant without a fully tested replacement path.
+
+### 5. Supabase leaked-password protection / Free-plan boundary
+
+- Production Supabase organization is on the Free plan; project is ACTIVE_HEALTHY.
+- The production Auth Advisor reports HaveIBeenPwned leaked-password protection disabled.
+- Current official Supabase documentation states leaked-password protection is available on Pro Plan and above: https://supabase.com/docs/guides/auth/password-security
+- Do not upgrade or create a paid dependency. Record this as a Free-plan limitation. Maintain the strongest password length/complexity and MFA settings available on Free, without claiming that these fully replace HIBP checks on direct Auth API paths.
+- Supabase Security Advisor guidance for authenticated SECURITY DEFINER warnings: https://supabase.com/docs/guides/observability/advisors?lint=0029_authenticated_security_definer_function_executable
+
+### 6. Provider dispatch boundary follow-up (no API calls)
+
+- `main.py` obtains credentials using `capture_credentials()` and candidates using `capture_model_candidates()` on each Streamlit rerun. `capture_model_candidates()` resolves via `get_model_candidates_for_dispatch()`, which enforces configured credential and provider-specific zero-cost/model allow-list guards.
+- The observed production call path sends those app-owned candidate snapshots to `call_seat()`; the `_dispatch_gate` checks request identity, round, credential and nonempty candidates. No HTTP/UI path accepting arbitrary user-provided candidate IDs was established in the reviewed call graph.
+- Lower-level `providers.call_seat()` still accepts an explicit candidate tuple for non-Cloudflare seats; this is a defense-in-depth/internal API hardening candidate. Do not call it an externally exploitable vulnerability without further taint/call-graph proof. Any future change must preserve cascade compatibility and add narrow tests.
+- Cloudflare performs an additional in-function account/plan/credential/model allow-list recheck. PR #133 strengthens Gemini project/key consent at the candidate resolver boundary, but does not independently prove account billing.
+- No Gemini, Groq or Workers AI API/provider calls were made. Do not enable a provider without account-level Free/no-billing evidence.
+
+### 7. Persistent automations and next-run state
+
+- Daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` remains enabled, timezone Asia/Riyadh, daily flexible schedule. Prompt updated 2026-12-01 to read this baseline, Issue #79 latest comment and live production HEAD first; it now contains the PR #132/#133/#134 states and new Supabase/Cloudflare security gates.
+- Weekly API-free-tier review `Automation_23faf3bbda7081918aff464ea39b3b9a` remains enabled, timezone Asia/Riyadh, next run 2026-12-06 09:00. Prompt updated to require official sources, account-specific proof, no API calls and no paid browser/credits.
+- Cloudflare account monitor `Automation_96148afec6088191bafa1fd20e1e32e0` remains enabled through its configured final check on 2026-12-01; it must stop after that date as already specified. No session/credit workaround.
+- Historical daily security/public-beta automation remains disabled; no duplicate automation was re-enabled.
+
+### 8. Global constraints reaffirmed
+
+- $0 only. No paid plan, card, credit, AI Gateway, Local Engine, or paid fallback.
+- No Firecrawl/TinyFish/credit-consuming browser; no provider calls pending actual account-level Free proof.
+- No secret/token/OTP/JWT/password/cookie/private Auth identity exposure.
+- No direct Production DB/Auth/RLS/Edge Function/Secrets/operator/Worker mutation, deploy, rollback, or merge without appropriate explicit authorization.
+- Do not repeat Android, Auth/RLS, backup/restore, voice, or exact-head test suites that already passed unless a related source change or concrete regression justifies it.
+- Keep Streamlit runtime SHA, Cloudflare account billing, Worker active traffic and operator-owner identity as **UNVERIFIED** until first-party evidence is obtained.
