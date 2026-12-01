@@ -15,7 +15,7 @@ import os
 import streamlit as st
 
 from attachment_utils import normalize_uploaded_files, public_metadata
-from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, gemini_free_tier_is_confirmed
+from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
@@ -2057,9 +2057,10 @@ def _provider_selection_preflight(selected_seat_keys, *, require_two_models: boo
 def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candidates) -> tuple[bool, str]:
     """HOTFIX132 authoritative pre-execution dispatch contract.
 
-    A configured seat with an explicit Free model, a valid request identity and
-    positive round is dispatchable. This gate never calls a provider and never
-    treats provider/API errors as dispatch failures.
+    Validate request identity and credentials, then independently re-check every
+    supplied model against the current application-owned zero-cost allowlist.
+    This gate is local-only: it never calls a provider or treats API errors as
+    dispatch failures. A stale, mixed, or injected candidate tuple fails closed.
     """
     if not str(request_id or "").strip():
         return False, "REQUEST_ID_MISSING"
@@ -2071,11 +2072,33 @@ def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candi
         return False, "ROUND_INVALID"
     if credential is None or not str(credential).strip():
         return False, "CREDENTIAL_MISSING"
-    candidates = tuple(str(m).strip() for m in (model_candidates or ()) if str(m).strip())
-    if not candidates:
-        return False, "FREE_MODEL_LIST_EMPTY"
     if not str(getattr(seat, "key", "") or "").strip():
         return False, "SEAT_KEY_MISSING"
+
+    raw_candidates = model_candidates
+    candidate_values = (
+        (raw_candidates,) if isinstance(raw_candidates, str)
+        else (raw_candidates or ())
+    )
+    candidates = tuple(
+        str(model).strip() for model in candidate_values if str(model).strip()
+    )
+    if not candidates:
+        return False, "FREE_MODEL_LIST_EMPTY"
+
+    raw_approved = get_model_candidates_for_dispatch(seat)
+    approved_values = (
+        (raw_approved,) if isinstance(raw_approved, str)
+        else (raw_approved or ())
+    )
+    approved = {
+        str(model).strip() for model in approved_values if str(model).strip()
+    }
+    if not approved:
+        return False, "FREE_MODEL_LIST_EMPTY"
+    if any(model not in approved for model in candidates):
+        return False, "FREE_MODEL_NOT_APPROVED"
+
     return True, "READY_FREE_MODEL"
 
 
