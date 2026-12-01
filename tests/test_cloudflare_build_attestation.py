@@ -186,3 +186,19 @@ def test_more_than_twenty_active_versions_never_truncate_into_pass() -> None:
     assert result["status"] == "UNVERIFIED_VERSION_LIMIT_EXCEEDED"
     assert result["active_version_count"] == 21
     assert result["mapped_version_count"] == 0
+
+
+def test_duplicate_active_version_id_never_passes() -> None:
+    result = summarize_active_version_builds(
+        [
+            {"version_id": VERSION_A, "percentage": 50},
+            {"version_id": VERSION_A, "percentage": 50},
+        ],
+        {VERSION_A: _build()},
+        expected_commit=EXPECTED_COMMIT,
+        expected_branch=EXPECTED_BRANCH,
+    )
+
+    assert result["status"] == "UNVERIFIED_INCOMPLETE_MAPPING"
+    assert result["mapped_version_count"] == 1
+    assert result["serving_versions"][1]["mapping_status"] == "UNVERIFIED_DUPLICATE_VERSION_ID"
