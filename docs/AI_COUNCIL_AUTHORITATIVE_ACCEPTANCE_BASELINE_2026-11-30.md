@@ -517,3 +517,11 @@ All four triggered production push workflows completed **SUCCESS** on this exact
 - Do not rerun the successful 1,063-test suite, 37 SQL tests, Wrangler dry-run or PR browser checks unless changed source or a concrete regression requires it.
 - Keep PR #112 Clerk and PR #118 Gemini automation isolated/Draft/NO-GO. Keep provider dispatch disabled until exact account-level Free/no-billing eligibility is independently proven.
 - The next engineering step is to preserve this baseline and Issue #79 with the final merge SHA/checks, then determine the next unfinished work item without repeating acceptance.
+
+## Production status report — latest final-SHA snapshot (2026-12-01 04:30 UTC)
+- Read-only report [#46576229755](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576229755), generated at `2026-12-01T04:30:37.566645Z`, is bound to production branch SHA `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- Report-level `report_status=WARN`; exact current-commit CI is explicitly `PASS` and latest current-commit run #46576104756 is SUCCESS.
+- Report says that in the last 30 days the production branch's current-commit run history saw 64 runs, 64 successes, 0 failures, 0 cancellations.
+- The repository-wide 1,000-run sample is broader and contains 80 failed and 187 cancelled runs; the displayed latest failure samples point to non-production QA/test branches (for example `qa/mobile-composer-limit-audit-browser-20261130` and `test/production-cloudflare-nonoperator-http-20261130`). Do not present the repository-wide WARN as a failure of current production SHA. Do not hide it either; retain both scopes separately.
+- Artifact #15453350121, outer SHA-256 `70c727af2ab0eff6500f6ddce3f500f742cd0c3523aa8166ebbf0240d796b8b0`, contains `AI_COUNCIL_PRODUCTION_STATUS_REPORT.json` and is retained by GitHub for its normal artifact period.
+- This workflow is a read-only GitHub/workflow status report; it does not attest that Streamlit Community Cloud is running the new SHA. Runtime/source-bundle commit binding remains UNVERIFIED for `f5ca2a...` until independently observed through a no-extra-cost authorized first-party runtime source.
