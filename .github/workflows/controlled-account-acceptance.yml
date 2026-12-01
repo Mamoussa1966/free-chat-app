@@ -8,6 +8,8 @@ on:
       - .github/workflows/controlled-account-acceptance.yml
       - docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md
   workflow_dispatch:
+  schedule:
+    - cron: "15 7 * * *" # 10:15 Asia/Riyadh; gated until the owner enables account reads
 
 permissions:
   contents: read
@@ -20,7 +22,7 @@ concurrency:
 jobs:
   account-read:
     name: Read-only Supabase and Cloudflare account evidence
-    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && github.actor == 'Mamoussa1966' }}
+    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && ((github.event_name == 'schedule' && vars.CONTROLLED_ACCOUNT_READS_ENABLED == 'I_ENABLED_READ_ONLY_ACCOUNT_CHECKS') || (github.event_name != 'schedule' && github.actor == 'Mamoussa1966')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: acceptance-readonly
