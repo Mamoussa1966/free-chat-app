@@ -275,9 +275,7 @@ jobs:
                           # latest deployment actively serving traffic.
                           active = records[0]
                           versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
-                          active_versions_for_builds = [
-                              item for item in versions if isinstance(item, dict)
-                          ]
+                          active_versions_for_builds = list(versions)
                           traffic = [
                               item.get("percentage")
                               for item in versions[:10]
@@ -363,6 +361,7 @@ jobs:
                               expected_commit=current_sha,
                               expected_branch=current_branch,
                               expected_worker="ai-council-cloudflare-canary",
+                              expected_account_id=account_id,
                           )
                       report["cloudflare"]["active_version_source_mapping"] = source_mapping
                       report["cloudflare"]["build_source_attestation_method"] = "GITHUB_CLOUDFLARE_BUILDS_CHECK_RUN"
