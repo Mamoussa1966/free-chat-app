@@ -83,6 +83,7 @@ def summarize_active_version_builds(
     serving_rows: list[dict[str, Any]] = []
     traffic_total = 0.0
     traffic_values_complete = True
+    seen_version_ids: set[str] = set()
 
     for version in versions:
         version_id = str(version.get("version_id") or "").strip().lower()
@@ -111,6 +112,18 @@ def summarize_active_version_builds(
                 "mapping_status": "UNVERIFIED_INVALID_VERSION_ID",
             })
             continue
+
+        if version_id in seen_version_ids:
+            incomplete = True
+            serving_rows.append({
+                "traffic_percentage": safe_percentage,
+                "build_outcome": "not_returned",
+                "source_branch": "not_returned",
+                "source_commit_sha": "not_returned",
+                "mapping_status": "UNVERIFIED_DUPLICATE_VERSION_ID",
+            })
+            continue
+        seen_version_ids.add(version_id)
 
         record = normalized_records.get(version_id)
         if not isinstance(record, dict):
