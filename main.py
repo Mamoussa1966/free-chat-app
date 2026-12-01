@@ -3034,24 +3034,31 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             lifecycle.record("PROVIDER_EXECUTION", round_id=round_no, status="STARTED")
             if normalized_selected_seat_keys is None:
                 # Preserve the legacy all-eligible behavior for internal callers/tests.
-                round_results = _run_round(
-                    user_prompt, chat, round_no, credentials, attachments, model_candidates,
-                    current_user_message_id,
-                    deadline,
-                    request_id,
-                    bridge_controls,
-                    enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                )
+                if enforce_zero_cost_model_policy:
+                    round_results = _run_round(
+                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        enforce_zero_cost_model_policy=True,
+                    )
+                else:
+                    round_results = _run_round(
+                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                    )
             else:
-                round_results = _run_round(
-                    user_prompt, chat, round_no, credentials, attachments, model_candidates,
-                    current_user_message_id,
-                    deadline,
-                    request_id,
-                    bridge_controls,
-                    normalized_selected_seat_keys,
-                    enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                )
+                if enforce_zero_cost_model_policy:
+                    round_results = _run_round(
+                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        normalized_selected_seat_keys,
+                        enforce_zero_cost_model_policy=True,
+                    )
+                else:
+                    round_results = _run_round(
+                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        normalized_selected_seat_keys,
+                    )
             seen_keys = set()
             for result in round_results:
                 result["request_id"] = request_id
@@ -3215,13 +3222,15 @@ def _run_hotfix141_abc_harness(user_prompt: str, chat: dict, rounds: int, creden
         if selected_seat_keys is None:
             results = _run_council(
                 user_prompt, chat, 1, credentials, attachments, model_candidates,
-                synthetic_message_id, request_id, [("BRIDGE_RESULT", bridge_value)]
+                synthetic_message_id, request_id, [("BRIDGE_RESULT", bridge_value)],
+                enforce_zero_cost_model_policy=True,
             )
         else:
             results = _run_council(
                 user_prompt, chat, 1, credentials, attachments, model_candidates,
                 synthetic_message_id, request_id, [("BRIDGE_RESULT", bridge_value)],
                 selected_seat_keys=selected_seat_keys,
+                enforce_zero_cost_model_policy=True,
             )
         record = next(r for r in chat.get("request_records", []) if r.get("request_id") == request_id)
         metrics = copy.deepcopy(record.get("request_metrics") or {})
