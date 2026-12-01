@@ -23,6 +23,7 @@ jobs:
     env:
       SUPABASE_MGMT_READ_TOKEN: ${{ secrets.SUPABASE_MGMT_READ_TOKEN }}
       CLOUDFLARE_READONLY_API_TOKEN: ${{ secrets.CLOUDFLARE_READONLY_API_TOKEN }}
+      CLOUDFLARE_BUILDS_USER_READ_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_USER_READ_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_WORKER_HEALTH_URL: ${{ vars.CLOUDFLARE_WORKER_HEALTH_URL }}
       REPORT_PATH: dist/AI_COUNCIL_CONTROLLED_ACCOUNT_ACCEPTANCE.json
@@ -299,10 +300,20 @@ jobs:
                   failures.append("CLOUDFLARE_DEPLOYMENTS_READ")
 
 
-              # Resolve active serving Worker versions to their Workers Builds source
-              # commit. This is a bounded read-only GET; no build settings or deployment
-              # state is changed. Cloudflare documents a maximum of 20 version IDs.
-              if active_versions_for_builds:
+              # The Builds API requires a user-owned token. Do not reuse the
+              # account-owned general read token, even though endpoint permission
+              # metadata lists Workers Metadata Read-Only as accepted.
+              builds_read_token = os.environ.get("CLOUDFLARE_BUILDS_USER_READ_TOKEN", "").strip()
+              if not builds_read_token:
+                  report["cloudflare"]["builds_by_version_http_status"] = "NOT_ATTEMPTED_USER_OWNED_READ_TOKEN_NOT_CONFIGURED"
+                  report["cloudflare"]["active_version_source_mapping"] = {
+                      "status": "UNVERIFIED_USER_OWNED_READ_TOKEN_REQUIRED",
+                      "active_version_count": len(active_versions_for_builds),
+                      "mapped_version_count": 0,
+                      "serving_versions": []
+                  }
+                  unverified_items.append("Cloudflare Builds-by-version requires a user-owned token; the dedicated Workers Metadata Read-Only token is not configured, so active version-to-source mapping remains UNVERIFIED.")
+              elif active_versions_for_builds:
                   active_version_ids = [
                       str(item.get("version_id") or "").strip()
                       for item in active_versions_for_builds
@@ -311,7 +322,7 @@ jobs:
                           str(item.get("version_id") or "").strip()
                       )
                   ]
-                  if not active_version_ids:
+                  if len(active_version_ids) != len(active_versions_for_builds):
                       report["cloudflare"]["builds_by_version_http_status"] = "NOT_ATTEMPTED_INVALID_VERSION_IDS"
                       report["cloudflare"]["active_version_source_mapping"] = {
                           "status": "UNVERIFIED_INVALID_VERSION_IDS",
@@ -319,11 +330,20 @@ jobs:
                           "mapped_version_count": 0,
                           "serving_versions": []
                       }
-                      unverified_items.append("Cloudflare active version identifiers were not in the expected UUID format; source mapping was not queried.")
+                      unverified_items.append("Cloudflare active deployment returned invalid or missing version UUIDs; source mapping was not queried.")
+                  elif len(active_version_ids) > 20:
+                      report["cloudflare"]["builds_by_version_http_status"] = "NOT_ATTEMPTED_VERSION_LIMIT_EXCEEDED"
+                      report["cloudflare"]["active_version_source_mapping"] = {
+                          "status": "UNVERIFIED_VERSION_LIMIT_EXCEEDED",
+                          "active_version_count": len(active_version_ids),
+                          "mapped_version_count": 0,
+                          "serving_versions": []
+                      }
+                      unverified_items.append("Cloudflare returned more than 20 active version IDs; the documented API limit prevents a single bounded source-mapping request.")
                   else:
                       builds_query = urlencode({"version_ids": ",".join(active_version_ids)})
                       builds_url = root + "/builds/builds?" + builds_query
-                      builds_http_status, builds_response = get_json(builds_url, cf_token, headers_agent)
+                      builds_http_status, builds_response = get_json(builds_url, builds_read_token, headers_agent)
                       report["cloudflare"]["builds_by_version_http_status"] = builds_http_status
                       if builds_http_status == 200 and isinstance(builds_response, dict) and builds_response.get("success") is True:
                           builds_result = builds_response.get("result", {})
@@ -341,7 +361,7 @@ jobs:
                               unverified_items.append("Cloudflare returned build metadata, but active Worker versions could not all be bound to the exact current Production commit and branch.")
                       elif builds_http_status in {401, 403}:
                           report["cloudflare"]["active_version_source_mapping"] = {
-                              "status": "UNVERIFIED_PERMISSION_OR_USER_TOKEN_TYPE",
+                              "status": "UNVERIFIED_PERMISSION_OR_TOKEN_AUTH",
                               "active_version_count": len(active_version_ids),
                               "mapped_version_count": 0,
                               "serving_versions": []
@@ -380,6 +400,7 @@ jobs:
                       observability = raw_observability if observability_object_returned else {}
                       logs = observability.get("logs") if isinstance(observability.get("logs"), dict) else {}
                       traces = observability.get("traces") if isinstance(observability.get("traces"), dict) else {}
+                      issues = observability.get("issues") if isinstance(observability.get("issues"), dict) else {}
                       if not observability_object_returned or not isinstance(observability.get("enabled"), bool):
                           unverified_items.append("Cloudflare Worker script-settings did not return a typed Observability enabled value; per-Worker Observability remains UNVERIFIED.")
                       report["cloudflare"]["script_settings_allowlist"] = {
@@ -393,8 +414,34 @@ jobs:
                           "observability_logs_enabled": (
                               logs.get("enabled") if isinstance(logs.get("enabled"), bool) else "not_returned"
                           ),
+                          "observability_invocation_logs_enabled": (
+                              logs.get("invocation_logs") if isinstance(logs.get("invocation_logs"), bool) else "not_returned"
+                          ),
+                          "observability_logs_persist": (
+                              logs.get("persist") if isinstance(logs.get("persist"), bool) else "not_returned"
+                          ),
+                          "observability_logs_head_sampling_rate": (
+                              logs.get("head_sampling_rate")
+                              if isinstance(logs.get("head_sampling_rate"), (int, float))
+                              and not isinstance(logs.get("head_sampling_rate"), bool)
+                              and 0 <= logs.get("head_sampling_rate") <= 1
+                              else "not_returned"
+                          ),
                           "observability_traces_enabled": (
                               traces.get("enabled") if isinstance(traces.get("enabled"), bool) else "not_returned"
+                          ),
+                          "observability_traces_persist": (
+                              traces.get("persist") if isinstance(traces.get("persist"), bool) else "not_returned"
+                          ),
+                          "observability_traces_head_sampling_rate": (
+                              traces.get("head_sampling_rate")
+                              if isinstance(traces.get("head_sampling_rate"), (int, float))
+                              and not isinstance(traces.get("head_sampling_rate"), bool)
+                              and 0 <= traces.get("head_sampling_rate") <= 1
+                              else "not_returned"
+                          ),
+                          "observability_issues_enabled": (
+                              issues.get("enabled") if isinstance(issues.get("enabled"), bool) else "not_returned"
                           ),
                           "tag_count": len(tags) if isinstance(tags, list) else "not_returned",
                           "tail_consumer_count": len(tail_consumers) if isinstance(tail_consumers, list) else "not_returned"
