@@ -1071,3 +1071,44 @@ This is a read-only source-trace result and supersedes earlier wording that desc
 - Next safe engineering step: enumerate every production/test call site; add a narrow all-seat boundary intersection with `get_model_candidates_for_dispatch(seat)`; preserve Gemini/Cloudflare identity, order, cascade behavior, zero transport retries and Request determinism; add focused positive/negative injected-candidate tests; run only the affected focused tests and exact-head CI; open a Draft PR from the current Production base. No merge or provider activation without separate authorization.
 - Full trace, file links, line ranges, and explicit scope caveat: [Issue #79 comment #7302276759](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302276759).
 - No source/DB/Auth/RLS/Secret/Worker/operator/conversation-data mutation and no provider API call occurred in this trace.
+
+
+---
+
+## Direct ref and provider call-site inventory — 2026-12-01
+
+This section supersedes the earlier temporary limitation statement in the previous continuation report.
+
+### Production branch ref — direct read completed
+
+- GitHub Git Data endpoint `GET /repos/Mamoussa1966/free-chat-app/git/ref/heads/gitops-v0.4-final` returned exact ref `refs/heads/gitops-v0.4-final` and object SHA `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- This is now a direct branch-ref verification, not merely a repository commit-search inference.
+- PR #133 and #134 each report the same exact base SHA `20c0a34...`.
+
+### Fresh PR metadata on 2026-12-01
+
+All six PRs individually fetched as OPEN / Draft / Unmerged. Their exact heads and PR-reported base SHAs are:
+
+| PR | Head SHA | Base SHA | Mergeable |
+|---|---|---|---|
+| #134 | `23fde462cd5c8928a20d98f87f77c8ec01aecd41` | `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` | true |
+| #133 | `e178e3da6c1cee5306adc6b7a4b66dde54a18734` | `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` | true |
+| #128 | `88195a335992f549f24d45045bf963403b4376c6` | `487fd1d24d8cac2180a76102725ef4c5a8e07569` | true |
+| #127 | `90e1572974e8dc57751576e8ae55e98abf78e6bd` | `487fd1d24d8cac2180a76102725ef4c5a8e07569` | true |
+| #118 | `f0290f4888474fe2fe6039e99267c49ec4948139` | `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0` | true |
+| #112 | `f33a0f3a728221ffbe69bd422b462b4aa76e29d0` | `b4883ff5f33aa721c42909a2b09a2f2baf8325e8` | false |
+
+Mergeability is metadata only, not permission. No PR changed state, was merged, marked Ready, or rebased.
+
+### Expanded provider-boundary call-site/test inventory
+
+- GitHub code search on the current Production commit returned 36 file-level results for `call_seat(` and 15 test files for `providers.call_seat(`.
+- The active route remains: `main.py` captures app-owned candidates through `capture_model_candidates()`; UI choice is provider seat keys only; `_dispatch_gate()` and `_round_model_candidates()` pass the approved snapshot; `diagnostic_seat()` separately intersects candidates with `get_model_candidates_for_dispatch()`.
+- Direct adapter tests deliberately pass synthetic candidate names to test transport and cascade mechanics across seats, including `tests/test_core.py`, `test_cascade_order.py`, `test_hotfix17_fixes.py`, `test_hotfix62_latency_contract.py`, `test_hotfix64_seat_budget.py`, `test_gemini_latency.py`, `test_gemini_latency_hardening.py`, `test_model_execution_identity.py`, `test_model_identity_attestation.py`, `test_execution_identity.py`, `test_deepseek_integration.py`, `test_grok_integration.py`, `test_claude_integration.py`, `test_provider_runtime.py`, `test_no_response_public_diagnostic.py`, `test_hotfix87_provider_reliability.py`, and Cloudflare-specific policy tests.
+- An unconditional all-seat allowlist intersection in `call_seat()` would block those adapter-level tests and requires an explicit safe test-only adaptation. It must not turn fake test candidates into real provider API calls.
+- The residual issue remains an internal defense-in-depth concern for direct non-Cloudflare calls, not an established external user-controlled route.
+- No code patch and no test rerun was performed. The next safe engineering step is to design a narrow internal dispatcher contract so application/provider calls require the server-owned, policy-approved candidate snapshot while adapter tests use explicit mocked/fake call boundaries; add negative injection tests proving no HTTP request; run only targeted policy/dispatch/cascade/identity suites; open a Draft PR. Do not merge or activate a provider.
+- Detailed report: [Issue #79 comment #7302327467](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302327467).
+
+No Production source/DB/Auth/RLS/Secrets/Worker/operator/conversation-data change; no API call, CI run or paid/credit action.
+
