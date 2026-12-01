@@ -1847,3 +1847,92 @@ No Gemini, Groq or Cloudflare Workers AI requests, inference, credential tests, 
 9. Cloudflare deployment/account: **PARTIAL / UNVERIFIED** — build succeeded but active serving version/traffic/health and plan/billing/usage/invoices not read.
 
 **Final decision remains PUBLIC BETA = NO-GO / BLOCKED.** No gate may be relabelled PASS without the scoped evidence above and any required explicit owner consent. Preserve all strict $0 and no-production-change constraints.
+
+
+---
+
+## Owner access and authorization matrix — 2026-12-01 (least privilege; no credentials in chat)
+
+This section records the exact owner-controlled access required to close the remaining account-read and approval gates. It is not an authorization to perform production writes, merge PRs, deploy or change billing.
+
+### 1. Current source revalidation
+- Read this baseline first, then newest Issue #79 comment `7308001691`, then direct production ref and open PRs.
+- Production `gitops-v0.4-final` remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- PR #135 remains OPEN / DRAFT / UNMERGED at exact head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; exact-head core checks remain SUCCESS with `1,068 passed / 3 skipped`. Python Compatibility and Supabase Preview are SKIPPED. The other open PRs remain #136, #134, #133, #128, #127, #118, #112. No merge occurred.
+- Supabase catalog-only reread of Worker Admin tables shows no separate approval field/table. The active operator row is enabled, has eight allowed actions, `created_by` matches `user_id`, and `updated_by` is null. These facts are not independent owner consent; do not expose UUIDs or infer approval.
+
+### 2. Supabase — two separate, project-scoped Management API reads
+Connected Supabase database/advisor reads already work. Only hosted Auth and hosted PostgREST config are unavailable through the current connected actions. The least-privilege Management API reads are:
+
+**Auth configuration (Gate 3)**
+- Endpoint: `GET /v1/projects/wzhsilufajemyqtednie/config/auth`
+- Fine-grained permission: `auth_config_read`; OAuth scope: `auth:read`.
+- Restrict the token to project `wzhsilufajemyqtednie`. No Auth write permission is needed.
+- The response may contain provider secret/config fields. A repository workflow must filter and redact all secret/key/token/password/JWT/SMTP values before logs or artifacts; retain only non-secret effective settings needed for acceptance.
+
+**PostgREST / Data API exposed schemas (Gate 5)**
+- Preferred narrow endpoint: `GET /v1/projects/wzhsilufajemyqtednie/postgrest`
+- Fine-grained permission: `data_api_config_read`; OAuth scope: `rest:read`.
+- Do **not** grant `data_api_config_secret_read`; no JWT secret is needed to read `db_schema`, `db_extra_search_path` and safe numeric limits. The workflow must still redact any field named `jwt_secret`.
+- Do not use the broader Alpha `GET /v2/projects/{ref}/config` unless the narrow endpoint is unavailable; the Alpha endpoint requires eight read permissions across database, Auth, Data API, Realtime and Storage, far more than these two gates need.
+
+**Delivery mechanism**
+- Create one fine-grained read-only token restricted to this project with only `auth_config_read` and `data_api_config_read`.
+- Store it only as a GitHub Actions Environment secret named `SUPABASE_MGMT_READ_TOKEN` in an environment dedicated to acceptance evidence. Never paste it into ChatGPT, Issue #79, a commit, a log or a workflow variable. Do not grant `database_read`, `database_config_write`, `auth_config_write`, `data_api_config_write`, service-role or organization-wide management access.
+
+### 3. Cloudflare — one scoped read-only token
+For Worker/account evidence (Gate 9), create a custom API token limited to the AI Council account. Use only:
+- `Workers Metadata Read-Only`, scoped to the single Worker `ai-council-cloudflare-canary`: deployment/version assignments, Worker settings, metrics/logs/traces without source code or secret values.
+- `Workers AI Read`, account-scoped: Workers AI metadata/usage visibility; no inference or model run.
+- `Account Analytics Read`, account-scoped: account analytics and usage queries.
+- `Billing Read`, account-scoped: plan/subscriptions, billing history, billable usage and invoices.
+
+Store the token only as GitHub Actions Environment secret `CLOUDFLARE_READONLY_API_TOKEN`; put the account ID in a protected Actions variable/secret `CLOUDFLARE_ACCOUNT_ID`. The Worker name is a non-secret constant. No global API key is allowed.
+
+Explicitly exclude: `Workers Scripts Write`, `Workers AI Write`, `Billing Write`, `Account Settings Write`, `Workers Admin`, `Editor`, `Observability Write`, deploy/rollback/purge or any provider inference. A successful build is not a live deployment; evidence must read actual deployment versions and traffic percentages, Worker settings/observability and billing/usage. Raw logs and billing PII must be filtered; persist only redacted aggregates and exact version/traffic/health facts.
+
+### 4. Streamlit Community Cloud — no new account credential requested
+- Community Cloud logs can be viewed by the signed-in app manager; Streamlit documents that logs are only visible to people with GitHub write access to the app repository. Do not grant ChatGPT or any automation a GitHub write/admin role merely to obtain logs.
+- The owner can use `Manage app → Cloud logs → Download log`, but raw logs must not be shared because they may contain secrets or private request material.
+- Preferred evidence is the app's existing read-only runtime/deployment attestation report containing observed Git SHA, source-bundle digest and process start time. The owner exports only the sanitized JSON/report from the live app; no prompt, Request, Round, Bridge, provider send or runtime mutation is needed. The report then supports Gate 7 and the current-SHA HOTFIX164.30 closure (Gate 8).
+
+### 5. GitHub human-review rule (Gate 6)
+- The current Ruleset #25483477 is ACTIVE but has `required_approving_review_count=0`, `require_code_owner_review=false`, and `require_last_push_approval=false`.
+- To make an independent review enforceable, the owner should change the Ruleset in GitHub Settings → Rules → Rulesets to require **at least one approving review** and **approval of the most recent reviewable push by someone other than the last pusher**. Use a trusted independent collaborator with repository Write (or higher) access as reviewer; the PR author cannot be the independent reviewer.
+- The ChatGPT GitHub connection currently provides read-only Ruleset retrieval, not Ruleset editing. Do not create a broad GitHub `Administration: write` PAT or store it as a workflow secret. The owner can make this narrow change in the GitHub UI; afterward the existing read surface can independently verify it.
+- CODEOWNERS review may be enabled only after a reviewed `CODEOWNERS` file is present and maps the protected paths to a genuine independent code owner.
+
+### 6. Explicit owner decisions — separate from read tokens
+These approvals must never be implied from the general project goal:
+
+1. **Worker Admin operator approval (Gate 4):** after a privacy-preserving read reveals a masked operator fingerprint and the exact eight configured actions, the owner must explicitly approve or reject that precise identity/action set. Store only a non-reversible pseudonymous binding and the decision in a private owner-controlled evidence location; do not put operator UUID/email or sensitive admin detail in this public repository/Issue.
+2. **HIBP residual risk (Gate 2):** Supabase native leaked-password protection is not available on the current Free plan. The owner may explicitly accept a documented compensating-control/residual-risk exception for a no-cost beta, but that does not make the technical HIBP Advisor finding disappear. No paid upgrade is permitted.
+3. **SECURITY DEFINER Advisor warning (Gate 1):** a code/migration redesign may be proposed in a Draft PR and verified in an isolated environment. No production SQL/DDL/grant/function change until a specific reviewed migration, rollback plan and separate production authorization are presented. Do not revoke `authenticated EXECUTE` or change the function to `SECURITY INVOKER` blindly; the current Edge Function calls this authenticated RPC.
+4. **Ruleset change (Gate 6):** owner authorization is required for the new review settings; actual independent approval must then come from a different trusted reviewer.
+5. **PR #135:** it remains Draft/unmerged. A separate explicit merge authorization is required after independent review and exact-head checks. No current approval exists.
+6. **Any production deploy, migration, Auth/RLS/Secrets, operator, Worker, billing or plan change:** separate explicit authorization per named operation. No blanket authorization.
+
+### 7. Proposed repository-only automation (not yet created or run)
+After the owner creates the two read-only token secrets above and approves repository-only work, create a dedicated workflow on the evidence branch that:
+- runs only on an explicit owner-triggered evidence event;
+- uses only GitHub `contents: read` permissions and a restricted Actions Environment;
+- performs the Supabase and Cloudflare GET/analytics reads only;
+- never invokes AI APIs or changes database/account/Worker/Ruleset configuration;
+- redacts secret-shaped fields, raw logs, PII and UUIDs before artifacts;
+- writes a sanitized JSON report with timestamp, endpoint names, status codes, masked project/Worker identity and evidence hashes;
+- fails closed if any token scope is wider than the stated read-only set or if the response contains unredacted sensitive fields.
+
+No new workflow, Actions secret, deploy, provider call, production write or merge was created in this continuation. This matrix is the current owner-access request; all nine gate statuses remain as in the preceding acceptance addendum until the relevant evidence or explicit decision exists.
+
+### 8. Official reference links
+- Supabase Auth read: https://supabase.com/docs/reference/api/v1-get-auth-service-config
+- Supabase PostgREST read: https://supabase.com/docs/reference/api/v1-get-postgrest-service-config
+- Supabase broad Alpha config (avoid if narrow routes work): https://supabase.com/docs/reference/api/v2-get-project-config
+- Cloudflare Worker deployment read: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/list/
+- Cloudflare Worker metadata/observability role: https://developers.cloudflare.com/workers/authorization/workers/
+- Cloudflare token permission groups: https://developers.cloudflare.com/fundamentals/api/reference/permissions/
+- Cloudflare Billing Read: https://developers.cloudflare.com/billing/understand/billing-permissions/
+- Streamlit app logs: https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app
+- Streamlit repository permissions: https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy
+- GitHub ruleset update permissions: https://docs.github.com/en/rest/repos/rules
+
