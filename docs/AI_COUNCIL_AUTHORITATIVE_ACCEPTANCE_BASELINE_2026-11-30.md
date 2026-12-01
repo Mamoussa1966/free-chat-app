@@ -881,3 +881,27 @@ For AI Council's canary, Git source explicitly disables Observability; this redu
 - It is now disabled to satisfy the instruction to stop after the Dec 1 final report. No further checks are scheduled by this task.
 - No historical consumption baseline exists because its prior run record was null.
 - Keep daily engineering and weekly official API free-tier reviews enabled.
+
+
+---
+
+## Final automation and record synchronization — 2026-12-01
+
+This closure metadata is the latest state and supersedes earlier automation/baseline pointers where they differ.
+
+- Production branch `gitops-v0.4-final` was re-read after all work: HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Latest permanent baseline before this synchronization was `c8d71e4ce79f9573840fc4df6801666e1cbc2513`; this update will supersede it.
+- Latest Issue #79 evidence comments:
+  - Cloudflare/Supabase deployment and privilege audit: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7301535398
+  - Weekly Gemini/Groq/Workers AI official Free-tier report: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7301582535
+  - Final Cloudflare Observability Dec 1 report: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7301622416
+- PR #133 remains OPEN / DRAFT / UNMERGED; no merge authorization.
+- PR #134 remains OPEN / DRAFT / UNMERGED; no merge authorization.
+- Daily engineering automation `Automation_47dfcab693cc819181915f7498af1219`: **enabled**, Asia/Riyadh, daily flexible schedule; prompt now includes the final Cloudflare Observability pricing and account-level unknowns; next scheduled occurrence was `2026-12-01T09:00:00+03:00`.
+- Weekly official API Free-tier automation `Automation_23faf3bbda7081918aff464ea39b3b9a`: **enabled**, Asia/Riyadh, weekly Sunday; next occurrence `2026-12-06T09:00:00+03:00`; prompt includes provider pricing, limits, privacy and account-specific verification requirements.
+- Final Cloudflare account-monitor automation `Automation_96148afec6088191bafa1fd20e1e32e0`: **disabled** after its one final report on 2026-12-01, exactly as its instructions required. Do not recreate it unless separately requested.
+- Actual Cloudflare Workers/Observability/Log Explorer plan, Billable Usage and invoice values remain UNVERIFIED. The canary source explicitly disables observability but is not deployment proof.
+- A free direct fetch of the Streamlit URL and `/_stcore/health` returned an access/internal error from the web retrieval layer. This is not proof the app is down. Keep Streamlit live runtime SHA **UNVERIFIED**.
+- No Production DB/Auth/RLS/Secrets/Edge Function/operator/Worker configuration was modified; no provider API calls or paid services were used.
+
+At the next session start, always reread this latest baseline, Issue #79's newest comment and live GitHub Production HEAD before acting. Historical entries remain for audit chronology; do not treat their stale statuses or SHAs as current.
