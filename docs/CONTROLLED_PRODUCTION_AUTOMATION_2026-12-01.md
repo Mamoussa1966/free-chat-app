@@ -6,7 +6,7 @@ The owner authorized creation of controlled repository workflows for account rea
 
 This is implemented as a standing, bounded operating path—not an unrestricted credential grant. It allows the workflow to:
 - Read allowlisted Supabase Auth/PostgREST settings and Cloudflare Worker deployment metadata, subscription state, and billing summaries.
-- Promote an exact, already-reviewed, app-only pull request to the protected production branch after independent approval and successful exact-head checks.
+- Promote an exact, owner-reviewed, app-only pull request to the protected production branch after approval by a GitHub user account different from the PR author and successful exact-head checks.
 - Trigger the existing post-merge production CI and read-only status-report workflow.
 - Retain sanitized JSON evidence as GitHub Actions artifacts.
 
@@ -67,7 +67,7 @@ Before any write, it verifies:
 3. The PR head SHA equals the supplied 40-character SHA.
 4. The PR base SHA still equals the current production branch SHA.
 5. GitHub reports the PR mergeable.
-6. A human reviewer other than the PR author approved that exact head SHA.
+6. A GitHub user account other than the PR author approved that exact head SHA. The repository owner may use an owner-controlled secondary GitHub account for this approval; this is account-level separation, not independent human review. The owner explicitly accepts responsibility for reviewing the change and the residual risk of controlling both accounts.
 7. The ruleset-required CI / regression-and-package check succeeded on that exact SHA.
 8. No check is pending or failed.
 9. The changed-file set contains no .github automation/workflow, any Supabase infrastructure, Cloudflare Worker infrastructure, SQL, secrets, or local environment files.
@@ -80,8 +80,9 @@ Required GitHub Actions Environment: production
 
 One-time owner setup:
 - Create the production environment in repository Settings → Environments.
-- Add a required reviewer who is not the person dispatching the workflow.
-- Enable prevention of self-review.
+- Add the owner's designated secondary GitHub account as a required reviewer; it must be different from the account dispatching the workflow.
+- Keep prevention of self-review enabled. GitHub prevents the dispatching login from approving its own run; the designated secondary login can approve.
+- If both logins are controlled by the same person, record this as owner-controlled two-account approval, not independent human review.
 - Restrict deployment branches to gitops-v0.4-final.
 - Only after those protection rules are configured, add this environment variable:
   PRODUCTION_DEPLOYMENT_ENABLED=I_CONFIGURED_PRODUCTION_REVIEWERS
@@ -90,14 +91,14 @@ If the environment is missing or the variable is absent, the deploy job fails cl
 
 ## Repository ruleset still requires an owner change
 
-The currently-read Ruleset #25483477 is active but configured for zero approving reviews, no CODEOWNERS review, and no latest-push approval. The promotion workflow independently checks the exact-head reviewer approval, but this workflow cannot make every other merge path enforce that rule.
+The active Ruleset #25483477 now requires one approving review and approval of the latest reviewable push. It retains strict CI, required review-thread resolution, linear history, squash-only merge, and no bypass. The promotion workflow separately checks that the approval is attached to the exact PR head SHA.
 
 For repository-wide protection, set the ruleset to:
 - At least one approving review.
 - Approval of the most recent reviewable push by someone other than the last pusher.
 - Keep required thread resolution and strict status checks enabled.
 
-A separate independent collaborator must provide the review. The GitHub connection can read this ruleset but does not expose a Ruleset write action; no broad Administration token is requested. Because the controlled promotion workflow explicitly blocks all .github/ changes, the initial workflow-bootstrap PR must be merged manually by the repository owner after a separate independent review and exact-head CI; the automatic promotion workflow is intended for later application-only PRs.
+The required approval may come from the owner's designated secondary GitHub account. GitHub and the workflow can distinguish account logins, but cannot establish whether two logins are controlled by the same human. Accordingly, a secondary account owned by the repository owner is an owner-controlled review rather than independent human assurance. Because the controlled promotion workflow explicitly blocks all .github/ changes, the initial workflow-bootstrap PR must be merged manually by the repository owner after that account-level approval and exact-head CI; the automatic promotion workflow is intended for later application-only PRs.
 
 ## Current state at creation
 
