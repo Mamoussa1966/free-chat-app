@@ -1,12 +1,6 @@
 name: AI Council Controlled Account Acceptance (read-only)
 
 on:
-  push:
-    branches:
-      - automation/controlled-production-workflows-20261201
-    paths:
-      - .github/workflows/controlled-account-acceptance.yml
-      - docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md
   workflow_dispatch:
   schedule:
     - cron: "15 7 * * *" # 10:15 Asia/Riyadh; gated until the owner enables account reads
