@@ -38,7 +38,7 @@ Workers AI neuron usage is intentionally reported as UNVERIFIED: this GET-only w
 Required GitHub Actions Environment: acceptance-readonly
 
 Configure this environment once:
-- Add a required reviewer who is not the workflow dispatcher and enable prevention of self-review; account-read tokens can reveal configuration and billing metadata.
+- Do not require a manual reviewer for this read-only Environment if unattended daily monitoring is intended; access is limited by the read-only token scopes, exact branch restrictions and the job's owner/schedule enable latches.
 - Secret SUPABASE_MGMT_READ_TOKEN: a Supabase project-scoped token restricted to project wzhsilufajemyqtednie, only the Auth config read permission and PostgREST config read permission.
 - Secret CLOUDFLARE_READONLY_API_TOKEN: Cloudflare token with Workers Metadata Read-Only scoped to the one Worker ai-council-cloudflare-canary, plus account-level Workers AI Read, Account Analytics Read, and Billing Read.
 - Variable CLOUDFLARE_ACCOUNT_ID: the account identifier, stored as a protected environment variable.
