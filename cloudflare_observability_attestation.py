@@ -22,15 +22,18 @@ def _typed_rate(source: Any, key: str, path: str, missing: list[str]) -> float |
     # override; preserve that distinction instead of inventing a numeric rate.
     if value is None:
         return "api_default_not_explicit"
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not math.isfinite(float(value))
-        or not 0 <= float(value) <= 1
-    ):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         missing.append(path)
         return "not_returned"
-    return float(value)
+    try:
+        normalized = float(value)
+    except (OverflowError, TypeError, ValueError):
+        missing.append(path)
+        return "not_returned"
+    if not math.isfinite(normalized) or not 0 <= normalized <= 1:
+        missing.append(path)
+        return "not_returned"
+    return normalized
 
 
 def _destination_summary(source: Any, key: str, path: str, missing: list[str]) -> dict[str, Any]:
@@ -102,7 +105,7 @@ def summarize_worker_script_observability(settings: Any) -> dict[str, Any]:
         raw_policy = traces["propagation_policy"]
         if raw_policy is None:
             propagation_policy = "not_enabled_for_account"
-        elif raw_policy in {"authenticated", "accept"}:
+        elif isinstance(raw_policy, str) and raw_policy in {"authenticated", "accept"}:
             propagation_policy = raw_policy
         else:
             missing.append("observability.traces.propagation_policy")
