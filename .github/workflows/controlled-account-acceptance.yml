@@ -375,13 +375,16 @@ jobs:
                   if isinstance(safe, dict):
                       tags = safe.get("tags", [])
                       tail_consumers = safe.get("tail_consumers", [])
-                      observability = safe.get("observability")
-                      observability = observability if isinstance(observability, dict) else {}
+                      raw_observability = safe.get("observability")
+                      observability_object_returned = isinstance(raw_observability, dict)
+                      observability = raw_observability if observability_object_returned else {}
                       logs = observability.get("logs") if isinstance(observability.get("logs"), dict) else {}
                       traces = observability.get("traces") if isinstance(observability.get("traces"), dict) else {}
+                      if not observability_object_returned or not isinstance(observability.get("enabled"), bool):
+                          unverified_items.append("Cloudflare Worker script-settings did not return a typed Observability enabled value; per-Worker Observability remains UNVERIFIED.")
                       report["cloudflare"]["script_settings_allowlist"] = {
                           "logpush": safe.get("logpush") if isinstance(safe.get("logpush"), bool) else "not_returned",
-                          "observability_object_returned": bool(observability),
+                          "observability_object_returned": observability_object_returned,
                           "observability_enabled": (
                               observability.get("enabled")
                               if isinstance(observability.get("enabled"), bool)
@@ -634,10 +637,9 @@ jobs:
                   unverified_items.append("Cloudflare billable usage endpoint is Alpha/restricted or not permitted; Workers AI usage remains UNVERIFIED.")
 
 
-          unverified_items.extend([
-              "Cloudflare Workers Builds-by-version source mapping is read by a bounded GET using only the existing read token; any 401/403 or incomplete build metadata remains UNVERIFIED and does not trigger token-scope changes.",
+          unverified_items.append(
               "Streamlit live process SHA and start time require an application runtime attestation."
-          ])
+          )
           report["overall_status"] = (
               "BLOCKED_OR_FAILED" if failures else
               "PARTIAL_FAIL" if optional_failures else
