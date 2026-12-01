@@ -401,8 +401,22 @@ jobs:
                       logs = observability.get("logs") if isinstance(observability.get("logs"), dict) else {}
                       traces = observability.get("traces") if isinstance(observability.get("traces"), dict) else {}
                       issues = observability.get("issues") if isinstance(observability.get("issues"), dict) else {}
+                      missing_observability_fields = []
                       if not observability_object_returned or not isinstance(observability.get("enabled"), bool):
-                          unverified_items.append("Cloudflare Worker script-settings did not return a typed Observability enabled value; per-Worker Observability remains UNVERIFIED.")
+                          missing_observability_fields.append("observability.enabled")
+                      for field_name, source_obj, source_key in (
+                          ("observability.logs.enabled", logs, "enabled"),
+                          ("observability.logs.invocation_logs", logs, "invocation_logs"),
+                          ("observability.traces.enabled", traces, "enabled"),
+                      ):
+                          if not isinstance(source_obj.get(source_key), bool):
+                              missing_observability_fields.append(field_name)
+                      if not observability_object_returned or missing_observability_fields:
+                          unverified_items.append(
+                              "Cloudflare Worker script-settings omitted typed Observability controls: "
+                              + ",".join(missing_observability_fields or ["observability"])
+                              + "; per-Worker Observability remains UNVERIFIED."
+                          )
                       report["cloudflare"]["script_settings_allowlist"] = {
                           "logpush": safe.get("logpush") if isinstance(safe.get("logpush"), bool) else "not_returned",
                           "observability_object_returned": observability_object_returned,
