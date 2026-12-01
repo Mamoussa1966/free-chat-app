@@ -914,3 +914,72 @@ At the next session start, always reread this latest baseline, Issue #79's newes
 - A fresh read-only `get_issues(type=security,severity=warning)` returned a complete Security Advisor result with the same two warnings already recorded: `auth_leaked_password_protection` and the intentional monitored `authenticated_security_definer_function_executable` on the Cloudflare admin RPC.
 - The currently connected Supabase tool surface does not provide a read-only Auth configuration endpoint for the configured minimum password length/strength. Therefore the exact live value (12 vs 14 characters) remains **UNVERIFIED**; do not infer it from the user's earlier UI report or application-side validation, and do not change it through SQL or another route.
 - No Auth setting was changed. HIBP remains disabled under the Free-plan constraint as recorded above.
+
+
+---
+
+## Engineering continuation checkpoint — 2026-12-01 (fresh verification after 6dbc7c5)
+
+This section supersedes earlier open-PR counts, stale automation pointers, and any older check status that conflicts with the fresh reads below. It does not supersede historical evidence tied to a different commit.
+
+### Production source and exact-head CI
+
+- Production branch: `gitops-v0.4-final`.
+- Fresh GitHub branch read: HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; no production source change was made in this continuation.
+- Fresh exact-commit checks on the production SHA:
+  - AI Council CI push run [#46580993079](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46580993079): SUCCESS.
+  - Publish workflow for this push [#46580994092](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46580994092): SKIPPED; no release was created.
+  - A Supabase Preview check observed on this commit was SKIPPED; never count this as PASS. The linked Supabase integration does not have preview branch creation enabled. No DB migration is present in PR #134.
+- The prior post-merge production workflows on `20c0a34...` remain PASS: AI Council CI #46578461452, HOTFIX164.15 #46578461407, HOTFIX164.16 #46578461408, HOTFIX164.17 #46578461500, and Supabase integration check #142406981711.
+- Repository ruleset [#25483477](https://github.com/Mamoussa1966/free-chat-app/rules/25483477) was read directly and is ACTIVE for the production branch: required strict status `CI / regression-and-package`, Squash-only merge, resolved review threads, no deletion/non-fast-forward, and no bypass actors. Important governance limitation: `required_approving_review_count=0`, so the ruleset does not enforce a human approval. The branch-protection endpoint itself returned 403 to the integration; do not claim more protection details than the readable ruleset exposes.
+
+### Open pull-request inventory — fresh list (six, all Draft/Open/Unmerged)
+
+| PR | Head SHA | Current finding / exact-head evidence | Guard |
+|---|---|---|---|
+| [#134](https://github.com/Mamoussa1966/free-chat-app/pull/134) | `23fde462cd5c8928a20d98f87f77c8ec01aecd41` | Documentation-only reconciliation of the Cloudflare/Supabase production state. Exact-head CI [#46581099567](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46581099567) SUCCESS; one required CI job completed successfully. No review submissions or review threads. | Keep Draft and unmerged absent separate owner authorization. |
+| [#133](https://github.com/Mamoussa1966/free-chat-app/pull/133) | `e178e3da6c1cee5306adc6b7a4b66dde54a18734` | Gemini Free-tier attestation binds exact GCP project ID and API-key SHA-256; voice checks the credential passed. Push CI #46579426371 and PR CI #46579434617 SUCCESS, 1,067 passed / 3 skipped / 0 failed on exact head. No review submissions or threads. | Keep Draft and unmerged; the binding is not account billing proof. Gemini remains blocked pending project-specific Free/no-billing evidence and privacy assessment. |
+| [#128](https://github.com/Mamoussa1966/free-chat-app/pull/128) | `88195a335992f549f24d45045bf963403b4376c6` | Production non-operator negative acceptance was already performed with the dedicated non-operator test identity: authenticated RPC denied with `admin_access_denied / operator_not_enrolled`; no Worker helper/deploy was reached. CI run #46478782851 and AI Council CI #46478782865 SUCCESS. | This was a controlled production denial probe with an audit entry. Do not repeat or merge this test-only PR. |
+| [#127](https://github.com/Mamoussa1966/free-chat-app/pull/127) | `90e1572974e8dc57751576e8ae55e98abf78e6bd` | Same authorization denial probe is pinned to the isolated Supabase Test project. Supabase Auth live acceptance #46463019938 and AI Council CI #46463019658 SUCCESS. | Test-only, Draft; do not repeat absent regression or merge. |
+| [#118](https://github.com/Mamoussa1966/free-chat-app/pull/118) | `f0290f4888474fe2fe6039e99267c49ec4948139` | Autonomous maintenance-agent proposal uses Gemini CLI with an explicit model and restricted file tools; AI Council CI #46397067255 SUCCESS. | Draft/NO-GO. Do not activate scheduler or invoke Gemini until private account Free/no-billing and data-use approval are independently established. |
+| [#112](https://github.com/Mamoussa1966/free-chat-app/pull/112) | `f33a0f3a728221ffbe69bd422b462b4aa76e29d0` | Isolated Clerk pilot; prior CI/Auth refresh/PostgREST/RLS/browser/mobile/voice checks succeeded. No production auth migration. | Draft/NO-GO; Native Supabase Auth remains production path. Do not merge or delete pilot records/migrations. |
+
+No PR merge was performed in this continuation. Existing authorization to merge #132 does not authorize any new PR.
+
+### Production Supabase, security and identity gates
+
+- Production project `wzhsilufajemyqtednie` and Test project `pidcepvwsezdrlhxqksg` both report `ACTIVE_HEALTHY`; organization plan is Free.
+- Fresh Security Advisor read still returns exactly two warnings:
+  1. `auth_leaked_password_protection`: HIBP leaked-password protection is disabled.
+  2. `authenticated_security_definer_function_executable`: expected warning for the authenticated-only Cloudflare Admin dispatcher.
+- Current official Supabase Password Security documentation [https://supabase.com/docs/guides/auth/password-security](https://supabase.com/docs/guides/auth/password-security) explicitly says leaked-password protection is available on Pro Plan and above. No paid upgrade or workaround is authorized.
+- The actual hosted Auth minimum password length/strength remains UNVERIFIED (12 vs 14). Connected Supabase tools do not expose a read-only Auth configuration action. No SQL, secret or write API was used to infer/change it.
+- Prior read-only gateway inspection remains current unless source/DB changes: one enabled Production operator row has the full supported action set except delete; identity has not been matched to owner approval. Do not alter or re-enroll it without proper verification and approval.
+
+### Cloudflare gateway source and live-runtime distinction
+
+- Supabase production `cloudflare-worker-admin` Edge Function remains ACTIVE v2 with `verify_jwt=true`; its deployed source previously matched the Git file byte-for-byte. This does not prove Cloudflare Worker canary traffic is active.
+- Cloudflare account Workers plan/billing, Observability meter values, Log Explorer entitlement, invoices, and active canary deployment/traffic remain UNVERIFIED.
+- Streamlit Community Cloud page and `/_stcore/health` were freshly attempted through the free web fetch path and both returned inaccessible/Internal Error. This is a retrieval failure, not proof the app is down. Runtime SHA remains UNVERIFIED.
+- No Firecrawl/TinyFish/browser credits, provider calls, account tokens, production secrets, or private user data were used.
+
+### Daily engineering execution and automation state
+
+- The enabled daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` was explicitly invoked with `run_now`; it returned an inline execution prompt ("Ready to run in this conversation"), not a completed background run record. The current conversation then carried out that saved review instruction against GitHub and Supabase sources. Do not represent the tool response as an independently recorded successful automation run.
+- Daily engineering remains ENABLED, Asia/Riyadh, daily target 09:00; weekly API Free-tier review `Automation_23faf3bbda7081918aff464ea39b3b9a` remains ENABLED, next 2026-12-06 09:00 Asia/Riyadh.
+- Final Cloudflare account-monitor task `Automation_96148afec6088191bafa1fd20e1e32e0` remains DISABLED after its required final 2026-12-01 report; do not recreate it.
+- The prompts must be updated to read this baseline, Issue #79's newest comment, live Production HEAD, all six open PRs and exact-head checks at the start of every future run. Preserve $0/no-secret/no-provider/no-unauthorized-merge constraints.
+
+### Internal provider-boundary hardening review
+
+- `providers.call_seat(..., model_candidates=...)` still accepts an explicit candidate tuple for non-Cloudflare seats; the Cloudflare seat performs an in-function allowlist recheck.
+- The observed Streamlit request path captures candidates via `capture_model_candidates()`, which resolves through `get_model_candidates_for_dispatch()`, and passes those app-owned candidates into `call_seat`. No public HTTP/UI path accepting arbitrary user input as `model_candidates` was established.
+- Keep this as internal hardening follow-up, not a confirmed externally exploitable vulnerability. Do not change the cascade or force model compatibility without a call-graph/taint review and targeted regression plan. No provider API calls were used.
+
+### Next safe actions
+
+1. Continue fresh read-only inspection of GitHub, Supabase and official docs, and update the permanent baseline/Issue #79 after meaningful results.
+2. Keep PR #133/#134 Draft and unmerged absent explicit authorization; keep #127/#128/#112/#118 test/pilot proposals out of production.
+3. Pursue no-cost first-party Cloudflare plan/traffic evidence and Streamlit runtime binding only if an authorized free read-only source becomes available. Otherwise preserve UNVERIFIED.
+4. Do not repeat successful mobile/Auth/RLS/voice/backup tests or existing controlled production denial probes without a specific regression.
+5. Do not activate Gemini/Groq/Workers AI, paid features, or autonomous provider workflows until account-level zero-cost eligibility and privacy are independently proven.
