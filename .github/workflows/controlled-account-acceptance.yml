@@ -329,7 +329,7 @@ jobs:
                           builds_result = builds_response.get("result", {})
                           builds_map = builds_result.get("builds", {}) if isinstance(builds_result, dict) else {}
                           builds_map = builds_map if isinstance(builds_map, dict) else {}
-                          from scripts.cloudflare_build_attestation import summarize_active_version_builds
+                          from cloudflare_build_attestation import summarize_active_version_builds
                           source_mapping = summarize_active_version_builds(
                               active_versions_for_builds,
                               builds_map,
