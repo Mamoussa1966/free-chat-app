@@ -1936,3 +1936,55 @@ No new workflow, Actions secret, deploy, provider call, production write or merg
 - Streamlit repository permissions: https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy
 - GitHub ruleset update permissions: https://docs.github.com/en/rest/repos/rules
 
+
+
+---
+
+## AUTHORITATIVE UPDATE — Controlled Account Evidence and Production Promotion Workflows (2026-12-01)
+
+### Owner authorization and bounded execution
+- On 2026-12-01 the owner explicitly authorized creation of repository automation with read, write, modification and production-promotion capabilities.
+- The authorization was implemented as two bounded workflows, not as unrestricted standing credentials or an instruction to bypass review:
+  1. A GET-only Supabase/Cloudflare acceptance workflow using narrowly scoped read-only tokens and a sanitized artifact.
+  2. An owner-triggered, exact-SHA production promotion workflow requiring independent human approval, exact-head CI, no active changes-requested review, stable production base, protected Environment approval, and a second full pre-merge revalidation.
+- The promotion workflow is blocked from automated changes to all `.github/`, all Supabase infrastructure, Cloudflare Worker infrastructure, SQL, secrets and environment files. The bootstrap PR adding the privileged workflow code is excluded from automated promotion and requires a separate independent review and manual merge.
+- The $0 provider policy remains intact: no inference, paid fallback, provider API test, credit spend or billing change is part of these workflows.
+
+### Durable implementation
+- New branch: `automation/controlled-production-workflows-20261201`.
+- Final branch head: `f5d2ac9d03437c93240eb8d23dc5e9b26ea9ff4f`.
+- Base Production SHA: `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Comparison: 6 commits ahead, 0 behind; exactly three new files, 864 additions, 0 deletions.
+- Pull request: [#137 — Add guarded account acceptance and controlled production promotion workflows](https://github.com/Mamoussa1966/free-chat-app/pull/137). It is OPEN, ready for review, not merged; current PR metadata reports mergeable after GitHub recalculation.
+- Added files:
+  - `.github/workflows/controlled-account-acceptance.yml`
+  - `.github/workflows/controlled-production-promotion.yml`
+  - `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md`
+- The account workflow uses fixed allowlisted endpoints, GET only, no redirects, response size caps, strict field allowlists, no raw config/logs/PII/credential material, and a 90-day sanitized JSON artifact.
+- The production promotion workflow verifies PR state, exact full SHA, current production base, latest independent reviewer approval on the exact SHA, no active changes-requested review, GitHub Actions CI check from app ID 15368, no pending or failing checks, and app-only changed-file scope. It repeats critical checks immediately before merge and refuses if Production advanced while an Environment approval was pending. If post-merge CI fails, it records failure and stops; it does not make an unreviewed automatic rollback.
+- Production Environment requires a reviewer other than the dispatcher, prevention of self-review and branch restriction to `gitops-v0.4-final`. Repository Ruleset #25483477 still currently requires zero approvals globally and must be changed separately by the owner; this connected GitHub action surface has no Ruleset write operation.
+
+### Validation and exact evidence
+- Exact final branch CI: [run #46631164452](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46631164452) — SUCCESS on `f5d2ac9d03437c93240eb8d23dc5e9b26ea9ff4f`.
+- Read-only account workflow run: [#46630814023](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46630814023) — it reached the sanitized report step and uploaded the artifact, then returned BLOCKED because no owner-created read-only credentials were configured. Missing inputs were only the names `SUPABASE_MGMT_READ_TOKEN`, `CLOUDFLARE_READONLY_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; no credential value was received or logged.
+- Sanitized account artifact: [artifact ID 15477034362](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46630814023/artifacts/15477034362), SHA-256 `f0727e86e24477e79f54c9a94fbfbe694585b5efae397b1992f32602237c443f`, uploaded 2026-12-01; 90-day retention.
+- The first workflow run had an incorrect checkout pin. The pin was corrected to the same full immutable SHA already used by existing workflows; subsequent run passed checkout and executed the report code. This earlier setup defect is not the current blocker.
+- Workflow files are source-reviewed; the account workflow's actual script executed under Actions and demonstrated fail-closed behavior. The promotion workflow itself has not been executed because it does not exist on Production until PR #137 is separately reviewed and merged.
+
+### Explicit non-actions / unchanged state
+- Production branch remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; PR #137 and all existing PRs remain unmerged.
+- No GitHub Actions secrets or variables were created by ChatGPT.
+- No Supabase Management API token or Cloudflare API token was created, read, or stored.
+- No Supabase database/Auth/RLS/Data API/function/secret/operator changes, Cloudflare Worker deploy/settings/traffic changes, billing/plan changes or Streamlit reboot/deploy occurred.
+- No new conversation Message, Request, Round or Bridge records were created.
+- Supabase remains Free / ACTIVE_HEALTHY. Security Advisor remains at two WARN findings (`auth_leaked_password_protection` and `authenticated_security_definer_function_executable`); no warning was hidden or altered.
+- Public Beta remains **NO-GO / BLOCKED**. PR #137 implements workflow capability, not evidence that the nine beta release gates have passed.
+
+### Owner setup required before the workflows can perform account reads or production promotion
+1. Create the GitHub Actions Environment `acceptance-readonly`; add only the project-scoped Supabase token with Auth config read + Data API config read, the Worker-scoped Cloudflare Metadata Read-Only + account Workers AI Read + Analytics Read + Billing Read token, and protected `CLOUDFLARE_ACCOUNT_ID`. Restrict branches to the evidence/automation branch and Production branch. Never paste values into chat or repository.
+2. Create the GitHub Actions Environment `production`; require a trusted reviewer other than the dispatcher, enable prevention of self-review, and restrict it to `gitops-v0.4-final`. Only then set `PRODUCTION_DEPLOYMENT_ENABLED=I_CONFIGURED_PRODUCTION_REVIEWERS`.
+3. Update Ruleset #25483477 in GitHub UI to require at least one approving review and approval of the latest reviewable push by a person other than the last pusher.
+4. Have a trusted independent collaborator review PR #137. Since it changes privileged workflow definitions under `.github/`, it intentionally cannot be merged by the automated promotion workflow.
+5. After PR #137 merges, a later application-only PR can use the controlled promotion workflow with the exact SHA, independent approval and successful exact-head checks.
+
+**Current decision:** workflow implementation is committed to a non-production branch and PR #137 is open for independent review. Production source, database, Auth, Worker and billing state are unchanged.
