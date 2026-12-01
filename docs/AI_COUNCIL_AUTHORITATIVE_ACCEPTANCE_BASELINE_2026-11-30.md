@@ -905,3 +905,12 @@ This closure metadata is the latest state and supersedes earlier automation/base
 - No Production DB/Auth/RLS/Secrets/Edge Function/operator/Worker configuration was modified; no provider API calls or paid services were used.
 
 At the next session start, always reread this latest baseline, Issue #79's newest comment and live GitHub Production HEAD before acting. Historical entries remain for audit chronology; do not treat their stale statuses or SHAs as current.
+
+
+---
+
+## Supabase Auth settings read-only boundary — 2026-12-01
+
+- A fresh read-only `get_issues(type=security,severity=warning)` returned a complete Security Advisor result with the same two warnings already recorded: `auth_leaked_password_protection` and the intentional monitored `authenticated_security_definer_function_executable` on the Cloudflare admin RPC.
+- The currently connected Supabase tool surface does not provide a read-only Auth configuration endpoint for the configured minimum password length/strength. Therefore the exact live value (12 vs 14 characters) remains **UNVERIFIED**; do not infer it from the user's earlier UI report or application-side validation, and do not change it through SQL or another route.
+- No Auth setting was changed. HIBP remains disabled under the Free-plan constraint as recorded above.
