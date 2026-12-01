@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   actions: read
+  checks: read
 
 concurrency:
   group: ai-council-controlled-account-acceptance
@@ -23,7 +24,7 @@ jobs:
     env:
       SUPABASE_MGMT_READ_TOKEN: ${{ secrets.SUPABASE_MGMT_READ_TOKEN }}
       CLOUDFLARE_READONLY_API_TOKEN: ${{ secrets.CLOUDFLARE_READONLY_API_TOKEN }}
-      CLOUDFLARE_BUILDS_USER_READ_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_USER_READ_TOKEN }}
+      GITHUB_CHECKS_READ_TOKEN: ${{ github.token }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_WORKER_HEALTH_URL: ${{ vars.CLOUDFLARE_WORKER_HEALTH_URL }}
       REPORT_PATH: dist/AI_COUNCIL_CONTROLLED_ACCOUNT_ACCEPTANCE.json
@@ -47,7 +48,7 @@ jobs:
           import urllib.error
           import urllib.request
           from pathlib import Path
-          from urllib.parse import urlencode, urlsplit
+          from urllib.parse import urlsplit
 
           REPORT = Path(os.environ["REPORT_PATH"])
           report = {
@@ -274,9 +275,7 @@ jobs:
                           # latest deployment actively serving traffic.
                           active = records[0]
                           versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
-                          active_versions_for_builds = [
-                              item for item in versions if isinstance(item, dict)
-                          ]
+                          active_versions_for_builds = list(versions)
                           traffic = [
                               item.get("percentage")
                               for item in versions[:10]
@@ -300,90 +299,89 @@ jobs:
                   failures.append("CLOUDFLARE_DEPLOYMENTS_READ")
 
 
-              # The Builds API requires a user-owned token. Do not reuse the
-              # account-owned general read token, even though endpoint permission
-              # metadata lists Workers Metadata Read-Only as accepted.
-              builds_read_token = os.environ.get("CLOUDFLARE_BUILDS_USER_READ_TOKEN", "").strip()
-              if not builds_read_token:
-                  report["cloudflare"]["builds_by_version_http_status"] = "NOT_ATTEMPTED_USER_OWNED_READ_TOKEN_NOT_CONFIGURED"
+              # Bind the active deployment's versions to Cloudflare's official GitHub
+              # Workers Builds check for this exact source commit. This avoids the
+              # Cloudflare Builds API token-ownership/permission expansion entirely.
+              checks_token = os.environ.get("GITHUB_CHECKS_READ_TOKEN", "").strip()
+              repository = os.environ.get("GITHUB_REPOSITORY", "").strip()
+              current_sha = os.environ.get("GITHUB_SHA", "").strip()
+              current_branch = os.environ.get("GITHUB_REF_NAME", "").strip()
+              if not checks_token or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) or not re.fullmatch(r"[0-9a-fA-F]{40}", current_sha):
+                  report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_INVALID_GITHUB_CHECKS_CONTEXT"
                   report["cloudflare"]["active_version_source_mapping"] = {
-                      "status": "UNVERIFIED_USER_OWNED_READ_TOKEN_REQUIRED",
+                      "status": "UNVERIFIED_GITHUB_CHECKS_CONTEXT",
                       "active_version_count": len(active_versions_for_builds),
                       "mapped_version_count": 0,
                       "serving_versions": []
                   }
-                  unverified_items.append("Cloudflare Builds-by-version requires a user-owned token; the dedicated Workers Metadata Read-Only token is not configured, so active version-to-source mapping remains UNVERIFIED.")
-              elif active_versions_for_builds:
-                  active_version_ids = [
-                      str(item.get("version_id") or "").strip()
-                      for item in active_versions_for_builds
-                      if re.fullmatch(
-                          r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
-                          str(item.get("version_id") or "").strip()
-                      )
-                  ]
-                  if len(active_version_ids) != len(active_versions_for_builds):
-                      report["cloudflare"]["builds_by_version_http_status"] = "NOT_ATTEMPTED_INVALID_VERSION_IDS"
-                      report["cloudflare"]["active_version_source_mapping"] = {
-                          "status": "UNVERIFIED_INVALID_VERSION_IDS",
-                          "active_version_count": len(active_versions_for_builds),
-                          "mapped_version_count": 0,
-                          "serving_versions": []
-                      }
-                      unverified_items.append("Cloudflare active deployment returned invalid or missing version UUIDs; source mapping was not queried.")
-                  elif len(active_version_ids) > 20:
-                      report["cloudflare"]["builds_by_version_http_status"] = "NOT_ATTEMPTED_VERSION_LIMIT_EXCEEDED"
-                      report["cloudflare"]["active_version_source_mapping"] = {
-                          "status": "UNVERIFIED_VERSION_LIMIT_EXCEEDED",
-                          "active_version_count": len(active_version_ids),
-                          "mapped_version_count": 0,
-                          "serving_versions": []
-                      }
-                      unverified_items.append("Cloudflare returned more than 20 active version IDs; the documented API limit prevents a single bounded source-mapping request.")
-                  else:
-                      builds_query = urlencode({"version_ids": ",".join(active_version_ids)})
-                      builds_url = root + "/builds/builds?" + builds_query
-                      builds_http_status, builds_response = get_json(builds_url, builds_read_token, headers_agent)
-                      report["cloudflare"]["builds_by_version_http_status"] = builds_http_status
-                      if builds_http_status == 200 and isinstance(builds_response, dict) and builds_response.get("success") is True:
-                          builds_result = builds_response.get("result", {})
-                          builds_map = builds_result.get("builds", {}) if isinstance(builds_result, dict) else {}
-                          builds_map = builds_map if isinstance(builds_map, dict) else {}
-                          from cloudflare_build_attestation import summarize_active_version_builds
-                          source_mapping = summarize_active_version_builds(
-                              active_versions_for_builds,
-                              builds_map,
-                              expected_commit=str(os.environ.get("GITHUB_SHA") or ""),
-                              expected_branch=str(os.environ.get("GITHUB_REF_NAME") or ""),
-                          )
-                          report["cloudflare"]["active_version_source_mapping"] = source_mapping
-                          if source_mapping.get("status") != "PASS":
-                              unverified_items.append("Cloudflare returned build metadata, but active Worker versions could not all be bound to the exact current Production commit and branch.")
-                      elif builds_http_status in {401, 403}:
-                          report["cloudflare"]["active_version_source_mapping"] = {
-                              "status": "UNVERIFIED_PERMISSION_OR_TOKEN_AUTH",
-                              "active_version_count": len(active_version_ids),
-                              "mapped_version_count": 0,
-                              "serving_versions": []
-                          }
-                          unverified_items.append("Cloudflare Builds-by-version read was denied (401/403); no token scope was widened and active version-to-source mapping remains UNVERIFIED.")
-                      else:
-                          report["cloudflare"]["active_version_source_mapping"] = {
-                              "status": "UNVERIFIED_API_RESPONSE",
-                              "active_version_count": len(active_version_ids),
-                              "mapped_version_count": 0,
-                              "serving_versions": []
-                          }
-                          unverified_items.append("Cloudflare Builds-by-version endpoint did not return a usable read response; source mapping remains UNVERIFIED.")
-              else:
-                  report["cloudflare"]["builds_by_version_http_status"] = "NOT_ATTEMPTED_NO_ACTIVE_VERSIONS"
+                  unverified_items.append("The GitHub checks:read context was unavailable or invalid; active Worker source mapping remains UNVERIFIED.")
+              elif not active_versions_for_builds:
+                  report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_NO_ACTIVE_VERSIONS"
                   report["cloudflare"]["active_version_source_mapping"] = {
                       "status": "UNVERIFIED_NO_ACTIVE_VERSIONS",
                       "active_version_count": 0,
                       "mapped_version_count": 0,
                       "serving_versions": []
                   }
-                  unverified_items.append("No active serving Worker versions were available for a source-build lookup.")
+                  unverified_items.append("Cloudflare returned no active serving versions; exact source mapping remains UNVERIFIED.")
+              else:
+                  checks_url = (
+                      "https://api.github.com/repos/" + repository
+                      + "/commits/" + current_sha + "/check-runs?per_page=100"
+                  )
+                  checks_http_status, checks_response = get_json(
+                      checks_url, checks_token, "AI-Council-GitHub-Check-Read/1.0"
+                  )
+                  report["cloudflare"]["build_check_http_status"] = checks_http_status
+                  check_runs = checks_response.get("check_runs", []) if isinstance(checks_response, dict) else []
+                  total_check_runs = checks_response.get("total_count") if isinstance(checks_response, dict) else None
+                  if checks_http_status == 200 and isinstance(check_runs, list):
+                      report["cloudflare"]["build_check_runs_returned"] = len(check_runs)
+                      report["cloudflare"]["build_check_runs_total_count"] = (
+                          total_check_runs if isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool)
+                          else "not_returned"
+                      )
+                      if (
+                          (isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool) and total_check_runs >= 100)
+                          or len(check_runs) >= 100
+                      ):
+                          source_mapping = {
+                              "status": "UNVERIFIED_GITHUB_CHECK_RUN_PAGE_LIMIT",
+                              "active_version_count": len(active_versions_for_builds),
+                              "mapped_version_count": 0,
+                              "cloudflare_build_check_count": 0,
+                              "traffic_percentage_total": "not_returned",
+                              "serving_versions": []
+                          }
+                      else:
+                          from cloudflare_build_attestation import summarize_active_versions_from_cloudflare_check_runs
+                          source_mapping = summarize_active_versions_from_cloudflare_check_runs(
+                              active_versions_for_builds,
+                              check_runs,
+                              expected_commit=current_sha,
+                              expected_branch=current_branch,
+                              expected_worker="ai-council-cloudflare-canary",
+                              expected_account_id=account_id,
+                          )
+                      report["cloudflare"]["active_version_source_mapping"] = source_mapping
+                      report["cloudflare"]["build_source_attestation_method"] = "GITHUB_CLOUDFLARE_BUILDS_CHECK_RUN"
+                      if source_mapping.get("status") != "PASS":
+                          unverified_items.append(
+                              "Cloudflare's official Workers Builds check did not bind every active serving version "
+                              "to a successful build of this exact Production SHA; active source mapping remains "
+                              + str(source_mapping.get("status") or "UNVERIFIED")
+                              + "."
+                          )
+                  else:
+                      report["cloudflare"]["active_version_source_mapping"] = {
+                          "status": "UNVERIFIED_GITHUB_CHECKS_READ_FAILED",
+                          "active_version_count": len(active_versions_for_builds),
+                          "mapped_version_count": 0,
+                          "cloudflare_build_check_count": 0,
+                          "traffic_percentage_total": "not_returned",
+                          "serving_versions": []
+                      }
+                      unverified_items.append("GitHub's read-only check-runs endpoint could not be read for this exact commit; Cloudflare active version/source mapping remains UNVERIFIED.")
 
               settings_status, settings = get_json(
                   root + "/workers/scripts/ai-council-cloudflare-canary/script-settings",
