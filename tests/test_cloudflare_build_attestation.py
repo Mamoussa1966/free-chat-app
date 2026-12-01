@@ -138,3 +138,51 @@ def test_version_id_is_not_persisted_in_output() -> None:
     )
 
     assert VERSION_A not in repr(result)
+
+
+def test_missing_traffic_percentage_prevents_pass() -> None:
+    result = summarize_active_version_builds(
+        [{"version_id": VERSION_A}],
+        {VERSION_A: _build()},
+        expected_commit=EXPECTED_COMMIT,
+        expected_branch=EXPECTED_BRANCH,
+    )
+
+    assert result["status"] == "UNVERIFIED_INCOMPLETE_MAPPING"
+    assert result["traffic_percentage_total"] == "not_returned"
+
+
+def test_traffic_percentages_must_sum_to_one_hundred() -> None:
+    result = summarize_active_version_builds(
+        [
+            {"version_id": VERSION_A, "percentage": 70},
+            {"version_id": VERSION_B, "percentage": 20},
+        ],
+        {
+            VERSION_A: _build(),
+            VERSION_B: _build(),
+        },
+        expected_commit=EXPECTED_COMMIT,
+        expected_branch=EXPECTED_BRANCH,
+    )
+
+    assert result["status"] == "UNVERIFIED_INCOMPLETE_MAPPING"
+    assert result["traffic_percentage_total"] == 90.0
+    assert "TRAFFIC_PERCENTAGE_TOTAL_NOT_100" in result["mismatch_reasons"]
+
+
+def test_more_than_twenty_active_versions_never_truncate_into_pass() -> None:
+    active = [
+        {"version_id": f"33333333-3333-4333-8333-{i:012d}", "percentage": 5}
+        for i in range(21)
+    ]
+    result = summarize_active_version_builds(
+        active,
+        {},
+        expected_commit=EXPECTED_COMMIT,
+        expected_branch=EXPECTED_BRANCH,
+    )
+
+    assert result["status"] == "UNVERIFIED_VERSION_LIMIT_EXCEEDED"
+    assert result["active_version_count"] == 21
+    assert result["mapped_version_count"] == 0
