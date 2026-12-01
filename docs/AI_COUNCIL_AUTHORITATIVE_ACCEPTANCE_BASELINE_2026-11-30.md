@@ -810,3 +810,74 @@ No provider was activated. No provider API validation call, inference, test prom
 - Automation `Automation_23faf3bbda7081918aff464ea39b3b9a` was invoked once immediately after its prompt update and executed inline in this turn using the official-source review above.
 - The weekly task remains enabled, Asia/Riyadh timezone, next scheduled occurrence `2026-12-06T09:00:00+03:00`.
 - Daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` remains enabled and was already updated to reread this baseline and Issue #79 at the start of every run.
+
+
+---
+
+## Final Cloudflare Observability account-monitor report — 2026-12-01
+
+This is the final report for `Automation_96148afec6088191bafa1fd20e1e32e0`. It was executed inline once on 2026-12-01 and then the automation was disabled as its prompt required stopping after the December 1 report. No Cloudflare dashboard login, API token, browser credit, Firecrawl, TinyFish or billable account operation was used.
+
+### 1. Cloudflare's new pricing effective today
+
+Official Cloudflare Observability pricing says that from **2026-12-01** all standard Cloudflare logs/traces use the new common pricing model. Existing Workers Observability customers on Free/Pro/Business move automatically on that date; ingestion charges apply only to data received on/after the change.
+
+**Shared Observability datasets and allowances**
+- Included pooled logs/traces: Cloudflare Traces, Workers Logs, Workers Traces, Containers logs, R2 Data Access Logs, AI Gateway logs, Issues.
+- Free plan: 0.5 GB/day ingestion and seven-day retention. At the daily ingestion cap, Cloudflare stops ingesting new data; ingestion resumes at 00:00 UTC. No extra ingestion is available on the Free plan; this is a hard stop, not an automatic paid fallback.
+- Paid plan: 50 GB per billing cycle ingestion and 10 GB-month storage included. Additional ingestion costs $0.25/GB; additional storage costs $0.10/GB-month. Paid usage continues automatically after the included allowance is exhausted. Ingestion and storage are separate meters.
+- Queries, dashboards, alerts and analytics do not add separate charges under the new shared Observability pricing.
+- The new pricing page was last updated Oct 25, 2026; content checked 2026-12-01.
+
+**Log Explorer (Legacy) remains separate**
+- Log Explorer datasets do not consume the shared Observability pool.
+- Price: $1 per GB ingested, with 30-day retention. Treat enablement and charges independently from Workers Logs/Observability; do not confuse add-on state with Workers plan.
+- Standard Observability pooled datasets have seven-day retention.
+
+Official source: https://developers.cloudflare.com/observability/pricing/
+
+### 2. Dataset and ingestion measurement
+
+Cloudflare says ingestion is measured pre-compression and includes event body, default enriched attributes and custom attributes; dropped events are excluded. Sampling before storage reduces ingestion and storage. Dataset documentation reports estimated average event sizes (not a substitute for the actual account's byte metrics): Workers 4.84 KB, Containers 1.88 KB, R2 Data Access Logs 1.55 KB, AI Gateway 2 KB, Issues 2.64 KB. Actual daily consumption cannot be computed from event count alone without measured sizes. Avoid double counting across shared-pool datasets.
+
+Official source: https://developers.cloudflare.com/observability/logs/datasets/
+
+### 3. Prior Workers Logs limits are superseded today
+
+Workers Logs documentation last updated 2026-11-30 previously listed 200,000 daily events / three-day retention for Workers Free and 20 million/month for Paid, and stated that new pricing begins 2026-12-01. Do not reuse those old event-count or retention figures as today's common Observability allowance. Today's shared pricing is GB ingestion + storage as above. New Workers default Observability to enabled, but worker-specific config can override it.
+
+Official source: https://developers.cloudflare.com/workers/observability/logs/workers-logs/
+
+### 4. AI Council canary source-level setting
+
+Production Git source at `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` contains:
+- `cloudflare/ai-council-cloudflare-canary/wrangler.jsonc`, blob `ee6e3974e37d66aa87965d8a82cbbf029202647e`, with `"observability": {"enabled": false}`.
+- Canary README, blob `c91c6c9094e5534cc03960e92ab66afe7b2d3a08`, explicitly says Observability is initially disabled to avoid unnecessary events; canary is a health-only Worker without user data, secrets, external fetches or database connections.
+
+This is **source configuration evidence only**. It does not prove that the current deployed Worker uses this config, nor that other Cloudflare Workers/datasets are disabled.
+
+### 5. Actual account checks — UNVERIFIED, not zero
+
+No connected, free, authorized Cloudflare account read surface was available in this session. The following must remain **UNVERIFIED**:
+- Workers account plan Free vs Paid.
+- Observability plan/entitlement and Billable Usage ingestion/storage meters.
+- All dataset daily consumption, measured GB/MB, percentage of 0.5 GB daily Free allowance, measurement window and reset timestamp.
+- Log Explorer add-on/legacy dataset activation and separate metered ingestion.
+- Billing page, invoices and unexpected line items.
+- Account-wide list of enabled Workers and per-Worker Observability settings.
+- Active deployed canary version and live health/traffic.
+
+No prior report run was present in automation metadata (`last_run=null` before this final run), so no genuine consumption baseline or trend comparison exists. Do not record usage as zero or state that no invoice exists.
+
+### 6. Alert level and safe decision
+
+**Status: AMBER / ACCOUNT BILLING UNVERIFIED.** No paid subscription or unexpected charge is proven, so do not raise a false confirmed-billing incident. But because paid-plan usage continues automatically beyond allowance, an account on Paid with logs enabled could incur charges. Keep the account-level billing/usage gate open until first-party evidence exists. No settings were changed or services enabled/disabled.
+
+For AI Council's canary, Git source explicitly disables Observability; this reduces expected canary log ingestion if that exact config is deployed, but it does not establish overall account usage.
+
+### 7. Monitor automation closed
+
+- `Automation_96148afec6088191bafa1fd20e1e32e0` issued its one final 2026-12-01 report inline.
+- It is now disabled to satisfy the instruction to stop after the Dec 1 final report. No further checks are scheduled by this task.
+- No historical consumption baseline exists because its prior run record was null.
+- Keep daily engineering and weekly official API free-tier reviews enabled.
