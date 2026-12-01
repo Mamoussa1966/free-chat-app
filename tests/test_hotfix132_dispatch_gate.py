@@ -66,3 +66,66 @@ def test_dispatch_gate_rejects_only_invalid_configuration():
     ok, reason = main._dispatch_gate(seat, "abc123", 1, "", ("gemini-test-free",))
     assert ok is False
     assert reason == "CREDENTIAL_MISSING"
+
+
+def _run_round_with_live_allowlist(monkeypatch, approved_candidates, requested_candidates, request_id):
+    seat = next(s for s in SEATS if s.key == "gemini")
+    monkeypatch.setattr(main, "get_seats", lambda: [seat])
+    monkeypatch.setattr(
+        main,
+        "get_model_candidates_for_dispatch",
+        lambda current_seat: approved_candidates,
+    )
+    provider_calls = []
+    monkeypatch.setattr(
+        main,
+        "call_seat",
+        lambda *args, **kwargs: provider_calls.append((args, kwargs)),
+    )
+
+    results = main._run_round(
+        "local policy regression test",
+        {"messages": []},
+        1,
+        {seat.key: "test-only-credential"},
+        [],
+        {seat.key: requested_candidates},
+        "test-message",
+        None,
+        request_id,
+        selected_seat_keys=(seat.key,),
+        enforce_zero_cost_model_policy=True,
+    )
+    return results, provider_calls
+
+
+def test_live_dispatch_blocks_when_fresh_zero_cost_allowlist_is_empty(monkeypatch):
+    results, provider_calls = _run_round_with_live_allowlist(
+        monkeypatch,
+        approved_candidates=(),
+        requested_candidates=("gemini-test-model",),
+        request_id="live-allowlist-empty",
+    )
+
+    assert provider_calls == []
+    assert len(results) == 1
+    assert results[0]["dispatch_reason"] == "FREE_MODEL_LIST_EMPTY"
+    assert results[0]["dispatch_decision"] == "DISPATCH_REJECTED"
+    assert results[0]["execution_started"] is False
+    assert results[0]["attempted_models"] == []
+
+
+def test_live_dispatch_blocks_candidates_outside_fresh_zero_cost_allowlist(monkeypatch):
+    results, provider_calls = _run_round_with_live_allowlist(
+        monkeypatch,
+        approved_candidates=("gemini-3.8-flash",),
+        requested_candidates=("gemini-injected-paid-model",),
+        request_id="live-allowlist-mismatch",
+    )
+
+    assert provider_calls == []
+    assert len(results) == 1
+    assert results[0]["dispatch_reason"] == "FREE_MODEL_NOT_APPROVED"
+    assert results[0]["dispatch_decision"] == "DISPATCH_REJECTED"
+    assert results[0]["execution_started"] is False
+    assert results[0]["attempted_models"] == []
