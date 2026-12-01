@@ -621,3 +621,17 @@ This is the newest controlling continuation after PR #130/#131 merged. Earlier b
 - PR #133 remains Draft, open, unmerged. No merge authorization has been given for it. Do not mark ready or merge until exact-head core CI is green and the change is reviewed. Gemini remains blocked until private account-level Free/no-billing eligibility is independently verified.
 - Google Cloud project ID format in code follows official current requirements: 6–30 lowercase letters/digits/hyphens, starts with a letter, no trailing hyphen: https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects.
 - The feature branch protects production only if all current entry paths continue to use candidate filtering; continue checking direct dispatch boundaries and fail-closed behavior. Do not send API calls to prove the policy.
+
+## PR #133 — Gemini Free-tier project/key binding: exact-head CI PASS (2026-12-01)
+
+**This section supersedes the earlier note that PR #133 exact-head CI was still IN_PROGRESS.**
+
+- PR #133 remains OPEN / DRAFT / UNMERGED: https://github.com/Mamoussa1966/free-chat-app/pull/133
+- Feature branch: `fix/gemini-free-tier-confirmation-binding-20261201`; tested head: `e178e3da6c1cee5306adc6b7a4b66dde54a18734`; base remains production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Exact tested-head Push CI [#46579426371](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46579426371): SUCCESS — **1,067 passed / 3 skipped / 0 failed**.
+- Exact tested-head PR CI [#46579434617](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46579434617): SUCCESS — **1,067 passed / 3 skipped / 0 failed**.
+- One earlier run on superseded head `514853845f3e61b7bfc4d1beb29563fb8eed00fb` had 1,066 pass / 3 skipped / 1 failure from a legacy assertion expecting the literal text `Free Tier`; wording was corrected; both exact latest-head reruns now pass.
+- Supabase Preview [check #142409936971](https://github.com/Mamoussa1966/free-chat-app/runs/142409936971): SKIPPED because this branch has no associated Supabase branch. There is no migration, schema, or database change in PR #133; this is not a failed code gate.
+- Feature behavior is local/fail-closed only: project ID exact equality plus key SHA-256 fingerprint; voice entry point checks the actual passed credential. Tests use synthetic keys and mocked network. No production secrets or real keys were read or changed, no provider API calls were made, and no Gemini was activated.
+- Keep PR #133 Draft/unmerged. The user's explicit merge authorization in this session applied to PR #132 only; it does not authorize #133. The new attestation does not replace account-level Google AI Studio Free/no-billing proof. Do not enable Gemini without that independent proof.
+- Current latest production HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; no change to production from PR #133.
