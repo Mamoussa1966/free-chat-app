@@ -30,6 +30,7 @@ jobs:
       SUPABASE_MGMT_READ_TOKEN: ${{ secrets.SUPABASE_MGMT_READ_TOKEN }}
       CLOUDFLARE_READONLY_API_TOKEN: ${{ secrets.CLOUDFLARE_READONLY_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_WORKER_HEALTH_URL: ${{ vars.CLOUDFLARE_WORKER_HEALTH_URL }}
       REPORT_PATH: dist/AI_COUNCIL_CONTROLLED_ACCOUNT_ACCEPTANCE.json
     steps:
       - name: Check out the exact source commit
@@ -46,10 +47,12 @@ jobs:
           import hashlib
           import json
           import os
+          import re
           import sys
           import urllib.error
           import urllib.request
           from pathlib import Path
+          from urllib.parse import urlsplit
 
           REPORT = Path(os.environ["REPORT_PATH"])
           report = {
@@ -61,7 +64,8 @@ jobs:
               "supabase": {"project_ref_masked": "wz...dnie"},
               "cloudflare": {"worker": "ai-council-cloudflare-canary"},
               "safety": {
-                  "http_methods_used": ["GET"],
+                  "http_methods_used": ["GET", "POST_GRAPHQL_QUERY_ONLY"],
+                  "graphql_mutations_used": False,
                   "provider_inference": False,
                   "database_writes": False,
                   "auth_or_rls_writes": False,
@@ -70,6 +74,8 @@ jobs:
               }
           }
           failures = []
+          optional_failures = []
+          unverified_items = []
 
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -117,6 +123,64 @@ jobs:
                       result[key] = value if isinstance(value, str) and len(value) <= 80 else "unexpected_type"
               return result
 
+          def post_json(url, token, payload, agent):
+              body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+              request = urllib.request.Request(
+                  url,
+                  data=body,
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/json",
+                      "Content-Type": "application/json",
+                      "User-Agent": agent
+                  },
+                  method="POST"
+              )
+              try:
+                  with opener.open(request, timeout=25) as response:
+                      status = int(response.status)
+                      raw = response.read(1024 * 1024 + 1)
+              except urllib.error.HTTPError as error:
+                  return int(error.code), None
+              except (urllib.error.URLError, TimeoutError, OSError):
+                  return 0, None
+              if status != 200 or len(raw) > 1024 * 1024:
+                  return status, None
+              try:
+                  value = json.loads(raw.decode("utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError):
+                  return status, None
+              return status, value if isinstance(value, dict) else None
+
+          def get_public_health(url):
+              request = urllib.request.Request(
+                  url,
+                  headers={"Accept": "application/json", "User-Agent": "AI-Council-Cloudflare-Health/1.0"},
+                  method="GET"
+              )
+              try:
+                  with opener.open(request, timeout=15) as response:
+                      status = int(response.status)
+                      raw = response.read(4097)
+              except urllib.error.HTTPError as error:
+                  return int(error.code), None
+              except (urllib.error.URLError, TimeoutError, OSError):
+                  return 0, None
+              if status != 200 or len(raw) > 4096:
+                  return status, None
+              try:
+                  value = json.loads(raw.decode("utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError):
+                  return status, None
+              return status, value if isinstance(value, dict) else None
+
+          def schema_names(value):
+              if isinstance(value, str):
+                  return [part.strip().lower() for part in value.split(",") if part.strip()]
+              if isinstance(value, list):
+                  return [str(part).strip().lower() for part in value if str(part).strip()]
+              return []
+
           supabase_token = os.environ.get("SUPABASE_MGMT_READ_TOKEN", "").strip()
           if not supabase_token:
               report["supabase"]["status"] = "BLOCKED_MISSING_SECRET"
@@ -143,13 +207,19 @@ jobs:
               rest_status, rest = get_json(base + "/postgrest", supabase_token, "AI-Council-ReadOnly-Acceptance/1.0")
               report["supabase"]["postgrest_http_status"] = rest_status
               if rest_status == 200 and rest is not None:
-                  report["supabase"]["postgrest_allowlist"] = pick_fields(rest, {
-                      "db_schema": "short",
-                      "db_extra_search_path": "short",
-                      "max_rows": "int",
-                      "db_pool": "int",
-                      "db_pool_acquisition_timeout": "int"
-                  })
+                  exposed = schema_names(rest.get("db_schema"))
+                  extra_path = schema_names(rest.get("db_extra_search_path"))
+                  report["supabase"]["postgrest_allowlist"] = {
+                      "exposed_schema_count": len(exposed),
+                      "public_schema_exposed": "public" in exposed,
+                      "private_cloudflare_exposed": "private_cloudflare" in exposed,
+                      "private_cloudflare_in_extra_search_path": "private_cloudflare" in extra_path,
+                      **pick_fields(rest, {
+                          "max_rows": "int",
+                          "db_pool": "int",
+                          "db_pool_acquisition_timeout": "int"
+                      })
+                  }
                   report["supabase"]["postgrest_status"] = "PASS"
               else:
                   report["supabase"]["postgrest_status"] = "FAIL"
@@ -300,15 +370,168 @@ jobs:
                   report["cloudflare"]["billing_history_status"] = "FAIL"
                   failures.append("CLOUDFLARE_BILLING_HISTORY_READ")
 
-              report["cloudflare"]["workers_ai_usage_status"] = "UNVERIFIED"
-              report["cloudflare"]["workers_ai_usage_note"] = "No Workers AI inference or POST analytics query is performed by this GET-only workflow."
+              # Read the Workers.dev health endpoint only when its URL is explicitly
+              # configured, and constrain it to this exact Worker on workers.dev.
+              health_url = os.environ.get("CLOUDFLARE_WORKER_HEALTH_URL", "").strip()
+              if not health_url:
+                  report["cloudflare"]["worker_health_status"] = "UNVERIFIED"
+                  unverified_items.append("Cloudflare Worker /health URL is not configured.")
+              else:
+                  parsed = urlsplit(health_url)
+                  hostname = (parsed.hostname or "").lower()
+                  expected_host = re.fullmatch(
+                      r"ai-council-cloudflare-canary\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.workers\\.dev",
+                      hostname
+                  )
+                  valid_health_url = (
+                      parsed.scheme == "https"
+                      and expected_host is not None
+                      and parsed.username is None
+                      and parsed.password is None
+                      and parsed.port is None
+                      and parsed.path in {"/health", "/health/"}
+                      and not parsed.query
+                      and not parsed.fragment
+                  )
+                  if not valid_health_url:
+                      report["cloudflare"]["worker_health_status"] = "BLOCKED_INVALID_HEALTH_URL"
+                      optional_failures.append("CLOUDFLARE_WORKER_HEALTH_URL_INVALID")
+                  else:
+                      health_status, health = get_public_health(health_url)
+                      report["cloudflare"]["worker_health_http_status"] = health_status
+                      health_ok = isinstance(health, dict) and health.get("ok") is True
+                      service_match = isinstance(health, dict) and health.get("service") == "ai-council-cloudflare-canary"
+                      release_match = isinstance(health, dict) and health.get("release") == "canary-2026-11-09.2"
+                      report["cloudflare"]["worker_health_checks"] = {
+                          "http_200": health_status == 200,
+                          "ok_true": bool(health_ok),
+                          "service_identity_match": bool(service_match),
+                          "release_identity_match": bool(release_match)
+                      }
+                      if health_status == 200 and health_ok and service_match and release_match:
+                          report["cloudflare"]["worker_health_status"] = "PASS"
+                      else:
+                          report["cloudflare"]["worker_health_status"] = "FAIL"
+                          optional_failures.append("CLOUDFLARE_WORKER_HEALTH_CHECK_FAILED")
 
-          report["overall_status"] = "PASS_FOR_QUERIED_READS" if not failures else "BLOCKED_OR_FAILED"
-          report["unverified_items"] = [
-              "Workers AI neuron usage is not queried by this GET-only workflow.",
-              "Streamlit live process SHA and start time require an application runtime attestation.",
-              "A listed Worker deployment is not by itself proof of healthy traffic."
-          ]
+              # GraphQL Analytics uses HTTP POST, but Cloudflare supports only
+              # GraphQL Query operations (no mutations). The query text and all
+              # filter values are fixed/allowlisted; no Worker logs or payloads are read.
+              analytics_query = (
+                  "query AICouncilCanaryMetrics($accountTag: String!, $scriptName: String!, "
+                  "$start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { "
+                  "workersInvocationsAdaptive(limit: 1000, filter: {scriptName: $scriptName, "
+                  "datetime_geq: $start, datetime_leq: $end}) { sum { requests errors subrequests } } "
+                  "} } }"
+              )
+              analytics_end = datetime.datetime.now(datetime.timezone.utc)
+              analytics_start = analytics_end - datetime.timedelta(hours=24)
+              analytics_payload = {
+                  "query": analytics_query,
+                  "variables": {
+                      "accountTag": account_id,
+                      "scriptName": "ai-council-cloudflare-canary",
+                      "start": analytics_start.isoformat(timespec="seconds").replace("+00:00", "Z"),
+                      "end": analytics_end.isoformat(timespec="seconds").replace("+00:00", "Z")
+                  }
+              }
+              analytics_status, analytics = post_json(
+                  "https://api.cloudflare.com/client/v4/graphql",
+                  cf_token,
+                  analytics_payload,
+                  headers_agent
+              )
+              report["cloudflare"]["analytics_http_status"] = analytics_status
+              analytics_errors = analytics.get("errors", []) if isinstance(analytics, dict) else []
+              analytics_data = analytics.get("data", {}) if isinstance(analytics, dict) else {}
+              accounts = analytics_data.get("viewer", {}).get("accounts", []) if isinstance(analytics_data, dict) else []
+              if analytics_status == 200 and isinstance(accounts, list) and accounts and not analytics_errors:
+                  rows = accounts[0].get("workersInvocationsAdaptive", []) if isinstance(accounts[0], dict) else []
+                  if isinstance(rows, list):
+                      totals = {"requests": 0, "errors": 0, "subrequests": 0}
+                      valid_rows = 0
+                      for row in rows:
+                          row_sum = row.get("sum", {}) if isinstance(row, dict) else {}
+                          if not isinstance(row_sum, dict):
+                              continue
+                          valid_rows += 1
+                          for metric in totals:
+                              value = row_sum.get(metric)
+                              if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+                                  totals[metric] += value
+                      report["cloudflare"]["analytics_status"] = "PASS" if valid_rows else "NO_ROWS_RETURNED"
+                      report["cloudflare"]["analytics_window_hours"] = 24
+                      report["cloudflare"]["analytics_rows_returned"] = valid_rows
+                      report["cloudflare"]["analytics_rows_limit"] = 1000
+                      report["cloudflare"]["analytics_limit_reached"] = len(rows) >= 1000
+                      report["cloudflare"]["analytics_returned_row_sums"] = totals
+                      report["cloudflare"]["analytics_scope_note"] = "Sums cover returned adaptive rows only; not a billing meter or a completeness guarantee."
+                      if not valid_rows or len(rows) >= 1000:
+                          unverified_items.append("Cloudflare Analytics returned no rows or reached its 1,000-row cap; full-window request totals are not proven.")
+                  else:
+                      report["cloudflare"]["analytics_status"] = "UNVERIFIED_UNEXPECTED_SHAPE"
+                      unverified_items.append("Cloudflare Workers Analytics response shape was not recognized.")
+              else:
+                  report["cloudflare"]["analytics_status"] = "UNVERIFIED"
+                  report["cloudflare"]["analytics_graphql_error_count"] = len(analytics_errors) if isinstance(analytics_errors, list) else 0
+                  unverified_items.append("Cloudflare Workers Analytics could not be read; check Account Analytics Read scope and account eligibility.")
+
+              # Cloudflare's Alpha/restricted billable-usage GET returns raw metered
+              # quantities, including free-tier usage; cost fields are not yet populated.
+              usage_end = analytics_end.date()
+              usage_start = usage_end - datetime.timedelta(days=30)
+              usage_url = root + "/billable/usage?from=" + usage_start.isoformat() + "&to=" + usage_end.isoformat()
+              usage_status, usage = get_json(usage_url, cf_token, headers_agent)
+              report["cloudflare"]["billable_usage_http_status"] = usage_status
+              usage_rows = usage.get("result", []) if isinstance(usage, dict) and usage.get("success") is True else None
+              if usage_status == 200 and isinstance(usage_rows, list):
+                  families = sorted({
+                      str(row.get("x_ProductFamilyName"))[:64]
+                      for row in usage_rows
+                      if isinstance(row, dict) and isinstance(row.get("x_ProductFamilyName"), str)
+                  })
+                  ai_rows = [
+                      row for row in usage_rows
+                      if isinstance(row, dict) and (
+                          "workers ai" in str(row.get("x_ProductFamilyName", "")).lower()
+                          or "workers ai" in str(row.get("x_BillableMetricName", "")).lower()
+                      )
+                  ]
+                  ai_by_unit = {}
+                  for row in ai_rows:
+                      unit = row.get("ConsumedUnit")
+                      quantity = row.get("ConsumedQuantity")
+                      if isinstance(unit, str) and len(unit) <= 32 and isinstance(quantity, (int, float)) and not isinstance(quantity, bool):
+                          ai_by_unit[unit] = ai_by_unit.get(unit, 0) + quantity
+                  report["cloudflare"]["billable_usage_status"] = "PASS"
+                  report["cloudflare"]["billable_usage_window_days"] = 31
+                  report["cloudflare"]["billable_usage_record_count"] = len(usage_rows)
+                  report["cloudflare"]["billable_usage_product_families"] = families[:30]
+                  report["cloudflare"]["workers_ai_usage_status"] = "PASS_READ" if ai_rows else "NO_WORKERS_AI_RECORDS_IN_WINDOW"
+                  report["cloudflare"]["workers_ai_usage_record_count"] = len(ai_rows)
+                  report["cloudflare"]["workers_ai_consumed_quantity_by_unit"] = ai_by_unit
+                  report["cloudflare"]["workers_ai_cost_status"] = "NOT_RETURNED_BY_ALPHA_API"
+                  report["cloudflare"]["workers_ai_usage_note"] = "Metered quantity only; no zero-cost or no-billing conclusion is inferred."
+              else:
+                  report["cloudflare"]["billable_usage_status"] = "UNVERIFIED_ALPHA_OR_PERMISSION"
+                  report["cloudflare"]["workers_ai_usage_status"] = "UNVERIFIED"
+                  report["cloudflare"]["workers_ai_usage_note"] = "Billable usage endpoint may be unavailable on this account or token; no usage total is inferred."
+                  unverified_items.append("Cloudflare billable usage endpoint is Alpha/restricted or not permitted; Workers AI usage remains UNVERIFIED.")
+
+
+          unverified_items.extend([
+              "Cloudflare Workers Builds API version-to-source commit mapping is not queried; active version-to-commit binding remains UNVERIFIED.",
+              "Streamlit live process SHA and start time require an application runtime attestation."
+          ])
+          report["overall_status"] = (
+              "BLOCKED_OR_FAILED" if failures else
+              "PARTIAL_FAIL" if optional_failures else
+              "PARTIAL_UNVERIFIED" if unverified_items else
+              "PASS_FOR_QUERIED_READS"
+          )
+          report["optional_failure_count"] = len(optional_failures)
+          report["optional_failures"] = sorted(set(optional_failures))
+          report["unverified_items"] = sorted(set(unverified_items))
           canonical = json.dumps(report, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode("utf-8")
           report["report_sha256"] = hashlib.sha256(canonical).hexdigest()
           REPORT.parent.mkdir(parents=True, exist_ok=True)
@@ -319,6 +542,10 @@ jobs:
               print("BLOCKED_OR_FAILED_CHECK_COUNT=" + str(len(failures)))
               print("BLOCKED_OR_FAILED_CHECKS=" + ",".join(sorted(set(failures))))
               raise SystemExit(2)
+          if optional_failures:
+              print("OPTIONAL_FAILURE_COUNT=" + str(len(optional_failures)))
+              print("OPTIONAL_FAILURES=" + ",".join(sorted(set(optional_failures))))
+              raise SystemExit(3)
           PY
 
       - name: Upload sanitized account evidence
