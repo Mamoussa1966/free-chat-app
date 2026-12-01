@@ -89,16 +89,13 @@ One-time owner setup:
 
 If the environment is missing or the variable is absent, the deploy job fails closed. The variable is a safety latch, not a secret; it must not be set before the required-reviewer protection is in place.
 
-## Repository ruleset still requires an owner change
+## Repository ruleset — owner review policy configured
 
-The active Ruleset #25483477 now requires one approving review and approval of the latest reviewable push. It retains strict CI, required review-thread resolution, linear history, squash-only merge, and no bypass. The promotion workflow separately checks that the approval is attached to the exact PR head SHA.
+Ruleset #25483477 is active and has been updated by the repository owner to require one approving review and approval of the latest reviewable push. It retains strict CI, required review-thread resolution, linear history, squash-only merge, and no bypass. No further Ruleset change is required for this owner-review policy.
 
-For repository-wide protection, set the ruleset to:
-- At least one approving review.
-- Approval of the most recent reviewable push by someone other than the last pusher.
-- Keep required thread resolution and strict status checks enabled.
+The required PR approval must come from a GitHub user account different from the PR author and last pusher. The owner has chosen a secondary GitHub account under their control for this purpose. GitHub can distinguish the account logins, but cannot establish whether two logins are controlled by the same person. This is therefore owner-controlled two-account approval, not independent human assurance. The owner accepts responsibility for reviewing the exact commit and for the residual risk of controlling both accounts.
 
-The required approval may come from the owner's designated secondary GitHub account. GitHub and the workflow can distinguish account logins, but cannot establish whether two logins are controlled by the same human. Accordingly, a secondary account owned by the repository owner is an owner-controlled review rather than independent human assurance. Because the controlled promotion workflow explicitly blocks all .github/ changes, the initial workflow-bootstrap PR must be merged manually by the repository owner after that account-level approval and exact-head CI; the automatic promotion workflow is intended for later application-only PRs.
+Because the controlled promotion workflow explicitly blocks all `.github/` changes, the initial workflow-bootstrap PR must be merged manually by the repository owner after the owner-controlled secondary-account approval and exact-head CI. The automatic promotion workflow is intended for later application-only PRs.
 
 ## Current state at creation
 
