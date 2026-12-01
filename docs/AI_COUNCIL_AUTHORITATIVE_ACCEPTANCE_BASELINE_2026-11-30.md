@@ -2497,3 +2497,63 @@ Exact-head check reads:
 5. Only after owner configures the protected `acceptance-readonly` secrets/variables with least privilege, run the existing account-read workflow from Production; do not rerun while inputs are absent.
 6. Obtain Cloudflare live health/account/deployment/usage and Streamlit runtime attestation only with supported, exact first-party data. No guessed hostname and no sleeping-app wake.
 7. Reassess all nine gates from evidence; keep Public Beta NO-GO until all pass or an explicit, scoped owner residual-risk decision is documented.
+
+
+
+---
+
+## SESSION RESUMPTION — 2026-12-01 (owner-controlled secondary-account review policy)
+
+This addendum supersedes earlier references in this baseline that made an **independent human reviewer** a mandatory condition for continuing the owner-managed project. The repository owner explicitly stated that he is the best-qualified person to review his own project and that he controls a second GitHub account selected as the production Environment reviewer. The review policy is therefore recorded as **owner-controlled two-account approval**, not independent human assurance.
+
+### Owner decision and rationale
+
+- The primary PR author/account is `Mamoussa1966`.
+- The repository owner selected a separate GitHub account under his control for the required review and production Environment approval.
+- GitHub and the workflow can distinguish GitHub login identities but cannot establish whether two logins belong to the same human.
+- The owner accepts responsibility for reviewing the exact candidate and accepts the residual risk of controlling both GitHub accounts. Do not describe this as an independent human review.
+- GitHub does not allow the PR author to approve their own PR. A different GitHub login is therefore still needed to satisfy the Ruleset's one-approval and latest-push approval requirements; for the approval to count, the second account must have repository Write or Admin permission. The second account must also be the required reviewer in the protected `production` Environment; keep Prevent self-review enabled so the primary dispatching login cannot approve its own deployment.
+
+### Changes made on PR #137
+
+- PR: [#137](https://github.com/Mamoussa1966/free-chat-app/pull/137), still OPEN / READY FOR REVIEW / UNMERGED.
+- Author: `Mamoussa1966`.
+- Production base SHA remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Updated PR head: `e2940a8e3a96bf3fbebdbcc99081224a23c446b2`.
+- Updated `.github/workflows/controlled-production-promotion.yml` to describe and report approval from a **non-author GitHub user account**, rather than claim an independent human approval. The preflight and pre-merge revalidation still require that approval to be on the exact current 40-character PR head SHA.
+- Updated `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md` and PR description to state the owner-controlled two-account model and its limitations.
+- The workflow's actual authorization boundary remains: PR open/non-Draft/same-repository/current production base/mergeable; approval by a GitHub User login different from the author, on the exact head; successful exact-head `CI / regression-and-package`; no pending/failed checks; app-only file scope; owner-only dispatch; exact-SHA confirmation; protected `production` Environment; normal squash merge with no bypass; exact post-merge CI.
+- PR #137 contains `.github/workflows/` files and is intentionally excluded from the automatic app-only promotion workflow. It must be merged manually through GitHub after account-level approval and exact-head CI are complete.
+
+### Verified Ruleset state after the owner's update
+
+Ruleset #25483477, `AI Council production branch protection`, is active and directly re-read after the owner saved the update:
+- `required_approving_review_count=1`.
+- `require_last_push_approval=true`.
+- `dismiss_stale_reviews_on_push=true`.
+- `required_review_thread_resolution=true`.
+- Required check `CI / regression-and-package` retained.
+- Linear history, squash-only, deletion and non-fast-forward protections retained.
+- `current_user_can_bypass=never`; no bypass actors.
+
+### Current exact-head CI and review state
+
+- New exact PR head `e2940a8e3a96bf3fbebdbcc99081224a23c446b2`.
+- Push CI [#46693985881](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46693985881): IN_PROGRESS at latest check.
+- PR CI [#46694004929](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46694004929): IN_PROGRESS at latest check.
+- Supabase Preview check skipped because this PR is not linked to a Supabase preview branch; this is not a CI failure.
+- No PR review submission is present yet.
+- The second account's exact GitHub username and its repository Write/Admin permission were not independently established in this pass. Verify its permission before relying on its approval.
+- No workflow_dispatch, account-read, production merge, deployment, or privileged action was executed.
+
+### Next actions
+
+1. Let exact-head CI on `e2940a8e3a96bf3fbebdbcc99081224a23c446b2` complete and verify success; do not reuse earlier checks from the prior head.
+2. Ensure the owner's second GitHub account has Write or Admin permission on the repository.
+3. Sign in using that secondary account, review PR #137's **current exact diff**, then submit an **Approve** review on the exact head SHA. Do not approve an older commit.
+4. Keep the same secondary account as required reviewer of the `production` Environment; keep Prevent self-review enabled. The primary owner account remains the only authorized dispatcher for the promotion workflow.
+5. Because PR #137 modifies `.github/workflows/`, do not use the app-only automated promotion workflow for it. After exact-head CI and the required account-level approval pass, the repository owner may perform the normal squash merge without bypass. Re-read PR state and production ref immediately before merging.
+6. Do not run account acceptance until the owner confirms all four protected `acceptance-readonly` inputs are saved. Secret values remain private and must never be copied into chat.
+7. Public Beta remains **NO-GO / BLOCKED** until all remaining technical acceptance gates have evidence or the owner records narrowly scoped residual-risk decisions.
+
+This addendum records a governance choice, not proof of independent oversight. Production HEAD was not changed by these changes; no production deployment, Supabase/Cloudflare mutation, provider inference, paid action, or Message/Request/Round/Bridge creation occurred.
