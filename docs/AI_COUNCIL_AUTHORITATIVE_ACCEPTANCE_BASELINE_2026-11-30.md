@@ -1324,3 +1324,39 @@ All previously pending workflow checks have now completed against exact PR head 
 - Initial engineering continuation: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7304964638
 - Exact-head test closure: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7305038316
 - The newest Issue #79 body resume pointer and all three automation prompts must point to the baseline commit/blob produced by this addendum.
+
+
+---
+
+## Formal Public Beta governance decision — owner-provided criteria (2026-12-01)
+
+### Decision
+
+**PUBLIC BETA: NO-GO / BLOCKED.** This is the current governing release decision. Do not soften, infer, or override it because unrelated tests pass. No Public Beta launch recommendation is authorized until the release gates below are independently evidenced and the owner explicitly accepts any remaining residual risks.
+
+### Mandatory release gates (all nine remain open until evidence closes them)
+
+1. **Security Advisor warnings:** both current warnings remain open. Record each warning's current finding, severity, affected object/control, remediation or documented compensating control, and a fresh post-change Advisor result. Do not describe a warning as closed merely because it is understood or accepted.
+2. **Leaked-password protection:** unavailable on the current Supabase Free plan. Do not recommend a paid upgrade under the $0 constraint. Treat as an explicit residual risk; document compensating controls and obtain explicit owner risk acceptance before any GO decision. Acceptance does not mean the Advisor finding is technically fixed.
+3. **Live Auth configuration:** read the actual hosted Auth settings through an authorized, read-only first-party interface. Record password minimum/strength, providers, email/OTP settings, session/refresh and relevant security controls. Current values remain UNVERIFIED; do not infer 12/14 or change settings.
+4. **Worker Admin operator authorization:** independently prove the enabled operator's identity matches an owner-authorized approval/identity record and permitted actions. A database row or successful denial test alone is not proof of owner approval. No re-enrollment or privilege change without authorization.
+5. **Exposed schemas:** independently inspect the actual Supabase API exposed-schema configuration and compare it with the intended minimal schema set and private-schema isolation. Current setting remains UNVERIFIED; do not infer from SQL grants/RLS alone.
+6. **GitHub branch protection / rulesets:** verify the effective rules on the production branch and required PR paths. Current state does not prove mandatory human review by an authorized reviewer. Establish and verify required human approval and dismissal/stale-review protections where supported; no self-approval or bypass assumption.
+7. **Live Runtime SHA:** independently read the running Streamlit runtime's deployed commit SHA and compare it exactly with the intended production branch commit. Runtime identity remains UNVERIFIED; do not infer from GitHub HEAD or a successful CI run.
+8. **HOTFIX164.30 production binding:** revalidate the HOTFIX164.30 closure evidence against the exact current production HEAD and prove the closure artifacts/requests/rounds/bridge evidence are bound to that deployed commit. Historical PASS is not current-production proof. Do not create new Requests/Rounds/Bridges merely to repeat a read-only audit.
+9. **Cloudflare plan, billing and traffic:** verify the actual account plan, billing/payment status, spend limits/hard stops, Workers AI billing exposure, Observability/Log Explorer usage and invoices, active Worker deployment/version and real traffic from authorized first-party account evidence. Public documentation and a successful canary build are not account-level proof.
+
+### GO decision rule
+
+- All nine gates must have an evidence record with source, timestamp, exact project/account/commit/object scope, verifier, and PASS/FAIL/UNVERIFIED status.
+- Any technically unresolved control must remain explicitly residual; only the owner can provide explicit written risk acceptance. No agent, automation, CI run, PR author or assistant may infer owner consent.
+- No GO recommendation until the evidence is current, cross-checked, and the owner has explicitly approved the remaining risk profile.
+- Until then: NO-GO / BLOCKED. No launch, public announcement, production deployment, account/plan upgrade, billing enablement, security setting change, operator privilege change, or PR merge on the basis of this decision alone.
+
+### Automation and continuity requirements
+
+- At every engineering start, read this decision before choosing work. Preserve all nine gates verbatim in the daily engineering prompt and current Issue #79 resume pointer.
+- Engineering automation is the sole writer of the permanent baseline and Issue #79. Provider/security automations are report-only.
+- Work may proceed in parallel only where operations are read-only or isolated and do not conflict. Serialize writes to this baseline file.
+- Keep the $0 constraint, no paid credits/tools, no provider inference, no secrets in logs, no unauthorized production mutations, no unapproved PR merge, and no unnecessary retesting.
+
