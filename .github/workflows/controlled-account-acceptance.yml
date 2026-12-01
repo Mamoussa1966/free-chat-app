@@ -399,6 +399,7 @@ jobs:
                       report["cloudflare"]["script_settings_allowlist"] = observability_report["settings"]
                       report["cloudflare"]["observability_settings_status"] = observability_report["status"]
                       report["cloudflare"]["observability_missing_fields"] = observability_report["missing_fields"]
+                      report["cloudflare"]["observability_optional_fields_not_returned"] = observability_report["optional_fields_not_returned"]
                       if observability_report["status"] != "PASS":
                           missing = observability_report["missing_fields"] or ["settings"]
                           unverified_items.append(
