@@ -2873,3 +2873,59 @@ Production remains `6e9edd8be729efdca3e287dc58ac906af64c00e6`. All eight open PR
 - The current one-account ruleset still has zero approval requirements; an OWNER COMMENTED review is not an approval and owner self-authorization is not independent review.
 
 No PR source, branch head, production source, account setting, or test data was changed in this review.
+
+
+---
+
+## FOLLOW-UP — PR #139 merged: Cloudflare version/source attestation and Observability read hardening (2026-12-01 17:55 UTC)
+
+### Merge identity and validation
+
+- PR [#139](https://github.com/Mamoussa1966/free-chat-app/pull/139) merged by normal Squash at `2026-12-01T17:55:58Z`; PR head `49cc56b99b8682fb0545b0125b91cd246ad28f44`; merge SHA `127128600a5862bb33856db3e94d0fc6b0b3ecf9`.
+- A direct post-merge read confirmed `gitops-v0.4-final` = `127128600a5862bb33856db3e94d0fc6b0b3ecf9`.
+- Exact-head CI before merge: both AI Council Push and PR checks succeeded; full suite **1,076 passed / 3 skipped / 0 failed**, up from 1,063 due to 13 new focused tests. Release candidate ZIP round-trip and SHA-256 sidecar passed. Artifact [#15520676239](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46708143059/artifacts/15520676239), SHA-256 `35121c237348ed92fce2eeca5b904321a97db5cfcde36571b0081bf7b09ed31d`. CI attestation continued to report `live_deployment_closure_proven=false`.
+- Supabase Preview and Python compatibility matrix were skipped (no Supabase preview branch / matrix not run), not failures.
+- Four files changed only: `.github/workflows/controlled-account-acceptance.yml`, `cloudflare_build_attestation.py`, `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md`, and `tests/test_cloudflare_build_attestation.py`. No Worker source/settings/deployment/routes/traffic, Supabase/Auth/RLS, provider config, billing, token, conversation record or production account settings changed.
+- PR exact base was the then-current Production SHA `6e9edd8...`; no bypass was used. Owner self-authorization is not independent review.
+
+### Cloudflare Builds source mapping
+
+- The workflow now reads all active version IDs from the latest deployment, capped at Cloudflare's documented maximum of 20. It calls the Get Builds-by-Worker-Version API only when a dedicated optional `CLOUDFLARE_BUILDS_USER_READ_TOKEN` secret exists.
+- Critical token boundary: Cloudflare's Builds API guide requires a **user-owned token**; account-owned tokens are rejected as `Invalid token` even when the endpoint's permission is adequate. The existing `CLOUDFLARE_READONLY_API_TOKEN` is never reused for Builds.
+- The optional token is intended to have only Worker Metadata Read-Only scoped to the target account/Worker. No Workers CI Write/Edit permission is requested. If the secret is absent, the workflow does not call the endpoint and emits `UNVERIFIED_USER_OWNED_READ_TOKEN_REQUIRED`. If denied or incomplete, it remains UNVERIFIED.
+- A `PASS` requires every active version to have a unique valid UUID, a successful build, exact `gitops-v0.4-final` branch + `GITHUB_SHA`, and valid serving traffic percentages totaling 100%. More than 20 versions, invalid/duplicate IDs, missing metadata, non-success builds, branch/SHA mismatch, or incomplete traffic split cannot pass.
+- The artifact retains only a redacted summary (traffic percentage, build outcome, public source branch and commit SHA); raw API payload, version IDs, tokens and logs are not persisted.
+- Thirteen focused tests cover exact matches, mismatch, missing data, identity/traffic caps, duplicates and redaction.
+
+### Observability configuration read
+
+- Script-settings parsing now recognizes only correctly typed fields and separately records root `observability.enabled`, logs enabled/invocation-logs/persist/sampling rate, traces enabled/persist/sampling rate, and Issues enabled.
+- Missing values remain `not_returned` and are recorded as UNVERIFIED, never inferred to be disabled. This is a script-level setting read, not account-wide Observability/Log Explorer entitlement, ingestion volume, or billing proof.
+
+### Post-merge exact SHA checks
+
+At the first post-merge check, all five checks were still queued/in progress on `127128600a5862bb33856db3e94d0fc6b0b3ecf9` and must be re-read before reporting final conclusions:
+- AI Council CI #46708872766 / job #142862521030.
+- HOTFIX164.16 #46708872713 / job #142862520269.
+- HOTFIX164.17 #46708872654 / job #142862519540.
+- HOTFIX164.15 #46708872711 / job #142862519406.
+- Supabase Preview #142862516831.
+
+The next scheduled read-only account acceptance run remains 2026-12-02 10:15 Asia/Riyadh. This merge occurred after the day's scheduled time; no account-read result from the new version has yet been observed.
+
+### Streamlit runtime identity — unchanged limitation
+
+- Production `main.py` computes a current runtime attestation on the active Streamlit process using actual `git rev-parse HEAD`, Linux `/proc/self/stat` + `/proc/uptime` for process start time, and SHA-256 for the nine-file source bundle.
+- The UI shows the actual runtime checkout SHA, source method and process start timestamp/PID, and has a separate **HOTFIX164.30 — Deployed Commit Closure Gate**.
+- The closure gate is read-only and requires two explicit, distinct Request IDs already present in the user's active canonical conversation. Defaults are blank; the app deliberately does not select targets automatically. The projection-repair control is a separate mutating action and was not used.
+- The connected GitHub/Cloudflare read tools cannot impersonate the user's authenticated Streamlit session. Direct public Streamlit fetch attempts were unavailable from the current read tools; that is an access-tool limitation, not proof the app is down. Runtime SHA/process-start and the fresh two-Request HOTFIX164.30 closure remain **UNVERIFIED / NOT PROVEN**.
+- Do not create test Requests/Rounds/Bridges to manufacture this proof. The existing UI-generated report must come from the live application process and two existing canonical IDs.
+
+### Current disposition
+
+- Production HEAD: `127128600a5862bb33856db3e94d0fc6b0b3ecf9`.
+- The prior account-read report #46701977512 remains `PARTIAL_UNVERIFIED`; new read-only workflow code has not yet been exercised on the latest merge SHA.
+- Cloudflare active build/source mapping, Observability settings, account-wide plan/entitlements, Log Explorer status, billable usage/Workers AI usage remain UNVERIFIED pending future scheduled read and (for Builds API) the optional user-owned read token.
+- HOTFIX164.30 live deployment closure remains NOT PROVEN. **Public Beta remains NO-GO / BLOCKED.**
+- No paid action, provider inference, Cloudflare/Supabase account mutation, Worker deployment, secret write, or conversation lifecycle write occurred.
+
