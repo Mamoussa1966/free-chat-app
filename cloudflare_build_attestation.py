@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """Pure, fail-closed mapping of live Cloudflare Worker versions to source commits."""
 
+import math
 import re
 from typing import Any
 
@@ -27,9 +28,20 @@ def summarize_active_version_builds(
     and an exact branch + commit match for every active serving version.
     """
     versions = [
-        item for item in active_versions[:20]
+        item for item in active_versions
         if isinstance(item, dict)
     ] if isinstance(active_versions, list) else []
+
+    if len(versions) > 20:
+        return {
+            "status": "UNVERIFIED_VERSION_LIMIT_EXCEEDED",
+            "active_version_count": len(versions),
+            "mapped_version_count": 0,
+            "successful_build_count": 0,
+            "production_branch_match_count": 0,
+            "production_commit_match_count": 0,
+            "serving_versions": [],
+        }
 
     if not versions:
         return {
@@ -69,6 +81,8 @@ def summarize_active_version_builds(
     incomplete = False
     mismatch_reasons: set[str] = set()
     serving_rows: list[dict[str, Any]] = []
+    traffic_total = 0.0
+    traffic_values_complete = True
 
     for version in versions:
         version_id = str(version.get("version_id") or "").strip().lower()
@@ -80,6 +94,12 @@ def summarize_active_version_builds(
             and 0 <= percentage <= 100
             else "not_returned"
         )
+
+        if safe_percentage == "not_returned":
+            incomplete = True
+            traffic_values_complete = False
+        else:
+            traffic_total += float(safe_percentage)
 
         if not _UUID_RE.fullmatch(version_id):
             incomplete = True
@@ -151,6 +171,10 @@ def summarize_active_version_builds(
             "mapping_status": row_status,
         })
 
+    if not traffic_values_complete or not math.isclose(traffic_total, 100.0, rel_tol=0.0, abs_tol=0.01):
+        incomplete = True
+        mismatch_reasons.add("TRAFFIC_PERCENTAGE_TOTAL_NOT_100")
+
     if incomplete:
         status = "UNVERIFIED_INCOMPLETE_MAPPING"
     elif mismatch_reasons:
@@ -172,6 +196,7 @@ def summarize_active_version_builds(
         "successful_build_count": successful_count,
         "production_branch_match_count": branch_match_count,
         "production_commit_match_count": commit_match_count,
+        "traffic_percentage_total": round(traffic_total, 4) if traffic_values_complete else "not_returned",
         "mismatch_reasons": sorted(mismatch_reasons),
         "serving_versions": serving_rows,
     }
