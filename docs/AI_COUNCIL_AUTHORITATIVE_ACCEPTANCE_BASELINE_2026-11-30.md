@@ -1777,3 +1777,73 @@ No PR was merged or made Ready as part of this review.
 - Security/Public Beta: enabled, daily flexible 10:00 Asia/Riyadh, report-only.
 - Cloudflare final monitors remain disabled; no duplicate automation created.
 - No PR merged; no production branch/source/DB/DDL/Auth/RLS/Data API/Edge Function/Worker/operator/ruleset change; no provider API call/inference; no Secrets or credentials read/exported; no new Request/Round/Bridge; no paid credits used.
+
+
+---
+
+## Authoritative engineering continuation — 2026-12-01 (fresh read-only revalidation)
+
+This addendum supersedes earlier status pointers in this file where they conflict. Read this section only after the baseline body and the newest Issue #79 comment; re-read all live sources at the next session.
+
+### 1. Source of truth and current branch state
+- Permanent acceptance baseline before this addendum: commit `026f21da1af76c9febea5361850564e6cc8e4c0a`; blob `85029845a7aeaba3df50bab77aabb7a247be1960`.
+- Latest Issue #79 comment read first after the baseline: `#7307160530`.
+- Direct GitHub read of `gitops-v0.4-final`: Production HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`. No production branch movement observed.
+- Current open PR inventory: eight — #135, #136, #134, #133, #128, #127, #118, #112. No PR was merged in this continuation.
+- PR #136 is now OPEN / READY FOR REVIEW (not Draft), exact head `712d89fe8acf13d2ea36ad5145063068069d19f6`, base current Production SHA, documentation-only `PROJECT_HANDOFF_CURRENT.md`. It remains unmerged. The public file contains detailed privileged Worker Admin gateway/operator architecture; conduct a public-disclosure review before any merge. No merge authorization.
+- PR #135 remains OPEN / DRAFT / UNMERGED, exact head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`, base current Production SHA, three changed files. GitHub review list is empty. No review, Ready conversion, merge or deploy was performed.
+- Older-base PRs requiring rebase/revalidation before any future merge review: #128 and #127 (base `487fd1d...`), #118 (base `9bb006b...`), #112 (base `b4883ff...`; mergeable=false). Treat these as stale relative to Production HEAD.
+
+### 2. PR #135 exact-head and source review
+- Existing exact-head results were re-read from GitHub for `2aebe972...`; no test rerun was performed.
+- AI Council CI #46617466487: SUCCESS, 1,068 passed / 3 skipped / 0 failed; release ZIP and SHA-256 sidecar passed.
+- Push CI #46617456952: SUCCESS.
+- Phone/Auth browser run #46617466604: SUCCESS (phone 1 test; Auth/encrypted restore/account switch 2 tests).
+- Voice virtual-microphone run #46617466461: SUCCESS (2 tests).
+- Isolated local Supabase RLS #46617466607: SUCCESS (2 SQL files / 37 tests); this is local isolated validation, not a production write/test.
+- Python compatibility #46617466614: SKIPPED. Supabase Preview #142538140787: SKIPPED. Do not report either as PASS.
+- Code patch review confirms the real Streamlit user-submission path enables `enforce_zero_cost_model_policy=True`; immediately before dispatch it obtains a fresh application-owned `get_model_candidates_for_dispatch(seat)` snapshot and rejects empty or non-allowlisted/mixed candidates before `call_seat`. The exact-head regression tests prove legacy `gemini-2.5-flash` and `gemini-2.5-pro` identifiers are rejected before provider execution. No provider HTTP/API call or inference occurred.
+- Adapter/harness compatibility remains intentionally preserved for non-production fake-candidate tests. No code change or test rerun was required in this continuation.
+
+### 3. Supabase Production fresh reread
+- Project `wzhsilufajemyqtednie`: `ACTIVE_HEALTHY`; PostgreSQL `17.11.0.003`; region `ap-south-1`. Organization `pkpwycynhupcycirckog` remains Free.
+- Fresh Security Advisor observation at `2026-12-01T10:17Z`: exactly two WARN findings — `auth_leaked_password_protection` and `authenticated_security_definer_function_executable` on `public.cloudflare_worker_admin_dispatch(...)`.
+- Fresh Performance Advisor: two INFO findings for unindexed FKs `worker_admin_operators.created_by` and `updated_by`. Health Advisor: zero lint findings.
+- No change to Auth, database, grants, RLS, Data API, functions, secrets, operator records, or production deployment was made.
+- The first warning remains a Free-plan feature limitation (HIBP protection Pro+ according to current Supabase docs). No upgrade or billing change. The second warning concerns the intentional authenticated RPC boundary; no privilege revocation was attempted without a replacement design and impact test.
+- Hosted Auth configuration remains UNVERIFIED: the connected Supabase actions have no read-only Management API config reader. Official read endpoint is `GET /v1/projects/{ref}/config/auth`, permission `auth_config_read` / scope `auth:read`.
+- Hosted Data API Exposed Schemas remains UNVERIFIED: the current SQL setting probe returning NULL is not authoritative. The experimental `GET /v2/projects/{ref}/config` includes `api.db_schema`, but requires `data_api_config_read` plus other read scopes and is not exposed by the connected tools.
+- Worker Admin operator owner approval remains NOT PROVEN; an enabled row or created_by/user_id match is not a separate consent record.
+
+### 4. Current provider/API policy review — official documentation only
+No Gemini, Groq or Cloudflare Workers AI requests, inference, credential tests, plan changes or secrets access occurred. Keep all API dispatch blocked until account-specific Free/no-billing, quotas/hard-stop and privacy eligibility are verified.
+- Gemini: current public pricing lists Free input/output for selected models, but explicitly states Free-tier content may be used to improve Google products; Paid says content is not used for product improvement. The project-specific tier, rate limits and billing linkage remain UNVERIFIED. Official Google AI Developers Forum staff statement dated 2026-11-19 says from 2026-12-01 requests using legacy `gemini-2.5-pro` and `gemini-2.5-flash` are automatically routed to `gemini-3.8-flash` and `gemini-3.5-flash-lite`, respectively, and billed at target rates. PR #135's allowlist rejection is therefore an essential defense; do not allow old IDs or redirects.
+- Groq: rate limits are organization-level and the Free quota is account/Console specific; public docs do not provide this project's exact cap. Upgrading to Developer requires a valid payment method and pay-as-you-go billing. Inference data is not retained by default, but reliability/abuse logs can retain customer content up to 30 days; ZDR is an account Data Controls setting and the project's actual state is UNVERIFIED.
+- Cloudflare Workers AI: official pricing lists 10,000 Neurons/day for Workers Free, with requests stopping when the free allocation is exhausted; Workers Paid bills usage above the allocation at $0.011 per 1,000 Neurons. Account plan/payment/spend controls and live usage remain UNVERIFIED. Cloudflare's Workers AI data-usage docs say standard inference content is processed only as needed, not retained afterwards, and not used to train models; stateful storage/logging/caching features are exceptions.
+- Cloudflare Observability pricing effective 2026-12-01: shared Free allowance 0.5 GB/day and seven-day retention; Paid includes 50 GB ingestion per billing cycle and 10 GB-month storage then charges $0.25/GB ingestion and $0.10/GB-month storage; Log Explorer remains separate at $1/GB ingested with 30-day retention. Actual plan, eligible datasets, usage meters, Log Explorer entitlement, billing and invoices are UNVERIFIED; never record usage as zero without a first-party reading.
+
+### 5. Streamlit and Cloudflare deploy/read verification boundaries
+- Streamlit Community Cloud deployed process SHA, source-bundle digest and process start-time remain UNVERIFIED. No authenticated Community Cloud workspace/log connector is available. No reboot, deployment or app wake-up was triggered.
+- Cloudflare native Workers Builds check #142407136169 remains SUCCESS on Production SHA `20c0a34...`, Build ID `cbfdd960-a3d2-4da4-80b0-6c2a8907845e`, Worker `ai-council-cloudflare-canary`, emitted Version ID `bc4b8c79-ae58-4438-bc8d-089da544bfc8`. A successful build/version emission is not proof that this version is currently serving traffic.
+- Cloudflare documentation says the first active deployment record is the currently-serving deployment and contains version IDs plus traffic percentages. The read-only endpoint is `GET /accounts/{account_id}/workers/scripts/{script_name}/deployments`; every serving version must be mapped back to its build commit. No Cloudflare account reader/token/tool is connected here, so active traffic/health, plan/billing/payment/spend controls, Workers AI usage, Observability/Log Explorer usage and invoices remain UNVERIFIED. The health-only canary source's `observability.enabled=false` is source config, not account-wide proof.
+- A documented Cloudflare Workers `Metadata Read-Only` role can read metadata/settings/metrics/logs/traces without source/secrets; it is the least-privilege first-party route for future account verification. No credential/token was requested or created.
+
+### 6. Automation status and execution boundary
+- Provider review task `Automation_23faf3bbda7081918aff464ea39b3b9a`: ENABLED, flexible DAILY 08:00 Asia/Riyadh (first scheduled run 2026-12-02). Its `run_now` returned an inline prompt, not a completed background run; its saved last completed run is still 2026-11-29. This continuation performed the official-source review in the current conversation only. Provider task remains report-only.
+- Engineering task `Automation_47dfcab693cc819181915f7498af1219`: ENABLED, flexible DAILY 09:00 Asia/Riyadh (sole permanent baseline/Issue #79 writer). Its `run_now` likewise returned an inline prompt; this continuation is the inline execution, not a new background run.
+- Security/Public Beta task `6af2e67dd9b481918a6478b70cf1e1b7`: ENABLED, flexible DAILY 10:00 Asia/Riyadh. It has a recorded completed read-only run on 2026-12-01; Security and Beta checks described above remain report-only.
+- Cloudflare final-monitor task `Automation_96148afec6088191bafa1fd20e1e32e0` remains DISABLED after its Dec 1 final report; do not recreate or re-enable it.
+- No paid services/credits, provider API calls/inference, secrets, production writes, PR merges/deploys, or new Requests/Rounds/Bridges occurred.
+
+### 7. Nine Public Beta release gates — current disposition
+1. Security Advisor warnings: **OPEN / FAIL** — two WARN remain.
+2. Leaked-password residual risk: **OWNER DECISION REQUIRED** — HIBP control is Pro+; preserve Free/$0. Explicit written residual-risk acceptance is missing and would not remove the Advisor warning.
+3. Hosted Auth settings: **UNVERIFIED** — missing authorized first-party read of actual hosted config.
+4. Worker Admin operator owner approval: **NOT PROVEN** — no independent authorization record verified.
+5. Hosted Data API Exposed Schemas: **UNVERIFIED** — actual hosted API config unavailable.
+6. GitHub required human review: **BLOCKED** — active ruleset #25483477 still requires 0 approving reviews; code-owner review and last-push approval false.
+7. Streamlit runtime identity: **UNVERIFIED** — live process SHA/source bundle/start time unavailable.
+8. HOTFIX164.30 current-Production closure: **NOT PROVEN** — existing evidence generated 2026-11-10 references old deployed SHA `a8011cd7b8747840ea3039af13dbc16e3ceb933b`, not current Production `20c0a34...`; no new Request/Round/Bridge created.
+9. Cloudflare deployment/account: **PARTIAL / UNVERIFIED** — build succeeded but active serving version/traffic/health and plan/billing/usage/invoices not read.
+
+**Final decision remains PUBLIC BETA = NO-GO / BLOCKED.** No gate may be relabelled PASS without the scoped evidence above and any required explicit owner consent. Preserve all strict $0 and no-production-change constraints.
