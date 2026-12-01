@@ -1999,3 +1999,96 @@ No new workflow, Actions secret, deploy, provider call, production write or merg
 - Cloudflare API contract validation was completed against current official documentation: deployment-list payload has `result.deployments`; script-level settings endpoint is `/script-settings`; account subscriptions return a result list; billing history returns an array and supports `Billing Read`. The workflow summarizes only allowlisted plan/billing indicators and discards subscription, invoice and URL identifiers. Official references: [Worker deployments](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/), [Worker script settings](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/), [account subscriptions](https://developers.cloudflare.com/api/resources/accounts/subresources/subscriptions/), [billing history](https://developers.cloudflare.com/api/resources/billing/subresources/history/).
 - Daily account monitor schedule is 10:15 Asia/Riyadh, only activated by the explicit environment latch after tokens/ID configuration; no account reads have succeeded yet.
 - The Cloudflare account-read credential is intentionally least privilege: Individual Workers Metadata Read-Only scoped to the single canary Worker plus Billing Read. Workers AI neuron usage and analytics remain explicitly UNVERIFIED.
+
+
+---
+
+## Owner-authorized account-read expansion and exact-head verification — 2026-12-01
+
+This addendum is the newest authoritative continuation and supersedes older workflow scope, PR-head, CI-run and account-read statements where they conflict. No evidence has been fabricated and no Production mutation was performed.
+
+### 1. Owner authorization and operating boundary
+- The owner explicitly authorized controlled workflows for account-level reading, repository write/update, and reviewed Production promotion on 2026-12-01.
+- This authorization permits the engineering path to be built and run; it does not create external access tokens, GitHub Environment variables, required reviewers, or independent human reviews.
+- The connected GitHub action surface supports repository file/PR/issue operations, but does not expose repository Environment secrets/variables, Environment reviewer administration, Ruleset write operations, or Actions workflow dispatch. No credential was requested or pasted into chat.
+- Keep all credential values out of chat, commits, artifacts and logs. Add them only in the GitHub Actions Environment `acceptance-readonly`.
+
+### 2. PR #137 — controlled account acceptance and production promotion
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/137
+- Status: OPEN / READY FOR REVIEW / UNMERGED; no review submissions are present.
+- Current exact head: `befc58652d4a7f125d39f0b98bf3a7742daaf1a9`.
+- Base: current Production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- The three files remain limited to:
+  - `.github/workflows/controlled-account-acceptance.yml`
+  - `.github/workflows/controlled-production-promotion.yml`
+  - `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md`
+- Exact-head checks:
+  - AI Council CI push #46636894627: SUCCESS.
+  - AI Council CI PR #46636901910: SUCCESS.
+  - Full regression suite: **1,063 passed / 3 skipped / 0 failed**.
+  - Release candidate ZIP, detached SHA-256 sidecar and package verification succeeded. Candidate SHA-256: `d22687ff1f99e68324d5d42482d23e6b58826a1154a966441cc0e834672d41ce`.
+  - CI evidence artifact #15480454436; artifact SHA-256 `9faa3d75bcba8f883b24cf884cff44264b14b0f9c6dd13521aaf6ccaca719992`.
+- The Account Acceptance workflow was executed on current branch SHA and failed closed exactly as designed:
+  - Run #46636894618: FAILURE because the protected Environment inputs were empty.
+  - Missing values by variable name only: `SUPABASE_MGMT_READ_TOKEN`, `CLOUDFLARE_READONLY_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; `CLOUDFLARE_WORKER_HEALTH_URL` is also unset.
+  - Sanitized artifact #15483210085; artifact SHA-256 `71ae2f53bd2c2f7279077d48dc152cccd9023ed8f9d372b00c3bec179dac437a`.
+  - Report SHA-256 `bc97439e68e4e7b1bbd922df45b08d6e79a717055143ec461eb72e808e81ea02`.
+  - The Python source compiled and ran, emitted the fail-closed report, and uploaded the artifact. Because inputs were empty, no Supabase or Cloudflare account API request was issued. This is a workflow/input validation result, **not** account evidence.
+- PR #137 changes privileged workflow definitions. The independent review list remains empty. The promotion workflow deliberately excludes `.github/` changes, so this bootstrap PR requires an independent trusted human review and manual owner merge; do not use the later app-only promotion workflow to merge it.
+- User authorization does not replace an independent reviewer, and the PR remains unmerged.
+
+### 3. Updated read-only account workflow contract
+The account workflow now has the following bounded queries:
+- Supabase Auth config: `GET /v1/projects/{ref}/config/auth`, scoped to `auth_config_read`.
+- Supabase PostgREST config: `GET /v1/projects/{ref}/postgrest`, scoped to `data_api_config_read`.
+- Cloudflare deployment list and script settings for the single canary Worker; records deployment version traffic percentages but deliberately omits raw version IDs from the public artifact.
+- Cloudflare subscription and billing-history GETs under `Billing Read`.
+- Public canary health GET to the owner-configured `CLOUDFLARE_WORKER_HEALTH_URL`, constrained to the exact `ai-council-cloudflare-canary.<account-subdomain>.workers.dev/health` form and expected service/release response.
+- One fixed Cloudflare GraphQL Analytics POST query, using `workersInvocationsAdaptive` for the prior 24 hours. Cloudflare Analytics GraphQL supports queries only and does not support mutations. Requires account-level `Account Analytics Read`. It stores sums of returned adaptive rows with an explicit completeness/sampling caveat; it does not read Worker logs or payloads.
+- Optional Cloudflare Alpha/restricted `GET /billable/usage` over a maximum 31-day window. Requires the chosen Billing Read credential to be accepted by that API; a permission or plan restriction yields `UNVERIFIED`. The documented endpoint returns metered quantities (including free-tier usage) but currently has no rated cost fields. The public artifact stores counts/units only; it does not infer zero cost or no billing.
+- Report artifact is intentionally reduced to allowlisted booleans and aggregates; it excludes raw Auth config, exact password length, schema names, account IDs, Worker version IDs, health URL/body, raw invoice rows, raw logs and secrets. This matters because GitHub states that anyone with repository read access can download workflow artifacts.
+- The required token profile is:
+  - Supabase: project-scoped `auth_config_read` + `data_api_config_read` only.
+  - Cloudflare: `Individual Workers Metadata Read-Only` for `ai-council-cloudflare-canary`; account-level `Account Analytics Read`; account-level `Billing Read`.
+  - GitHub Environment variables: `CLOUDFLARE_ACCOUNT_ID` (32 hex chars), `CLOUDFLARE_WORKER_HEALTH_URL` (validated exact canary health URL), and the scheduled-run latch `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS`.
+- No Workers AI inference permission, Worker script write, billing write, Supabase service_role token, or secret-reading scope is requested.
+- Cloudflare version-to-build commit mapping remains `UNVERIFIED`: Cloudflare's documented Builds-by-version workflow requires a Builds configuration permission stronger than the selected read-only profile. Do not request edit-capable access merely to fill this gap.
+- Streamlit runtime SHA/start time still require a sanitized attestation emitted by the actual running app.
+
+### 4. Supabase Production and account facts — latest direct read
+- Production project `wzhsilufajemyqtednie`: ACTIVE_HEALTHY / PostgreSQL 17.11.0.003; organization `pkpwycynhupcycirckog`: Free.
+- Security Advisor: 2 WARN — `auth_leaked_password_protection` and `authenticated_security_definer_function_executable` for `public.cloudflare_worker_admin_dispatch(...)`.
+- Performance Advisor: 2 INFO — unindexed foreign keys `worker_admin_operators.created_by` and `updated_by`.
+- Health Advisor: zero findings.
+- Hosted Auth config and hosted Data API Exposed Schemas are not yet verified through their first-party Management API endpoints because the protected read token is not configured. A SQL GUC returning NULL is not evidence of the dashboard's Exposed Schemas list.
+- Active Worker Admin operator owner consent remains NOT PROVEN. The database row and created_by/user_id match are not a separate approval record.
+
+### 5. Current nine Public Beta gates
+1. Security Advisor warnings: **OPEN / FAIL** — two WARN remain.
+2. Leaked-password residual risk: **OWNER DECISION REQUIRED** — native HIBP control is not available on Free according to current Supabase docs. No upgrade or billing change. Explicit written residual-risk acceptance is still absent and would not erase the Advisor warning.
+3. Hosted Auth config: **UNVERIFIED** — waiting for the project-scoped Auth config read token and successful current report.
+4. Worker Admin operator owner approval: **NOT PROVEN** — no independent consent record matched to the active operator.
+5. Hosted Data API Exposed Schemas: **UNVERIFIED** — waiting for the project-scoped Data API config read token and successful current report.
+6. GitHub independent review enforcement: **BLOCKED** — Ruleset #25483477 remains active with approving review count 0, code-owner review false and latest-push approval false. The connected GitHub tool does not offer Ruleset write access.
+7. Streamlit runtime identity: **UNVERIFIED** — live process SHA/source-bundle/start-time still not obtained from the deployed app.
+8. HOTFIX164.30 current-production closure: **NOT PROVEN** — evidence file on Production still carries an old deployed SHA `a8011cd7b8747840ea3039af13dbc16e3ceb933b` and 2026-11-10 timestamp. No new Message/Request/Round/Bridge was created.
+9. Cloudflare deployment/account: **PARTIAL / UNVERIFIED** — the workflow now supports active deployment/traffic, script settings, a direct health GET, Analytics query and optional usage meter, but the account read token/ID/health URL are not configured. Version-to-source commit, actual plan/billing, Workers AI metered usage and Observability/Log Explorer remain unverified until current first-party reads.
+
+**Public Beta decision remains NO-GO / BLOCKED.** CI PASS on PR #137 is software verification only and is not an account-read result or Production deployment.
+
+### 6. Unchanged Production and safeguards
+- Direct Production branch `gitops-v0.4-final` remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- PR #135 remains OPEN / DRAFT / UNMERGED at `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; its last exact-head results remain 1,068 passed / 3 skipped, with phone/Auth/RLS/voice PASS and Python/Supabase Preview SKIPPED.
+- No PR was merged, no Production deploy/reboot occurred, no Supabase DB/Auth/RLS/Edge Function/secret/operator change occurred, no Cloudflare Worker/settings/traffic/billing change occurred, and no provider API inference was sent.
+- No new conversation Message, Request, Round or Bridge records were created.
+- All PR merges and promotion remain fail-closed pending exact-head independent human review and protected Environment approval.
+- Strict $0 and no paid/credit-consuming tools remain in force.
+
+### 7. Official API references for this addendum
+- Supabase Auth config read: https://supabase.com/docs/reference/api/v1-get-auth-service-config
+- Supabase PostgREST config read: https://supabase.com/docs/reference/api/v1-get-postgrest-service-config
+- Cloudflare Worker deployments and traffic percentages: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/list/
+- Cloudflare Workers Analytics GraphQL: https://developers.cloudflare.com/analytics/graphql-api/tutorials/querying-workers-metrics/
+- Cloudflare GraphQL supports Queries only (no Mutations): https://github.com/cloudflare/skills/blob/main/skills/cloudflare/references/graphql-api/api.md
+- Cloudflare account billable usage Alpha/restricted: https://developers.cloudflare.com/api/resources/billing/subresources/usage/methods/get_account_usage_v2/
+- GitHub Actions artifacts are downloadable by repository readers: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts
