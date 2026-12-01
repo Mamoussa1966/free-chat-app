@@ -227,6 +227,7 @@ def summarize_active_versions_from_cloudflare_check_runs(
     expected_commit: str,
     expected_branch: str,
     expected_worker: str,
+    expected_account_id: str,
 ) -> dict[str, Any]:
     """Bind active deployment versions to successful Cloudflare checks on exact source.
 
@@ -235,7 +236,7 @@ def summarize_active_versions_from_cloudflare_check_runs(
     matching external Build ID, and a Version ID in its output summary. The result
     is privacy-allowlisted; raw check output, Build IDs and Version IDs are omitted.
     """
-    versions = [item for item in active_versions if isinstance(item, dict)] if isinstance(active_versions, list) else []
+    versions = active_versions if isinstance(active_versions, list) else []
     base_result = {
         "active_version_count": len(versions),
         "mapped_version_count": 0,
@@ -250,14 +251,18 @@ def summarize_active_versions_from_cloudflare_check_runs(
         return {"status": "UNVERIFIED_VERSION_LIMIT_EXCEEDED", **base_result}
     if not versions:
         return {"status": "UNVERIFIED_NO_ACTIVE_VERSIONS", **base_result}
+    if any(not isinstance(item, dict) for item in versions):
+        return {"status": "UNVERIFIED_INVALID_ACTIVE_VERSION_RECORD", **base_result}
 
     expected_sha = str(expected_commit or "").strip().lower()
     expected_ref = str(expected_branch or "").strip()
     expected_worker_name = str(expected_worker or "").strip()
+    expected_account = str(expected_account_id or "").strip().lower()
     if (
         not _SHA_RE.fullmatch(expected_sha)
         or expected_ref != "gitops-v0.4-final"
         or expected_worker_name != "ai-council-cloudflare-canary"
+        or not re.fullmatch(r"[0-9a-f]{32}", expected_account)
     ):
         return {"status": "UNVERIFIED_EXPECTED_PRODUCTION_IDENTITY", **base_result}
 
@@ -287,24 +292,41 @@ def summarize_active_versions_from_cloudflare_check_runs(
         if not isinstance(summary, str) or not summary or len(summary) > 8192:
             continue
 
+        account_pattern = r"([0-9a-fA-F]{32})"
+        worker_pattern = re.escape(expected_worker_name)
         script_match = re.search(
-            r"(?m)^Script:\s+\[" + re.escape(expected_worker_name) + r"\]\(",
+            r"(?m)^Script:\s+\[" + worker_pattern + r"\]\(https://dash\.cloudflare\.com/"
+            + account_pattern + r"/workers/services/view/" + worker_pattern + r"/production/?\)",
             summary,
+            re.IGNORECASE,
         )
         build_match = re.search(
-            r"(?m)^Build ID:\s+\[([0-9a-fA-F-]{36})\]\(",
+            r"(?m)^Build ID:\s+\[([0-9a-fA-F-]{36})\]\(https://dash\.cloudflare\.com/"
+            + account_pattern + r"/workers/services/view/" + worker_pattern
+            + r"/production/builds/([0-9a-fA-F-]{36})/?\)",
             summary,
+            re.IGNORECASE,
         )
         version_match = re.search(
             r"(?m)^Version ID:\s*([0-9a-fA-F-]{36})\s*$",
             summary,
+            re.IGNORECASE,
         )
         build_id = build_match.group(1).lower() if build_match else ""
+        build_account_id = build_match.group(2).lower() if build_match else ""
+        build_url_id = build_match.group(3).lower() if build_match else ""
+        script_account_id = script_match.group(1).lower() if script_match else ""
         version_id = version_match.group(1).lower() if version_match else ""
         external_id = str(check.get("external_id") or "").strip().lower()
-        if not script_match or not _UUID_RE.fullmatch(build_id):
+        if not script_match or not build_match or not _UUID_RE.fullmatch(build_id):
             continue
-        if not _UUID_RE.fullmatch(version_id) or external_id != build_id:
+        if (
+            build_account_id != expected_account
+            or script_account_id != expected_account
+            or build_url_id != build_id
+            or not _UUID_RE.fullmatch(version_id)
+            or external_id != build_id
+        ):
             continue
 
         accepted_checks += 1
