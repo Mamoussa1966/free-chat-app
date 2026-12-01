@@ -109,26 +109,42 @@ jobs:
 
           author = pr.get("user", {}).get("login")
           reviews = request_json("/repos/" + repo + "/pulls/" + pr_number + "/reviews?per_page=100")
+          if not isinstance(reviews, list):
+              raise SystemExit("PROMOTION_BLOCKED: unexpected review response")
+          latest_reviews = {}
+          for review in reviews:
+              login = review.get("user", {}).get("login")
+              if not login:
+                  continue
+              previous = latest_reviews.get(login)
+              timestamp = review.get("submitted_at") or ""
+              previous_timestamp = previous.get("submitted_at") or "" if previous else ""
+              if previous is None or timestamp >= previous_timestamp:
+                  latest_reviews[login] = review
+          active_reviews = list(latest_reviews.values())
+          if any(review.get("state") == "CHANGES_REQUESTED" for review in active_reviews if review.get("user", {}).get("login") != author):
+              raise SystemExit("PROMOTION_BLOCKED: an active independent reviewer has requested changes")
           independent = [
-              review for review in reviews
+              review for review in active_reviews
               if review.get("state") == "APPROVED"
               and review.get("commit_id", "").lower() == expected
               and review.get("user", {}).get("login") != author
               and review.get("user", {}).get("type") == "User"
           ]
           if not independent:
-              raise SystemExit("PROMOTION_BLOCKED: an independent human approval on this exact head SHA is required")
+              raise SystemExit("PROMOTION_BLOCKED: latest independent human approval on this exact head SHA is required")
 
           checks = request_json("/repos/" + repo + "/commits/" + expected + "/check-runs?per_page=100")
           runs = checks.get("check_runs", [])
           required = [
               item for item in runs
               if item.get("name") == "CI / regression-and-package"
+              and item.get("app", {}).get("id") == 15368
               and item.get("status") == "completed"
               and item.get("conclusion") == "success"
           ]
           if not required:
-              raise SystemExit("PROMOTION_BLOCKED: required CI / regression-and-package check is not successful on exact head SHA")
+              raise SystemExit("PROMOTION_BLOCKED: required GitHub Actions CI check is not successful on exact head SHA")
           bad = [
               item for item in runs
               if item.get("status") != "completed"
@@ -287,6 +303,56 @@ jobs:
               report["merge_status"] = "BLOCKED_HEAD_CHANGED"
               report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
               raise SystemExit("PROMOTION_BLOCKED: exact PR head or base changed before merge")
+
+          # Revalidate the base, latest reviewer state, and exact-head CI after
+          # any required production-environment approval wait.
+          status, current_ref = call("GET", "/repos/" + repo + "/git/ref/heads/" + branch)
+          current_production_sha = current_ref.get("object", {}).get("sha", "").lower()
+          if status != 200 or current_production_sha != pr.get("base", {}).get("sha", "").lower():
+              raise SystemExit("PROMOTION_BLOCKED: production branch advanced after preflight")
+
+          status, reviews = call("GET", "/repos/" + repo + "/pulls/" + pr_number + "/reviews?per_page=100")
+          if status != 200 or not isinstance(reviews, list):
+              raise SystemExit("PROMOTION_BLOCKED: unable to re-read independent reviews")
+          author = pr.get("user", {}).get("login")
+          latest_reviews = {}
+          for review in reviews:
+              login = review.get("user", {}).get("login")
+              if not login:
+                  continue
+              previous = latest_reviews.get(login)
+              timestamp = review.get("submitted_at") or ""
+              previous_timestamp = previous.get("submitted_at") or "" if previous else ""
+              if previous is None or timestamp >= previous_timestamp:
+                  latest_reviews[login] = review
+          active_reviews = list(latest_reviews.values())
+          if any(review.get("state") == "CHANGES_REQUESTED" for review in active_reviews if review.get("user", {}).get("login") != author):
+              raise SystemExit("PROMOTION_BLOCKED: latest review requests changes")
+          if not any(
+              review.get("state") == "APPROVED"
+              and review.get("commit_id", "").lower() == expected
+              and review.get("user", {}).get("login") != author
+              and review.get("user", {}).get("type") == "User"
+              for review in active_reviews
+          ):
+              raise SystemExit("PROMOTION_BLOCKED: exact-head independent approval was withdrawn or is missing")
+
+          status, checks = call("GET", "/repos/" + repo + "/commits/" + expected + "/check-runs?per_page=100")
+          check_runs = checks.get("check_runs", []) if isinstance(checks, dict) else []
+          if status != 200 or not any(
+              item.get("name") == "CI / regression-and-package"
+              and item.get("app", {}).get("id") == 15368
+              and item.get("status") == "completed"
+              and item.get("conclusion") == "success"
+              for item in check_runs
+          ):
+              raise SystemExit("PROMOTION_BLOCKED: required exact-head GitHub Actions CI is no longer successful")
+          if any(
+              item.get("status") != "completed"
+              or item.get("conclusion") not in {"success", "skipped", "neutral"}
+              for item in check_runs
+          ):
+              raise SystemExit("PROMOTION_BLOCKED: an exact-head check is pending or failing")
 
           status, merged = call(
               "PUT",
