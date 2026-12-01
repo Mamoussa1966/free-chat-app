@@ -2671,3 +2671,39 @@ Re-read these exact run IDs and the production ref before making any post-merge 
 5. Obtain a fresh Streamlit runtime attestation only from a naturally active session; do not wake a sleeping application solely to manufacture evidence.
 6. Reassess all nine gates. Keep Public Beta NO-GO until every gate has independent evidence or an explicit scoped owner decision allowed by policy.
 
+
+
+---
+
+## FOLLOW-UP — exact Production merge checks completed (2026-12-01)
+
+This follow-up supersedes the earlier "post-merge checks in progress" statement above.
+
+### Exact merge-SHA checks
+
+Production remains at `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`. The following runs all completed **SUCCESS** on that exact SHA:
+
+- AI Council CI [#46698847209](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847209): SUCCESS. Full pytest suite **1,063 passed / 3 skipped / 0 failed**; both recorded full-suite summaries show that count. Release candidate ZIP integrity check passed. The workflow explicitly recorded `live_deployment_closure_proven=false`; this is an archive/automation-foundation proof, not deployed-runtime closure. Artifact [#15513989590](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847209/artifacts/15513989590); candidate ZIP SHA-256 `4e4735c06017993c8b3be09ff23dc772c38dfafa9ae68f1be49f974941803bb4`.
+- HOTFIX164.15 Regression and Final Closure Gate [#46698847093](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847093): SUCCESS. Full pytest suite **1,063 passed / 3 skipped**; version contract PASS; release ZIP and SHA-256 sidecar created and artifact uploaded. The separate "Publish only after explicit final-closure evidence" job was **SKIPPED**, consistent with current live closure not being proven. Artifact [#15513649724](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847093/artifacts/15513649724).
+- HOTFIX164.16 Bridge Runtime Evidence Closure [#46698847040](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847040): SUCCESS. Full pytest suite **1,063 passed / 3 skipped**; version contract and HOTFIX164.16 scope guards PASS; ZIP/SHA sidecar and artifact upload completed. Artifact [#15514649560](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847040/artifacts/15514649560).
+- HOTFIX164.17 Per-Request Bridge Runtime Proof [#46698847096](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847096): SUCCESS. Full pytest suite **1,063 passed / 3 skipped**; version contract and per-request scope guards PASS; ZIP/SHA sidecar and artifact upload completed. Artifact [#15513889606](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847096/artifacts/15513889606).
+- Supabase Preview check on the exact merge SHA completed SUCCESS [check #142826831087](https://github.com/Mamoussa1966/free-chat-app/runs/142826831087).
+- Cloudflare Workers Builds app check on the exact merge SHA completed SUCCESS [check #142826883893](https://github.com/Mamoussa1966/free-chat-app/runs/142826883893). This proves a build emitted, not active traffic, account billing/usage, live health, or source-version binding.
+
+### Read-only Production Status Report
+
+- [Production Status Report run #46699060599](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46699060599) and its job completed SUCCESS; its **internal report status is WARN**, not PASS.
+- The report bound to Production SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1` and recorded `current_commit_ci_status=PASS`, 66 Production CI runs / 0 CI failures in the last 30 days, and 83 workflow failures among the 1,000 recent repository workflow runs sampled.
+- Its recent failure sample included earlier account-acceptance attempts on the automation feature branch (including #46636894618), not the current Production merge SHA. The earlier account attempt was confirmed to fail closed on missing Environment inputs and issued no account API request.
+- It reported zero provider API calls and zero repository mutations. The sanitized artifact is [#15513154970](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46699060599/artifacts/15513154970).
+
+### Current disposition
+
+- Production HEAD remains `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`.
+- PR #137 is CLOSED/MERGED by squash; no further merge action is required for this bootstrap.
+- **HOTFIX164.30 live deployed-commit closure remains NOT PROVEN** for this Production SHA. Candidate packaging and offline regression passing do not substitute for a fresh app-generated runtime attestation plus exact-SHA closure proof.
+- No new controlled account acceptance workflow dispatch was performed. The connected GitHub tools still lack a workflow-dispatch operation and cannot inspect protected Environment secrets/variables. The owner reports that the two read-only secrets and Cloudflare account/health variables were saved, but their actual presence/scopes remain unverified until the read-only workflow runs successfully.
+- The account-read schedule latch remains intentionally disabled; do not enable it before a successful manual Production-branch run.
+- **Public Beta remains NO-GO / BLOCKED**. The remaining gates include Supabase Auth/Exposed Schemas and Advisor residuals, separate Worker Admin owner-consent evidence, Streamlit runtime SHA, current-SHA HOTFIX164.30 closure, Cloudflare active health/traffic/plan/billing/usage/Observability, and the accepted owner self-authorization governance risk.
+
+No Supabase/Cloudflare account write, Worker deployment/config change, provider inference, paid action, or Message/Request/Round/Bridge record creation occurred in these post-merge workflow checks.
