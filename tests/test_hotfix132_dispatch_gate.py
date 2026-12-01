@@ -12,28 +12,31 @@ def test_diagnostic_bridge_token_does_not_reject_dispatch_boundary():
     )
 
 
-def test_dispatch_gate_accepts_configured_explicit_free_model(monkeypatch):
+def test_dispatch_gate_accepts_configured_explicit_free_model():
     seat = next(s for s in SEATS if s.key == "gemini")
-    monkeypatch.setattr(
-        main,
-        "get_model_candidates_for_dispatch",
-        lambda _seat: ("gemini-test-free",),
+    ok, reason = main._dispatch_gate(
+        seat,
+        "abc123",
+        1,
+        "secret",
+        ("gemini-test-free",),
+        approved_model_candidates=("gemini-test-free",),
     )
-    ok, reason = main._dispatch_gate(seat, "abc123", 1, "secret", ("gemini-test-free",))
     assert ok is True
     assert reason == "READY_FREE_MODEL"
 
 
-def test_dispatch_gate_rejects_unapproved_or_mixed_model_candidates(monkeypatch):
+def test_dispatch_gate_rejects_unapproved_or_mixed_model_candidates():
     seat = next(s for s in SEATS if s.key == "gemini")
-    monkeypatch.setattr(
-        main,
-        "get_model_candidates_for_dispatch",
-        lambda _seat: ("gemini-3.8-flash",),
-    )
+    approved = ("gemini-3.8-flash",)
 
     ok, reason = main._dispatch_gate(
-        seat, "abc123", 1, "secret", ("gemini-injected-paid-model",)
+        seat,
+        "abc123",
+        1,
+        "secret",
+        ("gemini-injected-paid-model",),
+        approved_model_candidates=approved,
     )
     assert ok is False
     assert reason == "FREE_MODEL_NOT_APPROVED"
@@ -44,9 +47,18 @@ def test_dispatch_gate_rejects_unapproved_or_mixed_model_candidates(monkeypatch)
         1,
         "secret",
         ("gemini-3.8-flash", "gemini-injected-paid-model"),
+        approved_model_candidates=approved,
     )
     assert ok is False
     assert reason == "FREE_MODEL_NOT_APPROVED"
+
+
+def test_production_user_submission_enables_zero_cost_policy_revalidation():
+    from pathlib import Path
+
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    assert "enforce_zero_cost_model_policy=True" in source
+    assert "approved_model_candidates=approved_candidates" in source
 
 
 def test_dispatch_gate_rejects_only_invalid_configuration():

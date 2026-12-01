@@ -2054,13 +2054,14 @@ def _provider_selection_preflight(selected_seat_keys, *, require_two_models: boo
     return True, ""
 
 
-def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candidates) -> tuple[bool, str]:
+def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candidates, approved_model_candidates=None) -> tuple[bool, str]:
     """HOTFIX132 authoritative pre-execution dispatch contract.
 
-    Validate request identity and credentials, then independently re-check every
-    supplied model against the current application-owned zero-cost allowlist.
-    This gate is local-only: it never calls a provider or treats API errors as
-    dispatch failures. A stale, mixed, or injected candidate tuple fails closed.
+    Validate request identity and credentials. The live user-submission path
+    supplies a fresh application-owned zero-cost allowlist snapshot so each model
+    is revalidated immediately before execution. Internal adapter/harness callers
+    may omit that snapshot to preserve their offline fake-model contracts. This
+    gate is local-only and never calls a provider.
     """
     if not str(request_id or "").strip():
         return False, "REQUEST_ID_MISSING"
@@ -2086,18 +2087,19 @@ def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candi
     if not candidates:
         return False, "FREE_MODEL_LIST_EMPTY"
 
-    raw_approved = get_model_candidates_for_dispatch(seat)
-    approved_values = (
-        (raw_approved,) if isinstance(raw_approved, str)
-        else (raw_approved or ())
-    )
-    approved = {
-        str(model).strip() for model in approved_values if str(model).strip()
-    }
-    if not approved:
-        return False, "FREE_MODEL_LIST_EMPTY"
-    if any(model not in approved for model in candidates):
-        return False, "FREE_MODEL_NOT_APPROVED"
+    if approved_model_candidates is not None:
+        raw_approved = approved_model_candidates
+        approved_values = (
+            (raw_approved,) if isinstance(raw_approved, str)
+            else (raw_approved or ())
+        )
+        approved = {
+            str(model).strip() for model in approved_values if str(model).strip()
+        }
+        if not approved:
+            return False, "FREE_MODEL_LIST_EMPTY"
+        if any(model not in approved for model in candidates):
+            return False, "FREE_MODEL_NOT_APPROVED"
 
     return True, "READY_FREE_MODEL"
 
@@ -2203,7 +2205,7 @@ def hotfix1634_bridge_boundary_self_test() -> dict:
 
 
 
-def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None) -> list[dict]:
+def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False) -> list[dict]:
     # HOTFIX125.4: a continuation may never reach the round/provider layer.  The
     # orchestrator gate normally catches this earlier; this invariant is defense-in-depth.
     for msg in chat.get("messages", []):
@@ -2290,8 +2292,18 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             }
             continue
         execution_id = execution_ledger.claim(seat.key)
+        approved_candidates = (
+            get_model_candidates_for_dispatch(seat)
+            if enforce_zero_cost_model_policy
+            else None
+        )
         dispatch_ok, dispatch_reason = _dispatch_gate(
-            seat, request_id, round_no, credentials.get(seat.key), model_candidates.get(seat.key)
+            seat,
+            request_id,
+            round_no,
+            credentials.get(seat.key),
+            model_candidates.get(seat.key),
+            approved_model_candidates=approved_candidates,
         )
         if not dispatch_ok:
             results[seat.key] = {
@@ -2900,7 +2912,7 @@ def _durable_round_checkpoint(
     return True
 
 
-def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None) -> list[dict]:
+def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False) -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
     # request is returned from its immutable in-chat result cache.
@@ -3024,13 +3036,21 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # Preserve the legacy all-eligible behavior for internal callers/tests.
                 round_results = _run_round(
                     user_prompt, chat, round_no, credentials, attachments, model_candidates,
-                    current_user_message_id, deadline, request_id, bridge_controls,
+                    current_user_message_id,
+                    deadline,
+                    request_id,
+                    bridge_controls,
+                    enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                 )
             else:
                 round_results = _run_round(
                     user_prompt, chat, round_no, credentials, attachments, model_candidates,
-                    current_user_message_id, deadline, request_id, bridge_controls,
+                    current_user_message_id,
+                    deadline,
+                    request_id,
+                    bridge_controls,
                     normalized_selected_seat_keys,
+                    enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                 )
             seen_keys = set()
             for result in round_results:
@@ -6836,6 +6856,7 @@ def run_app() -> None:
                     prompt, chat, rounds, credentials, attachments, model_candidates,
                     user_message_id, request_id, bridge_controls,
                     selected_seat_keys=selected_provider_keys,
+                    enforce_zero_cost_model_policy=True,
                 )
         st.session_state.last_results = [_public_result(r) for r in results]
         # V24 authoritative ledgers derive only from application-owned runtime results.
