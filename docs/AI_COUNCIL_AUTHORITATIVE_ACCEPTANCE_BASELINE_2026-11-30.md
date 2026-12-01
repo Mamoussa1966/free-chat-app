@@ -453,3 +453,67 @@ This section is the controlling status for PR #131 and supersedes the 20:12 "val
 - PR #131 verified CI candidate artifact: outer SHA-256 `497d913779631cb29fc9c1d080504aeaf653ea3bba6349d82a7739d975a4edb8`; nested candidate SHA-256 `57d5801754361d5de9537ff4fa6ec1bd3bb5682a8e20f78589e6c66f2c31c85e`. Attestation clearly says `live_deployment_closure_proven=false`; no deployment is implied.
 - Current account-level Cloudflare Workers Free and Gemini AI Studio Free/no-billing status remains UNVERIFIED. No provider call, credit-consuming service, billing change, secret access, production data mutation or deployment occurred.
 - The next session should read this baseline and Issue #79's latest comment, re-read production SHA and actual ruleset, then proceed from any newly authorized task; do not repeat the completed CI or acceptance suites.
+
+---
+
+# AUTHORITATIVE UPDATE — PR #130 AND PR #131 MERGED (2026-12-01)
+
+**This is the newest controlling status. It supersedes earlier sections that describe PR #130/#131 as Draft, Ready for review, or unmerged, and supersedes earlier statements that production remained at SHA `8768e4...`.** Preserve those earlier entries as historical audit trail only.
+
+## Exact production commits after the authorized merges
+- Repository: `Mamoussa1966/free-chat-app`.
+- Production branch: `gitops-v0.4-final`.
+- Production now independently verified at: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- PR #130 squash merge: `8cb831f7022102f91012fcf20c517b5fe5a1734d`, merged 2026-12-01T04:25:25Z.
+- PR #131 squash merge: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`, merged 2026-12-01T04:29:27Z.
+- Production HEAD read back from GitHub after both merges and confirmed at the PR #131 merge SHA. No direct push to the protected production branch or bypass was used.
+
+## PR #130 — saved conversation identification
+- [PR #130](https://github.com/Mamoussa1966/free-chat-app/pull/130) is CLOSED / MERGED.
+- Exact reviewed PR head: `69c00ca7250d84f2c618bf105849eb2a93444660`; base: previous production SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`.
+- Squash merge commit / production checkpoint: `8cb831f7022102f91012fcf20c517b5fe5a1734d`.
+- Change scope: only `main.py` and `tests/test_conversation_history_caption.py` (2 files; 18 additions, 4 deletions). Saved-history captions now display the first 16 characters of the existing conversation ID while preserving message count, timestamp and blank-draft label. The history loader already uses the same canonical saved conversation identity; no new ID or storage behavior was introduced.
+- Exact-head core CI: [#46500129232](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129232) SUCCESS — **1,063 passed, 3 skipped**.
+- Other exact-head checks: browser phone viewport, Supabase Auth encrypted restore/account switching, local Supabase RLS/two-account isolation, and virtual microphone/audio preview all SUCCESS. RLS run [#46500129166](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129166): **37 SQL tests passed**. Browser/Auth [#46500129171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129171). Voice [#46500129288](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46500129288). Supabase Preview and optional Python matrix skips were environmental/workflow skips, not failures.
+- Post-merge checks on checkpoint SHA `8cb831f...`: AI Council CI [#46575627356](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627356), mobile browser [#46575627347](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627347), HOTFIX164.15 [#46575627551](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627551), HOTFIX164.16 [#46575627349](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627349), HOTFIX164.17 [#46575627360](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627360), and voice [#46575627361](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575627361) all SUCCESS. Full regression counts reported **1,063 passed, 3 skipped**.
+
+## PR #131 — immutable GitHub Actions dependency pins and artifact compatibility
+- [PR #131](https://github.com/Mamoussa1966/free-chat-app/pull/131) is CLOSED / MERGED.
+- Final exact reviewed head: `22899626e086ced9fc0254287e03c020b4951933`; exact base following PR #130: `8cb831f7022102f91012fcf20c517b5fe5a1734d`.
+- Squash merge / current production: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- Change scope: 14 workflow YAML files only (35 insertions, 35 deletions). All external `uses:` references across the 24 workflow files containing actions were pinned to immutable 40-character commit SHAs; the inventory enumerated all 25 workflow YAML paths. No runtime Python, migration/schema, Auth/RLS policy, secrets, provider, production data, billing, Cloudflare Worker config or deployment code was changed.
+- Upstream-verified immutable action versions:
+  - `actions/checkout` v7.0.1 — `3d3c42e5aac5ba805825da76410c181273ba90b1`.
+  - `actions/setup-python` v7.1.0 — `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`.
+  - `actions/upload-artifact` v7.0.2 — `cf430e030ddbb5b0abf93d22962f4752f3646cd9`.
+  - `actions/download-artifact` v8.0.2 — `9000827ccba6bdab643e8b6fd33ac0654aef8333`.
+  - `supabase/setup-cli` v3.2.0 — `689adcfb80d947100a1eab127289b97d1fb07b13`; Supabase CLI executable remains pinned at `2.122.0`.
+- **Important review finding corrected before merge:** the initial expanded PR paired upload-artifact v7.0.2 with download-artifact v4.3.0 in `.github/workflows/hotfix164-15-release.yml`. We did not merge that state. We verified the upstream v7.0.2 upload and v8.0.2 download release metadata (both use `@actions/artifact v6.3.1`), corrected the download action to v8.0.2 and then revalidated. The correction was committed as `0280500a659ad83f0edaff5327f6fb780013f97c`; after PR #130 changed production base, the final branch was rebuilt on the new base without changing its 14-file diff, resulting in tested head `22899626...`.
+- Final exact-head core CI push [#46575697713](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575697713) and PR event [#46575705095](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575705095): SUCCESS, **1,063 passed, 3 skipped**, HOTFIX164.30 release identity, production core gate, file preservation, candidate ZIP checksum, detached SHA-256 and archive integrity passed.
+- Final exact-head Supabase local RLS [#46575705117](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575705117): SUCCESS — isolated local stack start, migrations, **37 SQL tests passed**, stack teardown and checkout cleanup passed.
+- Final exact-head Wrangler dry-run [#46575705149](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575705149): SUCCESS; no Cloudflare credentials, API call or Worker deployment.
+- Supabase Preview: SKIPPED because Preview branches are disabled in the project integration; no setting was changed. This is a documented integration skip, not a test failure.
+- Final PR131 candidate artifact [15452830616](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46575697713/artifacts/15452830616) uploaded after exact-head CI passed. It is a CI candidate, not a production deployment.
+- Live GitHub ruleset #25483477 was re-read before merge: active; strict required `CI / regression-and-package`; required thread resolution; squash-only; 0 required approvals; no bypass actors and current user `can_bypass=never`. We left ruleset untouched. Both PRs had no unresolved review threads; formal approving reviews were not required by the active ruleset. The owner explicitly authorized review and merge in this conversation.
+
+## Post-merge checks on the final production SHA `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`
+All four triggered production push workflows completed **SUCCESS** on this exact final SHA:
+- AI Council CI [#46576104756](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576104756): SUCCESS — **1,063 passed, 3 skipped**; release identity, production core gate, file preservation, SHA-256 sidecar, ZIP integrity and artifact upload passed.
+- HOTFIX164.15 [#46576104758](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576104758): SUCCESS — **1,063 passed, 3 skipped**; publish job intentionally SKIPPED because the trigger was a push, not a manually dispatched release. No GitHub Release was created.
+- HOTFIX164.16 [#46576104742](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576104742): SUCCESS — **1,063 passed, 3 skipped**, scope guards and candidate archive checks passed.
+- HOTFIX164.17 [#46576104815](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576104815): SUCCESS — **1,063 passed, 3 skipped**, scope guards and candidate archive checks passed.
+- The latest production branch read after those runs still points to `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- These are GitHub source/CI checks; they do not independently prove that Streamlit Community Cloud has finished pulling the new commit.
+
+## Deployment binding caveat — do not reuse the previous SHA's closure
+- HOTFIX164.30 independent deployed-commit closure remains a valid PASS for the earlier deployed SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17` only (workflow [#46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439)). That evidence must not be represented as a new closure for `f5ca2a...`.
+- The current application source has not changed in PR #131, but the production commit identity did change after both merges. A fresh runtime/source-bundle attestation and independent HOTFIX164.30 closure must be bound to `f5ca2a...` only after the live Streamlit runtime is independently observed on that SHA.
+- No Firecrawl, TinyFish, paid browser credits, API keys, provider calls, billing changes, app secrets, production database writes or Worker deployments were used to complete these PR reviews/merges.
+- Do not ask the user to repeat PR tests, RLS, mobile, voice, or HOTFIX acceptance that are already green. Do not infer that Streamlit is deployed merely because GitHub merge and CI passed. Check a supported, no-extra-cost first-party runtime/status source first; if no free authorized view exists, report the runtime binding as UNVERIFIED rather than request repeated work or make up an attestation.
+
+## Current continuation after PR #130/#131
+- Production HEAD: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- PR #130 and #131 are closed/merged. Their old Draft/Ready/unmerged statuses above this section are historical only.
+- Do not rerun the successful 1,063-test suite, 37 SQL tests, Wrangler dry-run or PR browser checks unless changed source or a concrete regression requires it.
+- Keep PR #112 Clerk and PR #118 Gemini automation isolated/Draft/NO-GO. Keep provider dispatch disabled until exact account-level Free/no-billing eligibility is independently proven.
+- The next engineering step is to preserve this baseline and Issue #79 with the final merge SHA/checks, then determine the next unfinished work item without repeating acceptance.
