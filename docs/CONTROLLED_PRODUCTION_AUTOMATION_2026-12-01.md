@@ -142,3 +142,21 @@ The probe uses a separate optional user-owned `CLOUDFLARE_BUILDS_USER_READ_TOKEN
 Script-settings allowlisting also distinguishes a missing Observability object from false values and records `observability.enabled`, `observability.logs.enabled`, invocation-log/persistence flags, sampling rates, `observability.traces.enabled`, trace persistence/sampling, and Issues enablement only when Cloudflare returns correctly typed values. Absence remains `not_returned`, not OFF.
 
 The account workflow is still production-ref-guarded, daily, read-only, and uses no provider inference or billable actions.
+
+
+---
+
+## Follow-up — Observability schema optionality corrected (2026-12-01)
+
+Cloudflare's current Script Settings schema marks the root Observability object as optional in the API type, but `observability.enabled` is required when the object is returned. Agents, Issues, Logs and Traces sub-objects and most nested controls are optional. The Logs object, when present, requires both `enabled` and `invocation_logs`; nullable sampling rates and nullable trace propagation policy have documented special meanings.
+
+The controlled report now distinguishes:
+- `missing_fields`: required controls absent/malformed or a present value with the wrong type; this blocks a complete settings status.
+- `optional_fields_not_returned`: schema-optional values absent/null; they remain `not_returned` or `api_default_not_explicit`, never false.
+- Explicit null `propagation_policy`: reported as `not_enabled_for_account`; omitted propagation field remains `not_returned`.
+
+This prevents treating legitimate sparse API responses as failures, while still avoiding any inference that omitted optional settings are disabled. Destination names remain redacted; only counts are retained.
+
+Official schema references:
+- https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/methods/get/
+- https://developers.cloudflare.com/api/typescript/resources/workers/subresources/scripts/

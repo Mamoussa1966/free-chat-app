@@ -393,73 +393,20 @@ jobs:
               if settings_status == 200 and settings and settings.get("success") is True:
                   safe = settings.get("result", {})
                   if isinstance(safe, dict):
-                      tags = safe.get("tags", [])
-                      tail_consumers = safe.get("tail_consumers", [])
-                      raw_observability = safe.get("observability")
-                      observability_object_returned = isinstance(raw_observability, dict)
-                      observability = raw_observability if observability_object_returned else {}
-                      logs = observability.get("logs") if isinstance(observability.get("logs"), dict) else {}
-                      traces = observability.get("traces") if isinstance(observability.get("traces"), dict) else {}
-                      issues = observability.get("issues") if isinstance(observability.get("issues"), dict) else {}
-                      missing_observability_fields = []
-                      if not observability_object_returned or not isinstance(observability.get("enabled"), bool):
-                          missing_observability_fields.append("observability.enabled")
-                      for field_name, source_obj, source_key in (
-                          ("observability.logs.enabled", logs, "enabled"),
-                          ("observability.logs.invocation_logs", logs, "invocation_logs"),
-                          ("observability.traces.enabled", traces, "enabled"),
-                      ):
-                          if not isinstance(source_obj.get(source_key), bool):
-                              missing_observability_fields.append(field_name)
-                      if not observability_object_returned or missing_observability_fields:
+                      from cloudflare_observability_attestation import summarize_worker_script_observability
+
+                      observability_report = summarize_worker_script_observability(safe)
+                      report["cloudflare"]["script_settings_allowlist"] = observability_report["settings"]
+                      report["cloudflare"]["observability_settings_status"] = observability_report["status"]
+                      report["cloudflare"]["observability_missing_fields"] = observability_report["missing_fields"]
+                      report["cloudflare"]["observability_optional_fields_not_returned"] = observability_report["optional_fields_not_returned"]
+                      if observability_report["status"] != "PASS":
+                          missing = observability_report["missing_fields"] or ["settings"]
                           unverified_items.append(
-                              "Cloudflare Worker script-settings omitted typed Observability controls: "
-                              + ",".join(missing_observability_fields or ["observability"])
+                              "Cloudflare Worker script-settings returned incomplete or malformed typed controls: "
+                              + ",".join(missing)
                               + "; per-Worker Observability remains UNVERIFIED."
                           )
-                      report["cloudflare"]["script_settings_allowlist"] = {
-                          "logpush": safe.get("logpush") if isinstance(safe.get("logpush"), bool) else "not_returned",
-                          "observability_object_returned": observability_object_returned,
-                          "observability_enabled": (
-                              observability.get("enabled")
-                              if isinstance(observability.get("enabled"), bool)
-                              else "not_returned"
-                          ),
-                          "observability_logs_enabled": (
-                              logs.get("enabled") if isinstance(logs.get("enabled"), bool) else "not_returned"
-                          ),
-                          "observability_invocation_logs_enabled": (
-                              logs.get("invocation_logs") if isinstance(logs.get("invocation_logs"), bool) else "not_returned"
-                          ),
-                          "observability_logs_persist": (
-                              logs.get("persist") if isinstance(logs.get("persist"), bool) else "not_returned"
-                          ),
-                          "observability_logs_head_sampling_rate": (
-                              logs.get("head_sampling_rate")
-                              if isinstance(logs.get("head_sampling_rate"), (int, float))
-                              and not isinstance(logs.get("head_sampling_rate"), bool)
-                              and 0 <= logs.get("head_sampling_rate") <= 1
-                              else "not_returned"
-                          ),
-                          "observability_traces_enabled": (
-                              traces.get("enabled") if isinstance(traces.get("enabled"), bool) else "not_returned"
-                          ),
-                          "observability_traces_persist": (
-                              traces.get("persist") if isinstance(traces.get("persist"), bool) else "not_returned"
-                          ),
-                          "observability_traces_head_sampling_rate": (
-                              traces.get("head_sampling_rate")
-                              if isinstance(traces.get("head_sampling_rate"), (int, float))
-                              and not isinstance(traces.get("head_sampling_rate"), bool)
-                              and 0 <= traces.get("head_sampling_rate") <= 1
-                              else "not_returned"
-                          ),
-                          "observability_issues_enabled": (
-                              issues.get("enabled") if isinstance(issues.get("enabled"), bool) else "not_returned"
-                          ),
-                          "tag_count": len(tags) if isinstance(tags, list) else "not_returned",
-                          "tail_consumer_count": len(tail_consumers) if isinstance(tail_consumers, list) else "not_returned"
-                      }
                       report["cloudflare"]["script_settings_status"] = "PASS"
                   else:
                       report["cloudflare"]["script_settings_status"] = "FAIL_UNEXPECTED_SHAPE"
