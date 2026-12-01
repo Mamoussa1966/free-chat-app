@@ -173,8 +173,11 @@ jobs:
               )
               report["cloudflare"]["deployments_http_status"] = deploy_status
               if deploy_status == 200 and deployments and deployments.get("success") is True:
-                  records = deployments.get("result")
+                  result_object = deployments.get("result")
+                  records = result_object.get("deployments") if isinstance(result_object, dict) else None
                   if isinstance(records, list):
+                      # Cloudflare documents the first listed deployment as the
+                      # latest deployment actively serving traffic.
                       active = records[0] if records and isinstance(records[0], dict) else {}
                       versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
                       report["cloudflare"]["deployments_status"] = "PASS"
