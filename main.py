@@ -2292,19 +2292,23 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             }
             continue
         execution_id = execution_ledger.claim(seat.key)
-        approved_candidates = (
-            get_model_candidates_for_dispatch(seat)
-            if enforce_zero_cost_model_policy
-            else None
-        )
-        dispatch_ok, dispatch_reason = _dispatch_gate(
-            seat,
-            request_id,
-            round_no,
-            credentials.get(seat.key),
-            model_candidates.get(seat.key),
-            approved_model_candidates=approved_candidates,
-        )
+        if enforce_zero_cost_model_policy:
+            approved_candidates = get_model_candidates_for_dispatch(seat)
+            dispatch_ok, dispatch_reason = _dispatch_gate(
+                seat,
+                request_id,
+                round_no,
+                credentials.get(seat.key),
+                model_candidates.get(seat.key),
+                approved_model_candidates=approved_candidates,
+            )
+        else:
+            # Preserve the exact legacy call shape for isolated harnesses and
+            # tests that inject an observer around the dispatch gate.
+            dispatch_ok, dispatch_reason = _dispatch_gate(
+                seat, request_id, round_no, credentials.get(seat.key),
+                model_candidates.get(seat.key),
+            )
         if not dispatch_ok:
             results[seat.key] = {
                 "seat": seat.key, "name": seat.name, "label": seat.label,
