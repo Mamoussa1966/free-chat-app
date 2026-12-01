@@ -574,3 +574,21 @@ This is the newest controlling continuation after PR #130/#131 merged. Earlier b
 - GitHub's read-only production status report [#46576229755](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46576229755) is tied to `f5ca2...` and proves source/CI health only; it explicitly does not attest to Streamlit Community Cloud live runtime. The earlier HOTFIX164.30 closure #46496993439 remains tied to `8768e4...` only.
 - Therefore live Streamlit runtime commit binding remains **UNVERIFIED**. Do not infer a deployment from green GitHub CI, do not reuse prior-SHA HOTFIX evidence, and do not invent an attestation. Recheck only via a supported, authorized, no-extra-cost first-party source when one is available.
 - PR #132 remains Ready for review/unmerged; it is a one-file migration filename correction. Local core CI and local RLS passed (1,063/3 and 37 SQL tests), but no merge was made because the user's earlier explicit authorization covered PRs #130 and #131 only. The hosted Supabase post-merge confirmation remains pending that separate PR #132 merge authorization.
+
+## PR #132 — Squash merge and production-head verification (2026-12-01)
+
+**This section supersedes all earlier statements in this baseline/Issue #79 that PR #132 was open, unmerged, or awaiting authorization.** The repository owner explicitly authorized PR #132 in this conversation.
+
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/132
+- PR state: CLOSED / MERGED at 2026-12-01T04:49:02Z; merge method: Squash.
+- GitHub merge response: merged=true; merge commit: 20c0a34ebcead9503d53a93aa54b736aa8acfb3e.
+- Immediately after merge, GitHub branch API independently confirmed protected production branch gitops-v0.4-final HEAD exactly 20c0a34ebcead9503d53a93aa54b736aa8acfb3e. PR API independently returned state=closed, merged=true, and matching merge_commit_sha.
+- Merge was conditional on expected PR head a9c6131e9916fc1f5fb190e24ab1bbbfdf9f7fc0; GitHub accepted that exact head.
+- Parent commit is prior production f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe.
+- PR diff was exactly one rename, 0 additions, 0 deletions, 0 content changes: 20261109100000_cloudflare_worker_authenticated_gateway.sql → 20261109133151_cloudflare_worker_authenticated_gateway.sql. Git blob was preserved byte-for-byte (76f93ddfc82a9f07f1316a5d70ecf691ea598825). No SQL statement/body change was made.
+- Before merge, exact PR head core CI succeeded (1,063 passed, 3 skipped) in #46577069688; duplicate push CI succeeded in #46577048068; local Supabase RLS succeeded in #46577069704, replaying all five local migrations and passing 37 SQL tests. Do not repeat without source change or regression.
+- PR-time Supabase Preview was SKIPPED because preview branch creation is disabled. This is not a pass.
+- Post-merge workflows were triggered on 20c0a34ebcead9503d53a93aa54b736aa8acfb3e: AI Council CI #46578461452, HOTFIX164.17 #46578461500, HOTFIX164.15 #46578461407, HOTFIX164.16 #46578461408. At the time of this baseline update, all four were IN_PROGRESS. Supabase post-merge check #142406757192 was also IN_PROGRESS (Waiting for branch action run to complete). Re-read exact-head checks before claiming final outcomes.
+- No manual migration repair, db push, apply_migration, SQL/DDL, schema/data/Auth/RLS/Secrets/Worker change was performed by the assistant. The Supabase GitHub integration may automatically evaluate the corrected migration after merge; inspect its actual result separately.
+- Production source HEAD is now 20c0a34ebcead9503d53a93aa54b736aa8acfb3e. This does not prove Streamlit Community Cloud serves that SHA. Live Streamlit runtime binding remains UNVERIFIED until an independently observed first-party, no-extra-cost source attests it. Do not reuse older HOTFIX164.30 evidence from SHA 8768e4....
+- Preserve $0-only restrictions: no Firecrawl/TinyFish or other credit-bearing browser, no paid fallback, no Gemini/Cloudflare Workers AI calls until private account eligibility is independently proven, and no manual production DB change.
