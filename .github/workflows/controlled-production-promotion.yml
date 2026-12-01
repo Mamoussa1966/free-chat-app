@@ -153,8 +153,8 @@ jobs:
           for path in paths:
               lower = path.lower()
               if (
-                  lower.startswith("supabase/migrations/")
-                  or lower.startswith("supabase/functions/")
+                  lower.startswith(".github/")
+                  or lower.startswith("supabase/")
                   or lower.startswith("cloudflare/")
                   or lower.startswith(".env")
                   or lower.endswith(".sql")
