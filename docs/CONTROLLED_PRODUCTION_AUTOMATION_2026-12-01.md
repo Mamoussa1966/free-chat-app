@@ -23,7 +23,7 @@ These exclusions preserve the existing $0 provider policy and separate the app-c
 
 File: .github/workflows/controlled-account-acceptance.yml
 
-Supabase, Cloudflare configuration, deployment, subscription and billing-history calls use HTTP GET. The only POST is a fixed Cloudflare GraphQL **query** against `workersInvocationsAdaptive`; Cloudflare's Analytics GraphQL API supports Query operations and does not support Mutations. No arbitrary GraphQL text, provider prompt, user content, database query, or write operation is submitted. The workflow performs no model inference, database/Auth/RLS writes, Worker deployment, configuration mutation, or traffic change. The public canary `/health` probe uses GET only. Once enabled, the workflow runs daily at 10:15 Asia/Riyadh on the production branch. Scheduled execution remains disabled until the Environment enable latch is set. Manual execution and the one-time branch-validation push are restricted to the repository owner.
+Supabase, Cloudflare configuration, deployment, subscription and billing-history calls use HTTP GET. The only POST is a fixed Cloudflare GraphQL **query** against `workersInvocationsAdaptive`; Cloudflare's Analytics GraphQL API supports Query operations and does not support Mutations. No arbitrary GraphQL text, provider prompt, user content, database query, or write operation is submitted. The workflow performs no model inference, database/Auth/RLS writes, Worker deployment, configuration mutation, or traffic change. The public canary `/health` probe uses GET only. The workflow runs daily at 10:15 Asia/Riyadh on the protected Production branch after bootstrap merge. Manual dispatch is owner-only and its protected Environment restricts execution to that same Production branch; there is no push-triggered path that exposes account secrets to a feature branch.
 
 It reads only these fixed account surfaces:
 - Supabase Auth configuration via `GET /v1/projects/{ref}/config/auth` using `auth_config_read`.
@@ -47,8 +47,9 @@ Configure this environment once:
 - Variable `CLOUDFLARE_ACCOUNT_ID`: the 32-character account ID, stored as a protected environment variable.
 - Variable `CLOUDFLARE_WORKER_HEALTH_URL`: the canary's exact URL in the form `https://ai-council-cloudflare-canary.<account-subdomain>.workers.dev/health`. The code validates HTTPS, hostname shape and exact path; it sends no authorization header to the public health URL.
 - Variable CONTROLLED_ACCOUNT_READS_ENABLED with the exact value `I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` only after both read-only tokens and the account ID are configured. This unlocks the daily schedule; without it, scheduled reads are skipped.
-- Restrict deployment branches to the controlled automation branch and gitops-v0.4-final.
-- Manual and push-triggered runs require actor Mamoussa1966; scheduled runs require the enable variable above.
+- Restrict Environment deployment branches to `gitops-v0.4-final` only. Do not permit the automation/feature branch to access account secrets.
+- Manual dispatch requires actor `Mamoussa1966`; scheduled runs require the enable variable above.
+- The account workflow has no `push` trigger. Do not add one while this Environment contains account credentials.
 
 Never paste tokens into ChatGPT, Issues, source files, workflow variables, or build logs. Do not use a Global Cloudflare API key, Supabase `service_role` key, or any write permission in this read-only Environment. Only store the health URL and account ID as GitHub Environment variables; never put secrets in variables.
 
