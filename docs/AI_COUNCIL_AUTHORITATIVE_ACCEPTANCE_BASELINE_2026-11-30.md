@@ -3107,3 +3107,19 @@ No listed PR was rebased, changed, approved or merged in this continuation. No P
 - This continuation changed no Production source beyond the previously merged PR #140; no Cloudflare/Supabase/Auth/RLS/DB/secret/token/Worker setting/traffic/deployment/billing change, no provider inference, and no conversation lifecycle record was created.
 - At the next engineering session: read this permanent baseline first; then fetch Issue #79 and its newest comment; then directly fetch current Production branch SHA, all open PR exact heads/bases/reviews/checks, and any new scheduled account-read artifact. Do not trust any static SHA or date in historical text.
 - Engineering is the sole writer of this baseline and Issue #79. Provider/security automation results are report-only. The daily engineering automation should be updated to this current Production SHA and constraints, while retaining its existing Asia/Riyadh daily schedule.
+
+
+---
+
+## CORRECTION — direct exact-head check-run verification for open PR #118 (2026-12-01)
+
+The preceding inventory's caution about inconsistent check metadata is superseded by a direct GitHub check-runs GET made against PR #118's exact head SHA `f0290f4888474fe2fe6039e99267c49ec4948139`.
+
+- AI Council CI / regression-and-package run [#46397056234](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46397056234): SUCCESS.
+- A later exact-head AI Council CI run [#46397067255](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46397067255): SUCCESS.
+- Dependabot Python Compatibility [#46397067253](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46397067253): SKIPPED.
+- Supabase Preview: SKIPPED.
+- Submitted PR review inventory: one OWNER COMMENTED review dated 2026-11-30T10:00:05Z; no APPROVED review. COMMENTED is not approval.
+- PR #118 remains Draft/OPEN/UNMERGED and based on stale SHA `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0`, which is an ancestor older than current Production `9dc2e49ca8dd86294a44b579253306dd9fad01bc`. Its CI success does not prove compatibility after rebase and does not authorize merge.
+
+No PR branch or source was changed. The open PR inventory and no-stale-base-merge rule remain in force.
