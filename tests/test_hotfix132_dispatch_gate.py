@@ -129,3 +129,20 @@ def test_live_dispatch_blocks_candidates_outside_fresh_zero_cost_allowlist(monke
     assert results[0]["dispatch_decision"] == "DISPATCH_REJECTED"
     assert results[0]["execution_started"] is False
     assert results[0]["attempted_models"] == []
+
+def test_dispatch_gate_rejects_legacy_gemini_models_with_billable_redirects():
+    seat = next(s for s in SEATS if s.key == "gemini")
+    approved = ("gemini-3.5-flash-lite",)
+    legacy_candidates = ("gemini-2.5-flash", "gemini-2.5-pro")
+
+    ok, reason = main._dispatch_gate(
+        seat,
+        "legacy-redirect-request",
+        1,
+        "test-only-credential",
+        legacy_candidates,
+        approved_model_candidates=approved,
+    )
+
+    assert ok is False
+    assert reason == "FREE_MODEL_NOT_APPROVED"
