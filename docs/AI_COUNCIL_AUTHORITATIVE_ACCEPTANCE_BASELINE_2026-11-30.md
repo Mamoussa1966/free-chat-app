@@ -2707,3 +2707,42 @@ Production remains at `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`. The following 
 - **Public Beta remains NO-GO / BLOCKED**. The remaining gates include Supabase Auth/Exposed Schemas and Advisor residuals, separate Worker Admin owner-consent evidence, Streamlit runtime SHA, current-SHA HOTFIX164.30 closure, Cloudflare active health/traffic/plan/billing/usage/Observability, and the accepted owner self-authorization governance risk.
 
 No Supabase/Cloudflare account write, Worker deployment/config change, provider inference, paid action, or Message/Request/Round/Bridge record creation occurred in these post-merge workflow checks.
+
+
+---
+
+## FOLLOW-UP — controlled account acceptance run #46701977512 (2026-12-01 17:20 UTC)
+
+### Execution identity
+
+- Owner manually dispatched **AI Council Controlled Account Acceptance (read-only)** on `gitops-v0.4-final`.
+- GitHub Actions run [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512): workflow and the single read-only account-evidence job **completed SUCCESS**.
+- Exact checked source SHA: `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`. A fresh branch read after execution confirmed `gitops-v0.4-final` still points to this SHA.
+- Sanitized artifact [#15516032299](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512/artifacts/15516032299); archive digest `sha256:ee2952b0ef2b23122d7ea95d7c0b7486d8c21ceb9d6303513bda5b73e1183113`. Embedded report SHA-256: `c301dfa0ec01853ccc50ab73008315aeaf0b06f30e77b4521bbf3820304d14ca`.
+- **Important distinction:** workflow/job conclusion SUCCESS; sanitized report's `overall_status=PARTIAL_UNVERIFIED`. A successful Actions job is not full account acceptance.
+
+### Verified read results
+
+- Supabase Auth endpoint HTTP 200 / PASS. Signup is not disabled; email autoconfirm is off. Password minimum is at least 12 characters but not 14. Leaked-password protection is disabled; CAPTCHA is disabled. Lowercase, uppercase, digits and symbols are required. TOTP enrollment and verification are enabled. Password-change reauthentication is not required.
+- Supabase PostgREST HTTP 200 / PASS. Two exposed schemas were reported; `public` is exposed, while the private Cloudflare schema is not exposed and is not in the extra search path. Max rows is 1,000. DB pool value was not returned.
+- Cloudflare Deployments HTTP 200 / PASS. Latest deployment was present; one serving version carried 100% of reported traffic at query time.
+- Cloudflare Worker script settings HTTP 200 / PASS; Logpush reported false. Observability-enabled state was not returned and remains UNVERIFIED.
+- Cloudflare subscriptions and billing-history endpoints each returned HTTP 200 / PASS with zero records returned. This is not proof of a Free plan, no future charges, or absence of all billing arrangements.
+- Configured Worker health endpoint returned HTTP 200 / PASS; `ok`, service identity and release identity checks matched.
+- All account read methods were bounded to GET and a fixed GraphQL query-only POST. No GraphQL mutation, provider inference, database write, Auth/RLS write, Worker deployment/settings write, or raw-log/secret persistence occurred.
+
+### Outstanding / UNVERIFIED
+
+- Cloudflare Workers Analytics returned HTTP 200 but zero adaptive rows and none of the requests/errors/subrequests metrics. This is missing telemetry, not zero usage; full-window request totals are not proven.
+- Cloudflare billable-usage endpoint returned HTTP 403. Workers AI usage remains UNVERIFIED; no zero-usage or zero-cost conclusion is permitted.
+- Exact active Worker version-to-source-commit mapping was not queried and remains UNVERIFIED.
+- Cloudflare Observability-enabled state was not returned.
+- Streamlit live process SHA and process start time remain UNVERIFIED; an application runtime attestation is still required.
+- Report status is **PARTIAL_UNVERIFIED**, with zero optional failures and four explicit unverified-item groups (Analytics completeness, billable usage/Workers AI, Worker source mapping, Streamlit runtime attestation; Observability is also not returned in script settings).
+
+### Operating decision
+
+- Keep `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` **unset**. The first run completed technically, but the report is partial and must not be promoted to full acceptance or used to enable recurring monitoring as a green gate.
+- Do not change token scopes or grant write permissions to address HTTP 403 without first confirming the exact official endpoint permission/availability requirement.
+- **HOTFIX164.30 deployed-commit closure remains NOT PROVEN; Public Beta remains NO-GO / BLOCKED.** This account-read workflow does not attest the Streamlit runtime or close the deployed-commit gate.
+- No application, database, Auth/RLS, Cloudflare Worker, provider, billing, or conversation-state write was performed by this run.
