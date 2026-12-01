@@ -2092,3 +2092,81 @@ The account workflow now has the following bounded queries:
 - Cloudflare GraphQL supports Queries only (no Mutations): https://github.com/cloudflare/skills/blob/main/skills/cloudflare/references/graphql-api/api.md
 - Cloudflare account billable usage Alpha/restricted: https://developers.cloudflare.com/api/resources/billing/subresources/usage/methods/get_account_usage_v2/
 - GitHub Actions artifacts are downloadable by repository readers: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts
+
+
+---
+
+## Authoritative continuation — production-only account-secret boundary and final PR #137 verification (2026-12-01)
+
+This section supersedes older PR #137 head/check and account-workflow trigger statements above. It does not change Production.
+
+### 1. Live references checked before this addendum
+- Previous permanent baseline commit: `5a19cc3e70facdff36769f89cd4550c2120500db`; blob `a9ac0bfdcfd1f1f8fe715f4933fd03292db7f61c`.
+- Newest Issue #79 comment read before refreshing live GitHub refs: `#7309800992`.
+- Production branch direct read: `gitops-v0.4-final = 20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Open PR inventory remains eight: #137, #135, #136, #134, #133, #128, #127, #118, #112. No PR merged.
+
+### 2. PR #137 — latest exact head and required CI
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/137
+- Current exact head: `ce47122c75d52a2cbdd9b52ad0f4ac6447642fa1`; current base remains Production `20c0a34...`.
+- State: OPEN / READY FOR REVIEW / UNMERGED / mergeable. Review list remains empty.
+- Exact-head push CI #46637985602: SUCCESS.
+- Exact-head PR CI #46637996709: SUCCESS.
+- Both runs execute the required `CI / regression-and-package` job.
+- Full suite: **1,063 passed / 3 skipped / 0 failed**.
+- Verified production-core gate, release identity, file-preservation contract, ZIP build/checksum and compressed archive integrity all PASS.
+- Candidate SHA-256: `35f04a0a0ad5aead2268834112a7cc5ae80c96fc76698e6c896fb6b26bc685f6`.
+- CI artifact #15483246296; artifact archive SHA-256 `31f430418f6d7a74051cc38049630280b5d78cdc229369d12dcc823b33a95ac1`.
+- PR description updated with the final exact-head evidence. No review submitted, no Ready conversion needed, no merge and no deployment.
+
+### 3. Security correction: account secrets are now Production-branch-only
+- The account-read Workflow no longer has a `push` trigger. It supports only owner-only `workflow_dispatch` and the daily schedule.
+- The repository default branch was directly verified as `gitops-v0.4-final`; therefore the daily schedule executes on the intended Production branch after bootstrap merge.
+- The `acceptance-readonly` GitHub Environment must restrict deployment branches to `gitops-v0.4-final` only. Do not permit the feature/automation branch.
+- This avoids granting a long-lived read-only account token to workflow code that can be altered on a PR branch before independent review. The manual dispatch condition also requires the repository owner, and the scheduled job requires the exact environment enable latch.
+- The PR #137 account workflow files were not deployed to Production and the account-read workflow was not re-run after this security change; the account Environment is not configured.
+- The last account run #46636894618 occurred before push-trigger removal. It failed closed because the protected Environment inputs were empty. No account API request was sent.
+
+### 4. Account read workflow safeguards — final design
+- Supabase Auth and PostgREST config reads are project-scoped to `auth_config_read` and `data_api_config_read`.
+- Cloudflare account read token requires Individual Workers Metadata Read-Only for only `ai-council-cloudflare-canary`, Account Analytics Read for a fixed GraphQL Query, and Billing Read for subscription/billing history and optional billable usage.
+- `CLOUDFLARE_ACCOUNT_ID` is validated as 32 hex characters.
+- Optional `CLOUDFLARE_WORKER_HEALTH_URL` is validated as exact HTTPS canary hostname and `/health` path. No auth token is sent to the public health endpoint, and the URL/raw response body is not persisted.
+- Cloudflare deployments report traffic percentages and serving-version count. An empty deployment list or missing serving-version breakdown is UNVERIFIED, not PASS.
+- Cloudflare Analytics does not convert omitted metrics to zero. Each of requests/errors/subrequests is separately marked present/omitted; no rows, missing fields, or the 1,000-row cap keep the totals UNVERIFIED/partial.
+- The only POST is a hard-coded GraphQL Analytics **query**; the endpoint supports Query operations and no Mutations. No provider inference or database/resource write.
+- Billable usage is Alpha/restricted. If it returns a permission/account error, Workers AI usage remains UNVERIFIED. If available, only aggregate records/units and product-family names are reported; exact quantities and rated costs are omitted.
+- Public Actions artifacts are downloadable by repository readers, so the JSON report stores only minimal booleans/aggregates, no raw Auth configuration, actual password length, schema names, account ID, Worker version IDs, health URL/body, raw billing rows, usage quantities/costs or secrets.
+- Active Worker Version-to-build commit mapping remains UNVERIFIED because the dedicated Builds-by-version lookup requires stronger Builds permission than the read-only profile. Do not request an edit-capable token solely to close this mapping.
+- Streamlit live process SHA/start time remains UNVERIFIED until the actual running app emits a fresh redacted runtime attestation.
+
+### 5. Missing first-party inputs — account reads have not yet succeeded
+The account workflow's last read attempt #46636894618 failed closed and uploaded artifact #15483210085 (SHA-256 `71ae2f53bd2c2f7279077d48dc152cccd9023ed8f9d372b00c3bec179dac437a`). The three mandatory values were empty:
+- `SUPABASE_MGMT_READ_TOKEN`
+- `CLOUDFLARE_READONLY_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+The health URL was also unset:
+- `CLOUDFLARE_WORKER_HEALTH_URL`
+
+No value was read from an actual account and no account API request was sent. This run is workflow/input fail-closed evidence only.
+
+### 6. Nine Public Beta gates — unchanged disposition
+1. Security Advisor warnings: **OPEN / FAIL** (two WARN).
+2. Leaked-password residual risk: **OWNER DECISION REQUIRED** (HIBP Pro+; project remains Free; no upgrade). No explicit written residual-risk acceptance was present.
+3. Hosted Auth settings: **UNVERIFIED** (wait for protected first-party config read).
+4. Worker Admin operator owner approval: **NOT PROVEN** (active operator identity/action list still not independently matched with a separate consent record).
+5. Hosted Data API Exposed Schemas: **UNVERIFIED** (wait for first-party PostgREST config read).
+6. GitHub independent approval enforcement: **BLOCKED** (Ruleset #25483477 still requires zero approvals; CODEOWNERS and latest-push approval false).
+7. Streamlit live runtime identity: **UNVERIFIED** (no live SHA/source-bundle/start-time attestation).
+8. HOTFIX164.30 current-production closure: **NOT PROVEN** (existing 2026-11-10 evidence identifies old deployed SHA `a8011cd7b8747840ea3039af13dbc16e3ceb933b`, not current Production). No new Message/Request/Round/Bridge created.
+9. Cloudflare account/deployment/usage: **PARTIAL / UNVERIFIED** (account token/env not configured; active Worker, traffic/health, account plan/billing/meter, Observability and version-to-build mapping remain unread).
+
+**Decision remains PUBLIC BETA = NO-GO / BLOCKED.** PR CI PASS is not account-read evidence, Production deployment proof, or closure of any account/runtime gate.
+
+### 7. Unchanged production and constraints
+- Production direct HEAD remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- PR #135 remains OPEN / DRAFT / UNMERGED at exact head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; previous exact-head suite was 1,068 passed / 3 skipped, with phone/Auth/RLS/voice PASS and Python/Supabase Preview SKIPPED. No unnecessary rerun.
+- PR #137 remains OPEN / READY FOR REVIEW / UNMERGED. A trusted independent collaborator review is required before manual owner merge because this bootstrap PR modifies `.github/workflows`; no review can be fabricated.
+- No production source merge/deploy/reboot; no Supabase DB/Auth/RLS/Data API/Edge Function/secret/operator changes; no Cloudflare Worker/settings/traffic/billing mutation; no provider inference; no paid tools/credits; no new conversation Message/Request/Round/Bridge.
+- Automation duties stay: Engineering task sole baseline/Issue #79 writer; Provider and Security tasks report-only; Cloudflare final monitor remains disabled. Existing daily schedules and enabled state are unchanged.
