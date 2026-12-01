@@ -176,3 +176,33 @@ At the start of every future session:
 - Separate VERIFIED, NOT VERIFIED, BLOCKED, and NOT PROVEN states.
 - Never mark a gate PASS from an old snapshot.
 - Append a dated update after each verified change; retain older snapshots as history.
+
+
+## 7. SECURITY DEFINER remediation — next engineering design (not deployed)
+
+A second read-only inspection on 2026-12-01 confirmed:
+- `private_cloudflare` schema USAGE is currently false for `anon`, `authenticated`, and `service_role`.
+- The only caller found by repository-wide code search for `cloudflare_worker_admin_dispatch` is the authenticated Supabase Edge Function `supabase/functions/cloudflare-worker-admin/index.ts`; it invokes the public RPC after `auth.getUser(accessToken)`. Other matches are the SQL migration, tests, and documentation.
+- The current public RPC remains owned by `postgres`, SECURITY DEFINER, with EXECUTE for `authenticated` only (no `anon` or `service_role`).
+
+### Candidate architecture to evaluate in a dedicated review
+
+Supabase's current 0029 Advisor documentation lists three remedies: revoke EXECUTE, switch to SECURITY INVOKER, or move the privileged function out of the exposed API schema. Blind revocation or a direct invoker conversion would break the current Edge Function call path. A candidate that preserves the public RPC name is:
+
+1. Move the existing privileged implementation to a non-exposed schema such as `private_cloudflare` while preserving its fixed search_path, full authentication/operator/AAL2 checks, audit behavior, and function signature.
+2. Replace `public.cloudflare_worker_admin_dispatch` with a thin SECURITY INVOKER SQL wrapper that delegates to the private implementation and has no independent privileged logic.
+3. Grant only the minimum schema USAGE and function EXECUTE required to the `authenticated` role for the wrapper to call the private implementation. Do not grant either to `anon` or `service_role`; do not grant table access.
+4. Keep `private_cloudflare` strictly outside the hosted Data API exposed-schema allowlist. This condition is mandatory: the current hosted exposed-schema list has not been read, and SQL ACLs or the local-only `supabase/config.toml` do not prove it.
+5. Confirm direct PostgREST access to the private schema is rejected while the public wrapper continues to work with a real signed-in JWT. Validate both allowed and denied paths, including non-operator, anonymous, banned, AAL1 write, action-not-allowed, invalid-payload, and audit behavior.
+6. Re-run the Security Advisor in an isolated local/test path and require the 0029 warning to disappear without creating a 0028 anon warning or any new exposed-surface finding. Test that the public wrapper is SECURITY INVOKER, the private function remains SECURITY DEFINER with a fixed search_path, and grants are exactly scoped.
+7. Prepare a reversible versioned migration and rollback procedure. Preserve the prior implementation byte-for-byte in the migration history; never edit the already-applied 20261109133151 migration.
+
+### Hard preconditions and current state
+
+- The proposal requires granting `USAGE` on `private_cloudflare` and EXECUTE on the private dispatcher to `authenticated`. Those grants are a security-sensitive expansion and must not be applied until the hosted exposed-schema setting is independently read and proved not to include `private_cloudflare`.
+- The isolated `ai-council-storage-test` project is shared with a separate authentication pilot; do not alter its live schema as a shortcut. First build and validate in an ephemeral local Supabase stack through CI. A dedicated isolated staging database is required before any hosted rollout.
+- Current environment did not have the Supabase CLI available, so no new migration file was created and no DDL or database write was attempted. The exact next coding step is to use the official CLI's `supabase migration new` in a controlled project checkout, then implement the migration/test changes on a dedicated PR branch.
+- No production grant, function, Edge Function, Auth setting, Data API setting, secret, Worker, or operator record was changed during this analysis.
+- **Status: DESIGN CANDIDATE ONLY / NOT IMPLEMENTED / NOT TESTED / NOT APPROVED FOR DEPLOYMENT.** The existing Advisor finding remains open until a fresh live Advisor result proves otherwise.
+
+This candidate is not a claim that moving a function alone eliminates the risk. The proof obligation is the combined boundary: a public invoker facade, a genuinely unexposed private schema, narrowly scoped grants, preserved per-user checks, and negative PostgREST tests.
