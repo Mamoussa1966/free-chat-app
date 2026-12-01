@@ -24,10 +24,10 @@ jobs:
 
     steps:
       - name: Checkout selected release candidate
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@v7.1.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: pip
@@ -92,7 +92,7 @@ jobs:
 
       - name: Upload independent diagnostics (including NOT_PROVEN on failure)
         if: ${{ always() && hashFiles('dist/HOTFIX164.29_INDEPENDENT_CLOSURE_RESULT.json') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: HOTFIX164.29-independent-closure-diagnostics
           path: dist/HOTFIX164.29_INDEPENDENT_CLOSURE_RESULT.json
@@ -101,7 +101,7 @@ jobs:
 
       - name: Upload final candidate only after independent closure PASS
         if: ${{ success() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: HOTFIX164.29-final-closure-verified-candidate
           path: |
