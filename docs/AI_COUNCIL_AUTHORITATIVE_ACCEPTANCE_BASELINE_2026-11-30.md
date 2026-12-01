@@ -2568,3 +2568,106 @@ This addendum records a governance choice, not proof of independent oversight. P
 - The owner-controlled secondary GitHub account must still submit an APPROVE review against the current exact head; confirm it has Write or Admin permission, since GitHub only counts approvals from authorized collaborators.
 - Do not dispatch the promotion workflow or merge until that exact-head account approval is present and `production` Environment requirements are configured. The primary account remains the authorized workflow dispatcher; the selected secondary account is the required Environment reviewer with Prevent self-review enabled.
 - Production branch remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; no merge or deployment occurred.
+
+
+---
+
+## SESSION RESUMPTION — 2026-12-01 (single-account owner authorization and PR #137 bootstrap merge)
+
+This section supersedes the prior secondary-account / independent-review prerequisites and older PR #137 status paragraphs. It records the actual one-account owner decision and exact GitHub state. It does **not** claim independent human review or Public Beta readiness.
+
+### 1. Owner governance decision — one GitHub account
+
+- The repository owner stated that only one GitHub account is available and that attempts to register/use another account were unsuccessful.
+- The owner rejects blocking project continuity on a separate-person reviewer requirement and accepts responsibility for reviewing and authorizing their own project changes.
+- The selected operating model is **owner self-review / self-authorization**, not independent human review and not owner-controlled two-account approval.
+- The repository-owner account is `Mamoussa1966`. No second account is present or assumed.
+- `Prevent self-review` and the Environment setting requiring a different approver were disabled by the owner for the single-account model.
+- Do not describe this model as independent assurance. Preserve the residual risk in reports and release decisions.
+
+### 2. Ruleset #25483477 — live post-save verification
+
+Directly re-read from GitHub after the owner saved the update at approximately 2026-12-01 20:01 Asia/Riyadh:
+
+- `required_approving_review_count=0`.
+- `require_last_push_approval=false`.
+- `dismiss_stale_reviews_on_push=true`.
+- `required_review_thread_resolution=true`.
+- Required status check `CI / regression-and-package` retained with strict policy.
+- Linear history, squash-only merge, deletion and non-fast-forward protections retained.
+- `current_user_can_bypass=never`; no bypass actors.
+- The zero-approval configuration is required because GitHub does not permit the author to approve their own PR. It is a conscious one-account owner-authorization model, not a replacement for independent review.
+
+### 3. PR #137 — exact merge record
+
+- PR: [#137](https://github.com/Mamoussa1966/free-chat-app/pull/137), title “Add guarded account acceptance and controlled production promotion”.
+- Author: `Mamoussa1966`.
+- Final PR head before merge: `2424114fafc33fd6fa90101d65c796938a059256`.
+- Base immediately before merge: `gitops-v0.4-final` at `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Changed files were exactly:
+  1. `.github/workflows/controlled-account-acceptance.yml` (read-only account acceptance; no push trigger).
+  2. `.github/workflows/controlled-production-promotion.yml` (owner-only manual workflow; exact 40-character SHA, explicit `OWNER-SELF-REVIEW <full SHA>` input, exact-head CI/current-base/file-scope revalidation, normal squash merge without bypass, and exact post-merge CI dispatch).
+  3. `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md` (single-account owner self-authorization policy and limitations).
+- No application Python, SQL/migration, Supabase configuration, Cloudflare Worker source/settings, provider configuration, or conversation data changed.
+- Exact-head checks before merge: Push CI [#46696981855](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46696981855) SUCCESS; PR CI [#46696991908](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46696991908) SUCCESS; Supabase Preview was SKIPPED because no preview branch was linked.
+- PR review threads were empty. The PR bootstrap contains `.github/workflows/` changes and is excluded by its own app-only promotion workflow; it was therefore merged by the normal GitHub squash-merge path, not through that workflow.
+- GitHub returned `merged=true`; merge commit: `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`, merged at `2026-12-01T17:04:35Z`.
+- Direct re-read of `refs/heads/gitops-v0.4-final` immediately after merge confirmed Production HEAD equals `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`.
+- No branch-protection bypass was used.
+
+### 4. Post-merge checks — do not mark PASS prematurely
+
+At the first post-merge check read, the following exact-merge-SHA runs were **IN_PROGRESS**, not PASS or FAIL:
+
+- AI Council CI [#46698847209](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847209).
+- HOTFIX164.15 Regression and Final Closure Gate [#46698847093](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847093).
+- HOTFIX164.16 Bridge Runtime Evidence Closure [#46698847040](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847040).
+- HOTFIX164.17 Per-Request Bridge Runtime Proof [#46698847096](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46698847096).
+- Supabase Preview job/check was also IN_PROGRESS on the merge SHA and is expected to be treated according to its actual final conclusion.
+
+Re-read these exact run IDs and the production ref before making any post-merge status claim. Do not rerun successful checks merely to obtain a newer timestamp.
+
+### 5. Account acceptance and protected Environments
+
+- The owner reported saving the two secrets in `acceptance-readonly`: `SUPABASE_MGMT_READ_TOKEN` and `CLOUDFLARE_READONLY_API_TOKEN`; and the Cloudflare variables `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_WORKER_HEALTH_URL`.
+- Token values were not requested, read, displayed, logged, or committed.
+- The connected GitHub tool surface does not expose Environment secret/variable/reviewer administration, so the existence and values of these inputs cannot be independently confirmed from this session.
+- The prior account-read run [#46636894618](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46636894618) failed closed on empty Environment inputs and sent no Supabase or Cloudflare account API requests. It is historical blocking evidence only.
+- No new account-read `workflow_dispatch` was run in this pass. The available GitHub tools do not expose workflow dispatch. The user must not assume that saving the inputs alone proves that credentials/scopes/health URL work.
+- The daily schedule latch `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` must remain unset until the first manual read succeeds; only then may the owner deliberately enable the schedule.
+- Production Environment variable `PRODUCTION_DEPLOYMENT_ENABLED=I_CONFIGURED_PRODUCTION_REVIEWERS` and its current reviewer/branch restrictions were not independently readable through the connected GitHub tool surface. Do not claim they are verified.
+- The one-account promotion workflow's exact-SHA owner attestation is an explicit self-authorization input. It must not be described as independent review.
+
+### 6. Current Public Beta decision and remaining gates
+
+**PUBLIC BETA = NO-GO / BLOCKED.** PR #137 merged only the guarded workflows; it did not close the acceptance gates.
+
+1. Supabase Security Advisor: two warnings remain (Free-plan leaked-password protection disabled; authenticated execution of the monitored SECURITY DEFINER Worker Admin gateway). Two performance INFO findings remain.
+2. Leaked-password protection is a Free-plan limitation; no paid upgrade is allowed. Owner residual-risk acceptance is not recorded as a distinct gate decision.
+3. Hosted Supabase Auth configuration remains UNVERIFIED until a successful bounded Management API read.
+4. Worker Admin operator owner consent remains NOT PROVEN by a distinct owner-consent record.
+5. Hosted Data API Exposed Schemas remain UNVERIFIED until a successful Management API read.
+6. GitHub governance now allows owner self-authorization with zero required PR approvals; independent human review is **not** present. The owner accepts this governance risk.
+7. Streamlit live process SHA/start time remains UNVERIFIED.
+8. HOTFIX164.30 deployed-commit closure for the current Production SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1` remains NOT PROVEN until a fresh in-app runtime attestation is bound to this exact SHA and the independent closure workflow passes.
+9. Cloudflare active deployment/health, account plan/billing, usage, Observability and exact active-version/source mapping remain PARTIAL / UNVERIFIED.
+
+### 7. No-side-effect accounting
+
+- The merge changed only the two GitHub workflow files and one documentation file.
+- No Supabase SQL/DDL/Auth/RLS/Edge Function/secret/operator write was made.
+- No Cloudflare Worker source/settings/traffic/billing change was made.
+- No provider API request or inference occurred.
+- No paid plan, credit, or browser automation service was used.
+- No Message/Request/Round/Bridge record was created or changed.
+- Post-merge CI/HOTFIX workflows were triggered by the normal GitHub push event and were observed in progress; inspect their actual final states.
+
+### 8. Resume sequence
+
+1. Read this baseline, then the newest Issue #79 comment.
+2. Re-read Production HEAD and the four exact post-merge run IDs above, plus any additional checks attached to the exact SHA.
+3. Verify whether the account-read workflow can be dispatched from GitHub Actions UI by the owner; do not enable the schedule latch yet. Its first run must be on `gitops-v0.4-final`, use the saved least-privilege values, and report sanitized outcomes only.
+4. Verify the production Environment configuration separately; the connected API does not expose those settings.
+5. Obtain a fresh Streamlit runtime attestation only from a naturally active session; do not wake a sleeping application solely to manufacture evidence.
+6. Reassess all nine gates. Keep Public Beta NO-GO until every gate has independent evidence or an explicit scoped owner decision allowed by policy.
+
