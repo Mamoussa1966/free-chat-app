@@ -259,22 +259,34 @@ jobs:
                   result_object = deployments.get("result")
                   records = result_object.get("deployments") if isinstance(result_object, dict) else None
                   if isinstance(records, list):
-                      # Cloudflare documents the first listed deployment as the
-                      # latest deployment actively serving traffic.
-                      active = records[0] if records and isinstance(records[0], dict) else {}
-                      versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
-                      report["cloudflare"]["deployments_status"] = "PASS"
-                      report["cloudflare"]["latest_deployment"] = {
-                          "deployment_present": bool(records),
-                          "created_on": active.get("created_on") if isinstance(active.get("created_on"), str) else None,
-                          "strategy": active.get("strategy") if isinstance(active.get("strategy"), str) else None,
-                          "serving_version_count": len(versions),
-                          "serving_traffic_percentages": [
+                      if not records or not isinstance(records[0], dict):
+                          report["cloudflare"]["deployments_status"] = "NO_ACTIVE_DEPLOYMENT"
+                          report["cloudflare"]["latest_deployment"] = {
+                              "deployment_present": False,
+                              "serving_version_count": 0,
+                              "serving_traffic_percentages": []
+                          }
+                          unverified_items.append("Cloudflare returned no active deployment record for the canary Worker.")
+                      else:
+                          # Cloudflare documents the first listed deployment as the
+                          # latest deployment actively serving traffic.
+                          active = records[0]
+                          versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
+                          traffic = [
                               item.get("percentage")
                               for item in versions[:10]
                               if isinstance(item, dict) and isinstance(item.get("percentage"), (int, float))
                           ]
-                      }
+                          report["cloudflare"]["deployments_status"] = "PASS" if versions and traffic else "UNVERIFIED_NO_SERVING_VERSIONS"
+                          report["cloudflare"]["latest_deployment"] = {
+                              "deployment_present": True,
+                              "created_on": active.get("created_on") if isinstance(active.get("created_on"), str) else None,
+                              "strategy": active.get("strategy") if isinstance(active.get("strategy"), str) else None,
+                              "serving_version_count": len(versions),
+                              "serving_traffic_percentages": traffic
+                          }
+                          if not versions or not traffic:
+                              unverified_items.append("Cloudflare active deployment has no readable serving-version traffic breakdown.")
                   else:
                       report["cloudflare"]["deployments_status"] = "FAIL_UNEXPECTED_SHAPE"
                       failures.append("CLOUDFLARE_DEPLOYMENTS_SHAPE")
@@ -463,26 +475,34 @@ jobs:
               if analytics_status == 200 and isinstance(accounts, list) and accounts and not analytics_errors:
                   rows = accounts[0].get("workersInvocationsAdaptive", []) if isinstance(accounts[0], dict) else []
                   if isinstance(rows, list):
-                      totals = {"requests": 0, "errors": 0, "subrequests": 0}
+                      metric_totals = {"requests": 0, "errors": 0, "subrequests": 0}
+                      metric_seen = {name: False for name in metric_totals}
                       valid_rows = 0
                       for row in rows:
                           row_sum = row.get("sum", {}) if isinstance(row, dict) else {}
                           if not isinstance(row_sum, dict):
                               continue
                           valid_rows += 1
-                          for metric in totals:
+                          for metric in metric_totals:
                               value = row_sum.get(metric)
                               if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
-                                  totals[metric] += value
-                      report["cloudflare"]["analytics_status"] = "PASS" if valid_rows else "NO_ROWS_RETURNED"
+                                  metric_totals[metric] += value
+                                  metric_seen[metric] = True
+                      reported_totals = {
+                          metric: metric_totals[metric] if metric_seen[metric] else "not_returned"
+                          for metric in metric_totals
+                      }
+                      complete_metrics = all(metric_seen.values())
+                      report["cloudflare"]["analytics_status"] = "PASS" if valid_rows and complete_metrics else "PARTIAL_UNVERIFIED"
                       report["cloudflare"]["analytics_window_hours"] = 24
                       report["cloudflare"]["analytics_rows_returned"] = valid_rows
                       report["cloudflare"]["analytics_rows_limit"] = 1000
                       report["cloudflare"]["analytics_limit_reached"] = len(rows) >= 1000
-                      report["cloudflare"]["analytics_returned_row_sums"] = totals
-                      report["cloudflare"]["analytics_scope_note"] = "Sums cover returned adaptive rows only; not a billing meter or a completeness guarantee."
-                      if not valid_rows or len(rows) >= 1000:
-                          unverified_items.append("Cloudflare Analytics returned no rows or reached its 1,000-row cap; full-window request totals are not proven.")
+                      report["cloudflare"]["analytics_metric_presence"] = metric_seen
+                      report["cloudflare"]["analytics_returned_row_sums"] = reported_totals
+                      report["cloudflare"]["analytics_scope_note"] = "Sums cover returned adaptive rows only; missing metrics are not assumed zero; this is not a billing meter or completeness guarantee."
+                      if not valid_rows or not complete_metrics or len(rows) >= 1000:
+                          unverified_items.append("Cloudflare Analytics returned no rows, omitted metrics, or reached its 1,000-row cap; full-window request totals are not fully proven.")
                   else:
                       report["cloudflare"]["analytics_status"] = "UNVERIFIED_UNEXPECTED_SHAPE"
                       unverified_items.append("Cloudflare Workers Analytics response shape was not recognized.")
