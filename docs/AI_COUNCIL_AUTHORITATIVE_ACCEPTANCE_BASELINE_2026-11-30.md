@@ -2813,3 +2813,39 @@ All core checks listed below completed SUCCESS on the exact production merge SHA
 - Cloudflare Workers Analytics completeness, billable usage/Workers AI, Observability state, and exact active version-to-source mapping remain UNVERIFIED. The Builds check does not close these gaps.
 - Streamlit live process SHA/start time and the fresh HOTFIX164.30 two-Request Bridge closure remain UNVERIFIED / NOT PROVEN. The release-candidate attestation explicitly reports `live_deployment_closure_proven=false`.
 - **Public Beta remains NO-GO / BLOCKED.** Do not publish or launch based on CI/build passes. No provider inference, paid action, Supabase or Cloudflare account mutation, Worker deployment/settings write, or conversation Message/Request/Round/Bridge creation occurred in these checks.
+
+
+---
+
+## FOLLOW-UP — Production Status Report #46705041646 inspected; current gate inventory (2026-12-01 17:36 UTC)
+
+### Production status report
+
+- Read-only Production Status Report [#46705041646](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46705041646) completed SUCCESS, but the artifact's internal `report_status=WARN`. Artifact [#15516269634](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46705041646/artifacts/15516269634), SHA-256 `0565e63d451d570505a6c20614b0252923661d51982e60598933f9bb21bdec1c`.
+- It binds directly to Production SHA `6e9edd8be729efdca3e287dc58ac906af64c00e6`; current-commit CI is PASS.
+- In the last 30 days: **67/67 Production CI runs succeeded, zero failed**.
+- In a sample of 1,000 repository-wide workflow runs from the same period: 632 succeeded, 80 failed, 158 cancelled. The failure sample contains historical feature-branch controlled-account-acceptance attempts (#46636894618, etc.); those occurred on `automation/controlled-production-workflows-20261201`, not Production. The report remains WARN; do not infer production instability from all repository failures or claim all repository workflows are green.
+- The report's prior successful HOTFIX164.30 live-closure run is [#46496993439](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46496993439), based on old evidence branch SHA `de7d984c797535ba6978e9369223dfce61f557a5`. The report explicitly says `this_report_proves_current_live_deployment=false`; do not treat that as closure for current Production SHA.
+
+### Current ruleset and open PR inventory
+
+- Ruleset #25483477 is ACTIVE, no bypass actors; required CI `CI / regression-and-package` remains strict; squash-only, linear history, required review-thread resolution, stale-review dismissal, deletion and non-fast-forward protections retained.
+- Required PR approvals = 0; latest-push approval = false; code-owner review = false. This is the recorded one-account owner self-authorization model, not independent human review.
+- Eight PRs remain open and unmerged; re-fetch exact heads/bases/checks before any action:
+  - #136 docs handoff, head `712d89fe8acf13d2ea36ad5145063068069d19f6`, base still `20c0a34...`.
+  - #135 free-model dispatch guard (Draft), head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`, base still `20c0a34...`.
+  - #134 Cloudflare gateway docs (Draft), head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`, base still `20c0a34...`.
+  - #133 Gemini project/key binding (Draft), head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`, base still `20c0a34...`.
+  - #128/#127 Worker Admin non-operator probes (Draft), both base `487fd1d...`.
+  - #118 guarded free-tier agent (Draft), base `9bb006b...`.
+  - #112 isolated Clerk pilot (Draft), base `b4883ff...`.
+- The open PR bases above predate current Production; none was rebased or merged in this pass. No stale PR is treated as merge-ready without current-base review and exact-head checks.
+
+### Final current state
+
+- Production: `6e9edd8be729efdca3e287dc58ac906af64c00e6`.
+- Production CI and HOTFIX164.15/16/17 exact-SHA checks PASS, 1,063 passed / 3 skipped. HOTFIX164.15 publish remains SKIPPED because `live_deployment_closure_proven=false`.
+- PR #138 merged and enabled the production-ref-guarded daily read-only account workflow (10:15 Asia/Riyadh); next scheduled occurrence is 2026-12-02. No new account-read artifact has run on the merge SHA yet.
+- Last account-read report #46701977512 remains PARTIAL_UNVERIFIED. Cloudflare analytics completeness, billable usage/Workers AI, Observability setting, Worker version/source mapping remain UNVERIFIED. Streamlit live SHA/start time remains UNVERIFIED.
+- HOTFIX164.30 current-Production closure NOT PROVEN; **Public Beta NO-GO / BLOCKED**.
+- No account mutations, database/Auth/RLS changes, Worker deployment/settings changes, provider inference, paid actions, or conversation lifecycle creation occurred.
