@@ -23,30 +23,34 @@ These exclusions preserve the existing $0 provider policy and separate the app-c
 
 File: .github/workflows/controlled-account-acceptance.yml
 
-All outbound requests from this workflow use HTTP GET only. It does not perform model calls, database writes, authentication writes, Worker deployments, or Cloudflare observability POST queries. Once enabled, the workflow also runs daily at 10:15 Asia/Riyadh on the default production branch. Scheduled execution is disabled unless the Environment variable below is explicitly set. Manual execution and the one-time branch-validation push are restricted to the repository owner.
+Supabase, Cloudflare configuration, deployment, subscription and billing-history calls use HTTP GET. The only POST is a fixed Cloudflare GraphQL **query** against `workersInvocationsAdaptive`; Cloudflare's Analytics GraphQL API supports Query operations and does not support Mutations. No arbitrary GraphQL text, provider prompt, user content, database query, or write operation is submitted. The workflow performs no model inference, database/Auth/RLS writes, Worker deployment, configuration mutation, or traffic change. The public canary `/health` probe uses GET only. Once enabled, the workflow runs daily at 10:15 Asia/Riyadh on the production branch. Scheduled execution remains disabled until the Environment enable latch is set. Manual execution and the one-time branch-validation push are restricted to the repository owner.
 
-It reads only:
-- Supabase project Auth configuration via GET /v1/projects/{ref}/config/auth.
-- Supabase PostgREST configuration via GET /v1/projects/{ref}/postgrest.
-- Cloudflare Worker deployments and script settings for the single Worker ai-council-cloudflare-canary.
+It reads only these fixed account surfaces:
+- Supabase Auth configuration via `GET /v1/projects/{ref}/config/auth` using `auth_config_read`.
+- Supabase Data API/PostgREST configuration via `GET /v1/projects/{ref}/postgrest` using `data_api_config_read`.
+- Cloudflare deployments and script settings for the single Worker `ai-council-cloudflare-canary`.
 - Cloudflare account subscriptions and billing history.
+- Cloudflare Workers Analytics through one fixed `workersInvocationsAdaptive` GraphQL query over the prior 24 hours. `Account Analytics Read` is required; only the returned aggregate request/error/subrequest sums are retained, with a note that adaptive rows may be sampled/limited.
+- Cloudflare account billable-usage `GET /billable/usage` over the previous 31 days. This is an Alpha/restricted endpoint; it may return 403 or be unavailable for the account. If unavailable, Workers AI usage remains `UNVERIFIED`. The endpoint returns metered quantities including free-tier consumption, but currently does not return rated cost fields. The report stores only product-family names, record counts, and whether Workers AI records/units were returned; no exact quantities or costs are stored.
+- A public GET to the explicitly configured `CLOUDFLARE_WORKER_HEALTH_URL`, constrained to the exact canary Worker hostname under `workers.dev` and the `/health` path. It checks HTTP 200 and the expected `ok`, service and release identity; the URL itself and response body are not persisted.
 
-Raw API responses, tokens, JWT secrets, SMTP fields, provider secrets, invoice links, invoice identifiers, billing descriptions, raw logs, and PII are never written to logs or artifacts. Billing evidence is reduced to presence/count/zero-charge/unpaid-state indicators; exact transaction amounts and identifiers are not retained.
+Raw API responses, tokens, JWT secrets, SMTP/OAuth secrets, provider secrets, invoice links, invoice identifiers, billing descriptions, raw logs and PII are never written to logs or artifacts. The repository is public, and GitHub documents that anyone with repository read access can download Actions artifacts; therefore the report stores only bounded booleans and aggregate fields, not raw Auth settings, exact password length, exposed schema names, version IDs, account IDs or raw billing rows. Billing history is reduced to summary indicators. Billable usage omits exact quantities and all cost fields.
 
-Workers AI neuron usage is intentionally reported as UNVERIFIED: this GET-only workflow does not issue inference or a POST-based analytics query. A Worker deployment record also does not by itself prove healthy traffic. Streamlit runtime SHA and process start time still require the app's own sanitized runtime attestation.
+A successful deployment list proves the active deployment record and traffic percentages, not a healthy HTTP response or the Git commit for each version. The health probe independently checks the `/health` response. The Cloudflare Builds documentation maps a deployed version to its build commit using the Builds-by-version API; that endpoint requires a stronger Builds configuration permission than the read-only profile selected here, so active version-to-commit mapping remains explicitly `UNVERIFIED` rather than asking for an edit-capable token. Workers AI usage remains `UNVERIFIED` if the optional alpha endpoint is not readable. Streamlit runtime SHA and process start time still require the app's own sanitized runtime attestation.
 
 Required GitHub Actions Environment: acceptance-readonly
 
 Configure this environment once:
 - Do not require a manual reviewer for this read-only Environment if unattended daily monitoring is intended; access is limited by the read-only token scopes, exact branch restrictions and the job's owner/schedule enable latches.
 - Secret SUPABASE_MGMT_READ_TOKEN: a Supabase project-scoped token restricted to project wzhsilufajemyqtednie, only the Auth config read permission and PostgREST config read permission.
-- Secret CLOUDFLARE_READONLY_API_TOKEN: Cloudflare token with Individual Workers Metadata Read-Only scoped only to ai-council-cloudflare-canary, plus account-level Billing Read for subscriptions and billing history. Workers AI Read and Account Analytics Read are deliberately not requested because this workflow does not query neuron usage or analytics.
-- Variable CLOUDFLARE_ACCOUNT_ID: the account identifier, stored as a protected environment variable.
+- Secret CLOUDFLARE_READONLY_API_TOKEN: Cloudflare token with `Individual Workers Metadata Read-Only` scoped only to `ai-council-cloudflare-canary`, plus account-level `Account Analytics Read` for the fixed GraphQL query and `Billing Read` for subscriptions, billing history and the optional billable-usage endpoint. No Workers AI inference permission or write permission is requested.
+- Variable `CLOUDFLARE_ACCOUNT_ID`: the 32-character account ID, stored as a protected environment variable.
+- Variable `CLOUDFLARE_WORKER_HEALTH_URL`: the canary's exact URL in the form `https://ai-council-cloudflare-canary.<account-subdomain>.workers.dev/health`. The code validates HTTPS, hostname shape and exact path; it sends no authorization header to the public health URL.
 - Variable CONTROLLED_ACCOUNT_READS_ENABLED with the exact value `I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` only after both read-only tokens and the account ID are configured. This unlocks the daily schedule; without it, scheduled reads are skipped.
 - Restrict deployment branches to the controlled automation branch and gitops-v0.4-final.
 - Manual and push-triggered runs require actor Mamoussa1966; scheduled runs require the enable variable above.
 
-Never paste tokens into ChatGPT, Issues, source files, workflow variables, or build logs. Do not use a Global Cloudflare API key, Supabase service_role key, or any write permission in this read-only environment.
+Never paste tokens into ChatGPT, Issues, source files, workflow variables, or build logs. Do not use a Global Cloudflare API key, Supabase `service_role` key, or any write permission in this read-only Environment. Only store the health URL and account ID as GitHub Environment variables; never put secrets in variables.
 
 ## Workflow B — controlled production promotion
 
