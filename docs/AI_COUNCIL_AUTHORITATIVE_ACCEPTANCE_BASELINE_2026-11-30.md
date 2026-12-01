@@ -2557,3 +2557,14 @@ Ruleset #25483477, `AI Council production branch protection`, is active and dire
 7. Public Beta remains **NO-GO / BLOCKED** until all remaining technical acceptance gates have evidence or the owner records narrowly scoped residual-risk decisions.
 
 This addendum records a governance choice, not proof of independent oversight. Production HEAD was not changed by these changes; no production deployment, Supabase/Cloudflare mutation, provider inference, paid action, or Message/Request/Round/Bridge creation occurred.
+
+
+### Follow-up verification — exact-head CI complete (2026-12-01 16:42 UTC)
+
+- Latest PR #137 head remains `e2940a8e3a96bf3fbebdbcc99081224a23c446b2`.
+- Push CI [#46693985881](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46693985881): **SUCCESS**.
+- PR CI [#46694004929](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46694004929): **SUCCESS**.
+- PR #137 remains OPEN / READY FOR REVIEW / UNMERGED; no review submission has been recorded.
+- The owner-controlled secondary GitHub account must still submit an APPROVE review against the current exact head; confirm it has Write or Admin permission, since GitHub only counts approvals from authorized collaborators.
+- Do not dispatch the promotion workflow or merge until that exact-head account approval is present and `production` Environment requirements are configured. The primary account remains the authorized workflow dispatcher; the selected secondary account is the required Environment reviewer with Prevent self-review enabled.
+- Production branch remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; no merge or deployment occurred.
