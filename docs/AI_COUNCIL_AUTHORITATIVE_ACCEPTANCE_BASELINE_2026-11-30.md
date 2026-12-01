@@ -1952,22 +1952,23 @@ No new workflow, Actions secret, deploy, provider call, production write or merg
 
 ### Durable implementation
 - New branch: `automation/controlled-production-workflows-20261201`.
-- Final branch head: `f5d2ac9d03437c93240eb8d23dc5e9b26ea9ff4f`.
+- Final branch head: `05ab7880e52224b63a0826f69d89e8cf4ad6e052`.
 - Base Production SHA: `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
-- Comparison: 6 commits ahead, 0 behind; exactly three new files, 864 additions, 0 deletions.
+- Comparison: 13 commits ahead, 0 behind; exactly three new files, 891 additions, 0 deletions.
 - Pull request: [#137 — Add guarded account acceptance and controlled production promotion workflows](https://github.com/Mamoussa1966/free-chat-app/pull/137). It is OPEN, ready for review, not merged; current PR metadata reports mergeable after GitHub recalculation.
 - Added files:
   - `.github/workflows/controlled-account-acceptance.yml`
   - `.github/workflows/controlled-production-promotion.yml`
   - `docs/CONTROLLED_PRODUCTION_AUTOMATION_2026-12-01.md`
-- The account workflow uses fixed allowlisted endpoints, GET only, no redirects, response size caps, strict field allowlists, no raw config/logs/PII/credential material, and a 90-day sanitized JSON artifact.
+- The account workflow uses fixed allowlisted endpoints, GET only, no redirects, response size caps, strict field allowlists, no raw config/logs/PII/credential material, and a 90-day sanitized JSON artifact. It is scheduled daily at 10:15 Asia/Riyadh after the workflow is merged to the default branch, but schedule execution remains disabled until the owner sets `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` in the `acceptance-readonly` Environment. Manual and push-triggered account runs require the repository owner actor.
 - The production promotion workflow verifies PR state, exact full SHA, current production base, latest independent reviewer approval on the exact SHA, no active changes-requested review, GitHub Actions CI check from app ID 15368, no pending or failing checks, and app-only changed-file scope. It repeats critical checks immediately before merge and refuses if Production advanced while an Environment approval was pending. If post-merge CI fails, it records failure and stops; it does not make an unreviewed automatic rollback.
 - Production Environment requires a reviewer other than the dispatcher, prevention of self-review and branch restriction to `gitops-v0.4-final`. Repository Ruleset #25483477 still currently requires zero approvals globally and must be changed separately by the owner; this connected GitHub action surface has no Ruleset write operation.
 
 ### Validation and exact evidence
-- Exact final branch CI: [run #46631164452](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46631164452) — SUCCESS on `f5d2ac9d03437c93240eb8d23dc5e9b26ea9ff4f`.
-- Read-only account workflow run: [#46630814023](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46630814023) — it reached the sanitized report step and uploaded the artifact, then returned BLOCKED because no owner-created read-only credentials were configured. Missing inputs were only the names `SUPABASE_MGMT_READ_TOKEN`, `CLOUDFLARE_READONLY_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; no credential value was received or logged.
-- Sanitized account artifact: [artifact ID 15477034362](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46630814023/artifacts/15477034362), SHA-256 `f0727e86e24477e79f54c9a94fbfbe694585b5efae397b1992f32602237c443f`, uploaded 2026-12-01; 90-day retention.
+- Exact final-head CI push: [run #46632227053](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632227053) — SUCCESS on `05ab7880e52224b63a0826f69d89e8cf4ad6e052`.
+- Exact final-head PR CI: [run #46632240274](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632240274) — SUCCESS on the same SHA.
+- Latest read-only account workflow run: [#46632227111](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632227111) — BLOCKED/FAIL-CLOSED because the owner-controlled Environment inputs are not configured. Missing input names: `SUPABASE_MGMT_READ_TOKEN`, `CLOUDFLARE_READONLY_API_TOKEN`, and `CLOUDFLARE_ACCOUNT_ID`; no credential value was read, received or logged.
+- Sanitized account artifact: [artifact ID 15478798395](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632227111/artifacts/15478798395), SHA-256 `b88b0db15836254cd6be2b9595e97f0b2a4a96a54bf2f64789dd9d1d4c4f2f85`, uploaded 2026-12-01; 90-day retention. Sanitized report SHA-256: `067fe4cb188b0da7caa0925d08743df9209f483f4ce15a99db49b751c1abf44c`. 
 - The first workflow run had an incorrect checkout pin. The pin was corrected to the same full immutable SHA already used by existing workflows; subsequent run passed checkout and executed the report code. This earlier setup defect is not the current blocker.
 - Workflow files are source-reviewed; the account workflow's actual script executed under Actions and demonstrated fail-closed behavior. The promotion workflow itself has not been executed because it does not exist on Production until PR #137 is separately reviewed and merged.
 
@@ -1981,10 +1982,20 @@ No new workflow, Actions secret, deploy, provider call, production write or merg
 - Public Beta remains **NO-GO / BLOCKED**. PR #137 implements workflow capability, not evidence that the nine beta release gates have passed.
 
 ### Owner setup required before the workflows can perform account reads or production promotion
-1. Create the GitHub Actions Environment `acceptance-readonly`; add only the project-scoped Supabase token with Auth config read + Data API config read, the Worker-scoped Cloudflare Metadata Read-Only + account Workers AI Read + Analytics Read + Billing Read token, and protected `CLOUDFLARE_ACCOUNT_ID`. Restrict branches to the evidence/automation branch and Production branch. Never paste values into chat or repository.
+1. Create the GitHub Actions Environment `acceptance-readonly`; add only the project-scoped Supabase token with Auth config read + Data API config read, a Cloudflare token with **Individual Workers Metadata Read-Only** scoped only to `ai-council-cloudflare-canary` plus account-level **Billing Read**, and protected `CLOUDFLARE_ACCOUNT_ID`. The workflow does not query Workers AI usage or account analytics, so it does not request Workers AI Read or Account Analytics Read. Set `CONTROLLED_ACCOUNT_READS_ENABLED=I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` only after all three account inputs are in place. Restrict branches to the evidence/automation branch and Production branch. Never paste values into chat or repository.
 2. Create the GitHub Actions Environment `production`; require a trusted reviewer other than the dispatcher, enable prevention of self-review, and restrict it to `gitops-v0.4-final`. Only then set `PRODUCTION_DEPLOYMENT_ENABLED=I_CONFIGURED_PRODUCTION_REVIEWERS`.
 3. Update Ruleset #25483477 in GitHub UI to require at least one approving review and approval of the latest reviewable push by a person other than the last pusher.
 4. Have a trusted independent collaborator review PR #137. Since it changes privileged workflow definitions under `.github/`, it intentionally cannot be merged by the automated promotion workflow.
 5. After PR #137 merges, a later application-only PR can use the controlled promotion workflow with the exact SHA, independent approval and successful exact-head checks.
 
 **Current decision:** workflow implementation is committed to a non-production branch and PR #137 is open for independent review. Production source, database, Auth, Worker and billing state are unchanged.
+
+
+### Final implementation recheck — 2026-12-01
+- Final workflow branch SHA: `05ab7880e52224b63a0826f69d89e8cf4ad6e052`; comparison against Production `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`: 13 ahead, 0 behind.
+- PR #137 latest source SHA matches the final branch SHA; PR is OPEN / not merged / base is Production / mergeable=true at the latest check.
+- Both exact-head checks are PASS: push CI [#46632227053](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632227053) and PR CI [#46632240274](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46632240274).
+- Account workflow latest fail-closed run #46632227111 produced artifact #15478798395; report SHA `067fe4cb188b0da7caa0925d08743df9209f483f4ce15a99db49b751c1abf44c`; artifact SHA `b88b0db15836254cd6be2b9595e97f0b2a4a96a54bf2f64789dd9d1d4c4f2f85`.
+- Cloudflare API contract validation was completed against current official documentation: deployment-list payload has `result.deployments`; script-level settings endpoint is `/script-settings`; account subscriptions return a result list; billing history returns an array and supports `Billing Read`. The workflow summarizes only allowlisted plan/billing indicators and discards subscription, invoice and URL identifiers. Official references: [Worker deployments](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/), [Worker script settings](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/), [account subscriptions](https://developers.cloudflare.com/api/resources/accounts/subresources/subscriptions/), [billing history](https://developers.cloudflare.com/api/resources/billing/subresources/history/).
+- Daily account monitor schedule is 10:15 Asia/Riyadh, only activated by the explicit environment latch after tokens/ID configuration; no account reads have succeeded yet.
+- The Cloudflare account-read credential is intentionally least privilege: Individual Workers Metadata Read-Only scoped to the single canary Worker plus Billing Read. Workers AI neuron usage and analytics remain explicitly UNVERIFIED.
