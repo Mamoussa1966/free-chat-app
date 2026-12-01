@@ -525,3 +525,45 @@ All four triggered production push workflows completed **SUCCESS** on this exact
 - The repository-wide 1,000-run sample is broader and contains 80 failed and 187 cancelled runs; the displayed latest failure samples point to non-production QA/test branches (for example `qa/mobile-composer-limit-audit-browser-20261130` and `test/production-cloudflare-nonoperator-http-20261130`). Do not present the repository-wide WARN as a failure of current production SHA. Do not hide it either; retain both scopes separately.
 - Artifact #15453350121, outer SHA-256 `70c727af2ab0eff6500f6ddce3f500f742cd0c3523aa8166ebbf0240d796b8b0`, contains `AI_COUNCIL_PRODUCTION_STATUS_REPORT.json` and is retained by GitHub for its normal artifact period.
 - This workflow is a read-only GitHub/workflow status report; it does not attest that Streamlit Community Cloud is running the new SHA. Runtime/source-bundle commit binding remains UNVERIFIED for `f5ca2a...` until independently observed through a no-extra-cost authorized first-party runtime source.
+
+---
+
+# AUTHORITATIVE UPDATE — PR #132 SUPABASE MIGRATION HISTORY ALIGNMENT (2026-12-01)
+
+This is the newest controlling continuation after PR #130/#131 merged. Earlier baseline entries remain as historical audit trail; use this section for the current migration-sync issue and PR #132.
+
+## Production identity and root cause
+- Production branch: `gitops-v0.4-final`.
+- Latest verified Production HEAD remains `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- The post-merge Supabase GitHub check on that SHA failed with the exact message: `Remote migration versions not found in local migrations directory.`
+- Supabase project read-only metadata: `ai-council-storage-prod`, project ref `wzhsilufajemyqtednie`, region `ap-south-1`, state `ACTIVE_HEALTHY`.
+- Read-only remote migration list and read-only `supabase_migrations.schema_migrations` query confirmed five remote migrations. Four already matched the local repository; one same-named migration had a version mismatch:
+  - Remote: `20261109133151 / cloudflare_worker_authenticated_gateway`.
+  - Production Git tree before fix: `supabase/migrations/20261109100000_cloudflare_worker_authenticated_gateway.sql`.
+- The mismatched migration was originally introduced in PR #89 / commit `baee76b792bf95f33c00bfe122a2285ad6c57d7b` on 2026-11-09. Its SQL file contents were unchanged thereafter.
+
+## PR #132 — rename-only correction; reviewed and ready for maintainer review
+- [PR #132](https://github.com/Mamoussa1966/free-chat-app/pull/132) — `fix(supabase): align gateway migration version with remote history`.
+- Branch: `fix/supabase-preview-migration-version-align-20261201`.
+- Exact base: `f5ca2a68bba9cef7d9640f85b759cd5ea51d9cbe`.
+- Exact tested head: `a9c6131e9916fc1f5fb190e24ab1bbbfdf9f7fc0`.
+- Single-file rename:
+  - Old: `supabase/migrations/20261109100000_cloudflare_worker_authenticated_gateway.sql`.
+  - New: `supabase/migrations/20261109133151_cloudflare_worker_authenticated_gateway.sql`.
+- Exact same Git blob SHA on both names: `76f93ddfc82a9f07f1316a5d70ecf691ea598825`. Git compare reports one `renamed` file, zero additions and zero deletions. No SQL statement/content was modified.
+- The new version now aligns exactly with the already-existing remote migration history. No remote `migration repair`, `db push`, `apply_migration`, direct SQL/DDL, production database write, Auth/RLS change, secret, Edge Function or Worker action was performed.
+
+## Exact-head validation — all executable local/CI checks succeeded
+- Core PR CI [#46577069688](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46577069688): **SUCCESS — 1,063 passed, 3 skipped**. Frozen HOTFIX164.30 identity, Production Core Gate, file preservation, candidate archive build, detached SHA-256, ZIP integrity and artifact upload all passed.
+- Duplicate push core CI [#46577048068](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46577048068): **SUCCESS** on the same exact SHA.
+- Supabase local RLS [#46577069704](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46577069704): **SUCCESS — 37 SQL tests passed** across `cloudflare_worker_admin_gateway.test.sql` and `council_conversations_rls.test.sql`.
+- The RLS run explicitly booted the isolated local stack, ran `supabase db reset --local`, applied all five migrations in order including `20261109133151_cloudflare_worker_authenticated_gateway.sql`, ran `supabase test db --local` with `All tests successful; Files=2, Tests=37`, then stopped the local stack and completed job cleanup.
+- Supabase Preview check on the PR was **SKIPPED**, with explicit reason `Creating a new preview branch per PR is disabled`. This is not a PASS and was not changed; no Preview branch was created or billed.
+- PR #132 has one commit ahead, zero behind production; compare confirms a single rename-only file. It was reviewed in GitHub and marked Ready for review. It remains open/unmerged. The prior authorization for PRs #130/#131 did **not** authorize merge of this newly discovered PR #132.
+
+## What remains to prove
+- The rename is locally verified against the remote migration version metadata and clean local migrations/RLS passed.
+- The only remaining definitive confirmation is the Supabase GitHub integration result after PR #132 is merged into production. The PR Preview workflow cannot provide it because Preview branch creation is disabled.
+- Do not attempt to clear the old error by mutating remote migration history. Do not claim hosted integration fixed before a post-merge check succeeds.
+- No further code change or repeat of the 1,063-test suite/37 SQL tests is needed unless the code changes or new evidence shows a regression.
+- Production remains at `f5ca2a...` while PR #132 is unmerged.
