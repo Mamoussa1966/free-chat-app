@@ -190,15 +190,31 @@ jobs:
               auth_status, auth = get_json(base + "/config/auth", supabase_token, "AI-Council-ReadOnly-Acceptance/1.0")
               report["supabase"]["auth_http_status"] = auth_status
               if auth_status == 200 and auth is not None:
-                  report["supabase"]["auth_allowlist"] = pick_fields(auth, {
-                      "disable_signup": "bool",
-                      "mailer_autoconfirm": "bool",
-                      "password_min_length": "int",
-                      "password_hibp_enabled": "bool",
-                      "security_captcha_enabled": "bool",
-                      "rate_limit_verify": "int",
-                      "rate_limit_email_sent": "int"
-                  })
+                  password_min = auth.get("password_min_length")
+                  required_chars = auth.get("password_required_characters")
+                  required_chars = required_chars if isinstance(required_chars, str) else ""
+                  def safe_bool(key):
+                      value = auth.get(key)
+                      return value if isinstance(value, bool) else "not_returned"
+                  report["supabase"]["auth_security_summary"] = {
+                      "signup_disabled": safe_bool("disable_signup"),
+                      "email_autoconfirm_enabled": safe_bool("mailer_autoconfirm"),
+                      "password_minimum_at_least_12": isinstance(password_min, int) and not isinstance(password_min, bool) and password_min >= 12,
+                      "password_minimum_at_least_14": isinstance(password_min, int) and not isinstance(password_min, bool) and password_min >= 14,
+                      "leaked_password_protection_enabled": safe_bool("password_hibp_enabled"),
+                      "captcha_enabled": safe_bool("security_captcha_enabled"),
+                      "password_requires_lowercase": any(char.islower() for char in required_chars),
+                      "password_requires_uppercase": any(char.isupper() for char in required_chars),
+                      "password_requires_digits": any(char.isdigit() for char in required_chars),
+                      "password_requires_symbols": any(not char.isalnum() and not char.isspace() for char in required_chars),
+                      "totp_enrollment_enabled": safe_bool("mfa_totp_enroll_enabled"),
+                      "totp_verification_enabled": safe_bool("mfa_totp_verify_enabled"),
+                      "phone_mfa_enrollment_enabled": safe_bool("mfa_phone_enroll_enabled"),
+                      "webauthn_enrollment_enabled": safe_bool("mfa_web_authn_enroll_enabled"),
+                      "password_change_reauthentication_required": safe_bool("security_update_password_require_reauthentication"),
+                      "positive_email_rate_limit_configured": isinstance(auth.get("rate_limit_email_sent"), int) and not isinstance(auth.get("rate_limit_email_sent"), bool) and auth.get("rate_limit_email_sent") > 0,
+                      "positive_verification_rate_limit_configured": isinstance(auth.get("rate_limit_verify"), int) and not isinstance(auth.get("rate_limit_verify"), bool) and auth.get("rate_limit_verify") > 0
+                  }
                   report["supabase"]["auth_status"] = "PASS"
               else:
                   report["supabase"]["auth_status"] = "FAIL"
@@ -233,6 +249,9 @@ jobs:
                   failures.append("CLOUDFLARE_READONLY_API_TOKEN")
               if not account_id:
                   failures.append("CLOUDFLARE_ACCOUNT_ID")
+          elif not re.fullmatch(r"[0-9a-fA-F]{32}", account_id):
+              report["cloudflare"]["status"] = "BLOCKED_INVALID_ACCOUNT_ID"
+              failures.append("CLOUDFLARE_ACCOUNT_ID_INVALID")
           else:
               root = "https://api.cloudflare.com/client/v4/accounts/" + account_id
               headers_agent = "AI-Council-ReadOnly-Acceptance/1.0"
@@ -252,16 +271,14 @@ jobs:
                       versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
                       report["cloudflare"]["deployments_status"] = "PASS"
                       report["cloudflare"]["latest_deployment"] = {
-                          "deployment_id_present": bool(active.get("id")),
+                          "deployment_present": bool(records),
                           "created_on": active.get("created_on") if isinstance(active.get("created_on"), str) else None,
                           "strategy": active.get("strategy") if isinstance(active.get("strategy"), str) else None,
-                          "serving_versions": [
-                              {
-                                  "version_id": item.get("version_id"),
-                                  "percentage": item.get("percentage")
-                              }
+                          "serving_version_count": len(versions),
+                          "serving_traffic_percentages": [
+                              item.get("percentage")
                               for item in versions[:10]
-                              if isinstance(item, dict)
+                              if isinstance(item, dict) and isinstance(item.get("percentage"), (int, float))
                           ]
                       }
                   else:
@@ -380,15 +397,19 @@ jobs:
                   parsed = urlsplit(health_url)
                   hostname = (parsed.hostname or "").lower()
                   expected_host = re.fullmatch(
-                      r"ai-council-cloudflare-canary\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.workers\\.dev",
+                      r"ai-council-cloudflare-canary[.][a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.]workers[.]dev",
                       hostname
                   )
+                  try:
+                      health_port = parsed.port
+                  except ValueError:
+                      health_port = -1
                   valid_health_url = (
                       parsed.scheme == "https"
                       and expected_host is not None
                       and parsed.username is None
                       and parsed.password is None
-                      and parsed.port is None
+                      and health_port is None
                       and parsed.path in {"/health", "/health/"}
                       and not parsed.query
                       and not parsed.fragment
@@ -497,21 +518,20 @@ jobs:
                           or "workers ai" in str(row.get("x_BillableMetricName", "")).lower()
                       )
                   ]
-                  ai_by_unit = {}
-                  for row in ai_rows:
-                      unit = row.get("ConsumedUnit")
-                      quantity = row.get("ConsumedQuantity")
-                      if isinstance(unit, str) and len(unit) <= 32 and isinstance(quantity, (int, float)) and not isinstance(quantity, bool):
-                          ai_by_unit[unit] = ai_by_unit.get(unit, 0) + quantity
+                  ai_units = sorted({
+                      str(row.get("ConsumedUnit"))[:32]
+                      for row in ai_rows
+                      if isinstance(row.get("ConsumedUnit"), str)
+                  })
                   report["cloudflare"]["billable_usage_status"] = "PASS"
                   report["cloudflare"]["billable_usage_window_days"] = 31
                   report["cloudflare"]["billable_usage_record_count"] = len(usage_rows)
                   report["cloudflare"]["billable_usage_product_families"] = families[:30]
                   report["cloudflare"]["workers_ai_usage_status"] = "PASS_READ" if ai_rows else "NO_WORKERS_AI_RECORDS_IN_WINDOW"
                   report["cloudflare"]["workers_ai_usage_record_count"] = len(ai_rows)
-                  report["cloudflare"]["workers_ai_consumed_quantity_by_unit"] = ai_by_unit
+                  report["cloudflare"]["workers_ai_consumed_units"] = ai_units
                   report["cloudflare"]["workers_ai_cost_status"] = "NOT_RETURNED_BY_ALPHA_API"
-                  report["cloudflare"]["workers_ai_usage_note"] = "Metered quantity only; no zero-cost or no-billing conclusion is inferred."
+                  report["cloudflare"]["workers_ai_usage_note"] = "Metered records and units only; exact quantities/costs are omitted from public artifacts. No zero-cost or no-billing conclusion is inferred."
               else:
                   report["cloudflare"]["billable_usage_status"] = "UNVERIFIED_ALPHA_OR_PERMISSION"
                   report["cloudflare"]["workers_ai_usage_status"] = "UNVERIFIED"
