@@ -20,7 +20,7 @@ concurrency:
 jobs:
   account-read:
     name: Read-only Supabase and Cloudflare account evidence
-    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' }}
+    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && github.actor == 'Mamoussa1966' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: acceptance-readonly
