@@ -7,6 +7,7 @@ EXPECTED_BRANCH = "gitops-v0.4-final"
 WORKER = "ai-council-cloudflare-canary"
 VERSION_A = "11111111-1111-4111-8111-111111111111"
 VERSION_B = "22222222-2222-4222-8222-222222222222"
+ACCOUNT_ID = "1171975142d29fc55425b752629bb8bd"
 BUILD_A = "33333333-3333-4333-8333-333333333333"
 BUILD_B = "44444444-4444-4444-8444-444444444444"
 
@@ -21,6 +22,7 @@ def _check(
     app_slug: str = "cloudflare-workers-and-pages",
     app_owner: str = "cloudflare",
     script: str = WORKER,
+    account_id: str = ACCOUNT_ID,
     external_id: str | None = None,
 ) -> dict:
     return {
@@ -47,6 +49,7 @@ def _map(active: list[dict], checks: list[dict], *, commit: str = EXPECTED_COMMI
         expected_commit=commit,
         expected_branch=branch,
         expected_worker=WORKER,
+        expected_account_id=ACCOUNT_ID,
     )
 
 
@@ -189,3 +192,19 @@ def test_extreme_integer_traffic_percentage_fails_closed_without_overflow() -> N
     )
     assert result["status"] == "UNVERIFIED_INCOMPLETE_ACTIVE_DEPLOYMENT"
     assert result["traffic_percentage_total"] == "not_returned"
+
+
+def test_wrong_cloudflare_account_in_build_links_is_rejected() -> None:
+    result = _map(
+        [{"version_id": VERSION_A, "percentage": 100}],
+        [_check(account_id="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")],
+    )
+    assert result["status"] == "UNVERIFIED_NO_SUCCESSFUL_CLOUDFLARE_BUILD_CHECK"
+
+
+def test_non_mapping_active_version_record_is_unverified() -> None:
+    result = _map(
+        [{"version_id": VERSION_A, "percentage": 100}, "invalid"],
+        [_check()],
+    )
+    assert result["status"] == "UNVERIFIED_INVALID_ACTIVE_VERSION_RECORD"
