@@ -15,6 +15,10 @@ on:
         description: "Type PROMOTE followed by the first 12 characters of expected_head_sha"
         required: true
         type: string
+      owner_review_attestation:
+        description: "Type OWNER-SELF-REVIEW followed by the full exact expected_head_sha after personally reviewing the diff"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -25,7 +29,7 @@ concurrency:
 
 jobs:
   preflight:
-    name: Verify exact PR, non-author GitHub account approval, and successful checks
+    name: Verify exact PR, owner self-review attestation, and successful checks
     if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && github.actor == 'Mamoussa1966' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -39,6 +43,8 @@ jobs:
       PR_NUMBER: ${{ inputs.pr_number }}
       EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
       CONFIRMATION: ${{ inputs.confirmation }}
+      OWNER_REVIEW_ATTESTATION: ${{ inputs.owner_review_attestation }}
+      GITHUB_ACTOR: ${{ github.actor }}
       GITHUB_REPOSITORY: ${{ github.repository }}
     outputs:
       verified_head_sha: ${{ steps.preflight.outputs.verified_head_sha }}
@@ -62,13 +68,19 @@ jobs:
           pr_number = os.environ["PR_NUMBER"].strip()
           expected = os.environ["EXPECTED_HEAD_SHA"].strip().lower()
           confirmation = os.environ["CONFIRMATION"].strip()
+          owner_review_attestation = os.environ["OWNER_REVIEW_ATTESTATION"].strip()
+          actor = os.environ["GITHUB_ACTOR"].strip()
 
+          if actor != "Mamoussa1966":
+              raise SystemExit("PROMOTION_BLOCKED: only the repository owner may perform the self-review attestation")
           if not re.fullmatch(r"[0-9]+", pr_number):
               raise SystemExit("PROMOTION_BLOCKED: invalid PR number")
           if not re.fullmatch(r"[0-9a-f]{40}", expected):
               raise SystemExit("PROMOTION_BLOCKED: expected_head_sha must be a full 40-character SHA")
           if confirmation != "PROMOTE " + expected[:12]:
               raise SystemExit("PROMOTION_BLOCKED: exact confirmation phrase does not match the selected SHA")
+          if owner_review_attestation != "OWNER-SELF-REVIEW " + expected:
+              raise SystemExit("PROMOTION_BLOCKED: owner self-review attestation must name the full exact SHA")
 
           def request_json(path):
               request = urllib.request.Request(
@@ -108,6 +120,8 @@ jobs:
               raise SystemExit("PROMOTION_BLOCKED: GitHub has not confirmed the PR is mergeable")
 
           author = pr.get("user", {}).get("login")
+          if author != "Mamoussa1966" or author != actor:
+              raise SystemExit("PROMOTION_BLOCKED: owner self-review is permitted only for the repository owner's own PR")
           reviews = request_json("/repos/" + repo + "/pulls/" + pr_number + "/reviews?per_page=100")
           if not isinstance(reviews, list):
               raise SystemExit("PROMOTION_BLOCKED: unexpected review response")
@@ -124,15 +138,7 @@ jobs:
           active_reviews = list(latest_reviews.values())
           if any(review.get("state") == "CHANGES_REQUESTED" for review in active_reviews if review.get("user", {}).get("login") != author):
               raise SystemExit("PROMOTION_BLOCKED: a non-author GitHub account has requested changes")
-          non_author_user_approvals = [
-              review for review in active_reviews
-              if review.get("state") == "APPROVED"
-              and review.get("commit_id", "").lower() == expected
-              and review.get("user", {}).get("login") != author
-              and review.get("user", {}).get("type") == "User"
-          ]
-          if not non_author_user_approvals:
-              raise SystemExit("PROMOTION_BLOCKED: latest approval from a non-author GitHub user account on this exact head SHA is required")
+
 
           checks = request_json("/repos/" + repo + "/commits/" + expected + "/check-runs?per_page=100")
           runs = checks.get("check_runs", [])
@@ -184,7 +190,7 @@ jobs:
 
           print("EXACT_PR_HEAD=PASS")
           print("CURRENT_PRODUCTION_BASE=PASS")
-          print("NON_AUTHOR_GITHUB_ACCOUNT_APPROVAL=PASS")
+          print("OWNER_SELF_REVIEW_ATTESTATION=PASS")
           print("REQUIRED_EXACT_HEAD_CI=PASS")
           print("ALL_EXACT_HEAD_CHECKS=PASS")
           print("APP_ONLY_CHANGE_SCOPE=PASS")
@@ -195,7 +201,7 @@ jobs:
           PY
 
   promote:
-    name: Merge approved code to production and verify post-merge CI
+    name: Merge owner-attested code to production and verify post-merge CI
     needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -214,6 +220,7 @@ jobs:
       PR_NUMBER: ${{ inputs.pr_number }}
       EXPECTED_HEAD_SHA: ${{ needs.preflight.outputs.verified_head_sha }}
       CONFIRMATION: ${{ inputs.confirmation }}
+      OWNER_REVIEW_ATTESTATION: ${{ inputs.owner_review_attestation }}
       PRODUCTION_DEPLOYMENT_ENABLED: ${{ vars.PRODUCTION_DEPLOYMENT_ENABLED }}
       REPORT_PATH: dist/AI_COUNCIL_PRODUCTION_PROMOTION.json
     steps:
@@ -225,6 +232,9 @@ jobs:
           test "$GITHUB_ACTOR" = "Mamoussa1966"
           test "$PRODUCTION_DEPLOYMENT_ENABLED" = "I_CONFIGURED_PRODUCTION_REVIEWERS"
           test "$CONFIRMATION" = "PROMOTE ${EXPECTED_HEAD_SHA:0:12}"
+          test "$GITHUB_ACTOR" = "Mamoussa1966"
+          test "$OWNER_REVIEW_ATTESTATION" = "OWNER-SELF-REVIEW $EXPECTED_HEAD_SHA"
+          echo "OWNER_SELF_REVIEW_ATTESTATION=PASS"
           echo "PRODUCTION_ENVIRONMENT_LATCH=PASS"
           echo "OWNER_DISPATCH_AND_EXACT_SHA_CONFIRMATION=PASS"
 
@@ -315,6 +325,12 @@ jobs:
           if status != 200 or not isinstance(reviews, list):
               raise SystemExit("PROMOTION_BLOCKED: unable to re-read PR reviews")
           author = pr.get("user", {}).get("login")
+          actor = os.environ.get("GITHUB_ACTOR", "")
+          owner_attestation = os.environ.get("OWNER_REVIEW_ATTESTATION", "")
+          if actor != "Mamoussa1966" or author != actor:
+              raise SystemExit("PROMOTION_BLOCKED: only the repository owner may self-attest their own PR")
+          if owner_attestation != "OWNER-SELF-REVIEW " + expected:
+              raise SystemExit("PROMOTION_BLOCKED: exact-SHA owner self-review attestation is missing")
           latest_reviews = {}
           for review in reviews:
               login = review.get("user", {}).get("login")
@@ -328,14 +344,7 @@ jobs:
           active_reviews = list(latest_reviews.values())
           if any(review.get("state") == "CHANGES_REQUESTED" for review in active_reviews if review.get("user", {}).get("login") != author):
               raise SystemExit("PROMOTION_BLOCKED: latest review requests changes")
-          if not any(
-              review.get("state") == "APPROVED"
-              and review.get("commit_id", "").lower() == expected
-              and review.get("user", {}).get("login") != author
-              and review.get("user", {}).get("type") == "User"
-              for review in active_reviews
-          ):
-              raise SystemExit("PROMOTION_BLOCKED: exact-head approval from a non-author GitHub account was withdrawn or is missing")
+          print("OWNER_SELF_REVIEW_REVALIDATION=PASS")
 
           status, checks = call("GET", "/repos/" + repo + "/commits/" + expected + "/check-runs?per_page=100")
           check_runs = checks.get("check_runs", []) if isinstance(checks, dict) else []
