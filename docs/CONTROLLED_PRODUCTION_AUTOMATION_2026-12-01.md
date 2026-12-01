@@ -140,7 +140,7 @@ An active Worker version maps to the current Production source only when all of 
 - Check summary identifies the exact Worker, provides a valid Build ID, and includes a Version ID; the Build ID must equal the check's `external_id`.
 - Every active deployment version ID must appear in a successful exact-SHA Cloudflare check; active IDs must be unique and all traffic percentages must be numeric and sum to 100%.
 
-The report emits only traffic percentages, counts, mapping statuses and the exact public Production branch/SHA for a matched version. Build IDs, Version IDs, raw check summaries, tokens and destinations are not persisted. If the GitHub Check Runs API is unavailable, the result is UNVERIFIED; if a serving Version ID is not in a successful check for the current SHA, the result is MISMATCH. No API or Cloudflare account write is attempted.
+The report emits only traffic percentages, counts, mapping statuses and the exact public Production branch/SHA for a matched version. Build IDs, Version IDs, raw check summaries, tokens and destinations are not persisted. A matched row is reported as bound to the exact Production branch context and SHA carried by the read-only GitHub workflow. If the GitHub Check Runs API is unavailable, the result is UNVERIFIED; if a serving Version ID is not in a successful check for the current SHA, the result is MISMATCH. No API or Cloudflare account write is attempted.
 
 This approach removes the need for `CLOUDFLARE_BUILDS_USER_READ_TOKEN`, avoids the Cloudflare Builds API's user-owned-token constraint and avoids requesting Workers Builds Configuration Edit.
 
