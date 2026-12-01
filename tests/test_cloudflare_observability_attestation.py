@@ -98,10 +98,10 @@ def test_missing_optional_fields_are_not_reported_as_false_or_blocking() -> None
         "observability_agents_persist",
         "observability_logs_head_sampling_rate",
         "observability_traces_persist",
-        "observability_traces_destinations",
         "observability_traces_propagation_policy",
     ):
         assert result["settings"][key] in {"not_returned", "api_default_not_explicit"}
+    assert result["settings"]["observability_traces_destinations"]["returned"] is False
     assert "observability.head_sampling_rate" in result["optional_fields_not_returned"]
 
 
