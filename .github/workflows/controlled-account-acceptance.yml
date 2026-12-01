@@ -228,16 +228,30 @@ jobs:
                   report["cloudflare"]["script_settings_status"] = "FAIL"
                   failures.append("CLOUDFLARE_SCRIPT_SETTINGS_READ")
 
-              subscriptions_status, subscriptions = get_json(root + "/subscriptions?per_page=20", cf_token, headers_agent)
+              subscriptions_status, subscriptions = get_json(root + "/subscriptions", cf_token, headers_agent)
               report["cloudflare"]["subscriptions_http_status"] = subscriptions_status
               if subscriptions_status == 200 and subscriptions and subscriptions.get("success") is True:
                   items = subscriptions.get("result", [])
                   if isinstance(items, list):
                       report["cloudflare"]["subscriptions_status"] = "PASS"
+                      valid_items = [x for x in items if isinstance(x, dict)]
+                      plan_tiers = sorted({
+                          str(x.get("rate_plan", {}).get("id"))
+                          for x in valid_items
+                          if isinstance(x.get("rate_plan"), dict) and x.get("rate_plan", {}).get("id") is not None
+                      })
+                      nonzero_price = any(
+                          isinstance(x.get("price"), (int, float))
+                          and not isinstance(x.get("price"), bool)
+                          and x.get("price") != 0
+                          for x in valid_items
+                      )
                       report["cloudflare"]["subscriptions_summary"] = {
-                          "records_checked": len(items),
-                          "states": sorted({str(x.get("state")) for x in items if isinstance(x, dict) and x.get("state") is not None}),
-                          "currencies": sorted({str(x.get("currency")) for x in items if isinstance(x, dict) and x.get("currency") is not None})
+                          "records_checked": len(valid_items),
+                          "rate_plan_tiers": plan_tiers,
+                          "any_nonzero_subscription_price": nonzero_price,
+                          "states": sorted({str(x.get("state")) for x in valid_items if x.get("state") is not None}),
+                          "currencies": sorted({str(x.get("currency")) for x in valid_items if x.get("currency") is not None})
                       }
                   else:
                       report["cloudflare"]["subscriptions_status"] = "FAIL_UNEXPECTED_SHAPE"
@@ -251,24 +265,29 @@ jobs:
               if billing_status == 200 and billing and billing.get("success") is True:
                   items = billing.get("result", [])
                   if isinstance(items, list):
-                      nonzero = []
+                      nonzero = False
+                      nonzero_due = False
                       unpaid = False
                       currencies = set()
                       for item in items:
                           if not isinstance(item, dict):
                               continue
                           amount = item.get("amount")
+                          due = item.get("amount_to_pay")
                           if isinstance(amount, (int, float)) and not isinstance(amount, bool) and amount != 0:
-                              nonzero.append(True)
+                              nonzero = True
+                          if isinstance(due, (int, float)) and not isinstance(due, bool) and due != 0:
+                              nonzero_due = True
                           if isinstance(item.get("currency"), str):
                               currencies.add(item["currency"])
                           state = str(item.get("status", "")).lower()
-                          if state in {"unpaid", "pending", "awaiting_payment", "failed"}:
+                          if state in {"unpaid", "pending", "awaiting_payment", "failed", "overdue"}:
                               unpaid = True
                       report["cloudflare"]["billing_history_status"] = "PASS"
                       report["cloudflare"]["billing_summary"] = {
                           "records_checked": len(items),
-                          "any_nonzero_amount": bool(nonzero),
+                          "any_nonzero_amount": nonzero,
+                          "any_nonzero_amount_due": nonzero_due,
                           "unpaid_or_failed_record_detected": unpaid,
                           "currencies": sorted(currencies)
                       }
