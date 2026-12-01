@@ -1213,3 +1213,80 @@ The automation prompts have been adjusted to prevent parallel writes to the same
 - Both Cloudflare final-report monitors remain disabled.
 - No production source/database/Auth/RLS/secrets/Worker/operator/provider-account mutation occurred with these schedule/prompt changes.
 - Supporting Issue #79 comment: [#7302485487](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302485487).
+
+
+---
+
+## Authoritative daily engineering continuation — 2026-12-01 08:10 UTC (supersedes prior PR inventory and current-run pointers)
+
+This addendum is the newest status record. Historical sections above remain useful for chronology but must not override the exact-head verification and automation order below.
+
+### Production source and checks
+
+- Production branch: `gitops-v0.4-final`.
+- Direct GitHub branch ref remains `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Production required CI remains SUCCESS; publish workflow is SKIPPED (no release). Supabase Preview is SKIPPED and is not a passing check.
+- Production runtime SHA in Streamlit Community Cloud remains UNVERIFIED. Cloudflare account plan/billing, Observability/Log Explorer meters/invoices, and active canary traffic remain UNVERIFIED.
+- No production code, deployment, DB, Auth, RLS, Secret, operator, Worker or account setting was changed.
+
+### New Draft PR #135 — runtime dispatch allowlist revalidation
+
+- URL: https://github.com/Mamoussa1966/free-chat-app/pull/135
+- Branch: `fix/verified-free-model-dispatch-gate-20261201`
+- Current exact head: `514bcc34ec9de12146177f33c7a90d153fafbabf`
+- Base: `gitops-v0.4-final` at `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`
+- Exactly two files: `main.py`, `tests/test_hotfix132_dispatch_gate.py`.
+- The actual Streamlit user-submission route and the HOTFIX141 A/B/C runtime harness opt into an application-owned, fresh `get_model_candidates_for_dispatch(seat)` snapshot immediately before dispatch. All supplied candidates are compared against the allowlist. Any unapproved or mixed list fails closed. This is a local check and does not contact a provider.
+- Internal offline adapter/harness call signatures are preserved when the explicit live-runtime enforcement flag is absent. This maintains test isolation and synthetic-model compatibility.
+- Current exact-head required CI push and PR runs both SUCCESS: [#46604250723](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46604250723) and [#46604257241](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46604257241). The regression suite reports **1,065 passed, 3 skipped**; release ZIP integrity and SHA-256 sidecar checks succeeded.
+- Exact-head Python matrix and Supabase Preview jobs are SKIPPED (not PASS). At the time of this addendum, dedicated phone-browser, Auth/restore/account-switching, Supabase RLS two-account and virtual-microphone jobs are still IN_PROGRESS; append a follow-up only after exact-head completion.
+- Two intermediate code heads were rejected and superseded: `bf4f762d...` produced 20 offline harness failures because the resolver was invoked in synthetic tests; `384a393c...` produced one observer-signature failure because an optional argument was passed even when not enforcing. The call path was corrected. Do not attribute these intermediate failures to current head `514bcc34...`.
+- PR #135 is OPEN / DRAFT / UNMERGED. No merge, Ready-for-review transition or deployment is authorized.
+
+### Current open PR inventory — seven, all open Draft/unmerged
+
+- #135 — dispatch allowlist revalidation, current head `514bcc34ec9de12146177f33c7a90d153fafbabf`, exact-head required CI PASS; separate browser/Auth/RLS/voice checks pending.
+- #134 — Cloudflare gateway documentation reconciliation, head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`, exact-head CI passed.
+- #133 — Gemini Free confirmation project/key binding, head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`, exact-head CI passed; not proof of account billing tier.
+- #128 — production non-operator denial probe already completed; do not repeat.
+- #127 — isolated Test-project non-operator denial probe already completed; do not repeat.
+- #118 — autonomous Gemini maintenance agent, Draft/NO-GO; do not activate without account-specific Free/no-billing and privacy approval.
+- #112 — isolated Clerk pilot, Draft/NO-GO; Native Supabase Auth remains production path.
+
+No PR is authorized for merge. Existing #132 merge authorization does not extend to any other PR.
+
+### Daily provider review — official-source check on 2026-12-01
+
+No API test, inference, credential, billing or account-login action was performed.
+
+- Gemini Developer API pricing lists selected Standard models including `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash` and `gemini-3.5-flash-lite` with Free input/output. The Free tier explicitly permits using content to improve Google products. Rate limits (RPM/TPM/RPD) are project-specific and RPD resets at midnight Pacific. Account/project Free tier and no-billing linkage remain UNVERIFIED. Paid per-token prices on the official page change on 2027-01-01 for listed models; this does not change the project decision.
+  - Official references: https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/docs/rate-limits
+- Groq Free limits are organization/model-specific and visible in the org Console; the public rate-limit table is Developer-tier baseline and must not be used as Free limits. Developer tier is pay-as-you-go and requires a valid payment method. Inference data is not retained by default, but reliability/abuse logs may retain customer inputs/outputs up to 30 days unless ZDR is enabled. Project tier, exact quotas and ZDR configuration remain UNVERIFIED.
+  - Official references: https://console.groq.com/docs/rate-limits, https://console.groq.com/docs/billing-faqs, https://console.groq.com/docs/your-data
+- Cloudflare Workers AI Workers Free allowance is 10,000 Neurons/day, resets 00:00 UTC, and Free requests fail when the allowance is exhausted; Workers Paid usage over the allowance is charged at $0.011 per 1,000 Neurons. `@cf/zai-org/glm-4.7-flash` remains a Free-listed candidate. The account plan, spending-limit configuration and active Worker traffic remain UNVERIFIED. Standard inference content is not retained after processing and is not used to train models, subject to storage/logging/stateful-feature exceptions.
+  - Official references: https://developers.cloudflare.com/workers-ai/platform/pricing/, https://developers.cloudflare.com/workers/platform/limits/, https://developers.cloudflare.com/workers-ai/platform/data-usage/
+- Decision: Gemini, Groq and Cloudflare Workers AI remain BLOCKED / UNVERIFIED for Council dispatch until exact account-level Free/no-billing and stop behavior are independently proven. Gemini Free is unsuitable for confidential Council history unless its data-use implications are assessed and explicitly accepted. No provider call was made.
+
+### Security and Public Beta status
+
+- Production and Test Supabase remain ACTIVE_HEALTHY; Production organization plan remains Free.
+- Latest Security Advisor: two WARNs — authenticated-only SECURITY DEFINER Cloudflare gateway facade (intentional, monitored), and HIBP leaked-password protection disabled (Free-plan limitation). No paid upgrade.
+- Performance Advisor: two INFO notices for unindexed operator metadata fields; Health Advisor: zero warnings. No index/DDL change is justified by current measurement.
+- Private helper functions/tables remain restricted, RLS/FORCE RLS is enabled on private data, and public conversation access policies are owner-bound through `auth.uid()`.
+- One enabled production operator row remains; an independent match to an owner-authorized identity/approval record is still UNVERIFIED. Do not change or re-enroll the operator.
+- Actual hosted Auth password minimum/strength remains UNVERIFIED. Do not infer 12/14 or change the setting through secrets/SQL/paid browser.
+- Public Beta remains NO-GO/BLOCKED pending Streamlit runtime/source identity, Cloudflare plan/billing/traffic evidence, operator-owner authorization and final release-governance closure.
+
+### Automation schedule and write ownership — authoritative
+
+- Provider review `Automation_23faf3bbda7081918aff464ea39b3b9a`: ENABLED, daily, Asia/Riyadh target 08:00, first next run 2026-12-02. Today's report was executed in this conversation from the stored instruction; `run_now` returned an inline prompt, not an independent completed background run.
+- Engineering `Automation_47dfcab693cc819181915f7498af1219`: ENABLED, daily, Asia/Riyadh target 09:00. This is the sole writer of the permanent baseline and Issue #79.
+- Security/Public Beta `6af2e67dd9b481918a6478b70cf1e1b7`: ENABLED, daily, Asia/Riyadh target 10:00, report-only. Today's recorded read-only report completed at approximately 10:56 Riyadh time.
+- Cloudflare final-monitor automations remain disabled after their required Dec 1 final report; do not recreate.
+- Single-writer protocol: engineering reads baseline + Issue #79 newest comment + live Production branch/PRs/checks; publishes one chronological Issue #79 report; appends one dated superseding baseline addendum; then refreshes Issue #79 and automation pointers. Provider/security tasks are report-only and never write the baseline. Serialize all writes to this file.
+- Preserve $0, no paid/credit-consuming services, no provider calls, no secrets, no unauthorized merges, no production mutations, and no repetition of successful tests absent relevant code/config change or concrete regression.
+
+### Latest report pointer
+
+- This continuation's issue report: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7304964638
+- Latest permanent baseline branch remains `evidence/acceptance/20261130-8768e4a-mobile-fix`; refresh its exact Commit and Blob SHA in Issue #79 immediately after this append operation.
