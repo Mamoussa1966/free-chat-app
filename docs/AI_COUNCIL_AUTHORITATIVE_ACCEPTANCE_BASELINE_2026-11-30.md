@@ -1197,3 +1197,19 @@ This is the newest live read-only Security/Auth/Performance/Release-gate review;
 - No source/DB/Auth/RLS/secret/Worker/operator/conversation write, no provider call, no tests, CI, merge, release or paid/credit service used in this review.
 - Next bounded engineering work remains a safe internal provider dispatch contract preserving mocked adapter tests, described in comment #7302327467; no patch until design/tests are ready.
 
+
+
+---
+
+## Daily automation single-writer protocol — 2026-12-01
+
+The automation prompts have been adjusted to prevent parallel writes to the same evidence file or Issue.
+
+- Provider API review `Automation_23faf3bbda7081918aff464ea39b3b9a`: ENABLED, daily target 08:00 Asia/Riyadh beginning 2026-12-02; explicitly report-only. It may not write the repository, baseline, Issue #79, or automation prompts.
+- Engineering `Automation_47dfcab693cc819181915f7498af1219`: ENABLED, daily target 09:00 Asia/Riyadh; the sole recurring writer for baseline file, consolidated Issue #79 comment/body, and all three task pointers.
+- Security/Public Beta `Automation_6af2e67dd9b481918a6478b70cf1e1b7`: ENABLED, daily target 10:00 Asia/Riyadh; explicitly report-only.
+- Daily targets are flexible recurring targets, not guaranteed exact times. The intended order is provider report, engineering consolidation, security/Public Beta report.
+- Engineering must read same-day reports when completed; when unavailable, retain prior evidence and report the missing input rather than inventing results.
+- Both Cloudflare final-report monitors remain disabled.
+- No production source/database/Auth/RLS/secrets/Worker/operator/provider-account mutation occurred with these schedule/prompt changes.
+- Supporting Issue #79 comment: [#7302485487](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302485487).
