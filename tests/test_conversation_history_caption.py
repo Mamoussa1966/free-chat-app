@@ -9,11 +9,19 @@ def test_empty_local_chat_is_labeled_as_an_unsent_draft():
     }) == "مسودة جديدة • لم تُرسل أي رسالة بعد"
 
 
-def test_chat_with_messages_keeps_count_and_created_timestamp():
+def test_chat_with_messages_keeps_count_timestamp_and_stable_conversation_id():
     assert _conversation_history_caption({
+        "id": "78dd9a16c6f5403eaa51a1fd0c70ca3a",
         "messages": [{"role": "user"}, {"role": "assistant"}, {"role": "user"}],
         "created_at": "2026-10-29 07:09 UTC",
-    }) == "3 رسالة • 2026-10-29 07:09 UTC"
+    }) == "3 رسالة • 2026-10-29 07:09 UTC • ID 78dd9a16c6f5403e…"
+
+
+def test_chat_with_messages_without_timestamp_still_shows_stable_conversation_id():
+    assert _conversation_history_caption({
+        "id": "78dd9a16c6f5403eaa51a1fd0c70ca3a",
+        "messages": [{"role": "user"}],
+    }) == "1 رسالة • ID 78dd9a16c6f5403e…"
 
 
 def test_invalid_messages_projection_fails_closed_to_draft_label():
