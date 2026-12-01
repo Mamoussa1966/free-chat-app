@@ -180,3 +180,12 @@ def test_check_output_does_not_leak_build_or_version_ids() -> None:
     serialized = repr(result)
     assert VERSION_A not in serialized
     assert BUILD_A not in serialized
+
+
+def test_extreme_integer_traffic_percentage_fails_closed_without_overflow() -> None:
+    result = _map(
+        [{"version_id": VERSION_A, "percentage": 10**10000}],
+        [_check()],
+    )
+    assert result["status"] == "UNVERIFIED_INCOMPLETE_ACTIVE_DEPLOYMENT"
+    assert result["traffic_percentage_total"] == "not_returned"
