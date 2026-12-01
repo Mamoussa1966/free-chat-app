@@ -326,15 +326,18 @@ def summarize_active_versions_from_cloudflare_check_runs(
     for version in versions:
         version_id = str(version.get("version_id") or "").strip().lower()
         percentage = version.get("percentage")
-        valid_percentage = (
-            isinstance(percentage, (int, float))
-            and not isinstance(percentage, bool)
-            and math.isfinite(float(percentage))
-            and 0 <= percentage <= 100
-        )
+        percentage_number: float | None = None
+        if isinstance(percentage, (int, float)) and not isinstance(percentage, bool):
+            try:
+                candidate_percentage = float(percentage)
+                if math.isfinite(candidate_percentage) and 0 <= candidate_percentage <= 100:
+                    percentage_number = candidate_percentage
+            except (OverflowError, TypeError, ValueError):
+                percentage_number = None
+        valid_percentage = percentage_number is not None
         if valid_percentage:
             safe_percentage: int | float | str = percentage
-            total_traffic += float(percentage)
+            total_traffic += percentage_number
         else:
             safe_percentage = "not_returned"
             traffic_complete = False
@@ -366,7 +369,7 @@ def summarize_active_versions_from_cloudflare_check_runs(
                 "traffic_percentage": safe_percentage,
                 "mapping_status": "PASS",
                 "build_outcome": "success",
-                "source_branch": expected_ref,
+                "production_branch_context": expected_ref,
                 "source_commit_sha": expected_sha,
             })
 
