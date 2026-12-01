@@ -31,7 +31,7 @@ jobs:
       REPORT_PATH: dist/AI_COUNCIL_CONTROLLED_ACCOUNT_ACCEPTANCE.json
     steps:
       - name: Check out the exact source commit
-        uses: actions/checkout@3d3c42e030f144a3cbfa1a0f9f14b7c5a3b4e0d9 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
