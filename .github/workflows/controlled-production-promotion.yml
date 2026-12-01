@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   preflight:
-    name: Verify exact PR, independent approval, and successful checks
+    name: Verify exact PR, non-author GitHub account approval, and successful checks
     if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && github.actor == 'Mamoussa1966' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -43,7 +43,7 @@ jobs:
     outputs:
       verified_head_sha: ${{ steps.preflight.outputs.verified_head_sha }}
     steps:
-      - name: Fail closed unless the exact reviewed candidate is eligible
+      - name: Fail closed unless the exact owner-reviewed candidate is eligible
         id: preflight
         shell: bash
         run: |
@@ -123,16 +123,16 @@ jobs:
                   latest_reviews[login] = review
           active_reviews = list(latest_reviews.values())
           if any(review.get("state") == "CHANGES_REQUESTED" for review in active_reviews if review.get("user", {}).get("login") != author):
-              raise SystemExit("PROMOTION_BLOCKED: an active independent reviewer has requested changes")
-          independent = [
+              raise SystemExit("PROMOTION_BLOCKED: a non-author GitHub account has requested changes")
+          non_author_user_approvals = [
               review for review in active_reviews
               if review.get("state") == "APPROVED"
               and review.get("commit_id", "").lower() == expected
               and review.get("user", {}).get("login") != author
               and review.get("user", {}).get("type") == "User"
           ]
-          if not independent:
-              raise SystemExit("PROMOTION_BLOCKED: latest independent human approval on this exact head SHA is required")
+          if not non_author_user_approvals:
+              raise SystemExit("PROMOTION_BLOCKED: latest approval from a non-author GitHub user account on this exact head SHA is required")
 
           checks = request_json("/repos/" + repo + "/commits/" + expected + "/check-runs?per_page=100")
           runs = checks.get("check_runs", [])
@@ -184,7 +184,7 @@ jobs:
 
           print("EXACT_PR_HEAD=PASS")
           print("CURRENT_PRODUCTION_BASE=PASS")
-          print("INDEPENDENT_HUMAN_APPROVAL=PASS")
+          print("NON_AUTHOR_GITHUB_ACCOUNT_APPROVAL=PASS")
           print("REQUIRED_EXACT_HEAD_CI=PASS")
           print("ALL_EXACT_HEAD_CHECKS=PASS")
           print("APP_ONLY_CHANGE_SCOPE=PASS")
@@ -313,7 +313,7 @@ jobs:
 
           status, reviews = call("GET", "/repos/" + repo + "/pulls/" + pr_number + "/reviews?per_page=100")
           if status != 200 or not isinstance(reviews, list):
-              raise SystemExit("PROMOTION_BLOCKED: unable to re-read independent reviews")
+              raise SystemExit("PROMOTION_BLOCKED: unable to re-read PR reviews")
           author = pr.get("user", {}).get("login")
           latest_reviews = {}
           for review in reviews:
@@ -335,7 +335,7 @@ jobs:
               and review.get("user", {}).get("type") == "User"
               for review in active_reviews
           ):
-              raise SystemExit("PROMOTION_BLOCKED: exact-head independent approval was withdrawn or is missing")
+              raise SystemExit("PROMOTION_BLOCKED: exact-head approval from a non-author GitHub account was withdrawn or is missing")
 
           status, checks = call("GET", "/repos/" + repo + "/commits/" + expected + "/check-runs?per_page=100")
           check_runs = checks.get("check_runs", []) if isinstance(checks, dict) else []
