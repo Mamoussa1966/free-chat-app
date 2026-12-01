@@ -1695,3 +1695,85 @@ A subsequent commit was pushed to PR #135 during this continuation. All PR #135 
 - Python compatibility matrix #46617466614 and Supabase Preview #142538140787: SKIPPED, not PASS.
 - No external provider request/inference was made. No production data or configuration changed.
 - This exact-head update is a CI evidence refresh for PR #135 only. Keep Draft/unmerged; no review or merge authorization is implied.
+
+
+---
+
+## Authoritative engineering continuation — nine-gate review and exact PR #135 verification (2026-12-01)
+
+This addendum supersedes earlier status statements for the checks and timestamps recorded below. It does not declare Public Beta GO: all nine release gates remain mandatory and several require account-specific or owner-controlled evidence unavailable through the connected read-only tools.
+
+### A. Start-of-run sequence completed
+1. Read this permanent acceptance baseline first (prior blob `667df5de2c4a14e63aad82d959f949d5ed76da6e`, branch head `b7f447507e77a24b5a089e307823bbecb893733a`).
+2. Read newest Issue #79 comment `7306921116`.
+3. Directly re-fetched Production branch ref, current PR inventory, exact PR #135 check-runs and job logs, Ruleset, Supabase project/plan/Advisors, Edge Function state, HOTFIX evidence, and automation definitions.
+4. Current direct Production ref is still `gitops-v0.4-final = 20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+
+### B. PR #135 — exact current state and detailed evidence
+- PR #135 remains OPEN / DRAFT / UNMERGED; base SHA `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; exact head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`; 3 files changed, 7 commits; no submitted PR review and no merge authorization.
+- Current-head PR CI run #46617466487 SUCCESS, exact head verified in job metadata. Full pytest result from the job log: `1,068 passed, 3 skipped`; release ZIP integrity passed and candidate SHA-256 is `565c19fdb566cb636b653660ccf2228a02931c30a6809a6770fda2f9bb2ae139`.
+- Current-head push CI run #46617456952 SUCCESS.
+- Phone viewport run #46617466604: 1 passed. Auth login/encrypted restore/account switching in the same workflow: 2 passed. Isolated local Supabase RLS run #46617466607: job log reports all tests successful, 2 SQL files / 37 tests. Virtual microphone/audio run #46617466461: 2 passed.
+- Python compatibility matrix #46617466614 and Supabase Preview #142538140787 are SKIPPED, not PASS.
+- The new `test_dispatch_gate_rejects_legacy_gemini_models_with_billable_redirects` rejects `gemini-2.5-flash` and `gemini-2.5-pro` when they are not in the explicit current allow-list. No provider API call/inference occurs in this test.
+- Source review confirms the actual Streamlit user-submission path enables `enforce_zero_cost_model_policy=True`; immediately before provider dispatch, it re-reads the application-owned `get_model_candidates_for_dispatch(seat)` list and rejects empty or mismatched candidates before `call_seat`. Existing adapter/harness defaults remain backward compatible.
+- Production `providers.py` and PR #135 contain the same explicit Gemini 3.x allow-list: `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`; neither legacy 2.5 ID is included. Cloudflare Workers AI allow-list is only `@cf/zai-org/glm-4.7-flash`.
+- No external provider request/inference, Secret, billing, account, DB, Auth/RLS, deployment or production source change occurred. Preserve PR #135 as Draft/unmerged. Do not rerun successful jobs without a relevant diff or regression.
+
+### C. All currently open PRs — directly re-read
+Eight PRs are OPEN / UNMERGED:
+- #135 — head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`, Draft; dispatch allow-list enforcement.
+- #136 — head `712d89fe8acf13d2ea36ad5145063068069d19f6`, documentation-only handoff; Open, not merged.
+- #134 — head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`, Draft; Cloudflare gateway documentation.
+- #133 — head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`, Draft; project/key fingerprint binding, not account billing proof.
+- #128 — head `88195a335992f549f24d45045bf963403b4376c6`, Draft; base SHA is historical `487fd1d24d8cac2180a76102725ef4c5a8e07569`.
+- #127 — head `90e1572974e8dc57751576e8ae55e98abf78e6bd`, Draft; base SHA is historical `487fd1d24d8cac2180a76102725ef4c5a8e07569`.
+- #118 — head `f0290f4888474fe2fe6039e99267c49ec4948139`, Draft; guarded AI engineering agent.
+- #112 — head `f33a0f3a728221ffbe69bd422b462b4aa76e29d0`, Draft; isolated Clerk pilot, superseded by native Supabase Auth; mergeability false.
+No PR was merged or made Ready as part of this review.
+
+### D. Production CI, Cloudflare canary and source-only safety review
+- Production CI run #46614594151: SUCCESS on exact Production SHA `20c0a34...`. Publish run #46614594346: SKIPPED; no Public Beta release.
+- Cloudflare Workers Builds check #142407136169 is SUCCESS on exact Production SHA `20c0a34...`, issued by Cloudflare Workers and Pages GitHub App; Build ID `cbfdd960-a3d2-4da4-80b0-6c2a8907845e`; Worker `ai-council-cloudflare-canary`; reported Version ID `bc4b8c79-ae58-4438-bc8d-089da544bfc8`.
+- The current canary Worker source is a deliberately health-only handler: GET/HEAD at `/` and `/health`; unrelated paths return 404; non-GET/HEAD methods return 405; it returns a small `ok/service/release` JSON response. It uses no secrets, data store, external fetch, database or user data. Wrangler config has `workers_dev=true` and `observability.enabled=false`. These are source/config facts, not proof of live traffic or account-wide settings.
+- Cloudflare documentation expressly warns that the most recent successful build need not equal the version receiving live traffic; the active deployment and all version traffic percentages must be read from the deployments endpoint, then mapped back to builds. This live-deployment/traffic evidence is not yet available here. A scoped Workers `Metadata Read-Only` permission is documented to expose metadata/settings/observability metrics/logs/traces without script source or secrets. No connected Cloudflare account integration/session or free first-party metadata read is available in this session. Cloudflare billing, plan, spend caps, Workers AI exposure, Observability/Log Explorer usage and invoices remain UNVERIFIED.
+- The separate GitHub Wrangler dry-run remains non-deploying; do not confuse it with the successful native Workers Builds check.
+- Streamlit Community Cloud documentation says app source follows its configured GitHub repo/branch/entrypoint, but that does not reveal the live process SHA. Community Cloud workspace/logs were not accessible through the connected read-only app tools; no running process SHA, source-bundle hash or start time was obtained. No app reboot/deploy was triggered. Streamlit live identity remains UNVERIFIED.
+
+### E. Supabase Production — freshly re-read
+- Project `wzhsilufajemyqtednie`: ACTIVE_HEALTHY, PostgreSQL 17.11.0.003, region `ap-south-1`; organization plan Free.
+- Security Advisor: exactly two WARN findings:
+  1. `auth_leaked_password_protection` — native leaked-password check disabled.
+  2. `authenticated_security_definer_function_executable` — authenticated EXECUTE on `public.cloudflare_worker_admin_dispatch(...)` SECURITY DEFINER.
+- Performance Advisor: two INFO findings for missing covering indexes on foreign keys `worker_admin_operators.created_by` and `updated_by`. Health Advisor: zero findings.
+- Fresh production SQL read again confirms dispatcher SECURITY DEFINER; owner `postgres`; fixed search_path `pg_catalog, auth, private_cloudflare`; EXECUTE: anon=false, authenticated=true, service_role=false. Schema USAGE on `private_cloudflare`: anon=false, authenticated=false, service_role=false.
+- Production Edge Function `cloudflare-worker-admin` is ACTIVE v2, `verify_jwt=true`; deployed source hash `752108ca1ef1787c06e8872822a14877b9efea57854bce9e2bde3314df5e8044`; retrieved deployed `index.ts` matches the Git source byte-for-byte.
+- Actual hosted Auth configuration and actual Data API exposed-schema allow-list are NOT VERIFIED. The connected Supabase actions do not expose the read-only Management API configuration endpoint. Official Supabase docs identify `GET /v1/projects/{ref}/config/auth` with `auth_config_read` as the direct Auth-config read, and an experimental `GET /v2/projects/{ref}/config` that includes Auth and Data API configuration but needs multiple read scopes. SQL `current_setting('pgrst.db_schemas',true)` returning NULL or no `pg_settings` row is not proof of hosted Exposed Schemas.
+- The enabled Production Worker Admin operator identity/actions still lack an independently verified owner approval record. A database row, `created_by=user_id`, or a successful non-operator denial does not substitute for owner authorization. No operator identity or personal data was exported.
+
+### F. Nine Public Beta gates — explicit status, do not imply closure
+1. **Security Advisor warnings — OPEN / FAIL:** two current WARN findings remain.
+2. **Leaked-password residual risk — OPEN / OWNER DECISION REQUIRED:** native HIBP protection is Pro+ only per current Supabase documentation; project is Free. No paid upgrade. A compensating-control and explicit written owner residual-risk acceptance remain required; acceptance would not erase the technical Advisor warning.
+3. **Hosted Auth settings — UNVERIFIED:** use the documented first-party Auth-config read endpoint; actual live minimum password length/complexity, providers, confirmation/recovery, MFA and session settings were not available from connected actions.
+4. **Worker Admin operator authorization — NOT PROVEN:** independently match active operator/action grants to a separate owner approval record without exposing UUID/email. No authorization mutation.
+5. **Hosted API Exposed Schemas — UNVERIFIED:** obtain the actual hosted Data API configuration; PostgreSQL GUC absence is insufficient. Do not change grants/schema/RPC first.
+6. **GitHub human review — BLOCKED:** Ruleset #25483477 is active and protects Production, but required approving reviews=0, code-owner review=false, last-push approval=false. CI is required and strict; thread resolution, squash-only, no bypass actors remain. No Ruleset edit was performed.
+7. **Streamlit runtime identity — UNVERIFIED:** no live process SHA/source-bundle/start-time attestation. GitHub HEAD and CI are not runtime evidence.
+8. **HOTFIX164.30 current-Production closure — NOT PROVEN:** Production branch evidence JSON remains generated `2026-11-10T05:15:29Z`, says `status=NOT_PROVEN`, and records deployed Git SHA `a8011cd7b8747840ea3039af13dbc16e3ceb933b`, which differs from current Production SHA `20c0a34...`. Its two selected target Request IDs and strict live bridge proof are internally PASS, but that does not close the overall deployed-commit attestation. No new Request/Round/Bridge was created; no app report from current runtime was available.
+9. **Cloudflare account/deployment/usage — PARTIAL / UNVERIFIED:** exact Production Workers Builds check succeeded and returned a Version ID; active deployment traffic percentages/health response, actual plan/billing/payment/spend controls, Workers AI meter, Observability and Log Explorer usage/invoices remain unavailable. Do not infer zero usage or Free plan from missing data.
+
+**Decision: PUBLIC BETA = NO-GO / BLOCKED.** All nine gate statuses are retained explicitly. Do not declare GO until every gate has current scoped evidence and the owner explicitly accepts any residual risk in writing.
+
+### G. Official read paths identified (no account settings changed)
+- Supabase Auth config: `GET /v1/projects/{ref}/config/auth`, scope `auth:read` / fine-grained permission `auth_config_read`.
+- Supabase effective project config (experimental/Alpha): `GET /v2/projects/{ref}/config`, which includes Auth and Data API; requires multiple read scopes including `auth_config_read` and `data_api_config_read`.
+- Cloudflare live Worker deployment: list active deployments and version traffic percentages before mapping the active Version ID to a build/commit. Cloudflare docs specify a user-owned token for Builds API; the Workers role `Metadata Read-Only` is the least-privilege member role for metadata and observability. No token was requested, created or pasted.
+- Streamlit: live app diagnostics/logs belong to the Community Cloud workspace; repo SHA alone does not attest a deployed process.
+- No Cloudflare or Streamlit connector was present in the available plugin search results. Do not use paid TinyFish/Firecrawl/browser credits.
+
+### H. Existing automations and side effects
+- Provider review: enabled, daily flexible 08:00 Asia/Riyadh, report-only.
+- Engineering: enabled, daily flexible 09:00 Asia/Riyadh, sole writer of the permanent baseline and Issue #79.
+- Security/Public Beta: enabled, daily flexible 10:00 Asia/Riyadh, report-only.
+- Cloudflare final monitors remain disabled; no duplicate automation created.
+- No PR merged; no production branch/source/DB/DDL/Auth/RLS/Data API/Edge Function/Worker/operator/ruleset change; no provider API call/inference; no Secrets or credentials read/exported; no new Request/Round/Bridge; no paid credits used.
