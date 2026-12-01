@@ -3167,3 +3167,47 @@ The pre-merge exact-head full suite is 1,111 passed / 3 skipped. Do not claim po
 - Cloudflare account plan, Observability/Log Explorer entitlements, ingestion totals, billable usage/Workers AI remain UNVERIFIED. PR141 closes only the method for correlating active Worker Versions to the current Git commit once the next account read runs.
 - **HOTFIX164.30 current-Production live closure remains NOT PROVEN; PUBLIC BETA remains NO-GO / BLOCKED.**
 
+
+
+---
+
+## FOLLOW-UP — PR #141 post-merge exact-SHA checks and Cloudflare Build completed (2026-12-01 18:21 UTC)
+
+### Exact Production SHA
+
+- Production `gitops-v0.4-final` is `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; direct branch read and PR #141 merge record match exactly.
+- PR #141 [merged normally via Squash](https://github.com/Mamoussa1966/free-chat-app/pull/141), merge SHA `f055100...`.
+
+### Post-merge tests — all PASS
+
+All four post-merge full validation jobs completed SUCCESS on the exact current Production SHA:
+- AI Council CI [#46713421074](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421074): **1,111 passed / 3 skipped / 0 failed**; release candidate ZIP round-trip and SHA-256 sidecar PASS. Artifact [#15522433112](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421074/artifacts/15522433112), digest `sha256:8b620dead4c65bafe2eb1bf0433219f7d54226e8273b9a7cc9d43061551f7457`.
+- HOTFIX164.15 [#46713421008](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421008): SUCCESS, **1,111 passed / 3 skipped**; artifact [#15522903277](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421008/artifacts/15522903277). Its separate publish job [#142879420547](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421008/job/142879420547) remains **SKIPPED** because the live-closure gate is not proven.
+- HOTFIX164.16 [#46713421073](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421073): SUCCESS, **1,111 passed / 3 skipped**.
+- HOTFIX164.17 [#46713421076](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421076): SUCCESS, **1,111 passed / 3 skipped**.
+- Supabase Preview [#142879236442](https://github.com/Mamoussa1966/free-chat-app/runs/142879236442): SUCCESS.
+
+### Cloudflare exact-commit build check
+
+- Cloudflare Workers Builds check [#142880087993](https://github.com/Mamoussa1966/free-chat-app/runs/142880087993) completed SUCCESS on exact SHA `f055100...`.
+- GitHub App identity verified: `cloudflare-workers-and-pages`, owner `cloudflare`.
+- Build ID `5fd505ea-212c-4755-a14a-8bd40d453824`; Version ID `cf7ec155-3cf5-4e10-8146-f45364ff0cb8`; Worker `ai-council-cloudflare-canary`; Cloudflare account link matches the configured account identity.
+- **Important:** this is a first-party build/version attestation for SHA `f055100...`. It does **not yet prove** that the active Cloudflare Deployment currently routes traffic to Version `cf7ec155...`; the next account-read workflow must compare its live deployment list with this check's Version ID and traffic split.
+- No Cloudflare Builds API, extra Cloudflare secret/token, or new Cloudflare write permission is used. Source binding runs via GitHub `checks: read` on the exact commit.
+
+### Production Status Report
+
+- Read-only Production Status Report [#46713622611](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713622611) completed SUCCESS; artifact [#15521489754](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713622611/artifacts/15521489754), digest `sha256:88aec1b645b53ae26642b9f6d99ea677f1e3f63e05796acc5789af6387767bfe`.
+- Internal `report_status=WARN`, bound to exact SHA `f055100...`; current commit CI PASS.
+- Last 30 days: **70/70 Production CI runs succeeded, zero production CI failures/cancellations**.
+- Repository-wide sample of 1,000 workflow runs: 646 succeeded, 76 failed, 148 cancelled. This includes prior intermediate/feature branch workflow failures; it is not a Production CI failure count.
+- The report records prior HOTFIX164.30 closure run #46496993439 on old SHA `de7d984...` and explicitly says it does not prove the current live deployment.
+
+### Account read / Streamlit runtime still outstanding
+
+- Daily read-only account acceptance is scheduled for **2026-12-02 10:15 Asia/Riyadh** (workflow cron `15 7 * * *` UTC) and is restricted to exact `gitops-v0.4-final`. No post-PR141 account-read artifact has run yet.
+- The next account read will compare active Cloudflare Deployment Version IDs and percentages against check run #142880087993; only all-version exact match + 100% traffic sum can produce source mapping PASS. Otherwise it stays UNVERIFIED/MISMATCH.
+- Cloudflare account plan, Observability/Log Explorer entitlements, actual ingestion, billable usage and Workers AI usage remain UNVERIFIED.
+- Streamlit live process SHA/start time and fresh HOTFIX164.30 two-existing-Request closure remain **UNVERIFIED / NOT PROVEN**. The UI audit is read-only but requires two explicit existing canonical Request IDs; never auto-select or create them. Its projection-repair control is separate and must not be used.
+- **HOTFIX164.30 current-Production live closure remains NOT PROVEN; PUBLIC BETA remains NO-GO / BLOCKED.**
+
