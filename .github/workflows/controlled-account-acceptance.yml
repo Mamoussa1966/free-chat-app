@@ -1,0 +1,593 @@
+name: AI Council Controlled Account Acceptance (read-only)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 7 * * *" # 10:15 Asia/Riyadh; gated until the owner enables account reads
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ai-council-controlled-account-acceptance
+  cancel-in-progress: false
+
+jobs:
+  account-read:
+    name: Read-only Supabase and Cloudflare account evidence
+    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && ((github.event_name == 'schedule' && vars.CONTROLLED_ACCOUNT_READS_ENABLED == 'I_ENABLED_READ_ONLY_ACCOUNT_CHECKS') || (github.event_name != 'schedule' && github.actor == 'Mamoussa1966')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: acceptance-readonly
+    env:
+      SUPABASE_MGMT_READ_TOKEN: ${{ secrets.SUPABASE_MGMT_READ_TOKEN }}
+      CLOUDFLARE_READONLY_API_TOKEN: ${{ secrets.CLOUDFLARE_READONLY_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_WORKER_HEALTH_URL: ${{ vars.CLOUDFLARE_WORKER_HEALTH_URL }}
+      REPORT_PATH: dist/AI_COUNCIL_CONTROLLED_ACCOUNT_ACCEPTANCE.json
+    steps:
+      - name: Check out the exact source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read allowlisted account settings and create a sanitized report
+        shell: bash
+        run: |
+          mkdir -p dist
+          python - <<'PY'
+          import datetime
+          import hashlib
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          REPORT = Path(os.environ["REPORT_PATH"])
+          report = {
+              "schema": "ai-council-controlled-account-acceptance/v1",
+              "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "repository": os.environ.get("GITHUB_REPOSITORY"),
+              "source_sha": os.environ.get("GITHUB_SHA"),
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "supabase": {"project_ref_masked": "wz...dnie"},
+              "cloudflare": {"worker": "ai-council-cloudflare-canary"},
+              "safety": {
+                  "http_methods_used": ["GET", "POST_GRAPHQL_QUERY_ONLY"],
+                  "graphql_mutations_used": False,
+                  "provider_inference": False,
+                  "database_writes": False,
+                  "auth_or_rls_writes": False,
+                  "worker_deploy_or_settings_writes": False,
+                  "raw_logs_or_secrets_persisted": False
+              }
+          }
+          failures = []
+          optional_failures = []
+          unverified_items = []
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect)
+
+          def get_json(url, token, agent):
+              request = urllib.request.Request(
+                  url,
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/json",
+                      "User-Agent": agent
+                  },
+                  method="GET"
+              )
+              try:
+                  with opener.open(request, timeout=25) as response:
+                      status = int(response.status)
+                      raw = response.read(1024 * 1024 + 1)
+              except urllib.error.HTTPError as error:
+                  return int(error.code), None
+              except (urllib.error.URLError, TimeoutError, OSError):
+                  return 0, None
+              if status != 200 or len(raw) > 1024 * 1024:
+                  return status, None
+              try:
+                  value = json.loads(raw.decode("utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError):
+                  return status, None
+              return status, value if isinstance(value, dict) else None
+
+          def pick_fields(source, fields):
+              result = {}
+              for key, kind in fields.items():
+                  value = source.get(key)
+                  if value is None:
+                      result[key] = "not_returned"
+                  elif kind == "bool":
+                      result[key] = value if isinstance(value, bool) else "unexpected_type"
+                  elif kind == "int":
+                      result[key] = value if isinstance(value, int) and not isinstance(value, bool) else "unexpected_type"
+                  elif kind == "short":
+                      result[key] = value if isinstance(value, str) and len(value) <= 80 else "unexpected_type"
+              return result
+
+          def post_json(url, token, payload, agent):
+              body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+              request = urllib.request.Request(
+                  url,
+                  data=body,
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/json",
+                      "Content-Type": "application/json",
+                      "User-Agent": agent
+                  },
+                  method="POST"
+              )
+              try:
+                  with opener.open(request, timeout=25) as response:
+                      status = int(response.status)
+                      raw = response.read(1024 * 1024 + 1)
+              except urllib.error.HTTPError as error:
+                  return int(error.code), None
+              except (urllib.error.URLError, TimeoutError, OSError):
+                  return 0, None
+              if status != 200 or len(raw) > 1024 * 1024:
+                  return status, None
+              try:
+                  value = json.loads(raw.decode("utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError):
+                  return status, None
+              return status, value if isinstance(value, dict) else None
+
+          def get_public_health(url):
+              request = urllib.request.Request(
+                  url,
+                  headers={"Accept": "application/json", "User-Agent": "AI-Council-Cloudflare-Health/1.0"},
+                  method="GET"
+              )
+              try:
+                  with opener.open(request, timeout=15) as response:
+                      status = int(response.status)
+                      raw = response.read(4097)
+              except urllib.error.HTTPError as error:
+                  return int(error.code), None
+              except (urllib.error.URLError, TimeoutError, OSError):
+                  return 0, None
+              if status != 200 or len(raw) > 4096:
+                  return status, None
+              try:
+                  value = json.loads(raw.decode("utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError):
+                  return status, None
+              return status, value if isinstance(value, dict) else None
+
+          def schema_names(value):
+              if isinstance(value, str):
+                  return [part.strip().lower() for part in value.split(",") if part.strip()]
+              if isinstance(value, list):
+                  return [str(part).strip().lower() for part in value if str(part).strip()]
+              return []
+
+          supabase_token = os.environ.get("SUPABASE_MGMT_READ_TOKEN", "").strip()
+          if not supabase_token:
+              report["supabase"]["status"] = "BLOCKED_MISSING_SECRET"
+              failures.append("SUPABASE_MGMT_READ_TOKEN")
+          else:
+              base = "https://api.supabase.com/v1/projects/wzhsilufajemyqtednie"
+              auth_status, auth = get_json(base + "/config/auth", supabase_token, "AI-Council-ReadOnly-Acceptance/1.0")
+              report["supabase"]["auth_http_status"] = auth_status
+              if auth_status == 200 and auth is not None:
+                  password_min = auth.get("password_min_length")
+                  required_chars = auth.get("password_required_characters")
+                  required_chars = required_chars if isinstance(required_chars, str) else ""
+                  def safe_bool(key):
+                      value = auth.get(key)
+                      return value if isinstance(value, bool) else "not_returned"
+                  report["supabase"]["auth_security_summary"] = {
+                      "signup_disabled": safe_bool("disable_signup"),
+                      "email_autoconfirm_enabled": safe_bool("mailer_autoconfirm"),
+                      "password_minimum_at_least_12": isinstance(password_min, int) and not isinstance(password_min, bool) and password_min >= 12,
+                      "password_minimum_at_least_14": isinstance(password_min, int) and not isinstance(password_min, bool) and password_min >= 14,
+                      "leaked_password_protection_enabled": safe_bool("password_hibp_enabled"),
+                      "captcha_enabled": safe_bool("security_captcha_enabled"),
+                      "password_requires_lowercase": any(char.islower() for char in required_chars),
+                      "password_requires_uppercase": any(char.isupper() for char in required_chars),
+                      "password_requires_digits": any(char.isdigit() for char in required_chars),
+                      "password_requires_symbols": any(not char.isalnum() and not char.isspace() for char in required_chars),
+                      "totp_enrollment_enabled": safe_bool("mfa_totp_enroll_enabled"),
+                      "totp_verification_enabled": safe_bool("mfa_totp_verify_enabled"),
+                      "phone_mfa_enrollment_enabled": safe_bool("mfa_phone_enroll_enabled"),
+                      "webauthn_enrollment_enabled": safe_bool("mfa_web_authn_enroll_enabled"),
+                      "password_change_reauthentication_required": safe_bool("security_update_password_require_reauthentication"),
+                      "positive_email_rate_limit_configured": isinstance(auth.get("rate_limit_email_sent"), int) and not isinstance(auth.get("rate_limit_email_sent"), bool) and auth.get("rate_limit_email_sent") > 0,
+                      "positive_verification_rate_limit_configured": isinstance(auth.get("rate_limit_verify"), int) and not isinstance(auth.get("rate_limit_verify"), bool) and auth.get("rate_limit_verify") > 0
+                  }
+                  report["supabase"]["auth_status"] = "PASS"
+              else:
+                  report["supabase"]["auth_status"] = "FAIL"
+                  failures.append("SUPABASE_AUTH_CONFIG_READ")
+
+              rest_status, rest = get_json(base + "/postgrest", supabase_token, "AI-Council-ReadOnly-Acceptance/1.0")
+              report["supabase"]["postgrest_http_status"] = rest_status
+              if rest_status == 200 and rest is not None:
+                  exposed = schema_names(rest.get("db_schema"))
+                  extra_path = schema_names(rest.get("db_extra_search_path"))
+                  report["supabase"]["postgrest_allowlist"] = {
+                      "exposed_schema_count": len(exposed),
+                      "public_schema_exposed": "public" in exposed,
+                      "private_cloudflare_exposed": "private_cloudflare" in exposed,
+                      "private_cloudflare_in_extra_search_path": "private_cloudflare" in extra_path,
+                      **pick_fields(rest, {
+                          "max_rows": "int",
+                          "db_pool": "int",
+                          "db_pool_acquisition_timeout": "int"
+                      })
+                  }
+                  report["supabase"]["postgrest_status"] = "PASS"
+              else:
+                  report["supabase"]["postgrest_status"] = "FAIL"
+                  failures.append("SUPABASE_POSTGREST_CONFIG_READ")
+
+          cf_token = os.environ.get("CLOUDFLARE_READONLY_API_TOKEN", "").strip()
+          account_id = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+          if not cf_token or not account_id:
+              report["cloudflare"]["status"] = "BLOCKED_MISSING_SECRET_OR_VARIABLE"
+              if not cf_token:
+                  failures.append("CLOUDFLARE_READONLY_API_TOKEN")
+              if not account_id:
+                  failures.append("CLOUDFLARE_ACCOUNT_ID")
+          elif not re.fullmatch(r"[0-9a-fA-F]{32}", account_id):
+              report["cloudflare"]["status"] = "BLOCKED_INVALID_ACCOUNT_ID"
+              failures.append("CLOUDFLARE_ACCOUNT_ID_INVALID")
+          else:
+              root = "https://api.cloudflare.com/client/v4/accounts/" + account_id
+              headers_agent = "AI-Council-ReadOnly-Acceptance/1.0"
+
+              deploy_status, deployments = get_json(
+                  root + "/workers/scripts/ai-council-cloudflare-canary/deployments?per_page=20",
+                  cf_token, headers_agent
+              )
+              report["cloudflare"]["deployments_http_status"] = deploy_status
+              if deploy_status == 200 and deployments and deployments.get("success") is True:
+                  result_object = deployments.get("result")
+                  records = result_object.get("deployments") if isinstance(result_object, dict) else None
+                  if isinstance(records, list):
+                      if not records or not isinstance(records[0], dict):
+                          report["cloudflare"]["deployments_status"] = "NO_ACTIVE_DEPLOYMENT"
+                          report["cloudflare"]["latest_deployment"] = {
+                              "deployment_present": False,
+                              "serving_version_count": 0,
+                              "serving_traffic_percentages": []
+                          }
+                          unverified_items.append("Cloudflare returned no active deployment record for the canary Worker.")
+                      else:
+                          # Cloudflare documents the first listed deployment as the
+                          # latest deployment actively serving traffic.
+                          active = records[0]
+                          versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
+                          traffic = [
+                              item.get("percentage")
+                              for item in versions[:10]
+                              if isinstance(item, dict) and isinstance(item.get("percentage"), (int, float))
+                          ]
+                          report["cloudflare"]["deployments_status"] = "PASS" if versions and traffic else "UNVERIFIED_NO_SERVING_VERSIONS"
+                          report["cloudflare"]["latest_deployment"] = {
+                              "deployment_present": True,
+                              "created_on": active.get("created_on") if isinstance(active.get("created_on"), str) else None,
+                              "strategy": active.get("strategy") if isinstance(active.get("strategy"), str) else None,
+                              "serving_version_count": len(versions),
+                              "serving_traffic_percentages": traffic
+                          }
+                          if not versions or not traffic:
+                              unverified_items.append("Cloudflare active deployment has no readable serving-version traffic breakdown.")
+                  else:
+                      report["cloudflare"]["deployments_status"] = "FAIL_UNEXPECTED_SHAPE"
+                      failures.append("CLOUDFLARE_DEPLOYMENTS_SHAPE")
+              else:
+                  report["cloudflare"]["deployments_status"] = "FAIL"
+                  failures.append("CLOUDFLARE_DEPLOYMENTS_READ")
+
+              settings_status, settings = get_json(
+                  root + "/workers/scripts/ai-council-cloudflare-canary/script-settings",
+                  cf_token, headers_agent
+              )
+              report["cloudflare"]["script_settings_http_status"] = settings_status
+              if settings_status == 200 and settings and settings.get("success") is True:
+                  safe = settings.get("result", {})
+                  if isinstance(safe, dict):
+                      tags = safe.get("tags", [])
+                      tail_consumers = safe.get("tail_consumers", [])
+                      observability = safe.get("observability")
+                      report["cloudflare"]["script_settings_allowlist"] = {
+                          "logpush": safe.get("logpush") if isinstance(safe.get("logpush"), bool) else "not_returned",
+                          "observability_enabled": (
+                              observability.get("enabled")
+                              if isinstance(observability, dict) and isinstance(observability.get("enabled"), bool)
+                              else "not_returned"
+                          ),
+                          "tag_count": len(tags) if isinstance(tags, list) else "not_returned",
+                          "tail_consumer_count": len(tail_consumers) if isinstance(tail_consumers, list) else "not_returned"
+                      }
+                      report["cloudflare"]["script_settings_status"] = "PASS"
+                  else:
+                      report["cloudflare"]["script_settings_status"] = "FAIL_UNEXPECTED_SHAPE"
+                      failures.append("CLOUDFLARE_SCRIPT_SETTINGS_SHAPE")
+              else:
+                  report["cloudflare"]["script_settings_status"] = "FAIL"
+                  failures.append("CLOUDFLARE_SCRIPT_SETTINGS_READ")
+
+              subscriptions_status, subscriptions = get_json(root + "/subscriptions", cf_token, headers_agent)
+              report["cloudflare"]["subscriptions_http_status"] = subscriptions_status
+              if subscriptions_status == 200 and subscriptions and subscriptions.get("success") is True:
+                  items = subscriptions.get("result", [])
+                  if isinstance(items, list):
+                      report["cloudflare"]["subscriptions_status"] = "PASS"
+                      valid_items = [x for x in items if isinstance(x, dict)]
+                      plan_tiers = sorted({
+                          str(x.get("rate_plan", {}).get("id"))
+                          for x in valid_items
+                          if isinstance(x.get("rate_plan"), dict) and x.get("rate_plan", {}).get("id") is not None
+                      })
+                      nonzero_price = any(
+                          isinstance(x.get("price"), (int, float))
+                          and not isinstance(x.get("price"), bool)
+                          and x.get("price") != 0
+                          for x in valid_items
+                      )
+                      report["cloudflare"]["subscriptions_summary"] = {
+                          "records_checked": len(valid_items),
+                          "rate_plan_tiers": plan_tiers,
+                          "any_nonzero_subscription_price": nonzero_price,
+                          "states": sorted({str(x.get("state")) for x in valid_items if x.get("state") is not None}),
+                          "currencies": sorted({str(x.get("currency")) for x in valid_items if x.get("currency") is not None})
+                      }
+                  else:
+                      report["cloudflare"]["subscriptions_status"] = "FAIL_UNEXPECTED_SHAPE"
+                      failures.append("CLOUDFLARE_SUBSCRIPTIONS_SHAPE")
+              else:
+                  report["cloudflare"]["subscriptions_status"] = "FAIL"
+                  failures.append("CLOUDFLARE_SUBSCRIPTIONS_READ")
+
+              billing_status, billing = get_json(root + "/billing/history?per_page=50", cf_token, headers_agent)
+              report["cloudflare"]["billing_history_http_status"] = billing_status
+              if billing_status == 200 and billing and billing.get("success") is True:
+                  items = billing.get("result", [])
+                  if isinstance(items, list):
+                      nonzero = False
+                      nonzero_due = False
+                      unpaid = False
+                      currencies = set()
+                      for item in items:
+                          if not isinstance(item, dict):
+                              continue
+                          amount = item.get("amount")
+                          due = item.get("amount_to_pay")
+                          if isinstance(amount, (int, float)) and not isinstance(amount, bool) and amount != 0:
+                              nonzero = True
+                          if isinstance(due, (int, float)) and not isinstance(due, bool) and due != 0:
+                              nonzero_due = True
+                          if isinstance(item.get("currency"), str):
+                              currencies.add(item["currency"])
+                          state = str(item.get("status", "")).lower()
+                          if state in {"unpaid", "pending", "awaiting_payment", "failed", "overdue"}:
+                              unpaid = True
+                      report["cloudflare"]["billing_history_status"] = "PASS"
+                      report["cloudflare"]["billing_summary"] = {
+                          "records_checked": len(items),
+                          "any_nonzero_amount": nonzero,
+                          "any_nonzero_amount_due": nonzero_due,
+                          "unpaid_or_failed_record_detected": unpaid,
+                          "currencies": sorted(currencies)
+                      }
+                  else:
+                      report["cloudflare"]["billing_history_status"] = "FAIL_UNEXPECTED_SHAPE"
+                      failures.append("CLOUDFLARE_BILLING_HISTORY_SHAPE")
+              else:
+                  report["cloudflare"]["billing_history_status"] = "FAIL"
+                  failures.append("CLOUDFLARE_BILLING_HISTORY_READ")
+
+              # Read the Workers.dev health endpoint only when its URL is explicitly
+              # configured, and constrain it to this exact Worker on workers.dev.
+              health_url = os.environ.get("CLOUDFLARE_WORKER_HEALTH_URL", "").strip()
+              if not health_url:
+                  report["cloudflare"]["worker_health_status"] = "UNVERIFIED"
+                  unverified_items.append("Cloudflare Worker /health URL is not configured.")
+              else:
+                  parsed = urlsplit(health_url)
+                  hostname = (parsed.hostname or "").lower()
+                  expected_host = re.fullmatch(
+                      r"ai-council-cloudflare-canary[.][a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.]workers[.]dev",
+                      hostname
+                  )
+                  try:
+                      health_port = parsed.port
+                  except ValueError:
+                      health_port = -1
+                  valid_health_url = (
+                      parsed.scheme == "https"
+                      and expected_host is not None
+                      and parsed.username is None
+                      and parsed.password is None
+                      and health_port is None
+                      and parsed.path in {"/health", "/health/"}
+                      and not parsed.query
+                      and not parsed.fragment
+                  )
+                  if not valid_health_url:
+                      report["cloudflare"]["worker_health_status"] = "BLOCKED_INVALID_HEALTH_URL"
+                      optional_failures.append("CLOUDFLARE_WORKER_HEALTH_URL_INVALID")
+                  else:
+                      health_status, health = get_public_health(health_url)
+                      report["cloudflare"]["worker_health_http_status"] = health_status
+                      health_ok = isinstance(health, dict) and health.get("ok") is True
+                      service_match = isinstance(health, dict) and health.get("service") == "ai-council-cloudflare-canary"
+                      release_match = isinstance(health, dict) and health.get("release") == "canary-2026-11-09.2"
+                      report["cloudflare"]["worker_health_checks"] = {
+                          "http_200": health_status == 200,
+                          "ok_true": bool(health_ok),
+                          "service_identity_match": bool(service_match),
+                          "release_identity_match": bool(release_match)
+                      }
+                      if health_status == 200 and health_ok and service_match and release_match:
+                          report["cloudflare"]["worker_health_status"] = "PASS"
+                      else:
+                          report["cloudflare"]["worker_health_status"] = "FAIL"
+                          optional_failures.append("CLOUDFLARE_WORKER_HEALTH_CHECK_FAILED")
+
+              # GraphQL Analytics uses HTTP POST, but Cloudflare supports only
+              # GraphQL Query operations (no mutations). The query text and all
+              # filter values are fixed/allowlisted; no Worker logs or payloads are read.
+              analytics_query = (
+                  "query AICouncilCanaryMetrics($accountTag: String!, $scriptName: String!, "
+                  "$start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { "
+                  "workersInvocationsAdaptive(limit: 1000, filter: {scriptName: $scriptName, "
+                  "datetime_geq: $start, datetime_leq: $end}) { sum { requests errors subrequests } } "
+                  "} } }"
+              )
+              analytics_end = datetime.datetime.now(datetime.timezone.utc)
+              analytics_start = analytics_end - datetime.timedelta(hours=24)
+              analytics_payload = {
+                  "query": analytics_query,
+                  "variables": {
+                      "accountTag": account_id,
+                      "scriptName": "ai-council-cloudflare-canary",
+                      "start": analytics_start.isoformat(timespec="seconds").replace("+00:00", "Z"),
+                      "end": analytics_end.isoformat(timespec="seconds").replace("+00:00", "Z")
+                  }
+              }
+              analytics_status, analytics = post_json(
+                  "https://api.cloudflare.com/client/v4/graphql",
+                  cf_token,
+                  analytics_payload,
+                  headers_agent
+              )
+              report["cloudflare"]["analytics_http_status"] = analytics_status
+              analytics_errors = analytics.get("errors", []) if isinstance(analytics, dict) else []
+              analytics_data = analytics.get("data", {}) if isinstance(analytics, dict) else {}
+              accounts = analytics_data.get("viewer", {}).get("accounts", []) if isinstance(analytics_data, dict) else []
+              if analytics_status == 200 and isinstance(accounts, list) and accounts and not analytics_errors:
+                  rows = accounts[0].get("workersInvocationsAdaptive", []) if isinstance(accounts[0], dict) else []
+                  if isinstance(rows, list):
+                      metric_totals = {"requests": 0, "errors": 0, "subrequests": 0}
+                      metric_seen = {name: False for name in metric_totals}
+                      valid_rows = 0
+                      for row in rows:
+                          row_sum = row.get("sum", {}) if isinstance(row, dict) else {}
+                          if not isinstance(row_sum, dict):
+                              continue
+                          valid_rows += 1
+                          for metric in metric_totals:
+                              value = row_sum.get(metric)
+                              if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+                                  metric_totals[metric] += value
+                                  metric_seen[metric] = True
+                      reported_totals = {
+                          metric: metric_totals[metric] if metric_seen[metric] else "not_returned"
+                          for metric in metric_totals
+                      }
+                      complete_metrics = all(metric_seen.values())
+                      report["cloudflare"]["analytics_status"] = "PASS" if valid_rows and complete_metrics else "PARTIAL_UNVERIFIED"
+                      report["cloudflare"]["analytics_window_hours"] = 24
+                      report["cloudflare"]["analytics_rows_returned"] = valid_rows
+                      report["cloudflare"]["analytics_rows_limit"] = 1000
+                      report["cloudflare"]["analytics_limit_reached"] = len(rows) >= 1000
+                      report["cloudflare"]["analytics_metric_presence"] = metric_seen
+                      report["cloudflare"]["analytics_returned_row_sums"] = reported_totals
+                      report["cloudflare"]["analytics_scope_note"] = "Sums cover returned adaptive rows only; missing metrics are not assumed zero; this is not a billing meter or completeness guarantee."
+                      if not valid_rows or not complete_metrics or len(rows) >= 1000:
+                          unverified_items.append("Cloudflare Analytics returned no rows, omitted metrics, or reached its 1,000-row cap; full-window request totals are not fully proven.")
+                  else:
+                      report["cloudflare"]["analytics_status"] = "UNVERIFIED_UNEXPECTED_SHAPE"
+                      unverified_items.append("Cloudflare Workers Analytics response shape was not recognized.")
+              else:
+                  report["cloudflare"]["analytics_status"] = "UNVERIFIED"
+                  report["cloudflare"]["analytics_graphql_error_count"] = len(analytics_errors) if isinstance(analytics_errors, list) else 0
+                  unverified_items.append("Cloudflare Workers Analytics could not be read; check Account Analytics Read scope and account eligibility.")
+
+              # Cloudflare's Alpha/restricted billable-usage GET returns raw metered
+              # quantities, including free-tier usage; cost fields are not yet populated.
+              usage_end = analytics_end.date()
+              usage_start = usage_end - datetime.timedelta(days=30)
+              usage_url = root + "/billable/usage?from=" + usage_start.isoformat() + "&to=" + usage_end.isoformat()
+              usage_status, usage = get_json(usage_url, cf_token, headers_agent)
+              report["cloudflare"]["billable_usage_http_status"] = usage_status
+              usage_rows = usage.get("result", []) if isinstance(usage, dict) and usage.get("success") is True else None
+              if usage_status == 200 and isinstance(usage_rows, list):
+                  families = sorted({
+                      str(row.get("x_ProductFamilyName"))[:64]
+                      for row in usage_rows
+                      if isinstance(row, dict) and isinstance(row.get("x_ProductFamilyName"), str)
+                  })
+                  ai_rows = [
+                      row for row in usage_rows
+                      if isinstance(row, dict) and (
+                          "workers ai" in str(row.get("x_ProductFamilyName", "")).lower()
+                          or "workers ai" in str(row.get("x_BillableMetricName", "")).lower()
+                      )
+                  ]
+                  ai_units = sorted({
+                      str(row.get("ConsumedUnit"))[:32]
+                      for row in ai_rows
+                      if isinstance(row.get("ConsumedUnit"), str)
+                  })
+                  report["cloudflare"]["billable_usage_status"] = "PASS"
+                  report["cloudflare"]["billable_usage_window_days"] = 31
+                  report["cloudflare"]["billable_usage_record_count"] = len(usage_rows)
+                  report["cloudflare"]["billable_usage_product_families"] = families[:30]
+                  report["cloudflare"]["workers_ai_usage_status"] = "PASS_READ" if ai_rows else "NO_WORKERS_AI_RECORDS_IN_WINDOW"
+                  report["cloudflare"]["workers_ai_usage_record_count"] = len(ai_rows)
+                  report["cloudflare"]["workers_ai_consumed_units"] = ai_units
+                  report["cloudflare"]["workers_ai_cost_status"] = "NOT_RETURNED_BY_ALPHA_API"
+                  report["cloudflare"]["workers_ai_usage_note"] = "Metered records and units only; exact quantities/costs are omitted from public artifacts. No zero-cost or no-billing conclusion is inferred."
+              else:
+                  report["cloudflare"]["billable_usage_status"] = "UNVERIFIED_ALPHA_OR_PERMISSION"
+                  report["cloudflare"]["workers_ai_usage_status"] = "UNVERIFIED"
+                  report["cloudflare"]["workers_ai_usage_note"] = "Billable usage endpoint may be unavailable on this account or token; no usage total is inferred."
+                  unverified_items.append("Cloudflare billable usage endpoint is Alpha/restricted or not permitted; Workers AI usage remains UNVERIFIED.")
+
+
+          unverified_items.extend([
+              "Cloudflare Workers Builds API version-to-source commit mapping is not queried; active version-to-commit binding remains UNVERIFIED.",
+              "Streamlit live process SHA and start time require an application runtime attestation."
+          ])
+          report["overall_status"] = (
+              "BLOCKED_OR_FAILED" if failures else
+              "PARTIAL_FAIL" if optional_failures else
+              "PARTIAL_UNVERIFIED" if unverified_items else
+              "PASS_FOR_QUERIED_READS"
+          )
+          report["optional_failure_count"] = len(optional_failures)
+          report["optional_failures"] = sorted(set(optional_failures))
+          report["unverified_items"] = sorted(set(unverified_items))
+          canonical = json.dumps(report, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode("utf-8")
+          report["report_sha256"] = hashlib.sha256(canonical).hexdigest()
+          REPORT.parent.mkdir(parents=True, exist_ok=True)
+          REPORT.write_text(json.dumps(report, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+          print("CONTROLLED_ACCOUNT_ACCEPTANCE=" + report["overall_status"])
+          print("REPORT_SHA256=" + report["report_sha256"])
+          if failures:
+              print("BLOCKED_OR_FAILED_CHECK_COUNT=" + str(len(failures)))
+              print("BLOCKED_OR_FAILED_CHECKS=" + ",".join(sorted(set(failures))))
+              raise SystemExit(2)
+          if optional_failures:
+              print("OPTIONAL_FAILURE_COUNT=" + str(len(optional_failures)))
+              print("OPTIONAL_FAILURES=" + ",".join(sorted(set(optional_failures))))
+              raise SystemExit(3)
+          PY
+
+      - name: Upload sanitized account evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AI-COUNCIL-CONTROLLED-ACCOUNT-ACCEPTANCE-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/AI_COUNCIL_CONTROLLED_ACCOUNT_ACCEPTANCE.json
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 90
