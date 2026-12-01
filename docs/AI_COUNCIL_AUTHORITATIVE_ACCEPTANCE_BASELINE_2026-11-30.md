@@ -983,3 +983,13 @@ No PR merge was performed in this continuation. Existing authorization to merge 
 3. Pursue no-cost first-party Cloudflare plan/traffic evidence and Streamlit runtime binding only if an authorized free read-only source becomes available. Otherwise preserve UNVERIFIED.
 4. Do not repeat successful mobile/Auth/RLS/voice/backup tests or existing controlled production denial probes without a specific regression.
 5. Do not activate Gemini/Groq/Workers AI, paid features, or autonomous provider workflows until account-level zero-cost eligibility and privacy are independently proven.
+
+
+## Final persistence sync — 2026-12-01
+
+- This continuation's detailed report is persisted in Issue #79 comment [#7301735077](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7301735077); the Issue body has also been updated as the resumption index.
+- The daily engineering automation `Automation_47dfcab693cc819181915f7498af1219` prompt was successfully updated and remains ENABLED, Asia/Riyadh daily at its existing 09:00 target. Its new instructions include the current production SHA, the six-PR inventory, current security gates, and this report/issue as the first references.
+- The weekly official API Free-tier automation `Automation_23faf3bbda7081918aff464ea39b3b9a` prompt was successfully updated and remains ENABLED on its existing weekly Sunday schedule, next 2026-12-06 09:00 Asia/Riyadh.
+- Neither automation schedule was changed. The Cloudflare final monitor remains DISABLED per its completed one-time final-report instruction.
+- The immediate daily automation `run_now` response was an inline task request, not a completed background run. The saved engineering prompt was executed in this conversation with direct GitHub/Supabase reads; do not claim a separately recorded background run.
+- No new production source, Auth, RLS, DB, Secret, Edge Function, operator, Worker or conversation-data mutation occurred. No provider API request, Firecrawl/TinyFish/browser credit, or paid action occurred.
