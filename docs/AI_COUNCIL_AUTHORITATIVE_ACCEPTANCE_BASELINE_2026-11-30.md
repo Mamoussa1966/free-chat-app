@@ -993,3 +993,65 @@ No PR merge was performed in this continuation. Existing authorization to merge 
 - Neither automation schedule was changed. The Cloudflare final monitor remains DISABLED per its completed one-time final-report instruction.
 - The immediate daily automation `run_now` response was an inline task request, not a completed background run. The saved engineering prompt was executed in this conversation with direct GitHub/Supabase reads; do not claim a separately recorded background run.
 - No new production source, Auth, RLS, DB, Secret, Edge Function, operator, Worker or conversation-data mutation occurred. No provider API request, Firecrawl/TinyFish/browser credit, or paid action occurred.
+
+
+---
+
+## Latest continuation — daily engineering and provider review (2026-12-01)
+
+This section is the newest chronological resumption record. It supersedes every older baseline or prompt statement that calls the official API Free-tier review weekly/Sunday, treats an older evidence SHA as current, or claims a Cloudflare monitor is active. Historical test evidence remains valid only for the exact source SHA and run that produced it.
+
+### Production source pointer and limitation
+
+- Production branch: `gitops-v0.4-final`.
+- Newest GitHub repository commit search on 2026-12-01 returned `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`, matching the last recorded Production HEAD after PR #132. No newer repository commit was observed.
+- The connected GitHub read surface confirms that the production branch exists and that `20c0a34...` is the newest repository commit, but it does not expose a direct branch-ref SHA read action in this session. Therefore this checkpoint describes `20c0a34...` as the latest confirmed/consistent Production pointer, not as a freshly returned branch-ref response.
+- Production CI evidence remains AI Council CI #46580993079 SUCCESS; publish run #46580994092 SKIPPED (no release). Do not equate CI/source state with Streamlit deployment.
+- Streamlit Community Cloud runtime/source SHA remains UNVERIFIED. Prior endpoint retrieval errors do not prove the app is down.
+
+### Open PR inventory
+
+Fresh Issue reads on 2026-12-01 confirmed all six entries below remain OPEN. The latest exact-head record remains Issue #79 comment #7301735077. Their Draft/Unmerged flags and SHAs below are last recorded in that exact-head inventory; re-read PR detail before any action.
+
+| PR | Last recorded exact head | State / guard |
+|---|---|---|
+| #134 | `23fde462cd5c8928a20d98f87f77c8ec01aecd41` | Documentation-only Cloudflare gateway reconciliation; CI #46581099567 SUCCESS; Draft/Open/Unmerged. No merge authorization. |
+| #133 | `e178e3da6c1cee5306adc6b7a4b66dde54a18734` | Gemini project/key confirmation binding; 1,067 passed / 3 skipped; Draft/Open/Unmerged. Does not prove account Free/no-billing. No merge authorization. |
+| #128 | `88195a335992f549f24d45045bf963403b4376c6` | Production non-operator denial probe completed; denied as `admin_access_denied / operator_not_enrolled`; do not repeat. Draft/Open/Unmerged. |
+| #127 | `90e1572974e8dc57751576e8ae55e98abf78e6bd` | Isolated Test-project non-operator denial probe completed; do not repeat. Draft/Open/Unmerged. |
+| #118 | `f0290f4888474fe2fe6039e99267c49ec4948139` | Gemini autonomous maintenance proposal remains Draft/NO-GO; do not activate or merge. |
+| #112 | `f33a0f3a728221ffbe69bd422b462b4aa76e29d0` | Isolated Clerk pilot remains test-only Draft/NO-GO; Native Supabase Auth remains production path. |
+
+No merge, Ready-for-review transition, deployment, rollback, branch-protection change or direct Production write occurred in this continuation.
+
+### Automation state — freshly verified
+
+- Engineering automation `Automation_47dfcab693cc819181915f7498af1219`: ENABLED, Asia/Riyadh, daily. Its prompt was updated successfully with mandatory continuity reads, $0/security constraints, serial evidence writes and correction of the provider-review cadence.
+- Official API Free-tier review `Automation_23faf3bbda7081918aff464ea39b3b9a`: ENABLED, Asia/Riyadh, DAILY. Its prompt was updated successfully. This daily schedule supersedes all older prompt/baseline text calling it weekly or Sunday.
+- Both tasks were invoked with `run_now`; both returned an inline execution prompt (“Ready to run in this conversation”), not a completed background-run record. Their saved instructions were executed in this conversation. Do not claim an independent completed background run.
+- Cloudflare account monitor `Automation_96148afec6088191bafa1fd20e1e32e0`: DISABLED after its final required report on 2026-12-01. Do not recreate without a separate request.
+
+### Daily official-source provider review — 2026-12-01
+
+No provider API request, inference, quota probe, credential use, account login, account setting change or billing action occurred.
+
+- **Gemini API: BLOCKED / account UNVERIFIED.** Public free model pricing is not proof of this project's Free eligibility or no-billing status. Exact quotas/model availability are project-specific. Unpaid-service content may be used by Google to improve products and may be human-reviewed under applicable terms; confidential Council conversation history must not be sent to Gemini Free. PR #133's project ID/key-fingerprint binding is a freshness control, not billing evidence. Official references: [pricing](https://ai.google.dev/gemini-api/docs/pricing), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [terms](https://ai.google.dev/gemini-api/terms).
+- **Groq API: BLOCKED / account settings UNVERIFIED.** Official rate-limit documentation says the exact limits are organization-specific and visible in the organization's Limits page; public tables are Developer-plan summaries, not Free-plan limits. Rate dimensions include RPM/RPD/TPM/TPD and audio seconds; exceeded limits return HTTP 429. Developer tier is pay-as-you-go and requires a valid payment method. Inference content may be retained up to 30 days for reliability/abuse monitoring unless Zero Data Retention is enabled; actual ZDR status remains unverified. References: [rate limits](https://console.groq.com/docs/rate-limits), [billing FAQ](https://console.groq.com/docs/billing-faqs), [data use](https://console.groq.com/docs/your-data).
+- **Cloudflare Workers AI: public Free allowance documented; account plan UNVERIFIED.** Official pricing currently documents 10,000 Neurons/day on Workers Free, reset at 00:00 UTC, with operations failing after the Free allocation is exhausted. On Workers Paid, usage beyond the allocation is billed at $0.011/1,000 Neurons. Some models require Paid billing; the model catalog/changelog lists `@cf/zai-org/glm-4.7-flash` and `@cf/google/gemma-4-26b-a4b-it` as Free-available. Standard inference is zero-retention after processing and Customer Content is not used to train models, with storage/logging/stateful feature exceptions. Actual account Workers plan, billing, spend control, meter, active canary traffic and invoices remain UNVERIFIED. References: [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [Workers AI limits](https://developers.cloudflare.com/workers-ai/platform/limits/), [account spending limits](https://developers.cloudflare.com/workers/platform/limits/), [data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/), [model plan notice](https://developers.cloudflare.com/changelog/product/workers-ai/).
+
+**Provider decision unchanged:** Gemini, Groq and Workers AI remain BLOCKED/UNVERIFIED for AI Council dispatch until relevant account/project Free/no-billing, exact model eligibility and no-charge hard-stop behavior are independently confirmed from authorized free first-party read-only account data. No provider calls or model activation.
+
+### Safety and regression preservation
+
+- $0 only; no paid plans, cards, credits, billing, paid fallback, Local Engine, Dynamic Model Discovery, automatic model selection, Firecrawl, TinyFish or credit-consuming browser.
+- No Production source, DB, Auth, RLS, Secrets, Edge Function, Worker, operator, or conversation-data mutation; no PR merge.
+- No rerun of successful mobile, Auth/refresh, RLS, backup/restore, voice, HOTFIX164.30 closure or controlled denial probes absent a relevant source change or concrete regression.
+- Supabase Production/Test state, Security Advisor warnings and Auth password-length boundary remain as previously recorded; actual hosted minimum password strength (12 vs14) is UNVERIFIED.
+- Cloudflare account billing/Observability/Log Explorer/active traffic remain UNVERIFIED. The final account-monitor automation is disabled by design.
+
+### Permanent Issue #79 report and next actions
+
+- Detailed 2026-12-01 continuation and provider review: [Issue #79 comment #7302243118](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7302243118).
+- At every session start, read this baseline, Issue #79 body and its newest comment; then obtain current Production/PR evidence. Never trust a saved SHA pointer alone.
+- After meaningful work, append one new dated checkpoint to this baseline and Issue #79; serialize baseline writes. Update both recurring prompt pointers to the exact new baseline commit/blob/comment references.
+- Continue seeking Streamlit runtime SHA and Cloudflare account-level billing/traffic proof only via free, authorized, first-party read-only sources. If unavailable, retain UNVERIFIED.
