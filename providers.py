@@ -588,7 +588,7 @@ def provider_zero_cost_policy_block_reason(seat: Seat) -> str:
         )
     if seat.key == "gemini" and not gemini_free_tier_is_confirmed():
         return (
-            "موقوف احترازيًا: يلزم تأكيد Gemini Free للمشروع والمفتاح الحاليين معًا؛ "
+            "موقوف احترازيًا: يلزم تأكيد Gemini Free Tier للمشروع والمفتاح الحاليين معًا؛ "
             "تحقق من عدم ارتباط المشروع بفوترة مدفوعة، ولم يُرسل أي طلب."
         )
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY:
