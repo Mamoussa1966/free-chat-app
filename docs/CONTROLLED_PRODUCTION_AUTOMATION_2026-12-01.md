@@ -36,19 +36,19 @@ It reads only these fixed account surfaces:
 
 Raw API responses, tokens, JWT secrets, SMTP/OAuth secrets, provider secrets, invoice links, invoice identifiers, billing descriptions, raw logs and PII are never written to logs or artifacts. The repository is public, and GitHub documents that anyone with repository read access can download Actions artifacts; therefore the report stores only bounded booleans and aggregate fields, not raw Auth settings, exact password length, exposed schema names, version IDs, account IDs or raw billing rows. Billing history is reduced to summary indicators. Billable usage omits exact quantities and all cost fields.
 
-A successful deployment list proves the active deployment record and traffic percentages, not a healthy HTTP response or the Git commit for each version. The health probe independently checks the `/health` response. The Cloudflare Builds documentation maps a deployed version to its build commit using the Builds-by-version API; that endpoint requires a stronger Builds configuration permission than the read-only profile selected here, so active version-to-commit mapping remains explicitly `UNVERIFIED` rather than asking for an edit-capable token. Workers AI usage remains `UNVERIFIED` if the optional alpha endpoint is not readable. Streamlit runtime SHA and process start time still require the app's own sanitized runtime attestation.
+A successful deployment list proves the active deployment record and traffic percentages, not a healthy HTTP response or the Git commit for each version. The health probe independently checks the `/health` response. Cloudflare's Get Builds by Worker Version endpoint documents `Workers CI Read` as an accepted permission. The current token is account-owned and only has Worker Metadata Read-Only/Account Analytics Read/Billing Read; Cloudflare's Builds setup guide states that the Builds API requires a user-owned token. We therefore do not send the account token to this endpoint or widen it to an Edit permission; active version-to-source-commit mapping remains explicitly `UNVERIFIED`. Workers AI usage remains `UNVERIFIED` if the optional Alpha endpoint is not readable. Streamlit runtime SHA and process start time still require the app's own sanitized runtime attestation.
 
 Required GitHub Actions Environment: acceptance-readonly
 
 Configure this environment once:
-- Do not require a manual reviewer for this read-only Environment if unattended daily monitoring is intended; access is limited by the read-only token scopes, exact branch restrictions and the job's owner/schedule enable latches.
+- Do not require a manual reviewer for this read-only Environment if unattended daily monitoring is intended; access is limited by the read-only token scopes, the exact Production-branch guard in the workflow, and the workflow's owner-only manual-dispatch rule.
 - Secret SUPABASE_MGMT_READ_TOKEN: a Supabase project-scoped token restricted to project wzhsilufajemyqtednie, only the Auth config read permission and PostgREST config read permission.
 - Secret CLOUDFLARE_READONLY_API_TOKEN: Cloudflare token with `Individual Workers Metadata Read-Only` scoped only to `ai-council-cloudflare-canary`, plus account-level `Account Analytics Read` for the fixed GraphQL query and `Billing Read` for subscriptions, billing history and the optional billable-usage endpoint. No Workers AI inference permission or write permission is requested.
 - Variable `CLOUDFLARE_ACCOUNT_ID`: the 32-character account ID, stored as a protected environment variable.
 - Variable `CLOUDFLARE_WORKER_HEALTH_URL`: the canary's exact URL in the form `https://ai-council-cloudflare-canary.<account-subdomain>.workers.dev/health`. The code validates HTTPS, hostname shape and exact path; it sends no authorization header to the public health URL.
-- Variable CONTROLLED_ACCOUNT_READS_ENABLED with the exact value `I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` only after both read-only tokens and the account ID are configured. This unlocks the daily schedule; without it, scheduled reads are skipped.
+- No schedule-unlock variable is required after the owner's explicit 2026-12-01 authorization for daily read-only monitoring. The former `CONTROLLED_ACCOUNT_READS_ENABLED` latch is ignored by the current workflow; scheduled runs are restricted in-code to `refs/heads/gitops-v0.4-final`.
 - Restrict Environment deployment branches to `gitops-v0.4-final` only. Do not permit the automation/feature branch to access account secrets.
-- Manual dispatch requires actor `Mamoussa1966`; scheduled runs require the enable variable above.
+- Manual dispatch requires actor `Mamoussa1966` and the exact Production ref; scheduled runs are confined to the default Production branch and the same protected `acceptance-readonly` Environment.
 - The account workflow has no `push` trigger. Do not add one while this Environment contains account credentials.
 
 Never paste tokens into ChatGPT, Issues, source files, workflow variables, or build logs. Do not use a Global Cloudflare API key, Supabase `service_role` key, or any write permission in this read-only Environment. Only store the health URL and account ID as GitHub Environment variables; never put secrets in variables.
@@ -107,3 +107,19 @@ Because the controlled promotion workflow explicitly blocks all `.github/` chang
 - Account acceptance waits for the owner to configure the scoped read-only environment secrets.
 - Production promotion waits for a reviewed eligible PR and protected production environment.
 - Public Beta remains NO-GO until the separate nine acceptance gates have evidence or permitted residual-risk decisions.
+
+
+---
+
+## Follow-up — daily read-only account monitoring authorized (2026-12-01)
+
+The repository owner explicitly authorized unattended, bounded, zero-cost account reads and monitoring. The account-acceptance workflow now:
+- Runs on its existing daily schedule without the former `CONTROLLED_ACCOUNT_READS_ENABLED` variable.
+- Refuses to run unless the ref is exactly `refs/heads/gitops-v0.4-final`; manual dispatch additionally requires actor `Mamoussa1966`.
+- Keeps the `acceptance-readonly` Environment and its existing least-privilege secrets/variables. No secret or token value was copied into code or artifacts.
+- Uses the documented Cloudflare Workers Analytics GraphQL shape including `dimensions { datetime scriptName status }` with aggregate sums; no raw event rows or identifiers are stored.
+- Continues to make only fixed GET requests plus the one fixed GraphQL query-only POST. No mutations, account changes, DB/Auth/RLS writes, Worker deployment/settings changes, or provider inference are allowed.
+
+The run report remains diagnostic rather than a green launch gate. Empty Analytics rows do not mean zero traffic; the billable-usage 403 does not prove zero cost or zero Workers AI usage. Workers Builds source mapping remains unverified because Cloudflare documents a user-owned token for the Builds API; the account-owned token is not repurposed or upgraded. Streamlit runtime evidence continues to require a fresh app-generated HOTFIX164.30 report and independent closure workflow.
+
+This monitoring authorization does not authorize Public Beta release or weaken any of the nine acceptance gates.

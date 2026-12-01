@@ -16,7 +16,7 @@ concurrency:
 jobs:
   account-read:
     name: Read-only Supabase and Cloudflare account evidence
-    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && ((github.event_name == 'schedule' && vars.CONTROLLED_ACCOUNT_READS_ENABLED == 'I_ENABLED_READ_ONLY_ACCOUNT_CHECKS') || (github.event_name != 'schedule' && github.actor == 'Mamoussa1966')) }}
+    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && github.ref == 'refs/heads/gitops-v0.4-final' && ((github.event_name == 'schedule') || (github.event_name != 'schedule' && github.actor == 'Mamoussa1966')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: acceptance-readonly
@@ -448,7 +448,7 @@ jobs:
                   "query AICouncilCanaryMetrics($accountTag: String!, $scriptName: String!, "
                   "$start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { "
                   "workersInvocationsAdaptive(limit: 1000, filter: {scriptName: $scriptName, "
-                  "datetime_geq: $start, datetime_leq: $end}) { sum { requests errors subrequests } } "
+                  "datetime_geq: $start, datetime_leq: $end}) { dimensions { datetime scriptName status } sum { requests errors subrequests } } "
                   "} } }"
               )
               analytics_end = datetime.datetime.now(datetime.timezone.utc)
@@ -554,7 +554,7 @@ jobs:
 
 
           unverified_items.extend([
-              "Cloudflare Workers Builds API version-to-source commit mapping is not queried; active version-to-commit binding remains UNVERIFIED.",
+              "Cloudflare Workers Builds-by-version source mapping remains UNVERIFIED: the endpoint documents Workers CI Read, and the setup guide requires a user-owned token; the current account-owned Metadata Read token is not used for this endpoint.",
               "Streamlit live process SHA and start time require an application runtime attestation."
           ])
           report["overall_status"] = (
