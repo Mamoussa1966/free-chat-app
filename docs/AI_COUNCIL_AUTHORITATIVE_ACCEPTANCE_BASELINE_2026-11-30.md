@@ -1290,3 +1290,37 @@ No API test, inference, credential, billing or account-login action was performe
 
 - This continuation's issue report: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7304964638
 - Latest permanent baseline branch remains `evidence/acceptance/20261130-8768e4a-mobile-fix`; refresh its exact Commit and Blob SHA in Issue #79 immediately after this append operation.
+
+
+---
+
+## PR #135 exact-head acceptance closure — 2026-12-01 08:11 UTC (supersedes previous IN_PROGRESS state)
+
+All previously pending workflow checks have now completed against exact PR head `514bcc34ec9de12146177f33c7a90d153fafbabf`.
+
+| Gate | Exact run | Result |
+|---|---:|---|
+| Required core CI — push | #46604250723 | PASS |
+| Required core CI — PR | #46604257241 | PASS |
+| Python regression suite | Included in core CI | 1,065 passed / 3 skipped |
+| Release ZIP and SHA-256 sidecar | Included in core CI | PASS |
+| Real Council phone viewport | #46604257289 | PASS |
+| Supabase Auth login / encrypted restore / account switching | #46604257289 | PASS |
+| Supabase RLS two-account isolation | #46604257298 | PASS |
+| Virtual microphone and audio preview | #46604257333 | PASS |
+| Python version matrix | #46604257311 | SKIPPED — not PASS |
+| Supabase Preview | #46604257241 | SKIPPED — not PASS |
+
+- PR #135 remains Draft / Open / Unmerged: https://github.com/Mamoussa1966/free-chat-app/pull/135.
+- Current PR head: `514bcc34ec9de12146177f33c7a90d153fafbabf`; base Production SHA: `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Changed files remain only `main.py` and `tests/test_hotfix132_dispatch_gate.py`.
+- The change scopes fresh zero-cost allowlist revalidation to the actual Streamlit user-submission path and the HOTFIX141 A/B/C runtime harness. Offline adapter/test callers retain their historic synthetic-model call contracts.
+- No provider API/inference call, production write, DB/Auth/RLS/Secret/Worker/operator mutation, deploy, merge or billing action occurred.
+- Production branch remains directly verified at `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Python matrix and Supabase Preview are intentionally recorded as SKIPPED, never PASS.
+- Streamlit runtime SHA, Cloudflare account billing/plan/active traffic, actual hosted Auth settings, and independent owner approval for the enabled Worker operator remain UNVERIFIED. Public Beta remains NO-GO/BLOCKED.
+
+### Newest Issue #79 evidence
+- Initial engineering continuation: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7304964638
+- Exact-head test closure: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7305038316
+- The newest Issue #79 body resume pointer and all three automation prompts must point to the baseline commit/blob produced by this addendum.
