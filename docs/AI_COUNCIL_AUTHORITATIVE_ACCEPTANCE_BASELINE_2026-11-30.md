@@ -2967,3 +2967,56 @@ The next scheduled read-only account acceptance run remains 2026-12-02 10:15 Asi
 ### Side effects
 - PR #139 was merged normally as the already-reviewed bounded read-only implementation. PR #140 remains Draft; no production setting, Worker deployment/traffic, token, secret, billing, Supabase/Auth/RLS, provider, or conversation state was changed by this continuation.
 - No provider inference, paid service, paid browser credits, Worker Logs/Traces/Observability activation, app wake/restart, or HOTFIX164.30 projection repair occurred.
+
+
+---
+
+## FOLLOW-UP — PR #140 merged: Cloudflare Observability schema-faithful evidence (2026-12-01 18:10 UTC)
+
+### Merge identity and validation
+
+- PR [#140](https://github.com/Mamoussa1966/free-chat-app/pull/140) merged normally via Squash at `2026-12-01T18:10:16Z`.
+- PR head `4e722a58a7b10531893d13c2727adaf28bd918f4`; merge commit `9dc2e49ca8dd86294a44b579253306dd9fad01bc`.
+- Direct post-merge read confirmed `gitops-v0.4-final` equals `9dc2e49ca8dd86294a44b579253306dd9fad01bc`.
+- Exact PR-head Push and PR CI both succeeded on the same SHA: full suite **1,092 passed / 3 skipped / 0 failed**, ZIP round-trip and SHA-256 sidecar PASS. The three browser-based tests were intentionally skipped because this CI job does not install Playwright Chromium. PR #140 changed four files: controlled-account workflow, pure Observability summary helper, tests, and docs.
+- The first CI attempt #46711140112 had one **test assertion bug** (membership test attempted to hash a dict). That assertion was corrected in the test-only file; the final exact-head run #46711323570 and PR run #46711336680 both passed. No application behavior defect or account mutation was identified.
+- Artifact [#15521516434](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711323570/artifacts/15521516434), digest `sha256:be6e22d51099e8ab58a0c18978e99ed0e25809eb69cca870f7d006f926b5627f`.
+- No branch bypass, no Cloudflare account API write, no Worker configuration/deployment/traffic change, no DB/Auth/RLS mutation, no provider call, no billing action, no secret/token scope change, and no conversation lifecycle write.
+
+### Cloudflare Observability schema semantics
+
+- Verified against current Cloudflare Worker Script Settings API schema (official documentation):
+  - `observability.enabled` is the required root boolean when the Observability object is present.
+  - `agents`, `issues`, `logs`, and `traces` objects are optional.
+  - Most nested sampling/persistence/destination/redaction/propagation controls are optional; sampling fields may be nullable. Trace `propagation_policy=null` explicitly means the propagation feature is not enabled for the account.
+  - If a `logs` object is returned, its `enabled` and `invocation_logs` booleans are required in the settings schema.
+- Helper `cloudflare_observability_attestation.py` now separates:
+  - `missing_fields`: missing/malformed required controls or malformed present values; yields `UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS`.
+  - `optional_fields_not_returned`: schema-optional fields omitted/null. These remain `not_returned` or `api_default_not_explicit`; never converted to false.
+  - explicit null trace propagation: `not_enabled_for_account`, distinct from an omitted field.
+- Destination names remain redacted. Only bounded counts and Cloudflare-vs-other destination counts are stored.
+- The account report records both the per-Worker `observability_settings_status` and optional-field paths. This is script-level configuration evidence only; it does not establish account-wide plan, Observability entitlement, Log Explorer subscription, actual ingestion volume, or billing.
+
+Official references:
+- [Cloudflare Get Worker Script Settings](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/methods/get/)
+- [Cloudflare Workers API TypeScript schema](https://developers.cloudflare.com/api/typescript/resources/workers/subresources/scripts/)
+
+### Post-merge validation at checkpoint
+
+The four post-merge exact-SHA runs had been queued/in progress at initial inspection; re-read final conclusions before further status updates:
+- AI Council CI #46711608335 / job #142872315521.
+- HOTFIX164.15 #46711608391 / job #142872314085.
+- HOTFIX164.16 #46711608199 / job #142872313912.
+- HOTFIX164.17 #46711608551 / job #142872315697.
+- Supabase Preview #142872307648.
+
+### Current Production / release disposition
+
+- Production SHA: `9dc2e49ca8dd86294a44b579253306dd9fad01bc`.
+- Previous exact-head validation on prior SHA `1271286...`: AI Council + HOTFIX164.15/16/17 all SUCCESS with **1,076 passed / 3 skipped**; HOTFIX164.15 publish skipped as `live_deployment_closure_proven=false`.
+- Cloudflare official Workers Builds check on the prior SHA `1271286...` was SUCCESS, official app `cloudflare-workers-and-pages` owned by `cloudflare`, Build ID `61745f5e-1c2e-471e-9032-539dd2382cc7`, Version ID `f088fa32-4826-4d66-9332-08d1b541cf66`. This is a useful first-party build attestation bound to that old SHA; the active-deployment version ID still must be compared before claiming live traffic/source binding. Do not claim this proves the new SHA `9dc2e49...`.
+- New daily account read remains scheduled 10:15 Asia/Riyadh, next expected 2026-12-02. No new account-read report yet exists for SHA `9dc2e49...`.
+- Streamlit live runtime SHA/process start time and fresh HOTFIX164.30 two-Request closure remain **UNVERIFIED / NOT PROVEN**. The audit requires two explicitly selected existing canonical Request IDs; never auto-select or create IDs.
+- Cloudflare plan, Observability/Log Explorer entitlements, actual ingestion, billable usage/Workers AI and live source/traffic mapping remain UNVERIFIED until a fresh account read.
+- **HOTFIX164.30 live deployment closure remains NOT PROVEN; PUBLIC BETA remains NO-GO / BLOCKED.**
+
