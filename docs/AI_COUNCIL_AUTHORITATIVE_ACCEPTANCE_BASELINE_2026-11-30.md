@@ -2849,3 +2849,27 @@ All core checks listed below completed SUCCESS on the exact production merge SHA
 - Last account-read report #46701977512 remains PARTIAL_UNVERIFIED. Cloudflare analytics completeness, billable usage/Workers AI, Observability setting, Worker version/source mapping remain UNVERIFIED. Streamlit live SHA/start time remains UNVERIFIED.
 - HOTFIX164.30 current-Production closure NOT PROVEN; **Public Beta NO-GO / BLOCKED**.
 - No account mutations, database/Auth/RLS changes, Worker deployment/settings changes, provider inference, paid actions, or conversation lifecycle creation occurred.
+
+
+---
+
+## FOLLOW-UP — exact-head review of all eight open PRs (2026-12-01 17:40 UTC)
+
+Production remains `6e9edd8be729efdca3e287dc58ac906af64c00e6`. All eight open PRs were re-read against their current head SHA; all remain unmerged and all have stale base SHAs.
+
+- **#136** — required CI / regression-and-package PASS on head `712d89fe8acf13d2ea36ad5145063068069d19f6`; Supabase Preview SKIPPED; zero submitted reviews.
+- **#135** — required CI PASS; Browser Auth login/encrypted restore/account switching PASS; mobile viewport PASS; Supabase RLS/two-account isolation PASS; voice virtual microphone/audio preview PASS. Python matrix and Supabase Preview SKIPPED; zero submitted reviews.
+- **#134** — required CI PASS on head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`; Supabase Preview SKIPPED; zero submitted reviews.
+- **#133** — required CI PASS; Python regression matrix and Supabase Preview SKIPPED; zero submitted reviews.
+- **#128** — required CI PASS; real Auth sessions/refresh/PostgREST RLS PASS; real production Worker Admin non-operator HTTP denial PASS; boolean gate flag PASS. Python matrix and Supabase Preview SKIPPED; zero submitted reviews.
+- **#127** — required CI PASS; real Auth sessions/refresh/PostgREST RLS PASS. Python matrix and Supabase Preview SKIPPED; zero submitted reviews.
+- **#118** — Draft, base stale. The PR API still returns head `f0290f4888474ffe2fe6039e99267c49ec4948139`, but the check-runs endpoint returned HTTP 422 “No commit found for SHA”, and querying Actions runs for that head returned no runs. One OWNER COMMENTED review exists on an earlier SHA; no approval. Treat exact-head CI as **UNVERIFIED**, not PASS.
+- **#112** — required CI PASS; browser Auth login/encrypted restore/account switching PASS; live Auth refresh/two-account renewal PASS; real Auth sessions/refresh/PostgREST RLS PASS; mobile viewport PASS; voice preview PASS. Python matrix and Supabase Preview SKIPPED; zero submitted reviews.
+
+### Merge / rebase decision
+
+- No PR above was merged, approved, or rebased in this review. Their base SHAs are stale relative to current production: #136/#135/#134/#133 based on `20c0a34...`; #128/#127 on `487fd1d...`; #118 on `9bb006b...`; #112 on `b4883ff...`.
+- Green exact-head CI on an old base is not a merge authorization and does not guarantee compatibility with current Production. Before considering any of them, refresh the base, inspect the new diff, and re-run exact-head checks. Preserve each PR's existing draft/review status and task-specific authorization boundaries.
+- The current one-account ruleset still has zero approval requirements; an OWNER COMMENTED review is not an approval and owner self-authorization is not independent review.
+
+No PR source, branch head, production source, account setting, or test data was changed in this review.
