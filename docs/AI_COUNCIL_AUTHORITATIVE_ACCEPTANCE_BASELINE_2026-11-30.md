@@ -1360,3 +1360,77 @@ All previously pending workflow checks have now completed against exact PR head 
 - Work may proceed in parallel only where operations are read-only or isolated and do not conflict. Serialize writes to this baseline file.
 - Keep the $0 constraint, no paid credits/tools, no provider inference, no secrets in logs, no unauthorized production mutations, no unapproved PR merge, and no unnecessary retesting.
 
+
+
+---
+
+## Authoritative engineering continuation — 2026-12-01 09:13 UTC (supersedes earlier PR #135 exact-head pointers)
+
+### Production identity and PR #132 closure
+- Production branch: `gitops-v0.4-final`.
+- Direct GitHub ref read at this checkpoint: `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- PR #132 is CLOSED/MERGED by Squash at that exact production HEAD. No subsequent production commit has been made in this continuation.
+- Supabase production project `wzhsilufajemyqtednie` is `ACTIVE_HEALTHY`, PostgreSQL 17.11, region `ap-south-1`.
+- Remote migration ledger contains five versions and the five local migration filenames on production exactly match versions/names:
+  - `20261024180631 / 20261023000000_council_conversations`
+  - `20261024180641 / 20261024134656_restrict_rls_auto_enable_execute`
+  - `20261109050950 / cloudflare_worker_admin_allowlist_release_rollback`
+  - `20261109133151 / cloudflare_worker_authenticated_gateway`
+  - `20261110091030 / enforce_terminal_request_round_lifecycle`
+- PR #132 therefore fixed the recorded remote/local filename-version mismatch. This was verified read-only; no `db push`, `apply_migration`, production SQL/DDL, Auth/RLS/Secrets or Edge Function mutation occurred.
+
+### PR #135 current exact-head and work completed
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/135
+- State: OPEN / DRAFT / UNMERGED. Merge authorization: NOT GRANTED.
+- Base: production HEAD `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+- Exact head at this checkpoint: `9151ca35dc7b2451b718c4953adb2a1d327de9e6`.
+- Branch: `fix/verified-free-model-dispatch-gate-20261201`.
+- Scope includes the previously reviewed application-level revalidation of the current zero-cost model allow-list immediately before dispatch on the live user-submission path, plus two behavioral regression tests in `tests/test_hotfix132_dispatch_gate.py`:
+  1. empty freshly-approved candidate set must block provider invocation;
+  2. requested candidates outside the fresh allow-list must block provider invocation.
+- Both tests intercept `call_seat`; no real external provider/API request is made.
+- The mobile browser check exposed a timing race in the test: it read the submitted textarea value immediately after the user message became visible, before the completed-request persistence rerun increments `input_nonce` and presents a fresh composer. The app's send logic was not changed. `tests/browser/test_mobile_acceptance.py` now waits for the post-submit rerun to render an empty composer (15-second bounded wait), then asserts the new composer is empty.
+- An earlier exact-head mobile attempt at `46db13c663bda8817ae2ca6c9c8769559e63881e` failed only at the immediate stale-widget-value assertion. The corrected exact-head mobile run below passed.
+
+### Exact-head verification — head 9151ca35
+- AI Council CI PR run #46613707681: SUCCESS. Full regression suite: **1,067 passed, 3 skipped, 0 failed**. Release ZIP validation and SHA-256 sidecar verification passed.
+- AI Council CI push run #46613697774: SUCCESS.
+- Candidate artifact for PR run: `HOTFIX164.30-automation-foundation-46613707681-1`, artifact ID `15469084513`, size 999,317 bytes, SHA-256 `52e7c8bc72a4de57299076ea30fc0aacac650bdbfa46980d682bd66a94ab6d83`.
+- Mobile UI/phone viewport run #46613707634: SUCCESS; test log: 1 passed.
+- Supabase Auth login / encrypted restore / account-switching run #46613707634: SUCCESS; test log: 2 passed.
+- Virtual microphone / audio preview run #46613707823: SUCCESS; test log: 2 passed.
+- Supabase RLS/two-account isolation run #46613707586: SUCCESS; isolated local Supabase stack started, all five versioned migrations applied by `supabase db reset --local`, `supabase test db --local` returned `All tests successful`, `Files=2, Tests=37`; `supabase stop --no-backup` and cleanup completed successfully. No production database was modified.
+- Python compatibility matrix run #46613707848: SKIPPED (not PASS).
+- Supabase Preview check #142525142345: SKIPPED because preview branch creation is disabled in the Supabase GitHub integration (not PASS, not a database test failure).
+- Required production ruleset check `CI / regression-and-package` is green on the exact PR head. PR #135 remains DRAFT pending review/owner authorization; do not mark Ready, merge or deploy without a separate explicit instruction.
+- Workflow links: https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613707681 ; https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613697774 ; https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613707634 ; https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613707823 ; https://github.com/Mamoussa1966/free-chat-app/actions/runs/46613707586 .
+
+### Current read-only security and governance snapshot
+- Supabase Security Advisor still reports exactly two WARN findings:
+  1. `auth_leaked_password_protection`: leaked-password protection disabled; Supabase Free plan limitation remains. No upgrade/paid plan.
+  2. `authenticated_security_definer_function_executable`: signed-in users may execute `public.cloudflare_worker_admin_dispatch(...)`, a monitored `SECURITY DEFINER` RPC. Keep the documented guardrails and monitoring; no ACL/function mutation was made.
+- Official remediation references:
+  - https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+  - https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable
+- GitHub production ruleset #25483477 is ACTIVE and strict on required `CI / regression-and-package`, requires review-thread resolution, allows Squash only, and has no bypass actors. However `required_approving_review_count=0`; therefore the human-approval gate is NOT satisfied (do not describe the ruleset as requiring an authorized human reviewer).
+- Actual hosted Supabase Auth settings (password length/strength, providers, OTP/email, sessions) remain UNVERIFIED because no authorized read-only Auth settings interface is exposed through available connected actions.
+- Supabase API exposed-schema configuration remains UNVERIFIED; RLS/database tests do not prove this setting.
+- Streamlit Community Cloud live runtime SHA remains UNVERIFIED. Production branch HEAD and green CI are not deployment proof.
+- Cloudflare account plan/billing/payment/spend limits, active Worker version and real traffic, Observability/Log Explorer usage/invoices remain UNVERIFIED.
+- Worker Admin operator identity/permission-to-owner-approval independent match remains UNVERIFIED.
+- HOTFIX164.30 historical evidence has not been revalidated against the current production SHA in this continuation.
+
+### Open PRs and decision
+- PR #133 remains Draft/open/unmerged; Gemini Free-tier project/key binding is an operator attestation bound to current GCP project and API-key fingerprint, not an authoritative billing-state lookup. Do not merge or enable Gemini from this evidence alone.
+- PR #134 remains Draft/open/unmerged; documentation-only Cloudflare status reconciliation.
+- Existing PRs #112/#118/#127/#128 remain open Drafts/isolated work; do not merge without explicit instruction.
+- PR #135 is the only actively updated code candidate in this continuation, but remains Draft/open/unmerged. No PR #135 merge authorization.
+- Seven open PRs at this checkpoint: #135, #134, #133, #128, #127, #118, #112.
+- Public Beta remains **NO-GO / BLOCKED** under the existing nine-gate decision in Issue #79 comment #7305996771. The current checks above do not close hosted Auth, actual API exposure, operator owner proof, human-review enforcement, live Streamlit identity, current-SHA HOTFIX164.30 evidence or Cloudflare account/traffic gates.
+
+### Recurring continuity protocol
+- Daily Provider Free-tier review: enabled, next 2026-12-02 around 08:00 Asia/Riyadh; report-only; never perform provider inference/API tests.
+- Daily Engineering evidence writer: enabled, next 2026-12-02 around 09:00 Asia/Riyadh; sole writer of this baseline and Issue #79.
+- Daily Security/Public Beta review: enabled, next 2026-12-02 around 10:00 Asia/Riyadh; report-only; do not write the baseline or Issue #79.
+- Cloudflare final monitor tasks remain disabled; do not recreate them.
+- Preserve strict $0/no credits/no paid fallback/no Local Engine/no secrets/no provider calls/no production mutations/no unauthorized PR merge. Re-read this newest checkpoint, Issue #79 newest comment, direct production branch ref and exact PR heads/checks at each start. Older PR #135 head/check statements above are historical; the latest exact head/check block in this file and newest Issue #79 comment are authoritative.
