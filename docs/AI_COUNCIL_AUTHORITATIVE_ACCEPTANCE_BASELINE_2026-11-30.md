@@ -3372,3 +3372,14 @@ A second strictly read-only privilege inspection was performed after the first S
 - The ruleset explicitly has `required_approving_review_count=0` and `require_last_push_approval=false`. With the single-owner account model, this is not independent human review and gate 6 remains **NOT SATISFIED**. No ruleset change was made.
 - A second read-only SQL check of current Postgres session settings returned `NULL` for `pgrst.db_schemas`, `pgrst.db_extra_search_path`, `pgrst.db_max_rows`, `pgrst.db_pre_request`, and `pgrst.server_port`. This interface does not expose the hosted PostgREST runtime configuration through these settings; it does not prove the hosted exposed-schema allowlist. Gate 5 remains **UNVERIFIED** pending the protected account-read workflow's Management API `/postgrest` read on the exact current Production SHA.
 - No branch protection, PostgREST, database, Auth or other production configuration was changed.
+
+
+---
+
+## SUPABASE ALL-ADVISOR READ — low-severity performance findings (2026-12-01)
+
+- Production Supabase `get_issues(type=all, severity=info)` completed security, performance and health checks.
+- It returned the same two OPEN security warnings already recorded above: leaked-password protection disabled and authenticated execution of the SECURITY DEFINER Worker Admin gateway.
+- It additionally returned two INFO-level unindexed foreign-key findings on `private_cloudflare.worker_admin_operators`: `created_by` and `updated_by` reference constraints lack covering indexes.
+- This table currently has one row. The index observations are a low-priority scale/performance item, not an observed availability or integrity failure. No index/migration was added or applied; preserve schema stability until a measured workload or migration plan justifies it.
+- No health-category issue was returned. The advisor read made no database writes.
