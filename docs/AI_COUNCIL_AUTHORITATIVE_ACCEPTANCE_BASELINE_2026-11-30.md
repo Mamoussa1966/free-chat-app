@@ -2785,3 +2785,31 @@ The following exact merge-SHA runs were created and still IN_PROGRESS at this ch
 - No current GitHub connector action can dispatch a workflow. Do not claim an immediate post-merge account-read execution. The next daily scheduled run is the automatic production read path.
 - **HOTFIX164.30 current-production live closure remains NOT PROVEN. PUBLIC BETA remains NO-GO / BLOCKED.** This PR activates monitoring only; it does not close any of the nine Public Beta gates or attest Streamlit's live runtime.
 - This merge caused no provider inference, paid action, Supabase/Cloudflare account mutation, Worker deployment/settings change, or Message/Request/Round/Bridge creation.
+
+
+---
+
+## FOLLOW-UP — exact merge-SHA regression and deployment checks completed (2026-12-01 17:36 UTC)
+
+Production remains at `6e9edd8be729efdca3e287dc58ac906af64c00e6`.
+
+### Exact merge-SHA validation
+
+All core checks listed below completed SUCCESS on the exact production merge SHA:
+- AI Council CI [#46704569550](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569550): **SUCCESS**, full suite **1,063 passed / 3 skipped / 0 failed**. Release candidate archive round-trip passed; SHA sidecar verified; artifact [#15516514103](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569550/artifacts/15516514103), SHA-256 `ab2836e707ffd1c14a2d6233fa8fe74c850d6718ca136dd98632804cab6c37c8`. CI attestation explicitly says `live_deployment_closure_proven=false`.
+- HOTFIX164.15 [#46704569366](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569366): **SUCCESS**, full suite **1,063 passed / 3 skipped**; release ZIP and detached SHA sidecar passed. The separate publish-only-after-final-closure job was **SKIPPED** because live closure remains unproven. Artifact [#15516644153](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569366/artifacts/15516644153).
+- HOTFIX164.16 [#46704569331](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569331): **SUCCESS**, full suite **1,063 passed / 3 skipped**, ZIP round-trip and SHA validation passed. Artifact [#15518021882](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569331/artifacts/15518021882).
+- HOTFIX164.17 [#46704569377](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569377): **SUCCESS**, full suite **1,063 passed / 3 skipped**, ZIP round-trip and SHA validation passed. Artifact [#15517966682](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46704569377/artifacts/15517966682).
+- Supabase Preview check [#142847415431](https://github.com/Mamoussa1966/free-chat-app/runs/142847415431): **SUCCESS**.
+- Cloudflare Workers Builds check [#142847414100](https://github.com/Mamoussa1966/free-chat-app/runs/142847414100): **SUCCESS**; emitted Build ID `053a8276-812d-442b-8ce1-ab99987cf7da`, Version ID `55785667-26c3-4ed0-a36f-0337e86961a2`. This proves build/version emission only; it is not proof of live traffic health, billing, or the version's source commit mapping.
+
+### Current read-only production status job
+
+- Production/workflow status job [#46705041646](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46705041646) was still **IN_PROGRESS** at the time of this update. No artifact/report had been uploaded yet. Re-read its final status later; do not label this report PASS or WARN before its artifact is inspected.
+
+### Live runtime and acceptance disposition
+
+- The scheduled account-read workflow has not yet run on the new merge SHA. Its next expected schedule is 2026-12-02 10:15 Asia/Riyadh. The previous account-read artifact remains #15516032299 / run #46701977512 with `PARTIAL_UNVERIFIED`; do not attribute its data to the new query revision.
+- Cloudflare Workers Analytics completeness, billable usage/Workers AI, Observability state, and exact active version-to-source mapping remain UNVERIFIED. The Builds check does not close these gaps.
+- Streamlit live process SHA/start time and the fresh HOTFIX164.30 two-Request Bridge closure remain UNVERIFIED / NOT PROVEN. The release-candidate attestation explicitly reports `live_deployment_closure_proven=false`.
+- **Public Beta remains NO-GO / BLOCKED.** Do not publish or launch based on CI/build passes. No provider inference, paid action, Supabase or Cloudflare account mutation, Worker deployment/settings write, or conversation Message/Request/Round/Bridge creation occurred in these checks.
