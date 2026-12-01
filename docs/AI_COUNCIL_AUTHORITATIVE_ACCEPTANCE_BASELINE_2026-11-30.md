@@ -3020,3 +3020,90 @@ The four post-merge exact-SHA runs had been queued/in progress at initial inspec
 - Cloudflare plan, Observability/Log Explorer entitlements, actual ingestion, billable usage/Workers AI and live source/traffic mapping remain UNVERIFIED until a fresh account read.
 - **HOTFIX164.30 live deployment closure remains NOT PROVEN; PUBLIC BETA remains NO-GO / BLOCKED.**
 
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #140 merged; Production SHA 9dc2e49 (2026-12-01)
+
+This section is the newest controlling checkpoint and supersedes earlier statements in this file that PR #140 is Draft/unmerged or that Production is still at 127128600a5862bb33856db3e94d0fc6b0b3ecf9.
+
+### Current Production identity
+
+- Repository: `Mamoussa1966/free-chat-app`.
+- Protected Production branch: `gitops-v0.4-final`.
+- Direct GitHub branch read after merge: `9dc2e49ca8dd86294a44b579253306dd9fad01bc`.
+- PR [#140](https://github.com/Mamoussa1966/free-chat-app/pull/140), “fix(cloudflare): fail closed on missing Observability controls”, is CLOSED/MERGED at `2026-12-01T18:10:16Z`.
+- PR #140 source head: `4e722a58a7b10531893d13c2727adaf28bd918f4`; merge commit and current Production HEAD: `9dc2e49ca8dd86294a44b579253306dd9fad01bc`. Base was the then-current Production SHA `127128600a5862bb33856db3e94d0fc6b0b3ecf9`.
+- PR review-submission endpoint returned zero reviews. CI success is test evidence, not an independent human review. The active ruleset still has zero required approving reviews under the recorded one-account owner model; never describe this as independent review.
+
+### PR #140 exact-head and post-merge validation
+
+- Exact PR-head AI Council CI run [#46711336680](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711336680): SUCCESS. Full suite: **1,092 passed / 3 skipped / 0 failed**; release candidate ZIP round-trip and integrity checks completed. Dependabot Python Compatibility run #46711336707 was SKIPPED, not PASS.
+- Post-merge exact-Production workflows on SHA `9dc2e49ca8dd86294a44b579253306dd9fad01bc`:
+  - [AI Council CI #46711608335](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711608335): SUCCESS.
+  - [HOTFIX164.15 #46711608391](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711608391): SUCCESS; full suite **1,092 passed / 3 skipped**; final publish-only-after-live-closure job SKIPPED.
+  - [HOTFIX164.16 #46711608199](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711608199): SUCCESS; full suite **1,092 passed / 3 skipped**; artifact #15521817169 uploaded.
+  - [HOTFIX164.17 #46711608551](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46711608551): SUCCESS; full suite **1,092 passed / 3 skipped**.
+- These are source/CI/release-package checks. They do not prove Streamlit Community Cloud deployed this SHA, do not prove Cloudflare Worker traffic runs this SHA, and do not establish HOTFIX164.30 live closure.
+- AI Council CI candidate attestation continues to report `live_deployment_closure_proven=false`. Do not publish or claim deployment from these green CI runs.
+
+### Cloudflare Observability code change
+
+- PR #140 adds `cloudflare_observability_attestation.py` and focused regression tests, and replaces ad hoc workflow projection with a typed, privacy-preserving helper.
+- It records required/malformed fields separately from schema-optional controls not returned by Cloudflare. Optional fields remain `not_returned` / `api_default_not_explicit`; they are never converted to `false`. Destination names are not exported (counts only).
+- If the root Observability object is absent, this acceptance policy keeps per-Worker state UNVERIFIED rather than asserting disabled. If the object is returned, its `enabled` control must be boolean. Optional Agents/Issues/Logs/Traces remain unknown when absent; when Logs is present, its schema-required `enabled` and `invocation_logs` booleans must be present and typed.
+- This is a code/static/test improvement, not a Cloudflare account read, entitlement finding or proof that any Observability feature is enabled/disabled. No Workers Logs/Traces/Observability, Logpush, routes, traffic, billing or settings were activated or changed by the PR.
+- Official Cloudflare schema: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/methods/get/ and https://developers.cloudflare.com/api/typescript/resources/workers/subresources/scripts/
+
+### Latest actual Cloudflare account evidence — still pre-merge
+
+- Last captured account read remains run [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512), artifact #15516032299, report timestamp `2026-12-01T17:20:34.863876Z`, source SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`. It predates PR #139 and PR #140 and must NOT be attributed to current Production SHA.
+- Sanitized report SHA-256: `c301dfa0ec01853ccc50ab73008315aeaf0b06f30e77b4521bbf3820304d14ca`; overall status `PARTIAL_UNVERIFIED`.
+- What this prior account read did establish at that time: latest Worker deployment endpoint HTTP 200; one serving Worker version carrying 100% traffic; health endpoint HTTP 200 with expected service and release identity; script-settings HTTP 200; subscriptions and billing-history endpoints HTTP 200 but zero rows returned.
+- What it did NOT establish: the report returned no Analytics rows and no requests/errors/subrequests metrics (Analytics `PARTIAL_UNVERIFIED`); billable usage returned HTTP 403 (`UNVERIFIED_ALPHA_OR_PERMISSION`); Workers AI usage remained UNVERIFIED; Worker active-version-to-build/source mapping had not yet been queried; root Observability was `not_returned` in the old projection. Empty subscriptions or billing rows do not prove Free plan, no charge, or no invoice.
+- Current Production workflow now has the bounded active-version Builds-by-version read. It calls that endpoint only if a separate optional user-owned `CLOUDFLARE_BUILDS_USER_READ_TOKEN` is configured. It never reuses `CLOUDFLARE_READONLY_API_TOKEN`. The read must map every active serving version (maximum 20) to a successful build on exact `gitops-v0.4-final` + current `GITHUB_SHA`, with serving traffic totaling 100%, before source binding can PASS. Presence of the optional secret has not been independently verified; do not claim the new query was exercised.
+- The production-ref-guarded read-only account workflow remains scheduled daily at 07:15 UTC / 10:15 Asia/Riyadh. The next expected run is **2026-12-02 10:15 Asia/Riyadh**. Inspect its actual run ID and sanitized artifact; do not infer it ran from the schedule. This continuation did not dispatch or rerun a stale account workflow.
+- The connector has no Cloudflare account-read action and GitHub fetch access is GET-only; no secret values are visible or to be copied. No account token, permission, account setting or billable service was modified.
+
+### Current PR inventory — re-read after PR #140 merge
+
+The following remain OPEN/UNMERGED with bases older than Production SHA `9dc2e49ca8dd86294a44b579253306dd9fad01bc`. Exact-head workflow reads returned successes on their old heads, but their CI must be repeated after any rebase/update to current Production. Do not treat green old-base CI as merge readiness.
+
+- #135 Draft; base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`. AI Council CI, mobile browser, voice browser and Supabase RLS runs succeeded; Python compatibility skipped.
+- #136 non-Draft; base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; head `712d89fe8acf13d2ea36ad5145063068069d19f6`. AI Council CI succeeded.
+- #134 Draft; base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`. AI Council CI succeeded.
+- #133 Draft; base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`; head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`. AI Council CI succeeded; Python compatibility skipped.
+- #128 Draft; base `487fd1d24d8cac2180a76102725ef4c5a8e07569`; head `88195a335992f549f24d45045bf963403b4376c6`. AI Council CI and production Auth/PostgREST non-operator denial succeeded; Python compatibility skipped.
+- #127 Draft; base `487fd1d24d8cac2180a76102725ef4c5a8e07569`; head `90e1572974e8dc57751576e8ae55e98abf78e6bd`. AI Council CI and isolated Auth/PostgREST checks succeeded; Python compatibility skipped.
+- #118 Draft; base `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0`; head `f0290f4888474fe2fe6039e99267c49ec4948139`. The available run listing returns a CI success record but exact-head commit/check metadata has historically been inconsistent; do not upgrade the gate without a direct check-run proof.
+- #112 Draft; base `b4883ff5f33aa721c42909a2b09a2f2baf8325e8`; head `f33a0f3a728221ffbe69bd422b462b4aa76e29d0`. AI Council CI, Auth, RLS, mobile and voice runs succeeded; Python compatibility skipped. This remains a superseded isolated Clerk pilot; do not merge or delete its test artifacts.
+
+No listed PR was rebased, changed, approved or merged in this continuation. No PR #140 review submissions were returned; do not claim independent review.
+
+### Streamlit runtime identity and HOTFIX164.30 — unchanged blocker
+
+- Runtime SHA, actual Streamlit process start timestamp/PID, nine-file source-bundle SHA and fresh HOTFIX164.30 closure on current Production SHA remain **UNVERIFIED / NOT PROVEN**.
+- Existing source generates these values from the active Streamlit process using actual Git HEAD and Linux process metadata. The HOTFIX164.30 gate is read-only and requires two explicit, distinct Request IDs already in the user's canonical history. The app UI session is authenticated and cannot be impersonated by GitHub/Cloudflare GET connectors.
+- Never wake/restart a sleeping app, manufacture an attestation, invent IDs, create Message/Request/Round/Bridge records, send a message/provider call, or use the separate mutating Bridge projection-repair control.
+- Previous successful HOTFIX164.30 closure on old source/evidence SHA is historical and does not close this new Production SHA.
+
+### Nine Public Beta gates — current disposition
+
+1. Security Advisor: still a monitored authenticated SECURITY DEFINER gateway warning; inspect exact current advisor output before treating it as changed.
+2. Leaked-password protection: residual limitation on Free plan; no paid upgrade. Record owner's risk disposition separately; do not infer the protection can be enabled on Free.
+3. Hosted Auth settings: not fully verifiable via supported project-scoped read action; no inference from source code.
+4. Worker Admin operator owner-approval: active operator record exists historically, but separate owner-consent/identity binding remains NOT PROVEN. Do not modify operator enrollment.
+5. Hosted Data API exposed schemas: remains UNVERIFIED; missing PostgREST setting from the available SQL interface does not prove actual hosted settings.
+6. GitHub independent review: one-account owner model; zero required approval count is not independent human review. Keep code protections, do not weaken them.
+7. Streamlit live runtime SHA/process start/source bundle: UNVERIFIED.
+8. HOTFIX164.30 current-Production deployed-commit closure with two existing canonical Requests: NOT PROVEN.
+9. Cloudflare active Worker/source/traffic, plan/entitlement, Observability/Log Explorer, Analytics completeness, billable/Workers AI usage, subscriptions/invoices: PARTIAL/UNVERIFIED as detailed above.
+
+**Public Beta remains NO-GO / BLOCKED.** CI success, source merge, one Worker version serving 100%, a successful health response, or empty billing rows cannot substitute for all nine gates.
+
+### Side effects and resumption order
+
+- This continuation changed no Production source beyond the previously merged PR #140; no Cloudflare/Supabase/Auth/RLS/DB/secret/token/Worker setting/traffic/deployment/billing change, no provider inference, and no conversation lifecycle record was created.
+- At the next engineering session: read this permanent baseline first; then fetch Issue #79 and its newest comment; then directly fetch current Production branch SHA, all open PR exact heads/bases/reviews/checks, and any new scheduled account-read artifact. Do not trust any static SHA or date in historical text.
+- Engineering is the sole writer of this baseline and Issue #79. Provider/security automation results are report-only. The daily engineering automation should be updated to this current Production SHA and constraints, while retaining its existing Asia/Riyadh daily schedule.
