@@ -40,7 +40,7 @@ Required GitHub Actions Environment: acceptance-readonly
 Configure this environment once:
 - Do not require a manual reviewer for this read-only Environment if unattended daily monitoring is intended; access is limited by the read-only token scopes, exact branch restrictions and the job's owner/schedule enable latches.
 - Secret SUPABASE_MGMT_READ_TOKEN: a Supabase project-scoped token restricted to project wzhsilufajemyqtednie, only the Auth config read permission and PostgREST config read permission.
-- Secret CLOUDFLARE_READONLY_API_TOKEN: Cloudflare token with Workers Metadata Read-Only scoped to the one Worker ai-council-cloudflare-canary, plus account-level Workers AI Read, Account Analytics Read, and Billing Read.
+- Secret CLOUDFLARE_READONLY_API_TOKEN: Cloudflare token with Individual Workers Metadata Read-Only scoped only to ai-council-cloudflare-canary, plus account-level Billing Read for subscriptions and billing history. Workers AI Read and Account Analytics Read are deliberately not requested because this workflow does not query neuron usage or analytics.
 - Variable CLOUDFLARE_ACCOUNT_ID: the account identifier, stored as a protected environment variable.
 - Variable CONTROLLED_ACCOUNT_READS_ENABLED with the exact value `I_ENABLED_READ_ONLY_ACCOUNT_CHECKS` only after both read-only tokens and the account ID are configured. This unlocks the daily schedule; without it, scheduled reads are skipped.
 - Restrict deployment branches to the controlled automation branch and gitops-v0.4-final.
