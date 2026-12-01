@@ -1517,3 +1517,84 @@ All previously pending workflow checks have now completed against exact PR head 
 - Provider and Security/Public Beta tasks must remain report-only and must never write this baseline or Issue #79. Engineering is the only persistent evidence writer.
 - Latest baseline/issue pointers must be copied into all three automation prompts after this commit; re-read exact live production ref, all open PR heads and statuses at each start.
 - Preserve $0, no paid/credit-consuming browser/agent services, no provider inference, no secrets in logs/chat/artifacts, no production mutations, and no unapproved PR merge.
+
+
+---
+
+## Daily provider-plan review and security refresh — 2026-12-01
+
+### Scope and method
+- Executed the saved report-only provider review instruction inline in this conversation after `run_now` returned an `inline_run` prompt. It is not an independently completed background automation run; task run history remains unchanged.
+- Read current first-party documentation for Gemini API pricing/model transition, Groq rate limits/billing/data use, and Cloudflare Workers AI pricing/data use/model availability. No API requests, model inference, credentials, keys, billing/plan actions, or account mutations were performed.
+- Read Supabase production metadata and Security Advisor again, plus live GitHub production ref/ruleset and PR #135 exact-head checks.
+
+### Google Gemini API
+- First-party pricing page read on 2026-12-01:
+  - Gemini 3.8 Flash Standard: Free Tier text input/output marked free; the page states Free-tier content is used to improve Google products. Paid-tier listed rates rise on 2027-01-01 (input $0.75→$1.50 and output $3.75→$7.50 per 1M tokens); this is not a Free Tier price change but is relevant if an account has inadvertently moved to Paid.
+  - Gemini 3.6 Flash Standard: Free Tier input/output marked free; Free content improves Google products.
+  - Gemini 3.5 Flash-Lite Standard: Free Tier input/output marked free; Free content improves Google products.
+  - Gemini 3.1 Flash-Lite Standard: Free Tier input/output marked free; the same Free-tier data-use warning applies.
+  - Grounding tools are not available in Free Tier for the listed current models in their pricing tables. Avoid tool/grounding additions that can create paid charges.
+- The same official pricing page now carries explicit deprecation warnings effective 2026-12-01:
+  - Requests to `gemini-2.5-pro` are automatically redirected to Gemini 3.8 Flash and billed at the target model rate.
+  - Requests to `gemini-2.5-flash` are automatically redirected to Gemini 3.5 Flash-Lite and billed at the target model rate.
+  - Current Council explicit approved Gemini model IDs are in the 3.x family and do not include these two legacy IDs. Preserve the explicit allowlist; do not add legacy names or rely on redirects to preserve free usage.
+- The public Free Tier exists, but account/project linkage to billing and account quota are private/account-specific and remain **UNVERIFIED**. PR #133 binds an operator attestation to project ID and API-key fingerprint; that mechanism is not a billing-state API and PR #133 remains Draft/unmerged.
+- Privacy assessment: Free Gemini is not acceptable for confidential/private Council history without an explicit owner decision, because its official pricing page marks Free-tier content as used to improve Google products. No prompt or conversation content was sent.
+
+Official sources:
+- https://ai.google.dev/gemini-api/docs/pricing
+- https://ai.google.dev/gemini-api/docs/deprecations
+
+### Groq API
+- First-party rate-limits documentation says rate limits are organization-level and the exact current values are available from the signed-in organization's Limits page. It distinguishes RPM/RPD/TPM/TPD and audio-second limits; the public table labels its listed rates as Developer-plan base limits, not Free-tier limits. Do not quote Developer table limits as Free quota.
+- First-party Billing FAQ says upgrading from Free to Developer requires a valid payment method (credit card, US bank account, or SEPA debit) and is pay-as-you-go, with threshold/month-end billing and optional spend limits. No payment method or upgrade is authorized for AI Council.
+- First-party data-use documentation says usage metadata is always collected but does not contain customer inputs/outputs. Inference content is not retained by default, but may be temporarily logged for reliability/abuse for up to 30 days; account administrators can opt in to Zero Data Retention in Data Controls. Actual Council organization Free status, exact quotas and ZDR configuration remain **UNVERIFIED**.
+- No provider API request was made. Groq remains disabled under the Council's current allowlist/policy; no change to provider settings.
+
+Official sources:
+- https://console.groq.com/docs/rate-limits
+- https://console.groq.com/docs/billing-faqs
+- https://console.groq.com/docs/your-data
+
+### Cloudflare Workers AI
+- First-party pricing page last updated 2026-11-18:
+  - Workers Free includes 10,000 Neurons per day at no charge; limits reset 00:00 UTC.
+  - Further operations fail when the Free plan allocation is exceeded.
+  - On Workers Paid, the same first 10,000 Neurons/day allocation applies and usage above it is billed at $0.011 per 1,000 Neurons.
+  - Some models require paid billing or prepaid AI Gateway credits; these remain excluded by Council policy.
+- First-party Workers AI changelog confirms `@cf/zai-org/glm-4.7-flash` remains among models available on Workers Free. The current Council reserved model remains this exact model; no dynamic model discovery or substitution is allowed.
+- Official data-use page last updated 2026-10-16 states standard non-stateful inference inputs/outputs are not retained after processing and are not used to train AI models. Stateful combinations/features can retain content when Workers AI is combined with R2/KV/DO/Vectorize, Gateway logging/caching, or batch/stateful features; these conditions must be separately reviewed before enabling.
+- Account plan/billing/payment/spend limits, actual Neuron meter, active Worker version and request traffic, and Observability/Log Explorer/invoices remain **UNVERIFIED**; the prior CI canary is a `wrangler deploy --dry-run` without Cloudflare credentials, not a deployed Worker test.
+- Official documentation shows that a Workers `Metadata Read-Only` role can view Workers metadata/settings and observability metrics/logs/traces without code or secrets. No connected Cloudflare account session/connector or authorized read-only token exists in this execution environment. No paid browser credits were used.
+
+Official sources:
+- https://developers.cloudflare.com/workers-ai/platform/pricing/
+- https://developers.cloudflare.com/workers-ai/platform/data-usage/
+- https://developers.cloudflare.com/changelog/product/workers-ai/
+- https://developers.cloudflare.com/workers/authorization/workers/
+
+### Daily provider decision
+| Provider | Public price docs | Account-level Free / no-billing | Privacy / account config | Council dispatch |
+|---|---|---|---|---|
+| Gemini API | Selected 3.x Standard models publicly Free | UNVERIFIED | Free-tier training/data improvement use; account billing and quotas unverified | BLOCKED |
+| Groq API | Free→Developer plan path documented; exact Free organization caps require Console | UNVERIFIED | ZDR/account settings unverified; default inference no retention except limited reliability/abuse exceptions | BLOCKED |
+| Cloudflare Workers AI | 10,000 Neurons/day Free allocation; approved GLM-4.7 Flash listed Free-available | UNVERIFIED | account plan/usage/traffic/observability unverified; standard inference no-retention/no-training per docs, exceptions for stateful/logging | BLOCKED |
+
+No confirmed account-specific change was found. Keep all three disabled pending independent, free, authorized, first-party account-level proof and (for Gemini) explicit acceptance of Free-tier data use. No card, upgrade, AI Gateway credits or paid overage can be enabled under the $0 rule.
+
+### Security refresh — 2026-12-01
+- Supabase Production project `wzhsilufajemyqtednie` remains `ACTIVE_HEALTHY`, PostgreSQL 17.11, region `ap-south-1`.
+- Security Advisor remains complete with the same two WARN findings:
+  1. `auth_leaked_password_protection` — leaked-password protection disabled (Free-plan constraint).
+  2. `authenticated_security_definer_function_executable` — authenticated role can execute `public.cloudflare_worker_admin_dispatch(...)`, a SECURITY DEFINER RPC.
+- Active GitHub ruleset #25483477 remains strict CI, review-thread resolution, Squash-only and no bypass actor, but `required_approving_review_count=0`; independent human approval is not enforced.
+- Hosted Auth password/provider/MFA/session controls; actual Data API exposed-schema allowlist; independent Worker Admin operator-to-owner-approval match; Streamlit live runtime SHA; current-production-SHA HOTFIX164.30 evidence; Cloudflare account plan/billing/traffic are still **UNVERIFIED**.
+- No production DDL/SQL/grant/Auth/RLS/Data API/Edge Function/Secret/Worker/operator/ruleset change was made. No provider request or inference was made.
+
+### Automation execution boundary
+- Provider `run_now` returned an inline prompt ready for this conversation; no new independently completed background run was recorded. This conversation executed the saved official-source report-only review.
+- Security/Public Beta `run_now` likewise returned an inline prompt; the fresh direct Supabase Advisor/project read and GitHub ruleset/PR inspection above were executed in this conversation. No new background-run completion is claimed.
+- Both tasks remain report-only. The Engineering automation alone writes this baseline and Issue #79.
+- Enabled schedules remain unchanged: Provider 08:00, Engineering 09:00, Security/Public Beta 10:00 Asia/Riyadh. Cloudflare final monitor automations remain disabled.
+- Public Beta remains **NO-GO / BLOCKED** under the nine-gate decision. Strict $0/no provider calls/no paid credits/no secrets/no production mutations/no unapproved PR merges.
