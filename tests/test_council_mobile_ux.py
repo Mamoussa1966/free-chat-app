@@ -96,7 +96,7 @@ def test_privacy_notice_warns_against_secrets_and_sensitive_content():
 def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert 'council_selected_providers_' in source
-    assert 'default=eligible_provider_keys' in source
+    assert 'default=[]' in source
     assert 'council_user_only_mode_' in source
     assert 'allow_user_only=save_without_ai' in source
     assert 'OPERATOR_DID_NOT_SELECT_PROVIDER' in source
