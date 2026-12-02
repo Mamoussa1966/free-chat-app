@@ -80,11 +80,7 @@ def test_billing_credits_projection_omits_exact_balance() -> None:
 
 def test_billing_credits_unreturned_fields_remain_unverified() -> None:
     result = summarize_billing_credits({"success": True, "result": {}})
-    assert result["status"] == "PASS"
-    assert result["has_record"] == "not_returned"
-    assert result["eligible"] == "not_returned"
-    assert result["percent_consumed"] == "not_returned"
-    assert result["days_remaining"] == "not_returned"
+    assert result["status"] == "UNVERIFIED_BILLING_CREDITS_FIELDS_NOT_RETURNED"
 
 
 def test_unpaid_invoices_are_aggregated_without_identifiers_or_urls() -> None:
@@ -132,3 +128,13 @@ def test_malformed_invoice_rows_are_not_hidden() -> None:
 
 def test_unpaid_invoice_shape_missing_is_unverified() -> None:
     assert summarize_unpaid_invoices({"success": True, "result": {}})["status"] == "UNVERIFIED_UNPAID_INVOICES_RESPONSE"
+
+
+def test_invoice_rows_with_missing_amount_due_remain_partial() -> None:
+    result = summarize_unpaid_invoices({
+        "success": True,
+        "result": {"invoices": [{"status": "unpaid", "currency": "USD"}]},
+    })
+    assert result["status"] == "PARTIAL_UNVERIFIED_INVOICE_AMOUNT_FIELDS"
+    assert result["unpaid_invoice_count"] == 1
+    assert result["any_nonzero_amount_due"] == "not_returned"
