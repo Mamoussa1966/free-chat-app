@@ -5769,3 +5769,10 @@ No Supabase Auth settings/provider toggle, OAuth credential/secret, Auth identit
   - HOTFIX164.17 [#46965041248](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46965041248) — SUCCESS.
 - These are CI/regression checks only. They do not execute the protected controlled-account workflow and do not reveal Production Auth provider settings.
 - The protected controlled-account workflow has not yet returned a Production-ref run/artifact for merge SHA `6765185...`; no config values are inferred.
+
+### GATE 4 — authenticated app OAuth-linking entry-point source inspection (read-only)
+- Inspected Production `pages/10_Cloudflare_Worker_Admin.py` (blob `1c73067d2c8ae8334b3468782e690977499efd49`) and `supabase_streamlit_auth.py` (blob `f005293b76fd1872c09f64569d9ee6cc1363f729`).
+- The Worker Admin page already gates on `ensure_supabase_auth(st)`, obtains the current server-side `AUTH_SESSION_KEY` and validates the user's Auth session before displaying admin operations. The Auth module currently implements email/password sign-in, encrypted session persistence and a password-recovery callback.
+- Neither current file contains a GitHub `linkIdentity` / `link_identity` initiation or GitHub OAuth provider callback. No link button, OAuth redirect, state/PKCE flow or callback handler exists in the inspected Production source.
+- Therefore, a `READY_FOR_OWNER_OAUTH` configuration report will not mean the user can immediately complete linking through the current Worker Admin UI. The next isolated code change after the report must add a user-initiated GitHub link action using the exact existing authenticated Supabase user session, one-time OAuth state/PKCE validation and an allowlisted app redirect/callback. It must not put access/refresh tokens in URLs, logs or browser localStorage, and must reject a callback that authenticates a different Supabase user.
+- That UI/flow is not implemented or merged. It needs its own code review, negative/positive tests and specific merge authorization. No Auth, DB, operator, secret, OAuth config, Production setting or account change was made during this inspection.
