@@ -4182,3 +4182,19 @@ This is an evidence-only follow-up to Issue #79 comment #7343703158. It records 
 ### Cost, privacy and non-mutation record
 - Strict $0 maintained. No paid tool/credit, provider API/inference, Workers AI inference, Cloudflare account/Worker/settings/traffic/billing mutation, token/scope/secret change, Supabase Auth/RLS/DB/ACL/operator mutation, Production merge/deploy/restart, or repeated successful test occurred.
 - No production application branch update was made. This checkpoint is documentation-only on the evidence branch.
+
+
+---
+
+## DAILY AUTOMATION INSTRUCTION REFRESH — 2026-12-02
+
+- Refreshed the instruction prompts of the three existing enabled daily tasks with a new highest-priority pointer block: read the current branch-relative baseline first, then the actual newest Issue #79 comment, then Production/PR/review/exact-head CI/latest genuine Cloudflare account evidence.
+- Updated task IDs:
+  - Engineering sole writer: `Automation_47dfcab693cc819181915f7498af1219`.
+  - Provider report-only: `Automation_23faf3bbda7081918aff464ea39b3b9a`.
+  - Security/Public Beta report-only: `6af2e67dd9b481918a6478b70cf1e1b7`.
+- Verified all three update operations succeeded. Enabled states, recurrence rules and next-run times were preserved: Provider 2026-12-03 08:00, Engineering 2026-12-03 09:00, Security 2026-12-03 10:00 (Asia/Riyadh).
+- Two expired standalone Cloudflare tasks remain disabled. Cloudflare read-only monitoring remains embedded in Engineering; no fourth task was created.
+- Role boundaries remain unchanged: Engineering is the only task allowed to write the baseline and Issue #79; Provider and Security remain report-only.
+- No immediate parallel Engineering automation run was started because this continuation itself completed the Engineering write; this avoids competing writers and duplicate checkpoints.
+- This is an automation-instruction update only. No schedule, workflow, Production branch, Cloudflare/Supabase account, secret, token, permission, billing, provider or application setting was changed.
