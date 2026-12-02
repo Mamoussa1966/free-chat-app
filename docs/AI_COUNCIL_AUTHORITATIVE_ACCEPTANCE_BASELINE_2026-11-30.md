@@ -4631,3 +4631,23 @@ A fresh GitHub Actions history read was performed against the protected Producti
 - PR #144 is merged and Production GitHub HEAD is the new SHA above.
 - Code remediation is now on the Production branch. Runtime availability and live fingerprint are still awaiting direct Streamlit evidence.
 - Public Beta remains NO-GO / BLOCKED on the separate nine-gate residuals (HIBP/CAPTCHA, owner↔Worker Admin identity binding, independent review waiver, Cloudflare billing/usage/observability, and HOTFIX164.30 orchestration status). PR #144 does not close those gates.
+
+
+---
+
+## POST-MERGE WORKFLOW REVALIDATION — 2026-12-02 15:58 UTC
+
+All six automatic push workflows triggered by the PR #144 merge have now completed on exact Production merge SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`:
+- AI Council CI #46920760757: SUCCESS; frozen HOTFIX164.30 identity, full regression/release candidate build, ZIP/SHA-256 verification and artifact upload all succeeded.
+- HOTFIX164.15 #46920760833: SUCCESS for release validator/full tests/ZIP round-trip; conditional publish job SKIPPED because the independent final-closure publish gate did not authorize it. Do not treat this as a publish/deploy action.
+- HOTFIX164.16 #46920760699: SUCCESS; full regression, ZIP round-trip, frozen core identity and evidence-export scope.
+- HOTFIX164.17 #46920760798: SUCCESS; full regression, Production Core, ZIP round-trip and frozen provider identity.
+- Voice #46920760617: SUCCESS.
+- Mobile #46920760832: SUCCESS for phone viewport; its separate Auth browser job was SKIPPED on this push workflow. Auth browser was already PASS on exact pre-merge PR head #46895067979.
+- These are post-merge GitHub workflow results; they do not prove the Streamlit Community Cloud process has restarted or loaded the new SHA.
+
+A separate AI Council Production Status Report #46920907671 was still IN_PROGRESS at 15:58 UTC; re-fetch before reporting its conclusion. It is not a Streamlit runtime fingerprint unless it returns a genuine app-generated runtime attestation.
+
+**Streamlit Gate 7 remains PENDING for new SHA `1a9af6d...`**. Direct app-page fetch remains inaccessible through the available web read channel. No fresh runtime SHA, PID, procfs process-start time, or nine-source bundle SHA-256 was observed. Previous Gate 7 evidence on f2d0fd3 is stale for the new commit and must not be reused. The GitHub production branch update is confirmed and is the configured Streamlit deployment trigger, but rollout/runtime identity remains unverified. No paid browser credits or alternate paid fetch tools were used.
+
+Public Beta remains NO-GO/BLOCKED on separate nine-gate residuals. Strict $0 maintained; no provider inference or production account/security/secret/billing/Cloudflare/Supabase mutation occurred.
