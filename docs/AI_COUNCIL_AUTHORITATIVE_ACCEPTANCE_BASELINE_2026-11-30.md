@@ -3477,3 +3477,55 @@ All eight open PRs below are based on older Production SHAs than `f055100...`. N
 - No application code, PR branch, Production branch, Supabase data/schema/Auth/RLS, Edge Function, Cloudflare Worker/traffic/billing, credentials, provider configuration or conversation lifecycle record was changed. No provider inference/API call, signup email, gateway call, synthetic Request/Round/Bridge or backup restore was performed.
 - No code patch was made because the only clear dispatch hardening proposal is already present as Draft PR #135 on a stale base; automatically rebasing or duplicating it would violate the current no-stale-PR-rebase/no-duplicate rule. Keep it isolated pending an owner-authorized current-base integration plan.
 - Next exact step: after the scheduled account-read time, inspect only the actual new run/artifact and verify its `run_id`, `created_at_utc`, `source_sha`, artifact digest, active Worker version-to-check binding, traffic split, Observability, Analytics, billable usage, Workers AI, subscription and billing outputs. Do not rerun old jobs or infer results from the schedule.
+
+---
+
+## 2026-12-02 ENGINEERING CONTINUATION — Cloudflare read-only evidence expansion, latest production CI, and remaining launch blockers
+
+### Current Production and scheduled validation
+- Direct protected branch read at 2026-12-02T10:02:07+03:00: gitops-v0.4-final = f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22.
+- Scheduled exact-SHA AI Council CI [#46796094382](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46796094382) completed SUCCESS on current Production at 2026-12-02T02:34:33Z; log confirms 1,111 passed / 3 skipped / 0 failed, release ZIP round-trip PASS, SHA-256 f3025dc7b5b37a9cde23672906a94c6f33e4883e2fcf24b249feb1cc1ba8b86c; uploaded artifact digest sha256:f421a4f44f7a577b6e24f3f351707e02d5783dbd5bf43052186fd16d51d66de2. This is the scheduled current-head CI run; no additional manual replay was started.
+- Read-only Production Status Report [#46796227261](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46796227261) completed SUCCESS as a workflow on the same SHA, but its internal report status is WARN. Artifact #15563787198 digest sha256:75a0f4db5479aef768ae030cfaa56c300c0e264e84f7f2b7a38204c48dffd6bf. It reports 70/70 Production CI success over 30 days. Its repository-wide 1,000-run sample (654 success / 76 failure / 141 cancelled) includes feature/non-production runs and is not a Production failure count. It explicitly does not prove the current live deployment; an old runtime closure record on stale SHA is not current runtime evidence.
+- Previous successful Production CI runs #46713421074, #46713421008, #46713421073 and #46713421076 remain valid and were not manually repeated in this continuation. HOTFIX164.15 publish-only-after-closure is still SKIPPED; CI success is not permission or proof to publish.
+- The open PR inventory now includes PR #142 in addition to #136, #135, #134, #133, #128, #127, #118 and #112. The eight earlier PRs remain open on stale bases; none was rebased or merged. The protected production ref was not changed.
+
+### PR #142 — privacy-preserving Cloudflare account/usage read expansion
+- Draft PR [#142](https://github.com/Mamoussa1966/free-chat-app/pull/142), branch automation/cloudflare-account-billing-usage-readonly-20261202, exact base gitops-v0.4-final at f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22; latest head 48e198b081e503ec93d3e5da95c0240436668eec; 3 changed files; 6 commits; 351 additions / 0 deletions. PR remains DRAFT / OPEN / UNMERGED, no submitted review or approval.
+- Changed files: .github/workflows/controlled-account-acceptance.yml, cloudflare_account_billing_attestation.py, and tests/test_cloudflare_account_billing_attestation.py.
+- Adds only fixed GET reads to the existing exact-Production-ref-guarded account workflow:
+  - Worker /settings: retains only the enum usage_model and clearly identifies it as a Worker execution mode, not the account-level Workers Free/Paid plan.
+  - /billing/profile: retains a privacy-filtered account/billing status summary; no names, emails, addresses, payment instrument data or exact balances are exported.
+  - /billing/credits: retains only record/eligibility flags, percent consumed, expiry days and currency; exact credit balances are not exported.
+  - /billing/unpaid-invoice: retains count/status/currency and whether an amount due is nonzero; invoice IDs, hosted URLs, descriptions and exact amounts are not exported.
+- Uses the existing Cloudflare Workers Metadata Read-Only and Billing Read permissions only; no token/scope/environment change. Official Cloudflare docs confirm Billing Read covers billing profile/credits/invoices and Workers Metadata Read-Only covers Worker metadata/settings. usage_model is not the account plan. No Account Read permission was added.
+- Fail-closed projection logic distinguishes malformed/missing fields as UNVERIFIED or PARTIAL_UNVERIFIED; missing values are not silently treated as zero or Free. Focused tests include PII/URL/identifier non-export cases.
+- Exact-head CI on PR #142 head 48e198b...: [run #46829089108](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46829089108) and [run #46829077465](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46829077465) both completed SUCCESS; log #143281452699 confirms 1,122 passed / 3 skipped / 0 failed, ZIP round-trip and SHA-256 PASS. Supabase Preview skipped (no preview branch); Python compatibility skipped by workflow conditions. These are PR branch validations, not Production runs. The CI workflow ran the complete regression suite as configured; no separate manual test replay was performed.
+- No PR merge, dispatch, deployment, Cloudflare account read, traffic change or production mutation occurred. Keep PR #142 Draft until its exact diff is reviewed and its scope/permissions remain accepted.
+
+### Cloudflare actual account read — gate 9 remains PARTIAL / UNVERIFIED
+- The last actual account-read run remains [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512), artifact #15516032299, source SHA abfaad8b001ce979686db4a9f7d52c7b0b1a0de1. It is stale and cannot prove current Production.
+- Historical artifact details only: active deployment endpoint HTTP 200 / one serving version at 100%; health HTTP 200 with identity match; script settings HTTP 200; Analytics HTTP 200 but zero rows and absent request/error/subrequest metrics; billable usage HTTP 403; Workers AI UNVERIFIED; subscriptions and billing history returned empty arrays. Empty rows are not proof of Free plan, zero use, or no charges.
+- Current Cloudflare exact-source build check [#142880087993](https://github.com/Mamoussa1966/free-chat-app/runs/142880087993) still proves the official Cloudflare Build on current SHA f055100... with Build ID 5fd505ea-212c-4755-a14a-8bd40d453824 and Version ID cf7ec155-3cf5-4e10-8146-f45364ff0cb8. It remains build/source evidence only. No fresh account report yet proves the active deployment traffic percentages map to that exact Version ID.
+- Account workflow #436857046 remains daily at 10:15 Asia/Riyadh, exact protected Production branch guarded. At the time of this continuation (10:02:07+03:00) the 10:15 scheduled run was still in the future; do not infer that it has run. The GitHub connector exposes GET reads but no workflow-dispatch action. No bypass, dummy Production commit, widened token or stale-run replay was attempted.
+- Once a genuine current-SHA artifact exists, its run_id, created_at_utc, source_sha, artifact digest and every endpoint result must be checked. Active serving Version ID match + percentages summing to 100% are required; then independently evaluate health, Observability, Analytics completeness, billable usage, Workers AI, subscriptions/profile/credits/unpaid invoices. A 403/missing/empty response stays UNVERIFIED, not zero or Free.
+
+### Fresh Supabase/Worker Admin security read — no changes
+- Supabase Production project ai-council-storage-prod remains ACTIVE_HEALTHY.
+- Security Advisor returned the same two warnings again: auth_leaked_password_protection disabled; authenticated_security_definer_function_executable on public.cloudflare_worker_admin_dispatch(...). Both remain OPEN; no waiver or warning suppression.
+- Read-only aggregate of private_cloudflare.worker_admin_operators: one row, one enabled row, one enabled operator with deploy and inspect; created_by=user_id; no missing creator. There is still no explicit owner-consent field or external identity binding. Owner approval gate remains NOT PROVEN. No SQL, policy, function, operator enrollment, Auth/RLS, Data API or database write occurred.
+
+### Nine Public Beta gates — disposition at this checkpoint
+1. Security Advisor / SECURITY DEFINER warning: OPEN (controls reviewed but warning remains; no risk acceptance recorded).
+2. Leaked-password protection: OPEN (disabled; do not imply it can be enabled on Free).
+3. Hosted Auth settings: UNVERIFIED until a current scoped account read.
+4. Worker Admin owner-consent / owner identity binding: NOT PROVEN.
+5. Hosted Data API exposed schemas: UNVERIFIED until current Management API PostgREST evidence.
+6. Independent human GitHub review: NOT SATISFIED (one-account model; Ruleset #25483477 is active/no-bypass/strict CI, but required approvals are zero).
+7. Streamlit live runtime SHA/PID/process start/nine-file source bundle: PASS for current Production SHA based on the 2026-12-01 application-generated report already recorded above.
+8. HOTFIX164.30 current-Production two-existing-Request closure: PASS from the independent local verifier already recorded above; no new GitHub Actions closure run is claimed.
+9. Cloudflare active serving-version/source mapping, plan, billable/Workers AI usage, Observability/Analytics, subscriptions, billing profile, credits and unpaid invoices: PARTIAL / UNVERIFIED pending genuine current-SHA account report.
+
+PUBLIC BETA remains NO-GO / BLOCKED. Gates 7 and 8 are closed; other gates remain OPEN/UNVERIFIED/NOT PROVEN and must not be promoted to PASS. No Production/Cloudflare/Supabase/Auth/RLS/DB/traffic/billing/secret/token setting changed. No provider inference or conversation lifecycle writes occurred.
+
+### Re-entry
+Read this baseline first, newest Issue #79 comment second, then re-fetch Production SHA, every open PR/base/head/review/exact-head CI and the newest real controlled-account-acceptance run/artifact. Do not repeat successful Production checks. Engineering remains the sole writer of this baseline and Issue #79; Security and Provider automations are report-only.
