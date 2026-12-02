@@ -4529,3 +4529,36 @@ Exact-head Actions reads show successful CI for the tested PR heads as recorded 
 - Keep the three existing daily automations and roles unchanged: Provider report-only 08:00, Engineering sole writer 09:00, Security/Public Beta report-only 10:00 Asia/Riyadh. The expired standalone Cloudflare tasks remain disabled.
 - The fix addresses chat submission and stalled execution; it does **not** close the separate account-acceptance blockers. HIBP/CAPTCHA remains OPEN, owner↔Worker Admin identity binding remains NOT PROVEN, independent review remains owner-waived (not PASS), and Cloudflare account plan/billing, Billable Usage, Workers AI actual usage and live Observability/Log Explorer remain PARTIAL/UNVERIFIED. Gate 8 still distinguishes the local exact-source verifier from GitHub Actions orchestration NOT RUN.
 - **PUBLIC BETA = NO-GO / BLOCKED** until the authoritative nine-gate acceptance is resolved. This release gate is not a global application disable and was not the root cause of the silent no-provider send or indefinite provider wait.
+
+
+---
+
+## ENGINEERING UPDATE — PR #144 PHONE ACCEPTANCE CORRECTION (2026-12-02)
+
+### Current exact code candidate
+- Production `gitops-v0.4-final` was freshly re-read and remains protected at `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`.
+- Draft PR #144: https://github.com/Mamoussa1966/free-chat-app/pull/144
+- Branch: `fix/council-chat-reliability-20261202`
+- Current exact head: `d4cd150717a93b412f1d08678cef708dd0212480`
+- Exact base: current Production `f2d0fd3...`
+- 15 changed files: `main.py`, `providers.py`, the phone-browser test, and 12 focused provider/composer/latency tests.
+- PR remains OPEN / DRAFT / UNMERGED. No Production update or merge/deploy happened.
+
+### Corrected phone-test contract
+The prior phone browser smoke removed all provider credentials, then attempted to send as though a provider were available. Once the code correctly disabled Send without an eligible seat, that old test timed out on the disabled button. An intermediate test revision tried to toggle the save-only checkbox programmatically; Streamlit's custom mobile label/Expander DOM made that an unreliable browser interaction. The final phone test no longer bypasses consent or assumes an AI provider exists: in a no-credentials fixture it verifies that the user can type, that the zero-eligible-provider warning appears, that Send remains disabled and that the unsent text remains in the composer. Explicit save-only behavior is separately covered by unit/source tests. No provider API call or synthetic lifecycle record is created.
+
+### Latest exact-head evidence on `d4cd150...`
+- Push AI Council CI [#46895058596](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46895058596): SUCCESS; complete suite **1,142 passed / 3 skipped**; Production Core PASS; release ZIP/SHA verification and artifact upload PASS.
+- PR AI Council CI [#46895067978](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46895067978): SUCCESS; **1,142 passed / 3 skipped**.
+- Phone viewport / Mobile UI [#46895067979](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46895067979): SUCCESS on exact PR head.
+- Supabase Auth browser / encrypted restore / account switching [#46895067979](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46895067979): SUCCESS on exact PR head.
+- Voice virtual microphone / audio preview [#46895068333](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46895068333): SUCCESS on exact PR head.
+- Supabase Preview: SKIPPED because preview branch creation is disabled in the connected integration; not a PASS.
+- Current-head Supabase RLS run [#46895068377](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46895068377) is still IN_PROGRESS and is not claimed PASS. The identical isolated local Supabase RLS workflow previously passed at PR head `7a6657d6ffed642593d6113a17fc91718cd19e43` in run [#46893048503](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46893048503). Since that exact RLS pass, only `tests/browser/test_mobile_acceptance.py` changed; application source, SQL, migrations and RLS test files did not change. Earlier superseded RLS run #46894377317 was cancelled when another PR update started; it is not a failure. Keep these distinctions visible.
+
+### Root-cause and release disposition remain unchanged
+- Confirmed production cause: per-message provider selection defaulted to empty while Send was enabled, allowing a request to persist with all seats `NOT_SELECTED`; separately, provider HTTP/seat/full-request timeouts defaulted to `None`, allowing indefinite waits.
+- PR #144 proposes explicit per-message consent, blocks Send without a selected eligible seat unless save-only is explicitly selected, and applies 25-second per-provider HTTP attempts / 300-second per-seat cascade / 300-second whole-request budget. The existing Free model allowlist and no-paid dispatch gates remain unchanged.
+- This fix is a validated branch candidate only; it is **not live** in Streamlit Production until a separately authorized merge/deployment and fresh runtime SHA attestation. Production remains unchanged at f2d0fd3.
+- No paid API/tool/credit, provider or Workers AI inference, test AI call, secret/token/scope/permission change, account/billing/Auth/DB/RLS/operator/Cloudflare/Worker setting or traffic change occurred.
+- Public Beta remains **NO-GO / BLOCKED** on the independent account/governance gates. That release gate is not a global application disable and was not the source of the silent no-provider send or unbounded wait.
