@@ -5685,3 +5685,34 @@ This update records isolated engineering work only. It does not claim that the o
 
 ### Non-actions
 No Supabase Auth provider/manual-linking setting, OAuth credential, secret, database row, operator action, RLS policy, function, Worker, Cloudflare setting, billing, permission, Production deployment/restart or merge was changed. No OAuth login or consent was attempted on behalf of the owner. Strict $0 remains enforced.
+
+---
+
+## GATE 4 — PR #146 exact-head validation closure (2026-12-02)
+
+### Final reviewed refs
+- Production branch `gitops-v0.4-final` is still exactly `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; a fresh repository commit search returned this as the latest Production commit.
+- PR #146 remains OPEN / UNMERGED, `mergeable=true`, base SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`, final head SHA `37bae317b3f2e9b348ebf1947f380feb60085e97`.
+- PR #146 review submissions: zero. Inline review threads: zero. The existing owner-review waiver remains the accepted policy; this is not independent assurance.
+- Final PR metadata and exact-head CI were re-read after the last commit. No production branch movement occurred.
+
+### Exact-head CI — PASS
+- Push CI: [run #46964325761](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46964325761) SUCCESS on final head `37bae317b3f2e9b348ebf1947f380feb60085e97`.
+- Pull-request CI: [run #46964338933](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46964338933) SUCCESS on the same exact head.
+- The job completed all steps: Python 3.11 setup, dependency installation, frozen HOTFIX164.30 identity-contract verification, isolated release candidate build/full regression suite, ZIP/SHA-256 verification and candidate upload.
+- Full pytest suite: **1,149 passed, 3 skipped**. No failed tests.
+- The CI log listed the new `test_controlled_account_auth_summary.py` in the full test suite and verified inclusion of `scripts/controlled_account_auth_summary.py` and the changed controlled-account workflow in the release ZIP.
+- No successful test is to be repeated absent a relevant source change/regression.
+
+### Decision
+PR #146 is technically validated and mergeable, but remains unmerged because the standing project instruction requires specific authorization for production merges. The PR changes only source/report code; it does not itself change production Auth configuration or link an identity.
+
+**Gate 4 remains NOT PROVEN / OPEN.** Its sequence is now:
+1. Obtain the owner's explicit authorization to merge PR #146 only.
+2. After that merge, execute the existing protected read-only `workflow_dispatch` on `gitops-v0.4-final` as repository owner and inspect the artifact's three allowlisted identity-linking values. The connected GitHub tool surface has no workflow-dispatch action; the owner can invoke the protected manual run from GitHub Actions UI. Do not treat a PR-branch run as Production configuration evidence.
+3. If the report says `NOT_READY`, stop. Any provider or manual-linking settings change requires its own specific authorization; do not infer or toggle settings.
+4. If the report says `READY_FOR_OWNER_OAUTH`, this confirms only that configuration is ready. The owner must sign in to the existing Supabase Auth user and complete GitHub OAuth consent in their own session. Supabase's current docs mark manual linking Beta and require a signed-in user to initiate `link_identity()` / `linkIdentity()` and return from provider OAuth.
+5. Verify a single `provider='github'` identity with provider-side ID `319539287` attached to the exact same Supabase Auth user ID as the enabled Worker Admin operator. Only then prepare a separate versioned, fail-closed dispatcher migration and positive/negative pgTAP tests. Do not edit/replay `20261202091508`; keep new DB work unmerged/un-deployed pending separate Production authorization.
+
+### Strictly unchanged
+No Supabase Auth config, OAuth credentials/secrets, Auth identities, DB/operator row/actions, RLS, function, Worker, billing, token/scope, permissions, Production deployment/restart, or merge changed. No owner login/consent was performed. Strict $0 remains enforced.
