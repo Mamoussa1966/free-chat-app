@@ -4491,3 +4491,41 @@ Exact-head Actions reads show successful CI for the tested PR heads as recorded 
 9. Cloudflare: PARTIAL / UNVERIFIED (canary deployment/source/traffic/health PASS; account plan/billing, Workers AI usage, live Observability and Log Explorer unverified).
 
 **PUBLIC BETA = NO-GO / BLOCKED.** Preserve strict $0; do not manufacture missing account data, infer zero usage/free billing from missing/empty responses, alter production/security/account settings, widen scopes, change secrets/billing, create provider inference, deploy or merge any PR, or rerun successful tests without a concrete trigger.
+
+
+---
+
+## ENGINEERING FIX — COUNCIL SEND / STALLED PROVIDER EXECUTION (2026-12-02)
+
+### Exact source and root cause
+- Production base read at the start of this continuation: `gitops-v0.4-final` = `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d` (protected); this checkpoint does not modify it.
+- Source inspection of `main.py` on that exact commit found the per-message provider multiselect defaulted to an empty list while the Send button remained enabled. The request path could therefore persist the user's Message/Request/Round while the provider seats were all `NOT_SELECTED`; no model was dispatched and the user could experience it as “sent, but no Council answer”.
+- Source inspection of `providers.py` and the whole-request entry point found no default HTTP attempt timeout, no per-seat cascade deadline and no default full-request deadline (`None`). A stalled provider could keep the Streamlit request open indefinitely. This is a real code-path explanation for a spinner/hang; it is distinct from the Public Beta release decision.
+
+### Isolated remediation proposal — PR #144 (DRAFT / NOT MERGED)
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/144
+- Branch: `fix/council-chat-reliability-20261202`
+- Latest exact PR head at this checkpoint: `7a6657d6ffed642593d6113a17fc91718cd19e43`
+- Base SHA is exactly current Production `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`.
+- Keep per-message provider consent explicit: do not automatically call a provider simply because a user typed a message. Disable Send if no provider is selected, except when the user explicitly chooses “save message only without AI”. Explain selected, empty and no-free-seat states in Arabic.
+- Selected candidates remain exactly the seats/models already admitted by the existing zero-cost eligibility gate. No provider allowlist, fallback, secret, billing flag or policy was widened.
+- Use finite timing limits while preserving the ten-model Free cascade: 25 seconds per provider HTTP attempt, 300 seconds per seat cascade, and 300 seconds for the whole Council request. Optional overrides remain bounded; missing or malformed values do not restore an infinite wait.
+- Updated legacy timeout contract tests and focused coverage for no-provider submission guard, user-only explicit save mode, override bounds and remaining seat-budget behavior.
+- Changed files: `main.py`, `providers.py`, and 12 targeted tests. No new runtime dependency.
+
+### Exact-head verification
+- Push AI Council CI [#46893036617](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46893036617): SUCCESS; complete offline suite **1,142 passed / 3 skipped**; Production Core PASS; release candidate ZIP and SHA-256 verification passed and CI artifact upload completed.
+- PR AI Council CI [#46893048461](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46893048461): SUCCESS; **1,142 passed / 3 skipped**; exact PR head `7a6657d6ffed642593d6113a17fc91718cd19e43`.
+- Virtual microphone / audio preview [#46893048761](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46893048761): SUCCESS.
+- Isolated local Supabase RLS / two-account isolation [#46893048503](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46893048503): SUCCESS. It started an isolated local Supabase stack, reset/applied versioned migrations, ran PostgreSQL RLS tests and stopped the local stack; no Production database was modified.
+- Browser / real Council phone viewport [#46893048782]: still IN_PROGRESS at the time of this checkpoint (job was installing Playwright dependencies); no PASS is claimed.
+- Supabase Preview was SKIPPED because Preview branch creation is disabled in the current Supabase GitHub integration; this is not a pass.
+- Earlier intermediate PR heads had test failures while old tests still asserted unlimited timeout semantics and one deterministic seat-budget simulation was incorrect. Those were corrected on the final head above; only the final exact-head CI result is controlling.
+
+### Production, automation and release decision
+- PR #144 remains OPEN / DRAFT / UNMERGED. No Production source write, merge, deployment or Streamlit restart was performed. Current Production HEAD remains `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`.
+- The code fix is therefore validated as a branch candidate, **not yet live in Production**. Do not tell the user that live chat is repaired until the PR is separately authorized, merged and the runtime is bound to the new SHA.
+- No provider API/inference, Workers AI inference, test model call, paid tool/credit, secret/token/scope change, account mutation, Auth/DB/RLS/operator write, Cloudflare setting/traffic/billing mutation occurred.
+- Keep the three existing daily automations and roles unchanged: Provider report-only 08:00, Engineering sole writer 09:00, Security/Public Beta report-only 10:00 Asia/Riyadh. The expired standalone Cloudflare tasks remain disabled.
+- The fix addresses chat submission and stalled execution; it does **not** close the separate account-acceptance blockers. HIBP/CAPTCHA remains OPEN, owner↔Worker Admin identity binding remains NOT PROVEN, independent review remains owner-waived (not PASS), and Cloudflare account plan/billing, Billable Usage, Workers AI actual usage and live Observability/Log Explorer remain PARTIAL/UNVERIFIED. Gate 8 still distinguishes the local exact-source verifier from GitHub Actions orchestration NOT RUN.
+- **PUBLIC BETA = NO-GO / BLOCKED** until the authoritative nine-gate acceptance is resolved. This release gate is not a global application disable and was not the root cause of the silent no-provider send or indefinite provider wait.
