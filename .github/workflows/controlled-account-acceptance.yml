@@ -551,6 +551,7 @@ jobs:
                   summarize_billing_profile,
                   summarize_spend_policies,
                   summarize_unpaid_invoices,
+                  summarize_workers_ai_usage_analytics,
               )
 
               profile_status, profile = get_json(root + "/billing/profile", cf_token, headers_agent)
@@ -715,6 +716,40 @@ jobs:
                   report["cloudflare"]["analytics_status"] = "UNVERIFIED"
                   report["cloudflare"]["analytics_graphql_error_count"] = len(analytics_errors) if isinstance(analytics_errors, list) else 0
                   unverified_items.append("Cloudflare Workers Analytics could not be read; check Account Analytics Read scope and account eligibility.")
+
+              # Account Analytics Read also exposes Cloudflare's Workers AI
+              # adaptive inference dataset. This is a query-only Analytics estimate,
+              # not a billable-usage meter and not a substitute for invoice/entitlement reads.
+              workers_ai_date = analytics_end.date().isoformat()
+              workers_ai_query = (
+                  "query AICouncilWorkersAiUsage($accountTag: String!, $usageDate: Date!) { "
+                  "viewer { accounts(filter: {accountTag: $accountTag}) { "
+                  "aiInferenceAdaptiveGroups(limit: 1000, filter: {date: $usageDate}) { "
+                  "count sum { totalNeurons } "
+                  "} } } }"
+              )
+              workers_ai_payload = {
+                  "query": workers_ai_query,
+                  "variables": {"accountTag": account_id, "usageDate": workers_ai_date}
+              }
+              workers_ai_http_status, workers_ai_response = post_json(
+                  "https://api.cloudflare.com/client/v4/graphql",
+                  cf_token,
+                  workers_ai_payload,
+                  headers_agent
+              )
+              report["cloudflare"]["workers_ai_analytics_http_status"] = workers_ai_http_status
+              workers_ai_summary = summarize_workers_ai_usage_analytics(
+                  workers_ai_response if workers_ai_http_status == 200 else None,
+                  utc_date=workers_ai_date,
+              )
+              report["cloudflare"]["workers_ai_analytics_summary"] = workers_ai_summary
+              report["cloudflare"]["workers_ai_analytics_status"] = workers_ai_summary["status"]
+              if workers_ai_summary["status"] != "PASS_READ_ESTIMATE":
+                  unverified_items.append(
+                      "Cloudflare Workers AI adaptive Analytics did not return a complete daily neuron estimate; "
+                      "this is not interpreted as zero usage."
+                  )
 
               # Cloudflare's Alpha/restricted billable-usage GET returns raw metered
               # quantities, including free-tier usage; cost fields are not yet populated.
