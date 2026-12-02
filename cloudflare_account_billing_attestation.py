@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+"""Privacy-preserving projections of Cloudflare Worker and billing read APIs.
+
+Only allowlisted aggregate metadata is returned. Invoice identifiers, hosted
+invoice URLs, billing addresses, names, emails, payment instruments, raw
+subscription objects, and exact credit balances are never exported.
+"""
+
+from decimal import Decimal, InvalidOperation
+import math
+from typing import Any
+
+
+def _result(payload: Any) -> dict[str, Any] | None:
+    if not isinstance(payload, dict) or payload.get("success") is not True:
+        return None
+    result = payload.get("result")
+    return result if isinstance(result, dict) else None
+
+
+def _short_string(value: Any, maximum: int = 64) -> str:
+    if isinstance(value, str) and 0 < len(value) <= maximum:
+        return value
+    return "not_returned"
+
+
+def _bool_or_missing(source: dict[str, Any], key: str) -> bool | str:
+    value = source.get(key)
+    return value if isinstance(value, bool) else "not_returned"
+
+
+def _finite_number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _nonzero_decimal(value: Any) -> bool | str:
+    if isinstance(value, bool) or value is None:
+        return "not_returned"
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return "not_returned"
+    if not amount.is_finite():
+        return "not_returned"
+    return amount != 0
+
+
+def summarize_worker_usage_settings(payload: Any) -> dict[str, Any]:
+    """Read the Worker execution usage_model without exporting raw settings."""
+    result = _result(payload)
+    if result is None:
+        return {"status": "UNVERIFIED_SETTINGS_RESPONSE", "usage_model": "not_returned"}
+    usage_model = result.get("usage_model")
+    if usage_model in {"standard", "bundled", "unbound"}:
+        return {
+            "status": "PASS",
+            "usage_model": usage_model,
+            "is_account_plan": False,
+            "interpretation": "Worker execution usage model only; it does not establish the account's Workers Free or Paid plan.",
+        }
+    status = "UNVERIFIED_USAGE_MODEL_NOT_RETURNED" if usage_model is None else "UNVERIFIED_USAGE_MODEL_INVALID"
+    return {"status": status, "usage_model": "not_returned", "is_account_plan": False}
+
+
+def summarize_billing_profile(payload: Any) -> dict[str, Any]:
+    """Retain only safe billing-profile status; omit personal/payment fields."""
+    result = _result(payload)
+    if result is None:
+        return {"status": "UNVERIFIED_BILLING_PROFILE_RESPONSE"}
+    return {
+        "status": "PASS",
+        "account_type": _short_string(result.get("account_type"), 32),
+        "profile_state": _short_string(result.get("state"), 32),
+        "is_partner": _bool_or_missing(result, "is_partner"),
+        "next_bill_date_present": isinstance(result.get("next_bill_date"), str) and bool(result.get("next_bill_date")),
+        "nonzero_balance_reported": _nonzero_decimal(result.get("balance")),
+        "primary_email_exported": False,
+        "payment_details_exported": False,
+        "address_exported": False,
+    }
+
+
+def summarize_billing_credits(payload: Any) -> dict[str, Any]:
+    """Report credit eligibility/consumption without exposing exact credit value."""
+    result = _result(payload)
+    if result is None:
+        return {"status": "UNVERIFIED_BILLING_CREDITS_RESPONSE"}
+    percent = _finite_number(result.get("percent_consumed"))
+    days = result.get("days_remaining")
+    currency = result.get("currency")
+    return {
+        "status": "PASS",
+        "has_record": _bool_or_missing(result, "has_record"),
+        "eligible": _bool_or_missing(result, "eligible"),
+        "percent_consumed": percent if percent is not None and 0 <= percent <= 100 else "not_returned",
+        "days_remaining": days if isinstance(days, int) and not isinstance(days, bool) and days >= 0 else "not_returned",
+        "currency": currency if isinstance(currency, str) and len(currency) == 3 else "not_returned",
+        "exact_credit_balance_exported": False,
+        "original_credit_amount_exported": False,
+    }
+
+
+def summarize_unpaid_invoices(payload: Any) -> dict[str, Any]:
+    """Summarize unpaid invoices without emitting identifiers, URLs, or descriptions."""
+    result = _result(payload)
+    invoices = result.get("invoices") if result is not None else None
+    if not isinstance(invoices, list):
+        return {"status": "UNVERIFIED_UNPAID_INVOICES_RESPONSE"}
+    valid = [item for item in invoices if isinstance(item, dict)]
+    invalid_count = len(invoices) - len(valid)
+    currencies = sorted({
+        item.get("currency")
+        for item in valid
+        if isinstance(item.get("currency"), str) and len(item.get("currency")) == 3
+    })
+    statuses = sorted({
+        item.get("status")
+        for item in valid
+        if isinstance(item.get("status"), str) and len(item.get("status")) <= 32
+    })
+    nonzero_due_values = [_nonzero_decimal(item.get("amount_to_pay")) for item in valid]
+    nonzero_amount_due = any(value is True for value in nonzero_due_values)
+    amount_due_known = all(value is not "not_returned" for value in nonzero_due_values)
+    status = "PASS" if invalid_count == 0 else "UNVERIFIED_INVALID_INVOICE_RECORDS"
+    return {
+        "status": status,
+        "unpaid_invoice_count": len(valid),
+        "invalid_record_count": invalid_count,
+        "any_nonzero_amount_due": nonzero_amount_due if amount_due_known else "not_returned",
+        "statuses": statuses,
+        "currencies": currencies,
+        "invoice_ids_exported": False,
+        "hosted_invoice_urls_exported": False,
+        "descriptions_exported": False,
+        "exact_amounts_exported": False,
+    }
