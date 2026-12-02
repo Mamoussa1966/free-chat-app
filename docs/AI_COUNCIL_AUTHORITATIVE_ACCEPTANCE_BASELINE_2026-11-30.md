@@ -3614,3 +3614,60 @@ The three existing daily automations were updated successfully and re-read after
 - Provider `Automation_23faf3bbda7081918aff464ea39b3b9a`: enabled and report-only; next run 2026-12-03 08:00 Asia/Riyadh. The override starts with the current acceptance baseline and Issue #79, requires reporting the Dec 2 task failure, and forbids provider API/inference calls or paid activity.
 - The prompt overrides point to current acceptance evidence at commit `3db62e55fb3370529363733887127f55dbb47b2a` and Issue #79 comment `#7338797417`; the Engineering task remains sole writer of the durable baseline and Issue #79. Security and Provider remain report-only.
 - Daily Engineering/ Security/Provider next run times were verified via the automation service after the successful updates. No automation was manually run.
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — 2026-12-02 11:05 Asia/Riyadh
+
+### Current production and exact-head evidence
+- Direct GitHub branch read confirms protected Production `gitops-v0.4-final` remains `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`. No Production commit was created.
+- Current exact-head regression/package check [#46828770424](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46828770424) completed SUCCESS on this SHA on 2026-12-02. This is a recent CI result; it does not replace or require repeating the already successful full release/acceptance tests.
+- Streamlit gate 7 remains PASS based on the existing application-generated runtime fingerprint and nine-file source bundle recorded above. HOTFIX164.30 gate 8 remains PASS for its two pre-existing canonical Request targets. Neither was rerun; no new Request/Round/Bridge or provider call was created.
+
+### Cloudflare — build proof is not traffic proof
+- The official Cloudflare Workers Builds check [#142880087993](https://github.com/Mamoussa1966/free-chat-app/runs/142880087993) is completed SUCCESS on the exact current Production SHA. Its sanitized check summary identifies Worker `ai-council-cloudflare-canary`, Build ID `5fd505ea-212c-4755-a14a-8bd40d453824`, and Version ID `cf7ec155-3cf5-4e10-8146-f45364ff0cb8`.
+- This proves that Cloudflare produced a successful build tied to the current Production source SHA. It does **not** prove that this Version ID is the currently active serving version or that it currently receives 100% (or any percentage) of live traffic.
+- The controlled account workflow run inventory (workflow ID `436857046`, read from its GitHub Actions API run-list endpoint) returned 15 runs; the newest is still [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512), a manual run created 2026-12-01 17:20:26Z on stale SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`. No 2026-12-02 scheduled/manual current-SHA account-read run was present in that inventory at this checkpoint.
+- The stale report/artifact [#15516032299](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512/artifacts/15516032299) is not current production evidence. Historical 403, empty rows, absent metrics or empty arrays remain UNVERIFIED, not zero use, no charges, or Free plan.
+- The existing account-read workflow remains GET/GraphQL-query-only with `contents:read`, `actions:read`, and `checks:read`; its exact-Production-ref guard remains intact. The GitHub connector used in this continuation exposes reads but no workflow-dispatch action. No workflow was triggered, no guard bypassed, no dummy commit pushed, and no token/permission scope widened.
+- PR #142 adds sanitized fixed GET reads for Worker `usage_model`, billing profile, credits and unpaid invoices, using existing Worker Metadata Read-Only / Billing Read permissions. It expressly treats Worker `usage_model` as an execution mode, not an account-level Workers Free/Paid plan. Account entitlements require Account Read, which is not in the current token scope and was not requested or added. Even a successful PR #142 CI or a billing-profile read cannot establish the account-level plan by itself.
+
+### Open PR inventory and review status
+The live PR census still contains nine open PRs. Exact heads/bases and check state at this checkpoint:
+| PR | State | Base SHA (short) | Head SHA (short) | Latest exact-head checks |
+|---|---|---|---|---|
+| #142 | Draft / Open / Unmerged | `f055100b5d8d` | `6e52554d5ff4` | CI #46836443586 SUCCESS; 1,124 passed / 3 skipped / 0 failed; ZIP/SHA PASS |
+| #136 | Ready for review / Open | `20c0a34ebcea` | `712d89fe8acf` | CI #46615189402 SUCCESS |
+| #135 | Draft / Open | `20c0a34ebcea` | `2aebe9728a7f` | CI, mobile, voice, Supabase RLS SUCCESS; compatibility skipped |
+| #134 | Draft / Open | `20c0a34ebcea` | `23fde462cd5c` | CI #46581099567 SUCCESS |
+| #133 | Draft / Open | `20c0a34ebcea` | `e178e3da6c1c` | CI #46579434617 SUCCESS; compatibility skipped |
+| #128 | Draft / Open | `487fd1d24d8c` | `88195a335992` | CI #46478782865 and live Auth #46478782851 SUCCESS |
+| #127 | Draft / Open | `487fd1d24d8c` | `90e1572974e8` | CI #46463019658 and Auth/RLS #46463019938 SUCCESS |
+| #118 | Draft / Open | `9bb006b97fd8` | `f0290f488847` | CI #46397067255 SUCCESS |
+| #112 | Draft / Open | `b4883ff5f33a` | `f33a0f3a7282` | CI, Auth, refresh, RLS, voice and mobile checks SUCCESS |
+- Only PR #142 is based on current Production SHA. It remains Draft, with no review or approval and no review threads. The other eight have stale bases; none was rebased, merged or promoted. All PRs have no independent APPROVED review; PR #118 has only an author COMMENTED review, not an approval.
+- Do not merge PR #142 merely because CI is green. Preserve the human-review release gate, single-account limitation and the documented Account Read plan-entitlement gap.
+
+### Nine Public Beta gates — unchanged decision
+1. Security Advisor / authenticated SECURITY DEFINER warning: OPEN.
+2. Leaked-password protection: OPEN / unavailable on current Free plan.
+3. Hosted Auth settings: UNVERIFIED pending current scoped evidence.
+4. Worker Admin owner-consent / owner identity binding: NOT PROVEN.
+5. Hosted PostgREST exposed schemas: UNVERIFIED pending current Management API read.
+6. Independent human GitHub review: NOT SATISFIED (one-account model; no independent APPROVED review).
+7. Streamlit runtime SHA/PID/process start/nine-file source bundle: PASS; preserved from prior application-generated evidence.
+8. HOTFIX164.30 deployed-commit closure for two existing Requests: PASS; preserved from prior independent evidence.
+9. Cloudflare active serving-version ↔ exact-SHA source mapping, traffic percentage, account plan, billable/Workers AI usage, Observability/Analytics completeness, subscriptions and billing details: PARTIAL / UNVERIFIED.
+
+**PUBLIC BETA = NO-GO / BLOCKED.** Do not promote any OPEN, PARTIAL, UNVERIFIED or NOT PROVEN gate to PASS.
+
+### Automation and action boundary
+- Engineering automation `Automation_47dfcab693cc819181915f7498af1219` remains enabled; next scheduled run 2026-12-03 09:00 Asia/Riyadh. It is the sole writer of this baseline and Issue #79.
+- Security automation `6af2e67dd9b481918a6478b70cf1e1b7` remains enabled/report-only; next run 2026-12-03 10:00 Asia/Riyadh.
+- Provider automation `Automation_23faf3bbda7081918aff464ea39b3b9a` remains enabled/report-only; its Dec 2 result was a generic task failure, not a successful provider eligibility check; next run 2026-12-03 08:00 Asia/Riyadh.
+- No automation was manually run or rescheduled during this continuation. No paid browser operation was started; a browser dispatch path was unavailable without a paid-credit balance, so no top-up was requested or performed.
+- No Cloudflare account setting, Worker, route, traffic split, billing, credential, token, secret or permission was modified. No Supabase Auth/RLS/DB/ACL/operator change, provider API/inference, conversation lifecycle write, production deploy or source merge occurred.
+
+### Re-entry instructions
+At every continuation, read this file from the current evidence branch first; fetch the actual newest Issue #79 comment second; then re-read exact Production HEAD, all open PR heads/bases/reviews/threads and exact-head CI; finally inspect the newest genuine run/artifact for account workflow #436857046. The current build check is not a substitute for the account artifact. Do not rerun successful Streamlit/HOTFIX closure/regression acceptance without a relevant source change or concrete regression. Preserve $0/no-paid-fallback and report-only provider/security automations.
