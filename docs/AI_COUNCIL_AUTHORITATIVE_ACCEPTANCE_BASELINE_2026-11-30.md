@@ -5526,3 +5526,43 @@ PUBLIC BETA = NO-GO / BLOCKED. Gate 6 is closed; gates 2, 3 residuals, 4 and 9 r
 ### Safety and non-actions
 - Strict $0 preserved. No API/provider/Workers AI inference, paid search/browser credits, secret/token/scope changes, Auth/RLS/operator changes, Cloudflare configuration/billing/deployment/traffic changes, Production restart, PR merge or external account write occurred.
 - No previous successful tests were repeated. This was a read-only revalidation plus two existing automation enablement changes.
+
+---
+
+## LIVE CONTINUATION — 2026-12-02 23:03 Asia/Riyadh (read-only Cloudflare artifact, Streamlit send-path, PR and automation revalidation)
+
+This continuation is evidence-only. It does not modify Production or external account configuration.
+
+### Exact refs and current repository state
+- Read the evidence-only Baseline from `evidence/acceptance/20261202-1a9af6d-live-gate-review`, then the newest actual Issue #79 comment `#7356763394`.
+- Evidence branch head at review start: `0c5e5a97f8f53e907c48d722e277b005d77192cb`.
+- Protected Production `gitops-v0.4-final`: `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`.
+- Exact Production push CI run [#46933657626](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46933657626): SUCCESS on the exact Production SHA. No successful test was repeated.
+- Current open PR inventory returned ten PRs: #143, #145, #135, #136, #134, #133, #128, #127, #118 and #112. PR #145 alone is based on the current Production SHA; it remains OPEN/UNMERGED, head `4707563d0ba80c11d761accbac1cea3ec26896b2`. PR #143 is stale on base `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; the other proposals also target older bases. Do not merge/rebase/retarget stale PRs.
+- PR #145 exact-head AI Council CI workflow_dispatch [#46939292176](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46939292176), push CI [#46933665275](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46933665275), and isolated local Supabase RLS [#46939507194](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46939507194; 2 SQL files / 43 assertions) are SUCCESS. Supabase Preview is SKIPPED, not PASS. PR #145 has zero submitted reviews and zero inline review threads; this does not reopen Gate 6 under the owner's already accepted OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER policy. PR #145 remains unmerged. Migration `20261202091508` is already applied in Production; never reapply it.
+- The GitHub controlled-account workflow is read-only, scheduled at 07:15 UTC / 10:15 Asia/Riyadh, and manually dispatchable only on `gitops-v0.4-final` by repository owner `Mamoussa1966`. The connected GitHub tool surface in this session exposes GET/read operations but no workflow-dispatch POST. No new controlled-account read was triggered or claimed.
+
+### Cloudflare controlled-account artifact — original ZIP inspected
+- Latest genuine controlled-account report remains run [#46928526808](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46928526808), artifact [#15633355754](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46928526808/artifacts/15633355754), source SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`, created `2026-12-02T16:46:37Z`.
+- The artifact ZIP was downloaded and inspected read-only. ZIP SHA-256 independently recomputed: `8a67c93a43b1962dea1a16bdc6b7bdfef7a51ccdbb7146d364dd499f1ea9c062` (matches GitHub artifact digest). Canonical report SHA-256 recorded inside JSON: `999975e3f36c381e76a00c6ada3c4962accb70f834f0d1df4487fc476e248b79`.
+- Active canary Worker `ai-council-cloudflare-canary`: one serving version at 100% of that Worker's version allocation; active Version maps exactly to successful Cloudflare Workers Builds check for Production SHA. Source mapping PASS. Health endpoint HTTP 200 with matching service/release identity.
+- Returned 24-hour adaptive Analytics: 4 rows / 4 requests / 0 errors / 0 subrequests across returned rows only. This does not establish complete end-user/application traffic or account-wide usage.
+- Cloudflare account plan and zero billing remain UNVERIFIED. Subscription/billing-history endpoints returned zero rows; billing profile and unpaid invoices returned HTTP 404; Billable Usage returned HTTP 403. These responses do not establish Free entitlement or no charges. Worker `usage_model=standard` is not an account-plan result. Spend-policy read returned zero policies, not a zero-billing proof.
+- Workers AI adaptive Analytics returned HTTP 200 with zero rows and status `NO_ROWS_RETURNED_NOT_ZERO_USAGE`; daily neurons/inference totals and actual use remain UNVERIFIED. Billable Usage is 403. No inference was made.
+- Both documented Worker settings reads returned HTTP 200 but omitted the `observability` root object and `observability.enabled`; Observability configuration, ingestion, retention and Log Explorer remain UNVERIFIED. Existing Production workflow already reads both documented endpoints and deliberately treats omitted fields as UNVERIFIED. No demonstrated parser defect or safe evidence-based code correction exists.
+- Artifact safety metadata confirms GET plus GraphQL query-only POST; no GraphQL mutations, provider inference, database writes, Auth/RLS writes, Worker deployment/settings writes, or raw logs/secrets persisted.
+
+### Streamlit runtime identity and council send-path diagnosis
+- Latest genuine app-generated attestation remains Issue #79 comment [#7352440387](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7352440387): app-observed runtime Git SHA equals Production `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; 9/9 source-file hashes match; source-bundle SHA-256 `8b82c33e061ae216576fa30a61dbed42f24f11523c64adb4ca28722cb9fda916`.
+- PID 289 process start is `2026-12-02T12:18:17.293Z`, before PR #144 merged at approximately `15:56Z`. Thus source checkout/bundle identity PASS, but a post-merge process restart and the code currently resident in that process are NOT PROVEN. No restart was forced and no new timestamp was fabricated.
+- Current Production `main.py` confirms `selected_provider_keys` multiselect defaults to `[]`; the Send form button is disabled exactly when there is no explicit provider selection and `save_without_ai` is false. The preflight rejects empty selection before Message/Request/Round allocation and says no provider was invoked. This is an intentional per-message consent and zero-cost safeguard, not a proven broken button.
+- The interface filters candidates by configured credentials, model candidates and the application's zero-cost policy. Candidate visibility or manual Free confirmation does not establish account-level plan, billing linkage, or remaining quota. Do not auto-select Gemini or Cloudflare Workers AI and do not dispatch inference until account-specific $0 eligibility is evidenced. Save-only is the currently available no-inference path.
+
+### Automation and nine-gate disposition
+- Existing daily tasks are enabled/active; next scheduled occurrences (Asia/Riyadh): Provider report-only 2026-12-03 08:00; Engineering sole Baseline/Issue writer 09:00; Security/Public Beta report-only 10:00. No schedule change or duplicate task was made.
+- Standalone Cloudflare monitor automations remain expired/paused. The repository controlled-account read workflow remains scheduled at 10:15 Asia/Riyadh; no immediate dispatch occurred.
+- Gate 1 public SECURITY DEFINER finding: PASS/CLOSED. Gate 2 HIBP/CAPTCHA: OPEN (HIBP unavailable on Supabase Free; CAPTCHA disabled). Gate 3 hosted Auth residuals: OPEN (signup enabled, CAPTCHA/HIBP disabled; minimum password 12 is intentional). Gate 4 Worker Admin owner↔GitHub/Auth identity mapping: NOT PROVEN. Gate 5 PostgREST private schema exposure: PASS. Gate 6 owner-only review waiver: CLOSED by owner decision, not independent assurance. Gate 7 Streamlit source identity: PASS with the process-start/restart caveat above. Gate 8 selected existing-request HOTFIX164.30 read-only closure: PASS; do not rerun. Gate 9 Cloudflare: PARTIAL/UNVERIFIED as detailed above.
+- PUBLIC BETA remains NO-GO/BLOCKED. Remaining technical/account blockers are gates 2, 3 residuals, 4 and 9. Do not announce GO or infer zero cost/usage from empty rows, 403 or 404.
+
+### Non-actions
+No Production source/deployment/restart, Auth/RLS/operator, database, Cloudflare account/Worker/traffic/Observability, billing, secret/token/scope/permission/ruleset change; no PR merge; no provider or Workers AI inference; no paid tool/credit use; no successful-test rerun.
