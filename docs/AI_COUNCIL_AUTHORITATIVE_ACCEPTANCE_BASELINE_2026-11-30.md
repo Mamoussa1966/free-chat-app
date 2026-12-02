@@ -4321,3 +4321,46 @@ The three existing enabled daily automation prompts were refreshed to put the cu
 - The refreshed prompt prefix contains the evidence-only baseline branch, the current Issue #79 pointer, Production SHA f2d0fd3, current gate states, the latest account report #46872678704 and the non-mutation/$0 constraints. Older prompt history is preserved below the override.
 - No automation was run as part of this prompt update; no competing Engineering run was started. No automation schedule or account/Production setting was modified.
 
+
+
+---
+
+## ADDITIONAL DIRECT READ-ONLY CONFIRMATIONS — 2026-12-02 (exact source f2d0fd3)
+
+These are supplementary exact-source/read-only findings. They refine, but do not change, the current nine-gate disposition above.
+
+### HIBP implementation scope (distinguish application screening from hosted Auth)
+- Fetched `supabase_auth.py` at Production SHA `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`; blob `f485acfd4676bbc5b842ac457ae157a813fa1005`.
+- `_check_pwned_passwords_range` uses the Pwned Passwords k-anonymity range API: only the first five SHA-1 characters are sent, response shape/padding is validated, and any network/parse error fails closed.
+- `SupabaseAuthClient.sign_up` and `update_password` call `_reject_compromised_password` before posting to Auth. Existing-password `sign_in` does not run the check, so a user with a breached existing password can still sign in and change it.
+- This is an existing application-layer mitigation; it is not equivalent to Supabase's managed leaked-password setting and does not clear the hosted Auth Advisor residual. No code/test or auth call was changed/repeated in this checkpoint.
+
+### CAPTCHA integration gap
+- Fetched production `main.py` at exact SHA. Current sign-in form calls `client.sign_in(email, password)`; sign-up calls `client.sign_up(new_email, new_password)`; password recovery calls `client.send_password_recovery(...)`. None renders Turnstile or carries a `captchaToken`.
+- Official Supabase guide updated 2026-11-18 states CAPTCHA requires creating an hCaptcha or Turnstile widget, configuring the provider Secret in Auth > Bot and Abuse Protection, and passing the generated `captchaToken` in relevant Auth requests: https://supabase.com/docs/guides/auth/auth-captcha
+- Cloudflare Turnstile is documented as a free provider, but the project still needs a real widget Sitekey/Secret and a trusted Auth configuration write. No valid site key/secret or connected Turnstile/Auth settings writer is present. Test keys or guessed/dummy tokens must never be used in Production. CAPTCHA remains OPEN.
+
+### Worker Admin identity binding: direct database confirmation
+- Current connected GitHub principal is login `Mamoussa1966`, ID `319539287`.
+- Supabase Production organization `AI Council` is directly read as `plan=free`, `tier=tier_free`; Production project remains `ACTIVE_HEALTHY`.
+- Production `private_cloudflare.worker_admin_operators` schema (read-only table listing) has columns `user_id`, `enabled`, `allowed_actions`, timestamps, `created_by`, `updated_by`; it has no durable GitHub login/subject/ID/consent field.
+- A privacy-preserving SQL aggregate over the one enabled operator and its linked Auth user returned: enabled GitHub-provider rows = 0; GitHub provider entries in app metadata = 0; explicit `github_id`/`github_login` claims in app/user metadata = 0. No Auth UUID, email, raw metadata or secret was exported.
+- Therefore the one enabled operator is not durably linked to GitHub principal `Mamoussa1966` by current database evidence. The operator row and Auth account were not changed.
+
+### Worker Observability: source configuration vs live control plane
+- Fetched `cloudflare/ai-council-cloudflare-canary/wrangler.jsonc` at exact Production SHA `f2d0fd3...`; it declares `observability.enabled=false`.
+- The same exact commit is mapped by current Cloudflare Build evidence to the one active canary version serving 100% traffic. Thus the deployed source configuration explicitly declares Observability disabled.
+- HOWEVER, the official live script-settings GET at run #46872678704 returned HTTP 200 without the `observability` object or `observability.enabled`. Cloudflare documents this object as optional in the GET response: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/methods/get/
+- Record the distinction as `SOURCE_CONFIG_DISABLED / LIVE_CONTROL_PLANE_FIELD_NOT_RETURNED`; do not mark live account Observability settings/logs/ingestion/retention as fully verified or infer account-wide Log Explorer state from this source file.
+
+### Account-level plan entitlement read boundary
+- Cloudflare's official Entitlements endpoint `GET /accounts/{account_id}/entitlements` explicitly requires `Account Read`: https://developers.cloudflare.com/api/resources/accounts/subresources/entitlements/methods/list/
+- Current report has no entitlement/Account Read evidence. No scope expansion or secret replacement was performed.
+- The Supabase organization Free read above does not establish the separate Cloudflare account's plan.
+
+### Decision remains unchanged
+- HIBP application check = existing mitigation only; hosted HIBP remains unavailable on Supabase Free.
+- CAPTCHA = OPEN until real Turnstile widget, trusted sitekey/secret configuration, and frontend captchaToken flow exist and are verified.
+- Owner↔operator binding = NOT PROVEN until a genuine identity proof binds the current GitHub subject to the operator's Supabase Auth UID.
+- Cloudflare source-config Observability=false is recorded separately from the missing live control-plane property; account plan/billing/Workers AI usage remain unverified.
+- Public Beta remains **NO-GO / BLOCKED**. No Production, account, Auth, Worker, token, secret, scope, permissions, billing, operator or automation schedule was modified.
