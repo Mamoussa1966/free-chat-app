@@ -58,7 +58,7 @@ def summarize_worker_usage_settings(payload: Any) -> dict[str, Any]:
     if result is None:
         return {"status": "UNVERIFIED_SETTINGS_RESPONSE", "usage_model": "not_returned"}
     usage_model = result.get("usage_model")
-    if usage_model in {"standard", "bundled", "unbound"}:
+    if isinstance(usage_model, str) and usage_model in {"standard", "bundled", "unbound"}:
         return {
             "status": "PASS",
             "usage_model": usage_model,
@@ -127,7 +127,7 @@ def summarize_unpaid_invoices(payload: Any) -> dict[str, Any]:
     })
     nonzero_due_values = [_nonzero_decimal(item.get("amount_to_pay")) for item in valid]
     nonzero_amount_due = any(value is True for value in nonzero_due_values)
-    amount_due_known = all(value is not "not_returned" for value in nonzero_due_values)
+    amount_due_known = all(value != "not_returned" for value in nonzero_due_values)
     status = "PASS" if invalid_count == 0 else "UNVERIFIED_INVALID_INVOICE_RECORDS"
     return {
         "status": status,
