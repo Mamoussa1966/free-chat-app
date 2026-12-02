@@ -1,0 +1,49 @@
+{
+  "schema": "cloudflare-account-read-freshness/v1",
+  "checked_at_utc": "2026-12-02T15:46:00Z",
+  "repository": "Mamoussa1966/free-chat-app",
+  "production_branch": "gitops-v0.4-final",
+  "production_sha": "f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d",
+  "workflow": "AI Council Controlled Account Acceptance (read-only)",
+  "latest_exact_production_run": {
+    "run_id": 46872678704,
+    "event": "workflow_dispatch",
+    "created_at_utc": "2026-12-02T11:35:17Z",
+    "conclusion": "success",
+    "internal_report_status": "PARTIAL_UNVERIFIED",
+    "artifact_id": 15599091450,
+    "artifact_sha256": "11b65feed7b4466817b07399e1c1210a4259b7add86e4b6e8ac5629c9e79f825"
+  },
+  "previous_exact_production_run": {
+    "run_id": 46872470251,
+    "event": "workflow_dispatch",
+    "created_at_utc": "2026-12-02T11:34:01Z",
+    "conclusion": "success"
+  },
+  "newer_scheduled_account_run_found": false,
+  "account_gate_status": "PARTIAL_UNVERIFIED",
+  "verified": {
+    "active_canary_version_count": 1,
+    "traffic_allocation_percent": 100,
+    "production_build_source_mapping": true,
+    "health_http_status": 200
+  },
+  "not_verified": [
+    "Cloudflare account plan and entitlements",
+    "Billable Usage (HTTP 403)",
+    "billing profile and unpaid invoice (HTTP 404)",
+    "Workers AI actual Neurons/inference usage (analytics no rows; not zero)",
+    "live Observability object/enablement/ingestion/retention",
+    "Log Explorer entitlement and usage",
+    "absence of charges"
+  ],
+  "negative_evidence_semantics": "EMPTY_ARRAYS_403_404_OR_NO_ANALYTICS_ROWS_DO_NOT_PROVE_FREE_PLAN_ZERO_USAGE_OR_NO_BILLING",
+  "policy": {
+    "paid_apis_or_tools_used": false,
+    "provider_or_workers_ai_inference": false,
+    "token_scope_or_secret_changed": false,
+    "billing_or_account_settings_changed": false,
+    "worker_deploy_or_traffic_changed": false,
+    "production_changed": false
+  }
+}

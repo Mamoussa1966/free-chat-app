@@ -4582,3 +4582,22 @@ This addendum supersedes the immediately preceding statement that current-head R
 **Final exact-head CI disposition: all executed code/core/mobile/Auth/voice/RLS checks PASS; Python compatibility matrix and Supabase Preview SKIPPED.** Existing Production green tests were not repeated to create newer timestamps.
 
 PR #144 remains Draft / Open / Unmerged. Production is still protected and unchanged at `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`. The fix is verified in a branch candidate, not deployed. No production mutation, merge, deployment, restart, API inference, paid service, secret/token/scope/billing/Auth/DB/RLS/Worker/Cloudflare setting change occurred.
+
+
+---
+
+## CONTROLLED ACCOUNT READ FRESHNESS — 2026-12-02 15:46 UTC
+
+A fresh GitHub Actions history read was performed against the protected Production ref `gitops-v0.4-final` at exact SHA `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`.
+
+- Latest exact-Production controlled-account workflow run remains `#46872678704` (workflow_dispatch, created `2026-12-02T11:35:17Z`), artifact `#15599091450`, internal report `PARTIAL_UNVERIFIED`.
+- The immediately prior exact-Production account run is `#46872470251` (workflow_dispatch, created `2026-12-02T11:34:01Z`).
+- The branch-filtered Actions history returned no newer scheduled controlled-account run on this Production ref as of `2026-12-02T15:46:00Z`. No substitute account report exists in this check.
+- Therefore Gate 9 remains PARTIAL / UNVERIFIED. Previously established canary active-version/source mapping, 100% traffic allocation and health HTTP 200 remain proven; plan/entitlements, Billable Usage (403), invoices/billing, Workers AI actual usage, live Observability and Log Explorer remain unverified.
+- Do not infer Free plan, zero usage or no charges from missing/empty/403/404/no-row responses. No token/scope/secret, permission, billing, account, Worker, deployment, traffic or Production change was made.
+- Machine-readable freshness record: `evidence/CLOUDFLARE_ACCOUNT_READ_FRESHNESS_20261202.json`.
+
+### PR #144 current-head review snapshot
+- PR #144 remains Draft / Open / Unmerged, head `d4cd150717a93b412f1d08678cef708dd0212480`, based on exact Production SHA `f2d0fd3...`; zero submitted reviews and zero inline review threads.
+- Existing exact-head CI, mobile/browser/Auth/voice and isolated Supabase RLS checks are all PASS; Python compatibility matrix and Supabase Preview are SKIPPED. The successful results remain candidate-branch evidence only and do not change live Production.
+- PR #143 remains open/unmerged, based on the older Production SHA `f055100...`, with no submitted reviews or inline review threads. No PR was merged, rebased, retargeted or promoted.
