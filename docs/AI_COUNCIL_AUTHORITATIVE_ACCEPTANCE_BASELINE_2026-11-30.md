@@ -5181,3 +5181,20 @@ This update records a fresh read-only repository/CI/review/automation inspection
 This continuation used read-only GitHub repository/workflow/review inspection and existing recorded acceptance evidence. No Production branch or database mutation, migration execution, Auth/RLS/operator change, secret/token/scope/permission change, billing action, Cloudflare settings/deployment/traffic change, Streamlit restart, provider inference, Workers AI inference, paid tool/credit use, PR merge, or successful-test rerun occurred.
 
 **Next safe action:** continue read-only tracking of PR #145 exact-head validation and collect a new controlled Cloudflare/Supabase account report only through the already-protected read-only workflow when a free authorized trigger is genuinely available. Reassess Public Beta only after all nine gates and required independent governance are evidenced.
+
+
+---
+
+## DAILY AUTOMATION PROMPT REFRESH — 2026-12-02 21:10 Asia/Riyadh
+
+After the live verification recorded above, the three existing active daily automation prompts were updated successfully to point to the current authoritative Baseline and newest Issue #79 comment. Their schedules and enabled states were preserved:
+
+- Provider report-only: 08:00 Asia/Riyadh; enabled/active.
+- Engineering sole durable Baseline/Issue #79 writer: 09:00 Asia/Riyadh; enabled/active.
+- Security / Public Beta report-only: 10:00 Asia/Riyadh; enabled/active.
+
+Role boundaries remain unchanged. Engineering alone may update the permanent acceptance record after verified material evidence. Provider and Security tasks remain report-only and must not write the Baseline/Issue #79 or perform provider calls / production mutations.
+
+The two standalone Cloudflare monitoring tasks remain paused/expired after 2026-12-01. No duplicate task was created and neither task was resumed. No free, authorized direct Cloudflare account session or GitHub workflow-dispatch action is available in the current connected toolset. The protected read-only workflow remains the intended evidence path; use it only when its existing schedule or a genuinely authorized free trigger runs. Do not bypass the gate, widen token scopes, or use paid browser/scraping credits.
+
+The three updated prompts preserve strict $0, read-only account evidence, stop-on-quota, no secrets/tokens/scope/permission/billing/Auth/RLS/operator/Worker/traffic/Production writes, no automatic provider selection, and no repeating successful tests without material reason.
