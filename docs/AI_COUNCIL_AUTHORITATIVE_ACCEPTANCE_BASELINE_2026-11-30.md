@@ -3529,3 +3529,15 @@ PUBLIC BETA remains NO-GO / BLOCKED. Gates 7 and 8 are closed; other gates remai
 
 ### Re-entry
 Read this baseline first, newest Issue #79 comment second, then re-fetch Production SHA, every open PR/base/head/review/exact-head CI and the newest real controlled-account-acceptance run/artifact. Do not repeat successful Production checks. Engineering remains the sole writer of this baseline and Issue #79; Security and Provider automations are report-only.
+
+
+---
+
+## AUTOMATION STATUS SUPPLEMENT — 2026-12-02
+
+- Daily Engineering automation `Automation_47dfcab693cc819181915f7498af1219` remains enabled; latest scheduled run `0b9ac29d-2178-8330-bd1a-88eff6595ece` completed on 2026-12-02 at 07:00:22Z. Its report was produced before the 10:15 Riyadh Cloudflare account-read schedule and correctly states that no current account artifact existed at its execution time. Updated instructions now point to this baseline and Issue #79 comment #7337734564; next run 2026-12-03 09:00 Asia/Riyadh.
+- Security automation `6af2e67dd9b481918a6478b70cf1e1b7` remains enabled, report-only; next run 2026-12-03 10:00 Asia/Riyadh. Its instructions now preserve the current gate-7/8 PASS and gate-9 PARTIAL status. No security setting was changed.
+- Provider monitoring automation `Automation_23faf3bbda7081918aff464ea39b3b9a` remains enabled, report-only; its 2026-12-02 scheduled attempt `2a09426c-5a8c-8327-b97a-dba76523c495` is recorded FAILED with a generic task execution error. This is not a successful provider check and no API inference occurred. The next scheduled target is 2026-12-03 08:00 Asia/Riyadh; its instructions now require reporting execution failures explicitly rather than implying checks passed.
+- All three automation prompts were updated successfully on 2026-12-02; schedules and enabled state were preserved. No automation was manually re-run.
+- Latest durable Issue #79 continuation before this supplement: [comment #7337734564](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7337734564). PR #142 exact-head CI details are also recorded in its PR thread [comment #7337754888](https://github.com/Mamoussa1966/free-chat-app/pull/142#issuecomment-7337754888).
+
