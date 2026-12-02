@@ -3602,3 +3602,15 @@ Nine PRs are open at this checkpoint:
 
 ### Mandatory re-entry rule
 At every continuation: read this branch's latest permanent baseline first, then fetch every Issue #79 comment and read the newest one, then re-fetch exact Production HEAD, all open PRs/base/head/reviews/threads/exact-head checks, and the newest genuine account-read run/artifact. Treat the absence of a scheduled run as missing evidence, not PASS. Engineering is the only writer of this baseline and Issue #79; Security/Provider automations are report-only. Keep the $0, read-only-by-default policy and do not repeat successful tests without a relevant source change or regression.
+
+
+---
+
+## AUTOMATION INSTRUCTION REFRESH — 2026-12-02 10:55 Asia/Riyadh
+
+The three existing daily automations were updated successfully and re-read after update. No schedules or enabled states were changed:
+- Engineering `Automation_47dfcab693cc819181915f7498af1219`: enabled; next run 2026-12-03 09:00 Asia/Riyadh. The new top-priority override enforces baseline → newest Issue #79 comment → live Production HEAD/open PRs/reviews/exact-head checks → newest genuine Cloudflare account artifact; stale account reports cannot be reused and no trigger is invented.
+- Security `6af2e67dd9b481918a6478b70cf1e1b7`: enabled and report-only; next run 2026-12-03 10:00 Asia/Riyadh. The override preserves current gate 7/8 PASS, gate 9 PARTIAL/UNVERIFIED and prohibits baseline/Issue writes or security mutations.
+- Provider `Automation_23faf3bbda7081918aff464ea39b3b9a`: enabled and report-only; next run 2026-12-03 08:00 Asia/Riyadh. The override starts with the current acceptance baseline and Issue #79, requires reporting the Dec 2 task failure, and forbids provider API/inference calls or paid activity.
+- The prompt overrides point to current acceptance evidence at commit `3db62e55fb3370529363733887127f55dbb47b2a` and Issue #79 comment `#7338797417`; the Engineering task remains sole writer of the durable baseline and Issue #79. Security and Provider remain report-only.
+- Daily Engineering/ Security/Provider next run times were verified via the automation service after the successful updates. No automation was manually run.
