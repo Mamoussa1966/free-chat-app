@@ -3761,3 +3761,17 @@ This section is the newest controlling evidence supplement. It supersedes the ea
 - Only code changes are on PR #142's isolated branch; exact-head CI is green. Production source and CI remain unchanged.
 - $0 policy preserved; no paid browser, paid API, upgrade or top-up.
 - Daily automations remain enabled and on their existing schedules; this supplement is the new handoff checkpoint. Engineering remains the only writer of this baseline and Issue #79; Provider and Security remain report-only.
+
+
+---
+
+## OWNER GOVERNANCE CLARIFICATION — 2026-12-02 11:35 Asia/Riyadh
+
+This clarification supersedes only the earlier treatment of Gate 6 as a mandatory independent-review blocker. It does not change technical security gates.
+
+- The owner has explicitly stated that this is a single-account project and that the owner himself is the designated reviewer; the repository's self-review / different-approver restrictions were changed by the owner for that model.
+- Therefore, do **not** ask for a second GitHub account, and do not block the project solely because a second independent reviewer is unavailable.
+- Gate 6 is now classified as **OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER**. This is a documented governance exception, not an independent approval and not a claim that an APPROVED review exists on PR #142.
+- Continue to inspect diffs and exact-head CI before any merge. An owner-only process does not bypass branch protection, CI, production identity, security gates or explicit risk disclosure.
+- For Gate 4, the owner has explicitly authorized this delegated project work in the current conversation. That constitutes owner consent for the current delegated scope, but it does not independently prove that the Supabase Auth identity recorded as operator/creator is bound to the verified project-owner identity in a persistent database approval record. Gate 4 therefore remains **PARTIAL — current delegated owner consent given; durable account-identity binding NOT PROVEN**. No production operator or database row was altered.
+- The remaining Public Beta NO-GO items are the real technical/evidence gaps: Security Advisor SECURITY DEFINER risk acceptance/remediation, HIBP/Captcha residual controls, durable Worker Admin identity binding, and Cloudflare plan/billable/Workers AI/Observability evidence. Do not keep the waived independent-review criterion as a blocker, and do not erase the technical blockers.
