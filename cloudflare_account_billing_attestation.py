@@ -319,3 +319,119 @@ def summarize_unpaid_invoices(payload: Any) -> dict[str, Any]:
         "descriptions_exported": False,
         "exact_amounts_exported": False,
     }
+
+
+def summarize_spend_policies(payload: Any) -> dict[str, Any]:
+    """Read Cloudflare spend-policy protection without exporting money or identity data.
+
+    The policy list is account-wide. Only counts, enabled action flags and
+    coarse state labels are retained; names, IDs, notification addresses,
+    exact thresholds and exact balance values are deliberately excluded.
+    An empty policy list means no spend policy is configured, not zero usage,
+    no bill, or a Free account plan.
+    """
+    if not isinstance(payload, dict) or payload.get("success") is not True:
+        return {"status": "UNVERIFIED_SPEND_POLICY_RESPONSE"}
+    policies = payload.get("result")
+    if not isinstance(policies, list):
+        return {"status": "UNVERIFIED_SPEND_POLICY_RESPONSE"}
+
+    allowed_products = {"workers", "durable_objects"}
+    allowed_actions = {"notification", "usage_block"}
+    allowed_states = {
+        "disabled", "no_current_period", "unavailable",
+        "below_limit", "approaching_limit", "limit_reached",
+    }
+    enabled_policy_count = 0
+    workers_policy_count = 0
+    durable_objects_policy_count = 0
+    workers_usage_block_enabled = False
+    durable_objects_usage_block_enabled = False
+    workers_notification_enabled = False
+    durable_objects_notification_enabled = False
+    nonzero_balance_reported = False
+    current_state_balance_count = 0
+    current_state_statuses: set[str] = set()
+    invalid_count = 0
+
+    for policy in policies:
+        if not isinstance(policy, dict):
+            invalid_count += 1
+            continue
+        product = policy.get("product_id")
+        action = policy.get("action")
+        enabled = policy.get("enabled")
+        threshold = policy.get("threshold_cents")
+        if (
+            product not in allowed_products
+            or action not in allowed_actions
+            or not isinstance(enabled, bool)
+            or isinstance(threshold, bool)
+            or not isinstance(threshold, int)
+            or threshold <= 0
+        ):
+            invalid_count += 1
+            continue
+
+        if product == "workers":
+            workers_policy_count += 1
+            if enabled and action == "usage_block":
+                workers_usage_block_enabled = True
+            if enabled and action == "notification":
+                workers_notification_enabled = True
+        else:
+            durable_objects_policy_count += 1
+            if enabled and action == "usage_block":
+                durable_objects_usage_block_enabled = True
+            if enabled and action == "notification":
+                durable_objects_notification_enabled = True
+
+        if enabled:
+            enabled_policy_count += 1
+
+        current = policy.get("current_state")
+        if current is not None:
+            if not isinstance(current, dict):
+                invalid_count += 1
+                continue
+            state = current.get("status")
+            if state is not None:
+                if state not in allowed_states:
+                    invalid_count += 1
+                else:
+                    current_state_statuses.add(state)
+            balance = current.get("balance_cents")
+            if balance is not None:
+                if isinstance(balance, bool) or not isinstance(balance, int):
+                    invalid_count += 1
+                else:
+                    current_state_balance_count += 1
+                    nonzero_balance_reported = nonzero_balance_reported or balance != 0
+
+    status = "PASS_READ" if invalid_count == 0 else "UNVERIFIED_INVALID_SPEND_POLICY_RECORDS"
+    return {
+        "status": status,
+        "policy_count": len(policies),
+        "invalid_record_count": invalid_count,
+        "enabled_policy_count": enabled_policy_count,
+        "workers_policy_count": workers_policy_count,
+        "durable_objects_policy_count": durable_objects_policy_count,
+        "workers_usage_block_policy_enabled": workers_usage_block_enabled,
+        "durable_objects_usage_block_policy_enabled": durable_objects_usage_block_enabled,
+        "workers_notification_policy_enabled": workers_notification_enabled,
+        "durable_objects_notification_policy_enabled": durable_objects_notification_enabled,
+        "current_state_statuses": sorted(current_state_statuses),
+        "current_state_balance_records": current_state_balance_count,
+        "any_nonzero_balance_reported": (
+            nonzero_balance_reported if current_state_balance_count else "not_returned"
+        ),
+        "policy_names_exported": False,
+        "policy_ids_exported": False,
+        "notification_emails_exported": False,
+        "exact_thresholds_exported": False,
+        "exact_balances_exported": False,
+        "interpretation": (
+            "A policy list is only spend-control configuration. It does not prove account plan, "
+            "complete billable usage, or absence of charges."
+        ),
+    }
