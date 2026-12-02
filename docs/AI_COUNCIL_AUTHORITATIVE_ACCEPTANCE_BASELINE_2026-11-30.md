@@ -5470,3 +5470,59 @@ A follow-up read of the current official Cloudflare API reference was performed 
 A direct read-only Supabase organization lookup confirms the AI Council organization is on `tier_free` / `free`. This is consistent with the official Supabase HIBP limitation (Pro+ only) and does not prove the separate Cloudflare account's plan. No Supabase plan change or paid upgrade occurred.
 
 The active Cloudflare evidence remains unchanged: exact Production source-to-serving-Version mapping PASS, health PASS, user-traffic completeness and account plan/billing still UNVERIFIED, Workers AI use UNVERIFIED, Observability UNVERIFIED.
+
+---
+
+## ENGINEERING CONTINUATION — 2026-12-02 (post-22:20 read-only revalidation and automation recovery)
+
+This addendum records a fresh read-only source review and restoration of two existing daily automations. It does not change Production or any provider/account configuration.
+
+### Authoritative starting point and current refs
+- Evidence branch at the start: evidence/acceptance/20261202-1a9af6d-live-gate-review, HEAD 383858ccd5ba389a79fd994bae5c37e568dc40d6.
+- Baseline file blob before this update: 4e97c1114d5930408839d13f02c73fb0be3c7d4b.
+- Actual latest Issue #79 comment read before this update: #7355808078 (Cloudflare Observability API contract / Supabase plan clarification).
+- Protected Production branch re-read: gitops-v0.4-final = 1a9af6d76a43a5f4d82411f89fd79432d0a2809e. No Production commit was created.
+- Open PR inventory re-read: #145, #143, #136, #135, #134, #133, #128, #127, #118 and #112 (nine open PRs).
+- PR #145 remains OPEN / UNMERGED / non-draft, head 4707563d0ba80c11d761accbac1cea3ec26896b2, based exactly on current Production 1a9af6d76a43a5f4d82411f89fd79432d0a2809e; submitted reviews = 0 and inline review threads = 0. Gate 6 remains CLOSED under OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER; this is not independent assurance.
+- PR #145 exact-head AI Council CI #46939292176 and push CI #46933665275 are recorded SUCCESS; local-only Supabase RLS #46939507194 is SUCCESS (2 SQL files / 43 tests). Supabase Preview is SKIPPED, not PASS. No successful check was rerun in this continuation.
+- PR #143 remains stale-base and superseded (base f055100...). Do not merge, rebase or retarget it. The other open PRs are not based on the current Production SHA. No PR was merged.
+
+### Cloudflare evidence — unchanged; no new account read claimed
+- Latest recorded genuine controlled-account report remains run #46928526808, created 2026-12-02T16:46:27Z, exact Production SHA 1a9af6d..., artifact #15633355754.
+- The canary Worker has one active serving Version allocated 100%; that exact Version maps to the successful official Cloudflare Workers Builds check for the current Production SHA. Worker health returned HTTP 200 and matching service/release identity. The 100% value describes allocation among this Worker's deployment versions; it does not prove that 100% of end-user application traffic traverses this Worker.
+- Returned adaptive 24-hour Analytics showed 4 requests / 0 errors / 0 subrequests across returned rows only; it is not a complete account-wide or end-user traffic total.
+- Cloudflare account plan and zero billing remain UNVERIFIED: subscription and billing-history arrays were empty, billing-profile and unpaid-invoice reads returned 404, and Billable Usage returned 403. None proves Free entitlement or zero charges.
+- Workers AI Analytics returned no rows (NO_ROWS_RETURNED_NOT_ZERO_USAGE); actual account usage remains UNVERIFIED. No inference was made.
+- Observability root object and observability.enabled were omitted from both documented read endpoints; actual configuration, ingestion, retention and Log Explorer status remain UNVERIFIED. The current Production workflow already calls the two documented GET endpoints, and the parser preserves omitted fields as UNVERIFIED. No code defect was evidenced; no speculative parser change was made.
+- This continuation did not perform a fresh Cloudflare account read. The connected GitHub surface exposes no workflow-dispatch POST action, and no direct Cloudflare account connector is available in this session. No token/Secret or scope was requested or changed.
+
+### Streamlit runtime and Council send-path diagnosis
+- Latest genuine app-generated runtime attestation remains Issue #79 comment #7352440387, generated 2026-12-02T16:40:23Z.
+- App-observed runtime Git SHA equals current Production 1a9af6d...; all 9/9 source-file hashes independently matched that Production commit; source-bundle SHA-256 = 8b82c33e061ae216576fa30a61dbed42f24f11523c64adb4ca28722cb9fda916.
+- Attested PID = 289; procfs process-start = 2026-12-02T12:18:17.293Z, which predates PR #144 merge. Therefore runtime source identity is PASS, but a post-merge process restart is NOT PROVEN. No restart or new PID timestamp was fabricated.
+- Current Production main.py read confirms the explicit per-message selection guard: _provider_selection_preflight rejects empty selection unless explicit save-only is selected (around lines 2050–2064); the UI multiselect has default=[] (around lines 6483–6493). The earlier live UI observation in comment #7352440387 showed 2/7 candidates (Gemini seat 2 and Cloudflare Workers AI seat 8), but selected seats were empty. Thus Send being disabled with no selected seat is intentional fail-closed behavior, not evidence of a broken button.
+- Candidate visibility/configuration is not proof of account Free entitlement, billing linkage or remaining quota. No provider or Workers AI inference is authorized until account-specific $0 eligibility is evidenced. Do not auto-select seats or bypass stop-on-quota. Save-only remains the deliberate no-inference path.
+
+### Nine-gate disposition
+1. Public SECURITY DEFINER Advisor finding: PASS / CLOSED.
+2. HIBP and CAPTCHA: OPEN / residual limitation on Supabase Free; no paid upgrade.
+3. Hosted Auth residuals: OPEN / read-only values remain signup enabled, CAPTCHA off and HIBP off; minimum password 12 is intentional.
+4. Durable Worker Admin owner-to-GitHub/Auth identity binding: NOT PROVEN.
+5. PostgREST private-schema exposure: PASS.
+6. Governance: CLOSED by explicit owner waiver; do not request a second reviewer.
+7. Streamlit source identity: PASS with the process-restart caveat above.
+8. HOTFIX164.30 selected existing-Request closure: PASS; no rerun.
+9. Cloudflare: PARTIAL / UNVERIFIED (active source/version mapping and health PASS; complete user-traffic proof, plan/billing, Workers AI account usage, Observability and Log Explorer remain unverified).
+
+PUBLIC BETA = NO-GO / BLOCKED. Gate 6 is closed; gates 2, 3 residuals, 4 and 9 remain blockers. Do not announce GO or treat omitted data, empty rows, HTTP 403 or 404 as zero.
+
+### Existing daily automations — actual status correction
+- Existing Engineering task Automation_47dfcab693cc819181915f7498af1219 was found PAUSED and has now been re-enabled without changing its daily schedule or report-writing role. Next run: 2026-12-03 09:00 Asia/Riyadh. Engineering remains the sole writer of this Baseline and Issue #79.
+- Existing Provider monitoring task Automation_23faf3bbda7081918aff464ea39b3b9a was found PAUSED after its prior scheduled run recorded a failure message. It has now been re-enabled without changing its daily schedule or report-only role. Next run: 2026-12-03 08:00 Asia/Riyadh. It must not call inference endpoints, consume quota, or write the Baseline/Issue.
+- Existing Security/Public Beta task 6af2e67dd9b481918a6478b70cf1e1b7 remains enabled, daily report-only at 10:00 Asia/Riyadh.
+- The two standalone Cloudflare monitors remain expired/paused at their 1 December 2026 end dates; no new Cloudflare monitor was created because no free authorized direct account-reader exists and the prior tasks are expired.
+- Re-enabling the two existing tasks did not execute them immediately; it restored their next scheduled occurrences. No immediate-run command or duplicate task was created.
+
+### Safety and non-actions
+- Strict $0 preserved. No API/provider/Workers AI inference, paid search/browser credits, secret/token/scope changes, Auth/RLS/operator changes, Cloudflare configuration/billing/deployment/traffic changes, Production restart, PR merge or external account write occurred.
+- No previous successful tests were repeated. This was a read-only revalidation plus two existing automation enablement changes.
