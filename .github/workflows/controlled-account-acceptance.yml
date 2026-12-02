@@ -724,7 +724,7 @@ jobs:
               workers_ai_query = (
                   "query AICouncilWorkersAiUsage($accountTag: String!, $usageDate: Date!) { "
                   "viewer { accounts(filter: {accountTag: $accountTag}) { "
-                  "aiInferenceAdaptiveGroups(limit: 1000, filter: {date: $usageDate}) { "
+                  "aiInferenceAdaptiveGroups(limit: 1000, filter: {date_geq: $usageDate, date_leq: $usageDate}) { "
                   "count sum { totalNeurons } "
                   "} } } }"
               )
