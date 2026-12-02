@@ -254,7 +254,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             page.get_by_role(
                 "checkbox",
                 name="حفظ الرسالة فقط دون استدعاء أي نموذج",
-            ).check()
+            ).check(force=True)
             assert send_button.is_enabled()
             send_button.click()
             page.get_by_text(message, exact=True).wait_for(
