@@ -435,3 +435,102 @@ def summarize_spend_policies(payload: Any) -> dict[str, Any]:
             "complete billable usage, or absence of charges."
         ),
     }
+
+
+def summarize_workers_ai_usage_analytics(payload: Any, *, utc_date: str) -> dict[str, Any]:
+    """Summarize account-wide Workers AI adaptive analytics, not a billing meter.
+
+    Cloudflare's aiInferenceAdaptiveGroups dataset exposes the totalNeurons
+    aggregate. Values are adaptive Analytics estimates and must not be
+    represented as invoice/billable quantities or proof of a Free plan.
+    """
+    if not isinstance(payload, dict):
+        return {"status": "UNVERIFIED_GRAPHQL_RESPONSE"}
+    errors = payload.get("errors")
+    if isinstance(errors, list) and errors:
+        return {
+            "status": "UNVERIFIED_GRAPHQL_ERRORS",
+            "graphql_error_count": len(errors),
+            "utc_date": utc_date,
+            "billing_meter": False,
+        }
+    data = payload.get("data")
+    viewer = data.get("viewer") if isinstance(data, dict) else None
+    accounts = viewer.get("accounts") if isinstance(viewer, dict) else None
+    if not isinstance(accounts, list) or not accounts or not isinstance(accounts[0], dict):
+        return {"status": "UNVERIFIED_GRAPHQL_RESPONSE", "utc_date": utc_date, "billing_meter": False}
+    groups = accounts[0].get("aiInferenceAdaptiveGroups")
+    if not isinstance(groups, list):
+        return {"status": "UNVERIFIED_AI_INFERENCE_DATASET_NOT_RETURNED", "utc_date": utc_date, "billing_meter": False}
+    if not groups:
+        return {
+            "status": "NO_ROWS_RETURNED_NOT_ZERO_USAGE",
+            "utc_date": utc_date,
+            "rows_returned": 0,
+            "neurons_estimate": "not_returned",
+            "inference_count_estimate": "not_returned",
+            "billing_meter": False,
+            "adaptive_analytics": True,
+        }
+
+    neurons_total = 0.0
+    inference_total = 0.0
+    neurons_seen = False
+    inference_count_seen = False
+    invalid_rows = 0
+    for row in groups:
+        if not isinstance(row, dict):
+            invalid_rows += 1
+            continue
+        sums = row.get("sum")
+        if not isinstance(sums, dict):
+            invalid_rows += 1
+            continue
+        neurons = sums.get("totalNeurons")
+        if (
+            isinstance(neurons, bool)
+            or not isinstance(neurons, (int, float))
+            or not math.isfinite(float(neurons))
+            or float(neurons) < 0
+        ):
+            invalid_rows += 1
+        else:
+            neurons_total += float(neurons)
+            neurons_seen = True
+        count = row.get("count")
+        if count is not None:
+            if (
+                isinstance(count, bool)
+                or not isinstance(count, (int, float))
+                or not math.isfinite(float(count))
+                or float(count) < 0
+            ):
+                invalid_rows += 1
+            else:
+                inference_total += float(count)
+                inference_count_seen = True
+
+    if invalid_rows or not neurons_seen:
+        return {
+            "status": "PARTIAL_UNVERIFIED",
+            "utc_date": utc_date,
+            "rows_returned": len(groups),
+            "valid_neuron_rows": int(neurons_seen),
+            "invalid_row_count": invalid_rows,
+            "neurons_estimate": neurons_total if neurons_seen else "not_returned",
+            "inference_count_estimate": inference_total if inference_count_seen else "not_returned",
+            "billing_meter": False,
+            "adaptive_analytics": True,
+        }
+
+    return {
+        "status": "PASS_READ_ESTIMATE",
+        "utc_date": utc_date,
+        "rows_returned": len(groups),
+        "neurons_estimate": neurons_total,
+        "inference_count_estimate": inference_total if inference_count_seen else "not_returned",
+        "billing_meter": False,
+        "adaptive_analytics": True,
+        "model_ids_exported": False,
+        "request_sources_exported": False,
+    }
