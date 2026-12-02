@@ -5289,3 +5289,45 @@ The user explicitly confirmed:
 - No Secrets are requested from the user in chat. No PR merge, Production update, migration execution, Auth/RLS/operator/permission/billing/Worker/traffic mutation, provider inference, paid tool/credit use, or successful test rerun occurred during this verification.
 
 **Status:** PR #145 tests NOT RUN pending manual GitHub UI dispatch; independent review PENDING reviewer identity; Cloudflare account evidence PENDING controlled Production-ref read. PUBLIC BETA remains NO-GO until these and the other outstanding gates are genuinely closed.
+
+
+---
+
+## INTEGRATION MODE / REVIEWER IDENTITY CLARIFICATION — 2026-12-02 21:35 Asia/Riyadh
+
+### User's latest execution preferences
+
+- Preferred workflow execution method: **INTEGRATION** (supersedes the earlier MANUAL preference).
+- Proposed independent reviewer identity: `Mamoussa1966`, display name `Mohamed Ahmed Moussa`.
+- Cloudflare access: use existing permissions only; do not request or expose Secrets in chat.
+- Cost cap: strict $0.
+
+### Identity conflict: selected reviewer is the PR author
+
+- PR #145 metadata identifies its author/login as `Mamoussa1966`; this is also the repository owner/admin account.
+- Therefore `Mamoussa1966` cannot provide an independent approval on PR #145. No review request was sent to the PR author and no self-approval was recorded.
+- The earlier different login `mamoussa966` was queried: GitHub collaborator-permission lookup reported `read`; the attempt to request that login as PR reviewer returned HTTP 422 ("Reviews may only be requested from collaborators"). No reviewer request was created.
+- Do not treat display name, a second session, or another alias of the same owner account as independent review. A different real human GitHub account must review the exact PR head and submit APPROVE.
+
+### Integration dispatch capability — revalidated
+
+- The active GitHub toolset has no workflow-dispatch create/POST action. Its generic fetch method is explicitly GET-only. PR/run inspection, review request, and other exposed GitHub operations do not include `POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches`.
+- This is an integration action-surface limitation, not a missing owner repository role: repository metadata reports the connected `Mamoussa1966` user as `admin=true`.
+- The current ChatGPT GitHub app documentation describes repository access as read-only. ChatGPT app permission preferences control when supported actions ask for approval; they do not create new provider capabilities/scopes. Therefore changing the ChatGPT GitHub app approval mode cannot add a workflow-dispatch operation.
+- GitHub's workflow-dispatch REST endpoint requires `Actions: write` for a fine-grained token / GitHub App installation token. The present ChatGPT integration does not expose such a dispatch call. Do not ask the user to paste a PAT or Secret into chat.
+- The CI, Supabase RLS and controlled-account workflows still declare `workflow_dispatch`. Exact PR #145 head `4707563d0ba80c11d761accbac1cea3ec26896b2` still has no push or pull_request workflow runs. No manual/integration dispatch was sent.
+- Controlled account acceptance remains restricted by its own workflow condition to actor `Mamoussa1966` and ref `gitops-v0.4-final`; it must not be run from PR #145 or any feature branch.
+
+### Cloudflare access
+
+- User reaffirmed existing Cloudflare permissions only. No token/Secret was requested, pasted, read, rotated, widened, or replaced.
+- This ChatGPT/GitHub integration cannot initiate the guarded controlled-account workflow. No direct Cloudflare account integration is present in the available toolset. Consequently no newer Cloudflare plan, billing, Workers AI usage or Observability read was performed in this continuation; retain the latest verified run #46928526808 and its partial/unverified limitations until a new controlled Production-ref report is generated.
+- If triggered later, the existing workflow must use only the already-stored `CLOUDFLARE_READONLY_API_TOKEN` and report field-level HTTP statuses. Any missing/403/Alpha-restricted value remains UNVERIFIED, never zero.
+
+### Next integration requirement — without secrets in chat
+
+A separate connected integration must explicitly expose a workflow-dispatch action and be authorized only for this repository with Actions: write. The current ChatGPT GitHub app cannot be upgraded to that action merely by changing its app-approval preference. Any integration setup must occur through a supported secure OAuth/App installation flow; never paste a token/private key into conversation.
+
+Independent reviewer remains unresolved. The owner may add a genuinely separate reviewer through GitHub repository access settings, then request a review after the PR head has passing exact-head CI. Do not grant admin; use the narrowest permission consistent with the review/branch protection policy.
+
+**Status:** PR #145 checks NOT RUN; reviewer approval NOT SATISFIED; fresh Cloudflare account evidence NOT RUN in this turn. Production unchanged at `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`. Strict $0 maintained. PUBLIC BETA = NO-GO.
