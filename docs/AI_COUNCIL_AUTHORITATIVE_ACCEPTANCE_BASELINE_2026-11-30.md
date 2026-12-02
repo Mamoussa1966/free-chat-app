@@ -4922,7 +4922,7 @@ Still UNVERIFIED / PARTIAL:
 
 The same exact-SHA controlled account report read Auth successfully (HTTP 200; `auth_status=PASS` means the report could read settings, not that every setting satisfies Beta policy):
 - Signup remains enabled; email autoconfirm is off.
-- Minimum password is 12 characters; the 14-character threshold is not set.
+- Minimum password is 12 characters, matching the project's previously selected setting. The earlier acceptance record explicitly says preserve 12 and do not change it to 14.
 - CAPTCHA is disabled; leaked-password protection is disabled.
 - Lowercase, uppercase, digits, and symbols are required.
 - TOTP enrollment and verification are enabled; phone and WebAuthn enrollment are disabled.
