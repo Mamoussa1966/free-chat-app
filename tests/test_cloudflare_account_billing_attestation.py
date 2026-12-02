@@ -3,6 +3,7 @@ from __future__ import annotations
 from cloudflare_account_billing_attestation import (
     summarize_billing_credits,
     summarize_billing_profile,
+    summarize_spend_policies,
     summarize_unpaid_invoices,
     summarize_worker_usage_settings,
 )
@@ -291,3 +292,65 @@ def test_worker_observability_explicit_root_disable_is_complete_read_only_state(
     assert observability["logs"]["status"] == "NOT_CONFIGURED_WHILE_DISABLED"
     assert observability["traces"]["status"] == "NOT_CONFIGURED_WHILE_DISABLED"
     assert observability["agents"]["status"] == "NOT_CONFIGURED_WHILE_DISABLED"
+
+
+def test_spend_policy_list_reports_only_safe_control_flags() -> None:
+    result = summarize_spend_policies({
+        "success": True,
+        "result": [{
+            "id": "private-policy-id",
+            "name": "Private Workers cap",
+            "notification_email": "private@example.test",
+            "product_id": "workers",
+            "action": "usage_block",
+            "enabled": True,
+            "threshold_cents": 1250,
+            "version": 7,
+            "current_state": {
+                "status": "below_limit",
+                "balance_cents": 0,
+            },
+        }],
+    })
+    assert result["status"] == "PASS_READ"
+    assert result["policy_count"] == 1
+    assert result["workers_usage_block_policy_enabled"] is True
+    assert result["any_nonzero_balance_reported"] is False
+    serialized = repr(result)
+    assert "private-policy-id" not in serialized
+    assert "Private Workers cap" not in serialized
+    assert "private@example.test" not in serialized
+    assert "1250" not in serialized
+
+
+def test_empty_spend_policy_list_is_observed_but_not_a_no_bill_claim() -> None:
+    result = summarize_spend_policies({"success": True, "result": []})
+    assert result["status"] == "PASS_READ"
+    assert result["policy_count"] == 0
+    assert result["workers_usage_block_policy_enabled"] is False
+    assert "does not prove account plan" in result["interpretation"]
+
+
+def test_disabled_spend_policy_does_not_count_as_enabled_protection() -> None:
+    result = summarize_spend_policies({
+        "success": True,
+        "result": [{
+            "product_id": "durable_objects",
+            "action": "notification",
+            "enabled": False,
+            "threshold_cents": 500,
+            "current_state": {"status": "disabled"},
+        }],
+    })
+    assert result["status"] == "PASS_READ"
+    assert result["enabled_policy_count"] == 0
+    assert result["durable_objects_notification_policy_enabled"] is False
+
+
+def test_malformed_spend_policy_records_fail_closed() -> None:
+    assert summarize_spend_policies({"success": False, "result": []})["status"] == "UNVERIFIED_SPEND_POLICY_RESPONSE"
+    result = summarize_spend_policies({
+        "success": True,
+        "result": [{"product_id": "workers", "action": "usage_block", "enabled": "true", "threshold_cents": 0}],
+    })
+    assert result["status"] == "UNVERIFIED_INVALID_SPEND_POLICY_RECORDS"
