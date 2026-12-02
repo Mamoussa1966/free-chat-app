@@ -162,3 +162,84 @@ def test_invoice_rows_with_missing_amount_due_remain_partial() -> None:
     assert result["status"] == "PARTIAL_UNVERIFIED_INVOICE_AMOUNT_FIELDS"
     assert result["unpaid_invoice_count"] == 1
     assert result["any_nonzero_amount_due"] == "not_returned"
+
+
+def test_worker_settings_observability_projects_typed_controls_without_destinations() -> None:
+    result = summarize_worker_usage_settings({
+        "success": True,
+        "result": {
+            "usage_model": "standard",
+            "observability": {
+                "enabled": True,
+                "head_sampling_rate": 0.25,
+                "logs": {
+                    "enabled": True,
+                    "invocation_logs": True,
+                    "persist": True,
+                    "head_sampling_rate": 0.5,
+                    "destinations": ["https://private.example/logs"],
+                    "redact_query_string": True,
+                },
+                "traces": {
+                    "enabled": True,
+                    "persist": False,
+                    "head_sampling_rate": 0.1,
+                    "destinations": ["https://private.example/traces"],
+                },
+                "agents": {"enabled": False},
+                "issues": {"enabled": True},
+            },
+        },
+    })
+    observability = result["observability"]
+    assert observability["status"] == "PASS_READ"
+    assert observability["enabled"] is True
+    assert observability["head_sampling_rate"] == 0.25
+    assert observability["logs"]["status"] == "PASS_READ"
+    assert observability["logs"]["enabled"] is True
+    assert observability["logs"]["invocation_logs_enabled"] is True
+    assert observability["logs"]["destination_count"] == 1
+    assert observability["traces"]["enabled"] is True
+    assert observability["agents"]["enabled"] is False
+    assert observability["issues_enabled"] is True
+    assert observability["all_destinations_exported"] is False
+    assert "private.example" not in repr(observability)
+
+
+def test_worker_settings_observability_missing_object_remains_unverified() -> None:
+    result = summarize_worker_usage_settings({
+        "success": True,
+        "result": {"usage_model": "standard"},
+    })
+    assert result["observability"]["status"] == "UNVERIFIED_OBSERVABILITY_NOT_RETURNED"
+
+
+def test_worker_settings_observability_incomplete_logs_remain_partial() -> None:
+    result = summarize_worker_usage_settings({
+        "success": True,
+        "result": {
+            "usage_model": "standard",
+            "observability": {
+                "enabled": True,
+                "logs": {"invocation_logs": True},
+            },
+        },
+    })
+    assert result["observability"]["status"] == "PARTIAL_UNVERIFIED"
+    assert result["observability"]["logs"]["status"] == "UNVERIFIED_ENABLED_NOT_RETURNED"
+
+
+def test_worker_settings_observability_explicit_disabled_state_is_observed_not_enabled() -> None:
+    result = summarize_worker_usage_settings({
+        "success": True,
+        "result": {
+            "usage_model": "standard",
+            "observability": {
+                "enabled": False,
+                "logs": {"enabled": False, "invocation_logs": False},
+            },
+        },
+    })
+    assert result["observability"]["status"] == "PASS_READ"
+    assert result["observability"]["enabled"] is False
+    assert result["observability"]["logs"]["enabled"] is False
