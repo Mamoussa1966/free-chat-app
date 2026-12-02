@@ -5198,3 +5198,58 @@ Role boundaries remain unchanged. Engineering alone may update the permanent acc
 The two standalone Cloudflare monitoring tasks remain paused/expired after 2026-12-01. No duplicate task was created and neither task was resumed. No free, authorized direct Cloudflare account session or GitHub workflow-dispatch action is available in the current connected toolset. The protected read-only workflow remains the intended evidence path; use it only when its existing schedule or a genuinely authorized free trigger runs. Do not bypass the gate, widen token scopes, or use paid browser/scraping credits.
 
 The three updated prompts preserve strict $0, read-only account evidence, stop-on-quota, no secrets/tokens/scope/permission/billing/Auth/RLS/operator/Worker/traffic/Production writes, no automatic provider selection, and no repeating successful tests without material reason.
+
+
+---
+
+## WORKFLOW DISPATCH / READ-ONLY ACCESS REQUIREMENTS — 2026-12-02
+
+### PR #145 latest state
+
+- PR #145 remains OPEN / UNMERGED, based on current Production `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`, with head `4707563d0ba80c11d761accbac1cea3ec26896b2`.
+- Latest branch-scoped Actions query for `fix/production-worker-admin-migration-source-sync-20261202` returned `total_count=0`. No exact-head test pass or failure is available.
+- No Production migration was executed; the restored migration file reproduces the already-applied version `20261202091508`.
+
+### Workflow trigger routing confirmed from current workflow source
+
+- `.github/workflows/ci.yml`: `pull_request`, `push`, `schedule`, `workflow_dispatch`.
+- `.github/workflows/supabase-rls-tests.yml`: `pull_request` with `supabase/**` path filters and `workflow_dispatch`; it creates an isolated local Supabase stack, resets the local DB only, runs pgTAP, and stops the local stack.
+- `.github/workflows/controlled-account-acceptance.yml`: `schedule` and `workflow_dispatch`; its job guard explicitly permits manual dispatch only on `refs/heads/gitops-v0.4-final` and actor `Mamoussa1966`. The Cloudflare account read must therefore target Production, not PR #145.
+
+### Current GitHub connection limitation
+
+- All available GitHub tool operations were inspected. The connector supports GET/read operations, repository-content writes, PR creation/review management, and existing workflow-run inspection/re-run where applicable; it exposes no POST action to create a workflow-dispatch event.
+- The generic GitHub `fetch` tool is GET-only. Therefore it cannot invoke `POST /repos/Mamoussa1966/free-chat-app/actions/workflows/{workflow_id}/dispatches`.
+- Repository metadata reports admin-level user permission, but the available connection still lacks an exposed workflow-dispatch operation. Do not equate repository admin metadata with an actual callable POST method.
+- GitHub's official workflow-dispatch endpoint requires repository `Actions: write` for fine-grained tokens. It accepts a branch/tag `ref` and optional inputs.
+- No dispatch was sent in this continuation. No check is claimed as PASS.
+- Required dispatches once the capability is connected:
+  1. `ci.yml` on `fix/production-worker-admin-migration-source-sync-20261202`, exact PR #145 head.
+  2. `supabase-rls-tests.yml` on the same PR branch, to apply migrations only in local isolated Supabase and execute the 27 pgTAP assertions.
+  3. `controlled-account-acceptance.yml` on `gitops-v0.4-final` only, to get fresh exact-Production-SHA Cloudflare account evidence.
+- Do not alter Production or create meaningless commits merely to manufacture a workflow event. Do not merge PR #145 before exact-head tests and independent review.
+
+### Cloudflare's minimal read-only scope set, cross-checked against official documentation
+
+The existing `CLOUDFLARE_READONLY_API_TOKEN` secret value and its scope list are not readable via the current connector. No token has been created, rotated, modified or copied into chat. For the planned reads, verify that the existing token has only the following read access where needed:
+- `Billing Read` (Account): billing profile, subscriptions, invoices and entitlements.
+- `Account Analytics Read` (Account): account-level analytics datasets.
+- `Workers AI Read` (Account): Workers AI resource read access.
+- `Account Settings Read` (Account): account-level features and resource metadata.
+- `Workers Metadata Read-Only`, scoped only to `ai-council-cloudflare-canary`: Worker observability metadata, metrics, logs and traces without script source content or secret values.
+- `Workers CI Read` or `Workers Scripts Read` only if a specific documented read endpoint in the workflow requires it. No Write/Edit/Admin scope is justified for this acceptance read.
+- Even with Billing Read, a Billable Usage Alpha/restricted endpoint may return 403; this must remain UNVERIFIED and must never be converted to zero usage.
+
+### Independent review
+
+- PR #145 has zero submitted reviews and zero inline review threads.
+- The repository owner cannot satisfy the independent-review requirement by reviewing their own PR. A second real GitHub identity with write/collaborator access must inspect the exact head plus CI evidence and submit an approving review.
+- No reviewer username is currently recorded. Do not invent a reviewer or count owner-only comments/waivers as independent approval.
+
+### Actual prerequisites (not further blanket authority)
+
+1. A connected GitHub Actions dispatch operation backed by a token with repository `Actions: write`, or an owner-side dispatch through the GitHub UI.
+2. Confirmation that the existing Cloudflare read-only token has the minimum scopes listed above. If it does not, any replacement/rotation must be separately handled securely; never paste a token into chat.
+3. The GitHub login of a trusted independent reviewer who can submit an approving review on PR #145.
+
+Until these are available, PR #145 validation remains NOT RUN, Cloudflare plan/billing/Workers AI/Observability reads remain at their latest evidenced states, and PUBLIC BETA remains NO-GO. No Production, Auth, RLS, operator, secret, token, permission, billing, Worker, traffic, or deployment setting was changed here. No provider/Workers AI inference or paid tools/credits were used.
