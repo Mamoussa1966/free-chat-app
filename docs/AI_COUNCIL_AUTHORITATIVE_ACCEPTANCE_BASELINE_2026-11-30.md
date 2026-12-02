@@ -4065,3 +4065,60 @@ This update records the latest read-only continuation after the prior 12:28 chec
 - This is a documentation-only evidence-branch update. No production code, account setting, Memory toggle, token, secret, automation schedule, provider, Cloudflare, Supabase, Streamlit or billing configuration was modified. No paid tool or external credits were used.
 - Acceptance state for this request: **ChatGPT Personal Memory direct write/read-back = NOT AVAILABLE FROM CURRENT AGENT TOOLING**; **GitHub authoritative baseline persistence = VERIFIED**.
 - At each continuation, re-read the latest baseline branch/file and actual newest Issue #79 comment before relying on prior checkpoint data. The repository remains the authoritative project source if ChatGPT Memory is unavailable or omits details.
+
+
+---
+
+## ENGINEERING CONTINUATION — 2026-12-02 14:13 Asia/Riyadh
+
+This is an evidence-only checkpoint. It records fresh read-only GitHub state and an inspection of the existing Cloudflare account artifact. It does not supersede any field as PASS unless the evidence below explicitly supports that status.
+
+### Mandatory source refresh
+- Read this current baseline from evidence branch `evidence/acceptance/20261201-f055100-live-streamlit-cloudflare` first (pre-update head `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`).
+- Re-fetched all Issue #79 comments. Newest comment before this checkpoint: `#7341846571` (Personal Memory capability note).
+- Protected Production branch `gitops-v0.4-final` was directly re-read: `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; commit and branch are unchanged.
+- Production branch API response reports protected=true. No Production ref update, app deployment, Streamlit restart or merge occurred.
+
+### Current open PR inventory
+- PR #142 OPEN / Ready for Review / UNMERGED. Base = current Production SHA `f055100...`; head = `15d071b5b6a1e6495183ddfa6d70e513b8953ed1`. Exact-head AI Council CI run [#46852638257](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46852638257) SUCCESS; exact-head push CI [#46852628559](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46852628559) SUCCESS. The baseline records 1,138 passed / 3 skipped / 0 failed for the PR CI. Reviews = 0; inline review threads = 0.
+- PR #143 OPEN / Ready for Review / UNMERGED. Base = current Production SHA `f055100...`; head = `51f49418935dfcef9065165d3a21b782bc647c82`. Exact-head AI Council CI [#46849684489](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46849684489) SUCCESS; Supabase RLS workflow [#46849684638](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46849684638) SUCCESS. Reviews = 0; inline review threads = 0. The Production migration version `20261202091508` was already applied/read back; do not apply it again.
+- Other open PRs #136, #135, #134, #133, #128, #127, #118 and #112 remain on older base SHAs (`20c0a34...`, `487fd1d...`, `9bb006b...`, or `b4883ff...`), not the current Production head. Do not rebase, merge, promote or retest them as part of this Cloudflare evidence task.
+- Do not merge #142 or #143 in this checkpoint. A Production SHA advance would invalidate the existing source-bound Streamlit PID/process-start evidence unless a genuine new application runtime attestation is available. The GitHub connector in this session exposes read actions for Actions and no workflow-dispatch action.
+
+### Latest genuine Cloudflare account evidence — artifact inspection
+- Re-read controlled-account run [#46839546423](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46839546423): event `workflow_dispatch`, conclusion SUCCESS, head branch `gitops-v0.4-final`, exact source SHA `f055100...`, created `2026-12-02T08:14:57Z`.
+- Downloaded and inspected artifact [#15584765029](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46839546423/artifacts/15584765029); its GitHub digest is `sha256:bf5c3e77f13beef31386ccb53641364d3d7aaf7fb0bdf4c42adecd862b053e81`. It contains only the sanitized `AI_COUNCIL_CONTROLLED_ACCOUNT_ACCEPTANCE.json` report.
+- Proven for the specific canary Worker: one active serving Version, 100% traffic, one-to-one mapping to the successful official Cloudflare Workers Builds check for Production branch/SHA `f055100...`, no mismatch, and `/health` HTTP 200 with service/release identity match. This is current active-version-to-live-traffic/source evidence for this canary, not a statement about every Worker in the account.
+- Cloudflare adaptive Analytics returned one row in the 24-hour window: returned-row sums = 1 request / 0 errors / 0 subrequests. It is not an exhaustive traffic total or billing meter.
+- Worker script settings endpoint returned HTTP 200, but did not return the root `observability` object or `observability.enabled`. Status remains `UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS`; do not infer disabled from absent fields or from checked-in `wrangler.jsonc`.
+- Subscriptions and Billing History each returned HTTP 200 with zero records. These empty lists do not prove Free plan, no bill, no charges or no future liability. Billable Usage returned HTTP 403 (`UNVERIFIED_ALPHA_OR_PERMISSION`). Cloudflare account plan/entitlements remain UNVERIFIED.
+- Workers AI account usage remains UNVERIFIED in this artifact. No Workers AI inference or provider inference was executed.
+- The later diagnostic workflow run [#46850062031](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46850062031) failed before runner allocation (`runner_id=0`), with no steps, account GETs, log or artifact. Do not retry it or bypass the environment/branch guard.
+- PR #142 adds a query-only daily `aiInferenceAdaptiveGroups` Neuron estimate plus fixed GET readers for Worker settings and billing/spend-policy summaries under existing scopes. Its exact-head CI is green, but those new readers have not run against the actual account. Adaptive Analytics is an estimate, not the official billable meter. Account Read was not added; no token/scope was widened.
+- The Production controlled-account workflow still has `workflow_dispatch` and a daily schedule at `15 7 * * *` (10:15 Asia/Riyadh), with a job guard requiring `refs/heads/gitops-v0.4-final` and the existing `acceptance-readonly` environment. This session's GitHub connector exposes GET/read operations but no workflow-dispatch operation. No guard/environment bypass or alternate trigger was attempted.
+
+### Security, Auth, Streamlit and governance gates
+1. Public Production SECURITY DEFINER Advisor finding: **PASS / CLOSED** by the existing Production migration/readback; do not treat the private restricted internal implementation as an exposed public finding.
+2. HIBP leaked-password protection and CAPTCHA: **OPEN / disabled** on the current Supabase Free configuration. No paid upgrade or Auth mutation.
+3. Hosted Auth settings: **PASS_READ with residuals**. The latest real report shows signup enabled, email confirmation required, password minimum 12 (not 14), lowercase/uppercase/digit/symbol required, HIBP false, CAPTCHA false, TOTP enrollment/verification enabled, and phone MFA/WebAuthn/password-change reauthentication disabled. No Auth changes.
+4. Durable Worker Admin owner ↔ Supabase Auth identity binding: **PARTIAL / NOT PROVEN**. Chat consent is not a persistent cryptographically verified identity binding; no operator row was fabricated or changed.
+5. PostgREST private schema exposure: **PASS** in the retained read evidence; private schema is not exposed or included in extra search path.
+6. Governance: **OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER**. PRs #142/#143 have no submitted reviews or inline threads. No independent approval is claimed.
+7. Streamlit runtime fingerprint: **PASS only from prior app-generated attestation on unchanged SHA `f055100...`** (PID/process-start/nine-source bundle previously recorded). This checkpoint did not observe a new PID/start time and does not claim a refreshed attestation.
+8. HOTFIX164.30 deployed-commit closure: **PASS from the prior independent evidence on unchanged SHA `f055100...`**. No repeat test or synthetic lifecycle record.
+9. Cloudflare: **PARTIAL / UNVERIFIED**. Specific canary active Version/source/100%-traffic/health mapping = PASS; plan/entitlements, official billable usage, Workers AI actual usage, complete live Observability settings/usage and Log Explorer entitlement/status remain UNVERIFIED.
+
+**PUBLIC BETA = NO-GO / BLOCKED.** Do not relabel any partial or unverified item as PASS.
+
+### Automation state and no-duplicate policy
+- Current task inventory is exactly three enabled daily tasks: API Provider monitoring (next 2026-12-03 08:00 Asia/Riyadh), AI Council Engineering (next 2026-12-03 09:00), and Security/Public Beta (next 2026-12-03 10:00). The two historic standalone Cloudflare monitoring tasks are disabled/expired. Cloudflare daily inspection remains embedded in the Engineering task. Do not create a fourth automation or alter schedules.
+- Engineering remains the only automation authorized to write this baseline and Issue #79; Provider and Security remain report-only.
+- This turn recorded the evidence directly and did not launch a parallel Engineering automation run, avoiding competing writers. No successful unit/browser/voice/provider test was repeated.
+
+### ChatGPT personal Memory — this session's update
+- The `bio.update` Memory tool accepted a project-continuity update in this session; the tool returned `Model set context updated`.
+- No separate account Memory read-back action is exposed, so the update is recorded as **WRITE ACCEPTED / READ-BACK NOT AVAILABLE**, not as independently read-back verified. GitHub remains the authoritative project record.
+
+### Safety and cost
+- Strict $0 preserved. No paid service/credits, provider inference, Workers AI inference, Cloudflare/Supabase setting write, token/scope/secret change, billing change, operator enrollment, Worker deploy/traffic mutation, Production merge/deploy/restart, or application lifecycle write occurred.
+- This checkpoint is evidence-only and is committed to the evidence branch, never to `gitops-v0.4-final`.
