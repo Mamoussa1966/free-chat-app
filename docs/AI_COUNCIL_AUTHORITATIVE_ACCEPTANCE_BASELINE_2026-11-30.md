@@ -3383,3 +3383,97 @@ A second strictly read-only privilege inspection was performed after the first S
 - It additionally returned two INFO-level unindexed foreign-key findings on `private_cloudflare.worker_admin_operators`: `created_by` and `updated_by` reference constraints lack covering indexes.
 - This table currently has one row. The index observations are a low-priority scale/performance item, not an observed availability or integrity failure. No index/migration was added or applied; preserve schema stability until a measured workload or migration plan justifies it.
 - No health-category issue was returned. The advisor read made no database writes.
+
+
+---
+
+## DAILY ENGINEERING CONTINUATION — 2026-12-02 06:46 UTC (09:46 Asia/Riyadh)
+
+### Re-entry identity and durable evidence
+- Read this evidence-only baseline first, then Issue #79 body and all 104 comments. The latest comment before this continuation was [#7322282844](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7322282844).
+- Evidence branch: `evidence/acceptance/20261201-f055100-live-streamlit-cloudflare`; its direct branch commit was `7d32d8108d6bd63373cf9d37889c36ae4d7aad50`. The fetched baseline blob was `eeb93dae1bf3feaadf9a1625c6c6b535ebd3fec9`.
+- Direct protected Production branch read: `gitops-v0.4-final = f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`. No Production ref changed during this continuation.
+
+### Production release and exact-SHA evidence
+- PR [#141](https://github.com/Mamoussa1966/free-chat-app/pull/141) is merged (2026-12-01 18:19:39Z); merge SHA is the current Production HEAD `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- Exact merge-SHA post-merge workflows were re-fetched and each completed SUCCESS on `f055100...`:
+  - [AI Council CI #46713421074](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421074)
+  - [HOTFIX164.15 #46713421008](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421008)
+  - [HOTFIX164.16 #46713421073](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421073)
+  - [HOTFIX164.17 #46713421076](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46713421076)
+  - Each exact-SHA core suite: **1,111 passed / 3 skipped / 0 failed**; ZIP round-trip and detached SHA-256 checks passed. The HOTFIX164.15 publish-only-after-live-closure job [#142879420547](https://github.com/Mamoussa1966/free-chat-app/runs/142879420547) is SKIPPED, not a release/publish PASS.
+  - Supabase Preview [#142879236442](https://github.com/Mamoussa1966/free-chat-app/runs/142879236442) completed SUCCESS.
+- Cloudflare's official Workers Builds check [#142880087993](https://github.com/Mamoussa1966/free-chat-app/runs/142880087993) is SUCCESS for exact source SHA `f055100...`, Worker `ai-council-cloudflare-canary`, Build ID `5fd505ea-212c-4755-a14a-8bd40d453824`, Version ID `cf7ec155-3cf5-4e10-8146-f45364ff0cb8`. This is source-build evidence only; it does not prove that active traffic serves this version.
+
+### Current open PR inventory — exact heads re-fetched
+All eight open PRs below are based on older Production SHAs than `f055100...`. No PR was rebased, edited, approved, merged, or closed in this continuation. Review endpoints returned no unresolved review threads; no independent approval was recorded. CI counts are from logs for the exact listed head SHA, not current Production.
+
+| PR | State / mergeability | Base SHA → exact head SHA | Exact-head CI evidence |
+|---|---|---|---|
+| [#135](https://github.com/Mamoussa1966/free-chat-app/pull/135) | OPEN / Draft / mergeable | `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` → `2aebe9728a7f588d7c62bb2df8281cc35e5a4279` | [#46617466487](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46617466487): 1,068 passed / 3 skipped; browser, Auth, voice and 37 local RLS tests PASS; Python compatibility and Supabase Preview SKIPPED |
+| [#136](https://github.com/Mamoussa1966/free-chat-app/pull/136) | OPEN / Ready for Review / mergeable | `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` → `712d89fe8acf13d2ea36ad5145063068069d19f6` | [#46615189402](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46615189402): 1,063 passed / 3 skipped |
+| [#134](https://github.com/Mamoussa1966/free-chat-app/pull/134) | OPEN / Draft / mergeable | `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` → `23fde462cd5c8928a20d98f87f77c8ec01aecd41` | [#46581099567](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46581099567): 1,063 passed / 3 skipped |
+| [#133](https://github.com/Mamoussa1966/free-chat-app/pull/133) | OPEN / Draft / mergeable | `20c0a34ebcead9503d53a93aa54b736aa8acfb3e` → `e178e3da6c1cee5306adc6b7a4b66dde54a18734` | [#46579434617](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46579434617): 1,067 passed / 3 skipped; Python compatibility SKIPPED |
+| [#128](https://github.com/Mamoussa1966/free-chat-app/pull/128) | OPEN / Draft / mergeable | `487fd1d24d8cac2180a76102725ef4c5a8e07569` → `88195a335992f549f24d45045bf963403b4376c6` | [#46478782865](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46478782865): 1,062 passed / 3 skipped; historical production Auth/PostgREST denial workflow [#46478782851](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46478782851) SUCCESS |
+| [#127](https://github.com/Mamoussa1966/free-chat-app/pull/127) | OPEN / Draft / mergeable | `487fd1d24d8cac2180a76102725ef4c5a8e07569` → `90e1572974e8dc57751576e8ae55e98abf78e6bd` | [#46463019658](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46463019658): 1,062 passed / 3 skipped; isolated Supabase Auth/PostgREST run [#46463019938](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46463019938) SUCCESS |
+| [#118](https://github.com/Mamoussa1966/free-chat-app/pull/118) | OPEN / Draft / mergeable; only COMMENTED self-review, no approval | `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0` → `f0290f4888474fe2fe6039e99267c49ec4948139` | [#46397067255](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46397067255): 1,032 passed / 3 skipped; Python compatibility SKIPPED; Gemini agent remains paused |
+| [#112](https://github.com/Mamoussa1966/free-chat-app/pull/112) | OPEN / Draft / **not mergeable**; superseded Clerk pilot | `b4883ff5f33aa721c42909a2b09a2f2baf8325e8` → `f33a0f3a728221ffbe69bd422b462b4aa76e29d0` | [#46269210071](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46269210071): 1,064 passed / 3 skipped; Auth, refresh, RLS, mobile and voice runs PASS; Python compatibility SKIPPED |
+
+- PR #135 is the existing zero-cost dispatch revalidation proposal; its live submission path opts into an application-owned allowlist snapshot, but the PR remains Draft and is not in Production. Do not duplicate it or rebase it automatically.
+- PR #133 binds the Gemini confirmation to project ID and API-key fingerprint; this is an operator assertion, not proof of account billing state. Do not enable Gemini.
+- PR #112 remains test-only and superseded by native Supabase Auth. Do not merge it or delete its test artifacts.
+- Dependabot PRs #85 (Streamlit 1.67.0), #86 (upload-artifact 7.0.2) and #87 (Supabase CLI 3.2.0) are CLOSED / UNMERGED. PR #110 is merged. PR #114 is CLOSED / UNMERGED and its own comment says it was superseded by merged PR [#116](https://github.com/Mamoussa1966/free-chat-app/pull/116), merged at `e75f787f106dea41129d052451e97d5ee93bbf8b`. No action was taken on these historical PRs.
+
+### Streamlit runtime and HOTFIX164.30
+- Current-SHA application-owned read-only report at `2026-12-01T18:31:18Z` bound `git_rev_parse_HEAD` exactly to `f055100...`; process PID 291; process start `2026-11-30T19:30:27.607Z`; nine-file source bundle complete; bundle SHA-256 `b57f633cbe383dfd5d3c24fa61bbe2036a254083c32b6facfd5adea7dd9c4d7d`. Each of the nine source hashes matched current Production files. Provider calls, cascade execution, raw prompt/secret export and new Request/Round/Bridge creation were all zero/false. **Gate 7 PASS**.
+- Independent exact-source verifier at `2026-12-01T18:42:15Z` returned `status=PASS`, `live_final_closure_proven=true`, `targeted_scope_status=PASS`, `historical_scope_status=PASS`, `production_head_binding_status=PASS`, two explicit pre-existing Request targets, and no errors. **Gate 8 PASS**. This was a local verifier execution against the exact Production source, exact-Production CI release artifact and fresh app report; it was not a new GitHub Actions workflow_dispatch.
+- Canonical history: 16 Messages / 16 Requests / 16 Rounds; execution starts 31; counters and history hash stable. The two explicitly selected existing Requests `025b74c0d0e044ac9a54cb56d4bd85f8` and `947c8cd69e0c4349892423af4751a426` passed. Two non-target historical Requests remain individually NOT_PROVEN for missing historical `EXECUTED_MODELS` and `CASCADE_SUMMARIES`; they were not promoted to PASS.
+- No synthetic lifecycle records, provider calls, Bridge repair, or Production writes occurred.
+
+### Round persistence, mobile and backup
+- PR #110 remains merged at `b4883ff5f33aa721c42909a2b09a2f2baf8325e8`; its durable Round checkpoints are ancestors of current Production. Migration `20261110091030` remains applied; terminal-state monotonicity and canonical hash checks were previously verified. No Production SQL update or persistence write was made.
+- Physical Android Chrome evidence remains a historical PASS on SHA `8768e4abcfc133717ff7fe423e05485de8e0bd17`: live character counter, 20,000-character boundary, attempted 20,001st character rejection, multiline composer, audit panels collapsed by default and no horizontal overflow. Since then, the only post-8768 application-source change found in `main.py` was merged PR #130's sidebar history caption adding a short conversation ID; it did not modify the composer or audit-panel code. No new physical handset session was run against `f055100...`; do not label this a new current-SHA handset run.
+- Encrypted backup/restore roundtrip remains historical PASS [#42460521449](https://github.com/Mamoussa1966/free-chat-app/actions/runs/42460521449); encrypted off-site Dropbox copy remains recorded. No backup file was opened, copied or restored.
+
+### Supabase Production/Test — fresh read-only metadata and security checks
+- Production project `wzhsilufajemyqtednie` and Test project `pidcepvwsezdrlhxqksg` both report ACTIVE_HEALTHY, Postgres 17.11.0.003, region ap-south-1.
+- Production migrations returned five applied versions, including gateway migration `20261109133151_cloudflare_worker_authenticated_gateway` and terminal lifecycle migration `20261110091030_enforce_terminal_request_round_lifecycle`. The earlier requested filename `20261109100000_cloudflare_worker_authenticated_gateway.sql` is now a 100%-similarity rename; the current repository path is `supabase/migrations/20261109133151_cloudflare_worker_authenticated_gateway.sql`.
+- `public.council_conversations` has RLS and FORCE RLS enabled. Its SELECT/INSERT/UPDATE/DELETE policies scope `owner_id` to `auth.uid()`; no conversation rows or contents were read.
+- Full Production Advisor read completed: 2 Security WARN, 2 Performance INFO, 0 Health findings. Security warnings remain `auth_leaked_password_protection` and `authenticated_security_definer_function_executable`. INFO findings are missing covering indexes for `created_by` and `updated_by` foreign keys on `private_cloudflare.worker_admin_operators`. No index, migration or database write occurred.
+- Current read-only function metadata: `public.cloudflare_worker_admin_dispatch` is SECURITY DEFINER, owned by postgres, pinned `search_path=pg_catalog, auth, private_cloudflare`, EXECUTE false for anon and true for authenticated. `private_cloudflare` schema USAGE is false for anon/authenticated; its 14 internal helper functions include zero SECURITY DEFINER and zero EXECUTE grants to anon/authenticated.
+- Operator table has RLS and FORCE RLS; aggregate-only read returned one row and one enabled row, and no owner-approval columns. `created_by=user_id` does not establish independent owner consent. Owner-approval/identity binding remains NOT PROVEN.
+- Historical non-operator denial proof remains valid as historical evidence: real authenticated test identity, `/auth/v1/user` verification, PostgREST RPC denial with `operator_not_enrolled`, and audit status 403 in [run #46478782851](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46478782851). No new JWT was created, no gateway was called, and no operator enrollment was changed.
+
+### Cloudflare account-read artifact — actual latest run inspected
+- Latest actual account-read run available at this report time: [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512), event `workflow_dispatch`, created `2026-12-01T17:20:26Z`, source SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1` (not current Production). Artifact [#15516032299](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512/artifacts/15516032299), created `2026-12-01T17:20:39Z`, digest `sha256:ee2952b0ef2b23122d7ea95d7c0b7486d8c21ceb9d6303513bda5b73e1183113`; report `created_at_utc=2026-12-01T17:20:34.863876+00:00`, report SHA-256 `c301dfa0ec01853ccc50ab73008315aeaf0b06f30e77b4521bbf3820304d14ca`.
+- Stale-run observations only: deployment HTTP 200, one serving version at 100%, health HTTP 200 with service/release identity match; script settings HTTP 200 with `logpush=false` but Observability fields not returned; Analytics HTTP 200 with zero returned rows and requests/errors/subrequests omitted; billable usage HTTP 403; Workers AI usage UNVERIFIED; subscriptions and billing-history endpoints HTTP 200 with zero rows. Empty rows/403/not_returned do not prove zero traffic, zero use, Free plan, or no billing.
+- This pre-PR139/140/141 run did not perform active-version-to-current-source mapping. The current workflow code now correlates every active version to Cloudflare's official successful GitHub Workers Builds check on exact Production SHA, but that correlation has not yet been exercised by a fresh current-SHA account artifact.
+- The daily account-read workflow is scheduled for 07:15 UTC / 10:15 Asia/Riyadh. At 06:46 UTC this day's scheduled execution had not yet occurred. The available GitHub integration is GET-only for workflow runs and exposes no safe workflow-dispatch action; no guard was bypassed and no dummy Production commit was created.
+
+### Hosted Auth / exposed-schema last-observed values
+- The stale account artifact above returned Auth HTTP 200 / status PASS at its own observation time: signup enabled, email autoconfirm disabled, minimum password at least 12 characters, not at least 14, leaked-password protection disabled, CAPTCHA disabled, TOTP enrollment/verification enabled. It returned PostgREST HTTP 200 / status PASS: two exposed schemas, `public` exposed, `private_cloudflare` not exposed and not in extra search path, max rows 1000. These are last-observed values for source SHA `abfaad8...`, not a current `f055100...` account attestation. Current hosted Auth and Data API exposed-schema gates remain UNVERIFIED.
+- Supabase's current official documentation states leaked-password protection is available on Pro and above; no paid upgrade is proposed. The built-in Auth email service sends only to organization team-member addresses and is currently limited to two messages per hour; it is not suitable for Public Beta. Confirm Email must remain enabled. No SMTP/Auth setting was changed and no signup/confirmation email was sent.
+
+### Official provider eligibility — public documentation only; no account inference
+- Google’s current Gemini API pricing page shows Free Tier availability for certain models, while explicitly stating Free-tier content may be used to improve Google products. Public model pricing does not prove this project's private billing attachment, quota or account eligibility. Gemini remains blocked pending exact-project/account proof; no Gemini API call occurred.
+- Cloudflare Workers AI documentation states Workers Free includes 10,000 Neurons/day; exceeding that on Workers Free stops requests, while Workers Paid charges $0.011 per 1,000 Neurons above the allocation. This public rule does not prove the actual Cloudflare account plan or usage. Workers AI remains blocked.
+- Groq documents that exact rate limits are organization-specific and visible in the account Limits page; Developer tier requires a payment method. No account-specific quota/privacy proof was available and no upgrade or API call was made.
+
+### Nine Public Beta gates — disposition after this continuation
+1. Security Advisor / authenticated SECURITY DEFINER gateway: **OPEN** — two warnings remain; controls inspected, no risk waiver.
+2. Leaked-password protection: **OPEN** — unavailable on current Free plan; residual risk not accepted.
+3. Hosted Auth settings: **UNVERIFIED** — latest read is from older source SHA `abfaad8...`.
+4. Worker Admin operator owner-consent / owner identity binding: **NOT PROVEN** — no approval field/record; historical non-operator denial does not prove owner consent.
+5. Hosted Data API exposed schemas: **UNVERIFIED** — latest read is from older source SHA `abfaad8...`.
+6. Independent GitHub human review: **NOT SATISFIED** — one-account model and ruleset required approving reviews = 0; no independent reviewer can be claimed.
+7. Streamlit runtime SHA/PID/process start/source bundle: **PASS** for exact Production SHA `f055100...`.
+8. HOTFIX164.30 two-existing-Request deployed-commit closure: **PASS** for exact Production SHA `f055100...`.
+9. Cloudflare active Worker/source/traffic/plan/Observability/Analytics/billable usage/Workers AI/subscription/invoices: **PARTIAL / UNVERIFIED** — current-SHA account artifact missing; old artifact has Analytics omissions and billable usage 403.
+
+**Overall disposition: PUBLIC BETA = NO-GO / BLOCKED.** Pilot GO is also not authorized: native Auth hosted signup/confirmation/recovery/account-switching acceptance and current hosted settings are not fully proven.
+
+### Work performed and next engineering action
+- Completed direct GitHub baseline/Issue/Production/PR/review/thread/CI reads; inspected the actual latest Cloudflare artifact and job logs; performed read-only Supabase project/migration/Advisor/RLS/function/privilege queries; reviewed the current gateway migration and deployed Edge Function; reviewed the open PR #135 dispatch guard and current PR inventory.
+- No application code, PR branch, Production branch, Supabase data/schema/Auth/RLS, Edge Function, Cloudflare Worker/traffic/billing, credentials, provider configuration or conversation lifecycle record was changed. No provider inference/API call, signup email, gateway call, synthetic Request/Round/Bridge or backup restore was performed.
+- No code patch was made because the only clear dispatch hardening proposal is already present as Draft PR #135 on a stale base; automatically rebasing or duplicating it would violate the current no-stale-PR-rebase/no-duplicate rule. Keep it isolated pending an owner-authorized current-base integration plan.
+- Next exact step: after the scheduled account-read time, inspect only the actual new run/artifact and verify its `run_id`, `created_at_utc`, `source_sha`, artifact digest, active Worker version-to-check binding, traffic split, Observability, Analytics, billable usage, Workers AI, subscription and billing outputs. Do not rerun old jobs or infer results from the schedule.
