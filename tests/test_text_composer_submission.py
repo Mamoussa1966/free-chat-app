@@ -60,4 +60,4 @@ def test_production_run_app_wires_exact_text_widget_and_send_event_to_request_pa
     assert "enter_to_submit=False" in form_block
     assert '"📨 إرسال إلى المجلس"' in send_block
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in send_block
-    assert "disabled=False" in send_block
+    assert "disabled=not selected_provider_keys and not save_without_ai" in send_block
