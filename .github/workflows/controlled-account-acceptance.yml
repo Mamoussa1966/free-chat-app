@@ -398,13 +398,10 @@ jobs:
                       report["cloudflare"]["observability_settings_status"] = observability_report["status"]
                       report["cloudflare"]["observability_missing_fields"] = observability_report["missing_fields"]
                       report["cloudflare"]["observability_optional_fields_not_returned"] = observability_report["optional_fields_not_returned"]
-                      if observability_report["status"] != "PASS":
-                          missing = observability_report["missing_fields"] or ["settings"]
-                          unverified_items.append(
-                              "Cloudflare Worker script-settings returned incomplete or malformed typed controls: "
-                              + ",".join(missing)
-                              + "; per-Worker Observability remains UNVERIFIED."
-                          )
+                      # The newer /settings endpoint below is authoritative for
+                      # Worker-level Observability. Preserve this older endpoint's
+                      # summary as diagnostic only; missing fields here are not a
+                      # reason to override a complete /settings response.
                       report["cloudflare"]["script_settings_status"] = "PASS"
                   else:
                       report["cloudflare"]["script_settings_status"] = "FAIL_UNEXPECTED_SHAPE"
@@ -423,12 +420,26 @@ jobs:
               report["cloudflare"]["worker_settings_http_status"] = usage_settings_http_status
               from cloudflare_account_billing_attestation import summarize_worker_usage_settings
               usage_model_report = summarize_worker_usage_settings(usage_settings)
-              report["cloudflare"]["worker_usage_model"] = usage_model_report
-              report["cloudflare"]["worker_usage_model_status"] = usage_model_report["status"]
-              if usage_model_report["status"] != "PASS":
+              report["cloudflare"]["worker_usage_model"] = {
+                  "status": usage_model_report.get("status"),
+                  "usage_model": usage_model_report.get("usage_model"),
+                  "is_account_plan": usage_model_report.get("is_account_plan", False),
+                  "interpretation": usage_model_report.get("interpretation", "Worker execution mode is not an account-level plan.")
+              }
+              report["cloudflare"]["worker_usage_model_status"] = usage_model_report.get("status")
+              observability_settings = usage_model_report.get("observability", {"status": "UNVERIFIED"})
+              report["cloudflare"]["observability_from_worker_settings"] = observability_settings
+              report["cloudflare"]["observability_from_worker_settings_status"] = observability_settings.get("status", "UNVERIFIED")
+              if usage_model_report.get("status") != "PASS":
                   unverified_items.append(
                       "Cloudflare Worker usage_model could not be read or validated; "
                       "the Worker execution mode remains UNVERIFIED and is not treated as an account plan."
+                  )
+              if observability_settings.get("status") != "PASS_READ":
+                  unverified_items.append(
+                      "Cloudflare's documented Worker /settings endpoint did not return a complete, typed Observability configuration; status="
+                      + str(observability_settings.get("status", "UNVERIFIED"))
+                      + "."
                   )
 
               subscriptions_status, subscriptions = get_json(root + "/subscriptions", cf_token, headers_agent)
