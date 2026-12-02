@@ -4651,3 +4651,16 @@ A separate AI Council Production Status Report #46920907671 was still IN_PROGRES
 **Streamlit Gate 7 remains PENDING for new SHA `1a9af6d...`**. Direct app-page fetch remains inaccessible through the available web read channel. No fresh runtime SHA, PID, procfs process-start time, or nine-source bundle SHA-256 was observed. Previous Gate 7 evidence on f2d0fd3 is stale for the new commit and must not be reused. The GitHub production branch update is confirmed and is the configured Streamlit deployment trigger, but rollout/runtime identity remains unverified. No paid browser credits or alternate paid fetch tools were used.
 
 Public Beta remains NO-GO/BLOCKED on separate nine-gate residuals. Strict $0 maintained; no provider inference or production account/security/secret/billing/Cloudflare/Supabase mutation occurred.
+
+
+---
+
+## PRODUCTION STATUS REPORT AFTER PR #144 MERGE — 2026-12-02 15:58 UTC
+
+- Read-only Production Status Report workflow #46920907671 completed SUCCESS on exact merge SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; its job collected branch, exact-commit CI, recent failures and closure metadata, then uploaded JSON artifact #15627891482 (3,002 bytes; SHA-256 `e7ac445e52d0eb75e4d67089fd397fa378d43ebb69c064490707e0884017c4a4`).
+- This workflow is GitHub/CI status evidence, not a live Streamlit runtime fingerprint. It does not observe Streamlit PID, procfs process start, app-reported git SHA or nine-source source-bundle hash.
+- Production GitHub HEAD remains `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`.
+- Runtime Gate 7 remains PENDING / UNVERIFIED for this new SHA. Public app fetch via the available read-only web interface returned inaccessible/internal error. No paid browser credits or alternative paid scraping were used. A genuine runtime attestation must be obtained from the authenticated live Streamlit app (or a free, authorized read-only channel) before marking the deployment complete.
+- Do not infer runtime rollout from a successful GitHub workflow or from the branch SHA alone. Do not reuse the previous f2d0fd3 runtime attestation.
+- All six post-merge push workflows remain SUCCESS as recorded in the preceding section; HOTFIX164.15 conditional publish remained SKIPPED; mobile Auth subjob on push remained SKIPPED (pre-merge Auth browser test passed).
+- Strict $0 and all security/account boundaries remain unchanged. Public Beta remains NO-GO / BLOCKED on separate acceptance gates.
