@@ -4198,3 +4198,63 @@ This is an evidence-only follow-up to Issue #79 comment #7343703158. It records 
 - Role boundaries remain unchanged: Engineering is the only task allowed to write the baseline and Issue #79; Provider and Security remain report-only.
 - No immediate parallel Engineering automation run was started because this continuation itself completed the Engineering write; this avoids competing writers and duplicate checkpoints.
 - This is an automation-instruction update only. No schedule, workflow, Production branch, Cloudflare/Supabase account, secret, token, permission, billing, provider or application setting was changed.
+
+
+---
+
+## ENGINEERING CONTINUATION — 2026-12-02 (post-Cloudflare merge/readback; evidence-only)
+
+This checkpoint supersedes prior source-SHA and Cloudflare account-read pointers below. It is written only to the evidence branch; it does not change Production beyond the already-existing merge of PR #142 noted here.
+
+### Source refresh and repository identity
+- Re-read the authoritative Baseline first from `evidence/acceptance/20261201-f055100-live-streamlit-cloudflare`, then fetched the actual latest Issue #79 comment `#7343802170` (created 2026-12-02T11:21:16Z). 
+- Current evidence branch at the start of this checkpoint: `1b11787e5dcec4407d2184811af9ce6b40e21914`.
+- Direct Production ref `gitops-v0.4-final` now resolves to `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`, parent `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- Production HEAD advanced through the owner's merge of PR #142, `feat(cloudflare): expand read-only billing and Worker usage evidence`. The merge adds a read-only account-evidence workflow update, `cloudflare_account_billing_attestation.py`, and focused tests. No further Production write/deploy/settings change was made in this checkpoint.
+
+### Fresh current-SHA Cloudflare controlled-account evidence
+- Latest genuine current-Production account workflow: [run #46872678704](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46872678704), workflow ref `refs/heads/gitops-v0.4-final`, source SHA exactly `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`, created `2026-12-02T11:35:27.346355Z`.
+- Sanitized artifact #15599091450; 3,165 bytes; GitHub SHA-256 digest `75ce1964547c19119da9e190c1bac98d6545d3f1618d8412dcb934828303931a`.
+- **PASS for the specific Worker `ai-council-cloudflare-canary`**: active deployment was read successfully; exactly one serving version; 100% traffic; the active version was matched to exactly one successful official Cloudflare Workers Builds check for Production branch and current exact SHA; no mismatch; Worker health HTTP 200; `ok=true`; service and release identity matched. This proves the canary's deployed version-to-source-to-traffic association, not every Worker in the account.
+- Last 24-hour adaptive Worker Analytics returned 3 rows summing 3 requests / 0 errors / 0 subrequests. The sums cover returned rows only and are neither a completeness guarantee nor a billing meter.
+- The read-only Worker script-settings GET returned HTTP 200 but omitted the root `observability` object and `observability.enabled`. Status remains `UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS`; absence is not converted to false/disabled and source config is not a substitute for a complete live settings read.
+- Workers AI adaptive Analytics returned HTTP 200 but zero rows: `NO_ROWS_RETURNED_NOT_ZERO_USAGE`; neuron/inference estimates were not returned. Actual Workers AI usage remains **UNVERIFIED**, not zero.
+- Worker execution `usage_model=standard` was returned, but the report explicitly says it is not the account Workers Free/Paid plan.
+- Cloudflare subscriptions and Billing History each returned HTTP 200 with zero records; this is not proof of Free plan, zero charges, or no future liability. Billing profile returned HTTP 404; unpaid-invoice summary returned HTTP 404; Billable Usage returned HTTP 403 (`UNVERIFIED_ALPHA_OR_PERMISSION`). Credits endpoint returned no record. Spend-policy GET returned zero policies; no Workers/Durable Objects notifications or block policies were configured. Account plan/entitlements, official billable usage, invoice state, and active spending limits remain **UNVERIFIED**.
+- The official Entitlements endpoint is `GET /accounts/{account_id}/entitlements` and requires Cloudflare `Account Read`. No token scope was widened and no secret/credential was changed. Cloudflare Account Read / Workers AI read scopes remain outside the authorized current token set.
+- Safety projection records only `GET` and GraphQL query-only POST; no GraphQL mutations, provider inference, Workers AI inference, DB/Auth/RLS writes, Worker setting/deploy/traffic writes, or secrets in artifact.
+
+### Supabase organization, HIBP, and CAPTCHA
+- Supabase Production project `wzhsilufajemyqtednie` remains `ACTIVE_HEALTHY`; organization `AI Council` was directly read as plan `free` / `tier_free`.
+- Latest current-SHA account artifact reports hosted Auth read HTTP 200: signup enabled; email confirmation required; minimum password length 12 (not 14); complexity requirements for lowercase/uppercase/digit/symbol enabled; hosted leaked-password protection (HIBP) = false; hosted CAPTCHA = false; TOTP enrollment/verification enabled.
+- Current code `supabase_auth.py` already performs an HIBP Pwned Passwords k-anonymity check on **new sign-up passwords and password updates** before calling Supabase Auth. The implementation sends only the first five SHA-1 hash characters, validates the padded response, and fails closed. It does not check on existing-password sign-in (which should not block access to change a compromised password). This is app-layer password screening; it does **not** enable Supabase's hosted HIBP setting or remove its Advisor warning.
+- Supabase's official current password-security documentation states hosted leaked-password protection is available on Pro Plan and above: https://supabase.com/docs/guides/auth/password-security. Because Production organization is Free and the project must remain $0, do not upgrade; the hosted HIBP toggle remains a documented Free-plan limitation. Retain the application-level HIBP checks as mitigation; gate 2 is not fully closed.
+- Hosted CAPTCHA remains disabled. Current production sign-in, sign-up and password-recovery forms do not render a Turnstile challenge or pass a `captchaToken`. Supabase's current guide requires a provider widget/Sitekey + Secret key, enabling CAPTCHA under Auth Bot and Abuse Protection, and passing the generated captcha token to the Auth flow: https://supabase.com/docs/guides/auth/auth-captcha. Cloudflare Turnstile is a free challenge provider, but its Secret must be created/stored in the provider/Supabase settings and the frontend must be updated. No Turnstile widget/sitekey/secret, Auth settings writer, or Cloudflare Turnstile edit action is available in the connected toolset. No dummy token, guessed setting, or secret was created. CAPTCHA gate remains **OPEN**.
+- No Auth configuration or password-policy settings were changed. Supabase org Free plan remains unchanged.
+
+### Worker Admin owner ↔ Supabase Auth identity binding
+- Connected GitHub identity was freshly read as login `Mamoussa1966`, numeric ID `319539287`.
+- Read-only Supabase Production schema inspection found one row in `private_cloudflare.worker_admin_operators`, one enabled operator. The table has `user_id`, enabled/actions, timestamps and `created_by/updated_by` Auth UUIDs; it has no GitHub owner login/ID columns.
+- A privacy-preserving read-only SQL summary of the operator's linked Auth user returned: 0 enabled rows with `raw_app_meta_data.provider='github'`; 0 with a GitHub provider entry in `raw_app_meta_data.providers`; 0 with explicit `github_id` / `github_login` metadata. No Auth UUID, email or raw metadata values were exported.
+- Therefore no durable cryptographic/persistent binding between the authenticated GitHub owner and the one enabled Supabase Auth operator is proven. Similar owner names or chat consent are not identity proof. No operator enrollment, Auth identity, table row or grant was added/changed. Gate 4 remains **PARTIAL / NOT PROVEN**.
+- Current Worker Admin page independently verifies the active Supabase Auth session via `/auth/v1/user`; it does not prove the session owner is the connected GitHub repository owner.
+
+### Current CI and PR impact
+- PR #142 is now CLOSED/MERGED at Production merge commit `f2d0fd3...`; it is no longer an open PR.
+- PR #143 remains OPEN / READY FOR REVIEW / UNMERGED on the former base `f055100...`, head `51f49418935dfcef9065165d3a21b782bc647c82`, with zero submitted reviews and zero inline threads. Its migration `20261202091508` is already applied/read back in Production; do not reapply. Do not merge/rebase automatically.
+- Eight additional older-base PRs remain open/unmerged: #136, #135, #134, #133, #128, #127, #118, #112. They are not current-head evidence; no automatic rebase/merge.
+- Current Production SHA check-runs show core regression/package/production-core jobs successful and publish skipped behind the live-closure gate. The Supabase Preview check is **FAILURE** on the new merge SHA; no global “all checks green” assertion is made from the successful core checks.
+- Since source SHA moved from `f055100...` to `f2d0fd3...`, prior Streamlit runtime PID/process-start evidence tied to `f055100...` cannot be carried forward to the new Production SHA. The current application source SHA changed only for the PR #142 workflow/Cloudflare account reader changes, but fresh Streamlit runtime evidence has not been captured for `f2d0fd3...`; preserve Gate 7 as **NOT RECONFIRMED for the new SHA** until the app-generated runtime attestation is read. Do not claim a new PID/start. HOTFIX164.30 current-SHA closure likewise requires re-evaluation if it is bound to a different source SHA; do not synthesize records or rerun successful lifecycle tests without a reason.
+
+### Current release decision
+- Gate 1 Production public SECURITY DEFINER Advisor finding: **PASS / CLOSED** by live migration/readback.
+- Gate 2 hosted HIBP + CAPTCHA: **OPEN**. App-level HIBP screens sign-up/password updates, but hosted HIBP remains unavailable on Free; CAPTCHA is disabled and not integrated/configured.
+- Gate 3 hosted Auth configuration: **PASS_READ with residuals**; actual settings recorded above.
+- Gate 4 GitHub owner ↔ Supabase Auth operator identity: **PARTIAL / NOT PROVEN**.
+- Gate 5 private PostgREST schema exposure: **PASS**.
+- Gate 6 independent governance review: owner-only/independent review waived; no independent review is claimed. PR #143 has no reviews.
+- Gate 7 Streamlit runtime fingerprint: **NOT RECONFIRMED on Production SHA f2d0fd3...**; older evidence is SHA-bound to f055100...
+- Gate 8 HOTFIX164.30: prior evidence is SHA-bound; **NOT RECONFIRMED on f2d0fd3...**. No synthetic Message/Request/Round/Bridge and no repeat successful test.
+- Gate 9 Cloudflare: active canary version/source/traffic/health **PASS** for exact current Production SHA; account plan/entitlements, billing/invoices, official usage meter, Workers AI actual usage, complete Observability and Log Explorer remain **PARTIAL / UNVERIFIED**.
+- **PUBLIC BETA = NO-GO / BLOCKED.** Do not relabel partial/unverified items PASS or announce public launch. Strict $0 is maintained.
+- No Production Auth/Worker/account setting, secret, token, token scope, permission, billing, operator record, deploy, traffic split, application lifecycle, or additional automation schedule was modified in this checkpoint. No paid service/credit and no provider/Workers AI inference was used.
