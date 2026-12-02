@@ -549,6 +549,7 @@ jobs:
               from cloudflare_account_billing_attestation import (
                   summarize_billing_credits,
                   summarize_billing_profile,
+                  summarize_spend_policies,
                   summarize_unpaid_invoices,
               )
 
@@ -580,6 +581,21 @@ jobs:
               if unpaid_summary["status"] != "PASS":
                   unverified_items.append(
                       "Cloudflare unpaid-invoice state could not be read or safely summarized; invoice status remains UNVERIFIED."
+                  )
+
+
+              # Account Billing Read: inspect spend policies without exporting any
+              # policy IDs, names, notification addresses, thresholds or exact balances.
+              spend_status, spend_policies = get_json(
+                  root + "/billing/spend-policies", cf_token, headers_agent
+              )
+              report["cloudflare"]["spend_policies_http_status"] = spend_status
+              spend_summary = summarize_spend_policies(spend_policies)
+              report["cloudflare"]["spend_policies_summary"] = spend_summary
+              report["cloudflare"]["spend_policies_status"] = spend_summary["status"]
+              if spend_summary["status"] != "PASS_READ":
+                  unverified_items.append(
+                      "Cloudflare spend-policy protections could not be read or validated; account spend-control configuration remains UNVERIFIED."
                   )
 
               # Read the Workers.dev health endpoint only when its URL is explicitly
