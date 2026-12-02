@@ -243,3 +243,35 @@ def test_worker_settings_observability_explicit_disabled_state_is_observed_not_e
     assert result["observability"]["status"] == "PASS_READ"
     assert result["observability"]["enabled"] is False
     assert result["observability"]["logs"]["enabled"] is False
+
+
+def test_worker_settings_observability_malformed_optional_sections_remain_partial() -> None:
+    result = summarize_worker_usage_settings({
+        "success": True,
+        "result": {
+            "usage_model": "standard",
+            "observability": {
+                "enabled": True,
+                "logs": {"enabled": True, "invocation_logs": True},
+                "traces": "malformed",
+            },
+        },
+    })
+    assert result["observability"]["status"] == "PARTIAL_UNVERIFIED"
+    assert result["observability"]["traces"]["status"] == "UNVERIFIED_SECTION"
+
+
+def test_worker_settings_observability_invalid_agents_sampling_remains_partial() -> None:
+    result = summarize_worker_usage_settings({
+        "success": True,
+        "result": {
+            "usage_model": "standard",
+            "observability": {
+                "enabled": True,
+                "logs": {"enabled": True, "invocation_logs": True},
+                "agents": {"head_sampling_rate": 2.0},
+            },
+        },
+    })
+    assert result["observability"]["status"] == "PARTIAL_UNVERIFIED"
+    assert result["observability"]["agents"]["status"] == "PARTIAL_UNVERIFIED"
