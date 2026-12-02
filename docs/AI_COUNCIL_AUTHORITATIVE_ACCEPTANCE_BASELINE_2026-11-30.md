@@ -4742,3 +4742,57 @@ Fresh open-PR inventory after PR #144 merge:
 - Do not rerun successful exact-head CI, mobile, Auth, voice, RLS, restore, or backup tests without a relevant source change or concrete regression.
 - Next step for runtime proof is a fresh redacted app-generated HOTFIX164.30 deployment attestation from the authenticated Streamlit app, bound to `1a9af6d...`. It must include runtime SHA, current PID, procfs process-start timestamp and complete source-bundle SHA-256. No secrets, cookies, tokens, raw prompts, or user data may be exported.
 - Continue to read this acceptance file first, then the newest actual Issue #79 comment, then live Production HEAD, open PRs/reviews/threads, exact-SHA CI and latest Cloudflare evidence.
+
+
+---
+
+## LATEST EXACT-HEAD DELTA — 2026-12-02 (supersedes older Gate 7/9 and Preview status above)
+
+This delta was produced after re-reading this branch-relative Baseline, then the actual newest Issue #79 comment (#7351526946 at the start of this verification), followed by fresh Production, PR, check-run and Supabase reads. It supersedes older "Supabase Preview skipped" statements for the current Production push only. Evidence-only: no Production source change was made by this update.
+
+### Production and CI
+
+- Protected `gitops-v0.4-final` remains at `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; PR #144 is CLOSED / MERGED. No second merge occurred.
+- Six post-merge push workflows completed SUCCESS on the exact SHA: #46920760757, #46920760833, #46920760699, #46920760798, #46920760617, #46920760832. Conditional HOTFIX164.15 publish remained SKIPPED; Mobile Auth job on push remained SKIPPED (the pre-merge Auth browser test had passed).
+- Current exact-SHA Cloudflare Workers & Pages check `Workers Builds: ai-council-cloudflare-canary` is SUCCESS (check run #143601843584; Build ID `80292947-1a1e-4a67-b03b-bd9dc78a2d48`). This is source-build evidence only; it is not an active serving-version/traffic observation.
+- Current exact-SHA Supabase App check `Supabase Preview` is FAILURE (check run #143601631271), with the exact output: `Remote migration versions not found in local migrations directory.`
+- Direct GitHub Contents reads confirm the file `supabase/migrations/20261202091508_worker_admin_dispatch_invoker_wrapper.sql` is absent from current Production but exists on PR #143's branch. Direct Supabase migration-history read confirms version `20261202091508` is already applied in Production. Do not re-apply the migration.
+- PR #143 remains OPEN / UNMERGED, base SHA `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`, head `51f49418935dfcef9065165d3a21b782bc647c82`; comparison with current Production is diverged (+7 / behind 2 from merge base) and reviews/inline threads are both zero. Its CI/RLS success was on its own PR head, not current Production. No PR #143 merge or retarget was performed: the explicit merge authorization in this session named PR #144 only.
+- Therefore do not state that all exact-head checks are green. The Supabase Preview failure is a real source-migration reconciliation blocker; it is not evidence the already-applied database migration should be run again.
+
+### Direct Supabase confirmation
+
+- Project `ai-council-storage-prod` remains `ACTIVE_HEALTHY`, PostgreSQL 17.11. Migration version `20261202091508` is present.
+- Current Security Advisor coverage is COMPLETE; the only security finding is `auth_leaked_password_protection`. The former public SECURITY DEFINER finding is absent.
+- Direct read-only SQL verifies public `cloudflare_worker_admin_dispatch` is SECURITY INVOKER with fixed `search_path=pg_catalog`; private `worker_admin_dispatch_internal` remains SECURITY DEFINER in non-exposed `private_cloudflare`, fixed `search_path=pg_catalog, auth, private_cloudflare`. Anon/service_role/PUBLIC cannot execute the internal function; authenticated has the needed private-schema usage/function execute only. No anon/authenticated/service_role SELECT on `worker_admin_operators`.
+- Operator table has no GitHub subject/login/id/owner-consent column; Gate 4 remains NOT PROVEN. No operator row or grant changed.
+- Performance Advisor has two INFO-level unindexed FK findings on `created_by` and `updated_by`; Health Advisor has no lints.
+- Auth settings were not freshly readable from the connected direct Supabase surface in this verification. Keep the last captured Auth configuration as historical/pre-merge evidence only; signup/HIBP/CAPTCHA/minimum-password state is not promoted to fresh current-SHA proof.
+
+### Runtime and Cloudflare
+
+- Streamlit Gate 7 remains NOT VERIFIED for SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`: no fresh app-generated SHA/PID/procfs start-time/nine-source bundle hash. Public app read failed through the read-only web channel; a separate free GET attempt failed DNS resolution. Old `f2d0fd3` fingerprint is stale.
+- HOTFIX164.30 Gate 8 remains NOT PROVEN for the new SHA; no fresh app-exported deployment-closure report or independent current-SHA closure result exists.
+- Current-SHA Cloudflare Build check passed, but newest controlled account report remains #46872678704 / artifact #15599091450 on old SHA `f2d0fd3...`, internal status `PARTIAL_UNVERIFIED`. The old 100%-traffic/version mapping and /health 200 cannot be carried forward to current SHA.
+- Account Workers Free/Paid entitlement, billable usage (previous 403), billing profile/invoices (previous 404/empty), charges, Workers AI actual usage, live Observability/ingestion/retention and Log Explorer remain UNVERIFIED. No account read was available on the new SHA; no paid tool, account token, scope change or inference was used.
+
+### Gate disposition (current)
+
+1. SECURITY DEFINER public Advisor finding: PASS / CLOSED.
+2. Hosted HIBP/CAPTCHA: OPEN.
+3. Auth settings: PASS_READ_WITH_RESIDUALS only on the earlier captured read; not freshly re-read here.
+4. Owner↔Worker Admin GitHub identity: NOT PROVEN.
+5. PostgREST private-schema exposure: PASS on existing evidence.
+6. Governance: owner-review-only / independent review waived, not an independent PASS.
+7. Streamlit new runtime fingerprint: NOT VERIFIED.
+8. HOTFIX164.30 current-SHA closure: NOT PROVEN.
+9. Cloudflare: PARTIAL / UNVERIFIED; current-SHA build PASS does not prove active traffic or account plan/billing/usage/Observability.
+
+**PUBLIC BETA = NO-GO / BLOCKED.** Current blockers include runtime/closure evidence, Cloudflare active account/traffic/billing/usage proof, HIBP/CAPTCHA, durable owner identity binding, and Supabase Preview's missing local migration file. Do not reapply the migration, widen account scopes, fabricate evidence, or merge PR #143 without its own explicit authorization and current-head reconciliation.
+
+### Persistence and operating continuity
+
+- This evidence addendum is committed only to the evidence branch; Production remains unchanged.
+- The newest Issue #79 comment was updated after the baseline write; the next automation prompt refresh must point to that newest actual comment and this evidence branch.
+- Existing three daily automations remain enabled at Provider 08:00, Engineering 09:00 and Security/Public Beta 10:00 Asia/Riyadh. Engineering is the sole writer; Provider and Security remain report-only. Two expired standalone Cloudflare monitors remain disabled.
+- Strict $0 maintained: no paid credits, provider/Workers AI inference, secrets/tokens/scopes/permissions/billing/Auth/DB/RLS/operator/Cloudflare/Worker/traffic mutations, extra PR merge, production restart or unnecessary successful-test repeat.
