@@ -52,6 +52,28 @@ not yet been wired into a visible Streamlit administration page or controls.
 That UI integration remains a separate reviewable step; no new admin page is
 currently active in the Production Streamlit application.
 
+## PostgREST SECURITY INVOKER boundary
+
+The public `cloudflare_worker_admin_dispatch` RPC is a `SECURITY INVOKER`
+SQL wrapper with a fixed `pg_catalog` search path. It delegates to
+`private_cloudflare.worker_admin_dispatch_internal`, which remains
+`SECURITY DEFINER` with a fixed search path and preserves the existing
+JWT identity, non-anonymous user, operator allow-list, action allow-list,
+AAL2, bounded payload, confirmation and audit checks.
+
+The private schema is not exposed through PostgREST or configured in its
+extra search path. The `authenticated` role has only schema USAGE and
+EXECUTE on this one internal dispatcher so the public invoker wrapper can
+call it; it receives no table privileges or execute grants on the lower-level
+Worker administration functions. `anon`, `PUBLIC` and `service_role`
+cannot execute the private dispatcher. This removes the public
+`SECURITY DEFINER` Advisor finding without weakening the authorization
+logic or changing the Edge Function's public RPC name and parameter contract.
+
+This architecture was applied only to the isolated `ai-council-storage-test`
+project for validation. It is proposed for Production through its own reviewable
+migration; Production has not been changed by this PR.
+
 ## Authentication and authorization
 
 1. Supabase Edge Function configuration requires `verify_jwt = true`.
