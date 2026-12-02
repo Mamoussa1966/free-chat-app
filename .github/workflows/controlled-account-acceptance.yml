@@ -413,6 +413,24 @@ jobs:
                   report["cloudflare"]["script_settings_status"] = "FAIL"
                   failures.append("CLOUDFLARE_SCRIPT_SETTINGS_READ")
 
+
+              # Script/version settings expose the Worker execution pricing mode.
+              # This is not the Cloudflare account plan; only the enum is retained.
+              usage_settings_http_status, usage_settings = get_json(
+                  root + "/workers/scripts/ai-council-cloudflare-canary/settings",
+                  cf_token, headers_agent
+              )
+              report["cloudflare"]["worker_settings_http_status"] = usage_settings_http_status
+              from cloudflare_account_billing_attestation import summarize_worker_usage_settings
+              usage_model_report = summarize_worker_usage_settings(usage_settings)
+              report["cloudflare"]["worker_usage_model"] = usage_model_report
+              report["cloudflare"]["worker_usage_model_status"] = usage_model_report["status"]
+              if usage_model_report["status"] != "PASS":
+                  unverified_items.append(
+                      "Cloudflare Worker usage_model could not be read or validated; "
+                      "the Worker execution mode remains UNVERIFIED and is not treated as an account plan."
+                  )
+
               subscriptions_status, subscriptions = get_json(root + "/subscriptions", cf_token, headers_agent)
               report["cloudflare"]["subscriptions_http_status"] = subscriptions_status
               if subscriptions_status == 200 and subscriptions and subscriptions.get("success") is True:
@@ -482,6 +500,46 @@ jobs:
               else:
                   report["cloudflare"]["billing_history_status"] = "FAIL"
                   failures.append("CLOUDFLARE_BILLING_HISTORY_READ")
+
+
+              # Additional Billing Read-only evidence. These fixed GETs retain only
+              # aggregate/allowlisted fields; no profile PII, payment instruments,
+              # invoice IDs/URLs/descriptions, or exact credit amounts are exported.
+              from cloudflare_account_billing_attestation import (
+                  summarize_billing_credits,
+                  summarize_billing_profile,
+                  summarize_unpaid_invoices,
+              )
+
+              profile_status, profile = get_json(root + "/billing/profile", cf_token, headers_agent)
+              report["cloudflare"]["billing_profile_http_status"] = profile_status
+              profile_summary = summarize_billing_profile(profile)
+              report["cloudflare"]["billing_profile_summary"] = profile_summary
+              report["cloudflare"]["billing_profile_status"] = profile_summary["status"]
+              if profile_summary["status"] != "PASS":
+                  unverified_items.append(
+                      "Cloudflare billing profile could not be read; billing account metadata remains UNVERIFIED."
+                  )
+
+              credits_status, credits = get_json(root + "/billing/credits", cf_token, headers_agent)
+              report["cloudflare"]["billing_credits_http_status"] = credits_status
+              credits_summary = summarize_billing_credits(credits)
+              report["cloudflare"]["billing_credits_summary"] = credits_summary
+              report["cloudflare"]["billing_credits_status"] = credits_summary["status"]
+              if credits_summary["status"] != "PASS":
+                  unverified_items.append(
+                      "Cloudflare billing credits could not be read; credit eligibility/balance status remains UNVERIFIED."
+                  )
+
+              unpaid_status, unpaid = get_json(root + "/billing/unpaid-invoice", cf_token, headers_agent)
+              report["cloudflare"]["unpaid_invoices_http_status"] = unpaid_status
+              unpaid_summary = summarize_unpaid_invoices(unpaid)
+              report["cloudflare"]["unpaid_invoices_summary"] = unpaid_summary
+              report["cloudflare"]["unpaid_invoices_status"] = unpaid_summary["status"]
+              if unpaid_summary["status"] != "PASS":
+                  unverified_items.append(
+                      "Cloudflare unpaid-invoice state could not be read or safely summarized; invoice status remains UNVERIFIED."
+                  )
 
               # Read the Workers.dev health endpoint only when its URL is explicitly
               # configured, and constrain it to this exact Worker on workers.dev.
