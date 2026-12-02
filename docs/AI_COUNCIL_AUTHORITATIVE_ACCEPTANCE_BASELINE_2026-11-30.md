@@ -5253,3 +5253,39 @@ The existing `CLOUDFLARE_READONLY_API_TOKEN` secret value and its scope list are
 3. The GitHub login of a trusted independent reviewer who can submit an approving review on PR #145.
 
 Until these are available, PR #145 validation remains NOT RUN, Cloudflare plan/billing/Workers AI/Observability reads remain at their latest evidenced states, and PUBLIC BETA remains NO-GO. No Production, Auth, RLS, operator, secret, token, permission, billing, Worker, traffic, or deployment setting was changed here. No provider/Workers AI inference or paid tools/credits were used.
+
+
+---
+
+## USER-CONFIRMED EXECUTION PREFERENCES — 2026-12-02
+
+The user explicitly confirmed:
+- Test execution mode: **MANUAL**.
+- Independent reviewer GitHub login: **not yet identified**.
+- Cloudflare access: **use existing permissions only**.
+- Hard cost limit: **$0**.
+- Do not request, expose, paste, or transmit any Secret in chat.
+
+### Fresh repository / PR #145 revalidation
+
+- Production `gitops-v0.4-final` HEAD remains `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`.
+- PR #145 remains OPEN / UNMERGED / mergeable, base exactly current Production SHA `1a9af6d...`, head `4707563d0ba80c11d761accbac1cea3ec26896b2`.
+- PR #145 currently has zero submitted reviews and zero inline review threads.
+- No push or pull_request workflow run exists for the exact PR #145 head; exact-head validation remains NOT RUN.
+- Current open PR inventory: #145, #143, #136, #135, #134, #133, #128, #127, #118, #112. PR #145 is the only one based on current Production SHA. The other nine use stale base SHAs; PR #143 is explicitly superseded by #145 and must not be merged/rebased/retargeted directly.
+- Current Production workflow sources confirm:
+  - `.github/workflows/ci.yml`: pull_request, push, schedule and workflow_dispatch.
+  - `.github/workflows/supabase-rls-tests.yml`: pull_request path-filtered to `supabase/**`, and workflow_dispatch. Its validation is local-only (local Supabase reset + pgTAP), not a Production DB migration.
+  - `.github/workflows/controlled-account-acceptance.yml`: schedule and workflow_dispatch, with an explicit guard that manual dispatch is accepted only on `gitops-v0.4-final` by actor `Mamoussa1966`; Cloudflare/Supabase account reads must not run from PR #145.
+- The connected GitHub toolset exposes no workflow-dispatch POST action. Generic GitHub fetch is GET-only. It cannot invoke GitHub's `POST /actions/workflows/{workflow_id}/dispatches`; no dispatch has been sent. This is a connector capability limitation, not lack of user authorization.
+- Manual run routing when an owner-side GitHub UI dispatch is available:
+  1. `ci.yml` on branch `fix/production-worker-admin-migration-source-sync-20261202`.
+  2. `supabase-rls-tests.yml` on the same PR branch (local-only tests).
+  3. `controlled-account-acceptance.yml` on `gitops-v0.4-final` only (read-only account evidence).
+  Never run the controlled account workflow on PR #145 or a feature branch; its guard is intentional.
+- Cloudflare permissions are user-confirmed as existing, but the actual token scopes cannot be read by the current GitHub connector. Do not request the token/Secret in chat. The controlled account workflow should validate the existing token at runtime; if an endpoint rejects it, record the exact HTTP status and keep the affected field UNVERIFIED. Do not broaden scopes or rotate credentials automatically.
+- Cloudflare evidence required from the controlled report remains Billing Read/profile/subscriptions/invoices/credits/spend policy, Account Analytics, Workers AI daily neuron estimate, Worker metadata/observability, active deployment mapping, health and request analytics. Billable Usage 403 or Alpha restriction remains UNVERIFIED, not zero.
+- Independent review is still blocked only by the missing reviewer identity: a real second GitHub user with repository write/collaborator access must review exact PR #145 head `4707563...` and its passing exact-head checks, then submit APPROVE. Do not count owner self-review or an owner comment as independent approval.
+- No Secrets are requested from the user in chat. No PR merge, Production update, migration execution, Auth/RLS/operator/permission/billing/Worker/traffic mutation, provider inference, paid tool/credit use, or successful test rerun occurred during this verification.
+
+**Status:** PR #145 tests NOT RUN pending manual GitHub UI dispatch; independent review PENDING reviewer identity; Cloudflare account evidence PENDING controlled Production-ref read. PUBLIC BETA remains NO-GO until these and the other outstanding gates are genuinely closed.
