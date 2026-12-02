@@ -242,7 +242,7 @@ def test_worker_settings_observability_explicit_disabled_state_is_observed_not_e
     })
     assert result["observability"]["status"] == "PASS_READ"
     assert result["observability"]["enabled"] is False
-    assert result["observability"]["logs"]["enabled"] is False
+    assert result["observability"]["logs"]["status"] == "NOT_CONFIGURED_WHILE_DISABLED"
 
 
 def test_worker_settings_observability_malformed_optional_sections_remain_partial() -> None:
