@@ -245,7 +245,18 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
             composer.fill(message)
-            page.get_by_role("button", name="📨 إرسال إلى المجلس").click()
+
+            # This browser smoke removes all provider credentials at startup.
+            # Explicitly opt into user-only save mode rather than bypassing the
+            # production guard or inventing a provider/API call.
+            send_button = page.get_by_role("button", name="📨 إرسال إلى المجلس")
+            assert not send_button.is_enabled()
+            page.get_by_role(
+                "checkbox",
+                name="حفظ الرسالة فقط دون استدعاء أي نموذج",
+            ).check()
+            assert send_button.is_enabled()
+            send_button.click()
             page.get_by_text(message, exact=True).wait_for(
                 state="visible", timeout=45_000
             )
