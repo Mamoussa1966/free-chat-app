@@ -5097,3 +5097,13 @@ Official Cloudflare Workers AI pricing (updated 2026-11-18): https://developers.
 - Current Production source `providers.py` (blob `021c62402684b184aaa99bdda79a6e39bb14e7e7`) allowlists only `@cf/zai-org/glm-4.7-flash` for Workers AI. Its allowlist is therefore consistent with Cloudflare's published Free-model list as of this check.
 - **This does not prove the user's Cloudflare account is on Workers Free, that the account has no paid Workers subscription, or that today's neuron usage is within 10,000.** The controlled account report still returned no Workers AI analytics rows, which remains `NO_ROWS_RETURNED_NOT_ZERO_USAGE`. Do not dispatch this model until the account plan and daily neuron usage are verified through an authorized account read.
 - No Workers AI inference request was made as part of this documentation/model-allowlist verification.
+
+
+---
+
+## STALE PR #143 — SUPERSESSION NOTICE RECORDED
+
+- Added a PR-thread warning comment #7353497559 to PR #143: https://github.com/Mamoussa1966/free-chat-app/pull/143#issuecomment-7353497559
+- The notice states that PR #143 is based on stale/diverged Production ancestry, must not be merged or retargeted directly, and that PR #145 is the current-base replacement for source synchronization.
+- PR #143 remains open/unmerged; it was not closed, merged, rebased or retargeted. The notice is a preventive governance comment only.
+- PR #145 remains open/unmerged and CI has not yet run; no validation or release claim is upgraded by this comment.
