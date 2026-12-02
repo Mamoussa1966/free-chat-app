@@ -4562,3 +4562,23 @@ The prior phone browser smoke removed all provider credentials, then attempted t
 - This fix is a validated branch candidate only; it is **not live** in Streamlit Production until a separately authorized merge/deployment and fresh runtime SHA attestation. Production remains unchanged at f2d0fd3.
 - No paid API/tool/credit, provider or Workers AI inference, test AI call, secret/token/scope/permission change, account/billing/Auth/DB/RLS/operator/Cloudflare/Worker setting or traffic change occurred.
 - Public Beta remains **NO-GO / BLOCKED** on the independent account/governance gates. That release gate is not a global application disable and was not the source of the silent no-provider send or unbounded wait.
+
+
+---
+
+## FINAL PR #144 EXACT-HEAD ACCEPTANCE — 2026-12-02
+
+This addendum supersedes the immediately preceding statement that current-head RLS was still running.
+
+- Exact PR #144 head remains `d4cd150717a93b412f1d08678cef708dd0212480`, base exact Production SHA `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`.
+- Current-head push AI Council CI #46895058596: SUCCESS; 1,142 passed / 3 skipped; Production Core PASS; release ZIP/SHA PASS.
+- Current-head PR AI Council CI #46895067978: SUCCESS; 1,142 passed / 3 skipped.
+- Current-head Mobile UI/phone viewport #46895067979: SUCCESS.
+- Current-head Supabase Auth browser / encrypted restore / account switching #46895067979: SUCCESS.
+- Current-head virtual microphone / audio preview #46895068333: SUCCESS.
+- Current-head isolated Supabase RLS / two-account isolation #46895068377: SUCCESS. All steps completed: local Supabase stack startup PASS; local DB reset and versioned migrations PASS; PostgreSQL RLS tests PASS; local stack cleanup completed. Log confirms `All tests successful` and `Result: PASS`. No Production database was modified.
+- Supabase Preview remains SKIPPED because the integration has Preview branch creation disabled; not a PASS.
+
+**Final exact-head CI disposition: all executed code/core/mobile/Auth/voice/RLS checks PASS; Python compatibility matrix and Supabase Preview SKIPPED.** Existing Production green tests were not repeated to create newer timestamps.
+
+PR #144 remains Draft / Open / Unmerged. Production is still protected and unchanged at `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`. The fix is verified in a branch candidate, not deployed. No production mutation, merge, deployment, restart, API inference, paid service, secret/token/scope/billing/Auth/DB/RLS/Worker/Cloudflare setting change occurred.
