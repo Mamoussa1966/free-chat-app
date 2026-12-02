@@ -4122,3 +4122,63 @@ This is an evidence-only checkpoint. It records fresh read-only GitHub state and
 ### Safety and cost
 - Strict $0 preserved. No paid service/credits, provider inference, Workers AI inference, Cloudflare/Supabase setting write, token/scope/secret change, billing change, operator enrollment, Worker deploy/traffic mutation, Production merge/deploy/restart, or application lifecycle write occurred.
 - This checkpoint is evidence-only and is committed to the evidence branch, never to `gitops-v0.4-final`.
+
+
+---
+
+## ENGINEERING CONTINUATION — 2026-12-02 (post-14:13 Riyadh verification)
+
+This is an evidence-only follow-up to Issue #79 comment #7343703158. It records the additional exact PR/automation census and a fresh inspection of the GitHub Actions inventory. It does not change the protected Production branch.
+
+### Source order and source identity
+- Read the evidence-only baseline at commit `723068ff60023db3f122b0108bb9aba18a29e71a` (blob `eb7995c48b89cf71ab6275f29acc96c58c80c68d`) before reading the actual newest Issue #79 comment `#7343703158`.
+- Re-read the current protected Production branch `gitops-v0.4-final`: `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`. It remains unchanged.
+- The newest actual Issue #79 comment at the start of this follow-up was `#7343703158` (2026-12-02T11:17:28Z / 14:17:28 Asia/Riyadh).
+- The evidence branch and file are the only intended write targets for this checkpoint. Do not infer a Production change from an evidence-branch commit or CI run.
+
+### Current open PR inventory — exact bases/heads
+- Ten PRs remain open and unmerged.
+- PR #142: OPEN / READY FOR REVIEW; base Production SHA `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; head `15d071b5b6a1e6495183ddfa6d70e513b8953ed1`. Exact-head AI Council CI #46852638257 and push CI #46852628559 SUCCESS; the recorded exact-head regression count is 1,138 passed / 3 skipped / 0 failed, with ZIP/SHA integrity PASS. Reviews = 0; inline review threads = 0. This verifies code and tests only, not account execution.
+- PR #143: OPEN / READY FOR REVIEW; base Production SHA `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; head `51f49418935dfcef9065165d3a21b782bc647c82`. Exact-head AI Council CI #46849684489 SUCCESS (1,111 passed / 3 skipped / 0 failed); Supabase RLS workflow #46849684638 SUCCESS. Reviews = 0; inline review threads = 0. Its Production migration `20261202091508` is already applied and read back. Do not reapply it.
+- The other eight open PRs are based on older Production SHAs and are not current-head evidence: #135 (base `20c0a34...`, head `2aebe972...`), #136 (base `20c0a34...`, head `712d89fe...`), #134 (base `20c0a34...`, head `23fde462...`), #133 (base `20c0a34...`, head `e178e3da...`), #128 (base `487fd1d...`, head `88195a33...`), #127 (base `487fd1d...`, head `90e15729...`), #118 (base `9bb006b...`, head `f0290f48...`), and #112 (base `b4883ff...`, head `f33a0f3a...`). Keep them open/unmerged; do not automatically rebase, merge, promote or rerun their historical checks.
+- No review submissions or inline threads were found for PR #142 or #143. The current owner-only review model remains as recorded; do not claim an independent approval.
+
+### Cloudflare controlled-account workflow — no newer genuine account report
+- The last genuine controlled-account run remains #46839546423: workflow `AI Council Controlled Account Acceptance (read-only)`, run 16, event `workflow_dispatch`, SUCCESS, created `2026-12-02T08:14:57Z`, exact Production source SHA `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`.
+- Its sanitized artifact #15584765029 is present and unexpired; size 2,414 bytes; SHA-256 `bf5c3e77f13beef31386ccb53641364d3d7aaf7fb0bdf4c42adecd862b053e81`.
+- For the specific canary Worker only, the report proves one active serving Version mapped to the successful official Cloudflare build for exact Production branch/SHA, traffic split 100%, no mapping mismatch, and `/health` HTTP 200 with matching release/service identity.
+- The same report did **not** return the root `observability` object or `observability.enabled`; actual account Observability remains UNVERIFIED. The Worker script settings endpoint's HTTP 200 does not close the missing-fields gap.
+- Cloudflare Subscriptions and Billing History each returned zero records; this is not proof of Free plan, no bill, no charge or no future liability. Billable Usage returned HTTP 403. Account Entitlements requires Account Read, which was not granted. Account plan/entitlements and official billable usage therefore remain UNVERIFIED.
+- Workers AI account usage remains UNVERIFIED. The 24-hour adaptive Analytics sample contained one returned row (1 request / 0 errors / 0 subrequests); this is neither an exhaustive traffic count nor a Workers AI billable meter.
+- PR #142's new Worker `/settings`, billing/spend-policy and daily `aiInferenceAdaptiveGroups` readers remain code/test evidence only; no genuine account workflow has consumed that head yet. The Analytics projection is an estimate, not an invoice or official billable meter.
+- Diagnostic run #46850062031 failed before runner allocation; its job has no usable account evidence, and no account GET result/artifact was produced. Do not retry the diagnostic push route or bypass the exact Production-ref/environment guard.
+- The account workflow remains protected to run on `gitops-v0.4-final` by schedule/manual dispatch. The connected GitHub actions available in this session expose read operations, not a workflow-dispatch operation. Do not use dummy commits, alternate triggers, branch/environment bypass, broader credentials or extra token scopes to force a read.
+
+### Streamlit runtime fingerprint and HOTFIX164.30
+- Production SHA remains `f055100...`, so preserve Gate 7 PASS only from the existing app-generated attestation: runtime SHA matched Production; PID 291; process start `2026-11-30T19:30:27.607Z`; nine-source bundle SHA-256 `b57f633cbe383dfd5d3c24fa61bbe2036a254083c32b6facfd5adea7dd9c4d7d`.
+- No new live PID/process-start attestation was obtained here. Do not claim a refreshed runtime observation. If Production source changes, this old fingerprint cannot be carried to the new SHA.
+- HOTFIX164.30 Gate 8 remains PASS from prior independent verification on the same unchanged Production SHA; do not rerun or generate synthetic Message/Request/Round/Bridge records.
+
+### Automation inventory and permissions
+- Five saved automations exist; exactly three are enabled and two expired standalone Cloudflare tasks remain disabled.
+- Enabled tasks remain unchanged: Provider monitoring at 08:00, Engineering at 09:00, Security/Public Beta at 10:00, all Asia/Riyadh. Their next runs are 2026-12-03 at those same times.
+- Engineering task `Automation_47dfcab693cc819181915f7498af1219` remains the sole writer of the permanent baseline and Issue #79. Provider task `Automation_23faf3bbda7081918aff464ea39b3b9a` and Security task `6af2e67dd9b481918a6478b70cf1e1b7` remain report-only.
+- Cloudflare monitoring remains embedded in Engineering; do not create a fourth task or enable either expired standalone Cloudflare task.
+- This follow-up did not start a parallel Engineering automation run, to avoid a competing writer. The existing schedule and roles are preserved.
+
+### Nine-gate decision
+1. Production public SECURITY DEFINER Advisor finding: PASS / CLOSED by Production migration/read-back. Do not reapply the migration.
+2. HIBP leaked-password protection and CAPTCHA: OPEN / disabled on the current Supabase Free configuration; no upgrade or Auth mutation.
+3. Hosted Auth settings: PASS_READ with residual settings recorded in the preceding authoritative checkpoint.
+4. Durable Worker Admin owner ↔ Supabase Auth identity binding: PARTIAL / NOT PROVEN.
+5. PostgREST private-schema exposure: PASS.
+6. Governance: OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER; no independent approval is claimed.
+7. Streamlit runtime fingerprint: PASS from prior exact-SHA app evidence only; no fresh PID/process start.
+8. HOTFIX164.30 deployed-commit closure: PASS from prior exact-SHA evidence; not repeated.
+9. Cloudflare: PARTIAL / UNVERIFIED. The specific canary's active version/source/100%-traffic/health mapping is PASS; account plan/entitlements, Billable Usage, Workers AI actual usage, live Observability fields/usage, and Log Explorer status remain UNVERIFIED.
+
+**PUBLIC BETA = NO-GO / BLOCKED.** Do not promote partial or unverified evidence to PASS.
+
+### Cost, privacy and non-mutation record
+- Strict $0 maintained. No paid tool/credit, provider API/inference, Workers AI inference, Cloudflare account/Worker/settings/traffic/billing mutation, token/scope/secret change, Supabase Auth/RLS/DB/ACL/operator mutation, Production merge/deploy/restart, or repeated successful test occurred.
+- No production application branch update was made. This checkpoint is documentation-only on the evidence branch.
