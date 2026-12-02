@@ -2041,15 +2041,26 @@ def _assert_provider_boundary(prompt: str, provider_prompt: str, bridge_controls
             raise RuntimeError("bridge value leaked into provider-layer prompt")
 
 
-def _provider_selection_preflight(selected_seat_keys, *, require_two_models: bool = False) -> tuple[bool, str]:
-    """Validate the operator's explicit per-message provider selection before lifecycle allocation."""
+def _provider_selection_preflight(
+    selected_seat_keys,
+    *,
+    require_two_models: bool = False,
+    allow_user_only: bool = False,
+) -> tuple[bool, str]:
+    """Validate provider selection before allocating a Message/Request/Round."""
     selected = tuple(dict.fromkeys(
         str(key).strip() for key in (selected_seat_keys or ()) if str(key).strip()
     ))
+    if not selected and not allow_user_only:
+        return False, (
+            "اختر مزوّدًا مجانيًا مؤهلًا واحدًا على الأقل، أو فعّل خيار "
+            "«حفظ الرسالة فقط دون استدعاء أي نموذج». لم ننشئ Message أو Request "
+            "أو Round، ولم نستدعِ أي مزوّد."
+        )
     if require_two_models and len(selected) < 2:
         return False, (
             "اختبار مشاركة السياق يتطلب اختيار مقعدين مختلفين على الأقل. "
-            "لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزود."
+            "لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
         )
     return True, ""
 
@@ -6464,14 +6475,23 @@ def run_app() -> None:
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
     with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):
+        save_without_ai = bool(st.checkbox(
+            "حفظ الرسالة فقط دون استدعاء أي نموذج",
+            value=False,
+            key=f"council_user_only_mode_{selection_nonce}",
+            help="هذا الخيار يحفظ رسالة المستخدم صراحةً دون طلب إجابة من أي نموذج.",
+        ))
         selected_provider_keys = tuple(st.multiselect(
             "اختر المقاعد التي ستتلقى هذه الرسالة",
             options=eligible_provider_keys,
-            default=[],
+            default=eligible_provider_keys,
             format_func=lambda key: provider_labels.get(key, key),
             key=f"council_selected_providers_{selection_nonce}",
-            help="المقاعد غير المختارة لن تتلقى الرسالة ولن تنفذ أي طلب API.",
+            disabled=save_without_ai,
+            help="تُحدد تلقائيًا كل المقاعد التي اجتازت سياسة عدم التكلفة؛ يمكنك إزالة أي مقعد.",
         ))
+        if save_without_ai:
+            selected_provider_keys = ()
         require_two_provider_test = bool(st.checkbox(
             "اختبار مشاركة السياق بين نموذجين (يتطلب مقعدين مختلفين)",
             value=False,
@@ -6479,9 +6499,17 @@ def run_app() -> None:
         ))
         if selected_provider_keys:
             st.caption(f"المقاعد المحددة لهذه الرسالة: {len(selected_provider_keys)}")
+            st.info("سيُرسل الطلب إلى المقاعد المجانية المؤهلة المحددة أعلاه فقط.")
+        elif save_without_ai:
+            st.info("وضع الحفظ فقط مفعّل: ستُحفظ رسالة المستخدم دون إنشاء استدعاء لأي نموذج.")
+        elif eligible_provider_keys:
+            st.warning("أزلت جميع المقاعد. لن يُرسل الطلب حتى تختار مقعدًا أو تفعّل وضع الحفظ فقط.")
         else:
-            st.info("لم يتم اختيار أي مزود. عند الإرسال ستُحفظ رسالة المستخدم دون استدعاء أي نموذج.")
-        st.caption("اختيار المقاعد هنا هو قفل تقني للإرسال؛ كتابة «لا تستدعِ نموذجًا» داخل نص الرسالة وحدها لا تغيّر التوجيه.")
+            st.warning(
+                "لا يوجد حاليًا أي وكيل اجتاز شروط الإرسال المجاني. لن يحصل المجلس على إجابة "
+                "حتى يتوفر اعتماد ونموذج Free مؤهلان؛ لم يتم تجاوز أي قيد فوترة."
+            )
+        st.caption("تحديد المقاعد هنا يقيّد الإرسال تقنيًا؛ نص الرسالة لا يغيّر توجيه المزوّدين.")
         if require_two_provider_test and len(selected_provider_keys) < 2:
             st.warning("اختبار مشاركة السياق لن يبدأ حتى تختار مقعدين مختلفين على الأقل.")
 
@@ -6542,7 +6570,7 @@ def run_app() -> None:
             type="primary",
             use_container_width=True,
             key=f"send_message_{st.session_state.input_nonce}",
-            disabled=False,
+            disabled=not selected_provider_keys and not save_without_ai,
         )
         if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
             st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
@@ -6636,6 +6664,7 @@ def run_app() -> None:
         selection_ok, selection_message = _provider_selection_preflight(
             selected_provider_keys,
             require_two_models=require_two_provider_test,
+            allow_user_only=save_without_ai,
         )
         if not selection_ok:
             st.error(selection_message)
