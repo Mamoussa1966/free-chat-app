@@ -239,9 +239,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 state="visible", timeout=15_000
             )
 
-            # Continue with the existing harmless local send smoke after
-            # replacing the boundary probe with an ordinary message.
-            message = "MOBILE-SEND-E2E-20261129-A7F3"
+            # Confirm that the composer still works after the character-boundary probe.
+            # Sending itself is intentionally blocked here because the fixture has no eligible provider.
+            message = "MOBILE-NO-PROVIDER-GUARD-20261202"
             composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
             composer.fill(message)
@@ -256,8 +256,6 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 exact=False,
             ).wait_for(state="visible", timeout=10_000)
             assert composer.input_value() == message
-
-            assert page.locator('textarea[aria-label="💬 رسالة المجلس"]').last.input_value() == ""
 
             dimensions = page.evaluate(
                 """() => ({
