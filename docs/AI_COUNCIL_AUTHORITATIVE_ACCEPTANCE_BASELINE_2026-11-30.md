@@ -5760,3 +5760,12 @@ No Supabase Auth config, OAuth credentials/secrets, Auth identities, DB/operator
 
 ### Strict non-actions
 No Supabase Auth settings/provider toggle, OAuth credential/secret, Auth identity, database/operator row/action, RLS/function, Cloudflare setting, billing, token/scope/permission, or Worker deployment change occurred. No production restart, no PR other than #146 merged, no owner login/consent, no provider inference, no paid tools, and no $0 policy deviation.
+
+### Post-merge Production CI closure — merge SHA 6765185 (2026-12-02)
+- Exact Production push workflow runs are now completed SUCCESS on merge commit `6765185346f7c27609241e95908baab6ee94ad7a`:
+  - AI Council CI [#46965041235](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46965041235) — SUCCESS.
+  - HOTFIX164.15 [#46965041240](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46965041240) — SUCCESS; its downstream “publish only after explicit final-closure evidence” job was SKIPPED (not counted as pass or release).
+  - HOTFIX164.16 [#46965041330](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46965041330) — SUCCESS.
+  - HOTFIX164.17 [#46965041248](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46965041248) — SUCCESS.
+- These are CI/regression checks only. They do not execute the protected controlled-account workflow and do not reveal Production Auth provider settings.
+- The protected controlled-account workflow has not yet returned a Production-ref run/artifact for merge SHA `6765185...`; no config values are inferred.
