@@ -5018,3 +5018,23 @@ This evidence-only update records the current review after the previously publis
 ### Side effects and cost boundary
 
 This continuation used read-only GitHub and Supabase queries only. No Production source ref, migration, Auth setting, RLS policy, operator, secret, API token, scope, permission, billing, Cloudflare Worker, traffic allocation or deployment was changed. No provider inference, paid API, paid browser, scraping credit or monitoring plan was used. No successful test was repeated.
+
+
+---
+
+## LIVE CONTINUATION UPDATE 2 — 2026-12-02 20:42 Asia/Riyadh
+
+### Isolated correction for Production migration source drift
+
+- Created replacement branch `fix/production-worker-admin-migration-source-sync-20261202` directly from exact current Production HEAD `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`.
+- Opened PR #145: https://github.com/Mamoussa1966/free-chat-app/pull/145
+- Current PR head: `4707563d0ba80c11d761accbac1cea3ec26896b2`; base exact Production SHA `1a9af6d...`; GitHub currently reports OPEN / UNMERGED / MERGEABLE, 3 files changed, 340 additions / 3 deletions.
+- PR #145 restores already-applied migration source `supabase/migrations/20261202091508_worker_admin_dispatch_invoker_wrapper.sql`, updates the gateway pgTAP test from the stale 21-assertion SECURITY DEFINER expectation to the 27-assertion SECURITY INVOKER/private-boundary suite, and adds a reconciliation note.
+- The SQL was copied from the existing stale PR #143 source branch; it is not a new migration design. Supabase Production history already records version `20261202091508`. **No migration was run or reapplied on Production.**
+- Current status checks on the new PR: zero combined commit statuses; GitHub Actions run history returned no push or pull_request workflows yet; branch-filtered Actions run list returned total_count=0. Therefore CI and Supabase migration test status are PENDING / NOT RUN, not PASS. Do not merge until exact-head validation actually appears and passes.
+- PR #145 has zero submitted reviews and zero inline threads at creation. Independent review is still unsatisfied.
+- PR #143 remains open on its stale base and must not be merged or retargeted directly. PR #145 is the current-base replacement for source synchronization; it is not an authorization to modify Production.
+
+### Safety boundary for PR #145
+
+No Production branch update, database migration execution, Auth/RLS/operator mutation, secret/token/scope/permission change, billing action, Worker deployment, traffic change, provider inference, Workers AI inference, paid service or paid credit occurred. The source-only branch/PR is isolated. The Public Beta decision remains NO-GO until every required gate and independent approval is satisfied.
