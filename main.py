@@ -6488,11 +6488,11 @@ def run_app() -> None:
         selected_provider_keys = tuple(st.multiselect(
             "اختر المقاعد التي ستتلقى هذه الرسالة",
             options=eligible_provider_keys,
-            default=eligible_provider_keys,
+            default=[],
             format_func=lambda key: provider_labels.get(key, key),
             key=f"council_selected_providers_{selection_nonce}",
             disabled=save_without_ai,
-            help="تُحدد تلقائيًا كل المقاعد التي اجتازت سياسة عدم التكلفة؛ يمكنك إزالة أي مقعد.",
+            help="اختر صراحةً المقعد أو المقاعد التي ستتلقى هذه الرسالة؛ لا يُستدعى أي مزوّد دون اختيارك.",
         ))
         if save_without_ai:
             selected_provider_keys = ()
