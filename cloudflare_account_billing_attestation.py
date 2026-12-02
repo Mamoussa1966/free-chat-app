@@ -74,6 +74,9 @@ def summarize_billing_profile(payload: Any) -> dict[str, Any]:
     result = _result(payload)
     if result is None:
         return {"status": "UNVERIFIED_BILLING_PROFILE_RESPONSE"}
+    observed_fields = ("account_type", "state", "is_partner", "next_bill_date", "balance")
+    if not any(key in result and result.get(key) is not None for key in observed_fields):
+        return {"status": "UNVERIFIED_BILLING_PROFILE_FIELDS_NOT_RETURNED"}
     return {
         "status": "PASS",
         "account_type": _short_string(result.get("account_type"), 32),
@@ -95,6 +98,9 @@ def summarize_billing_credits(payload: Any) -> dict[str, Any]:
     percent = _finite_number(result.get("percent_consumed"))
     days = result.get("days_remaining")
     currency = result.get("currency")
+    observed_fields = ("has_record", "eligible", "percent_consumed", "days_remaining", "currency")
+    if not any(key in result and result.get(key) is not None for key in observed_fields):
+        return {"status": "UNVERIFIED_BILLING_CREDITS_FIELDS_NOT_RETURNED"}
     return {
         "status": "PASS",
         "has_record": _bool_or_missing(result, "has_record"),
@@ -128,7 +134,11 @@ def summarize_unpaid_invoices(payload: Any) -> dict[str, Any]:
     nonzero_due_values = [_nonzero_decimal(item.get("amount_to_pay")) for item in valid]
     nonzero_amount_due = any(value is True for value in nonzero_due_values)
     amount_due_known = all(value != "not_returned" for value in nonzero_due_values)
-    status = "PASS" if invalid_count == 0 else "UNVERIFIED_INVALID_INVOICE_RECORDS"
+    status = (
+        "UNVERIFIED_INVALID_INVOICE_RECORDS" if invalid_count
+        else "PASS" if amount_due_known
+        else "PARTIAL_UNVERIFIED_INVOICE_AMOUNT_FIELDS"
+    )
     return {
         "status": status,
         "unpaid_invoice_count": len(valid),
