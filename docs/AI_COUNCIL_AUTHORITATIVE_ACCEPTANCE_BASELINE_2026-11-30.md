@@ -3541,3 +3541,64 @@ Read this baseline first, newest Issue #79 comment second, then re-fetch Product
 - All three automation prompts were updated successfully on 2026-12-02; schedules and enabled state were preserved. No automation was manually re-run.
 - Latest durable Issue #79 continuation before this supplement: [comment #7337734564](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7337734564). PR #142 exact-head CI details are also recorded in its PR thread [comment #7337754888](https://github.com/Mamoussa1966/free-chat-app/pull/142#issuecomment-7337754888).
 
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — 2026-12-02 10:55 Asia/Riyadh
+
+### Re-entry and production identity
+- This checkpoint follows the mandatory read order: this permanent baseline, latest Issue #79 comment #7337789233, then direct Production/PR/CI reads.
+- Repository default branch and protected Production branch: `gitops-v0.4-final`.
+- Direct branch read still returns Production SHA `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; no Production commit or deployment was created in this continuation.
+- Production CI scheduled run [#46796094382](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46796094382) remains SUCCESS on this exact SHA: 1,111 passed / 3 skipped / 0 failed; ZIP round-trip and SHA-256 validation passed. It was not re-run.
+- Production Status Report [#46796227261](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46796227261) completed as a successful workflow but carries internal WARN; it does not establish a current live deployment or Cloudflare account read.
+- Cloudflare's official exact-SHA Worker build check [#142880087993](https://github.com/Mamoussa1966/free-chat-app/runs/142880087993) remains SUCCESS for Worker `ai-council-cloudflare-canary`, Build ID `5fd505ea-212c-4755-a14a-8bd40d453824`, Version ID `cf7ec155-3cf5-4e10-8146-f45364ff0cb8`. It proves build/source identity only, not that this version is the active serving version receiving the 100% traffic split.
+
+### Cloudflare controlled account read — still missing current run
+- Workflow `AI Council Controlled Account Acceptance (read-only)`, ID `436857046`, path `.github/workflows/controlled-account-acceptance.yml`, has a daily Cron `15 7 * * *` (= 10:15 Asia/Riyadh) and a strict exact-production-ref guard. The default branch is Production and the workflow source on the current SHA contains the schedule.
+- At 10:55 Asia/Riyadh on Dec 2, direct GitHub Actions run-list reads returned no Dec 2 scheduled run for workflow ID 436857046. The only observed account read remains [#46701977512](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512), a Dec 1 manual dispatch on stale SHA `abfaad8b001ce979686db4a9f7d52c7b0b1a0de1`, with artifact [#15516032299](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46701977512/artifacts/15516032299). It must not be represented as current.
+- The current GitHub connector supports only GET reads and has no workflow_dispatch action. No trigger was submitted. Do not bypass the actor/ref guard, relax the environment, push a dummy Production commit, widen token scopes, or relabel the stale artifact. A missing run record does not reveal why the scheduled execution did not appear; do not guess whether Actions scheduling is disabled, delayed or blocked.
+- Consequently, current Cloudflare serving-version → exact build/SHA → traffic split, Analytics/Observability completeness, billable usage, Workers AI usage and account plan remain PARTIAL/UNVERIFIED. Empty analytics rows, HTTP 403, empty billing/subscription arrays and absent fields are not zero usage, no bill, Free plan, disabled Observability or evidence of no traffic.
+- Account plan boundary: Worker `usage_model` is an execution pricing mode, not the account's Workers Free/Paid plan. The specific account entitlements API requires Account Read; that permission is not in the existing read-only token scope and was not added. Billing profile/credits/unpaid invoices can add account billing context but cannot alone prove the account-level Workers plan.
+- Official references: Cloudflare Billing Profile GET and Billing Read permission (https://developers.cloudflare.com/api/resources/billing/subresources/profiles/methods/get/); Credits (https://developers.cloudflare.com/api/resources/billing/subresources/credits/); Unpaid Invoice (https://developers.cloudflare.com/api/resources/billing/subresources/unpaid_invoice/); Account Entitlements GET and Account Read permission (https://developers.cloudflare.com/api/resources/accounts/subresources/entitlements/methods/list/); Workers Observability metrics (https://developers.cloudflare.com/workers/observability/metrics-and-analytics/).
+
+### PR #142 — branch-only billing projection correction
+- PR [#142](https://github.com/Mamoussa1966/free-chat-app/pull/142) remains Draft / Open / Unmerged; exact base is current Production `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; latest head after the projection hardening is `6e52554d5ff44faf63353b13f02bf932af00115e`.
+- The projection code was corrected because earlier Billing Profile and Credits summaries could return `PASS` with only one allowlisted field present. On the PR branch only:
+  - Billing Profile requires both valid `account_type` and `state` for `PASS`; otherwise an observed partial response is explicitly `PARTIAL_UNVERIFIED`.
+  - Credits requires a typed `has_record`; when true, eligibility, valid percentage, remaining days and currency must be present for `PASS`. An explicit `has_record=false` is separately reported and is not interpreted as a Free account plan.
+  - Missing date/balance values remain `not_returned`; no PII, payment details, exact credit amounts or invoice identifiers/URLs are exported.
+- Exact PR validation [run #46836443586](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46836443586) SUCCESS: 1,124 passed / 3 skipped / 0 failed; Release ZIP round-trip and SHA-256 sidecar validation PASS. Artifact [#15582266547](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46836443586/artifacts/15582266547), uploaded digest `sha256:709e59f78be8d551cc3d23b2207a9747a86836867143afa93c3609da461af81c`.
+- PR discussion comment [#7338768423](https://github.com/Mamoussa1966/free-chat-app/pull/142#issuecomment-7338768423) records the correction and checks. PR #142 still has no submitted review and no review threads. The CI result is PR branch validation only, not an account read or Production deployment. Do not merge or mark ready solely because CI is green.
+
+### All open PRs — exact heads and review state
+Nine PRs are open at this checkpoint:
+| PR | State | Base SHA | Head SHA | Exact-head checks | Review state |
+|---|---|---|---|---|---|
+| #142 | Draft | `f055100b5d8d` | `6e52554d5ff4` | new CI PASS, 1,124/3 | no reviews; no threads |
+| #136 | Ready for review | `20c0a34ebce` | `712d89fe8acf` | CI PASS; preview skipped | no reviews; no threads |
+| #135 | Draft | `20c0a34ebce` | `2aebe9728a7f` | CI/browser/Auth/RLS/voice checks PASS; preview/Python compatibility skipped | no reviews; no threads |
+| #134 | Draft | `20c0a34ebce` | `23fde462cd5c` | CI PASS; preview skipped | no reviews; no threads |
+| #133 | Draft | `20c0a34ebce` | `e178e3da6c1c` | CI PASS; preview/Python compatibility skipped | no reviews; no threads |
+| #128 | Draft | `487fd1d24d8c` | `88195a335992` | CI/Auth/RLS/non-operator HTTP checks PASS; preview/compatibility skipped | no reviews; no threads |
+| #127 | Draft | `487fd1d24d8c` | `90e1572974e8` | CI/Auth/RLS checks PASS; preview/compatibility skipped | no reviews; no threads |
+| #118 | Draft | `9bb006b97fd8` | `f0290f488847` | CI PASS; preview/Python compatibility skipped | one COMMENTED review only, not APPROVED; no threads |
+| #112 | Draft | `b4883ff5f33a` | `f33a0f3a7282` | CI/browser/Auth/RLS/voice checks PASS; preview/Python compatibility skipped | no reviews; no threads |
+- Only PR #142 is based on the current Production SHA; other PRs have stale bases. No rebase, approval, merge or promotion was done. All nine PRs have zero review threads; no PR has independent approval. PR #118's COMMENTED review is not an approval.
+- Ruleset #25483477 remains active with no bypass actors and strict required CI, but required approvals are zero in this one-account repository; independent human review gate remains NOT SATISFIED.
+
+### Streamlit / HOTFIX closure and security gates
+- Gate 7 Streamlit runtime remains PASS for Production SHA `f055100...` from the application-generated Dec 1 report: actual git SHA, PID 291, process start `2026-11-30T19:30:27.607Z`, nine-file source bundle SHA-256 `b57f633cbe383dfd5d3c24fa61bbe2036a254083c32b6facfd5adea7dd9c4d7d`. The app report remains current with respect to source SHA because Production has not advanced. Do not re-run successful runtime/closure tests merely for a newer timestamp.
+- Gate 8 HOTFIX164.30 remains PASS for the two explicit pre-existing canonical Request IDs recorded above, from the independent verifier. No new workflow closure dispatch is claimed.
+- Gates 1–6 remain as last read: Security Advisor two warnings OPEN; leaked-password protection disabled on Free and unresolved; hosted Auth settings UNVERIFIED until fresh scoped account data; Worker Admin owner consent NOT PROVEN; PostgREST exposed schemas UNVERIFIED until fresh management settings; independent human review NOT SATISFIED with a single account and zero required approvals.
+- Gate 9 remains PARTIAL/UNVERIFIED because no current-SHA Cloudflare account artifact was generated/found. Overall Public Beta is **NO-GO / BLOCKED**.
+
+### Automation state at 10:55 Asia/Riyadh
+- Engineering automation `Automation_47dfcab693cc819181915f7498af1219`: enabled; Dec 2 run `0b9ac29d-2178-8330-bd1a-88eff6595ece` completed at 07:00:22Z, before the Cloudflare read schedule; next Dec 3 09:00 Asia/Riyadh.
+- Security automation `6af2e67dd9b481918a6478b70cf1e1b7`: enabled, report-only; next Dec 3 10:00 Asia/Riyadh.
+- Provider automation `Automation_23faf3bbda7081918aff464ea39b3b9a`: enabled, report-only; Dec 2 run `2a09426c-5a8c-8327-b97a-dba76523c495` FAILED with a generic task error and did not complete a provider eligibility check; next Dec 3 08:00 Asia/Riyadh.
+- No provider inference, account setting change, credential change, billing change, Auth/RLS/DB change, Cloudflare Worker/traffic change, conversation lifecycle write or Production deploy occurred.
+
+### Mandatory re-entry rule
+At every continuation: read this branch's latest permanent baseline first, then fetch every Issue #79 comment and read the newest one, then re-fetch exact Production HEAD, all open PRs/base/head/reviews/threads/exact-head checks, and the newest genuine account-read run/artifact. Treat the absence of a scheduled run as missing evidence, not PASS. Engineering is the only writer of this baseline and Issue #79; Security/Provider automations are report-only. Keep the $0, read-only-by-default policy and do not repeat successful tests without a relevant source change or regression.
