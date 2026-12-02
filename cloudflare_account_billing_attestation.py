@@ -127,6 +127,23 @@ def summarize_worker_observability_settings(settings: Any) -> dict[str, Any]:
     enabled = observability.get("enabled")
     if not isinstance(enabled, bool):
         return {"status": "UNVERIFIED_OBSERVABILITY_ENABLED_NOT_RETURNED"}
+    if enabled is False:
+        # An explicitly disabled root switch is a complete, observed state.
+        # Nested logs/traces controls are irrelevant while the Worker-wide
+        # Observability feature is off; do not misclassify omitted sub-objects.
+        root_rate = _observability_rate(observability.get("head_sampling_rate"))
+        if root_rate == "invalid":
+            return {"status": "UNVERIFIED_OBSERVABILITY_RATE_INVALID"}
+        return {
+            "status": "PASS_READ",
+            "enabled": False,
+            "head_sampling_rate": root_rate,
+            "logs": {"status": "NOT_CONFIGURED_WHILE_DISABLED"},
+            "traces": {"status": "NOT_CONFIGURED_WHILE_DISABLED"},
+            "agents": {"status": "NOT_CONFIGURED_WHILE_DISABLED"},
+            "issues_enabled": "not_returned",
+            "all_destinations_exported": False,
+        }
     root_rate = _observability_rate(observability.get("head_sampling_rate"))
     if root_rate == "invalid":
         return {"status": "UNVERIFIED_OBSERVABILITY_RATE_INVALID"}
