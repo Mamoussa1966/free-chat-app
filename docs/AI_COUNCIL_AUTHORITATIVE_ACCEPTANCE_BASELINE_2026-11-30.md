@@ -4042,3 +4042,26 @@ This update records the latest read-only continuation after the prior 12:28 chec
 - Verified active daily tasks remain exactly three: Provider 08:00, Engineering 09:00, Security 10:00 Asia/Riyadh. Engineering is the sole writer of this baseline and Issue #79; Provider/Security are report-only. Cloudflare daily read-only check remains embedded in Engineering. The separate expired Cloudflare tasks remain disabled; do not create a fourth task.
 - The existing Engineering task's first-priority instructions already direct the next run to fetch the current branch-relative baseline first, then newest Issue #79 comment, then Production/PRs/CI and newest genuine Cloudflare account artifact. Its next run remains 2026-12-03 09:00 Asia/Riyadh.
 - Strict $0 preserved. No paid credits/tools, provider inference/API tests, scope/secret/token changes, Cloudflare account/Worker/traffic/billing/Observability/Log Explorer mutations, Supabase Auth/RLS/DB/operator changes, Production merge/deploy/restart, repeated successful tests, or synthetic conversation lifecycle writes occurred.
+
+
+---
+
+## CHATGPT PERSONAL MEMORY CAPABILITY CHECK — 2026-12-02
+
+### Request and verification result
+- The owner requested a direct, immediate, verifiable write of the AI Council project context into ChatGPT's personal Memory, while preserving this repository as the permanent authoritative record.
+- The available connected-tool inventory was inspected for Memory, Saved Memories, Personalization and account-memory actions. **No ChatGPT Memory write or read/verification action is exposed to this assistant in this session.**
+- The available `user_settings` actions only read/update accent color, appearance and personality; they do not expose Memory switches, Memory Summary contents, Saved Memories or a memory-write endpoint.
+- Therefore a synchronous forced save and an independent read-back verification from this assistant are **NOT AVAILABLE**. Do not claim that a ChatGPT personal Memory item was successfully written, do not report it as PASS, and do not confuse conversation context or this GitHub commit with account Memory.
+- OpenAI's current Memory help describes Memory as automatically updated and managed, with controls under **Settings → Personalization → Memory**. Where the Memory Summary editor is available, the account owner can type a correction/update in its text box; saved-memory behavior and controls vary by plan, region, platform and rollout. The summary is a high-level view and may not expose every remembered detail. Official documentation: https://help.openai.com/en/articles/8590148-memory-in-chatgpt
+- The agent cannot inspect this account's live Memory toggle, open its Memory Summary UI, or read back the account's saved-memory database through any available connected action. User-side review/edit is the only supported path found for a direct visible check in this session.
+ 
+### Durable repository record
+- **GitHub persistence: VERIFIED** independently from ChatGPT Memory.
+- Evidence-only branch: `evidence/acceptance/20261201-f055100-live-streamlit-cloudflare`.
+- Pre-update baseline commit: `7d7c48d2ccc9991975cd56edacbb316842e8e28b`; pre-update file blob: `9b4a92f2abe95b44fb911dcb9ed49540ebd31dc9`.
+- Production `gitops-v0.4-final` was directly re-read and remains `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; no production source change was made.
+- The newest actual Issue #79 comment before this update was `#7341626374` (2026-12-02 09:52:50Z); it was re-fetched from the paginated comments collection and confirmed as the latest comment.
+- This is a documentation-only evidence-branch update. No production code, account setting, Memory toggle, token, secret, automation schedule, provider, Cloudflare, Supabase, Streamlit or billing configuration was modified. No paid tool or external credits were used.
+- Acceptance state for this request: **ChatGPT Personal Memory direct write/read-back = NOT AVAILABLE FROM CURRENT AGENT TOOLING**; **GitHub authoritative baseline persistence = VERIFIED**.
+- At each continuation, re-read the latest baseline branch/file and actual newest Issue #79 comment before relying on prior checkpoint data. The repository remains the authoritative project source if ChatGPT Memory is unavailable or omits details.
