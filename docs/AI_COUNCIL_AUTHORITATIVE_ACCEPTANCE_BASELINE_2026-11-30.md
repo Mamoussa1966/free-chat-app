@@ -5107,3 +5107,77 @@ Official Cloudflare Workers AI pricing (updated 2026-11-18): https://developers.
 - The notice states that PR #143 is based on stale/diverged Production ancestry, must not be merged or retargeted directly, and that PR #145 is the current-base replacement for source synchronization.
 - PR #143 remains open/unmerged; it was not closed, merged, rebased or retargeted. The notice is a preventive governance comment only.
 - PR #145 remains open/unmerged and CI has not yet run; no validation or release claim is upgraded by this comment.
+
+
+---
+
+## LIVE CONTINUATION UPDATE 3 — 2026-12-02 21:04 Asia/Riyadh
+
+This update records a fresh read-only repository/CI/review/automation inspection. It supersedes older status statements where they conflict. It does not authorize or perform production mutations.
+
+### Production identity and Council send reliability
+
+- Direct GitHub branch read confirms protected Production `gitops-v0.4-final` HEAD remains `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`.
+- PR #144 is CLOSED / MERGED at that exact SHA. The commit signature is verified by GitHub.
+- Six exact-head push workflows are completed SUCCESS: AI Council CI (#2244); HOTFIX164.15 (#242; conditional publish remains SKIPPED, not a publish); HOTFIX164.16 (#225); HOTFIX164.17 (#221); Mobile UI (#100); Voice (#236). No successful workflow was rerun in this continuation.
+- The production Send guard is deliberate: the user must explicitly select an eligible seat before Send, or explicitly choose the save-without-AI path. An empty provider selection disables Send; this is not an outage and must not be bypassed with automatic provider selection.
+- Provider execution waits are bounded (25 seconds per provider HTTP attempt; 300 seconds per seat cascade and whole request). The existing ten-model Free cascade and zero-cost eligibility guards remain preserved. No provider or Workers AI inference was performed.
+
+### Streamlit runtime identity — Gate 7 PASS, with restart caveat
+
+- The app-generated read-only attestation reports runtime `git_rev_parse_HEAD=1a9af6d76a43a5f4d82411f89fd79432d0a2809e`, matching Production.
+- PID 289; procfs process start `2026-12-02T12:18:17.293Z`.
+- All nine runtime source-file SHA-256 values were independently recomputed from the exact Production source and match 9/9. Canonical source-bundle SHA-256: `8b82c33e061ae216576fa30a61dbed42f24f11523c64adb4ca28722cb9fda916`.
+- Gate 7 is PASS for current source identity and bundle equality. The PID start predates PR #144's merge at approximately 15:56 UTC; do not claim a post-merge process restart. No restart/redeploy was performed or required to refresh this evidence.
+
+### HOTFIX164.30 — Gate 8 PASS
+
+- Independent read-only deployed-commit verifier on exact Production SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e` returned `status=PASS`, `live_final_closure_proven=true`, target/historical scope PASS, production-head binding PASS and `errors=[]`.
+- The two explicitly selected existing Requests are `025b74c0d0e044ac9a54cb56d4bd85f8` (Round 1) and `947c8cd69e0c4349892423af4751a426` (Round 2). Both passed all ten evidence categories, message/request/round identity bindings, executed-model attestation and strict Bridge proof.
+- This verifier ran locally at `2026-12-02T17:09:26Z` using the exact Production source and successful exact-SHA CI package. It was NOT a newly executed GitHub Actions closure run; do not label it as one.
+- Two unrelated historical Requests `58f1dba1a5164b8caa12eb00be111b4c` and `6758325c035a492680030ed83a6368a7` remain individually NOT_PROVEN for missing historical Cascade Summaries / Executed Models. They were not changed or relabeled.
+- No Message, Request, Round or Bridge was created; no provider call/cascade was invoked; canonical counts remained 16/16/16.
+
+### Cloudflare — Gate 9 PARTIAL / UNVERIFIED
+
+- Latest controlled account report remains run #46928526808, artifact #15633355754, exact-SHA-bound to Production `1a9af6d...`.
+- Worker `ai-council-cloudflare-canary` reports one serving version; 100% of that Worker's deployment-version traffic allocation maps to the exact current Production SHA; official Workers Builds source mapping PASS; health endpoint HTTP 200 with matching service/release identity.
+- Returned adaptive 24-hour analytics show 4 requests, 0 errors and 0 subrequests across returned rows only. This does not prove complete account-wide totals or that all end-user AI Council traffic passes through this Worker.
+- Account Workers Free/Paid plan and entitlements remain UNVERIFIED. `usage_model=standard` with `is_account_plan=false` is not a plan entitlement. Empty subscription/billing-history results, invoice/profile HTTP 404, credits with no exact balance, and Billable Usage HTTP 403 are not proof of Free status or zero charges.
+- Workers AI actual Neurons/inference usage remains UNVERIFIED; no returned rows means `NO_ROWS_RETURNED_NOT_ZERO_USAGE`, not zero.
+- Observability settings omitted the required Observability object/enabled field. Configuration, ingestion, retention and Log Explorer entitlement/status remain UNVERIFIED. Do not enable paid Log Explorer or change any account setting under the $0 policy.
+- The controlled account workflow `.github/workflows/controlled-account-acceptance.yml` is read-only and gated to the protected Production ref / `acceptance-readonly` environment. It supports `workflow_dispatch` and schedule, but the connected GitHub tools in this session expose GET/read operations only and no workflow-dispatch action; no new run was fabricated or triggered. No direct Cloudflare account connector is available here. Do not use paid browser/scraping credits or widen token scopes to work around this limitation.
+
+### Supabase security, Auth and identity gates
+
+1. Public SECURITY DEFINER Advisor finding: PASS / CLOSED. The public wrapper is SECURITY INVOKER; the isolated private implementation remains SECURITY DEFINER with fixed search path and scoped privileges. Do not reopen the closed public finding.
+2. Leaked-password protection (HIBP): OPEN / unavailable on the current Supabase Free plan; do not upgrade.
+3. Hosted Auth: READ / RESIDUALS OPEN. Last exact-SHA read: signup enabled, CAPTCHA disabled, HIBP disabled, password minimum 12. Twelve characters is the selected policy and is not a 12-versus-14 defect. No Auth setting changed.
+4. Worker Admin operator-to-owner GitHub identity binding: NOT PROVEN. The read-only diagnostic found no operator row with a matching GitHub OAuth identity for the owner. Do not manufacture identity links or change operator enrollment.
+5. PostgREST private-schema exposure: PASS.
+6. Independent governance review: NOT SATISFIED. Owner-only review/waiver is not independent approval.
+7. Streamlit source identity: PASS with the process-start caveat above.
+8. HOTFIX164.30 deployed-commit/two-target closure: PASS with the scope limitations above.
+9. Cloudflare: PARTIAL / UNVERIFIED as described above.
+
+### Migration-source reconciliation and open PRs
+
+- Production database migration version `20261202091508` is already applied. Never reapply it.
+- PR #145 is the current-base, source-only reconciliation on base SHA `1a9af6d...`, head `4707563d0ba80c11d761accbac1cea3ec26896b2`. It restores the already-applied migration file, updates the gateway test to the 27-assertion SECURITY INVOKER/private-boundary contract, and adds reconciliation documentation. Current inspection found no commit statuses, no pull_request/push workflow runs, no submitted reviews and no review threads. CI is PENDING / NOT RUN. Do not merge it before exact-head checks and required independent governance review.
+- PR #143 is stale/diverged (base `f055100...`); Issue #79 comment #7353497559 marks it superseded by #145. It remains open/unmerged. Do not merge, retarget, rebase or reapply its migration.
+- Ten PRs are currently OPEN / UNMERGED: #145, #143, #136, #135, #134, #133, #128, #127, #118 and #112. Their current heads/bases were re-read. #136/#135/#134/#133/#128/#127/#118/#112 are on old Production bases; prior successful CI on their current heads does not establish current-base readiness or independent approval. #118 has only an owner-authored COMMENTED review, not an independent approval. No open PR has a new independent approval; no review-thread closure is claimed.
+- Exact-head run inspection found PR #145 has no runs/statuses yet. Other PRs have prior successful runs on their listed heads, plus intentional Python Compatibility skips where shown. No CI was repeated.
+
+### Daily automation state
+
+- The three existing daily tasks remain enabled: provider monitoring at 08:00, Engineering (sole Baseline/Issue #79 writer) at 09:00, and Security/Public Beta report-only at 10:00, all Asia/Riyadh.
+- The two standalone Cloudflare monitoring tasks remain paused/expired after 2026-12-01. They were not resumed because no free, authorized account-session path is available; the account workflow cannot be manually dispatched via the connected GET-only GitHub tool.
+- Preserve the existing roles, schedules, zero-cost limits and no-duplicate automation policy.
+
+### Release decision and non-actions
+
+**PUBLIC BETA = NO-GO / BLOCKED.** Gates 1, 5, 7 and 8 pass. Gates 2, 3 residuals, 4, 6 and 9 prevent a truthful GO. Do not announce GO, auto-select providers, or bypass any gate.
+
+This continuation used read-only GitHub repository/workflow/review inspection and existing recorded acceptance evidence. No Production branch or database mutation, migration execution, Auth/RLS/operator change, secret/token/scope/permission change, billing action, Cloudflare settings/deployment/traffic change, Streamlit restart, provider inference, Workers AI inference, paid tool/credit use, PR merge, or successful-test rerun occurred.
+
+**Next safe action:** continue read-only tracking of PR #145 exact-head validation and collect a new controlled Cloudflare/Supabase account report only through the already-protected read-only workflow when a free authorized trigger is genuinely available. Reassess Public Beta only after all nine gates and required independent governance are evidenced.
