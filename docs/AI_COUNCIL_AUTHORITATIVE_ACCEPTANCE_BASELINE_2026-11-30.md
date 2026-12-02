@@ -5776,3 +5776,68 @@ No Supabase Auth settings/provider toggle, OAuth credential/secret, Auth identit
 - Neither current file contains a GitHub `linkIdentity` / `link_identity` initiation or GitHub OAuth provider callback. No link button, OAuth redirect, state/PKCE flow or callback handler exists in the inspected Production source.
 - Therefore, a `READY_FOR_OWNER_OAUTH` configuration report will not mean the user can immediately complete linking through the current Worker Admin UI. The next isolated code change after the report must add a user-initiated GitHub link action using the exact existing authenticated Supabase user session, one-time OAuth state/PKCE validation and an allowlisted app redirect/callback. It must not put access/refresh tokens in URLs, logs or browser localStorage, and must reject a callback that authenticates a different Supabase user.
 - That UI/flow is not implemented or merged. It needs its own code review, negative/positive tests and specific merge authorization. No Auth, DB, operator, secret, OAuth config, Production setting or account change was made during this inspection.
+
+
+## 2026-12-02 — Current Production re-audit: Gate 4 and security boundary
+
+### Authority and exact heads
+- Re-read this Baseline from evidence branch `evidence/acceptance/20261202-1a9af6d-live-gate-review`, branch HEAD `b65aeee1804cc0a37bb9a943e0edcc7af5efa8f7`; the pre-append file blob was `576c5477477d793919ef753452b10e61cef03f1a`.
+- Re-read the latest actual Issue #79 comment before this update: comment `7358084356`. This entry supersedes it with direct current-head and live database checks.
+- Production branch `gitops-v0.4-final` is still exactly `6765185346f7c27609241e95908baab6ee94ad7a`. No Production ref, deployment, secret, Auth setting, database row, permission, billing configuration, or Cloudflare setting was changed in this review.
+
+### Gate 4 — still OPEN; owner identity link is absent
+Direct read-only SQL against Supabase project `wzhsilufajemyqtednie` (ACTIVE_HEALTHY) returned:
+- GitHub identity rows in `auth.identities`: `0`.
+- Users with provider `github` and exact GitHub owner provider ID `319539287`: `0`.
+- Enabled `private_cloudflare.worker_admin_operators` rows: `1`.
+- Enabled operator rows matching that exact GitHub owner identity's Auth user: `0`.
+
+The current Production app sources are:
+- `pages/10_Cloudflare_Worker_Admin.py` blob `1c73067d2c8ae8334b3468782e690977499efd49`.
+- `supabase_streamlit_auth.py` blob `f005293b76fd1872c09f64569d9ee6cc1363f729`.
+- `supabase_auth.py` blob `f485acfd4676bbc5b842ac457ae157a813fa1005`.
+
+The app has verified email/password Supabase Auth, but no dedicated GitHub identity-link entry point or callback. Supabase documents manual identity linking as Beta; the signed-in user must initiate it and complete the provider consent redirect. The protected, sanitized account-settings report has not yet supplied current-head proof that GitHub OAuth is enabled and manual identity linking is enabled. Therefore do not create a speculative OAuth callback, alter Auth configuration, or claim the Owner identity has been linked.
+
+A source-only implementation may proceed only after the read-only config report confirms the provider and linking configuration and the exact app redirect is allowlisted. The flow must use PKCE, bind the callback to the original verified Supabase user, consume the transaction once, scrub the callback URL, and never persist access/refresh tokens in URLs, logs, or plaintext browser storage. The Owner must perform the actual GitHub consent in their own authenticated browser session; this cannot be impersonated by an automation or assistant. After consent, require the exact provider ID `319539287` to be attached to the same Auth user UUID as the enabled Worker Admin operator, then enforce the condition in the dispatcher (fail closed) and prove positive and negative cases before Gate 4 can pass.
+
+References:
+- Supabase Identity Linking (manual linking is Beta): https://supabase.com/docs/guides/auth/auth-identity-linking
+- Supabase PKCE flow (single-use, five-minute auth code; verifier must be present on the same browser/device): https://supabase.com/docs/guides/auth/sessions/pkce-flow
+
+### Security-definer boundary — current Production database evidence
+A direct read-only catalog inspection found:
+- No `SECURITY DEFINER` functions in the `public` schema.
+- One internal function, `private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)`, with fixed `search_path = pg_catalog, auth, private_cloudflare`.
+- The internal function checks `auth.uid()`, authenticated/non-anonymous status, non-deleted and non-banned Auth user, an enabled Worker Admin operator row, allowed action, and AAL2 for non-list operations; denials are audited.
+- The internal function is not executable by `anon` or `PUBLIC`; it is executable by `authenticated` for the guarded internal gateway.
+- Public entry point `public.cloudflare_worker_admin_dispatch` is `SECURITY INVOKER`; `anon` and `PUBLIC` cannot execute it, while `authenticated` can.
+- `anon` has no `USAGE` on `private_cloudflare`; authenticated users are still subject to the internal operator/AAL2 guards.
+
+This supports closing the former generic SECURITY DEFINER warning as a controlled, guarded internal boundary—not removing the function. The independent owner-identity check remains Gate 4 and is not satisfied by the internal operator guard alone.
+
+Supabase Security Advisor was read with all warning categories; the checks reported security/performance/health as complete and only one current warning: `auth_leaked_password_protection` (HIBP leaked-password protection disabled). This does not change the prior no-mutation decision: HIBP/CAPTCHA and hosted Auth settings remain open until separately evidenced and explicitly authorized.
+
+### Current exact-head CI and remaining evidence drift
+Production merge commit `6765185346f7c27609241e95908baab6ee94ad7a` (PR #146) has these exact-head push runs completed successfully:
+- AI Council CI `46965041235`.
+- HOTFIX164.15 `46965041240`.
+- HOTFIX164.16 `46965041330`.
+- HOTFIX164.17 `46965041248`.
+
+PR #146 merged at `2026-12-02T20:35:32Z`. PR #145 remains OPEN/UNMERGED and is based on older Production SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; do not merge or retarget it without a separate review. Other open PRs at this audit: #143, #136, #135, #134, #133, #128, #127, #118, #112. No unrelated PR was merged or modified.
+
+The most recent Streamlit runtime attestation and Cloudflare account artifact still correspond to older Production SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`, not current SHA `6765185346f7c27609241e95908baab6ee94ad7a`. They cannot prove the current live Streamlit process/bundle or current Cloudflare source mapping. Cloudflare billable usage remained 403, subscription/invoice lists were empty, Workers AI use was unverified, and required Observability fields were absent; none of these imply zero billable usage or prove Free-plan billing.
+
+### Acceptance disposition
+- Gate 1 (SECURITY DEFINER boundary): PASS on the current database evidence above.
+- Gate 2 (CAPTCHA / leaked-password protection): OPEN.
+- Gate 3 (hosted Auth posture): OPEN; previous observed signup/CAPTCHA/HIBP state remains unclosed.
+- Gate 4 (GitHub owner identity ↔ enabled Worker Admin operator, owner consent, fail-closed mapping): OPEN.
+- Gate 5 (PostgREST/private-schema isolation): retain previously accepted evidence; do not re-run successful tests without a material change.
+- Gate 6 (independent review): owner-selected self-review waiver is recorded; do not represent it as independent assurance.
+- Gate 7 (current Streamlit live runtime identity): OPEN until a new, real attestation binds current SHA `6765185346f7c27609241e95908baab6ee94ad7a` to the running process.
+- Gate 8 (current-head HOTFIX164.30 closure): OPEN pending exact-current-head proof; prior SHA evidence is not silently carried forward.
+- Gate 9 (Cloudflare live deployment/traffic, plan/billing, Workers AI and Observability): OPEN; current proof is stale/partial and billing remains unverified.
+
+**PUBLIC BETA = NO-GO.** This review did not alter Production or rerun successful tests. No claim of $0 billing, zero Workers AI use, fully verified traffic, or completed owner identity is permitted until the missing evidence is obtained.
