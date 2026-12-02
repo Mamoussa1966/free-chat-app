@@ -5452,3 +5452,21 @@ From controlled account run #46928526808, bound to exact Production SHA `1a9af6d
 - Future automations must use this newest Baseline first and the newest Issue #79 comment second; update prompts only after the latest evidence/comment refs exist.
 - The ChatGPT GitHub connector still has no workflow-dispatch POST operation. Do not claim an integration dispatch from this session; the successful PR #145 workflow_dispatch runs are real GitHub Actions records and their execution origin is recorded by GitHub.
 - No Production, database, Auth/RLS, operator, Cloudflare account, Worker, traffic, deployment, billing, secret, token, scope, permission or ruleset mutation; no PR merge; no provider/Workers AI inference; no paid tool or credit usage.
+
+
+---
+
+## CLOUDFLARE OBSERVABILITY API CONTRACT REVIEW — 2026-12-02
+
+A follow-up read of the current official Cloudflare API reference was performed after the latest controlled account report.
+
+- The workflow correctly calls the official Worker Script Settings read endpoint: `GET /accounts/{account_id}/workers/scripts/{script_name}/script-settings`. The documented response has an optional `observability` object containing a required boolean `enabled` when that object is returned, plus optional nested agents/issues/logs/traces settings. Official docs: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/methods/get/
+- The workflow also calls the distinct Script-and-Version Settings read endpoint: `GET /accounts/{account_id}/workers/scripts/{script_name}/settings`. The official schema also documents an optional `observability` field in its response. Official docs: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/script_and_version_settings/
+- Both calls already exist in the current Production workflow source. The current controlled artifact reports the root `observability` object and `observability.enabled` absent from both returned response projections. The existing parser intentionally preserves omission as UNVERIFIED, not false/disabled. The code path is consistent with the published API contract; there is currently no evidence of an endpoint-path or parser defect to justify code changes.
+- Do not call PATCH, upload a Worker version, alter Observability, enable Logpush, change sampling, or configure a paid Log Explorer. The observed omission must remain `UNVERIFIED` until the existing read-only endpoint returns the typed object or a safe, authorized source provides equivalent evidence.
+- This finding was read-only; no Cloudflare account, token, scope, Worker settings, deployment or traffic was changed.
+
+### Supabase plan confirmation
+A direct read-only Supabase organization lookup confirms the AI Council organization is on `tier_free` / `free`. This is consistent with the official Supabase HIBP limitation (Pro+ only) and does not prove the separate Cloudflare account's plan. No Supabase plan change or paid upgrade occurred.
+
+The active Cloudflare evidence remains unchanged: exact Production source-to-serving-Version mapping PASS, health PASS, user-traffic completeness and account plan/billing still UNVERIFIED, Workers AI use UNVERIFIED, Observability UNVERIFIED.
