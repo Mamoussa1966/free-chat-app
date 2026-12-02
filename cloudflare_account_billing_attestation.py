@@ -52,6 +52,14 @@ def _nonzero_decimal(value: Any) -> bool | str:
     return amount != 0
 
 
+def _date_present(value: Any) -> bool | str:
+    if value is None:
+        return "not_returned"
+    if isinstance(value, str):
+        return bool(value)
+    return "unexpected_type"
+
+
 def summarize_worker_usage_settings(payload: Any) -> dict[str, Any]:
     """Read the Worker execution usage_model without exporting raw settings."""
     result = _result(payload)
@@ -74,15 +82,27 @@ def summarize_billing_profile(payload: Any) -> dict[str, Any]:
     result = _result(payload)
     if result is None:
         return {"status": "UNVERIFIED_BILLING_PROFILE_RESPONSE"}
-    observed_fields = ("account_type", "state", "is_partner", "next_bill_date", "balance")
-    if not any(key in result and result.get(key) is not None for key in observed_fields):
-        return {"status": "UNVERIFIED_BILLING_PROFILE_FIELDS_NOT_RETURNED"}
+
+    account_type = _short_string(result.get("account_type"), 32)
+    profile_state = _short_string(result.get("state"), 32)
+    core_fields_complete = account_type != "not_returned" and profile_state != "not_returned"
+    any_field_observed = any(
+        result.get(key) is not None
+        for key in ("account_type", "state", "is_partner", "next_bill_date", "balance")
+    )
+    if not any_field_observed:
+        status = "UNVERIFIED_BILLING_PROFILE_FIELDS_NOT_RETURNED"
+    elif not core_fields_complete:
+        status = "PARTIAL_UNVERIFIED_BILLING_PROFILE_FIELDS"
+    else:
+        status = "PASS"
+
     return {
-        "status": "PASS",
-        "account_type": _short_string(result.get("account_type"), 32),
-        "profile_state": _short_string(result.get("state"), 32),
+        "status": status,
+        "account_type": account_type,
+        "profile_state": profile_state,
         "is_partner": _bool_or_missing(result, "is_partner"),
-        "next_bill_date_present": isinstance(result.get("next_bill_date"), str) and bool(result.get("next_bill_date")),
+        "next_bill_date_present": _date_present(result.get("next_bill_date")),
         "nonzero_balance_reported": _nonzero_decimal(result.get("balance")),
         "primary_email_exported": False,
         "payment_details_exported": False,
@@ -95,16 +115,36 @@ def summarize_billing_credits(payload: Any) -> dict[str, Any]:
     result = _result(payload)
     if result is None:
         return {"status": "UNVERIFIED_BILLING_CREDITS_RESPONSE"}
+
+    has_record = result.get("has_record")
+    eligible = _bool_or_missing(result, "eligible")
     percent = _finite_number(result.get("percent_consumed"))
     days = result.get("days_remaining")
     currency = result.get("currency")
-    observed_fields = ("has_record", "eligible", "percent_consumed", "days_remaining", "currency")
-    if not any(key in result and result.get(key) is not None for key in observed_fields):
-        return {"status": "UNVERIFIED_BILLING_CREDITS_FIELDS_NOT_RETURNED"}
+
+    if not any(result.get(key) is not None for key in (
+        "has_record", "eligible", "percent_consumed", "days_remaining", "currency"
+    )):
+        status = "UNVERIFIED_BILLING_CREDITS_FIELDS_NOT_RETURNED"
+    elif not isinstance(has_record, bool):
+        status = "PARTIAL_UNVERIFIED_BILLING_CREDITS_FIELDS"
+    elif has_record is False:
+        # An explicitly returned false value establishes that no credit record
+        # exists; it does not establish the account plan or absence of charges.
+        status = "PASS"
+    else:
+        complete = (
+            eligible != "not_returned"
+            and percent is not None and 0 <= percent <= 100
+            and isinstance(days, int) and not isinstance(days, bool) and days >= 0
+            and isinstance(currency, str) and len(currency) == 3
+        )
+        status = "PASS" if complete else "PARTIAL_UNVERIFIED_BILLING_CREDITS_FIELDS"
+
     return {
-        "status": "PASS",
-        "has_record": _bool_or_missing(result, "has_record"),
-        "eligible": _bool_or_missing(result, "eligible"),
+        "status": status,
+        "has_record": has_record if isinstance(has_record, bool) else "not_returned",
+        "eligible": eligible,
         "percent_consumed": percent if percent is not None and 0 <= percent <= 100 else "not_returned",
         "days_remaining": days if isinstance(days, int) and not isinstance(days, bool) and days >= 0 else "not_returned",
         "currency": currency if isinstance(currency, str) and len(currency) == 3 else "not_returned",
