@@ -61,7 +61,7 @@ def test_mobile_composer_allows_exact_maximum_character_count():
 def test_production_composer_exposes_count_and_gates_the_send_button():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "_composer_submission_state(" in source
-    assert "disabled=False" in source
+    assert "disabled=not selected_provider_keys and not save_without_ai" in source
     form_start = source.index("with st.form(")
     send_start = source.index("send_clicked = st.form_submit_button(", form_start)
     send_end = source.index("\n\n    prompt = ", send_start)
