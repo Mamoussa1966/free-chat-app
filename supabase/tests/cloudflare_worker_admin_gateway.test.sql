@@ -1,7 +1,7 @@
 -- Authentication and authorization tests for the Cloudflare Worker admin gateway.
 -- All user/operator fixtures and audit rows are rolled back at the end.
 begin;
-select plan(21);
+select plan(27);
 
 insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at
@@ -51,10 +51,58 @@ select ok(
 );
 
 select ok(
+    not (select prosecdef
+           from pg_proc
+          where oid = 'public.cloudflare_worker_admin_dispatch(text,text,jsonb,text,uuid)'::regprocedure),
+    'public PostgREST gateway wrapper is SECURITY INVOKER'
+);
+
+select ok(
     (select prosecdef
        from pg_proc
-      where oid = 'public.cloudflare_worker_admin_dispatch(text,text,jsonb,text,uuid)'::regprocedure),
-    'gateway is SECURITY DEFINER and has a fixed search_path'
+      where oid = 'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)'::regprocedure),
+    'privileged implementation remains SECURITY DEFINER in the non-exposed schema'
+);
+
+select ok(
+    has_function_privilege(
+        'authenticated',
+        'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)',
+        'EXECUTE'
+    ),
+    'authenticated can invoke the internal dispatcher only through the guarded wrapper'
+);
+
+select ok(
+    not has_function_privilege(
+        'anon',
+        'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)',
+        'EXECUTE'
+    ),
+    'anon cannot execute the private dispatcher'
+);
+
+select ok(
+    not has_function_privilege(
+        'service_role',
+        'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)',
+        'EXECUTE'
+    ),
+    'service_role cannot execute the private dispatcher'
+);
+
+select ok(
+    not has_function_privilege(
+        'public',
+        'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)',
+        'EXECUTE'
+    ),
+    'PUBLIC cannot execute the private dispatcher'
+);
+
+select ok(
+    has_schema_privilege('authenticated', 'private_cloudflare', 'USAGE'),
+    'authenticated has only the schema USAGE needed by the invoker wrapper'
 );
 
 select ok(
