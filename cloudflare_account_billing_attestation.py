@@ -141,11 +141,13 @@ def summarize_worker_observability_settings(settings: Any) -> dict[str, Any]:
     if isinstance(issues_value, dict) and issues_value.get("enabled") is not None and not isinstance(issues_value.get("enabled"), bool):
         issues_enabled = "invalid"
     agents = _observability_section(observability.get("agents"), traces=True)
-    complete = logs.get("status") == "PASS_READ"
-    if traces.get("status") == "PARTIAL_UNVERIFIED" or agents.get("status") == "PARTIAL_UNVERIFIED":
-        complete = False
-    if issues_enabled == "invalid":
-        complete = False
+    acceptable_optional_statuses = {"PASS_READ", "NOT_RETURNED"}
+    complete = (
+        logs.get("status") == "PASS_READ"
+        and traces.get("status") in acceptable_optional_statuses
+        and agents.get("status") in acceptable_optional_statuses
+        and issues_enabled != "invalid"
+    )
     return {
         "status": "PASS_READ" if complete else "PARTIAL_UNVERIFIED",
         "enabled": enabled,
