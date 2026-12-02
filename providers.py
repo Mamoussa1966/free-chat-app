@@ -90,8 +90,9 @@ DEEPSEEK_THINKING_MODE = str(os.getenv("DEEPSEEK_THINKING_MODE", "disabled")).st
 if DEEPSEEK_THINKING_MODE not in {"enabled", "disabled"}:
     DEEPSEEK_THINKING_MODE = "disabled"
 GEMINI_REQUEST_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
-# Backward-compatible public test seam; provider requests are time-bounded.
-GEMINI_REQUEST_TIMEOUT = DEFAULT_PROVIDER_TIMEOUT_SECONDS
+# Backward-compatible public test seam. None delegates to the shared
+# finite timeout helper, including valid COUNCIL_PROVIDER_TIMEOUT_SECONDS overrides.
+GEMINI_REQUEST_TIMEOUT = None
 GEMINI_RETRIES = 0
 ERROR_CLASS_NO_RESPONSE = "NO_RESPONSE_AFTER_CASCADE"
 
