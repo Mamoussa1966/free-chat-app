@@ -4865,3 +4865,94 @@ Each has all ten required artifact categories, Request/Round/Message binding, ex
 The exact-Production Supabase Preview failure also remains open: migration version 20261202091508 is already applied in the database, but its local migration file is absent from Production Git and remains only on stale, unmerged PR #143. Do not reapply the migration or merge/retarget #143 without a current-head reconciliation and separate authorization.
 
 PUBLIC BETA remains NO-GO / BLOCKED. Strict $0 maintained. No Production source, Supabase/Auth/RLS, Worker, Cloudflare account, billing, secret, permission, traffic or deployment mutation occurred. No provider inference or successful test rerun occurred in this update.
+
+
+---
+
+## CURRENT-SHA LIVE ACCEPTANCE UPDATE — 2026-12-02 17:09 UTC
+
+This section supersedes earlier statements in this file that HOTFIX164.30 Gate 8 was still NOT PROVEN or that the current-SHA Cloudflare active-version/traffic mapping had not been established. It does **not** supersede the remaining account-billing, Workers AI usage, Observability, Auth, owner-binding, governance, or Supabase migration residuals below.
+
+### Immutable production identity and evidence locations
+
+- Protected Production branch: `gitops-v0.4-final`.
+- Current Production HEAD re-read from GitHub: `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`.
+- Production branch remains unchanged in this update.
+- Fresh HOTFIX164.30 application report: generated at `2026-12-02T16:54:07Z`; app-observed `git_rev_parse_HEAD` equals the current Production SHA; PID 289; procfs process start `2026-12-02T12:18:17.293Z`.
+- Nine source-file SHA-256 values independently recomputed from the exact Production source match 9/9. Canonical source-bundle SHA-256: `8b82c33e061ae216576fa30a61dbed42f24f11523c64adb4ca28722cb9fda916`.
+- Preserve the timing caveat: PID 289 started before PR #144 merged at approximately 15:56:38Z. This proves the live application reported the current source tree and complete matching bundle; it does **not** prove a post-merge process restart. No restart was performed or forced.
+- The latest application report is stored on evidence-only branch `evidence/hotfix16430/live-closure-20261202`, commit `14c5baedcc5dcfc8172937814079a9d042a233ff`, at `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`. This branch descends directly from current Production and contains only that report file. The report hash independently recorded by the verifier is `fe6dee25e3c2145f7ada296dc7fe20cc850b03b6cdcdeb401ea6af889d425186`.
+- The evidence-only acceptance branch and this baseline remain separate from Production.
+
+### HOTFIX164.30 Gate 8 — PASS
+
+- Explicit targets are the existing canonical Requests:
+  - Round 1: `025b74c0d0e044ac9a54cb56d4bd85f8`
+  - Round 2: `947c8cd69e0c4349892423af4751a426`
+- Both target diagnostics have all ten required artifact categories PASS, request/message/round identity bindings PASS, actual executed-model attestations, and strict live Bridge proof PASS. The two bridge hashes are distinct.
+- An independent run of the exact Production `HOTFIX164.30_DEPLOYMENT_COMMIT_GATE.py` completed at `2026-12-02T17:09:26Z` using the fresh app report, exact Production source snapshot, release manifest, and a candidate package artifact produced by successful exact-SHA AI Council CI run [#46920760757](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46920760757), artifact ID `15625387928`.
+- The CI package attestation is bound to Production SHA `1a9af6d...`, verifies its own package SHA-256 `61d3f8247411b243434622ccc74a18daa3b34ac23d37897dc58f9a2adce7eccb`, and reports `full_release_roundtrip=true`. The nine-file source bundle independently recomputed from that package equals the app report's bundle hash.
+- Independent verifier output: `status=PASS`; `live_final_closure_proven=true`; `targeted_scope_status=PASS`; `historical_scope_status=PASS`; `production_head_binding_status=PASS`; `verified_deployed_commit_sha=1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; `errors=[]`; `gate_is_read_only=true`; `provider_api_calls_made_by_gate=0`.
+- The original app report's top-level status remains `NOT_PROVEN` because two non-target historical rows lack Cascade Summaries and Executed Models. The independent gate classified those rows under its explicit historical-scope contract: exact two non-target IDs, zero execution events, no identity/counter conflicts, and precisely the two missing artifact types. Their records were not edited, repaired, or claimed as executed. Historical scope therefore passes while preserving their individual `NOT_PROVEN` statuses.
+- The GitHub evidence-only push did not start the GitHub Actions closure workflow in this session. The same checked-in independent gate script was instead executed locally against the exact 1a9af6d source snapshot and the successful CI candidate artifact; Production was not changed. Do not mislabel this as a GitHub Actions closure run.
+- No new Message, Request, Round, or Bridge was created; no provider API call or cascade execution occurred. Canonical counts and history remained stable at 16/16/16.
+- **Gate 8 = PASS for exact current Production SHA and the two explicitly scoped target Requests.**
+
+### Cloudflare — current active source/traffic mapping PASS; account cost and Observability remain unresolved
+
+Fresh controlled read-only account report [run #46928526808](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46928526808), artifact ID `15633355754`, created at `2026-12-02T16:46:37.341488Z`, is bound to exact Production SHA `1a9af6d...`. Its report SHA-256 is `999975e3f36c381e76a00c6ada3c4962accb70f834f0d1df4487fc476e248b79`.
+
+Verified on this exact SHA:
+- Worker: `ai-council-cloudflare-canary`.
+- Latest deployment: `2026-12-02T15:57:24.880976Z`; exactly one serving version; serving traffic percentage `100`.
+- Official Cloudflare Workers Builds check correlated the serving version with Production branch `gitops-v0.4-final` and exact commit `1a9af6d...`: one active version, one mapped version, one matching build, one matching branch, one matching commit, 100% summed deployment traffic, no mismatch reasons. Active source mapping = `PASS`.
+- Worker health endpoint HTTP 200; `ok=true`; service and release identities match.
+- Returned 24-hour adaptive analytics: 4 requests, 0 errors, 0 subrequests across 4 returned rows. This is only the returned analytics scope, not a billing meter or complete account-wide traffic/usage proof.
+
+Still UNVERIFIED / PARTIAL:
+- `/settings` returned `usage_model=standard`, but explicitly `is_account_plan=false`; this is an execution mode, not account Workers Free/Paid entitlement.
+- Subscriptions and billing-history reads returned zero rows. This is **not** proof of no charges or Free plan.
+- Billing-profile and unpaid-invoice reads returned HTTP 404; billable-usage endpoint returned HTTP 403 and was classified `UNVERIFIED_ALPHA_OR_PERMISSION`. No account-level plan, complete invoices, or billable-usage total can be inferred.
+- Credits endpoint returned no record and no exact balance/currency. Empty results are not interpreted as zero balance.
+- Workers AI adaptive analytics returned no rows and no neuron/inference estimate; status is `NO_ROWS_RETURNED_NOT_ZERO_USAGE`, not zero usage. Workers AI actual usage remains UNVERIFIED.
+- Script settings endpoint returned HTTP 200 but omitted the Observability object and its enabled field. The Worker settings endpoint also omitted Observability. Observability configuration, ingestion, retention, and Log Explorer entitlement/status remain UNVERIFIED.
+- This proves one Worker’s active version and 100% of that Worker’s deployment traffic mapping; it does not prove every application request uses that Worker.
+
+### Current Supabase Auth and PostgREST read
+
+The same exact-SHA controlled account report read Auth successfully (HTTP 200; `auth_status=PASS` means the report could read settings, not that every setting satisfies Beta policy):
+- Signup remains enabled; email autoconfirm is off.
+- Minimum password is 12 characters; the 14-character threshold is not set.
+- CAPTCHA is disabled; leaked-password protection is disabled.
+- Lowercase, uppercase, digits, and symbols are required.
+- TOTP enrollment and verification are enabled; phone and WebAuthn enrollment are disabled.
+- Password-change reauthentication is disabled; email and verification rate limits are present.
+- No Auth setting was changed. HIBP protection remains unavailable under the project's Free plan; do not upgrade under the $0 policy.
+- PostgREST read HTTP 200: private schema `private_cloudflare` is not exposed and is not in the extra search path; PostgREST read gate PASS.
+- The public SECURITY DEFINER Advisor warning had already been closed by the public SECURITY INVOKER wrapper and private isolated SECURITY DEFINER implementation. Do not continue listing Gate 1 as open.
+
+### Council sending behavior — clarify 2/7
+
+- Production UI's `2/7` counts the two API seats currently eligible under configured credentials, explicit model allowlists, and zero-cost policy: Gemini (seat 2) and Cloudflare Workers AI (seat 8). It does not count model IDs and does not prove current quota or live availability.
+- Per-message provider selection intentionally starts empty after PR #144. The operator must explicitly select the desired seat(s) before Send becomes enabled, or explicitly choose save-without-AI. No provider is auto-selected and no implicit inference is allowed. This is intended consent/cost behavior, not a broken Send control.
+- Gemini Free Tier public pricing is zero-cost for eligible models within the applicable quota and eligibility rules; the model list/credential count remains separate from proof of this specific project's billing linkage or quota. No Gemini or Cloudflare inference test was performed in this update.
+- Do not change default provider selection or dispatch to a provider without explicit per-message user selection.
+
+### Updated nine-gate disposition
+
+1. Public SECURITY DEFINER Advisor finding: **PASS / CLOSED**.
+2. HIBP leaked-password protection: **OPEN / UNAVAILABLE on current Supabase Free plan**; do not upgrade. CAPTCHA is separately disabled in current Auth settings.
+3. Hosted Auth settings: **READ / RESIDUALS OPEN** — signup enabled, CAPTCHA off, HIBP off, minimum password 12 rather than 14; no change made.
+4. Worker Admin operator-to-owner/GitHub identity binding: **NOT PROVEN**.
+5. PostgREST private-schema exposure: **PASS**.
+6. Independent governance review: **NOT SATISFIED**; owner-only review/waiver is not independent approval. Relevant current PRs #133, #135 and #143 have no submitted reviews or inline review threads; PR #118's owner COMMENTED review is not independent.
+7. Streamlit runtime source identity: **PASS** for exact current SHA and all nine source-file hashes; do not claim a post-merge process restart.
+8. HOTFIX164.30 deployed-commit and two-target live Bridge closure: **PASS** by the independent gate output above.
+9. Cloudflare: **PARTIAL / UNVERIFIED** — active serving version/source/traffic mapping and Worker health pass, but account plan/entitlements, complete billing, Workers AI usage, Observability and Log Explorer remain unverified.
+
+Additional repository residual:
+- Supabase Preview exact-current-SHA check still fails because migration version `20261202091508` is already in the Production database history but its local migration file is absent from Production Git and remains in open stale PR #143. Do not reapply it, merge, rebase, or retarget that PR without current-head reconciliation and separate specific approval.
+- PR #133 (Gemini project/key-bound confirmation) and PR #135 (dispatch-time fresh zero-cost allowlist revalidation) are also stale-base proposals, without independent reviews; do not merge them as-is. PR #143 is open with zero reviews/threads and must be reconciled separately.
+- No Production source, account, Auth/RLS, secret, permission, billing, Worker, deployment, traffic or settings mutation occurred in this update. No provider inference or paid-credit/tool use occurred.
+
+**PUBLIC BETA = NO-GO / BLOCKED.** Gates 1, 5, 7 and 8 are PASS. Gates 2, 3, 4, 6 and 9 still prevent a truthful GO decision. Do not change this decision until these residuals have evidence-based closure and the required independent review.
