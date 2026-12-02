@@ -4,9 +4,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "15 7 * * *" # 10:15 Asia/Riyadh; production-ref read-only run
-  push:
-    branches:
-      - automation/cloudflare-account-billing-usage-readonly-20261202
 
 permissions:
   contents: read
@@ -20,10 +17,10 @@ concurrency:
 jobs:
   account-read:
     name: Read-only Supabase and Cloudflare account evidence
-    # The production schedule/manual route is exact-ref guarded. A single owner-only
-    # diagnostic branch may also run this read-only job; it resolves the current
-    # Production SHA from GitHub before checking the active Cloudflare Version mapping.
-    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && ((github.event_name == 'schedule' && github.ref == 'refs/heads/gitops-v0.4-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/gitops-v0.4-final' && github.actor == 'Mamoussa1966') || (github.event_name == 'push' && github.ref == 'refs/heads/automation/cloudflare-account-billing-usage-readonly-20261202' && github.actor == 'Mamoussa1966')) }}
+    # Only the protected Production ref may enter the acceptance-readonly
+    # environment. The job independently re-reads the live Production SHA before
+    # correlating active Worker versions with Cloudflare's official build checks.
+    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && ((github.event_name == 'schedule' && github.ref == 'refs/heads/gitops-v0.4-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/gitops-v0.4-final' && github.actor == 'Mamoussa1966')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: acceptance-readonly
