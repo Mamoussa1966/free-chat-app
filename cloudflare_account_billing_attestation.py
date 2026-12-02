@@ -60,22 +60,131 @@ def _date_present(value: Any) -> bool | str:
     return "unexpected_type"
 
 
+def _observability_rate(value: Any) -> float | str:
+    if value is None:
+        return "not_returned"
+    number = _finite_number(value)
+    return number if number is not None and 0 <= number <= 1 else "invalid"
+
+
+def _observability_section(value: Any, *, traces: bool = False) -> dict[str, Any]:
+    if value is None and traces:
+        return {"status": "NOT_RETURNED"}
+    if not isinstance(value, dict):
+        return {"status": "UNVERIFIED_SECTION"}
+    enabled = value.get("enabled")
+    if not isinstance(enabled, bool) and not traces:
+        status = "UNVERIFIED_ENABLED_NOT_RETURNED"
+    elif enabled is not None and not isinstance(enabled, bool):
+        status = "UNVERIFIED_ENABLED_INVALID"
+    else:
+        status = "PASS_READ"
+    invocation_logs = value.get("invocation_logs")
+    if invocation_logs is not None and not isinstance(invocation_logs, bool):
+        status = "PARTIAL_UNVERIFIED"
+    rate = _observability_rate(value.get("head_sampling_rate"))
+    if rate == "invalid":
+        status = "PARTIAL_UNVERIFIED"
+    destinations = value.get("destinations")
+    if destinations is not None and not isinstance(destinations, list):
+        status = "PARTIAL_UNVERIFIED"
+        destination_count: int | str = "invalid"
+    elif isinstance(destinations, list):
+        destination_count = sum(1 for item in destinations if isinstance(item, str))
+        if destination_count != len(destinations):
+            status = "PARTIAL_UNVERIFIED"
+    else:
+        destination_count = "not_returned"
+    persist = value.get("persist")
+    if persist is not None and not isinstance(persist, bool):
+        status = "PARTIAL_UNVERIFIED"
+    return {
+        "status": status,
+        "enabled": enabled if isinstance(enabled, bool) else "not_returned",
+        "invocation_logs_enabled": invocation_logs if isinstance(invocation_logs, bool) else "not_returned",
+        "persist": persist if isinstance(persist, bool) else "not_returned",
+        "head_sampling_rate": rate,
+        "destination_count": destination_count,
+        "redact_query_string": (
+            value.get("redact_query_string")
+            if isinstance(value.get("redact_query_string"), bool)
+            else "not_returned"
+        ),
+        "destination_names_or_urls_exported": False,
+    }
+
+
+def summarize_worker_observability_settings(settings: Any) -> dict[str, Any]:
+    """Project the documented /settings observability object without exporting destinations."""
+    if not isinstance(settings, dict) or settings.get("success") is not True:
+        return {"status": "UNVERIFIED_SETTINGS_RESPONSE"}
+    result = settings.get("result")
+    if not isinstance(result, dict):
+        return {"status": "UNVERIFIED_SETTINGS_RESPONSE"}
+    observability = result.get("observability")
+    if not isinstance(observability, dict):
+        return {"status": "UNVERIFIED_OBSERVABILITY_NOT_RETURNED"}
+    enabled = observability.get("enabled")
+    if not isinstance(enabled, bool):
+        return {"status": "UNVERIFIED_OBSERVABILITY_ENABLED_NOT_RETURNED"}
+    root_rate = _observability_rate(observability.get("head_sampling_rate"))
+    if root_rate == "invalid":
+        return {"status": "UNVERIFIED_OBSERVABILITY_RATE_INVALID"}
+    logs = _observability_section(observability.get("logs"))
+    traces = _observability_section(observability.get("traces"), traces=True)
+    issues_value = observability.get("issues")
+    issues_enabled: bool | str = (
+        issues_value.get("enabled")
+        if isinstance(issues_value, dict) and isinstance(issues_value.get("enabled"), bool)
+        else "not_returned"
+    )
+    if isinstance(issues_value, dict) and issues_value.get("enabled") is not None and not isinstance(issues_value.get("enabled"), bool):
+        issues_enabled = "invalid"
+    agents = _observability_section(observability.get("agents"), traces=True)
+    complete = logs.get("status") == "PASS_READ"
+    if traces.get("status") == "PARTIAL_UNVERIFIED" or agents.get("status") == "PARTIAL_UNVERIFIED":
+        complete = False
+    if issues_enabled == "invalid":
+        complete = False
+    return {
+        "status": "PASS_READ" if complete else "PARTIAL_UNVERIFIED",
+        "enabled": enabled,
+        "head_sampling_rate": root_rate,
+        "logs": logs,
+        "traces": traces,
+        "agents": agents,
+        "issues_enabled": issues_enabled,
+        "all_destinations_exported": False,
+    }
+
+
 def summarize_worker_usage_settings(payload: Any) -> dict[str, Any]:
-    """Read the Worker execution usage_model without exporting raw settings."""
+    """Read Worker execution mode and observability without exporting raw settings."""
     result = _result(payload)
     if result is None:
-        return {"status": "UNVERIFIED_SETTINGS_RESPONSE", "usage_model": "not_returned"}
-    usage_model = result.get("usage_model")
-    if isinstance(usage_model, str) and usage_model in {"standard", "bundled", "unbound"}:
         return {
-            "status": "PASS",
-            "usage_model": usage_model,
-            "is_account_plan": False,
-            "interpretation": "Worker execution usage model only; it does not establish the account's Workers Free or Paid plan.",
+            "status": "UNVERIFIED_SETTINGS_RESPONSE",
+            "usage_model": "not_returned",
+            "observability": {"status": "UNVERIFIED_SETTINGS_RESPONSE"},
         }
-    status = "UNVERIFIED_USAGE_MODEL_NOT_RETURNED" if usage_model is None else "UNVERIFIED_USAGE_MODEL_INVALID"
-    return {"status": status, "usage_model": "not_returned", "is_account_plan": False}
-
+    usage_model = result.get("usage_model")
+    usage_status = (
+        "PASS"
+        if isinstance(usage_model, str) and usage_model in {"standard", "bundled", "unbound"}
+        else "UNVERIFIED_USAGE_MODEL_NOT_RETURNED" if usage_model is None
+        else "UNVERIFIED_USAGE_MODEL_INVALID"
+    )
+    report = {
+        "status": usage_status,
+        "usage_model": usage_model if usage_status == "PASS" else "not_returned",
+        "is_account_plan": False,
+        "observability": summarize_worker_observability_settings(payload),
+    }
+    if usage_status == "PASS":
+        report["interpretation"] = (
+            "Worker execution usage model only; it does not establish the account's Workers Free or Paid plan."
+        )
+    return report
 
 def summarize_billing_profile(payload: Any) -> dict[str, Any]:
     """Retain only safe billing-profile status; omit personal/payment fields."""
