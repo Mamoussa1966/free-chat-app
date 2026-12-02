@@ -5716,3 +5716,47 @@ PR #146 is technically validated and mergeable, but remains unmerged because the
 
 ### Strictly unchanged
 No Supabase Auth config, OAuth credentials/secrets, Auth identities, DB/operator row/actions, RLS, function, Worker, billing, token/scope, permissions, Production deployment/restart, or merge changed. No owner login/consent was performed. Strict $0 remains enforced.
+
+---
+
+## GATE 4 — PR #146 owner-authorized merge (2026-12-02)
+
+### Merge confirmation
+- The user explicitly authorized merging PR #146 only.
+- PR #146 was squash-merged successfully: [PR #146](https://github.com/Mamoussa1966/free-chat-app/pull/146).
+- Merge commit: `6765185346f7c27609241e95908baab6ee94ad7a`.
+- Production `gitops-v0.4-final` was re-read after merge and its latest commit equals that exact SHA.
+- PR state is CLOSED / MERGED. Merge commit diff contains only:
+  - `.github/workflows/controlled-account-acceptance.yml`
+  - `scripts/__init__.py`
+  - `scripts/controlled_account_auth_summary.py`
+  - `tests/test_controlled_account_auth_summary.py`
+- No other PR was merged.
+
+### Post-merge checks
+- The protected controlled-account workflow is present on Production and includes the new allowlisted GitHub identity-linking summary.
+- The existing Workflow remains read-only: Supabase Management API GET for `/config/auth`; no Auth config mutation, no database writes and no provider secret output. It still permits manual dispatch only when the workflow runs on `gitops-v0.4-final` and the actor is `Mamoussa1966`; its daily schedule remains 07:15 UTC (10:15 Asia/Riyadh).
+- Production commit triggered standard CI and associated regression evidence runs:
+  - AI Council CI #46965041235 — IN PROGRESS at the time of this update.
+  - HOTFIX164.15 #46965041240 — IN PROGRESS.
+  - HOTFIX164.16 #46965041330 — IN PROGRESS.
+  - HOTFIX164.17 #46965041248 — IN PROGRESS.
+- No completion is inferred while these runs are in progress.
+- No scheduled `controlled-account-acceptance` run was returned for merge SHA `6765185346f7c27609241e95908baab6ee94ad7a` at the time of this update.
+- The connected GitHub action surface exposes listing and reading workflow runs/jobs/artifacts and rerun of existing jobs, but no action to dispatch a new workflow. No fabricated run or alternate API was used.
+
+### Gate 4 is still OPEN — precise next external step
+- The new safe report has not yet been run against Production Auth settings; therefore:
+  - `external_github_enabled` = NOT READ / UNKNOWN.
+  - `external_github_client_id_configured` = NOT READ / UNKNOWN.
+  - `security_manual_linking_enabled` = NOT READ / UNKNOWN.
+- The user must start the existing protected manual workflow run from the GitHub Actions UI:
+  `https://github.com/Mamoussa1966/free-chat-app/actions/workflows/controlled-account-acceptance.yml`
+  Select branch `gitops-v0.4-final`, then click `Run workflow`. The workflow's `if` guard also checks the triggering account is repository owner `Mamoussa1966`.
+- The artifact must show `github_identity_linking.identity_linking_config_status=READY_FOR_OWNER_OAUTH` before the OAuth step. `NOT_READY` or `UNVERIFIED` means stop; do not change Auth settings without separate specific authorization. The normal daily schedule remains active for the next scheduled run, but this is not represented as a current result.
+- Once READY, the owner must sign in to the existing Supabase Auth user and complete GitHub OAuth consent in that user's own browser session. No AI or connector may impersonate the owner or perform consent on their behalf.
+- Then verify exactly one `provider='github'` identity with provider-side ID `319539287` attached to the same Auth user ID as the enabled Worker Admin operator.
+- Only after the same-user/provider-ID proof may a separate versioned fail-closed dispatcher migration and positive/negative pgTAP tests be created. Never edit/replay `20261202091508`; never deploy that migration without a separate scoped Production authorization.
+
+### Strict non-actions
+No Supabase Auth settings/provider toggle, OAuth credential/secret, Auth identity, database/operator row/action, RLS/function, Cloudflare setting, billing, token/scope/permission, or Worker deployment change occurred. No production restart, no PR other than #146 merged, no owner login/consent, no provider inference, no paid tools, and no $0 policy deviation.
