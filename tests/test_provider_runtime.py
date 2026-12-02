@@ -214,3 +214,33 @@ def test_hotfix16430_post_records_http_503_without_claiming_success():
     assert attestation["prepared_request_verified"] is True
     assert attestation["transport_boundary"] == "requests.PreparedRequest.body"
 
+
+
+def test_provider_network_timeouts_are_finite_by_default(monkeypatch):
+    import main
+
+    monkeypatch.setattr(providers, "_setting", lambda _names: None)
+    monkeypatch.setattr(main, "get_secret", lambda _names: None)
+
+    assert providers.REQUEST_TIMEOUT == 25.0
+    assert providers.CASCADE_MODEL_TIMEOUT_SECONDS == 25.0
+    assert providers.PROVIDER_SEAT_BUDGET_SECONDS == 300.0
+    assert providers.GEMINI_REQUEST_TIMEOUT is None  # delegates to the shared finite timeout helper
+    assert providers._configured_provider_timeout_seconds() == 25.0
+    assert main._configured_execution_timeout_seconds() == 300.0
+
+
+def test_provider_timeout_override_is_bounded_and_malformed_value_falls_back(monkeypatch):
+    values = {"COUNCIL_PROVIDER_TIMEOUT_SECONDS": "75"}
+    monkeypatch.setattr(
+        providers,
+        "_setting",
+        lambda names: next((values[n] for n in names if n in values), None),
+    )
+    assert providers._configured_provider_timeout_seconds() == 75.0
+
+    values["COUNCIL_PROVIDER_TIMEOUT_SECONDS"] = "not-a-number"
+    assert providers._configured_provider_timeout_seconds() == 25.0
+
+    values["COUNCIL_PROVIDER_TIMEOUT_SECONDS"] = "999"
+    assert providers._configured_provider_timeout_seconds() == 25.0

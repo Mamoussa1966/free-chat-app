@@ -5,7 +5,7 @@ def _gemini():
     return next(s for s in providers.get_seats() if s.key == "gemini")
 
 
-def test_gemini_has_no_artificial_latency_cap_or_hidden_retry(monkeypatch):
+def test_gemini_uses_finite_default_timeout_and_no_hidden_retry(monkeypatch):
     seat = _gemini()
     seen = {}
 
@@ -24,13 +24,13 @@ def test_gemini_has_no_artificial_latency_cap_or_hidden_retry(monkeypatch):
     )
 
     assert result["status"] == "SUCCESS"
-    assert seen["timeout"] is None
+    assert seen["timeout"] == 25.0
     assert seen["retries"] == providers.GEMINI_RETRIES == 0
     assert result["successful_attempt_latency"] >= 0
-    assert result["effective_timeout"] is None
+    assert result["effective_timeout"] == 25.0
 
 
-def test_failed_attempts_record_latency_without_timeout_budget(monkeypatch):
+def test_failed_attempts_record_latency_with_finite_timeout(monkeypatch):
     seat = _gemini()
 
     def fake_post(endpoint, headers, payload, timeout, deadline, retries=None):
@@ -46,4 +46,4 @@ def test_failed_attempts_record_latency_without_timeout_budget(monkeypatch):
     assert result["status"] == "FAILED"
     detail = result["attempt_diagnostics"][0]
     assert detail["latency"] >= 0
-    assert detail["timeout_seconds"] is None
+    assert detail["timeout_seconds"] == 25.0

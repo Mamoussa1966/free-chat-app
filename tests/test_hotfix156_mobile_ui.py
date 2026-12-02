@@ -11,7 +11,7 @@ def test_hotfix156_uses_multiline_mobile_composer_not_chat_input():
     assert "submission = st.chat_input(" not in TEXT
 
 
-def test_hotfix156_submission_is_explicitly_button_gated_and_never_ui_disabled():
+def test_hotfix156_submission_is_explicitly_button_gated_and_disabled_without_provider():
     form_start = TEXT.index("with st.form(")
     send_start = TEXT.index("send_clicked = st.form_submit_button(", form_start)
     send_end = TEXT.index("\n\n    prompt = ", send_start)
@@ -20,7 +20,7 @@ def test_hotfix156_submission_is_explicitly_button_gated_and_never_ui_disabled()
     assert "clear_on_submit=False" in form_block
     assert "enter_to_submit=False" in form_block
     assert '"📨 إرسال إلى المجلس"' in send_block
-    assert "disabled=False" in send_block
+    assert "disabled=not selected_provider_keys and not save_without_ai" in send_block
     assert "elif send_clicked:" in TEXT
     assert "_text_prompt_for_submission(typed_prompt, send_clicked)" in TEXT
 

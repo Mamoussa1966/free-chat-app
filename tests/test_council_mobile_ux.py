@@ -61,13 +61,13 @@ def test_mobile_composer_allows_exact_maximum_character_count():
 def test_production_composer_exposes_count_and_gates_the_send_button():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "_composer_submission_state(" in source
-    assert "disabled=False" in source
+    assert "disabled=not selected_provider_keys and not save_without_ai" in source
     form_start = source.index("with st.form(")
     send_start = source.index("send_clicked = st.form_submit_button(", form_start)
     send_end = source.index("\n\n    prompt = ", send_start)
     assert "clear_on_submit=False" in source[form_start:send_start]
     assert "enter_to_submit=False" in source[form_start:send_start]
-    assert "disabled=False" in source[send_start:send_end]
+    assert "disabled=not selected_provider_keys and not save_without_ai" in source[send_start:send_end]
     assert "max_chars=MAX_PROMPT_CHARS" in source
     assert "الحد الأقصى للرسالة:" in source
     assert "العداد المدمج أثناء الكتابة" in source
@@ -96,10 +96,13 @@ def test_privacy_notice_warns_against_secrets_and_sensitive_content():
 def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert 'council_selected_providers_' in source
+    assert 'default=[]' in source
+    assert 'council_user_only_mode_' in source
+    assert 'allow_user_only=save_without_ai' in source
     assert 'OPERATOR_DID_NOT_SELECT_PROVIDER' in source
     assert 'selected_seat_keys=selected_provider_keys' in source
     assert 'require_two_models=require_two_provider_test' in source
-    assert 'لم يتم اختيار أي مزود. عند الإرسال ستُحفظ رسالة المستخدم دون استدعاء أي نموذج.' in source
+    assert 'لا يوجد حاليًا أي وكيل اجتاز شروط الإرسال المجاني' in source
 
 
 def test_voice_transcription_requires_explicit_gemini_selection():

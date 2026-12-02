@@ -106,3 +106,14 @@ def test_only_selected_seat_reaches_the_dispatch_gate(monkeypatch):
         for key, row in by_seat.items()
         if key != selected
     )
+
+
+def test_empty_selection_is_blocked_before_lifecycle_unless_user_only_is_explicit():
+    allowed, reason = main._provider_selection_preflight(())
+    assert allowed is False
+    assert "حفظ الرسالة فقط" in reason
+    assert "لم ننشئ Message أو Request أو Round" in reason
+
+    allowed, reason = main._provider_selection_preflight((), allow_user_only=True)
+    assert allowed is True
+    assert reason == ""

@@ -74,15 +74,13 @@ def _bounded_int_env(name: str, default: int, minimum: int, maximum: int) -> int
     return max(minimum, min(value, maximum))
 
 
-REQUEST_TIMEOUT = None
-# UNLIMITED RESPONSE-TIME CONTRACT: no artificial HTTP timeout is imposed on
-# official provider calls. The explicit Free model cascade remains the only
-# model failover mechanism; there is no hidden retry budget.
-CASCADE_MODEL_TIMEOUT_SECONDS = None
-# No per-seat wall-clock deadline. A provider is allowed to complete its
-# official request regardless of latency. This removes the previous 2-second
-# transport and seat-budget restriction without changing model selection.
-PROVIDER_SEAT_BUDGET_SECONDS = None
+DEFAULT_PROVIDER_TIMEOUT_SECONDS = 25.0
+DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS = 300.0
+REQUEST_TIMEOUT = DEFAULT_PROVIDER_TIMEOUT_SECONDS
+# Bound transport attempts and the full per-seat Free cascade. These are
+# responsiveness guards only; they do not add retries or change model selection.
+CASCADE_MODEL_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
+PROVIDER_SEAT_BUDGET_SECONDS = DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS
 MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", 1200, 128, 4096)
 
 # DeepSeek V4 defaults to thinking mode when omitted. The council is a fast
@@ -91,8 +89,9 @@ MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", 1200, 128, 4096)
 DEEPSEEK_THINKING_MODE = str(os.getenv("DEEPSEEK_THINKING_MODE", "disabled")).strip().lower()
 if DEEPSEEK_THINKING_MODE not in {"enabled", "disabled"}:
     DEEPSEEK_THINKING_MODE = "disabled"
-GEMINI_REQUEST_TIMEOUT_SECONDS = None
-# Backward-compatible public test seam; None means no artificial timeout.
+GEMINI_REQUEST_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
+# Backward-compatible public test seam. None delegates to the shared
+# finite timeout helper, including valid COUNCIL_PROVIDER_TIMEOUT_SECONDS overrides.
 GEMINI_REQUEST_TIMEOUT = None
 GEMINI_RETRIES = 0
 ERROR_CLASS_NO_RESPONSE = "NO_RESPONSE_AFTER_CASCADE"
@@ -438,20 +437,20 @@ def _setting(names: Iterable[str]) -> Optional[str]:
 
 
 def _configured_provider_timeout_seconds() -> Optional[float]:
-    """Return an explicit per-attempt timeout, or None by default.
+    """Return a finite per-attempt timeout with a bounded optional override.
 
-    COUNCIL_PROVIDER_TIMEOUT_SECONDS is an opt-in runtime setting. Keeping
-    the absent-setting behavior as None preserves the historical no-timeout
-    contract; configured values are accepted only within 1..120 seconds.
+    COUNCIL_PROVIDER_TIMEOUT_SECONDS may override the 25-second default only
+    within 1..120 seconds. Missing or malformed values never restore an
+    unbounded network wait.
     """
     raw = _setting(("COUNCIL_PROVIDER_TIMEOUT_SECONDS",))
     if raw is None:
-        return None
+        return DEFAULT_PROVIDER_TIMEOUT_SECONDS
     try:
         seconds = float(str(raw).strip())
     except (TypeError, ValueError):
-        return None
-    return seconds if 1.0 <= seconds <= 120.0 else None
+        return DEFAULT_PROVIDER_TIMEOUT_SECONDS
+    return seconds if 1.0 <= seconds <= 120.0 else DEFAULT_PROVIDER_TIMEOUT_SECONDS
 
 
 def get_secret(names: Iterable[str]) -> Optional[str]:
@@ -1662,9 +1661,19 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             safe_shared_context = safe_shared_context.replace(forbidden, "[REDACTED_BRIDGE_VALUE]")
     shared_context = safe_shared_context
     started = time.perf_counter()
-    # No artificial provider/seat timeout is imposed. An optional caller-owned
-    # deadline is honored only when explicitly supplied by the caller.
-    seat_deadline = float(deadline) if deadline is not None else None
+    # Every seat gets a finite cascade budget. A caller-owned whole-request
+    # deadline, when present, can only shorten this per-seat budget.
+    seat_budget_deadline = (
+        time.monotonic() + float(PROVIDER_SEAT_BUDGET_SECONDS)
+        if PROVIDER_SEAT_BUDGET_SECONDS is not None
+        else None
+    )
+    if deadline is None:
+        seat_deadline = seat_budget_deadline
+    elif seat_budget_deadline is None:
+        seat_deadline = float(deadline)
+    else:
+        seat_deadline = min(float(deadline), seat_budget_deadline)
     supplied_candidates = _parse_models(",".join(model_candidates or ()))
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY:
         # Never trust a caller-supplied model tuple for the Cloudflare seat:
