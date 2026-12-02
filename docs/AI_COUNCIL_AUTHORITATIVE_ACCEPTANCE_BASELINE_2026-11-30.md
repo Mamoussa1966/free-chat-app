@@ -5083,3 +5083,17 @@ Official limits: https://developers.cloudflare.com/workers/platform/limits/ (upd
 The current Cloudflare run #46928526808 proves a serving Worker version with 100% of that Worker's **deployment-version traffic allocation** on the version mapped to the current Production SHA, plus a health HTTP 200 and four requests in the returned adaptive Analytics rows. It does not prove that 100% of end-user AI Council application traffic traverses that Worker, that every request in the full 24-hour window was returned, or that all returned requests were user traffic rather than health/other invocations. Preserve this narrow interpretation until complete, account-authorized Analytics establishes the user-traffic path and scope.
 
 No Cloudflare setting, plan, ingestion, Log Explorer dataset, token, Worker, deployment, traffic or billing configuration was changed by this documentation check.
+
+
+---
+
+## WORKERS AI FREE-ALLOCATION REFERENCE — 2026-12-02
+
+Official Cloudflare Workers AI pricing (updated 2026-11-18): https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+- Workers AI publishes a free allocation of 10,000 Neurons per day. The daily limit resets at 00:00 UTC.
+- On Workers Free, requests above the allocation fail rather than accrue overage. On Workers Paid, usage above the daily free allocation is billed at $0.011 per 1,000 Neurons; the Paid Workers plan also has its own minimum account charge.
+- Cloudflare explicitly lists `@cf/zai-org/glm-4.7-flash` as a model available on Workers Free, while several other resource-intensive models require Workers Paid / paid billing.
+- Current Production source `providers.py` (blob `021c62402684b184aaa99bdda79a6e39bb14e7e7`) allowlists only `@cf/zai-org/glm-4.7-flash` for Workers AI. Its allowlist is therefore consistent with Cloudflare's published Free-model list as of this check.
+- **This does not prove the user's Cloudflare account is on Workers Free, that the account has no paid Workers subscription, or that today's neuron usage is within 10,000.** The controlled account report still returned no Workers AI analytics rows, which remains `NO_ROWS_RETURNED_NOT_ZERO_USAGE`. Do not dispatch this model until the account plan and daily neuron usage are verified through an authorized account read.
+- No Workers AI inference request was made as part of this documentation/model-allowlist verification.
