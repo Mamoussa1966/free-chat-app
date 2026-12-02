@@ -69,26 +69,30 @@ MAX_VOICE_BYTES = 8 * 1024 * 1024
 MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
-MAX_EXECUTION_SECONDS = None  # Historical default remains unlimited unless an explicit Secret opts in.
+DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 180.0
+MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
 
-def _configured_execution_timeout_seconds() -> float | None:
-    """Return an explicitly configured whole-request deadline, or None.
+def _configured_execution_timeout_seconds() -> float:
+    """Return a finite whole-request deadline with a bounded optional override.
 
-    The default remains unlimited for backward compatibility. Operators can
-    opt in through COUNCIL_EXECUTION_TIMEOUT_SECONDS in Streamlit Secrets.
-    Accepted values are 15..300 seconds; invalid settings fail closed to the
-    historical unlimited behavior rather than injecting a hidden policy.
+    COUNCIL_EXECUTION_TIMEOUT_SECONDS may override the 180-second default
+    within 15..300 seconds. Missing or malformed values never restore an
+    unbounded Streamlit request.
     """
     raw = get_secret(("COUNCIL_EXECUTION_TIMEOUT_SECONDS",))
     if raw is None:
-        return None
+        return DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
     try:
         seconds = float(str(raw).strip())
     except (TypeError, ValueError):
-        return None
-    return seconds if 15.0 <= seconds <= 300.0 else None
+        return DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
+    return (
+        seconds
+        if 15.0 <= seconds <= 300.0
+        else DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
+    )
 MAX_CHAT_MESSAGES = 200
 MAX_REQUEST_IDS = 50
 MAX_WORKERS = 8
