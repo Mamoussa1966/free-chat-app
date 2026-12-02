@@ -1,0 +1,26 @@
+{
+  "schema": "hotfix16430-evidence-index/v1",
+  "report_path": "evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE_20261202.json",
+  "report_sha256": "276f5b2ceb4722c5434a319a64953d9733f4e7591e7cb2882905875c815114ae",
+  "independent_result_path": "evidence/HOTFIX164.30_INDEPENDENT_CLOSURE_RESULT_20261202.json",
+  "independent_result_sha256": "5b3447dea68dbfc4193ff71d65b8c00b79770427012e30db05d74136bcf6bf2e",
+  "verified_manifest_sha256": "36951d82f2805edeb9b78b30660ab6e4d885f4ae97204e5d673bb6a5ec2a7ac0",
+  "candidate_zip_sha256": "ceadf59c9ad97f6cd3a0a748ec5610fccef90a6f8f98a5f771b7ee359faea2c8",
+  "candidate_artifact_id": 15600094674,
+  "candidate_artifact_sha256": "731719430fa55953d44f8c4661472fbec9759da7fcdb74429efa79e52e233ad3",
+  "production_sha": "f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d",
+  "runtime_generated_at": "2026-12-02T12:19:40+00:00",
+  "runtime_pid": 289,
+  "runtime_process_started_at": "2026-12-02T12:18:17.295Z",
+  "source_bundle_sha256": "b57f633cbe383dfd5d3c24fa61bbe2036a254083c32b6facfd5adea7dd9c4d7d",
+  "target_ids": [
+    "025b74c0d0e044ac9a54cb56d4bd85f8",
+    "947c8cd69e0c4349892423af4751a426"
+  ],
+  "targeted_scope_status": "PASS",
+  "historical_scope_status": "PASS_WITH_TWO_NONTARGET_NOT_PROVEN_ROWS_RETAINED",
+  "local_exact_source_verifier_status": "PASS",
+  "github_actions_orchestration_status": "NOT_RUN_NO_WORKFLOW_DISPATCH_ACTION",
+  "zero_provider_calls": true,
+  "zero_new_requests_rounds_bridges": true
+}

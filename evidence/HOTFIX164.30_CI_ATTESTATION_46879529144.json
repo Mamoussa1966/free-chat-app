@@ -1,0 +1,19 @@
+{
+  "schema": "ai-council-automation-foundation-ci-attestation/v1",
+  "workflow_run_id": 46879529144,
+  "workflow_url": "https://github.com/Mamoussa1966/free-chat-app/actions/runs/46879529144",
+  "branch": "fix/cloudflare-billable-usage-v1-fallback-20261202",
+  "commit_sha": "f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d",
+  "result": "SUCCESS",
+  "pytest": "1138 passed, 3 skipped",
+  "release_zip": "HOTFIX164.30_AUTOMATION_FOUNDATION_CANDIDATE.zip",
+  "candidate_zip_sha256": "ceadf59c9ad97f6cd3a0a748ec5610fccef90a6f8f98a5f771b7ee359faea2c8",
+  "detached_sha256_verified": true,
+  "full_release_roundtrip": true,
+  "artifact_id": 15600094674,
+  "artifact_name": "HOTFIX164.30-automation-foundation-46879529144-1",
+  "artifact_sha256": "731719430fa55953d44f8c4661472fbec9759da7fcdb74429efa79e52e233ad3",
+  "artifact_size_bytes": 1040479,
+  "expires_at": "2026-12-16T12:17:46Z",
+  "live_deployment_closure_proven_in_original_ci": false
+}

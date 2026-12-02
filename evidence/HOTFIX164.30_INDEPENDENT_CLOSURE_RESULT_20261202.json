@@ -1,0 +1,49 @@
+{
+  "authoritative_source": "FRESH_APPLICATION_OWNED_READ_ONLY_REPORT_PLUS_INDEPENDENT_RELEASE_AND_HTTP_ATTESTATION_CHECKS",
+  "deployment_commit_binding_method": "EXACT_GIT_COMMIT_AND_SOURCE_BUNDLE",
+  "deployment_source_bundle_sha256": "b57f633cbe383dfd5d3c24fa61bbe2036a254083c32b6facfd5adea7dd9c4d7d",
+  "errors": [],
+  "evidence_sha256": "276f5b2ceb4722c5434a319a64953d9733f4e7591e7cb2882905875c815114ae",
+  "expected_production_head_sha": "f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d",
+  "gate_is_read_only": true,
+  "generated_at_utc": "2026-12-02T12:38:38+00:00",
+  "historical_scope": {
+    "canonical_history_count": 16,
+    "canonical_message_count": 16,
+    "canonical_round_count": 16,
+    "execution_started_count": 31,
+    "non_target_blockers": [
+      "REQUEST_ARTIFACTS_NOT_PROVEN:58f1dba1a5164b8caa12eb00be111b4c:CASCADE_SUMMARIES,EXECUTED_MODELS",
+      "REQUEST_ARTIFACTS_NOT_PROVEN:6758325c035a492680030ed83a6368a7:CASCADE_SUMMARIES,EXECUTED_MODELS",
+      "REQUEST_EXECUTION_NOT_PROVEN:58f1dba1a5164b8caa12eb00be111b4c",
+      "REQUEST_EXECUTION_NOT_PROVEN:6758325c035a492680030ed83a6368a7"
+    ],
+    "non_target_not_proven_request_ids": [
+      "58f1dba1a5164b8caa12eb00be111b4c",
+      "6758325c035a492680030ed83a6368a7"
+    ],
+    "persisted_request_record_count": 16,
+    "status": "PASS"
+  },
+  "historical_scope_status": "PASS",
+  "live_final_closure_proven": true,
+  "observed_deployed_commit_sha": "f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d",
+  "production_head_binding_status": "PASS",
+  "provider_api_calls_made_by_gate": 0,
+  "provider_core_identity": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+  "release": "HOTFIX164.30",
+  "release_archive_sha256": "ceadf59c9ad97f6cd3a0a748ec5610fccef90a6f8f98a5f771b7ee359faea2c8",
+  "release_manifest_sha256": "dd36ee8b60f164c055ba9c8ddaa41e0e48d95524a6b74829f723c5e1b0b4fa2e",
+  "schema": "hotfix164.30-independent-closure-result/v1",
+  "status": "PASS",
+  "target_request_count": 2,
+  "target_request_ids": [
+    "025b74c0d0e044ac9a54cb56d4bd85f8",
+    "947c8cd69e0c4349892423af4751a426"
+  ],
+  "targeted_scope_status": "PASS",
+  "verified_deployed_commit_sha": "f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d",
+  "verified_manifest_status": "WRITTEN_AFTER_PASS",
+  "github_actions_workflow_dispatch": "NOT_RUN_GITHUB_INTEGRATION_DOES_NOT_EXPOSE_WORKFLOW_DISPATCH",
+  "note": "Exact verifier source from the deployed commit was run locally against the freshly exported app evidence and the existing exact-commit CI package. The GitHub Actions orchestration workflow itself was not dispatched."
+}

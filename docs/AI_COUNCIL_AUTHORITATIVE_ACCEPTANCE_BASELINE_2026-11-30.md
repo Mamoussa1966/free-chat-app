@@ -4364,3 +4364,62 @@ These are supplementary exact-source/read-only findings. They refine, but do not
 - Owner↔operator binding = NOT PROVEN until a genuine identity proof binds the current GitHub subject to the operator's Supabase Auth UID.
 - Cloudflare source-config Observability=false is recorded separately from the missing live control-plane property; account plan/billing/Workers AI usage remain unverified.
 - Public Beta remains **NO-GO / BLOCKED**. No Production, account, Auth, Worker, token, secret, scope, permissions, billing, operator or automation schedule was modified.
+
+
+---
+
+## LIVE ACCEPTANCE UPDATE — 2026-12-02 (fresh HOTFIX164.30 report + direct Supabase reads)
+
+### Authoritative source refresh
+- Evidence-only branch: `evidence/acceptance/20261202-f2d0fd3-live-beta-gates`. This update is documentation/evidence only; it does not move Production.
+- Production `gitops-v0.4-final` was re-read and remains `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d` (protected).
+- The fresh app-exported report supplied in this conversation was located and inspected; do not ask the owner to upload it again. Its generation timestamp is `2026-12-02T12:19:40+00:00`, its observed runtime HEAD is the exact Production SHA, PID `289`, procfs process start `2026-12-02T12:18:17.295Z`.
+- Source bundle is complete with exactly nine source-file SHA-256 entries and no missing files. Bundle SHA-256: `b57f633cbe383dfd5d3c24fa61bbe2036a254083c32b6facfd5adea7dd9c4d7d`. Report SHA-256: `276f5b2ceb4722c5434a319a64953d9733f4e7591e7cb2882905875c815114ae`.
+- The read-only audit reports 16 Messages / 16 Requests / 16 Rounds; unchanged canonical history and live state; zero new Requests, Rounds or Bridges; zero provider execution, cascade execution and provider API calls. Both explicitly selected target Requests remain PASS:
+  - `025b74c0d0e044ac9a54cb56d4bd85f8`
+  - `947c8cd69e0c4349892423af4751a426`
+  Strict live Bridge proof is PASS for exactly those two target records; the executed model in the per-target attestations is `gemini-3.6-flash`.
+- Two non-target historical records remain individually NOT_PROVEN and are not relabelled: `58f1dba1a5164b8caa12eb00be111b4c` and `6758325c035a492680030ed83a6368a7`. Their missing `CASCADE_SUMMARIES` and `EXECUTED_MODELS` plus zero recorded executions are exactly scoped blockers; they are not either of the selected bridge targets.
+
+### HOTFIX164.30 independent closure — exact-source local verifier
+- Existing Production-SHA CI run [#46879529144](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46879529144) is SUCCESS on exact SHA `f2d0fd3...`; its existing full suite reported 1,138 passed / 3 skipped, and the release ZIP round-trip plus detached SHA-256 check passed. This successful suite was not rerun.
+- The original CI artifact is [#15600094674](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46879529144/artifacts/15600094674), outer artifact SHA-256 `731719430fa55953d44f8c4661472fbec9759da7fcdb74429efa79e52e233ad3`. Its candidate ZIP SHA-256 is `ceadf59c9ad97f6cd3a0a748ec5610fccef90a6f8f98a5f771b7ee359faea2c8`; archive integrity was checked with `unzip -t`.
+- The exact verifier source shipped in that exact-SHA candidate was run locally against the fresh application report and existing candidate archive. Independent result: `status=PASS`, `errors=[]`, `live_final_closure_proven=true`, `production_head_binding_status=PASS`, `targeted_scope_status=PASS`, `historical_scope_status=PASS`, `verified_manifest_status=WRITTEN_AFTER_PASS`; exact binding method `EXACT_GIT_COMMIT_AND_SOURCE_BUNDLE`; zero verifier provider calls. Independent result SHA-256: `5b3447dea68dbfc4193ff71d65b8c00b79770427012e30db05d74136bcf6bf2e`. Verified manifest SHA-256: `36951d82f2805edeb9b78b30660ab6e4d885f4ae97204e5d673bb6a5ec2a7ac0`.
+- IMPORTANT ORCHESTRATION DISTINCTION: the GitHub Actions workflow `.github/workflows/hotfix164-30-deployment-commit-closure.yml` itself was NOT dispatched in this session. The connected GitHub operations expose no workflow-dispatch action; pushing to its special trigger branch would rerun the already-successful full regression, contrary to the no-duplicate-test instruction. Therefore record the exact-source local independent verifier as PASS, but record the GitHub Actions orchestration run as NOT RUN; do not claim a new Actions final-closure run. The original CI run's own attestation still correctly says `live_deployment_closure_proven=false`.
+- Gate 7 (Streamlit current runtime SHA/PID/procfs/source bundle) = PASS on exact current Production SHA. Gate 8 = exact-source independent verifier PASS / GitHub Actions orchestration NOT RUN; retain this distinction in any final beta decision until the required orchestration evidence is available or an explicit governance disposition accepts the local verifier.
+
+### Fresh Supabase read-only evidence
+- Connected Supabase organization `AI Council` reads `plan=free`, `tier=tier_free`; Production project `ai-council-storage-prod` is `ACTIVE_HEALTHY` on PostgreSQL 17.11. This is Supabase plan evidence only; it says nothing about Cloudflare billing.
+- Production Security Advisor now returns only `auth_leaked_password_protection`; the former public SECURITY DEFINER finding is absent. Gate 1 = PASS / CLOSED. Keep the HIBP warning OPEN; do not describe it as fixed.
+- The current issues read also returns two INFO-level unindexed foreign keys on `private_cloudflare.worker_admin_operators` (`created_by`, `updated_by`), not security findings. No index, schema or database change was made.
+- The private operator table schema has `user_id`, `enabled`, `allowed_actions`, timestamps, `created_by`, `updated_by`, but no GitHub subject/login/id or owner-consent field. Gate 4 owner↔operator identity binding remains NOT PROVEN; no operator/Auth row was modified.
+- Gate 2 remains OPEN: Supabase hosted leaked-password protection is Pro+ (no upgrade under $0); CAPTCHA still requires a real Turnstile/hCaptcha widget, trusted Auth-side secret, and frontend `captchaToken` flow. No sitekey/secret exists in the connected scope and no Auth write occurred.
+- Gate 3 remains PASS_READ_WITH_RESIDUALS: signup remains enabled, email confirmation is required, password minimum 12 and character-composition constraints remain, hosted HIBP and CAPTCHA remain disabled, TOTP enabled; do not alter settings under this evidence-only task.
+
+### Cloudflare account / Workers AI / Observability — unchanged PARTIAL
+- Latest genuine controlled account report remains run [#46872678704](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46872678704), artifact `#15599091450`, on exact source SHA `f2d0fd3...`; workflow success does not erase the report's internal `PARTIAL_UNVERIFIED` status.
+- That report proves the specific canary's one active serving version, 100% traffic allocation, official Cloudflare Build→Production SHA mapping and `/health=200`. It does NOT prove account plan or charges: subscriptions/history arrays were empty; Billing Profile and unpaid-invoice reads returned 404; Billable Usage returned 403.
+- Workers AI analytics returned no rows, classified `NO_ROWS_RETURNED_NOT_ZERO_USAGE`; actual Neurons/inference usage is NOT VERIFIED. Worker `usage_model=standard` is not an account Free/Paid plan.
+- Exact deployed Worker source declares `observability.enabled=false`; the live script-settings response omitted the root Observability object. Record `SOURCE_CONFIG_DISABLED / LIVE_CONTROL_PLANE_FIELD_NOT_RETURNED`; account-level Observability ingestion/storage/retention and Log Explorer entitlement/usage remain UNVERIFIED.
+- Current Cloudflare docs describe Workers AI Free allowance as 10,000 Neurons/day and a Paid-plan overage rate; current Observability pricing describes 0.5 GB/day and 7-day retention on Free, while Log Explorer has a separate paid ingestion price. These are published plan terms, NOT evidence of this account's actual plan, entitlement, usage or charges. Never infer zero usage/zero billing from no analytics rows or empty arrays. No Cloudflare API token, scope, Worker setting, traffic split, billing or account setting was changed.
+- Official references: https://developers.cloudflare.com/workers-ai/platform/pricing/ ; https://developers.cloudflare.com/workers/observability/pricing/ ; https://developers.cloudflare.com/observability/logs/datasets/ ; https://developers.cloudflare.com/api/resources/accounts/subresources/entitlements/methods/list/
+
+### Governance and automation
+- Gate 5 (PostgREST private schema exposure) remains PASS from the existing exact-scope evidence; no re-test or mutation was performed.
+- Gate 6 remains OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER. This is a governance waiver, not proof of independent review.
+- Existing daily automations remain exactly three enabled tasks: Provider 08:00, Engineering 09:00, Security/Public Beta 10:00 Asia/Riyadh. Engineering is the sole writer of this baseline and Issue #79; Provider and Security remain report-only. Provider task's 2026-12-02 run failed with a generic task error and is not a provider eligibility PASS. The two legacy Cloudflare monitors remain disabled. No new task or schedule change.
+- Open PR #143 remains open/unmerged, has no reviews or inline review threads, and is based on the older Production SHA `f055100...`; do not merge/rebase/retarget without PR-specific authorization. Other open PRs remain on stale bases and were not changed.
+- No Production source, DB, Auth, RLS, operator, secret, token, scope, permission, Cloudflare, Worker, billing, traffic, deployment or PR merge change occurred. No paid tools/credits or provider/Workers AI inference occurred.
+
+### Nine-gate decision after this update
+1. SECURITY DEFINER Advisor finding: PASS / CLOSED.
+2. HIBP / CAPTCHA: OPEN.
+3. Auth configuration: PASS_READ_WITH_RESIDUALS.
+4. Worker Admin owner↔GitHub identity binding: NOT PROVEN.
+5. PostgREST private schema exposure: PASS (existing exact evidence).
+6. Governance: OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED.
+7. Streamlit runtime: PASS on `f2d0fd3...` (fresh PID 289 / procfs / nine-source bundle).
+8. HOTFIX164.30: exact-source independent verifier PASS; GitHub Actions orchestration NOT RUN.
+9. Cloudflare: PARTIAL / UNVERIFIED (canary traffic/source/health proven; account plan/billing, Workers AI usage and live Observability/Log Explorer remain unverified).
+
+**PUBLIC BETA = NO-GO / BLOCKED.** Do not announce GO until gates 2, 4 and 9, the independent-review governance disposition, and the required Gate 8 orchestration/equivalent acceptance condition have been explicitly resolved or accepted through a documented policy decision. The user's blanket execution authorization does not justify fabricating missing account evidence, widening permissions, spending money or changing protected Production state.
