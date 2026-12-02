@@ -3902,3 +3902,16 @@ This checkpoint records a new read-only continuation. It supersedes earlier refe
 - The previous Cloudflare dashboard-only monitoring task had expired on 2026-12-01 and was disabled. It is being replaced with a daily free-only evidence monitor restricted to existing GitHub/Cloudflare read results; it must not use paid browser/credits or mutate the account.
 - Strict $0 policy preserved: no paid tools, paid fallback, upgrades, API inference, token/scope/secret or billing changes. No successful Production CI, Streamlit or HOTFIX closure tests were repeated.
 
+
+
+---
+
+## AUTOMATION CAPACITY CORRECTION — 2026-12-02 (Asia/Riyadh)
+
+This correction supersedes only the sentence in the preceding checkpoint that implied a separate Cloudflare monitor had been re-enabled.
+
+- The platform enforces a maximum of **three scheduled tasks** on this account. The attempt to re-enable the expired standalone Cloudflare automation returned `Your current plan allows only 3 scheduled tasks`; no fourth task was created and no active task was disabled to make room.
+- The three existing automations remain enabled and their daily schedules are unchanged: Provider 08:00, Engineering 09:00, Security 10:00 (Asia/Riyadh).
+- To preserve the daily Cloudflare check without exceeding the task limit, a dedicated Cloudflare read-only monitoring section was added and verified at the top of the existing Engineering automation. It checks the latest genuine controlled-account workflow/artifact and separately reports plan, billing, Billable Usage, Workers AI, Observability, Log Explorer, active version/source/traffic/health and Analytics.
+- The separate expired Cloudflare dashboard task `Automation_96148afec6088191bafa1fd20e1e32e0` remains disabled; the older overlapping Observability task remains disabled. Neither is represented as active.
+- Engineering remains the sole writer of this baseline and Issue #79. Provider and Security remain report-only. No schedules were changed, no paid tool/credit used, and no Production/account setting changed.
