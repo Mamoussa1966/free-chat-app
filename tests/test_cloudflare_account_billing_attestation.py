@@ -52,8 +52,18 @@ def test_billing_profile_projection_excludes_private_fields() -> None:
     assert "private address" not in repr(result)
 
 
+def test_billing_profile_partial_fields_are_not_pass() -> None:
+    result = summarize_billing_profile({"success": True, "result": {"balance": "0"}})
+    assert result["status"] == "PARTIAL_UNVERIFIED_BILLING_PROFILE_FIELDS"
+    assert result["account_type"] == "not_returned"
+    assert result["profile_state"] == "not_returned"
+    assert result["nonzero_balance_reported"] is False
+    assert result["next_bill_date_present"] == "not_returned"
+
+
 def test_billing_profile_missing_response_is_unverified() -> None:
     assert summarize_billing_profile({"success": False})["status"] == "UNVERIFIED_BILLING_PROFILE_RESPONSE"
+    assert summarize_billing_profile({"success": True, "result": {}})["status"] == "UNVERIFIED_BILLING_PROFILE_FIELDS_NOT_RETURNED"
 
 
 def test_billing_credits_projection_omits_exact_balance() -> None:
@@ -70,6 +80,7 @@ def test_billing_credits_projection_omits_exact_balance() -> None:
         },
     })
     assert result["status"] == "PASS"
+    assert result["has_record"] is True
     assert result["percent_consumed"] == 25.5
     assert result["days_remaining"] == 10
     assert result["currency"] == "USD"
@@ -78,9 +89,22 @@ def test_billing_credits_projection_omits_exact_balance() -> None:
     assert "5000" not in repr(result)
 
 
-def test_billing_credits_unreturned_fields_remain_unverified() -> None:
-    result = summarize_billing_credits({"success": True, "result": {}})
-    assert result["status"] == "UNVERIFIED_BILLING_CREDITS_FIELDS_NOT_RETURNED"
+def test_billing_credits_partial_fields_are_not_pass() -> None:
+    result = summarize_billing_credits({
+        "success": True,
+        "result": {"has_record": True, "eligible": True, "percent_consumed": 25.5},
+    })
+    assert result["status"] == "PARTIAL_UNVERIFIED_BILLING_CREDITS_FIELDS"
+    assert result["days_remaining"] == "not_returned"
+    assert result["currency"] == "not_returned"
+
+
+def test_billing_credits_explicit_no_record_is_distinct_from_missing_data() -> None:
+    result = summarize_billing_credits({"success": True, "result": {"has_record": False}})
+    assert result["status"] == "PASS"
+    assert result["has_record"] is False
+    assert result["eligible"] == "not_returned"
+    assert summarize_billing_credits({"success": True, "result": {}})["status"] == "UNVERIFIED_BILLING_CREDITS_FIELDS_NOT_RETURNED"
 
 
 def test_unpaid_invoices_are_aggregated_without_identifiers_or_urls() -> None:
