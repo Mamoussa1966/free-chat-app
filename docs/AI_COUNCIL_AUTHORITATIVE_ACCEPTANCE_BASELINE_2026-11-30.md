@@ -4423,3 +4423,71 @@ These are supplementary exact-source/read-only findings. They refine, but do not
 9. Cloudflare: PARTIAL / UNVERIFIED (canary traffic/source/health proven; account plan/billing, Workers AI usage and live Observability/Log Explorer remain unverified).
 
 **PUBLIC BETA = NO-GO / BLOCKED.** Do not announce GO until gates 2, 4 and 9, the independent-review governance disposition, and the required Gate 8 orchestration/equivalent acceptance condition have been explicitly resolved or accepted through a documented policy decision. The user's blanket execution authorization does not justify fabricating missing account evidence, widening permissions, spending money or changing protected Production state.
+
+
+---
+
+## ENGINEERING REVALIDATION — 2026-12-02 (read-only; evidence-only branch)
+
+### Ordered source refresh
+- Re-read this branch-relative authoritative baseline first, then the actual newest Issue #79 comment currently observed: #7345866450.
+- Re-fetched protected Production branch `gitops-v0.4-final`: exact HEAD remains `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`; parent is `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`. No Production write was made in this session.
+- Baseline and this checkpoint remain on `evidence/acceptance/20261202-f2d0fd3-live-beta-gates`, not Production.
+
+### Production CI — existing evidence, no rerun
+- Exact Production-SHA AI Council CI [#46879529144](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46879529144): SUCCESS, 1,138 passed / 3 skipped / 0 failed; release ZIP round-trip and detached SHA-256 validation passed. No repeat was triggered.
+- Exact-merge-SHA AI Council CI [#46872448642](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46872448642): SUCCESS.
+- HOTFIX164.15 [#46872448442](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46872448442): SUCCESS; its conditional publish stage was skipped behind the live-closure gate.
+- HOTFIX164.16 [#46872448655](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46872448655): SUCCESS.
+- HOTFIX164.17 [#46872448583](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46872448583): SUCCESS.
+- No failed check was hidden by this summary; the known Supabase Preview check on the preceding Production update was a failure, and the current exact-SHA push-run list above contains the six enumerated runs.
+
+### Open PR inventory — direct current-head reads
+All nine PRs remain OPEN / UNMERGED. Their current bases are older than Production HEAD; none was rebased, retargeted, approved or merged:
+- #143: base `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`, head `51f49418935dfcef9065165d3a21b782bc647c82`, ready for review. Its migration version `20261202091508` is already applied/read back in Production; **do not reapply**.
+- #135: base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`, head `2aebe9728a7f588d7c62bb2df8281cc35e5a4279`, Draft.
+- #136: base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`, head `712d89fe8acf13d2ea36ad5145063068069d19f6`, open, not Draft.
+- #134: base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`, head `23fde462cd5c8928a20d98f87f77c8ec01aecd41`, Draft.
+- #133: base `20c0a34ebcead9503d53a93aa54b736aa8acfb3e`, head `e178e3da6c1cee5306adc6b7a4b66dde54a18734`, Draft.
+- #128: base `487fd1d24d8cac2180a76102725ef4c5a8e07569`, head `88195a335992f549f24d45045bf963403b4376c6`, Draft.
+- #127: base `487fd1d24d8cac2180a76102725ef4c5a8e07569`, head `90e1572974e8dc57751576e8ae55e98abf78e6bd`, Draft.
+- #118: base `9bb006b97fd8e07e8ba55d73e32ae1fb8a8d60e0`, head `f0290f4888474fe2fe6039e99267c49ec4948139`, Draft.
+- #112: base `b4883ff5f33aa721c42909a2b09a2f2baf8325e8`, head `f33a0f3a728221ffbe69bd422b462b4aa76e29d0`, Draft; superseded Clerk pilot, keep isolated.
+
+Exact-head Actions reads show successful CI for the tested PR heads as recorded in the linked runs already in the preceding ledger; PR #143 has AI Council CI #46849684489 and Supabase RLS #46849684638 SUCCESS. PR #135 has regression/package, mobile, voice and RLS PASS; PR #136 and #134 documentation CI PASS; PR #133 AI Council CI PASS; PR #127/#128 live negative-probe and core CI PASS; PR #118 CI PASS; PR #112 isolated Auth/RLS/mobile/voice suites PASS. These are branch-specific test results, not evidence that stale-base PRs are safe to merge into the current Production head.
+
+### Reviews and threads — fresh read
+- Submitted reviews: PRs #143, #135, #136, #134, #133, #128, #127 and #112 each have zero reviews. PR #118 has one old owner-authored COMMENTED review (not APPROVE).
+- Inline review threads: zero on all nine PRs. No independent approval is evidenced. Existing governance disposition remains OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER; this is not an independent-review PASS.
+
+### Fresh Supabase read-only verification
+- Organization `AI Council` (`pkpwycynhupcycirckog`) directly reports `plan=free`, `tier_free`.
+- Production project `ai-council-storage-prod` (`wzhsilufajemyqtednie`) reports `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- Current Security Advisor security coverage is COMPLETE and returns only `auth_leaked_password_protection`; the prior public SECURITY DEFINER finding is absent. No Auth/DB/RLS/operator setting was changed.
+- Existing residuals remain: hosted HIBP is disabled on the Free plan; CAPTCHA is not configured/integrated; Auth settings retain signup enabled, email confirmation required and minimum password 12; durable GitHub-owner ↔ Supabase Auth operator identity binding remains NOT PROVEN. Supabase Free evidence does not establish Cloudflare's account plan.
+
+### Cloudflare and Streamlit — evidence boundary
+- Latest genuine Cloudflare controlled-account report remains [run #46872678704](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46872678704), artifact #15599091450, artifact SHA-256 `75ce1964547c19119da9e190c1bac98d6545d3f1618d8412dcb934828303931a`; artifact is present and unexpired. The run's account-evidence job completed SUCCESS, but its internal report remains `PARTIAL_UNVERIFIED`.
+- For the specific `ai-council-cloudflare-canary`, one active version, 100% traffic allocation, exact active-version → official Cloudflare Build → Production SHA mapping and health HTTP 200 are proven. The returned 24-hour adaptive analytics rows summed 3 requests / 0 errors / 0 subrequests; this is not an exhaustive account or billing meter.
+- Cloudflare account plan/entitlements, official Billable Usage, invoice state and charges remain UNVERIFIED: subscriptions/Billing History empty arrays are not proof of Free/no charges; Billing Profile and unpaid-invoice reads returned 404; Billable Usage returned 403. Workers AI analytics returned no rows, classified `NO_ROWS_RETURNED_NOT_ZERO_USAGE`. Live Worker settings omitted the root Observability object and `observability.enabled`; exact Worker source says `observability.enabled=false`, which is source configuration evidence only. Account Observability ingestion/storage/retention and Log Explorer entitlement remain unverified.
+- No connected Cloudflare account-read action or safe workflow-dispatch action is exposed in this session. No new account run was forced; no dummy commit, environment/branch guard bypass, token-scope expansion, secret change, Worker mutation, traffic change or paid browser credit was used.
+- Streamlit Gate 7 remains PASS on exact SHA `f2d0fd3...`: runtime SHA match, PID 289, procfs start `2026-12-02T12:18:17.295Z`, complete nine-source map; source bundle SHA-256 `b57f633cbe383dfd5d3c24fa61bbe2036a254083c32b6facfd5adea7dd9c4d7d`; report SHA-256 `276f5b2ceb4722c5434a319a64953d9733f4e7591e7cb2882905875c815114ae`.
+- HOTFIX164.30 Gate 8: exact-source local independent verifier PASS (result SHA-256 `5b3447dea68dbfc4193ff71d65b8c00b79770427012e30db05d74136bcf6bf2e)); GitHub Actions orchestration was NOT RUN because no workflow_dispatch action is exposed and its special push route would repeat the successful full suite. Do not label that orchestration as PASS.
+
+### Automation continuity
+- The three existing daily tasks remain enabled with no schedule changes: Provider 08:00, Engineering 09:00, Security/Public Beta 10:00 Asia/Riyadh.
+- Engineering remains the sole writer of this baseline and Issue #79. Provider and Security tasks remain report-only. Their prompts already point to the current evidence branch, Production SHA and latest acceptance comment.
+- The two expired standalone Cloudflare monitoring tasks remain disabled; Cloudflare read-only monitoring is embedded in Engineering. No fourth automation was created or enabled.
+
+### Nine-gate decision after this revalidation
+1. Public SECURITY DEFINER Advisor finding: PASS / CLOSED.
+2. Hosted HIBP / CAPTCHA: OPEN.
+3. Auth configuration: PASS_READ_WITH_RESIDUALS.
+4. Worker Admin GitHub-owner ↔ Supabase Auth identity binding: NOT PROVEN.
+5. PostgREST private schema exposure: PASS (existing exact evidence).
+6. Governance: OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED; no independent review claimed.
+7. Streamlit runtime fingerprint: PASS on exact Production SHA `f2d0fd3...`.
+8. HOTFIX164.30: local exact-source verifier PASS; GitHub Actions orchestration NOT RUN.
+9. Cloudflare: PARTIAL / UNVERIFIED (canary deployment/source/traffic/health PASS; account plan/billing, Workers AI usage, live Observability and Log Explorer unverified).
+
+**PUBLIC BETA = NO-GO / BLOCKED.** Preserve strict $0; do not manufacture missing account data, infer zero usage/free billing from missing/empty responses, alter production/security/account settings, widen scopes, change secrets/billing, create provider inference, deploy or merge any PR, or rerun successful tests without a concrete trigger.
