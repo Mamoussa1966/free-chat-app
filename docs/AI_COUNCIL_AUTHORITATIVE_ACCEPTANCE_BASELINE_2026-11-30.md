@@ -5603,3 +5603,46 @@ This focused production audit distinguishes Supabase operator enrollment from pr
 - No Supabase Auth provider/manual-linking settings, OAuth clients, secrets, operator rows, allowed actions, RLS, DB functions, grants, Worker settings, Cloudflare tokens, production deployments or billing were changed.
 - Current connected Supabase tools do not expose the owner’s browser OAuth consent session or a safe action to create/link that identity on the owner’s behalf. The external OAuth consent must be completed by the authenticated owner; it cannot be fabricated by SQL or by setting user metadata.
 - Strict $0 preserved. No external API inference, provider calls or paid tools used.
+
+
+---
+
+## GATE 4 FOLLOW-UP — OAuth configuration access boundary (2026-12-02; read-only)
+
+This follow-up was performed after re-reading the current Baseline and newest Issue #79 comment. Production and Auth settings remain untouched.
+
+### Current references and health
+- Evidence-only Baseline before this addendum: blob `a07dd7e034aee287ff61871608d3447c102e5f6f` on `evidence/acceptance/20261202-1a9af6d-live-gate-review`.
+- Newest actual Issue #79 comment read: #7357514139.
+- Production `gitops-v0.4-final` remains `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`.
+- Supabase project `ai-council-storage-prod` remains `ACTIVE_HEALTHY`; organization plan remains `tier_free`.
+
+### What was verifiably checked
+- Reconfirmed the existing Production identity query from the immediately preceding Gate 4 audit: `auth.identities` has zero GitHub identity rows; this is evidence that no GitHub identity is currently linked, **not** evidence that GitHub OAuth provider configuration is disabled.
+- Re-read Supabase project metadata using the connected Supabase integration. That operation returns project identity/status/database metadata; it does not return Auth provider configuration.
+- Inspected the available connected Supabase operations. This connection exposes SQL, project metadata, migrations, functions, logs and advisors, but no Management API `GET /v1/projects/{ref}/config/auth` action. SQL access to `auth.identities` does not reveal the Auth service's external provider configuration.
+- Inspected the existing controlled-account workflow. It already makes a read-only Management API GET of `/config/auth` using its protected secret, but its sanitized artifact currently emits only selected signup/password/CAPTCHA/HIBP/MFA fields. It does not emit `external_github_enabled`, `external_github_client_id` presence, or `security_manual_linking_enabled`. The report deliberately does not persist provider secrets.
+- Current official Management API schema documents these safe boolean/presence fields: `external_github_enabled`, `external_github_client_id`, and `security_manual_linking_enabled`. It also returns secret fields, which must never be exposed or copied into reports. Official refs: https://supabase.com/docs/reference/api/v1-get-auth-service-config and https://supabase.com/docs/reference/api/v1-update-auth-service-config.
+- Current official Identity Linking docs (updated Nov 24, 2026) say Manual Linking is Beta, requires a currently signed-in user, and sends that user through the provider's OAuth consent flow; the user returns to the app after successful linking. Official refs: https://supabase.com/docs/guides/auth/auth-identity-linking and https://supabase.com/docs/reference/javascript/auth-linkidentity.
+- Current GitHub provider docs (updated Nov 23, 2026) require a GitHub OAuth App and its Client ID/Secret configured in Supabase; the callback uses the project's `/auth/v1/callback`. Official ref: https://supabase.com/docs/guides/auth/social-sign-in/auth-github.
+- The official Supabase Auth changelog search for current 2026 entries showed no relevant breaking change to this manual identity-link flow; recent identity-link changes concern notification templates. Manual linking remains documented as Beta.
+
+### What remains unknown — do not infer
+- Actual Production `external_github_enabled` value: **NOT READ / UNKNOWN**.
+- Whether a GitHub OAuth client ID is configured: **NOT READ / UNKNOWN**.
+- Actual Production `security_manual_linking_enabled` value: **NOT READ / UNKNOWN**.
+- GitHub OAuth client secret: intentionally neither read into this chat nor exposed; only protected server-side presence may be reported.
+- Current account has no linked GitHub Auth identity, but provider enablement/configuration cannot be concluded from `auth.identities` alone.
+
+### Capability boundary
+- The connected integration cannot open an authenticated browser session as the project owner, retrieve the owner's private GitHub session, or complete an OAuth consent page on the owner's behalf.
+- Owner's broad project authorization is not a substitute for a live authentication ceremony at GitHub. Do not request or accept passwords, OTPs, recovery codes, personal access tokens, OAuth client secrets or bearer tokens in chat.
+- Do not toggle manual linking or GitHub OAuth provider settings based on unknown current values. Do not change provider credentials or redirect URLs.
+
+### Safe next engineering step
+- Extend the protected, read-only controlled-account report to emit only `external_github_enabled`, `external_github_client_id_configured` (boolean presence only), and `security_manual_linking_enabled`, preserving missing/unexpected fields as `UNVERIFIED`; never serialize `external_github_secret` or raw `/config/auth` responses.
+- This read-only report enhancement is not yet merged or deployed; the existing GitHub integration did not expose a workflow-dispatch operation in this session, so no fresh Management API read using the protected workflow credential was triggered.
+- Once configuration is proven ready, add a user-initiated GitHub identity-link entry point using the existing signed-in Supabase Auth session, PKCE and an allowlisted redirect. The owner completes GitHub consent in their own browser.
+- After OAuth returns, require exactly one `provider='github'` identity with provider ID `319539287`, tied to the same Auth user ID as the existing Worker Admin operator. Then separately prepare/test a fail-closed DB guard. Gate 4 remains **NOT PROVEN / OPEN** until both identity proof and authorization enforcement pass.
+
+No Auth configuration, OAuth provider, secret, database row, operator permission, RLS, function, Worker, deployment, billing or Production state was changed. Strict $0 maintained.
