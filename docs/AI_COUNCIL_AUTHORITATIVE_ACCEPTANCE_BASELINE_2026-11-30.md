@@ -5841,3 +5841,65 @@ The most recent Streamlit runtime attestation and Cloudflare account artifact st
 - Gate 9 (Cloudflare live deployment/traffic, plan/billing, Workers AI and Observability): OPEN; current proof is stale/partial and billing remains unverified.
 
 **PUBLIC BETA = NO-GO.** This review did not alter Production or rerun successful tests. No claim of $0 billing, zero Workers AI use, fully verified traffic, or completed owner identity is permitted until the missing evidence is obtained.
+
+
+## GATE 4 — Production controlled-account OAuth configuration report (2026-12-02 20:41 UTC)
+
+### Fresh protected run and integrity
+- Protected read-only workflow `AI Council Controlled Account Acceptance (read-only)` run [#46966089516](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46966089516) completed SUCCESS on branch `gitops-v0.4-final` and exact source SHA `6765185346f7c27609241e95908baab6ee94ad7a`.
+- The workflow job completed both the read-only account report and sanitized-artifact upload successfully.
+- Artifact [#15653165527](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46966089516/artifacts/15653165527) ZIP SHA-256 independently recomputed locally: `2a8cb61efc416058aa6b111cc6b82252b43fe675f77dccef38996c27f532c3ab` (matches GitHub artifact digest).
+- Canonical JSON report SHA-256 recorded in artifact: `8df1c10b808b0900261ebf0fe7cb4008603ef690ed4a21319644151bd61e80ab`.
+- Report created at `2026-12-02T20:41:24.569892Z`; `source_sha` matches the current Production head. Artifact expires `2027-03-02T20:41:16Z`.
+
+### Gate 4 — definite NOT_READY; owner approval is received but configuration prerequisites are absent
+The report's authenticated Supabase Management API read returned HTTP 200 and the sanitized allowlist contained:
+- `external_github_enabled = false`.
+- `external_github_client_id_configured = false`.
+- `security_manual_linking_enabled = false`.
+- `identity_linking_config_status = NOT_READY`.
+
+This is explicit `false`, not missing data. The GitHub provider is disabled, no Client ID is configured, and manual identity linking is disabled. The user has now explicitly consented in chat to linking the real GitHub owner identity to the existing Supabase Auth user; that consent does not create a GitHub OAuth App, supply its Client ID/secret, or enable Supabase Auth provider settings. No OAuth ceremony can start until those prerequisites are configured. Do not silently create a provider app, toggle Auth settings, or write credentials using this report as authorization.
+
+Supabase official GitHub setup requires a GitHub OAuth App, Homepage URL, and provider callback URL. The production callback is:
+`https://wzhsilufajemyqtednie.supabase.co/auth/v1/callback`.
+The Client ID and generated Client Secret must be entered directly in the Supabase Dashboard GitHub provider configuration; neither value is to be pasted into ChatGPT, GitHub issue comments, or artifacts. Official documentation: https://supabase.com/docs/guides/auth/social-login/auth-github and https://supabase.com/docs/guides/auth/auth-identity-linking.
+
+### Direct live database recheck following the artifact
+Read-only SQL against Production `wzhsilufajemyqtednie` returned:
+- GitHub identity rows in `auth.identities`: `0`.
+- Exact owner provider ID `319539287` linked Auth users: `0`.
+- Enabled Worker Admin operators: `1`.
+- Exact owner-identity/operator matches: `0`.
+- GitHub identities attached to enabled operators: `0`.
+
+Therefore Gate 4 remains **BLOCKED / NOT_READY**, with no identity link completed. The exact same-user/provider-ID proof and the fail-closed dispatcher guard are still required after the owner completes OAuth.
+
+### Current Production and Cloudflare evidence from the same run
+- Production remains exactly `6765185346f7c27609241e95908baab6ee94ad7a`; no ref or deployment changed.
+- The active canary Worker has one serving version at 100% traffic. Its active version maps to the current Production SHA through one successful official Cloudflare Builds check: `active_version_source_mapping.status=PASS`, 1/1 mapping, 100% traffic. This closes the *source-mapping subcheck only*; it does not prove end-user app traffic or account Free plan.
+- Health endpoint: HTTP 200, service and release identity matched.
+- Returned Cloudflare adaptive 24-hour Analytics: four rows, four requests, zero errors, zero subrequests across returned rows only. Not a billing meter or complete end-user traffic proof.
+- Cloudflare Observability remains `UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS`; the `observability` root and `observability.enabled` were omitted.
+- Subscriptions and billing history returned HTTP 200 with zero records; billing profile and unpaid-invoice endpoints returned 404; billable usage returned 403; spend-policy count was zero; Workers AI inference Analytics returned no rows with explicit `NO_ROWS_RETURNED_NOT_ZERO_USAGE`. None of these proves zero charges, zero Workers AI usage, or Free plan.
+- The artifact records no database/Auth/RLS writes, no Worker deploy/settings writes, no provider inference, no GraphQL mutations, and no raw logs/secrets persisted.
+
+### Updated gate disposition
+- G1 SECURITY DEFINER boundary: PASS on prior live catalog proof.
+- G2 CAPTCHA/HIBP: OPEN.
+- G3 hosted Auth posture: OPEN (signup remains enabled, CAPTCHA/HIBP disabled, password min 12).
+- G4 owner identity link: **BLOCKED / NOT_READY** — explicit provider/client-ID/manual-linking false; no linked GitHub identity; owner consent received but OAuth app/configuration prerequisites remain.
+- G5 PostgREST/private schema isolation: PASS on existing evidence.
+- G6 independent review: owner-approved self-review waiver is not independent assurance.
+- G7 current Streamlit running process identity/restart: OPEN.
+- G8 exact-current-head HOTFIX164.30 evidence: OPEN pending new exact-head proof.
+- G9 Cloudflare: PARTIAL — current SHA source mapping and health PASS; Observability, plan/billing, Workers AI usage and complete traffic proof remain UNVERIFIED.
+
+**PUBLIC BETA remains NO-GO.** No production Auth configuration, GitHub OAuth App, OAuth secret, identity, database/operator row, Worker, token, billing or permission was changed. No successful test was repeated.
+
+### Precise prerequisite handoff for Gate 4
+1. In the GitHub account owner session, create a GitHub OAuth App at https://github.com/settings/developers. Use the existing Streamlit app as Homepage URL and the exact Supabase callback above as Authorization callback URL.
+2. In the Supabase Production Dashboard for `wzhsilufajemyqtednie`, Authentication → Sign In / Providers → GitHub: enable GitHub, enter the Client ID and Client Secret directly from GitHub, and enable Manual Linking. Do not place the Client Secret in GitHub Actions, Streamlit Secrets, repo files or chat; Supabase Auth stores and uses it for the provider exchange. Preserve existing email/password login and all other Auth policies.
+3. Re-run the existing protected `controlled-account-acceptance.yml` against `gitops-v0.4-final`. Proceed only if the sanitized artifact says `READY_FOR_OWNER_OAUTH`.
+4. Only then implement/review the app's user-initiated linkIdentity/PKCE UI, with original-session binding and same-Auth-user check. The owner completes GitHub consent in their own browser. Verify exactly one `provider='github'` identity with provider ID `319539287` on the same Auth UUID as the existing enabled operator.
+5. Prepare a separate, versioned fail-closed dispatcher migration and positive/negative tests. Never edit/replay applied migration `20261202091508`. Keep the migration unmerged/unapplied until separately authorized and validated.
