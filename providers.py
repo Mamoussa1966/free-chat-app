@@ -74,8 +74,8 @@ def _bounded_int_env(name: str, default: int, minimum: int, maximum: int) -> int
     return max(minimum, min(value, maximum))
 
 
-DEFAULT_PROVIDER_TIMEOUT_SECONDS = 45.0
-DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS = 90.0
+DEFAULT_PROVIDER_TIMEOUT_SECONDS = 25.0
+DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS = 300.0
 REQUEST_TIMEOUT = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 # Bound transport attempts and the full per-seat Free cascade. These are
 # responsiveness guards only; they do not add retries or change model selection.
@@ -439,7 +439,7 @@ def _setting(names: Iterable[str]) -> Optional[str]:
 def _configured_provider_timeout_seconds() -> Optional[float]:
     """Return a finite per-attempt timeout with a bounded optional override.
 
-    COUNCIL_PROVIDER_TIMEOUT_SECONDS may override the 45-second default only
+    COUNCIL_PROVIDER_TIMEOUT_SECONDS may override the 25-second default only
     within 1..120 seconds. Missing or malformed values never restore an
     unbounded network wait.
     """
