@@ -249,6 +249,20 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             page.get_by_text(message, exact=True).wait_for(
                 state="visible", timeout=45_000
             )
+            # The user message becomes visible before the completed-request
+            # persistence pass increments input_nonce and renders a fresh composer.
+            # Wait for that final rerun instead of reading the submitted widget's
+            # stale value in the intermediate render.
+            page.wait_for_function(
+                """() => {
+                    const fields = document.querySelectorAll(
+                        'textarea[aria-label="💬 رسالة المجلس"]'
+                    );
+                    return fields.length > 0 &&
+                        fields[fields.length - 1].value === "";
+                }""",
+                timeout=15_000,
+            )
             assert page.locator('textarea[aria-label="💬 رسالة المجلس"]').last.input_value() == ""
 
             dimensions = page.evaluate(
