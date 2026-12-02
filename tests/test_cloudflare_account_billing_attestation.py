@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+from cloudflare_account_billing_attestation import (
+    summarize_billing_credits,
+    summarize_billing_profile,
+    summarize_unpaid_invoices,
+    summarize_worker_usage_settings,
+)
+
+
+def test_worker_usage_model_is_not_mislabeled_as_account_plan() -> None:
+    result = summarize_worker_usage_settings({"success": True, "result": {"usage_model": "standard"}})
+    assert result["status"] == "PASS"
+    assert result["usage_model"] == "standard"
+    assert result["is_account_plan"] is False
+    assert "does not establish" in result["interpretation"]
+
+
+def test_worker_usage_model_missing_or_invalid_fails_closed() -> None:
+    assert summarize_worker_usage_settings({"success": True, "result": {}})["status"] == "UNVERIFIED_USAGE_MODEL_NOT_RETURNED"
+    assert summarize_worker_usage_settings({"success": True, "result": {"usage_model": "paid"}})["status"] == "UNVERIFIED_USAGE_MODEL_INVALID"
+    assert summarize_worker_usage_settings({"success": False, "result": {"usage_model": "standard"}})["status"] == "UNVERIFIED_SETTINGS_RESPONSE"
+
+
+def test_billing_profile_projection_excludes_private_fields() -> None:
+    result = summarize_billing_profile({
+        "success": True,
+        "result": {
+            "account_type": "standard",
+            "state": "active",
+            "is_partner": False,
+            "next_bill_date": "2026-12-31T00:00:00Z",
+            "balance": "0",
+            "primary_email": "private@example.test",
+            "card_number": "4111111111111111",
+            "address": "private address",
+        },
+    })
+    assert result == {
+        "status": "PASS",
+        "account_type": "standard",
+        "profile_state": "active",
+        "is_partner": False,
+        "next_bill_date_present": True,
+        "nonzero_balance_reported": False,
+        "primary_email_exported": False,
+        "payment_details_exported": False,
+        "address_exported": False,
+    }
+    assert "private@example.test" not in repr(result)
+    assert "4111111111111111" not in repr(result)
+    assert "private address" not in repr(result)
+
+
+def test_billing_profile_missing_response_is_unverified() -> None:
+    assert summarize_billing_profile({"success": False})["status"] == "UNVERIFIED_BILLING_PROFILE_RESPONSE"
+
+
+def test_billing_credits_projection_omits_exact_balance() -> None:
+    result = summarize_billing_credits({
+        "success": True,
+        "result": {
+            "has_record": True,
+            "eligible": True,
+            "percent_consumed": 25.5,
+            "days_remaining": 10,
+            "currency": "USD",
+            "confirmed_balance_cents": 5000,
+            "original_amount_cents": 10000,
+        },
+    })
+    assert result["status"] == "PASS"
+    assert result["percent_consumed"] == 25.5
+    assert result["days_remaining"] == 10
+    assert result["currency"] == "USD"
+    assert result["exact_credit_balance_exported"] is False
+    assert result["original_credit_amount_exported"] is False
+    assert "5000" not in repr(result)
+
+
+def test_billing_credits_unreturned_fields_remain_unverified() -> None:
+    result = summarize_billing_credits({"success": True, "result": {}})
+    assert result["status"] == "PASS"
+    assert result["has_record"] == "not_returned"
+    assert result["eligible"] == "not_returned"
+    assert result["percent_consumed"] == "not_returned"
+    assert result["days_remaining"] == "not_returned"
+
+
+def test_unpaid_invoices_are_aggregated_without_identifiers_or_urls() -> None:
+    result = summarize_unpaid_invoices({
+        "success": True,
+        "result": {
+            "invoices": [
+                {
+                    "id": "private-id",
+                    "amount_to_pay": 12.5,
+                    "currency": "USD",
+                    "status": "unpaid",
+                    "hosted_invoice_url": "https://private.example/invoice",
+                    "description": "private subscription description",
+                }
+            ]
+        },
+    })
+    assert result["status"] == "PASS"
+    assert result["unpaid_invoice_count"] == 1
+    assert result["any_nonzero_amount_due"] is True
+    assert result["statuses"] == ["unpaid"]
+    assert result["currencies"] == ["USD"]
+    assert result["invoice_ids_exported"] is False
+    assert result["hosted_invoice_urls_exported"] is False
+    assert result["descriptions_exported"] is False
+    assert result["exact_amounts_exported"] is False
+    for private_value in ("private-id", "private.example", "private subscription description", "12.5"):
+        assert private_value not in repr(result)
+
+
+def test_empty_unpaid_invoice_list_is_observed_zero_records_not_free_plan() -> None:
+    result = summarize_unpaid_invoices({"success": True, "result": {"invoices": []}})
+    assert result["status"] == "PASS"
+    assert result["unpaid_invoice_count"] == 0
+    assert result["any_nonzero_amount_due"] is False
+    assert result["invoice_ids_exported"] is False
+
+
+def test_malformed_invoice_rows_are_not_hidden() -> None:
+    result = summarize_unpaid_invoices({"success": True, "result": {"invoices": [{"amount_to_pay": 0}, None]}})
+    assert result["status"] == "UNVERIFIED_INVALID_INVOICE_RECORDS"
+    assert result["invalid_record_count"] == 1
+
+
+def test_unpaid_invoice_shape_missing_is_unverified() -> None:
+    assert summarize_unpaid_invoices({"success": True, "result": {}})["status"] == "UNVERIFIED_UNPAID_INVOICES_RESPONSE"
