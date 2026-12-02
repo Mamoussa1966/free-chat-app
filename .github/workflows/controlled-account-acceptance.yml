@@ -3,7 +3,7 @@ name: AI Council Controlled Account Acceptance (read-only)
 on:
   workflow_dispatch:
   schedule:
-    - cron: "15 7 * * *" # 10:15 Asia/Riyadh; gated until the owner enables account reads
+    - cron: "15 7 * * *" # 10:15 Asia/Riyadh; production-ref read-only run
 
 permissions:
   contents: read
@@ -17,7 +17,10 @@ concurrency:
 jobs:
   account-read:
     name: Read-only Supabase and Cloudflare account evidence
-    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && github.ref == 'refs/heads/gitops-v0.4-final' && ((github.event_name == 'schedule') || (github.event_name != 'schedule' && github.actor == 'Mamoussa1966')) }}
+    # Only the protected Production ref may enter the acceptance-readonly
+    # environment. The job independently re-reads the live Production SHA before
+    # correlating active Worker versions with Cloudflare's official build checks.
+    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && ((github.event_name == 'schedule' && github.ref == 'refs/heads/gitops-v0.4-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/gitops-v0.4-final' && github.actor == 'Mamoussa1966')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: acceptance-readonly
@@ -56,6 +59,7 @@ jobs:
               "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
               "repository": os.environ.get("GITHUB_REPOSITORY"),
               "source_sha": os.environ.get("GITHUB_SHA"),
+              "workflow_ref": os.environ.get("GITHUB_REF"),
               "run_id": os.environ.get("GITHUB_RUN_ID"),
               "supabase": {"project_ref_masked": "wz...dnie"},
               "cloudflare": {"worker": "ai-council-cloudflare-canary"},
@@ -299,15 +303,17 @@ jobs:
                   failures.append("CLOUDFLARE_DEPLOYMENTS_READ")
 
 
-              # Bind the active deployment's versions to Cloudflare's official GitHub
-              # Workers Builds check for this exact source commit. This avoids the
-              # Cloudflare Builds API token-ownership/permission expansion entirely.
+              # Resolve the live protected Production ref independently from the
+              # workflow code ref. This allows a narrowly allowlisted, owner-only
+              # diagnostic branch to read account state without merging/restarting
+              # the app, while still binding every active Worker version to the
+              # current Production SHA and official Cloudflare build check.
               checks_token = os.environ.get("GITHUB_CHECKS_READ_TOKEN", "").strip()
               repository = os.environ.get("GITHUB_REPOSITORY", "").strip()
-              current_sha = os.environ.get("GITHUB_SHA", "").strip()
-              current_branch = os.environ.get("GITHUB_REF_NAME", "").strip()
-              if not checks_token or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) or not re.fullmatch(r"[0-9a-fA-F]{40}", current_sha):
-                  report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_INVALID_GITHUB_CHECKS_CONTEXT"
+              workflow_sha = os.environ.get("GITHUB_SHA", "").strip()
+              production_branch = "gitops-v0.4-final"
+              if not checks_token or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) or not re.fullmatch(r"[0-9a-fA-F]{40}", workflow_sha):
+                  report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_INVALID_GITHUB_CONTEXT"
                   report["cloudflare"]["active_version_source_mapping"] = {
                       "status": "UNVERIFIED_GITHUB_CHECKS_CONTEXT",
                       "active_version_count": len(active_versions_for_builds),
@@ -315,73 +321,97 @@ jobs:
                       "serving_versions": []
                   }
                   unverified_items.append("The GitHub checks:read context was unavailable or invalid; active Worker source mapping remains UNVERIFIED.")
-              elif not active_versions_for_builds:
-                  report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_NO_ACTIVE_VERSIONS"
-                  report["cloudflare"]["active_version_source_mapping"] = {
-                      "status": "UNVERIFIED_NO_ACTIVE_VERSIONS",
-                      "active_version_count": 0,
-                      "mapped_version_count": 0,
-                      "serving_versions": []
-                  }
-                  unverified_items.append("Cloudflare returned no active serving versions; exact source mapping remains UNVERIFIED.")
               else:
-                  checks_url = (
-                      "https://api.github.com/repos/" + repository
-                      + "/commits/" + current_sha + "/check-runs?per_page=100"
+                  branch_url = "https://api.github.com/repos/" + repository + "/branches/" + production_branch
+                  branch_status, branch_data = get_json(
+                      branch_url, checks_token, "AI-Council-GitHub-Production-Ref-Read/1.0"
                   )
-                  checks_http_status, checks_response = get_json(
-                      checks_url, checks_token, "AI-Council-GitHub-Check-Read/1.0"
-                  )
-                  report["cloudflare"]["build_check_http_status"] = checks_http_status
-                  check_runs = checks_response.get("check_runs", []) if isinstance(checks_response, dict) else []
-                  total_check_runs = checks_response.get("total_count") if isinstance(checks_response, dict) else None
-                  if checks_http_status == 200 and isinstance(check_runs, list):
-                      report["cloudflare"]["build_check_runs_returned"] = len(check_runs)
-                      report["cloudflare"]["build_check_runs_total_count"] = (
-                          total_check_runs if isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool)
-                          else "not_returned"
-                      )
-                      if (
-                          (isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool) and total_check_runs >= 100)
-                          or len(check_runs) >= 100
-                      ):
-                          source_mapping = {
-                              "status": "UNVERIFIED_GITHUB_CHECK_RUN_PAGE_LIMIT",
-                              "active_version_count": len(active_versions_for_builds),
-                              "mapped_version_count": 0,
-                              "cloudflare_build_check_count": 0,
-                              "traffic_percentage_total": "not_returned",
-                              "serving_versions": []
-                          }
-                      else:
-                          from cloudflare_build_attestation import summarize_active_versions_from_cloudflare_check_runs
-                          source_mapping = summarize_active_versions_from_cloudflare_check_runs(
-                              active_versions_for_builds,
-                              check_runs,
-                              expected_commit=current_sha,
-                              expected_branch=current_branch,
-                              expected_worker="ai-council-cloudflare-canary",
-                              expected_account_id=account_id,
-                          )
-                      report["cloudflare"]["active_version_source_mapping"] = source_mapping
-                      report["cloudflare"]["build_source_attestation_method"] = "GITHUB_CLOUDFLARE_BUILDS_CHECK_RUN"
-                      if source_mapping.get("status") != "PASS":
-                          unverified_items.append(
-                              "Cloudflare's official Workers Builds check did not bind every active serving version "
-                              "to a successful build of this exact Production SHA; active source mapping remains "
-                              + str(source_mapping.get("status") or "UNVERIFIED")
-                              + "."
-                          )
-                  else:
+                  branch_commit = branch_data.get("commit", {}) if isinstance(branch_data, dict) else {}
+                  target_production_sha = branch_commit.get("sha") if isinstance(branch_commit, dict) else None
+                  if branch_status != 200 or not isinstance(target_production_sha, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", target_production_sha):
+                      report["cloudflare"]["production_ref_http_status"] = branch_status
+                      report["cloudflare"]["target_production_branch"] = production_branch
+                      report["cloudflare"]["target_production_sha"] = "not_verified"
+                      report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_PRODUCTION_REF_UNVERIFIED"
                       report["cloudflare"]["active_version_source_mapping"] = {
-                          "status": "UNVERIFIED_GITHUB_CHECKS_READ_FAILED",
+                          "status": "UNVERIFIED_PRODUCTION_REF_READ_FAILED",
                           "active_version_count": len(active_versions_for_builds),
                           "mapped_version_count": 0,
-                          "cloudflare_build_check_count": 0,
-                          "traffic_percentage_total": "not_returned",
                           "serving_versions": []
                       }
-                      unverified_items.append("GitHub's read-only check-runs endpoint could not be read for this exact commit; Cloudflare active version/source mapping remains UNVERIFIED.")
+                      unverified_items.append("The protected Production branch SHA could not be independently fetched; Cloudflare active source mapping remains UNVERIFIED.")
+                  else:
+                      target_production_sha = target_production_sha.lower()
+                      report["cloudflare"]["production_ref_http_status"] = branch_status
+                      report["cloudflare"]["target_production_branch"] = production_branch
+                      report["cloudflare"]["target_production_sha"] = target_production_sha
+                      if not active_versions_for_builds:
+                          report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_NO_ACTIVE_VERSIONS"
+                          report["cloudflare"]["active_version_source_mapping"] = {
+                              "status": "UNVERIFIED_NO_ACTIVE_VERSIONS",
+                              "active_version_count": 0,
+                              "mapped_version_count": 0,
+                              "serving_versions": []
+                          }
+                          unverified_items.append("Cloudflare returned no active serving versions; exact source mapping remains UNVERIFIED.")
+                      else:
+                          checks_url = (
+                              "https://api.github.com/repos/" + repository
+                              + "/commits/" + target_production_sha + "/check-runs?per_page=100"
+                          )
+                          checks_http_status, checks_response = get_json(
+                              checks_url, checks_token, "AI-Council-GitHub-Check-Read/1.0"
+                          )
+                          report["cloudflare"]["build_check_http_status"] = checks_http_status
+                          check_runs = checks_response.get("check_runs", []) if isinstance(checks_response, dict) else []
+                          total_check_runs = checks_response.get("total_count") if isinstance(checks_response, dict) else None
+                          if checks_http_status == 200 and isinstance(check_runs, list):
+                              report["cloudflare"]["build_check_runs_returned"] = len(check_runs)
+                              report["cloudflare"]["build_check_runs_total_count"] = (
+                                  total_check_runs if isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool)
+                                  else "not_returned"
+                              )
+                              if (
+                                  (isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool) and total_check_runs >= 100)
+                                  or len(check_runs) >= 100
+                              ):
+                                  source_mapping = {
+                                      "status": "UNVERIFIED_GITHUB_CHECK_RUN_PAGE_LIMIT",
+                                      "active_version_count": len(active_versions_for_builds),
+                                      "mapped_version_count": 0,
+                                      "cloudflare_build_check_count": 0,
+                                      "traffic_percentage_total": "not_returned",
+                                      "serving_versions": []
+                                  }
+                              else:
+                                  from cloudflare_build_attestation import summarize_active_versions_from_cloudflare_check_runs
+                                  source_mapping = summarize_active_versions_from_cloudflare_check_runs(
+                                      active_versions_for_builds,
+                                      check_runs,
+                                      expected_commit=target_production_sha,
+                                      expected_branch=production_branch,
+                                      expected_worker="ai-council-cloudflare-canary",
+                                      expected_account_id=account_id,
+                                  )
+                              report["cloudflare"]["active_version_source_mapping"] = source_mapping
+                              report["cloudflare"]["build_source_attestation_method"] = "GITHUB_CLOUDFLARE_BUILDS_CHECK_RUN"
+                              if source_mapping.get("status") != "PASS":
+                                  unverified_items.append(
+                                      "Cloudflare's official Workers Builds check did not bind every active serving version "
+                                      "to a successful build of the current exact Production SHA; active source mapping remains "
+                                      + str(source_mapping.get("status") or "UNVERIFIED")
+                                      + "."
+                                  )
+                          else:
+                              report["cloudflare"]["active_version_source_mapping"] = {
+                                  "status": "UNVERIFIED_GITHUB_CHECKS_READ_FAILED",
+                                  "active_version_count": len(active_versions_for_builds),
+                                  "mapped_version_count": 0,
+                                  "cloudflare_build_check_count": 0,
+                                  "traffic_percentage_total": "not_returned",
+                                  "serving_versions": []
+                              }
+                              unverified_items.append("GitHub's read-only check-runs endpoint could not be read for the current exact Production commit; Cloudflare active version/source mapping remains UNVERIFIED.")
 
               settings_status, settings = get_json(
                   root + "/workers/scripts/ai-council-cloudflare-canary/script-settings",
@@ -398,13 +428,10 @@ jobs:
                       report["cloudflare"]["observability_settings_status"] = observability_report["status"]
                       report["cloudflare"]["observability_missing_fields"] = observability_report["missing_fields"]
                       report["cloudflare"]["observability_optional_fields_not_returned"] = observability_report["optional_fields_not_returned"]
-                      if observability_report["status"] != "PASS":
-                          missing = observability_report["missing_fields"] or ["settings"]
-                          unverified_items.append(
-                              "Cloudflare Worker script-settings returned incomplete or malformed typed controls: "
-                              + ",".join(missing)
-                              + "; per-Worker Observability remains UNVERIFIED."
-                          )
+                      # The newer /settings endpoint below is authoritative for
+                      # Worker-level Observability. Preserve this older endpoint's
+                      # summary as diagnostic only; missing fields here are not a
+                      # reason to override a complete /settings response.
                       report["cloudflare"]["script_settings_status"] = "PASS"
                   else:
                       report["cloudflare"]["script_settings_status"] = "FAIL_UNEXPECTED_SHAPE"
@@ -412,6 +439,38 @@ jobs:
               else:
                   report["cloudflare"]["script_settings_status"] = "FAIL"
                   failures.append("CLOUDFLARE_SCRIPT_SETTINGS_READ")
+
+
+              # Script/version settings expose the Worker execution pricing mode.
+              # This is not the Cloudflare account plan; only the enum is retained.
+              usage_settings_http_status, usage_settings = get_json(
+                  root + "/workers/scripts/ai-council-cloudflare-canary/settings",
+                  cf_token, headers_agent
+              )
+              report["cloudflare"]["worker_settings_http_status"] = usage_settings_http_status
+              from cloudflare_account_billing_attestation import summarize_worker_usage_settings
+              usage_model_report = summarize_worker_usage_settings(usage_settings)
+              report["cloudflare"]["worker_usage_model"] = {
+                  "status": usage_model_report.get("status"),
+                  "usage_model": usage_model_report.get("usage_model"),
+                  "is_account_plan": usage_model_report.get("is_account_plan", False),
+                  "interpretation": usage_model_report.get("interpretation", "Worker execution mode is not an account-level plan.")
+              }
+              report["cloudflare"]["worker_usage_model_status"] = usage_model_report.get("status")
+              observability_settings = usage_model_report.get("observability", {"status": "UNVERIFIED"})
+              report["cloudflare"]["observability_from_worker_settings"] = observability_settings
+              report["cloudflare"]["observability_from_worker_settings_status"] = observability_settings.get("status", "UNVERIFIED")
+              if usage_model_report.get("status") != "PASS":
+                  unverified_items.append(
+                      "Cloudflare Worker usage_model could not be read or validated; "
+                      "the Worker execution mode remains UNVERIFIED and is not treated as an account plan."
+                  )
+              if observability_settings.get("status") != "PASS_READ":
+                  unverified_items.append(
+                      "Cloudflare's documented Worker /settings endpoint did not return a complete, typed Observability configuration; status="
+                      + str(observability_settings.get("status", "UNVERIFIED"))
+                      + "."
+                  )
 
               subscriptions_status, subscriptions = get_json(root + "/subscriptions", cf_token, headers_agent)
               report["cloudflare"]["subscriptions_http_status"] = subscriptions_status
@@ -482,6 +541,63 @@ jobs:
               else:
                   report["cloudflare"]["billing_history_status"] = "FAIL"
                   failures.append("CLOUDFLARE_BILLING_HISTORY_READ")
+
+
+              # Additional Billing Read-only evidence. These fixed GETs retain only
+              # aggregate/allowlisted fields; no profile PII, payment instruments,
+              # invoice IDs/URLs/descriptions, or exact credit amounts are exported.
+              from cloudflare_account_billing_attestation import (
+                  summarize_billing_credits,
+                  summarize_billing_profile,
+                  summarize_spend_policies,
+                  summarize_unpaid_invoices,
+                  summarize_workers_ai_usage_analytics,
+              )
+
+              profile_status, profile = get_json(root + "/billing/profile", cf_token, headers_agent)
+              report["cloudflare"]["billing_profile_http_status"] = profile_status
+              profile_summary = summarize_billing_profile(profile)
+              report["cloudflare"]["billing_profile_summary"] = profile_summary
+              report["cloudflare"]["billing_profile_status"] = profile_summary["status"]
+              if profile_summary["status"] != "PASS":
+                  unverified_items.append(
+                      "Cloudflare billing profile could not be read; billing account metadata remains UNVERIFIED."
+                  )
+
+              credits_status, credits = get_json(root + "/billing/credits", cf_token, headers_agent)
+              report["cloudflare"]["billing_credits_http_status"] = credits_status
+              credits_summary = summarize_billing_credits(credits)
+              report["cloudflare"]["billing_credits_summary"] = credits_summary
+              report["cloudflare"]["billing_credits_status"] = credits_summary["status"]
+              if credits_summary["status"] != "PASS":
+                  unverified_items.append(
+                      "Cloudflare billing credits could not be read; credit eligibility/balance status remains UNVERIFIED."
+                  )
+
+              unpaid_status, unpaid = get_json(root + "/billing/unpaid-invoice", cf_token, headers_agent)
+              report["cloudflare"]["unpaid_invoices_http_status"] = unpaid_status
+              unpaid_summary = summarize_unpaid_invoices(unpaid)
+              report["cloudflare"]["unpaid_invoices_summary"] = unpaid_summary
+              report["cloudflare"]["unpaid_invoices_status"] = unpaid_summary["status"]
+              if unpaid_summary["status"] != "PASS":
+                  unverified_items.append(
+                      "Cloudflare unpaid-invoice state could not be read or safely summarized; invoice status remains UNVERIFIED."
+                  )
+
+
+              # Account Billing Read: inspect spend policies without exporting any
+              # policy IDs, names, notification addresses, thresholds or exact balances.
+              spend_status, spend_policies = get_json(
+                  root + "/billing/spend-policies", cf_token, headers_agent
+              )
+              report["cloudflare"]["spend_policies_http_status"] = spend_status
+              spend_summary = summarize_spend_policies(spend_policies)
+              report["cloudflare"]["spend_policies_summary"] = spend_summary
+              report["cloudflare"]["spend_policies_status"] = spend_summary["status"]
+              if spend_summary["status"] != "PASS_READ":
+                  unverified_items.append(
+                      "Cloudflare spend-policy protections could not be read or validated; account spend-control configuration remains UNVERIFIED."
+                  )
 
               # Read the Workers.dev health endpoint only when its URL is explicitly
               # configured, and constrain it to this exact Worker on workers.dev.
@@ -600,6 +716,40 @@ jobs:
                   report["cloudflare"]["analytics_status"] = "UNVERIFIED"
                   report["cloudflare"]["analytics_graphql_error_count"] = len(analytics_errors) if isinstance(analytics_errors, list) else 0
                   unverified_items.append("Cloudflare Workers Analytics could not be read; check Account Analytics Read scope and account eligibility.")
+
+              # Account Analytics Read also exposes Cloudflare's Workers AI
+              # adaptive inference dataset. This is a query-only Analytics estimate,
+              # not a billable-usage meter and not a substitute for invoice/entitlement reads.
+              workers_ai_date = analytics_end.date().isoformat()
+              workers_ai_query = (
+                  "query AICouncilWorkersAiUsage($accountTag: String!, $usageDate: Date!) { "
+                  "viewer { accounts(filter: {accountTag: $accountTag}) { "
+                  "aiInferenceAdaptiveGroups(limit: 1000, filter: {date_geq: $usageDate, date_leq: $usageDate}) { "
+                  "count sum { totalNeurons } "
+                  "} } } }"
+              )
+              workers_ai_payload = {
+                  "query": workers_ai_query,
+                  "variables": {"accountTag": account_id, "usageDate": workers_ai_date}
+              }
+              workers_ai_http_status, workers_ai_response = post_json(
+                  "https://api.cloudflare.com/client/v4/graphql",
+                  cf_token,
+                  workers_ai_payload,
+                  headers_agent
+              )
+              report["cloudflare"]["workers_ai_analytics_http_status"] = workers_ai_http_status
+              workers_ai_summary = summarize_workers_ai_usage_analytics(
+                  workers_ai_response if workers_ai_http_status == 200 else None,
+                  utc_date=workers_ai_date,
+              )
+              report["cloudflare"]["workers_ai_analytics_summary"] = workers_ai_summary
+              report["cloudflare"]["workers_ai_analytics_status"] = workers_ai_summary["status"]
+              if workers_ai_summary["status"] != "PASS_READ_ESTIMATE":
+                  unverified_items.append(
+                      "Cloudflare Workers AI adaptive Analytics did not return a complete daily neuron estimate; "
+                      "this is not interpreted as zero usage."
+                  )
 
               # Cloudflare's Alpha/restricted billable-usage GET returns raw metered
               # quantities, including free-tier usage; cost fields are not yet populated.
