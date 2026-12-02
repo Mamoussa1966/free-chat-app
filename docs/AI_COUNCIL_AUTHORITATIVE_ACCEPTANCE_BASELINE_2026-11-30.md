@@ -5038,3 +5038,48 @@ This continuation used read-only GitHub and Supabase queries only. No Production
 ### Safety boundary for PR #145
 
 No Production branch update, database migration execution, Auth/RLS/operator mutation, secret/token/scope/permission change, billing action, Worker deployment, traffic change, provider inference, Workers AI inference, paid service or paid credit occurred. The source-only branch/PR is isolated. The Public Beta decision remains NO-GO until every required gate and independent approval is satisfied.
+
+
+---
+
+## OFFICIAL CLOUDFLARE COST / API REFERENCE UPDATE — 2026-12-02
+
+These official references were checked against Cloudflare documentation current on 2026-12-02. They clarify product rules; **they do not prove this account's actual plan, usage or charges**.
+
+### Observability cost boundary (pricing effective 2026-12-01)
+
+Official pricing: https://developers.cloudflare.com/observability/pricing/
+
+- Observability Free includes 0.5 GB/day ingestion and seven-day retention. When the daily Free allowance is reached, Cloudflare stops ingesting new data until the next 00:00 UTC reset.
+- Observability Paid includes 50 GB per billing cycle and 10 GB-month storage; additional ingestion is $0.25/GB and additional storage $0.10/GB-month.
+- These are published general rates, not an account-specific entitlement read. Do not enable or change Observability until the account plan/usage controls are verified and the intended configuration is confirmed to remain within the zero-dollar policy.
+
+### Log Explorer is not a free substitute
+
+Official Log Explorer (Legacy) pricing, updated 2026-12-01: https://developers.cloudflare.com/observability/logs/log-explorer/pricing/
+
+- Log Explorer is a paid add-on; it has no free version or trial.
+- Do not enable Log Explorer or ingest its legacy datasets under the hard $0 constraint. Its paid add-on status remains a blocker to using it as a free substitute for ordinary Workers Observability.
+
+### Billable Usage API access limitation
+
+Official Cloudflare API reference: https://developers.cloudflare.com/api/resources/billing/subresources/usage/methods/get_account_usage_v2/
+
+- `GET /accounts/{account_id}/billable/usage` is documented as **Alpha / Restricted**.
+- It returns usage records, including metered usage within free-tier allowances; it does not return cost/pricing fields. Cloudflare documents a separate `POST` with `Metric: cost` for rated costs.
+- The endpoint's 403 in our account read therefore remains an access/eligibility blocker, not proof of no usage or no billing.
+- The legacy V1 billable-usage endpoints are also Alpha and deprecated. Do not rely on an unverified fallback or infer zero charges.
+
+### Workers plan reference
+
+Official limits: https://developers.cloudflare.com/workers/platform/limits/ (updated 2026-11-25)
+
+- Workers Free has a published limit of 100,000 requests/day and 10 ms CPU time per request.
+- Workers Paid has no request limit and a five-minute CPU limit. These general plan definitions do not identify the user's account plan.
+- Keep the account Workers plan, billing status and actual use UNVERIFIED until the account-specific official read succeeds.
+
+### Traffic evidence interpretation
+
+The current Cloudflare run #46928526808 proves a serving Worker version with 100% of that Worker's **deployment-version traffic allocation** on the version mapped to the current Production SHA, plus a health HTTP 200 and four requests in the returned adaptive Analytics rows. It does not prove that 100% of end-user AI Council application traffic traverses that Worker, that every request in the full 24-hour window was returned, or that all returned requests were user traffic rather than health/other invocations. Preserve this narrow interpretation until complete, account-authorized Analytics establishes the user-traffic path and scope.
+
+No Cloudflare setting, plan, ingestion, Log Explorer dataset, token, Worker, deployment, traffic or billing configuration was changed by this documentation check.
