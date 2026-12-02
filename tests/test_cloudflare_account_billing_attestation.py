@@ -5,6 +5,7 @@ from cloudflare_account_billing_attestation import (
     summarize_billing_profile,
     summarize_spend_policies,
     summarize_unpaid_invoices,
+    summarize_workers_ai_usage_analytics,
     summarize_worker_usage_settings,
 )
 
@@ -354,3 +355,41 @@ def test_malformed_spend_policy_records_fail_closed() -> None:
         "result": [{"product_id": "workers", "action": "usage_block", "enabled": "true", "threshold_cents": 0}],
     })
     assert result["status"] == "UNVERIFIED_INVALID_SPEND_POLICY_RECORDS"
+
+
+def test_workers_ai_analytics_reports_account_neuron_estimate_without_billing_claim() -> None:
+    result = summarize_workers_ai_usage_analytics({
+        "data": {"viewer": {"accounts": [{
+            "aiInferenceAdaptiveGroups": [
+                {"count": 3, "sum": {"totalNeurons": 125.5, "totalInputTokens": 200}},
+                {"count": 2, "sum": {"totalNeurons": 74.5}},
+            ]
+        }]}}
+    }, utc_date="2026-12-02")
+    assert result["status"] == "PASS_READ_ESTIMATE"
+    assert result["neurons_estimate"] == 200.0
+    assert result["inference_count_estimate"] == 5.0
+    assert result["billing_meter"] is False
+    assert result["adaptive_analytics"] is True
+
+
+def test_workers_ai_analytics_empty_rows_are_not_called_zero_usage() -> None:
+    result = summarize_workers_ai_usage_analytics({
+        "data": {"viewer": {"accounts": [{"aiInferenceAdaptiveGroups": []}]}}
+    }, utc_date="2026-12-02")
+    assert result["status"] == "NO_ROWS_RETURNED_NOT_ZERO_USAGE"
+    assert result["neurons_estimate"] == "not_returned"
+
+
+def test_workers_ai_analytics_errors_and_malformed_rows_fail_closed() -> None:
+    errored = summarize_workers_ai_usage_analytics({
+        "errors": [{"message": "dataset unavailable"}],
+        "data": {"viewer": {"accounts": []}},
+    }, utc_date="2026-12-02")
+    assert errored["status"] == "UNVERIFIED_GRAPHQL_ERRORS"
+    malformed = summarize_workers_ai_usage_analytics({
+        "data": {"viewer": {"accounts": [{
+            "aiInferenceAdaptiveGroups": [{"count": 1, "sum": {"totalNeurons": "unknown"}}]
+        }]}}
+    }, utc_date="2026-12-02")
+    assert malformed["status"] == "PARTIAL_UNVERIFIED"
