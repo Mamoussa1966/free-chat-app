@@ -251,10 +251,20 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # production guard or inventing a provider/API call.
             send_button = page.get_by_role("button", name="📨 إرسال إلى المجلس")
             assert not send_button.is_enabled()
-            page.get_by_role(
+            save_only_checkbox = page.get_by_role(
                 "checkbox",
                 name="حفظ الرسالة فقط دون استدعاء أي نموذج",
-            ).check(force=True)
+            )
+            save_only_checkbox.evaluate("(element) => element.click()")
+            page.wait_for_function(
+                """() => {
+                    const button = document.querySelector(
+                        'button[data-testid="stBaseButton-primaryFormSubmit"]'
+                    );
+                    return !!button && button.disabled === false;
+                }""",
+                timeout=15_000,
+            )
             assert send_button.is_enabled()
             send_button.click()
             page.get_by_text(message, exact=True).wait_for(
