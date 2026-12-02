@@ -59,10 +59,10 @@ def test_deepseek_payload_is_explicit_non_streaming_and_identity_attested():
 
 
 def test_provider_response_time_is_bounded_and_has_no_hidden_retry():
-    assert providers.GEMINI_REQUEST_TIMEOUT_SECONDS == 45.0
-    assert providers.CASCADE_MODEL_TIMEOUT_SECONDS == 45.0
-    assert providers.REQUEST_TIMEOUT == 45.0
-    assert providers.PROVIDER_SEAT_BUDGET_SECONDS == 90.0
+    assert providers.GEMINI_REQUEST_TIMEOUT_SECONDS == 25.0
+    assert providers.CASCADE_MODEL_TIMEOUT_SECONDS == 25.0
+    assert providers.REQUEST_TIMEOUT == 25.0
+    assert providers.PROVIDER_SEAT_BUDGET_SECONDS == 300.0
     assert providers.GEMINI_RETRIES == 0
 
 
