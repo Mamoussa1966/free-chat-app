@@ -275,3 +275,19 @@ def test_worker_settings_observability_invalid_agents_sampling_remains_partial()
     })
     assert result["observability"]["status"] == "PARTIAL_UNVERIFIED"
     assert result["observability"]["agents"]["status"] == "PARTIAL_UNVERIFIED"
+
+
+def test_worker_observability_explicit_root_disable_is_complete_read_only_state() -> None:
+    result = summarize_worker_usage_settings({
+        "success": True,
+        "result": {
+            "usage_model": "standard",
+            "observability": {"enabled": False},
+        },
+    })
+    observability = result["observability"]
+    assert observability["status"] == "PASS_READ"
+    assert observability["enabled"] is False
+    assert observability["logs"]["status"] == "NOT_CONFIGURED_WHILE_DISABLED"
+    assert observability["traces"]["status"] == "NOT_CONFIGURED_WHILE_DISABLED"
+    assert observability["agents"]["status"] == "NOT_CONFIGURED_WHILE_DISABLED"
