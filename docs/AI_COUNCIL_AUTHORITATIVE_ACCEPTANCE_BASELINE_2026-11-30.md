@@ -5646,3 +5646,42 @@ This follow-up was performed after re-reading the current Baseline and newest Is
 - After OAuth returns, require exactly one `provider='github'` identity with provider ID `319539287`, tied to the same Auth user ID as the existing Worker Admin operator. Then separately prepare/test a fail-closed DB guard. Gate 4 remains **NOT PROVEN / OPEN** until both identity proof and authorization enforcement pass.
 
 No Auth configuration, OAuth provider, secret, database row, operator permission, RLS, function, Worker, deployment, billing or Production state was changed. Strict $0 maintained.
+
+---
+
+## GATE 4 CONTINUATION — sanitized OAuth configuration report PR #146 (2026-12-02)
+
+This update records isolated engineering work only. It does not claim that the owner identity has been linked or that Gate 4 is closed.
+
+### Production and review refs
+- Re-read the authoritative Baseline and newest Issue #79 comment before continuing.
+- Production `gitops-v0.4-final` remains `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`.
+- Opened [PR #146 — sanitized GitHub identity-linking configuration report](https://github.com/Mamoussa1966/free-chat-app/pull/146).
+- PR base SHA is exactly Production `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; latest PR head is `37bae317b3f2e9b348ebf1947f380feb60085e97` on `security/report-github-identity-linking-config-20261202`.
+- PR #146 is OPEN / UNMERGED. No review submissions or inline threads were present at the latest inspection. No merge is authorized by this update.
+
+### Code-only change
+- Extend the existing protected read-only Management API GET `/v1/projects/{ref}/config/auth` report to emit only:
+  - `external_github_enabled` — strict boolean or an explicit unverified marker.
+  - `external_github_client_id_configured` — presence boolean only; never the Client ID value.
+  - `security_manual_linking_enabled` — strict boolean or an explicit unverified marker.
+- Missing fields and unexpected types remain `UNVERIFIED`; explicit false is classified `NOT_READY`; all three explicit true/present values are classified `READY_FOR_OWNER_OAUTH`. That status means configuration readiness only, not identity proof.
+- The new helper is allowlist-based; it does not copy the raw Auth configuration object or any provider secret into the artifact. A local `scripts/__init__.py` makes the helper import deterministic.
+- New unit coverage verifies ready, explicitly disabled, missing, unexpected-type, empty Client ID, non-mapping and no-value-leakage cases.
+- The GitHub source checks confirmed that the workflow does not reference or serialize `external_github_secret`.
+
+### Exact-head CI
+- An earlier run on the previous code head `26b6b8e30ded8e69ad35cd6486ddb6d7ecd88b85`, workflow run [#46963953372](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46963953372), completed SUCCESS. This run predates the final `scripts/__init__.py` package-marker commit and is not substituted for final-head evidence.
+- Latest head `37bae317b3f2e9b348ebf1947f380feb60085e97` has exact-head AI Council CI push run [#46964325761](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46964325761) and pull-request run [#46964338933](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46964338933). Both were IN_PROGRESS at this baseline update. Final-head CI is therefore NOT YET PROVEN PASS.
+- Production push CI on the previously confirmed Production SHA had completed SUCCESS in run [#46933657626](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46933657626). That historical result does not validate PR #146.
+
+### Gate 4 status and required sequence
+- GitHub OAuth provider configuration, Client ID presence and Supabase Manual Linking enablement remain NOT READ / UNKNOWN until the sanitized report is merged and a protected read-only Production-ref workflow run emits those fields.
+- Production `auth.identities` previously showed zero GitHub identity rows. This establishes that no GitHub identity was linked at that prior read; it does not establish whether the OAuth provider itself is enabled.
+- Gate 4 remains **NOT PROVEN / OPEN**. A future `READY_FOR_OWNER_OAUTH` report will still not close it.
+- After final-head CI PASS and a separately authorized merge, run the existing protected read-only account workflow against Production and inspect the sanitized artifact. The owner then completes the GitHub OAuth consent in their own authenticated Supabase session using the supported manual identity-link flow. Re-verify that exactly one `provider='github'` identity with provider ID `319539287` belongs to the exact same Supabase Auth user ID as the enabled Worker Admin operator.
+- Only after that verified identity exists, prepare a separate new versioned migration and negative/positive pgTAP coverage making the private dispatcher fail closed without that exact identity. Do not modify or replay already-applied migration `20261202091508`.
+- Keep PR #146 unmerged until final-head CI is PASS and a specific Production merge authorization is recorded. Keep any subsequent DB migration isolated and unmerged until the identity proof and a separate scoped Production authorization exist.
+
+### Non-actions
+No Supabase Auth provider/manual-linking setting, OAuth credential, secret, database row, operator action, RLS policy, function, Worker, Cloudflare setting, billing, permission, Production deployment/restart or merge was changed. No OAuth login or consent was attempted on behalf of the owner. Strict $0 remains enforced.
