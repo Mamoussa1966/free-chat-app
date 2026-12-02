@@ -5566,3 +5566,40 @@ This continuation is evidence-only. It does not modify Production or external ac
 
 ### Non-actions
 No Production source/deployment/restart, Auth/RLS/operator, database, Cloudflare account/Worker/traffic/Observability, billing, secret/token/scope/permission/ruleset change; no PR merge; no provider or Workers AI inference; no paid tool/credit use; no successful-test rerun.
+
+
+---
+
+## GATE 4 — focused Worker Admin owner identity audit (2026-12-02; read-only)
+
+This focused production audit distinguishes Supabase operator enrollment from proof that the enrolled Supabase identity is the GitHub repository owner. No identity, Auth setting, operator permission, secret, token or database row was changed.
+
+### Verified independent identity anchors
+- GitHub repository metadata confirms the canonical repository owner is `Mamoussa1966`, immutable GitHub numeric account ID `319539287`; repository owner and linked GitHub identity must be matched by this numeric ID, not display name or email.
+- Production Supabase project `ai-council-storage-prod` (`wzhsilufajemyqtednie`) is ACTIVE_HEALTHY.
+- Read-only aggregate SQL against Production `auth.identities` found four `email` identity rows and **zero GitHub provider identity rows**. No identity with GitHub provider ID `319539287` or login `Mamoussa1966` is linked to a Supabase Auth user.
+- Read-only aggregate checks found one enabled row in `private_cloudflare.worker_admin_operators`, attached to one active, non-anonymous, non-deleted and non-banned Auth user. The Auth user's UUID equals the operator row's `created_by`; `updated_by` is null.
+- The enabled operator has the following eight allowed actions: `inspect`, `register`, `refresh_versions`, `update_metadata`, `upload_version`, `deploy`, `rollback`, `set_policy`. Delete is not in the set.
+- Exactly one `operator_enrolled` audit event was found (2026-11-09 17:53:49.820553 UTC); its `actor_user_id` equals the operator user ID, its interface is `operator_management`, and a request ID is present. This proves an Auth-user-scoped enrollment audit record, not a cryptographic link to the external GitHub owner.
+- The trigger `worker_admin_operator_audit` requires a non-null `created_by` and records it; it does not verify that `created_by=user_id` or that the actor has a GitHub identity. The observed row happens to have `created_by=user_id`, but this alone is not independent owner verification.
+
+### Actual authorization boundary
+- `private_cloudflare.worker_admin_operators` has RLS enabled and FORCE RLS. Its only policy is `worker_admin_operators_postgres_only` for `postgres`; anon and authenticated have no direct SELECT/INSERT/UPDATE/DELETE privileges. The table owner is `postgres`.
+- Production `private_cloudflare.worker_admin_dispatch_internal` derives the caller from `auth.uid()` and verifies an enabled operator row with the same `user_id`, then checks its action list and AAL2 for non-list operations.
+- The deployed dispatcher does **not** query `auth.identities`, does not validate a GitHub `provider_id`, and does not bind the caller to repository owner ID `319539287`. The operator audit trigger likewise has no external identity check.
+- Therefore current controls prove: “this active Supabase Auth user is enrolled as an operator.” They do not prove: “this Supabase Auth user is the GitHub repository owner.” This is an identity-assurance gap, not evidence of an unauthorized person or a compromised account.
+
+### Gate 4 result
+**NOT PROVEN / OPEN.** The one enabled operator currently has broad administrative actions, while the external GitHub-owner binding is absent. No change to the existing operator row or action set was made. Do not infer that the assignment is malicious; equally, do not treat it as owner-verified.
+
+### Safe resolution design
+1. Confirm via the supported Supabase Auth configuration whether the GitHub OAuth provider is configured and manual identity linking is available. Current production `auth.identities` has no GitHub identity, so provider configuration/manual-linking state is not inferred from that absence.
+2. If supported and explicitly approved, the owner must sign into the existing Supabase Auth account first and complete the GitHub OAuth identity-linking flow in their own authenticated browser session. Supabase documents `supabase.auth.linkIdentity({ provider: 'github' })`; manual linking is marked Beta and must be enabled in project Auth settings. No password, provider token, OAuth client secret or bearer token is to be pasted into ChatGPT or GitHub.
+3. Re-read the authenticated `/auth/v1/user` identity response and Production catalog. Require exactly one trusted `provider='github'` identity whose provider-side ID equals `319539287`, attached to the exact same Supabase Auth user ID as the enabled operator row. Do not use email equality, display name, mutable `user_metadata`, or an owner assertion as a substitute.
+4. Prepare a separate, new versioned migration (not a modification/replay of already-applied `20261202091508`) that makes the private dispatcher fail closed unless the current `auth.uid()` has that exact linked GitHub owner identity. Add isolated pgTAP cases: exact owner provider ID + same operator user passes; missing GitHub identity, wrong provider ID, different Auth user and mutable user-metadata-only claims all deny.
+5. Run local RLS/pgTAP and exact-head CI on a reviewable branch/PR. Keep it unmerged and un-deployed until the verified identity exists and a separate scoped Production authorization is recorded.
+
+### Explicit non-actions and limitation
+- No Supabase Auth provider/manual-linking settings, OAuth clients, secrets, operator rows, allowed actions, RLS, DB functions, grants, Worker settings, Cloudflare tokens, production deployments or billing were changed.
+- Current connected Supabase tools do not expose the owner’s browser OAuth consent session or a safe action to create/link that identity on the owner’s behalf. The external OAuth consent must be completed by the authenticated owner; it cannot be fabricated by SQL or by setting user metadata.
+- Strict $0 preserved. No external API inference, provider calls or paid tools used.
