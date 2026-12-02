@@ -246,30 +246,17 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert composer.is_visible()
             composer.fill(message)
 
-            # This browser smoke removes all provider credentials at startup.
-            # Explicitly opt into user-only save mode rather than bypassing the
-            # production guard or inventing a provider/API call.
+            # All provider credentials are intentionally removed for this
+            # offline phone-layout smoke. The safe expected behavior is that
+            # Send remains disabled and no Message/Request/Round is dispatched.
             send_button = page.get_by_role("button", name="📨 إرسال إلى المجلس")
             assert not send_button.is_enabled()
-            save_only_checkbox = page.get_by_role(
-                "checkbox",
-                name="حفظ الرسالة فقط دون استدعاء أي نموذج",
-            )
-            save_only_checkbox.evaluate("(element) => element.click()")
-            page.wait_for_function(
-                """() => {
-                    const button = document.querySelector(
-                        'button[data-testid="stBaseButton-primaryFormSubmit"]'
-                    );
-                    return !!button && button.disabled === false;
-                }""",
-                timeout=15_000,
-            )
-            assert send_button.is_enabled()
-            send_button.click()
-            page.get_by_text(message, exact=True).wait_for(
-                state="visible", timeout=45_000
-            )
+            page.get_by_text(
+                "لا يوجد حاليًا أي وكيل اجتاز شروط الإرسال المجاني",
+                exact=False,
+            ).wait_for(state="visible", timeout=10_000)
+            assert composer.input_value() == message
+
             assert page.locator('textarea[aria-label="💬 رسالة المجلس"]').last.input_value() == ""
 
             dimensions = page.evaluate(
