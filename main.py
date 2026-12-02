@@ -69,7 +69,7 @@ MAX_VOICE_BYTES = 8 * 1024 * 1024
 MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
-DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 180.0
+DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 300.0
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
@@ -77,7 +77,7 @@ MAX_PROMPT_CHARS = 20_000
 def _configured_execution_timeout_seconds() -> float:
     """Return a finite whole-request deadline with a bounded optional override.
 
-    COUNCIL_EXECUTION_TIMEOUT_SECONDS may override the 180-second default
+    COUNCIL_EXECUTION_TIMEOUT_SECONDS may override the 300-second default
     within 15..300 seconds. Missing or malformed values never restore an
     unbounded Streamlit request.
     """
