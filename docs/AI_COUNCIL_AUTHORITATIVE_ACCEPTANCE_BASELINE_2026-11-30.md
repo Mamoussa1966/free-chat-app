@@ -4601,3 +4601,33 @@ A fresh GitHub Actions history read was performed against the protected Producti
 - PR #144 remains Draft / Open / Unmerged, head `d4cd150717a93b412f1d08678cef708dd0212480`, based on exact Production SHA `f2d0fd3...`; zero submitted reviews and zero inline review threads.
 - Existing exact-head CI, mobile/browser/Auth/voice and isolated Supabase RLS checks are all PASS; Python compatibility matrix and Supabase Preview are SKIPPED. The successful results remain candidate-branch evidence only and do not change live Production.
 - PR #143 remains open/unmerged, based on the older Production SHA `f055100...`, with no submitted reviews or inline review threads. No PR was merged, rebased, retargeted or promoted.
+
+
+---
+
+## PR #144 MERGED — POST-MERGE PRODUCTION DEPLOYMENT VERIFICATION PENDING (2026-12-02 15:57 UTC)
+
+### Merge and protected Production identity
+- The owner explicitly authorized merging PR #144 and publishing it to `gitops-v0.4-final`, followed by a fresh Streamlit runtime fingerprint check.
+- PR #144 was marked Ready for Review and squash-merged successfully. GitHub reports CLOSED / MERGED at 1a9af6d76a43a5f4d82411f89fd79432d0a2809e.
+- Direct GitHub branch read confirms protected Production `gitops-v0.4-final` now points to exactly `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; its parent is the prior Production SHA `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d`.
+- PR head merged: `d4cd150717a93b412f1d08678cef708dd0212480`; 15 files changed (200 additions / 97 deletions). PR had zero submitted reviews and zero inline review threads; governance remains OWNER-REVIEW-ONLY / independent review waived by owner, not independent approval.
+
+### Pre-merge exact-head evidence
+- PR AI Council CI #46895067978: SUCCESS; complete suite 1,142 passed / 3 skipped; Production Core and release ZIP/SHA checks passed.
+- Mobile viewport and Supabase Auth browser/encrypted restore/account switching #46895067979: SUCCESS.
+- Virtual microphone/audio preview #46895068333: SUCCESS.
+- Isolated local Supabase RLS/two-account isolation #46895068377: SUCCESS; local stack/migrations/tests/cleanup completed; no Production DB mutation.
+- Python compatibility matrix and Supabase Preview were SKIPPED; not PASS. Existing completed tests were not rerun manually.
+
+### Post-merge checks and deployment boundary
+- GitHub automatically triggered six push workflows on exact merge SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e` at 2026-12-02T15:56:38Z: AI Council CI #46920760757; HOTFIX164.15 #46920760833; HOTFIX164.17 #46920760798; HOTFIX164.16 #46920760699; Voice #46920760617; Mobile #46920760832. At checkpoint creation all six were IN_PROGRESS; do not claim post-merge PASS until each completes.
+- GitHub push to the configured Streamlit production branch is the deployment trigger; no separate Streamlit deployment API/action is available through the connected tools in this session. The repository push is confirmed, but Streamlit runtime deployment is NOT YET VERIFIED.
+- The prior Streamlit attestation was tied to old Production SHA `f2d0fd3...` (PID 289 / proc start 2026-12-02T12:18:17.295Z / nine-source bundle SHA-256 `b57f633cbe383dfd5d3c24fa61bbe2036a254083c32b6facfd5adea7dd9c4d7d`) and MUST NOT be carried forward to the new merge SHA.
+- Public app page could not be fetched through the available read-only web interface; no new live PID, process-start time, runtime git SHA, or source-bundle fingerprint was observed. Do not assert Streamlit has completed rollout or label Gate 7 PASS on the new SHA until a fresh application-generated attestation is read.
+- No provider API/inference or Workers AI inference was called; no paid tool/credit was used; no secrets, tokens/scopes, billing, Auth, DB/RLS, Cloudflare account/Worker settings, traffic, or account permissions were changed. Strict $0 remains intact.
+
+### Current disposition
+- PR #144 is merged and Production GitHub HEAD is the new SHA above.
+- Code remediation is now on the Production branch. Runtime availability and live fingerprint are still awaiting direct Streamlit evidence.
+- Public Beta remains NO-GO / BLOCKED on the separate nine-gate residuals (HIBP/CAPTCHA, owner↔Worker Admin identity binding, independent review waiver, Cloudflare billing/usage/observability, and HOTFIX164.30 orchestration status). PR #144 does not close those gates.
