@@ -4301,3 +4301,23 @@ PUBLIC BETA = NO-GO / BLOCKED. Gate 6 is waived by owner governance; it is not a
 5. Keep the Worker Admin operator row unchanged. Durable owner/Auth identity binding needs a legitimate verified GitHub identity/session mechanism; do not insert a guessed UUID or equate an email address with a GitHub account.
 6. Reassess Public Beta only after all applicable evidence is recorded. Do not merge PR #143 or any other PR absent a separate PR-specific authorization.
 
+
+
+---
+
+## DAILY AUTOMATION PROMPT REFRESH — 2026-12-02 (after f2d0fd3 checkpoint)
+
+The three existing enabled daily automation prompts were refreshed to put the current authoritative evidence and gate corrections ahead of all preserved historical prompt text.
+
+- Engineering sole writer: Automation_47dfcab693cc819181915f7498af1219.
+- Provider report-only: Automation_23faf3bbda7081918aff464ea39b3b9a.
+- Security/Public Beta report-only: 6af2e67dd9b481918a6478b70cf1e1b7.
+- Each update returned success. Enabled states and schedules were preserved:
+  - Provider: next 2026-12-03 08:00 Asia/Riyadh.
+  - Engineering: next 2026-12-03 09:00 Asia/Riyadh.
+  - Security: next 2026-12-03 10:00 Asia/Riyadh.
+- Two expired standalone Cloudflare monitor automations remain disabled. No fourth task was created or enabled.
+- Engineering remains sole writer of this baseline and Issue #79. Provider and Security remain report-only.
+- The refreshed prompt prefix contains the evidence-only baseline branch, the current Issue #79 pointer, Production SHA f2d0fd3, current gate states, the latest account report #46872678704 and the non-mutation/$0 constraints. Older prompt history is preserved below the override.
+- No automation was run as part of this prompt update; no competing Engineering run was started. No automation schedule or account/Production setting was modified.
+
