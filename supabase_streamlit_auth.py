@@ -254,7 +254,7 @@ export default function(component) {
   }
 
   if (!root) {
-    setStatus("component_error", "تعذّر تهيئة مساحة التحقق الأمني.");
+    setStatus("component_root_missing", "تعذّر العثور على مساحة Turnstile داخل مكوّن التطبيق.");
     return () => {};
   }
 
@@ -265,13 +265,17 @@ export default function(component) {
     publish("token", "");
   }
 
-  if (!siteKey || siteKey.length > 255 || /\\s/.test(siteKey)) {
-    setStatus("configuration_error", "إعداد مفتاح موقع Turnstile غير صالح.");
+  if (!siteKey || siteKey.length > 255 || /\s/.test(siteKey)) {
+    setStatus("sitekey_invalid", "إعداد مفتاح موقع Turnstile غير صالح.");
     return () => {};
   }
 
   function renderWidget() {
-    if (disposed || !window.turnstile || !root.isConnected) return;
+    if (disposed || !root.isConnected) return;
+    if (!window.turnstile || typeof window.turnstile.render !== "function") {
+      setStatus("api_unavailable", "تم تحميل ملف Cloudflare لكن واجهة Turnstile غير متاحة داخل المكوّن.");
+      return;
+    }
     try {
       widgetId = window.turnstile.render(root, {
         sitekey: siteKey,
@@ -290,9 +294,17 @@ export default function(component) {
           publish("token", "");
           setStatus("expired", "انتهت صلاحية التحقق؛ أكمل التحدي مرة أخرى.");
         },
-        "error-callback"() {
+        "error-callback"(errorCode) {
           publish("token", "");
-          setStatus("error", "تعذّر إكمال التحقق الأمني؛ أعد المحاولة.");
+          const rawCode = String(errorCode ?? "");
+          const safeCode = /^\d{3,8}$/.test(rawCode) ? rawCode : "unknown";
+          setStatus(
+            "cloudflare_error_" + safeCode,
+            safeCode === "unknown"
+              ? "أبلغ Cloudflare عن خطأ في التحقق دون رمز معروف."
+              : "أبلغ Cloudflare عن خطأ في التحقق. رمز التشخيص: " + safeCode
+          );
+          return true;
         },
         "timeout-callback"() {
           publish("token", "");
@@ -302,13 +314,21 @@ export default function(component) {
       setStatus("ready", "أكمل اختبار Cloudflare Turnstile للمتابعة.");
     } catch (_error) {
       publish("token", "");
-      setStatus("error", "تعذّر تحميل تحدي التحقق الأمني.");
+      setStatus("render_error", "تعذّر تركيب أداة Turnstile داخل صفحة التطبيق.");
     }
   }
 
   function failToLoad() {
     publish("token", "");
-    setStatus("error", "تعذّر تحميل Cloudflare Turnstile. لا يمكن متابعة هذا الطلب دون التحقق.");
+    setStatus("script_load_error", "تعذّر على المتصفح تحميل مكتبة Cloudflare Turnstile.");
+  }
+
+  function onScriptLoaded() {
+    if (!window.turnstile || typeof window.turnstile.render !== "function") {
+      setStatus("api_unavailable", "اكتمل تحميل ملف Cloudflare لكن واجهة Turnstile لم تصبح متاحة.");
+      return;
+    }
+    renderWidget();
   }
 
   if (window.turnstile && typeof window.turnstile.render === "function") {
@@ -323,7 +343,7 @@ export default function(component) {
       script.defer = true;
       script.dataset.aiCouncilTurnstile = "true";
     }
-    script.addEventListener("load", renderWidget, { once: true });
+    script.addEventListener("load", onScriptLoaded, { once: true });
     script.addEventListener("error", failToLoad, { once: true });
     if (created) document.head.appendChild(script);
     setStatus("loading", "جارٍ تحميل التحقق الأمني…");
@@ -557,13 +577,76 @@ def _render_github_link_callback_component(st: Any) -> tuple[dict[str, Any] | No
     return payload if isinstance(payload, dict) else None, bool(checked), True
 
 
+def _normalize_auth_captcha_status(value: Any) -> str:
+    """Accept only known component statuses and sanitized numeric Cloudflare codes."""
+    raw = str(value or "loading")
+    allowed = {
+        "loading",
+        "ready",
+        "verified",
+        "expired",
+        "not_configured",
+        "sitekey_invalid",
+        "component_root_missing",
+        "component_mount_error",
+        "api_unavailable",
+        "script_load_error",
+        "render_error",
+    }
+    if raw in allowed:
+        return raw
+    prefix = "cloudflare_error_"
+    if raw.startswith(prefix):
+        code = raw[len(prefix):]
+        if code == "unknown" or (code.isdigit() and 3 <= len(code) <= 8):
+            return prefix + code
+    return "unknown_error"
+
+
+def _auth_captcha_status_message(status: str) -> str:
+    """Return a safe Arabic explanation without exposing browser data or secrets."""
+    messages = {
+        "sitekey_invalid": "مفتاح موقع Turnstile غير صالح من ناحية التنسيق. راجع المفتاح العام المحفوظ للتطبيق الاختباري.",
+        "component_root_missing": "لم ينشئ مكوّن التطبيق مساحة عرض Turnstile المطلوبة.",
+        "component_mount_error": "تعذّر تشغيل مكوّن التحقق داخل Streamlit.",
+        "api_unavailable": "وصل ملف Cloudflare، لكن واجهة Turnstile لم تصبح متاحة داخل التطبيق.",
+        "script_load_error": "المتصفح لم يتمكن من تحميل مكتبة Cloudflare. قد يكون التحميل محجوبًا داخل الصفحة أو الإطار.",
+        "render_error": "رفضت واجهة Turnstile تركيب أداة التحقق داخل صفحة التطبيق.",
+        "expired": "انتهت صلاحية التحقق. أكمل التحدي الجديد قبل المتابعة.",
+        "unknown_error": "حدث خطأ غير معروف أثناء تهيئة Turnstile. لم تُرسل أي بيانات مصادقة.",
+    }
+    if status in messages:
+        return messages[status]
+    prefix = "cloudflare_error_"
+    if status.startswith(prefix):
+        code = status[len(prefix):]
+        cloudflare_messages = {
+            "110100": "مفتاح الموقع غير صالح.",
+            "110110": "مفتاح الموقع غير موجود في إعدادات Cloudflare.",
+            "110200": "اسم نطاق التطبيق غير موجود في قائمة النطاقات المسموح بها للـ Widget.",
+            "110600": "انتهت مهلة التحدي؛ حاول إكماله مجددًا.",
+            "110620": "انتهت مهلة التفاعل مع التحدي؛ أعد المحاولة.",
+            "200100": "هناك مشكلة محتملة في ساعة الجهاز أو التخزين المؤقت.",
+            "200500": "تعذّر تحميل إطار التحقق من Cloudflare؛ تحقق من إمكانية الوصول إلى challenges.cloudflare.com داخل التطبيق.",
+            "400020": "مفتاح الموقع غير صالح.",
+            "400021": "هناك عدم تطابق بين منطقة مفتاح الموقع والنطاق.",
+            "400070": "مفتاح الموقع معطّل في إعدادات Cloudflare.",
+        }
+        detail = cloudflare_messages.get(
+            code,
+            "فشل Cloudflare في إكمال التحدي. راجع رمز التشخيص مع وثائق Cloudflare."
+        )
+        return f"{detail} (رمز Cloudflare: {code})"
+    return "حدث خطأ أثناء تهيئة Turnstile. لم تُرسل أي بيانات مصادقة."
+
+
 def _render_auth_captcha(st: Any) -> tuple[str, bool, str]:
     """Render one transient Turnstile challenge shared by login/signup/recovery."""
     site_key = _secret(st, "SUPABASE_AUTH_CAPTCHA_SITE_KEY")
     if not site_key:
         return "", False, "not_configured"
     if len(site_key) > 255 or any(character.isspace() for character in site_key):
-        return "", True, "configuration_error"
+        return "", True, "sitekey_invalid"
 
     try:
         generation = int(st.session_state.get(_AUTH_CAPTCHA_RESET_GENERATION_KEY, 0))
@@ -581,7 +664,7 @@ def _render_auth_captcha(st: Any) -> tuple[str, bool, str]:
             key=_AUTH_CAPTCHA_COMPONENT_KEY,
         )
     except Exception:
-        return "", True, "component_error"
+        return "", True, "component_mount_error"
 
     if isinstance(result, dict):
         token = result.get("token", "")
@@ -596,7 +679,7 @@ def _render_auth_captcha(st: Any) -> tuple[str, bool, str]:
         token = ""
     if not isinstance(token, str) or not token or len(token) > 2048:
         token = ""
-    return token, True, str(status or "loading")
+    return token, True, _normalize_auth_captcha_status(status)
 
 
 def _rotate_auth_captcha(st: Any, *, notice_level: str = "", notice: str = "") -> None:
@@ -1201,12 +1284,12 @@ def ensure_supabase_auth(st: Any) -> bool | None:
     st.title("🔐 تسجيل الدخول إلى مجلس الذكاء الاصطناعي")
     st.caption("تُحفظ المحادثات تحت حسابك المصادق عليه. لا تستخدم مفاتيح إدارية هنا.")
     if captcha_enabled:
-        if captcha_status in {"error", "component_error", "configuration_error"}:
-            st.error("تعذّر تهيئة Cloudflare Turnstile. لا يمكن إرسال طلبات المصادقة دون التحقق الأمني.")
-        elif captcha_token:
+        if captcha_status in {"verified"} and captcha_token:
             st.success("تم اجتياز التحقق الأمني. سيُستهلك الرمز بعد طلب المصادقة.")
+        elif captcha_status in {"loading", "ready", "expired"}:
+            st.info(_auth_captcha_status_message(captcha_status) if captcha_status == "expired" else "أكمل اختبار Cloudflare Turnstile قبل تسجيل الدخول أو إنشاء الحساب أو طلب الاستعادة.")
         else:
-            st.info("أكمل اختبار Cloudflare Turnstile قبل تسجيل الدخول أو إنشاء الحساب أو طلب الاستعادة.")
+            st.error(_auth_captcha_status_message(captcha_status))
 
     sign_in_tab, sign_up_tab = st.tabs(["تسجيل الدخول", "إنشاء حساب"])
 
