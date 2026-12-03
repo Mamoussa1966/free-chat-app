@@ -80,13 +80,16 @@ def _token_fingerprint(token: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def _validate_github_authorization_url(value: Any) -> str:
+def _validate_github_authorization_url(
+    value: Any, *, expected_callback_url: str
+) -> str:
     url = str(value or "").strip()
     try:
         parsed = urlsplit(url)
         query = parse_qs(parsed.query, strict_parsing=False)
     except (TypeError, ValueError):
         raise ValueError("رفض التطبيق عنوان تفويض GitHub غير صالح.") from None
+    redirect_uris = query.get("redirect_uri", [])
     if (
         parsed.scheme != "https"
         or parsed.hostname != GITHUB_AUTHORIZATION_HOST
@@ -95,8 +98,11 @@ def _validate_github_authorization_url(value: Any) -> str:
         or parsed.password
         or not query.get("client_id")
         or not query.get("state")
+        or redirect_uris != [str(expected_callback_url or "").strip()]
     ):
-        raise ValueError("رفض التطبيق عنوان تفويض GitHub خارج النطاق المعتمد.")
+        raise ValueError(
+            "رفض التطبيق عنوان تفويض GitHub أو callback غير مطابق للمشروع المعتمد."
+        )
     return url
 
 
@@ -123,7 +129,8 @@ def validate_pending_github_link(
         transaction_id = str(transaction.get("transaction_id") or "")
         session_fingerprint = str(transaction.get("session_fingerprint") or "")
         authorization_url = _validate_github_authorization_url(
-            transaction.get("authorization_url")
+            transaction.get("authorization_url"),
+            expected_callback_url=f"{str(expected_issuer or '').rstrip('/')}/callback",
         )
     except (TypeError, ValueError, OverflowError):
         raise ValueError("بيانات معاملة ربط GitHub غير مكتملة أو غير صالحة.") from None
@@ -222,7 +229,10 @@ def begin_github_identity_link(
 
     if not isinstance(response, dict):
         raise ValueError("لم يُرجع Supabase رابط تفويض صالحًا.")
-    authorization_url = _validate_github_authorization_url(response.get("url"))
+    authorization_url = _validate_github_authorization_url(
+        response.get("url"),
+        expected_callback_url=f"{str(client.issuer).rstrip('/')}/callback",
+    )
     created_at = int(time.time()) if now is None else int(now)
     return {
         "version": GITHUB_LINK_TRANSACTION_VERSION,
