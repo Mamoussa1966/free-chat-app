@@ -38,15 +38,21 @@ def test_missing_public_site_key_keeps_auth_captcha_unconfigured(monkeypatch):
 def test_turnstile_token_is_accepted_only_for_current_reset_generation(monkeypatch):
     st = FakeStreamlit()
     monkeypatch.setattr(auth_ui, "_secret", lambda _st, _name: "public-site-key")
-    monkeypatch.setattr(
-        auth_ui,
-        "_AUTH_CAPTCHA_COMPONENT",
-        lambda **kwargs: {
+    calls = {"count": 0}
+
+    def fake_component(**kwargs):
+        calls["count"] += 1
+        current_generation = kwargs["data"]["generation"]
+        returned_generation = (
+            current_generation if calls["count"] == 1 else current_generation - 1
+        )
+        return {
             "token": "one-use-turnstile-token",
-            "generation": kwargs["data"]["generation"],
+            "generation": returned_generation,
             "status": "verified",
-        },
-    )
+        }
+
+    monkeypatch.setattr(auth_ui, "_AUTH_CAPTCHA_COMPONENT", fake_component)
 
     token, enabled, status = auth_ui._render_auth_captcha(st)
 
