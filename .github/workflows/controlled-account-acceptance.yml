@@ -53,6 +53,8 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlsplit
 
+          from scripts.controlled_account_auth_summary import summarize_identity_linking_config
+
           REPORT = Path(os.environ["REPORT_PATH"])
           report = {
               "schema": "ai-council-controlled-account-acceptance/v1",
@@ -215,6 +217,11 @@ jobs:
                       "positive_email_rate_limit_configured": isinstance(auth.get("rate_limit_email_sent"), int) and not isinstance(auth.get("rate_limit_email_sent"), bool) and auth.get("rate_limit_email_sent") > 0,
                       "positive_verification_rate_limit_configured": isinstance(auth.get("rate_limit_verify"), int) and not isinstance(auth.get("rate_limit_verify"), bool) and auth.get("rate_limit_verify") > 0
                   }
+                  report["supabase"]["github_identity_linking"] = summarize_identity_linking_config(auth)
+                  if report["supabase"]["github_identity_linking"]["identity_linking_config_status"] == "UNVERIFIED":
+                      unverified_items.append(
+                          "Supabase GitHub provider/manual-linking config fields were missing or had unexpected types; identity-linking configuration remains UNVERIFIED."
+                      )
                   report["supabase"]["auth_status"] = "PASS"
               else:
                   report["supabase"]["auth_status"] = "FAIL"
