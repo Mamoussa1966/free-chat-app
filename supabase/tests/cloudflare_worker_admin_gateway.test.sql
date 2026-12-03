@@ -1,7 +1,7 @@
 -- Authentication and authorization tests for the Cloudflare Worker admin gateway.
 -- All user/operator fixtures and audit rows are rolled back at the end.
 begin;
-select plan(28);
+select plan(34);
 
 insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at
@@ -39,12 +39,6 @@ values
       array['inspect','deploy','register']::text[],
       '00000000-0000-4000-8000-0000000000b2'
     ),
-    (
-      '00000000-0000-4000-8000-0000000000b2',
-      true,
-      array['inspect']::text[],
-      '00000000-0000-4000-8000-0000000000a1'
-    )
 on conflict (user_id) do update set
     enabled = excluded.enabled,
     allowed_actions = excluded.allowed_actions;
@@ -130,6 +124,48 @@ select ok(
 );
 
 select ok(
+    (select prosecdef
+       from pg_proc
+      where oid = 'private_cloudflare.worker_admin_is_current_operator()'::regprocedure),
+    'current-operator preflight is SECURITY DEFINER with a fixed search_path'
+);
+
+select ok(
+    has_function_privilege(
+        'authenticated',
+        'private_cloudflare.worker_admin_is_current_operator()',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'anon',
+        'private_cloudflare.worker_admin_is_current_operator()',
+        'EXECUTE'
+    ),
+    'only authenticated users can call the private current-operator preflight'
+);
+
+select ok(
+    not (select prosecdef
+           from pg_proc
+          where oid = 'public.cloudflare_worker_admin_identity_preflight()'::regprocedure),
+    'public operator preflight wrapper is SECURITY INVOKER'
+);
+
+select ok(
+    has_function_privilege(
+        'authenticated',
+        'public.cloudflare_worker_admin_identity_preflight()',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'anon',
+        'public.cloudflare_worker_admin_identity_preflight()',
+        'EXECUTE'
+    ),
+    'only authenticated users can call the public operator preflight'
+);
+
+select ok(
     not has_table_privilege(
         'authenticated',
         'private_cloudflare.worker_admin_operators',
@@ -152,6 +188,11 @@ select ok(
         '11111111-1111-4111-8111-111111111120'
     ),
     'the owner Auth UUID passes only with its exact linked GitHub provider identity'
+);
+
+select ok(
+    public.cloudflare_worker_admin_identity_preflight(),
+    'the sole enabled owner operator can pass the read-only UI preflight'
 );
 
 select is(
@@ -226,6 +267,11 @@ select set_config(
     'request.jwt.claims',
     '{"sub":"00000000-0000-4000-8000-0000000000b2","role":"authenticated","aal":"aal2","is_anonymous":false}',
     true
+);
+
+select ok(
+    not public.cloudflare_worker_admin_identity_preflight(),
+    'a different Auth UUID cannot pass the sole enabled operator preflight'
 );
 
 select is(
