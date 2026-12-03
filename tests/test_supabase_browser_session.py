@@ -114,6 +114,11 @@ def test_new_streamlit_session_recovers_and_revalidates_browser_session(monkeypa
     )
     monkeypatch.setattr(
         browser_auth,
+        "_GITHUB_LINK_CALLBACK_COMPONENT",
+        lambda **_kwargs: SimpleNamespace(github_link_checked=True, github_link_callback=None),
+    )
+    monkeypatch.setattr(
+        browser_auth,
         "_BROWSER_SESSION_COMPONENT",
         lambda **_kwargs: {"status": "ready", "payload": payload},
     )
