@@ -489,7 +489,7 @@ class SupabaseAuthClient:
             return {}
         if (
             raw_token != raw_token.strip()
-            or len(raw_token) > 8192
+            or len(raw_token) > 2048
             or any(ord(character) < 33 or ord(character) == 127 for character in raw_token)
         ):
             raise ValueError("رمز التحقق الأمني غير صالح؛ أعد إكمال اختبار CAPTCHA.")
