@@ -6598,3 +6598,34 @@ Exact-head CI revalidation after token-boundary hardening:
 - Production `gitops-v0.4-final` remains unchanged at `84ffb37c803b61ae571e361848de3a83caf3a78d`.
 
 **Current gate decision:** HIBP Free-plan residual risk = OWNER-ACCEPTED; CAPTCHA hosted isolated-test proof = OPEN; therefore G2 = OPEN / PARTIAL, not CLOSED. Public Beta remains NO-GO / BLOCKED.
+
+---
+
+## PR #149 MERGED — POST-MERGE CI PASS; PRODUCTION CAPTCHA CONFIGURATION PENDING — 2026-12-03
+
+The owner explicitly authorized (1) merging PR #149, (2) enabling Production CAPTCHA, and (3) publishing the change. The owner separately accepted the Supabase Free-plan native HIBP residual while retaining the existing app-side HIBP k-anonymity check and acknowledging that it is not equivalent to hosted native protection.
+
+### Code merge and post-merge CI
+- PR [#149](https://github.com/Mamoussa1966/free-chat-app/pull/149) was marked Ready for Review and squash-merged with the expected exact head `e7ff8f97aeab77cdcea46205aaf7501872fe45b7`.
+- Merge commit: `324a077c150fa56c06486942bd3be512442b30fb`.
+- Protected Production branch `gitops-v0.4-final` was read back at exactly that SHA.
+- All four automatic post-merge Production workflows completed SUCCESS on that exact SHA: AI Council CI #47133768842; HOTFIX164.15 #47133768821; HOTFIX164.16 #47133768883; HOTFIX164.17 #47133768815.
+- PR #149 had zero submitted reviews and zero inline review threads. It was merged under the owner's explicit authorization and the recorded OWNER-REVIEW-ONLY / independent-review-waived governance; no independent approval is claimed.
+- The application code now contains the Turnstile component and sends the Supabase GoTrue `gotrue_meta_security.captcha_token` field for password sign-in, signup and password-recovery request. The token length bound is 2,048 characters, aligned to current Cloudflare documentation.
+
+### Deployment and configuration status — do not overstate
+- The Production GitHub branch push is the configured Streamlit Community Cloud deployment trigger. Code publication/trigger is confirmed by the Production branch SHA and successful post-merge workflows.
+- The deployed Streamlit process has NOT been independently verified on this new SHA. The public Streamlit app could not be fetched through the available web channel, and a direct read-only HTTP attempt failed at DNS resolution in the current environment. No live runtime checkout SHA, PID, process start time or source-bundle fingerprint was captured. Do not label Streamlit runtime rollout PASS until an app-generated attestation is obtained.
+- Production Streamlit Secret `SUPABASE_AUTH_CAPTCHA_SITE_KEY` has NOT been added/read back. Production Supabase Auth Turnstile provider Secret and Enable CAPTCHA toggle have NOT been changed/read back. These are dashboard settings and no connected no-cost write/read action for Streamlit Community Cloud app Secrets or Supabase Auth CAPTCHA settings is exposed in this session. Do not place the widget Secret in code, GitHub, Streamlit Secrets, CI or chat.
+- Production CAPTCHA must remain OFF until the public Sitekey is saved in the Production Streamlit app Secrets and verified to render on the current Production hostname; then the matching Cloudflare Secret must be entered directly into Production Supabase Auth → Bot and Abuse Protection, Turnstile selected and CAPTCHA enabled. Validate existing-account password sign-in before declaring the rollout complete. Do not enable Supabase Auth CAPTCHA before the frontend Sitekey is available, because sign-in, signup and recovery would be rejected without a valid token.
+- Cloudflare's initially created widget was recorded as intended for the Production hostname `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`, but the widget's current allowlist, widget ID, Sitekey/Secret matching and Managed mode have not been independently read back in this continuation.
+
+### Current G2 disposition
+- HIBP Free-plan residual: OWNER-ACCEPTED, with the app-side k-anonymity checks retained.
+- Turnstile application implementation: MERGED; pre-merge exact-head CI and all four post-merge CI workflows PASS.
+- Production Auth enforcement and Streamlit Sitekey configuration: NOT YET ENABLED / NOT VERIFIED.
+- Live Production runtime fingerprint and real hosted Auth CAPTCHA acceptance: NOT VERIFIED.
+- **G2 = PARTIAL / NOT CLOSED. PUBLIC BETA = NO-GO / BLOCKED** pending Production configuration, runtime verification and a successful live password sign-in using a fresh Turnstile challenge.
+
+### Safety and cost boundary
+No paid tools or credit-consuming browser actions, provider inference, Workers AI inference, plan upgrade, billing change, Production database/RLS migration, Cloudflare token/permissions mutation or credential transfer occurred. Production CAPTCHA/Auth settings were deliberately left unchanged rather than risk locking out users before the Production frontend Sitekey is configured. No test or Production Secret was placed in GitHub or chat.
