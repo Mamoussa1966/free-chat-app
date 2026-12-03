@@ -1,7 +1,7 @@
 -- Authentication and authorization tests for the Cloudflare Worker admin gateway.
 -- All user/operator fixtures and audit rows are rolled back at the end.
 begin;
-select plan(34);
+select plan(37);
 
 insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at
@@ -102,6 +102,29 @@ select ok(
     'anon cannot execute the private dispatcher'
 );
 
+
+select ok(
+    not has_function_privilege(
+        'service_role',
+        'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)',
+        'EXECUTE'
+    ),
+    'service_role cannot execute the private dispatcher'
+);
+
+select ok(
+    not has_function_privilege(
+        'public',
+        'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)',
+        'EXECUTE'
+    ),
+    'PUBLIC cannot execute the private dispatcher'
+);
+
+select ok(
+    has_schema_privilege('authenticated', 'private_cloudflare', 'USAGE'),
+    'authenticated has only the schema USAGE needed by the invoker wrapper'
+);
 select ok(
     (select prosecdef
        from pg_proc
@@ -280,7 +303,7 @@ select is(
         '11111111-1111-4111-8111-111111111115'
     )->>'reason',
     'owner_github_identity_required',
-    'an enrolled operator with a different GitHub identity is denied'
+    'a different Auth UUID with a different GitHub identity is denied'
 );
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000a1', true);
