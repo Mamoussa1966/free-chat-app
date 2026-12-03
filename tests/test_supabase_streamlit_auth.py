@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -525,6 +526,7 @@ def test_github_link_transaction_is_encrypted_inside_existing_browser_envelope()
         "expires_at": now + 600,
         "code_verifier": "A" * 64,
         "transaction_id": "0123456789abcdef0123456789abcdef",
+        "session_fingerprint": hashlib.sha256(b"access").hexdigest(),
         "authorization_url": (
             "https://github.com/login/oauth/authorize"
             "?client_id=test-client&state=one-time-state"
