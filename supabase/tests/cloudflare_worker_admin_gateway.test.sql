@@ -1,7 +1,7 @@
 -- Authentication and authorization tests for the Cloudflare Worker admin gateway.
 -- All user/operator fixtures and audit rows are rolled back at the end.
 begin;
-select plan(21);
+select plan(29);
 
 insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at
@@ -12,13 +12,39 @@ insert into auth.users (
      'worker-admin-b@example.test', '', now(), now(), now())
 on conflict (id) do nothing;
 
+insert into auth.identities (
+    id, user_id, provider_id, identity_data, provider, created_at, updated_at
+) values
+    (
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      '00000000-0000-4000-8000-0000000000a1',
+      '319539287',
+      '{"sub":"319539287","id":319539287}'::jsonb,
+      'github', now(), now()
+    ),
+    (
+      'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      '00000000-0000-4000-8000-0000000000b2',
+      '987654',
+      '{"sub":"987654","id":987654}'::jsonb,
+      'github', now(), now()
+    )
+on conflict do nothing;
+
 insert into private_cloudflare.worker_admin_operators(user_id, enabled, allowed_actions, created_by)
-values (
-    '00000000-0000-4000-8000-0000000000a1',
-    true,
-    array['inspect','deploy','register']::text[],
-    '00000000-0000-4000-8000-0000000000b2'
-)
+values
+    (
+      '00000000-0000-4000-8000-0000000000a1',
+      true,
+      array['inspect','deploy','register']::text[],
+      '00000000-0000-4000-8000-0000000000b2'
+    ),
+    (
+      '00000000-0000-4000-8000-0000000000b2',
+      true,
+      array['inspect']::text[],
+      '00000000-0000-4000-8000-0000000000a1'
+    )
 on conflict (user_id) do update set
     enabled = excluded.enabled,
     allowed_actions = excluded.allowed_actions;
@@ -51,10 +77,56 @@ select ok(
 );
 
 select ok(
+    not (select prosecdef
+           from pg_proc
+          where oid = 'public.cloudflare_worker_admin_dispatch(text,text,jsonb,text,uuid)'::regprocedure),
+    'public gateway wrapper is SECURITY INVOKER'
+);
+
+select ok(
     (select prosecdef
        from pg_proc
-      where oid = 'public.cloudflare_worker_admin_dispatch(text,text,jsonb,text,uuid)'::regprocedure),
-    'gateway is SECURITY DEFINER and has a fixed search_path'
+      where oid = 'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)'::regprocedure),
+    'private dispatcher implementation remains SECURITY DEFINER'
+);
+
+select ok(
+    has_function_privilege(
+        'authenticated',
+        'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)',
+        'EXECUTE'
+    ),
+    'authenticated can call the private dispatcher only through the invoker wrapper'
+);
+
+select ok(
+    not has_function_privilege(
+        'anon',
+        'private_cloudflare.worker_admin_dispatch_internal(text,text,jsonb,text,uuid)',
+        'EXECUTE'
+    ),
+    'anon cannot execute the private dispatcher'
+);
+
+select ok(
+    (select prosecdef
+       from pg_proc
+      where oid = 'private_cloudflare.worker_admin_owner_identity_guard(uuid)'::regprocedure),
+    'owner identity guard is SECURITY DEFINER with a fixed search_path'
+);
+
+select ok(
+    has_function_privilege(
+        'authenticated',
+        'private_cloudflare.worker_admin_owner_identity_guard(uuid)',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'anon',
+        'private_cloudflare.worker_admin_owner_identity_guard(uuid)',
+        'EXECUTE'
+    ),
+    'only authenticated users can invoke the current-user identity guard'
 );
 
 select ok(
@@ -73,6 +145,13 @@ select set_config(
     'request.jwt.claims',
     '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal1","is_anonymous":false}',
     true
+);
+
+select ok(
+    private_cloudflare.worker_admin_owner_identity_guard(
+        '11111111-1111-4111-8111-111111111120'
+    ),
+    'the owner Auth UUID passes only with its exact linked GitHub provider identity'
 );
 
 select is(
@@ -154,8 +233,8 @@ select is(
         'list', null, '{}'::jsonb, null,
         '11111111-1111-4111-8111-111111111115'
     )->>'reason',
-    'operator_not_enrolled',
-    'a different authenticated user cannot use the gateway without enrollment'
+    'owner_github_identity_required',
+    'an enrolled operator with a different GitHub identity is denied'
 );
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000a1', true);
@@ -175,6 +254,29 @@ select is(
 );
 
 reset role;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000a1', true);
+select set_config(
+    'request.jwt.claims',
+    '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal2","is_anonymous":false}',
+    true
+);
+update auth.identities
+   set provider_id = '555123',
+       identity_data = '{"sub":"555123","id":555123}'::jsonb
+ where user_id = '00000000-0000-4000-8000-0000000000a1'
+   and provider = 'github';
+select ok(
+    not private_cloudflare.worker_admin_owner_identity_guard(
+        '11111111-1111-4111-8111-111111111121'
+    ),
+    'the owner identity guard fails closed when the provider ID no longer matches'
+);
+update auth.identities
+   set provider_id = '319539287',
+       identity_data = '{"sub":"319539287","id":319539287}'::jsonb
+ where user_id = '00000000-0000-4000-8000-0000000000a1'
+   and provider = 'github';
 
 update auth.users
    set banned_until = now() + interval '1 hour'
@@ -214,7 +316,7 @@ select is(
          )
          and interface = 'supabase_authenticated_gateway'
     ),
-    4,
+    5,
     'denied authenticated requests are recorded with actor and request metadata'
 );
 
