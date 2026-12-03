@@ -6841,3 +6841,17 @@ Current official provider constraints are documented in the detail note: Supabas
 - The original PR #150 diagnostic head remains CI PASS: run #47175802944, 1,194 passed / 3 skipped. No manual rerun was issued.
 - Production remains protected and unchanged at `324a077c150fa56c06486942bd3be512442b30fb`. Only the unprotected isolated test branch was updated; no secrets, Auth/Cloudflare settings, app privacy, permissions, billing, or Production data changed.
 - Hosted test-app runtime identity is still not independently readable. No real challenge or Auth request was submitted. G2 remains PARTIAL/OPEN until actual private-host challenge + hosted positive/negative Auth evidence and one Production password sign-in with a fresh challenge. G9 remains OPEN/PARTIAL; Public Beta remains NO-GO.
+
+
+---
+
+## G2 isolated test-branch exact-head CI PASS — 2026-12-03 18:46 UTC
+
+- The follow-up isolated test-branch run [#47177315478](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47177315478) completed **SUCCESS** on exact head `d9c59f9810e82520f6bfd6f85273836b03ea6ff6`.
+- Full regression: **1,194 passed, 3 skipped**. Candidate ZIP inspection passed; detached SHA-256 sidecar verified; attestation identifies the exact test-branch commit and records `live_deployment_closure_proven=false`.
+- Artifact [#15759529927](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47177315478/artifacts/15759529927), SHA-256 `0c23539262d3a23ded487ec749778e0de5554c221bc99575faf0c44e8fac1b6a`.
+- Isolated test branch head remains `d9c59f9810e82520f6bfd6f85273836b03ea6ff6`; it contains the diagnostic app source and the matching updated test file. PR #150 remains OPEN / DRAFT / UNMERGED.
+- Protected Production branch was re-read after the test-branch changes and remains exactly `324a077c150fa56c06486942bd3be512442b30fb`. No Production change, merge, Auth/Cloudflare setting mutation, secret access, app privacy change, permission or billing change occurred.
+- CI and package closure are now green for both the diagnostic PR branch (#47175802944) and isolated app branch (#47177315478), each 1,194 passed / 3 skipped. The earlier branch CI failure #47177139418 was the stale assertion corrected in commit `d9c59f9...`; it is superseded by the follow-up successful exact-head run.
+- **Still not independently established:** current private Streamlit runtime has loaded the updated test-branch commit; the real Turnstile challenge renders; hosted Auth accepts a fresh token and rejects missing/invalid/expired/replayed tokens; and Production completes one normal fresh-challenge password sign-in. These are runtime/provider acceptance facts, not inferable from CI.
+- **G2 remains PARTIAL / OPEN. G9 remains OPEN / PARTIAL. PUBLIC BETA remains NO-GO / BLOCKED.** The one remaining immediate owner check is to open the same private test-app URL and report only the visible Turnstile result (actual challenge, or the new sanitized diagnostic/code); no screenshot, password, token, or secret is needed.
