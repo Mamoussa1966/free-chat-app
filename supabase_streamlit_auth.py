@@ -253,20 +253,20 @@ export default function(component) {
     publish("status", value);
   }
 
-  const previousGeneration = parentElement.dataset.authCaptchaGeneration;
+  if (!root) {
+    setStatus("component_error", "تعذّر تهيئة مساحة التحقق الأمني.");
+    return () => {};
+  }
+
+  const previousGeneration = root.dataset.authCaptchaGeneration;
   if (previousGeneration !== String(generation)) {
-    parentElement.dataset.authCaptchaGeneration = String(generation);
+    root.dataset.authCaptchaGeneration = String(generation);
     publish("generation", generation);
     publish("token", "");
   }
 
-  if (!siteKey || siteKey.length > 255 || siteKey.indexOf(" ") >= 0) {
+  if (!siteKey || siteKey.length > 255 || /\\s/.test(siteKey)) {
     setStatus("configuration_error", "إعداد مفتاح موقع Turnstile غير صالح.");
-    return () => {};
-  }
-
-  if (!root) {
-    setStatus("component_error", "تعذّر تهيئة مساحة التحقق الأمني.");
     return () => {};
   }
 
@@ -276,6 +276,9 @@ export default function(component) {
       widgetId = window.turnstile.render(root, {
         sitekey: siteKey,
         action: "auth",
+        "response-field": false,
+        "retry": "auto",
+        "refresh-expired": "auto",
         callback(token) {
           if (!disposed && typeof token === "string" && token.length > 0 && token.length <= 8192) {
             publish("generation", generation);
@@ -573,6 +576,7 @@ def _render_auth_captcha(st: Any) -> tuple[str, bool, str]:
     try:
         result = _AUTH_CAPTCHA_COMPONENT(
             data={"site_key": site_key, "generation": generation},
+            default={"token": "", "generation": generation, "status": "loading"},
             on_token_change=lambda: None,
             on_generation_change=lambda: None,
             on_status_change=lambda: None,
