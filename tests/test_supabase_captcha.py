@@ -152,7 +152,7 @@ def test_missing_optional_captcha_token_preserves_pre_captcha_request_shape(oper
         assert call["json"] == {"email": "person@gmail.com"}
 
 
-@pytest.mark.parametrize("bad_token", ["token with space", " token", "token ", "token\nwith-newline", "x" * 8193])
+@pytest.mark.parametrize("bad_token", ["token with space", " token", "token ", "token\nwith-newline", "x" * 2049])
 def test_invalid_captcha_token_is_rejected_before_auth_network_request(bad_token):
     client, transport = make_client()
 
@@ -164,3 +164,17 @@ def test_invalid_captcha_token_is_rejected_before_auth_network_request(bad_token
         )
 
     assert transport.calls == []
+
+
+def test_turnstile_token_at_provider_maximum_is_accepted():
+    client, transport = make_client()
+    boundary_token = "x" * 2048
+
+    client.sign_in(
+        "person@gmail.com",
+        "Existing-Password-2026!",
+        captcha_token=boundary_token,
+    )
+
+    signin = _call_for(transport, "/auth/v1/token?grant_type=password")
+    assert signin["json"]["gotrue_meta_security"] == {"captcha_token": boundary_token}
