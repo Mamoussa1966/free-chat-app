@@ -46,6 +46,7 @@ _RECOVERY_CONFIRM_WIDGET_KEY = "supabase_recovery_confirm_password"
 GITHUB_LINK_PENDING_KEY = "_supabase_pending_github_identity_link"
 GITHUB_LINK_SUCCESS_NOTICE_KEY = "_supabase_github_identity_link_success"
 _GITHUB_LINK_CALLBACK_COMPONENT_KEY = "_supabase_github_identity_link_callback"
+_GITHUB_LINK_CALLBACK_PENDING_KEY = "_supabase_github_identity_link_callback_pending"
 _RECOVERY_CALLBACK_COMPONENT_JS = r"""
 export default function({ setStateValue, setTriggerValue }) {
   let captured = false;
@@ -551,8 +552,10 @@ def _consume_github_link_callback(
     code = str(callback.get("auth_code") or "")
     fingerprint = hashlib.sha256(code.encode("utf-8")).hexdigest() if code else status
     if state.get("_supabase_github_link_callback_consumed") == fingerprint:
+        state.pop(_GITHUB_LINK_CALLBACK_PENDING_KEY, None)
         return False
     state["_supabase_github_link_callback_consumed"] = fingerprint
+    state.pop(_GITHUB_LINK_CALLBACK_PENDING_KEY, None)
 
     pending = state.get(GITHUB_LINK_PENDING_KEY)
     try:
@@ -873,6 +876,11 @@ def ensure_supabase_auth(st: Any) -> bool | None:
     github_link_payload, github_link_checked, github_link_component_ok = (
         _render_github_link_callback_component(st)
     )
+    if github_link_payload is not None:
+        # Keep the one-time code only in server-side Streamlit state while the
+        # encrypted browser envelope restores the matching original session.
+        st.session_state[_GITHUB_LINK_CALLBACK_PENDING_KEY] = github_link_payload
+    pending_github_callback = st.session_state.get(_GITHUB_LINK_CALLBACK_PENDING_KEY)
     success_notice = st.session_state.pop(_RECOVERY_SUCCESS_NOTICE_KEY, "")
     if success_notice:
         st.success(str(success_notice))
@@ -936,6 +944,17 @@ def ensure_supabase_auth(st: Any) -> bool | None:
                 st.session_state[GITHUB_LINK_PENDING_KEY] = pending_github_link
             recovered_from_browser = True
 
+    if pending_github_callback is not None and not isinstance(stored, dict):
+        if isinstance(browser_result, dict) and browser_result.get("status") in {"empty", "unavailable"}:
+            st.session_state.pop(_GITHUB_LINK_CALLBACK_PENDING_KEY, None)
+            st.error(
+                "لم نستطع استعادة جلسة Supabase المشفّرة المرتبطة بمعاملة الربط. "
+                "لم نستخدم رمز OAuth؛ سجّل الدخول مجددًا وابدأ عملية ربط جديدة."
+            )
+            return False
+        st.info("جارٍ استعادة جلسة Supabase الأصلية المشفّرة قبل معالجة عودة GitHub…")
+        return False
+
     if isinstance(stored, dict):
         try:
             session = client.restore_or_refresh(stored)
@@ -953,8 +972,8 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             _activate_session(st, session)
             # Consume the callback before any refresh-triggered rerun; the
             # one-time authorization code is scrubbed from the URL already.
-            if github_link_payload is not None:
-                if _consume_github_link_callback(st, client, session, github_link_payload):
+            if pending_github_callback is not None:
+                if _consume_github_link_callback(st, client, session, pending_github_callback):
                     st.rerun()
                     return False
             if needs_browser_update and cipher_status == "READY":
@@ -971,10 +990,11 @@ def ensure_supabase_auth(st: Any) -> bool | None:
                 pass
             return True
 
-    if github_link_payload is not None:
+    if pending_github_callback is not None:
         st.error(
             "وصلت عودة OAuth دون جلسة Supabase أصلية صالحة. لم نستخدم الرمز ولم نبدّل الحساب."
         )
+        st.session_state.pop(_GITHUB_LINK_CALLBACK_PENDING_KEY, None)
         return False
 
     st.title("🔐 تسجيل الدخول إلى مجلس الذكاء الاصطناعي")
