@@ -130,3 +130,14 @@ The owner supplied the first loaded-app screen from Streamlit Community Cloud. I
 - Next immediate step: from this app, open **Manage app → Settings → Sharing** (or workspace app menu → Settings → Sharing), choose **Only specific people can view this app**, save, and verify. No application Secret is to be entered until privacy is confirmed.
 
 No production settings, app, deployment, secrets, Worker, database, billing or permissions were changed by this observation. **G2 remains OPEN / IMPLEMENTED-UNVERIFIED; G4 CLOSED / PASS; G9 OPEN / PARTIAL; Public Beta NO-GO.**
+
+
+## OWNER-REPORTED STREAMLIT SHARING STEP COMPLETED — 2026-12-03
+
+The owner reports that the requested Streamlit app Sharing step was completed successfully. No screenshot or read-only workspace state showing the selected access mode was supplied with this report. Therefore record the action as **OWNER-REPORTED / PRIVATE STATE NOT YET VERIFIED**; do not infer that `Only specific people can view this app` is actually selected or that the deployed app is inaccessible to the public.
+
+- Before adding any Sitekey or other secret to this app, obtain a screenshot or equivalent visible readback showing `Only specific people can view this app` enabled/saved for `free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app`.
+- If the workspace is already at its one-private-app limit, leave this app without secrets and do not make the Production app public or private to work around it.
+- No secrets were entered or requested in this checkpoint. No Production settings, Streamlit app, Cloudflare widget, Supabase Production settings, worker, deployment, billing or permissions were changed.
+
+**G2 remains OPEN / IMPLEMENTED-UNVERIFIED; G4 CLOSED / PASS; G9 OPEN / PARTIAL; PUBLIC BETA NO-GO.**
