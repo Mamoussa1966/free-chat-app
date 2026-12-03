@@ -6568,3 +6568,14 @@ Detailed evidence: [AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md](docs/AI_COUN
 The owner reports completing the requested Streamlit app Sharing step. No screenshot/read-only state confirming `Only specific people can view this app` was supplied. Record the action as OWNER-REPORTED only; the private state itself remains **UNVERIFIED**. Do not add the Turnstile Sitekey or any other secret until the current test app's Sharing setting visibly confirms private access. If the workspace's private-app limit blocks this setting, stop without changing the Production app or exposing any credentials.
 
 Detailed record: [G2 progress note](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
+
+
+## G2 TEST APP PRIVATE SHARING SAVED + ISOLATION REVIEW (2026-12-03)
+
+The owner confirms that the isolated Streamlit test app `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app` on `security/g2-turnstile-captcha` / `app.py` has **Only specific people can view this app** selected and Save completed successfully. Record **OWNER-REPORTED / SAVED / NOT INDEPENDENTLY VERIFIED**. At the owner's request, no additional screenshots are requested. This newer report supersedes the prior pending-save note, but it is not independent platform readback. No Sitekey or app secret has been entered yet.
+
+Read-only review of PR #149 source confirms the isolated app obtains its Supabase project exclusively from `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_AUTH_ENABLED`; the public Turnstile Sitekey is `SUPABASE_AUTH_CAPTCHA_SITE_KEY`; the provider Secret is never read by app code. The test Supabase project `ai-council-storage-test` / `pidcepvwsezdrlhxqksg` is independently `ACTIVE_HEALTHY`, and its API URL and enabled publishable key are confirmed.
+
+**Mandatory redirect isolation:** PR #149 currently defaults `SUPABASE_AUTH_RECOVERY_REDIRECT_URL` to the existing Production app hostname when the variable is absent. Before testing recovery, set it in the isolated test app to `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app/` and add that exact URL under the isolated test project's Auth URL Configuration → Additional Redirect URLs. Do not alter Production URL configuration. Add/verify the exact test hostname in the existing Turnstile widget allowed-hostname list. Keep the widget Secret only in the isolated test Supabase Auth configuration; place only the public Sitekey in the private test app. Do not copy Production or provider Secrets to the test app.
+
+No live Auth/CAPTCHA request, app Sitekey configuration, Production mutation, deployment, Worker, billing or permissions change occurred. **G2 remains OPEN / IMPLEMENTED-UNVERIFIED; G4 CLOSED / PASS; G9 OPEN / PARTIAL; PUBLIC BETA NO-GO / BLOCKED.** Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`; strict $0 remains mandatory.
