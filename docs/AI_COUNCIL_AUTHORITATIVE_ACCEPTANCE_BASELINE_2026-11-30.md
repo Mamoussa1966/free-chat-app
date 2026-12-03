@@ -6109,3 +6109,80 @@ G4 is now **READY_FOR_OWNER_OAUTH — configuration PASS; identity linking and d
 Current Production HEAD remains `6765185346f7c27609241e95908baab6ee94ad7a`. Exact push checks AI Council CI #46965041235, HOTFIX164.15 #46965041240, HOTFIX164.16 #46965041330 and HOTFIX164.17 #46965041248 remain SUCCESS (HOTFIX164.15 publish-only downstream job is SKIPPED, not PASS). PR #145 remains OPEN/UNMERGED with stale base `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; do not merge/rebase or reapply migration `20261202091508` absent separate authorization.
 
 This record is evidence/documentation-only. It did not modify Production Auth, identities, database/operator/RLS/dispatcher, Worker settings, billing, permissions, Production deployments or secrets. Strict $0, no paid tools/credits, no provider inference, and no rerun of successful tests remain mandatory.
+
+
+---
+
+## GATE 4 — Identity-linking implementation, dispatcher guard and isolated acceptance (2026-12-03; PR #147)
+
+### Current authoritative disposition
+
+Gate 4 remains **OPEN — Production Auth provider configuration PASS / owner OAuth and Production identity-to-operator proof NOT YET PERFORMED**.
+
+The previously recorded protected Production read-only report #47082315063 established:
+- `external_github_enabled=true`
+- `external_github_client_id_configured=true`
+- `security_manual_linking_enabled=true`
+- `identity_linking_config_status=READY_FOR_OWNER_OAUTH`
+
+The application and database-side implementation is now proposed in draft PR [#147](https://github.com/Mamoussa1966/free-chat-app/pull/147), based exactly on Production HEAD `6765185346f7c27609241e95908baab6ee94ad7a`.
+
+- PR #147 is OPEN, DRAFT, UNMERGED and NOT DEPLOYED.
+- Exact PR head: `2a7641f8eb9a5de12b1aee59bf9049244617a9cf`.
+- No review submissions or inline review threads were present at the last check.
+- No Production Auth, Auth identity, operator, DB/RLS/dispatcher, Worker, billing, permission, deployment or secret changes occurred.
+
+### Owner-initiated Supabase manual identity-linking flow
+
+The PR contains `supabase_identity_linking.py`, Worker Admin UI integration, and Auth callback/session changes:
+
+1. OAuth starts only from the already authenticated Supabase Auth user. Before the UI exposes the link action, a read-only PostgREST preflight confirms that the current `auth.uid()` is the sole enabled Worker Admin operator. The RPC accepts no caller-supplied UUID and returns only a boolean; it cannot enumerate operators or users.
+2. The flow uses Supabase Manual Identity Linking via `user/identities/authorize`, PKCE S256, and the Supabase Auth one-time flow state.
+3. Pending PKCE verifier, authorization URL and transaction are persisted only inside the existing Fernet-encrypted session envelope. Browser storage receives ciphertext only.
+4. The pending transaction is bound to the original Auth UUID, project issuer, expiry and SHA-256 fingerprint of the original session access token. The callback is rejected if the session changes or the transaction expires.
+5. The top-level OAuth callback scrubs code/error/state from query and fragment with `history.replaceState` before forwarding a one-time code to server-side Streamlit state. If URL scrubbing fails, the callback is not passed to Python.
+6. The PKCE exchange must return the same Auth UUID; `/auth/v1/user` is re-read and must show exactly one GitHub identity with provider ID `319539287`.
+7. If the owner accidentally authorizes a different GitHub account and precisely one newly created GitHub identity is present, the callback attempts to delete only that new identity by its Auth identity UUID and verifies its removal. If state is ambiguous or cleanup cannot be verified, the flow fails closed. No operator permission is granted by OAuth.
+
+### New versioned Worker Admin database enforcement
+
+PR #147 adds `supabase/migrations/20261203103400_worker_admin_owner_github_identity_gate.sql`.
+
+- Adds a fixed-search-path private guard requiring the current authenticated Auth UUID to own exactly one GitHub identity whose provider ID is `319539287`.
+- The public Worker Admin dispatcher is a SECURITY INVOKER wrapper. It calls the new owner identity guard before forwarding to the private dispatcher.
+- The private dispatcher retains the existing enabled-operator allow-list, per-action policy, AAL2, user status and audit controls.
+- Adds a read-only current-operator preflight, returning only whether the current Auth UUID is the sole enabled operator.
+- Adds positive/negative pgTAP coverage for owner identity match/mismatch, another authenticated UUID, database grants/security modes and the preflight.
+
+**Migration boundary:** this is a new migration, not an edit or replay of already applied Production migration `20261202091508`. It has been applied only by the isolated local Supabase test stack in CI. It has NOT been applied to Production.
+
+PR #145 remains OPEN/UNMERGED and contains source reconciliation for already-applied migration `20261202091508`; its base is stale. Do not merge, rebase, retarget or replay it without separate scope authorization. Before any future Production migration deployment, the already-applied `20261202091508` source must be reconciled into the governed Production migration tree, then the new `20261203103400` migration needs its own review and separate explicit deployment authorization.
+
+### Exact-head CI and isolated acceptance evidence
+
+All runs below checked PR head `2a7641f8eb9a5de12b1aee59bf9049244617a9cf` and completed SUCCESS:
+
+- [AI Council CI PR run #47088299507](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47088299507): full regression/release candidate completed; **1,171 passed, 3 skipped**; package, ZIP integrity and SHA-256 sidecar verification succeeded. Attestation reports `full_release_roundtrip=true` and `live_deployment_closure_proven=false` (correctly, because this is an unmerged PR).
+- [Supabase RLS run #47088299544](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47088299544): isolated local Supabase stack start and full `supabase db reset` succeeded; tracked migrations, including `20261203103400_worker_admin_owner_github_identity_gate.sql`, applied locally; pgTAP reported **2 files, 50 assertions, all successful; Result: PASS**; local stack was stopped. No Production database was addressed.
+- [Mobile/Auth browser acceptance #47088299610](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47088299610): SUCCESS for real Supabase Auth login, encrypted session restore, account switching and the real Council phone viewport.
+- [Supabase Auth live acceptance #47088299614](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47088299614): SUCCESS against the dedicated pinned test project; the signup phase was intentionally skipped; real Auth sign-in/refresh and two-owner PostgREST isolation passed.
+- [Supabase Auth refresh-token acceptance #47088299638](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47088299638): SUCCESS for the existing two-account refresh/rotated-token chain.
+- Push AI Council CI [#47088295712](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47088295712) on the same source SHA also completed SUCCESS.
+
+These checks prove code behavior in local and pinned test environments only. They do **not** prove that the actual Production owner GitHub identity has been linked, nor do they prove the Production dispatcher guard has been deployed.
+
+### Remaining G4 closure sequence
+
+1. Complete exact-head PR #147 review; retain DRAFT/UNMERGED until the owner explicitly authorizes the merge and deployment scope. No automatic merge.
+2. Respect PR #145's already-applied migration source-reconciliation dependency. Never rerun `20261202091508`.
+3. Only after separate explicit authorization, merge/deploy the reviewed changes and new migration under the controlled production procedure; no migration or deployment is authorized by the current evidence.
+4. In the live Production Worker Admin page, owner signs into the existing Auth account that is confirmed as the sole enabled Worker Admin operator. The UI preflight must return true; otherwise it blocks linking, and the account/operator discrepancy must be resolved through a separately authorized procedure (never create a new operator automatically).
+5. Owner personally starts GitHub linking and verifies GitHub displays account `Mamoussa1966` before approving. Do not send Client Secret, password, OAuth code, browser cookie or tokens to ChatGPT.
+6. After callback, run a new protected read-only Production acceptance. It must prove exactly one `auth.identities` GitHub row with `provider_id='319539287'` attached to the same Supabase Auth UUID as the existing enabled operator; the dispatcher positive and negative checks must then prove that only this identity-bound owner can proceed.
+7. Close G4 only after this live same-UUID mapping and the deployed fail-closed dispatcher behavior are independently verified.
+
+### Gate matrix — unchanged
+
+Only **G2 HIBP/CAPTCHA**, **G4 owner GitHub identity / Worker Admin binding**, and **G9 Cloudflare** remain OPEN. G1, G3, G5, G6 (owner waiver), G7 and G8 retain their previously accepted/closed dispositions. This implementation does not reopen any of them.
+
+Strict $0, no paid tools/credits/inference, no secrets in chat, no unauthorized Production writes/deployments/merges, and no unnecessary reruns remain mandatory.
