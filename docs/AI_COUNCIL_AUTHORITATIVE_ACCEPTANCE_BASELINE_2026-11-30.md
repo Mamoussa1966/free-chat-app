@@ -5972,3 +5972,33 @@ After READY, implement an isolated user-initiated link flow with original-user b
 ### Cost and mutation boundary
 
 Strict $0 remains mandatory. No paid API/tool/credit, provider or Workers AI inference, secret/token disclosure, unapproved Production deployment/restart, Auth setting change, database/operator/RLS mutation, Cloudflare setting/billing/permission change, or unapproved PR merge is authorized by this addendum. Do not repeat successful tests without a material source/configuration change or concrete regression.
+
+
+---
+
+## GATE 4 — Supabase Dashboard account-access identity observation (2026-12-03)
+
+### Owner-reported successful access and account-selection behavior
+
+The owner has confirmed completion of Gate 4 prerequisite task 1: a GitHub OAuth App was created in the GitHub owner account. This is owner-reported and has not been independently inspected by this workflow. No Client ID value or Client Secret is recorded here.
+
+The owner then tested Supabase Dashboard sign-in using two different sign-in choices:
+- **Continue with ChatGPT:** the existing Supabase organization **AI Council** became visible in the organization list, and the owner could access the existing organization/project context.
+- **Continue with GitHub:** the existing **AI Council** organization did not appear. The Dashboard instead displayed the "Your organizations / Create an organization" landing page.
+
+This is a direct owner-reported UI observation about Dashboard access. It strongly suggests that the two sign-in choices are resolving to different Supabase account identities or account memberships in this browser context, but the underlying Supabase user IDs and account-linking state have not been independently verified. Do not claim that the two identities are proven different until an authoritative account-identity read establishes that fact.
+
+### Operational interpretation and safe instruction
+
+- For access to the already-existing Production organization and project, the owner successfully used **Continue with ChatGPT**. Continue using that sign-in route to reach the existing **AI Council** organization and Production project `ai-council-storage-prod` (project ref `wzhsilufajemyqtednie`).
+- Do not create a second Supabase organization, do not move/create a replacement project, and do not attempt to merge/link Dashboard login identities as an incidental workaround.
+- The GitHub OAuth App used by the application as a Supabase Auth provider is separate from the choice used to sign in to the Supabase Dashboard. Creating the GitHub OAuth App does not itself enable the GitHub provider in the Production Supabase Auth configuration and does not establish the end-user/Worker Admin identity link.
+- The owner should open the Production Supabase Dashboard while signed in through **Continue with ChatGPT**, navigate to Authentication → Sign In / Providers → GitHub, enable the provider, enter the OAuth App Client ID and Client Secret directly in that Dashboard, and enable Manual Identity Linking. Preserve all other Auth settings. Never copy the Client Secret into ChatGPT, GitHub issues, repository files, workflow artifacts, logs or this Baseline.
+- The previous controlled-account report [run #47072239426 / artifact #15702701066](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47072239426) was captured before the owner-reported OAuth App creation and before any confirmed Supabase provider configuration. Its `false / false / false` values are a **pre-setup snapshot**, not a post-creation/post-configuration verification. A new protected Production-ref controlled-account report is required after the owner saves the provider settings.
+- After the new report says `READY_FOR_OWNER_OAUTH`, continue with the isolated application-side PKCE/single-use-state/original-Auth-user-bound linking flow, owner-completed OAuth consent, exact provider ID `319539287` to enabled Worker Admin same-Auth-UUID proof, and separately reviewed fail-closed dispatcher enforcement. Do not infer closure from Dashboard visibility or from OAuth App creation alone.
+
+### Current acceptance and mutation boundaries
+
+Gate 4 remains **OPEN / BLOCKED pending post-configuration evidence and the complete same-user/dispatcher proof**. The user-reported Dashboard access success is recorded as a useful prerequisite resolution, not as Gate 4 PASS. Only G2, G4 and G9 remain open under the controlling owner-corrected matrix; G1/G3/G5/G6/G7/G8 retain their previously accepted dispositions.
+
+This addendum is evidence/documentation-only. It does not change Production, Supabase Auth configuration, credentials, database rows, operator enrollment, RLS, dispatcher, Worker settings, billing, permissions, branches or deployments. Strict $0 remains mandatory. No secret values or tokens are included.
