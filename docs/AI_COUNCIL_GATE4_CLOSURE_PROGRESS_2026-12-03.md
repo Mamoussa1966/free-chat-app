@@ -192,3 +192,49 @@ This checkpoint re-reads Production after the PR merges and migration applicatio
 - No GitHub Actions dispatch control or Streamlit publish control is available in the connected tools in this session; the workflow's publish-only job was skipped. No paid browser credits were used. No production writes, identity/operator changes, new migration, deployment, secret change, or new dispatcher probe occurred during this revalidation.
 
 **Disposition: G4 = OPEN.** Source reconciliation, PR merges, migration application, dispatcher enforcement, and SQL-role denial behavior are evidenced. Owner OAuth, same-UUID identity binding, external dispatcher allow-path, exposed-schema setting, and live Streamlit runtime SHA remain unproven. G2/G4/G9 remain OPEN; Public Beta remains NO-GO; strict $0 and no-secrets rules remain in force.
+
+
+## LATEST OWNER-LINK + PRODUCTION DISPATCHER ACCEPTANCE — 2026-12-03 (after owner consent)
+
+This checkpoint supersedes the prior owner-action statements above. The owner completed the GitHub consent flow personally in the existing Worker Admin browser session. Production was only read; no operator, Worker, policy, version, deployment, secret, billing or Auth configuration was changed by this verification.
+
+### Owner identity binding — Production PASS
+- Supabase Auth audit log records `identity_linked` at `2026-12-03T12:02:01Z`, provider `github`, provider ID `319539287`, actor equal to the existing operator Auth UUID.
+- The linked identity data reports GitHub username `Mamoussa1966`.
+- Fresh read-only Production SQL: exactly one enabled Worker Admin operator; exactly one owner GitHub identity globally for provider ID `319539287`; exactly one such identity on the enabled operator's same Auth UUID; exactly one GitHub identity total on that Auth UUID. No UUID value is copied into this public evidence note.
+- The public sole-operator preflight returns true for that same current Auth session.
+- The Production app page supplied by the owner after reload displays runtime checkout SHA `84ffb37c803b61ae571e361848de3a83caf3a78d`, exactly matching the direct GitHub Production branch ref `gitops-v0.4-final`.
+
+### Deployed dispatcher positive path — PASS
+- Owner supplied the successful Worker Admin `list` response: `ok=true`, request ID `ae62bdca-59ff-4db9-8270-98564eb95a65`.
+- The response listed exactly one allowlisted Worker: `ai-council-cloudflare-canary`, environment `staging`; it is an inspection/list operation only.
+- Supabase logs independently show a POST to `/functions/v1/cloudflare-worker-admin` followed by the deployed PostgREST RPC `/rest/v1/rpc/cloudflare_worker_admin_dispatch`, HTTP 200, for the same authenticated operator UUID after the identity-link event.
+- Supabase Edge Function `cloudflare-worker-admin` is ACTIVE version 2 with `verify_jwt=true`. Its deployed `index.ts` is byte-identical to Production Git source (Git blob `b6464b3383e94dd9243b43077905b3b59fb65d82`). The function uses only a publishable/anon key and forwards the caller's own user JWT to the RPC; no service-role key is used.
+
+### Deployed dispatcher negative path — PASS
+- Before GitHub identity linking, the existing authenticated operator's real Edge Function request received HTTP 403 at `2026-12-03T12:00:18Z`. The matching durable Production audit entry is `gateway_denied:owner_github_identity_required`, internal status 403, `api_success=false`, actor = the same enabled operator.
+- The Auth audit `identity_linked` event occurred at `12:02:01Z`; the later positive call succeeded at approximately `12:13:01Z`. This demonstrates the intended fail-closed transition: no owner identity → deny; exact owner identity linked → allow list.
+- A separate read-only SQL-role probe after linking, using a different/non-enrolled UUID claim, returned `operator_preflight=false` and `admin_access_denied / owner_github_identity_required`; transaction rolled back and no probe audit row persisted. No synthetic Auth identity was created.
+
+### Role boundary — Production PASS; exposed-schema setting still needs owner confirmation
+- `anon`: no USAGE on `private_cloudflare`, no EXECUTE on the private dispatcher.
+- `authenticated`: USAGE and EXECUTE on the single private dispatcher are granted as required by the SECURITY INVOKER public wrapper.
+- `service_role`: no USAGE on `private_cloudflare`, no EXECUTE on the private dispatcher.
+- This grant check does **not** prove the Supabase Dashboard's Data API → Exposed schemas value. The PostgreSQL session setting `pgrst.db_schemas` is not a substitute.
+- Because authenticated has schema USAGE and EXECUTE on the private implementation, `private_cloudflare` must remain absent from the Data API Exposed schemas. The direct project setting remains **UNVERIFIED** until the owner checks the setting in the Supabase Dashboard. No config change is requested or authorized by this checkpoint.
+
+### Current G4 disposition
+- Owner OAuth + exact same-Auth-UUID link: PASS.
+- Live Streamlit runtime SHA match: PASS (owner-supplied post-reload runtime screen + direct Production ref).
+- Deployed authenticated dispatcher positive list: PASS.
+- Deployed authenticated dispatcher missing-owner-identity denial and audit: PASS.
+- Different/non-enrolled identity SQL denial: PASS (transaction rolled back).
+- Production Edge Function version/JWT/source parity: PASS.
+- `private_cloudflare` absent from Supabase Data API Exposed schemas: **UNVERIFIED — final blocker**.
+
+**G4 remains OPEN** until the owner confirms, read-only, that `private_cloudflare` is not listed in Supabase Dashboard → Settings → API → Exposed schemas. Do not add it. Once confirmed absent, perform a fresh read-only recheck and then update the acceptance baseline and Issue #79 to G4 CLOSED. G2 and G9 remain OPEN; Public Beta remains NO-GO. Strict $0, no secrets in chat, and no production configuration mutations remain mandatory.
+
+### Source and release continuity
+- Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`; PR #145/#147/#148 remain merged, with the post-merge CI results in the preceding section.
+- Open PRs were re-read. PR #143 is still open on stale Production base `f055100b...`; #136/#135/#134/#133 are based on prior Production `20c0a34...`; #128/#127/#118/#112 also remain unmerged on historical bases. None was changed or merged during this checkpoint.
+- No Workers API action, deploy, rollback, upload, policy change, Auth setting change, migration, production SQL write, provider inference, billing change, paid tool/credit, or production secret change was performed.
