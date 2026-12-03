@@ -51,6 +51,8 @@ class FakeAuthClient:
         self.requests.append((method, path, payload, bool(access_token)))
         if method == "GET":
             return {"url": AUTH_URL}
+        if method == "DELETE":
+            return {}
         return {
             "access_token": "new-access-token",
             "refresh_token": "new-refresh-token",
@@ -63,6 +65,8 @@ class FakeAuthClient:
 
 def _github_identity(provider_id: str = "319539287"):
     return {
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "identity_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
         "provider": "github",
         "identity_data": {"sub": provider_id},
     }
@@ -176,6 +180,9 @@ def _transaction(now: int):
         "expires_at": now + 600,
         "code_verifier": verifier,
         "transaction_id": "0123456789abcdef0123456789abcdef",
+        "session_fingerprint": hashlib.sha256(
+            b"original-access-token"
+        ).hexdigest(),
         "authorization_url": AUTH_URL,
     }
 
@@ -267,7 +274,7 @@ def test_complete_link_rejects_session_account_swap_before_code_exchange():
         complete_github_identity_link(
             client,
             transaction=tx,
-            access_token="swapped-user-token",
+            access_token="original-access-token",
             current_user_id=USER_ID,
             auth_code="one-time-auth-code",
             now=now + 1,
@@ -276,18 +283,19 @@ def test_complete_link_rejects_session_account_swap_before_code_exchange():
     assert client.requests == []
 
 
-def test_complete_link_rejects_wrong_provider_id_and_does_not_return_session():
+def test_complete_link_rejects_and_rolls_back_single_wrong_github_identity():
     now = int(time.time())
     tx = _transaction(now)
     client = FakeAuthClient(
         users=[
             _user(),
             _user(identities=[_github_identity("987654")]),
+            _user(),
         ],
         exchange_user_id=USER_ID,
     )
 
-    with pytest.raises(ValueError, match="هوية GitHub المرتبطة"):
+    with pytest.raises(ValueError, match="أزلنا الهوية الجديدة"):
         complete_github_identity_link(
             client,
             transaction=tx,
@@ -296,6 +304,29 @@ def test_complete_link_rejects_wrong_provider_id_and_does_not_return_session():
             auth_code="one-time-auth-code",
             now=now + 1,
         )
+
+    cleanup = [item for item in client.requests if item[0] == "DELETE"]
+    assert len(cleanup) == 1
+    assert cleanup[0][1] == "user/identities/dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    assert cleanup[0][3] is True
+
+
+def test_complete_link_rejects_changed_original_session_token_before_exchange():
+    now = int(time.time())
+    tx = _transaction(now)
+    client = FakeAuthClient()
+
+    with pytest.raises(ValueError, match="معاملة ربط GitHub"):
+        complete_github_identity_link(
+            client,
+            transaction=tx,
+            access_token="different-access-token",
+            current_user_id=USER_ID,
+            auth_code="one-time-auth-code",
+            now=now + 1,
+        )
+
+    assert client.requests == []
 
 
 def test_complete_link_rejects_different_auth_user_returned_by_pkce_exchange():
