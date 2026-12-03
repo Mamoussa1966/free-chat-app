@@ -6366,3 +6366,29 @@ The database session setting `pgrst.db_schemas` is NULL and cannot prove the Das
 - Current open PRs were re-read; older PRs remain unmerged, including #143 on stale base `f055100...`; #136/#135/#134/#133 on prior base `20c0a34...`; #128/#127/#118/#112 on historical bases. No unrelated PR was merged or updated.
 - This checkpoint made documentation-only commits on the evidence branch. No production DB write, identity/operator mutation, Edge Function deploy, Worker operation, policy change, Auth/API settings change, migration, secret or billing change, provider inference, paid tool/credit, or production deployment occurred.
 - Strict $0 and no-secrets rules remain unchanged.
+
+
+## FINAL GATE UPDATE — G4 CLOSED / PASS (2026-12-03)
+
+This section supersedes all previous G4 OPEN / BLOCKED statements in this Baseline. The full evidence is recorded in [AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md), final evidence commit `a39272d784283b9fb9e3e9afbf7f4de70baf5880`.
+
+### Final missing item — Supabase Data API exposed-schema allowlist
+- Owner supplied the Production Supabase Dashboard page: Integrations → Data API → Settings.
+- Dashboard reports `2 of 3 schemas exposed`; the displayed selected schemas are exactly `public` and `extensions`.
+- `private_cloudflare` is not present in the exposed-schema list. This is direct Dashboard evidence, not an inference from `pgrst.db_schemas`.
+- Owner did not edit the setting, press Save or Harden Data API. No production configuration change occurred.
+
+### Fresh read-only Production revalidation
+- Production `gitops-v0.4-final` HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`; owner-supplied Streamlit runtime SHA on the reloaded app matches exactly.
+- Exactly one enabled Worker Admin operator exists.
+- Exactly one GitHub identity with provider ID `319539287` exists globally; exactly one is attached to the same Auth UUID as the enabled operator; no second GitHub identity is attached to that UUID.
+- Database permissions remain as intended: `anon` and `service_role` have no `private_cloudflare` schema USAGE or private dispatcher EXECUTE; `authenticated` has only the required schema USAGE and private dispatcher EXECUTE for the public SECURITY INVOKER wrapper.
+- Production migrations remain `20261202091508`, `20261203103400`, `20261203111618`; no migration was applied during final closure.
+- The owner-provided authenticated Worker Admin read-only `list` returned `ok=true` and only the allowlisted staging canary. Supabase logs confirm the deployed Edge Function → PostgREST dispatcher returned HTTP 200 after owner link. A pre-link request from the same account returned HTTP 403 with durable `owner_github_identity_required` audit. A different/non-enrolled identity was denied in a rollback-only SQL probe.
+- Supabase Edge Function `cloudflare-worker-admin` is ACTIVE v2, `verify_jwt=true`, with deployed source byte-identical to the Production Git source.
+- No Worker mutation, deployment, policy change, identity/operator mutation, secret change, billing change, API settings change or production SQL write occurred.
+
+### Gate decision
+**G4 = CLOSED / PASS (2026-12-03).** Identity binding, runtime SHA, deployed positive and negative dispatcher behavior, durable denial audit, Edge Function source parity, role grants, and Supabase Dashboard exposed-schema restriction are all evidenced.
+
+**Only G2 and G9 remain OPEN. PUBLIC BETA remains NO-GO / BLOCKED.** G4 closure does not authorize public beta, paid features, provider calls, production changes, or merging unrelated open PRs. Strict $0, no secrets in chat, and no unapproved production mutations remain mandatory.
