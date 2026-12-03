@@ -143,3 +143,18 @@ Required owner action:
 7. Verify `private_cloudflare` is not an exposed PostgREST schema. Only when these runtime, same-UUID, schema-exposure and Dispatcher proofs are all accepted may G4 be marked CLOSED.
 
 No claim is made that owner OAuth consent or Production Dispatcher positive-path acceptance has occurred. Public Beta remains NO-GO. G2, G4 and G9 remain OPEN. Strict $0, no paid calls/credits, no secrets in chat, and no unauthorized changes remain mandatory.
+
+
+## ADDITIONAL PRODUCTION DISPATCHER NEGATIVE-PATH PROBE (2026-12-03)
+
+This probe was performed after the merged G4 migration and guard were confirmed in Production. It does **not** close G4.
+
+- Using a transaction with `SET LOCAL ROLE authenticated` and JWT claim settings bound from the existing sole enabled Worker Admin operator, `public.cloudflare_worker_admin_identity_preflight()` returned **true**. This confirms the current Auth UUID is the sole enabled operator for the preflight contract.
+- In the same authenticated-role context, the actual Production database function `public.cloudflare_worker_admin_dispatch('list', NULL, '{}', NULL, ...)` returned:
+  `{"ok":false,"code":"admin_access_denied","reason":"owner_github_identity_required","request_id":"b74e3c3a-4cf2-49b6-9d40-000000000147"}`.
+- This is a Production SQL/function-level negative-path result under the `authenticated` database role. It is **not** an external PostgREST HTTP call, not a Streamlit browser test, and not a positive owner-identity allow-path test.
+- The transaction was rolled back intentionally. A subsequent read-only lookup found **zero** persisted audit rows for the probe request ID; no durable test audit row or other data mutation remains.
+- The Production identity query still returns one enabled operator, zero GitHub identities with provider ID `319539287`, and zero same-Auth-UUID matches. No identity was inserted or operator changed.
+- The positive dispatcher path remains untested until the owner completes GitHub OAuth in the existing authenticated sole-operator session. The Streamlit runtime SHA also remains UNVERIFIED; the post-merge publish-only job was SKIPPED and the public app URL could not be fetched from this verification environment.
+
+**G4 remains OPEN.** Do not substitute the SQL-role denial result for owner OAuth, same-UUID evidence, the deployed HTTP allow/deny checks, or the live app runtime attestation.
