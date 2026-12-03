@@ -101,3 +101,8 @@ The owner reports completing the Supabase Dashboard setup in the isolated projec
 - The next acceptance step is to establish an isolated Streamlit test app on PR #149's feature branch, configure only the public Sitekey in that app's own Streamlit Secrets as `SUPABASE_AUTH_CAPTCHA_SITE_KEY`, then test missing/invalid/replayed-token rejection and valid-token acceptance against the isolated test Supabase Auth project.
 
 **Disposition:** G2 remains OPEN / IMPLEMENTED-UNVERIFIED. The report of dashboard saving is not yet proof of actual hosted CAPTCHA verification. G4 remains CLOSED / PASS; G9 remains OPEN / PARTIAL; PUBLIC BETA remains NO-GO / BLOCKED. Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`; no production configuration, code, deployment, secret or billing change occurred.
+
+
+## TEST DEPLOYMENT ENTRYPOINT CORRECTION — 2026-12-03
+
+For the proposed isolated Streamlit Community Cloud test app on branch `security/g2-turnstile-captcha`, the correct **Main file path is `app.py`**, not `main.py`. GitHub source was checked: `app.py` is the Streamlit entrypoint and calls `main.run_app()`; `main.py` contains the application implementation imported by that entrypoint. No app has been deployed yet.
