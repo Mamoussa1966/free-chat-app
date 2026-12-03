@@ -951,6 +951,12 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             refreshed_state = session.to_state()
             needs_browser_update = refreshed_state != stored
             _activate_session(st, session)
+            # Consume the callback before any refresh-triggered rerun; the
+            # one-time authorization code is scrubbed from the URL already.
+            if github_link_payload is not None:
+                if _consume_github_link_callback(st, client, session, github_link_payload):
+                    st.rerun()
+                    return False
             if needs_browser_update and cipher_status == "READY":
                 pending = st.session_state.get(GITHUB_LINK_PENDING_KEY)
                 _schedule_browser_write(
@@ -959,10 +965,6 @@ def ensure_supabase_auth(st: Any) -> bool | None:
                 )
                 st.rerun()
                 return False
-            if github_link_payload is not None:
-                if _consume_github_link_callback(st, client, session, github_link_payload):
-                    st.rerun()
-                    return False
             if recovered_from_browser and cipher_status == "READY" and not needs_browser_update:
                 # The encrypted browser envelope has already been read and is
                 # valid; avoid rewriting it on every rerun.
