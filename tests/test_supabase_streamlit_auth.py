@@ -530,6 +530,7 @@ def test_github_link_transaction_is_encrypted_inside_existing_browser_envelope()
         "authorization_url": (
             "https://github.com/login/oauth/authorize"
             "?client_id=test-client&state=one-time-state"
+            "&redirect_uri=https%3A%2F%2Fcouncil-auth-test.supabase.co%2Fauth%2Fv1%2Fcallback"
         ),
     }
 
