@@ -16,11 +16,16 @@ from cloudflare_worker_admin_client import (
 )
 from supabase_auth import SupabaseAuthClient
 from supabase_mfa import SupabaseMFAClient, SupabaseMFAError, session_assurance_level
+from supabase_identity_linking import validate_pending_github_link
 from supabase_streamlit_auth import (
     AUTH_SESSION_KEY,
+    GITHUB_LINK_PENDING_KEY,
+    _PENDING_BROWSER_PAYLOAD,
     _schedule_browser_write,
+    _session_fernet,
     ensure_supabase_auth,
     get_supabase_config,
+    start_github_identity_link,
 )
 
 
@@ -483,6 +488,64 @@ with st.container(border=True):
         "الرمز السري الخاص بـ Cloudflare لا يصل إلى المتصفح. تستخدم الصفحة مفتاح "
         "Supabase publishable وجلسة المستخدم الموقعة فقط."
     )
+
+with st.container(border=True):
+    st.subheader("ربط هوية GitHub بحساب Supabase الحالي")
+    st.caption(
+        "هذه الخطوة تربط GitHub بالجلسة الحالية نفسها عبر Supabase Manual Identity Linking؛ "
+        "ولا تنشئ حساب Supabase جديدًا ولا تمنح صلاحية Worker Admin."
+    )
+    st.info(
+        "قبل الموافقة في GitHub، تأكد أن الحساب الظاهر هو حساب المالك "
+        "**Mamoussa1966**. معرّف GitHub المطلوب للتحقق هو **319539287**. "
+        "لا توافق باستخدام حساب GitHub آخر."
+    )
+    pending_link = st.session_state.get(GITHUB_LINK_PENDING_KEY)
+    if isinstance(pending_link, dict):
+        try:
+            valid_pending = validate_pending_github_link(
+                pending_link,
+                expected_user_id=user_id,
+                expected_issuer=str(session.get("issuer") or ""),
+            )
+        except (TypeError, ValueError):
+            st.session_state.pop(GITHUB_LINK_PENDING_KEY, None)
+            _schedule_browser_write(st, session, pending_github_link=None)
+            st.warning("انتهت معاملة ربط GitHub أو لم تعد مطابقة للجلسة. ابدأ معاملة جديدة.")
+        else:
+            if st.session_state.get(_PENDING_BROWSER_PAYLOAD):
+                st.info("جارٍ حفظ معاملة PKCE داخل الجلسة المشفّرة. سيظهر رابط المتابعة بعد اكتمال الحفظ.")
+            else:
+                st.link_button(
+                    "المتابعة إلى GitHub للموافقة على الربط",
+                    valid_pending["authorization_url"],
+                    type="primary",
+                    use_container_width=True,
+                )
+                st.caption("ستنتهي صلاحية هذه المعاملة بعد 10 دقائق. لا تغلق جلسة Supabase الأصلية.")
+            if st.button("إلغاء معاملة ربط GitHub", key="cf_admin_cancel_github_link"):
+                st.session_state.pop(GITHUB_LINK_PENDING_KEY, None)
+                _schedule_browser_write(st, session, pending_github_link=None)
+                st.rerun()
+    else:
+        _, encryption_status = _session_fernet(st)
+        if encryption_status != "READY":
+            st.warning(
+                "ربط GitHub متوقف احترازيًا حتى تتوفر جلسة Fernet المشفّرة؛ "
+                "لن نخزن PKCE verifier في تخزين المتصفح كنص صريح."
+            )
+        elif st.button(
+            "بدء ربط GitHub بالجلسة الحالية",
+            key="cf_admin_start_github_link",
+            type="primary",
+            use_container_width=True,
+        ):
+            try:
+                start_github_identity_link(st)
+            except (ValueError, SupabaseAuthError) as exc:
+                st.error(str(exc))
+            else:
+                st.rerun()
 
 st.warning(
     "لا توجد عملية حذف Worker في هذه الواجهة. عمليات النشر والرجوع ورفع الإصدارات "
