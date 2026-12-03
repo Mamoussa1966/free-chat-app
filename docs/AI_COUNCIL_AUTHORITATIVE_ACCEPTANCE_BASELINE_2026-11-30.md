@@ -6748,3 +6748,18 @@ The exact Production HEAD remains `324a077c150fa56c06486942bd3be512442b30fb`; th
 Current official provider constraints are documented in the detail note: Supabase CAPTCHA applies to sign-in/sign-up/password reset; Cloudflare tokens are single-use and expire after 300 seconds, with replay detection eventually consistent (Cloudflare targets at least 99% rejection for repeat validations received five seconds or more after initial success). Replay probes must be sequential and delayed at least five seconds.
 
 **Disposition unchanged: G2 PARTIAL/OPEN.** Owner-reported setup remains complete and must not be repeated. Remaining work is real fresh-token acceptance on the exact private test host; controlled isolated negative-path proof (missing/invalid/expired/replayed); then one normal Production password sign-in with a fresh challenge. HIBP Free-plan residual remains OWNER-ACCEPTED. G7/G8 remain ACCEPTED/PASS and frozen closed. Only G2 and G9 remain open; Public Beta remains NO-GO.
+
+
+---
+
+## G2 continuation checkpoint — 2026-12-03 18:00 UTC (READ-ONLY; STILL OPEN)
+
+- Detailed evidence-only note: [AI_COUNCIL_G2_LIVE_AUTH_REVALIDATION_2026-12-03T1800Z.md](docs/AI_COUNCIL_G2_LIVE_AUTH_REVALIDATION_2026-12-03T1800Z.md), commit `506edf601699c00822eb615ed3f7dbd5735005e5`.
+- Direct project metadata: test `pidcepvwsezdrlhxqksg` and Production `wzhsilufajemyqtednie` both `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.003.
+- Fresh read-only unified-log counts returned zero rows in both projects for 17:50:04Z–17:58:30Z and 17:58:30Z–18:00:30Z. No new Auth evidence was produced; zero logs is not a CAPTCHA pass.
+- Static read-only review of Production source confirms the Turnstile UI/token lifecycle and `gotrue_meta_security.captcha_token` on password sign-in, signup and recovery request. This is implementation evidence only, not live hosted acceptance.
+- Exact Production commit recorded by the latest authoritative continuation remains `324a077c150fa56c06486942bd3be512442b30fb`; its four recorded post-merge push workflows remain SUCCESS (#47133768821, #47133768842, #47133768883, #47133768815). No tests/workflows were rerun. This checkpoint did not claim a fresh branch-ref SHA read.
+- Owner-reported isolated test-app and Production settings remain saved but not independently read back. Do not repeat setup instructions.
+- Remaining G2 evidence: fresh valid-token hosted acceptance on exact private test hostname; controlled isolated missing/invalid/expired/replayed negative cases on the agreed Auth flows; then one normal Production password sign-in with a fresh challenge. Existing older-pilot events are not evidence for the current private app.
+- The connected free Supabase/GitHub tools cannot operate authenticated Streamlit or complete a real Turnstile challenge; the available authenticated browser automation would violate the $0/no-paid-credit boundary. No Auth request, signup, recovery email, screenshot, secret/token access, Production mutation, deploy or paid action occurred.
+- **G2 remains PARTIAL / OPEN.** Native HIBP Free-plan limitation remains owner-accepted as a bounded residual. G7/G8 remain ACCEPTED / PASS and frozen closed. Only G2 and G9 remain open; Public Beta remains NO-GO / BLOCKED.
