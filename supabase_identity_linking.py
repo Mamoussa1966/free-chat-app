@@ -49,22 +49,35 @@ def _normalise_user_id(value: Any) -> str:
     return str(parsed)
 
 
-def _github_identity_ids(user: dict[str, Any]) -> list[str]:
+def _github_identity_entries(user: dict[str, Any]) -> list[dict[str, Any]]:
     identities = user.get("identities")
     if not isinstance(identities, list):
         raise ValueError("تعذّر قراءة هويات الحساب من Supabase Auth.")
-    found: list[str] = []
-    for identity in identities:
-        if not isinstance(identity, dict) or identity.get("provider") != GITHUB_PROVIDER:
-            continue
-        data = identity.get("identity_data")
-        provider_id = ""
-        if isinstance(data, dict):
-            provider_id = str(data.get("sub") or data.get("id") or "").strip()
-        if not provider_id:
-            provider_id = str(identity.get("provider_id") or "").strip()
-        found.append(provider_id)
-    return found
+    return [
+        identity for identity in identities
+        if isinstance(identity, dict) and identity.get("provider") == GITHUB_PROVIDER
+    ]
+
+
+def _github_provider_id(identity: dict[str, Any]) -> str:
+    data = identity.get("identity_data")
+    provider_id = ""
+    if isinstance(data, dict):
+        provider_id = str(data.get("sub") or data.get("id") or "").strip()
+    if not provider_id:
+        provider_id = str(identity.get("provider_id") or "").strip()
+    return provider_id
+
+
+def _github_identity_ids(user: dict[str, Any]) -> list[str]:
+    return [_github_provider_id(item) for item in _github_identity_entries(user)]
+
+
+def _token_fingerprint(token: str) -> str:
+    value = str(token or "").strip()
+    if not value:
+        raise ValueError("انتهت جلسة Supabase الأصلية؛ أوقفنا عملية الربط.")
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def _validate_github_authorization_url(value: Any) -> str:
@@ -93,6 +106,7 @@ def validate_pending_github_link(
     expected_user_id: str,
     expected_issuer: str,
     now: int | None = None,
+    current_access_token: str = "",
 ) -> dict[str, Any]:
     """Validate an encrypted pending transaction before consuming a callback."""
     if not isinstance(transaction, dict):
@@ -107,6 +121,7 @@ def validate_pending_github_link(
         expires_at = int(transaction.get("expires_at"))
         verifier = str(transaction.get("code_verifier") or "")
         transaction_id = str(transaction.get("transaction_id") or "")
+        session_fingerprint = str(transaction.get("session_fingerprint") or "")
         authorization_url = _validate_github_authorization_url(
             transaction.get("authorization_url")
         )
@@ -121,6 +136,11 @@ def validate_pending_github_link(
         or issuer != str(expected_issuer or "").strip()
         or not _CODE_VERIFIER_RE.fullmatch(verifier)
         or not re.fullmatch(r"[0-9a-f]{32}", transaction_id)
+        or not re.fullmatch(r"[0-9a-f]{64}", session_fingerprint)
+        or (
+            current_access_token
+            and session_fingerprint != _token_fingerprint(current_access_token)
+        )
         or created_at > timestamp + 30
         or expires_at <= timestamp
         or expires_at <= created_at
@@ -139,6 +159,7 @@ def validate_pending_github_link(
         "expires_at": expires_at,
         "code_verifier": verifier,
         "transaction_id": transaction_id,
+        "session_fingerprint": session_fingerprint,
         "authorization_url": authorization_url,
     }
 
@@ -212,6 +233,7 @@ def begin_github_identity_link(
         "expires_at": created_at + GITHUB_LINK_TRANSACTION_TTL_SECONDS,
         "code_verifier": verifier,
         "transaction_id": uuid.uuid4().hex,
+        "session_fingerprint": _token_fingerprint(token),
         "authorization_url": authorization_url,
     }
 
@@ -236,6 +258,7 @@ def complete_github_identity_link(
         expected_user_id=current_user_id,
         expected_issuer=client.issuer,
         now=now,
+        current_access_token=access_token,
     )
     code = str(auth_code or "").strip()
     if not _AUTH_CODE_RE.fullmatch(code):
@@ -279,10 +302,48 @@ def complete_github_identity_link(
     if linked_user_id != tx["user_id"]:
         raise ValueError("تغيّرت هوية حساب Supabase بعد OAuth؛ لم نعتمد الجلسة الجديدة.")
 
-    linked_ids = _github_identity_ids(linked_user)
+    github_entries = _github_identity_entries(linked_user)
+    linked_ids = [_github_provider_id(item) for item in github_entries]
     if linked_ids.count(str(expected_provider_id)) != 1 or len(linked_ids) != 1:
+        # At start, this account had no GitHub identity. If OAuth has just
+        # linked exactly one different GitHub account, remove only that newly
+        # created identity by its Auth identity UUID and verify the rollback.
+        # Never remove identities when the result is ambiguous or multiple.
+        if len(github_entries) == 1 and linked_ids[0] != str(expected_provider_id):
+            identity_uuid = str(
+                github_entries[0].get("identity_id") or ""
+            ).strip()
+            try:
+                identity_uuid = str(uuid.UUID(identity_uuid))
+                client._request(
+                    "DELETE",
+                    f"user/identities/{identity_uuid}",
+                    access_token=new_access,
+                )
+                after_cleanup = client.get_verified_user(new_access)
+                if (
+                    _normalise_user_id(after_cleanup.get("id")) == tx["user_id"]
+                    and not _github_identity_entries(after_cleanup)
+                ):
+                    raise ValueError(
+                        "رفضنا حساب GitHub غير المالك وأزلنا الهوية الجديدة تلقائيًا. "
+                        "ابدأ الربط من جديد، ولا توافق إلا بعد ظهور حساب Mamoussa1966."
+                    )
+            except ValueError as exc:
+                if "أزلنا الهوية الجديدة" in str(exc):
+                    raise
+                raise ValueError(
+                    "رُصد حساب GitHub غير متوقع وتعذّر التحقق من إزالة هويته. "
+                    "أوقفنا صلاحية Worker Admin؛ يلزم فحص يدوي قبل أي متابعة."
+                ) from None
+            except Exception:
+                raise ValueError(
+                    "رُصد حساب GitHub غير متوقع وتعذّر إزالته بصورة مؤكدة. "
+                    "أوقفنا صلاحية Worker Admin؛ يلزم فحص يدوي قبل أي متابعة."
+                ) from None
         raise ValueError(
-            "لم تتطابق هوية GitHub المرتبطة مع حساب المالك المتوقع. لم نمنح صلاحية Worker Admin."
+            "لم تتطابق هوية GitHub المرتبطة مع حساب المالك المتوقع. "
+            "لم نمنح صلاحية Worker Admin."
         )
 
     proof = {
