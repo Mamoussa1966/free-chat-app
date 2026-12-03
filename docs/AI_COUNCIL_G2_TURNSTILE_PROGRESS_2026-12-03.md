@@ -106,3 +106,12 @@ The owner reports completing the Supabase Dashboard setup in the isolated projec
 ## TEST DEPLOYMENT ENTRYPOINT CORRECTION — 2026-12-03
 
 For the proposed isolated Streamlit Community Cloud test app on branch `security/g2-turnstile-captcha`, the correct **Main file path is `app.py`**, not `main.py`. GitHub source was checked: `app.py` is the Streamlit entrypoint and calls `main.run_app()`; `main.py` contains the application implementation imported by that entrypoint. No app has been deployed yet.
+
+
+## STREAMLIT TEST APP SUBDOMAIN VALIDATION — 2026-12-03
+
+The owner encountered Streamlit Community Cloud validation error: **“Custom subdomains can't include the term 'auth'. Please provide an alternative subdomain.”** The earlier suggested value `free-chat-app-g2-auth-test` is invalid and must not be used. Use the following replacement candidate, which omits the reserved term:
+
+- Preferred candidate: `free-chat-app-g2-check`.
+- This is a candidate only; Streamlit must confirm that it is available. If already taken, use `ai-council-g2-check-2026`.
+- This is only the isolated test app hostname; it does not change the repository, Production deployment, or the existing Cloudflare widget allowlist. After Streamlit confirms the final hostname, add/verify that exact hostname in the dedicated test Turnstile widget before testing.
