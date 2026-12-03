@@ -6721,3 +6721,12 @@ Fresh read-only aggregate logs for 2026-12-02T17:41:52Z–2026-12-03T17:41:52Z: 
 Strict $0 remains in force. No paid browser credits were used. The current connected tools cannot operate the authenticated Streamlit Secrets/hosted Auth dashboards or solve Turnstile; no fake token, bypass or speculative Auth request is permitted. If no free authorized challenge-execution path is available, report this exact blocker instead of repeating setup instructions.
 
 G7/G8 remain ACCEPTED / PASS and frozen closed. Only G2 and G9 remain open. No Production changes or successful CI/test reruns occurred.
+---
+
+## G2 LOG HOST CORRECTION — HISTORICAL PILOT TRAFFIC IS NOT CURRENT PRIVATE TEST APP PROOF (2026-12-03)
+
+New detail appended to [G2 owner setup correction](docs/AI_COUNCIL_G2_OWNER_SETUP_CORRECTION_2026-12-03.md), commit 7dff3d27ab495d609837c9a3d05b3b3b26164d65.
+
+A sanitized aggregate grouped old test-project Auth logs by Referer hostname. The previously reported 10:00–12:00 UTC password-grant HTTP 200 requests and 14:00 UTC six captcha_failed requests all came from ai-council-supabase-pilot-test.streamlit.app. The separately recorded isolated private test app hostname is free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app (Issue #79 #7381563096). Its privacy/redirect-isolation owner-save commits are timestamped 14:46:46Z and 14:46:52Z (commits 135b2a28ddab93181752f2eaab22984a5936f78b and d6522c4b3c49a89d45294ec0f276562f26d4185a). Thus earlier logs predate the documented private test app setup and are from a different hostname; neither the successes nor failures count as current private-app hosted acceptance evidence.
+
+Do not attribute those old records to the configured private test app. Do not repeat completed setup instructions. G2 remains open only for fresh hosted acceptance evidence bound to the already configured current private test app and then a normal Production fresh-challenge sign-in. Strict $0: no paid browser automation or credits. No Auth request or Production change was made.
