@@ -6186,3 +6186,32 @@ These checks prove code behavior in local and pinned test environments only. The
 Only **G2 HIBP/CAPTCHA**, **G4 owner GitHub identity / Worker Admin binding**, and **G9 Cloudflare** remain OPEN. G1, G3, G5, G6 (owner waiver), G7 and G8 retain their previously accepted/closed dispositions. This implementation does not reopen any of them.
 
 Strict $0, no paid tools/credits/inference, no secrets in chat, no unauthorized Production writes/deployments/merges, and no unnecessary reruns remain mandatory.
+
+---
+
+## LATEST G4 REVALIDATION — exact PR head and Production proof (2026-12-03)
+
+This section supersedes earlier PR #147 head/test snapshots above. It does **not** close G4.
+
+- Durable detail note: [AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md).
+- Evidence note commit: `f3830fc6cb3445275094f442de07576ef86c7b4c`.
+- Production `gitops-v0.4-final` HEAD re-read: `6765185346f7c27609241e95908baab6ee94ad7a`.
+- PR #147 remains OPEN / DRAFT / UNMERGED, exact current head `fa01c80ada3c917ca29770ceb1c602487a093d89`, with exact Production base `6765185346f7c27609241e95908baab6ee94ad7a`. There are no submitted reviews or inline review threads at this checkpoint.
+- Exact-head push AI Council CI #47089899660 SUCCESS; exact-head PR AI Council CI #47089910442 SUCCESS (**1,172 passed / 3 skipped**, release ZIP and SHA-256 sidecar verified).
+- Exact-head Supabase RLS #47089910413 SUCCESS: isolated local Supabase reset applied migration `20261203103400`; pgTAP **2 files / 50 tests / all successful**; local stack stopped.
+- Exact-head Supabase Auth #47089910390 SUCCESS (signup phase skipped); Auth refresh #47089910479 SUCCESS; mobile/Auth browser #47089910409 SUCCESS. Dependabot compatibility #47089910496 SKIPPED, not PASS.
+- Older failed CI #47089725732 was on the previous PR head and is superseded by the newer exact-head successful run; do not repeat current successful tests without a source change or regression.
+
+### Fresh Production read-only result
+
+A new read-only SQL query against Production returned: one enabled Worker Admin operator; zero GitHub `auth.identities` rows with provider ID `319539287`; zero same-Auth-UUID matches; new migration `20261203103400` not applied; public preflight and private identity guard functions absent. Production migration history still ends at the already-applied `20261202091508`. The protected Auth configuration report #47082315063 remains `READY_FOR_OWNER_OAUTH`, but it proves configuration only, not an actual identity link.
+
+PR #145 remains OPEN / UNMERGED with head `4707563d0ba80c11d761accbac1cea3ec26896b2`, based on stale commit `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; comparison to current Production is 3 commits ahead / 1 behind. It restores the source for already-applied migration `20261202091508`; reconcile that source against current Production before the new migration deployment. Never edit or replay `20261202091508`.
+
+### Current G4 disposition
+
+**G4 = OPEN — implementation and isolated validation PASS; Production owner identity and deployed dispatcher proof NOT YET SATISFIED.**
+
+The remaining controlled sequence is: reconcile PR #145 source on current Production base; complete review/authorization and deploy the PR #147 app plus new versioned migration under a coordinated procedure; owner personally completes OAuth in the already-authenticated sole-operator Supabase session and confirms GitHub account `Mamoussa1966`; then a fresh protected Production report proves exactly one provider ID `319539287` on that same Auth UUID and live positive/negative dispatcher allow/deny behavior.
+
+No Production change, migration application, Auth identity/operator mutation, deployment, secret/permission/billing change or PR merge occurred in this checkpoint. All Production checks were read-only. Strict $0 remains mandatory. G2/G4/G9 remain the only open release gates; Public Beta remains NO-GO.
