@@ -6446,3 +6446,54 @@ This checkpoint follows the mandatory order: latest live Baseline, newest actual
 - Evidence-only Baseline update; no Production code, database, Auth/RLS, operator, secret, token/scope, Cloudflare account/Worker/settings/traffic/billing, permission, branch protection, deployment, restart or PR merge changed.
 - No provider API or Workers AI inference was made; no paid tool/credit was used; no successful test was repeated.
 - **Gate decision: G2 OPEN; G9 OPEN / PARTIAL; G4 CLOSED / PASS; PUBLIC BETA NO-GO.** Exact current Production CI is green, and owner-supplied Streamlit SHA matches Production; neither fact substitutes for the missing Cloudflare and G2 acceptance evidence.
+
+
+
+---
+
+## G2 ENGINEERING CHECKPOINT — Turnstile Auth integration, exact-head CI (2026-12-03)
+
+This checkpoint records the isolated implementation and exact-head results. It does **not** close G2.
+
+### Source and branch boundaries
+
+- Detailed evidence note: [AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md), added to this evidence-only branch in commit `05c1b9cb28a4b6047ee088bea5cac3959f0c30b5`.
+- Draft implementation PR: [#149 — Turnstile CAPTCHA for Supabase Auth](https://github.com/Mamoussa1966/free-chat-app/pull/149).
+- Feature branch: `security/g2-turnstile-captcha`.
+- Latest verified PR head at this checkpoint: `0205477903c1aaa6057493c8c155032b650519be`.
+- Production `gitops-v0.4-final` remains `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+- PR #149 is Draft / OPEN / UNMERGED, with no submitted reviews or inline review threads. It is not deployed.
+
+### What the isolated implementation does
+
+- Adds optional `captcha_token` forwarding in Supabase Auth metadata `gotrue_meta_security.captcha_token` for email/password sign-in, sign-up and password-recovery request.
+- Adds a Streamlit Components v2 Cloudflare Turnstile widget. The public Sitekey is read from `SUPABASE_AUTH_CAPTCHA_SITE_KEY`; the widget's Secret is never read by application code.
+- Challenge tokens stay in transient component state, are not persisted to localStorage/session envelopes/URLs/logs, are checked against the current generation, and are invalidated after every attempted Auth request.
+- If a Sitekey is configured but the widget, token or challenge fails, the UI blocks the Auth request.
+- Deterministic fake-transport and component tests were added. No live Turnstile/Supabase CAPTCHA request is included in these tests.
+
+### Exact-head evidence — all tied to `0205477903c1aaa6057493c8c155032b650519be`
+
+- AI Council CI / regression and release package [#47109127978](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109127978): **SUCCESS**, **1,187 passed / 3 skipped**, release ZIP validation passed.
+- Isolated Supabase Auth sessions, refresh and PostgREST RLS [#47109136978](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109136978): **SUCCESS**. These tests do not enable or exercise hosted CAPTCHA.
+- Browser login, encrypted-session restore, account switching and Council phone viewport [#47109136752](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109136752): **SUCCESS**. These tests do not solve a live Turnstile challenge.
+- Two earlier failures on previous heads were corrected: Streamlit v2 component CSS was changed from file-backed CSS to inline HTML styling; one test double was corrected to return a genuinely stale generation. The final exact-head suite is green.
+
+### HIBP limitation — still a residual
+
+- The existing Production app performs HIBP Pwned Passwords range screening before signup and password-recovery password update, using k-anonymity (only the first five SHA-1 characters leave the app) and fail-closed response validation.
+- This does not equal hosted Supabase Auth breached-password protection: direct Auth API callers can bypass an application-only pre-check.
+- Supabase native HIBP protection is documented as Pro+; upgrading is prohibited by the $0 policy.
+- Supabase Password Verification Attempt Hook is Teams/Enterprise only, not Free. It is not a no-cost hosted way to reproduce native HIBP enforcement.
+- Do not mark the HIBP portion of G2 PASS and do not buy/upgrade a plan.
+
+### Remaining G2 acceptance
+
+- The owner has not yet completed the Cloudflare account sign-in/save handoff. No Turnstile widget has been created.
+- The isolated Supabase test project's Auth CAPTCHA Secret has not been configured; no public Sitekey has been stored in test-app configuration.
+- No live hosted Auth missing/invalid/expired/replayed-token denial or valid-token acceptance has yet been demonstrated for sign-in, sign-up and recovery request.
+- After the test-only account setup is available, perform those tests against the isolated project first. Only after complete test acceptance may a separate Production configuration window be proposed. Do not change Production Auth settings or Streamlit Secrets in this checkpoint.
+
+**Disposition: G2 = OPEN / IMPLEMENTED-UNVERIFIED. G9 remains OPEN / PARTIAL. G4 remains CLOSED / PASS. PUBLIC BETA remains NO-GO / BLOCKED.**
+
+No Production source, Auth configuration, Streamlit Secret, Cloudflare widget/Worker, billing, permission, migration, deployment or provider call was changed. No paid tools/credits were used.
