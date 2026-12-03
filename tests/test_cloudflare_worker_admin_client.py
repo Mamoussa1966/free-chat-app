@@ -155,3 +155,45 @@ def test_rejects_oversized_payload_before_network():
     with pytest.raises(ValueError, match="size limit"):
         client.dispatch("upload_version", worker_name="simple-worker", payload={"module_js": "x" * 300_000})
     assert transport.calls == []
+
+
+def test_operator_identity_preflight_uses_the_current_user_jwt_and_returns_only_boolean():
+    transport = FakeTransport(FakeResponse(200, True))
+    token = jwt_for()
+    client = make_client(token=token, transport=transport)
+
+    assert client.is_current_user_enrolled_operator() is True
+
+    call = transport.calls[0]
+    assert call["method"] == "POST"
+    assert call["url"] == (
+        PROJECT_URL + "/rest/v1/rpc/cloudflare_worker_admin_identity_preflight"
+    )
+    assert call["json"] == {}
+    assert call["headers"]["apikey"] == PUBLISHABLE_KEY
+    assert call["headers"]["Authorization"] == "Bearer " + token
+    assert "service_role" not in json.dumps(call).lower()
+    assert "sb_secret_" not in json.dumps(call)
+
+
+def test_operator_identity_preflight_returns_false_without_leaking_identity_details():
+    transport = FakeTransport(FakeResponse(200, False))
+    client = make_client(transport=transport)
+
+    assert client.is_current_user_enrolled_operator() is False
+
+
+def test_operator_identity_preflight_fails_closed_on_postgrest_errors():
+    transport = FakeTransport(FakeResponse(403, {
+        "message": "private operator details must not be exposed",
+        "user_id": USER_ID,
+    }))
+    client = make_client(transport=transport)
+
+    with pytest.raises(CloudflareWorkerAdminClientError) as exc:
+        client.is_current_user_enrolled_operator()
+
+    assert exc.value.code == "identity_preflight_rejected"
+    assert exc.value.status_code == 403
+    assert USER_ID not in str(exc.value)
+    assert "private operator details" not in str(exc.value)
