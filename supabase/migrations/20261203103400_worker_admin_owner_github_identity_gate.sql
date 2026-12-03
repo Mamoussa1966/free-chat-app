@@ -107,6 +107,44 @@ revoke all on function private_cloudflare.worker_admin_owner_identity_guard(uuid
 grant execute on function private_cloudflare.worker_admin_owner_identity_guard(uuid)
   to authenticated;
 
+-- Read-only preflight for the application UI. It reveals only whether the
+-- current authenticated user is already an enabled operator; it accepts no
+-- user UUID and cannot enumerate other operators.
+create or replace function private_cloudflare.worker_admin_is_current_operator()
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'pg_catalog', 'auth', 'private_cloudflare'
+as $function$
+  select auth.uid() is not null
+     and exists (
+       select 1
+         from private_cloudflare.worker_admin_operators o
+        where o.user_id = auth.uid()
+          and o.enabled
+     );
+$function$;
+
+revoke all on function private_cloudflare.worker_admin_is_current_operator()
+  from public, anon, service_role;
+grant execute on function private_cloudflare.worker_admin_is_current_operator()
+  to authenticated;
+
+create or replace function public.cloudflare_worker_admin_identity_preflight()
+returns boolean
+language sql
+security invoker
+set search_path to 'pg_catalog'
+as $function$
+  select private_cloudflare.worker_admin_is_current_operator();
+$function$;
+
+revoke all on function public.cloudflare_worker_admin_identity_preflight()
+  from public, anon, service_role;
+grant execute on function public.cloudflare_worker_admin_identity_preflight()
+  to authenticated;
+
 create or replace function public.cloudflare_worker_admin_dispatch(
   p_operation text,
   p_worker_name text default null,
