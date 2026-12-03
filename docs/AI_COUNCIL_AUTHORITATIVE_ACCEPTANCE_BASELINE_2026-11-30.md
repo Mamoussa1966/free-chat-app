@@ -6579,3 +6579,22 @@ Read-only review of PR #149 source confirms the isolated app obtains its Supabas
 **Mandatory redirect isolation:** PR #149 currently defaults `SUPABASE_AUTH_RECOVERY_REDIRECT_URL` to the existing Production app hostname when the variable is absent. Before testing recovery, set it in the isolated test app to `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app/` and add that exact URL under the isolated test project's Auth URL Configuration → Additional Redirect URLs. Do not alter Production URL configuration. Add/verify the exact test hostname in the existing Turnstile widget allowed-hostname list. Keep the widget Secret only in the isolated test Supabase Auth configuration; place only the public Sitekey in the private test app. Do not copy Production or provider Secrets to the test app.
 
 No live Auth/CAPTCHA request, app Sitekey configuration, Production mutation, deployment, Worker, billing or permissions change occurred. **G2 remains OPEN / IMPLEMENTED-UNVERIFIED; G4 CLOSED / PASS; G9 OPEN / PARTIAL; PUBLIC BETA NO-GO / BLOCKED.** Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`; strict $0 remains mandatory.
+
+
+---
+
+## G2 OWNER RISK ACCEPTANCE AND CURRENT CI CHECKPOINT — 2026-12-03
+
+The owner explicitly accepts the limited residual risk that Supabase native Auth leaked-password protection (HIBP) is unavailable on the current Free plan, provided the existing application-side HIBP k-anonymity range check remains in place on signup and password-recovery password update. The owner acknowledges that this app-side check is not equivalent to native hosted Auth protection and can be bypassed by direct clients of Supabase Auth. No paid upgrade or billing change is accepted or authorized.
+
+This is a bounded risk acceptance only. It does not waive CAPTCHA/Turnstile verification, does not accept missing/invalid/expired/replayed-token outcomes, and does not close G2. It does not authorize Production Auth/Secrets/Cloudflare/permission/billing changes, merge of PR #149, or Production deployment.
+
+Exact-head CI revalidation after token-boundary hardening:
+- Feature head: `e7ff8f97aeab77cdcea46205aaf7501872fe45b7`.
+- GitHub Actions [run #47132032193](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47132032193): SUCCESS for frozen HOTFIX164.30 identity, full regression/release package, ZIP and SHA-256 verification.
+- Artifact #15737521069: 1,073,038 bytes; SHA-256 `c05c60156b660f345ad869fa652b32da34c4f37454e8072b06a2907fca432fd3`.
+- Turnstile app-side token bound now matches the documented 2,048-character maximum; tests cover boundary acceptance/rejection.
+- PR #149 remains Draft / OPEN / UNMERGED, with zero submitted reviews and zero inline review threads.
+- Production `gitops-v0.4-final` remains unchanged at `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+
+**Current gate decision:** HIBP Free-plan residual risk = OWNER-ACCEPTED; CAPTCHA hosted isolated-test proof = OPEN; therefore G2 = OPEN / PARTIAL, not CLOSED. Public Beta remains NO-GO / BLOCKED.
