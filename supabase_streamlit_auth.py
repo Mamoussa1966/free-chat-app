@@ -361,6 +361,7 @@ def _unseal_browser_session_envelope(
                 pending,
                 expected_user_id=str(session_state.get("user_id") or ""),
                 expected_issuer=expected_issuer,
+                current_access_token=str(session_state.get("access_token") or ""),
             )
         except (TypeError, ValueError):
             pending = None
