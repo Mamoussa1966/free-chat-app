@@ -6541,3 +6541,10 @@ Detailed status: [AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md](docs/AI_COUNCI
 ## G2 TEST APP INSTRUCTIONS — ENTRYPOINT CORRECTION (2026-12-03)
 
 Correct the isolated Streamlit Community Cloud test-app setup instructions: use **Main file path = `app.py`**, not `main.py`. The feature branch source confirms `app.py` is the Streamlit entrypoint and imports/calls `main.run_app()`; `main.py` is the implementation module. No deployment has been performed. See [G2 progress note](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
+
+
+## G2 TEST APP SUBDOMAIN VALIDATION CORRECTION — 2026-12-03
+
+Streamlit Community Cloud rejected the earlier candidate `free-chat-app-g2-auth-test` with the message that custom subdomains cannot include the term `auth`. Do not use that value. Preferred replacement candidate: `free-chat-app-g2-check`. Availability is not yet confirmed by Streamlit; if unavailable, try `ai-council-g2-check-2026`. This is only a proposed isolated test app subdomain, not a Production app URL. Once Streamlit accepts the final hostname, ensure the separate test Turnstile widget allowlist includes that exact hostname before hosted Auth testing. Keep Production app and Cloudflare widget settings unchanged.
+
+Detailed status: [G2 progress note](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
