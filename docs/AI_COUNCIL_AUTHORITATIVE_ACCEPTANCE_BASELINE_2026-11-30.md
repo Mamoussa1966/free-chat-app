@@ -6548,3 +6548,16 @@ Correct the isolated Streamlit Community Cloud test-app setup instructions: use 
 Streamlit Community Cloud rejected the earlier candidate `free-chat-app-g2-auth-test` with the message that custom subdomains cannot include the term `auth`. Do not use that value. Preferred replacement candidate: `free-chat-app-g2-check`. Availability is not yet confirmed by Streamlit; if unavailable, try `ai-council-g2-check-2026`. This is only a proposed isolated test app subdomain, not a Production app URL. Once Streamlit accepts the final hostname, ensure the separate test Turnstile widget allowlist includes that exact hostname before hosted Auth testing. Keep Production app and Cloudflare widget settings unchanged.
 
 Detailed status: [G2 progress note](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
+
+
+## G2 ISOLATED STREAMLIT TEST APP — DEPLOYMENT OBSERVED / PRIVACY NOT YET VERIFIED (2026-12-03)
+
+Owner-supplied loaded-app screen shows `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app` running runtime checkout SHA `0205477903c1aaa6057493c8c155032b650519be`, exactly matching PR #149's feature head `security/g2-turnstile-captcha` and not Production HEAD `84ffb37c803b61ae571e361848de3a83caf3a78d`. The app page is loaded, but privacy, test Supabase Auth binding and CAPTCHA validation are unverified. No Sitekey or Secret is present in the app configuration based on current evidence.
+
+The actual hostname differs from the earlier automatically suggested App URL. Treat the loaded-app URL above as the actual test hostname until the Streamlit workspace settings confirm it. The original Turnstile widget was initially configured with the Production app hostname `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`; the test hostname `free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app` must be added/verified in the widget allowed-domain list before testing, or a dedicated test widget must be created and its matching Secret saved to the test Supabase Auth configuration.
+
+**Security gate before any Streamlit secret:** because the GitHub repository is public, Community Cloud apps are public by default unless changed in App settings → Sharing. Set and verify **Only specific people can view this app** first. Streamlit documents a one-private-app-at-a-time workspace limit; if that limit blocks the change, stop and do not enter secrets. Next owner step: app → Manage app → Settings → Sharing → Only specific people can view this app → Save, then show the resulting privacy state. No test-app Sitekey or any other secret may be added before the privacy state is confirmed.
+
+Detailed evidence: [AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
+
+**G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED.** Production remains unchanged at `84ffb37c803b61ae571e361848de3a83caf3a78d`.
