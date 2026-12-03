@@ -6314,3 +6314,21 @@ This update supplements the merged PR / Production migration checkpoint and supe
 - Post-merge Streamlit runtime SHA remains UNVERIFIED because the release workflow's publish-only job was SKIPPED and the public page/health endpoint could not be fetched from the available verification environment.
 
 The next required action is the owner's own GitHub consent from the existing authenticated sole-operator Worker Admin session, confirming `Mamoussa1966` on GitHub's consent screen. Then obtain protected read-only same-UUID identity evidence, confirm `private_cloudflare` is absent from exposed PostgREST schemas, and run positive/negative checks through the deployed authenticated dispatcher. Never fabricate an identity row or change operator enrollment to satisfy the gate. **Do not mark G4 CLOSED until all of those independent proofs are present.** G2/G4/G9 remain OPEN; Public Beta remains NO-GO; strict $0 and secret-handling rules continue unchanged.
+
+
+## LATEST G4 REVALIDATION — 2026-12-03 direct Production confirmation
+
+The detailed revalidation is recorded in [AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md). This checkpoint does **not** close G4.
+
+- Evidence branch before this checkpoint: `f0c82ecad6c746298b61a71d3b113ed7f0e7b1dd`.
+- Production `gitops-v0.4-final` direct branch ref: `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+- PR #145, #147 and #148 are independently confirmed CLOSED/MERGED at `4b56757c543a9cb340b700df2dd5c74357821617`, `65f9b7c56e81232acc8f920d789fbe263ceb069e`, and `84ffb37c803b61ae571e361848de3a83caf3a78d`, respectively. Existing migration `20261202091508` was not replayed.
+- Supabase Production is ACTIVE_HEALTHY; migration history lists `20261202091508`, `20261203103400`, and `20261203111618`.
+- Fresh read-only SQL: enabled Worker Admin operators = 1; owner GitHub identities for provider ID `319539287` = 0; same-Auth-UUID match = 0.
+- Production function catalog confirms the public dispatcher exists as SECURITY INVOKER with authenticated EXECUTE only (not anon/service_role); the public sole-operator preflight and private identity guard also exist with the expected role-level EXECUTE boundary.
+- The earlier authenticated SQL-role negative probe remains valid evidence for `admin_access_denied / owner_github_identity_required`. It is not PostgREST/HTTP proof and there is no owner positive path yet.
+- Production CI and release validation passed, but workflow #47095076031's publish-only job was SKIPPED. Streamlit runtime SHA is therefore UNVERIFIED. The `pgrst.db_schemas` database setting was NULL and does not prove the Dashboard's exposed-schema allowlist; `private_cloudflare` exposure remains UNVERIFIED.
+- Owner must complete GitHub OAuth in their own authenticated sole-operator session and verify consent for `Mamoussa1966`; then protected read-only checks must prove exactly one provider ID `319539287` on the same Auth UUID, and deployed authenticated HTTP/PostgREST allow/deny behavior must pass. Also confirm `private_cloudflare` is absent from Exposed schemas and obtain a live runtime attestation for `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+- No deployment, OAuth, identity/operator write or further dispatcher probe occurred in this read-only revalidation. No paid browser credits were used. G2/G4/G9 remain OPEN; Public Beta remains NO-GO; strict $0 and no-secrets rules continue.
+
+**G4 = OPEN — do not mark CLOSED until every owner-link, runtime, exposed-schema and deployed HTTP dispatcher proof above is present.**
