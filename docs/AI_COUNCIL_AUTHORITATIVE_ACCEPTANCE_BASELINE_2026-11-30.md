@@ -6332,3 +6332,37 @@ The detailed revalidation is recorded in [AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026
 - No deployment, OAuth, identity/operator write or further dispatcher probe occurred in this read-only revalidation. No paid browser credits were used. G2/G4/G9 remain OPEN; Public Beta remains NO-GO; strict $0 and no-secrets rules continue.
 
 **G4 = OPEN — do not mark CLOSED until every owner-link, runtime, exposed-schema and deployed HTTP dispatcher proof above is present.**
+
+
+## LATEST AUTHORITATIVE UPDATE — G4 owner-link and live dispatcher acceptance (2026-12-03)
+
+This update supersedes the preceding G4 owner-action and zero-identity statements. The detailed evidence is in [AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md), detail commit `966f146ee5cff8e358de553fb142b6c851be13ac`.
+
+### Fresh Production evidence
+- Production `gitops-v0.4-final` HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`; owner-supplied app runtime screen after reload displays the identical checkout SHA.
+- Supabase Auth audit log records the owner's GitHub `identity_linked` event at `2026-12-03T12:02:01Z`, provider `github`, provider ID `319539287`, username `Mamoussa1966`, actor bound to the existing Worker Admin operator UUID.
+- Fresh read-only Production SQL proves one enabled operator, one owner GitHub identity globally, one exact identity on the same Auth UUID, and one GitHub identity total on that UUID. Sole-operator preflight returns true.
+- Owner supplied a real Worker Admin `list` success: `ok=true`, request ID `ae62bdca-59ff-4db9-8270-98564eb95a65`, returning exactly one allowlisted staging Worker `ai-council-cloudflare-canary`. This is read-only; no Worker state changed.
+- Supabase logs confirm the deployed authenticated Edge Function → PostgREST `cloudflare_worker_admin_dispatch` request returned HTTP 200 for the same Auth UUID after linking.
+- The prior authenticated request before identity linking returned HTTP 403. A durable Production audit row records `gateway_denied:owner_github_identity_required`, status 403, `api_success=false`, against the same operator UUID. Auth audit records the identity link two minutes later; the subsequent list call succeeds. A separate rollback-only SQL denial probe with a different/non-enrolled UUID claim also fails closed.
+- Deployed Supabase Edge Function `cloudflare-worker-admin` is ACTIVE v2 / `verify_jwt=true`; its deployed source is byte-identical to Production Git source (blob `b6464b3383e94dd9243b43077905b3b59fb65d82`). It uses the caller's own JWT and publishable key, not a service-role key.
+- Permission check: `anon` and `service_role` have no `private_cloudflare` schema USAGE or private-dispatcher EXECUTE; `authenticated` has only the required schema USAGE / private dispatcher EXECUTE for the SECURITY INVOKER wrapper. No direct table privileges were added.
+
+### G4 gate matrix
+- Owner OAuth and exact same-Auth-UUID identity: **PASS**.
+- Live Streamlit checkout SHA matches Production HEAD: **PASS**.
+- Deployed authenticated positive dispatcher/list path: **PASS**.
+- Deployed authenticated missing-owner-identity HTTP denial plus durable audit: **PASS**.
+- Different/non-enrolled identity denial: **PASS** (separate rollback-only SQL probe).
+- Edge Function active/version/JWT/source parity: **PASS**.
+- Supabase Dashboard Data API → Exposed schemas confirmation that `private_cloudflare` is absent: **UNVERIFIED — sole remaining G4 blocker**.
+
+The database session setting `pgrst.db_schemas` is NULL and cannot prove the Dashboard allowlist. Since `authenticated` has USAGE and EXECUTE on the guarded private implementation as required by the invoker wrapper, `private_cloudflare` must remain absent from Exposed schemas; otherwise direct RPC access could bypass the public owner guard. The owner must inspect this setting read-only and confirm the schema is not listed. Do not add it and do not change the configuration.
+
+**G4 remains OPEN** until that one Dashboard setting is verified absent. After owner confirmation, perform a fresh read-only verification and only then update G4 to CLOSED. **G2 and G9 remain OPEN; Public Beta remains NO-GO.**
+
+### Production safety and PR boundary
+- PR #145/#147/#148 remain merged as documented above; no further production code or migration change was made.
+- Current open PRs were re-read; older PRs remain unmerged, including #143 on stale base `f055100...`; #136/#135/#134/#133 on prior base `20c0a34...`; #128/#127/#118/#112 on historical bases. No unrelated PR was merged or updated.
+- This checkpoint made documentation-only commits on the evidence branch. No production DB write, identity/operator mutation, Edge Function deploy, Worker operation, policy change, Auth/API settings change, migration, secret or billing change, provider inference, paid tool/credit, or production deployment occurred.
+- Strict $0 and no-secrets rules remain unchanged.
