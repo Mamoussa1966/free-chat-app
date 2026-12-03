@@ -158,3 +158,37 @@ This probe was performed after the merged G4 migration and guard were confirmed 
 - The positive dispatcher path remains untested until the owner completes GitHub OAuth in the existing authenticated sole-operator session. The Streamlit runtime SHA also remains UNVERIFIED; the post-merge publish-only job was SKIPPED and the public app URL could not be fetched from this verification environment.
 
 **G4 remains OPEN.** Do not substitute the SQL-role denial result for owner OAuth, same-UUID evidence, the deployed HTTP allow/deny checks, or the live app runtime attestation.
+
+
+## LATEST G4 REVALIDATION — direct GitHub + Supabase read-only confirmation (2026-12-03)
+
+This checkpoint re-reads Production after the PR merges and migration application recorded above. It does **not** close G4.
+
+### GitHub merge and production source
+- Evidence-only branch at start of this revalidation: `f0c82ecad6c746298b61a71d3b113ed7f0e7b1dd`.
+- Production branch `gitops-v0.4-final` was fetched directly from GitHub and still points to `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+- GitHub PR API independently confirms PR #145 CLOSED/MERGED at `4b56757c543a9cb340b700df2dd5c74357821617`, PR #147 CLOSED/MERGED at `65f9b7c56e81232acc8f920d789fbe263ceb069e`, and PR #148 CLOSED/MERGED at `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+- PR #145 source reconciliation is complete. The historical migration `20261202091508` was not re-applied.
+- The production push workflow `#47095076031` completed SUCCESS for validator/regression and release ZIP round-trip; its separate job `Publish only after explicit final-closure evidence` completed as **SKIPPED**. Post-merge AI Council CI `#47095076077`, HOTFIX164.16 `#47095076038`, and HOTFIX164.17 `#47095076207` completed SUCCESS.
+- Accordingly, GitHub source is merged, but the live Streamlit runtime SHA and publish step remain **UNVERIFIED**. Do not equate a successful release validator or source HEAD with a live application deployment.
+
+### Supabase Production — fresh read-only state
+- Project `wzhsilufajemyqtednie` is `ACTIVE_HEALTHY`.
+- Current migration history lists `20261202091508`, `20261203103400`, and `20261203111618`. Both G4 migration versions are present; no migration was applied during this revalidation.
+- Fresh SQL returned exactly one enabled Worker Admin operator, zero GitHub identities for provider `github` / provider ID `319539287`, and zero same-Auth-UUID matches.
+- The catalog confirms `public.cloudflare_worker_admin_dispatch(p_operation text, p_worker_name text, p_payload jsonb, p_confirmation text, p_request_id uuid)` exists as SECURITY INVOKER; execute is granted to `authenticated`, not `anon` or `service_role`.
+- `public.cloudflare_worker_admin_identity_preflight()` exists as SECURITY INVOKER; execute is granted to `authenticated`, not `anon` or `service_role`.
+- `private_cloudflare.worker_admin_owner_identity_guard(p_request_id uuid)` exists as SECURITY DEFINER; execute is granted to `authenticated`, not `anon` or `service_role`.
+- The public dispatcher negative path remains evidenced by the earlier transactionally rolled-back SQL-role probe returning `admin_access_denied / owner_github_identity_required`; this is not external PostgREST or browser evidence and does not prove the owner positive path.
+- The database-session setting `pgrst.db_schemas` was NULL and is not a reliable substitute for Supabase Dashboard's exposed-schema setting. Whether `private_cloudflare` is absent from Settings → API → Exposed schemas remains **UNVERIFIED**.
+
+### Closure blockers and owner action
+- Owner OAuth consent has not been observed in this checkpoint. The owner GitHub identity count remains zero, so there is no valid same-Auth-UUID link to accept.
+- The owner must open the live app in their own browser: https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/
+- Sign into the existing Supabase Auth account that the sole-operator preflight confirms. Start Worker Admin → Link GitHub. On GitHub consent, verify the account is exactly `Mamoussa1966` before authorizing.
+- Never send password, OAuth Client Secret, authorization code, access/refresh token or browser cookie to ChatGPT. Do not insert a synthetic Auth identity, manually adjust the operator table, or bypass the application linking flow.
+- After the owner completes consent, obtain a fresh protected/read-only query proving exactly one GitHub identity with provider ID `319539287` on the same Auth UUID as the enabled operator; then complete deployed authenticated HTTP/PostgREST positive and negative Dispatcher acceptance.
+- Verify in Supabase Dashboard that `private_cloudflare` is not an exposed PostgREST schema. Obtain a Streamlit runtime attestation binding the served app to Production commit `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+- No GitHub Actions dispatch control or Streamlit publish control is available in the connected tools in this session; the workflow's publish-only job was skipped. No paid browser credits were used. No production writes, identity/operator changes, new migration, deployment, secret change, or new dispatcher probe occurred during this revalidation.
+
+**Disposition: G4 = OPEN.** Source reconciliation, PR merges, migration application, dispatcher enforcement, and SQL-role denial behavior are evidenced. Owner OAuth, same-UUID identity binding, external dispatcher allow-path, exposed-schema setting, and live Streamlit runtime SHA remain unproven. G2/G4/G9 remain OPEN; Public Beta remains NO-GO; strict $0 and no-secrets rules remain in force.
