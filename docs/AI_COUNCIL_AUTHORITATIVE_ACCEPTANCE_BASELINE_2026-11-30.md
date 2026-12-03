@@ -6002,3 +6002,48 @@ This is a direct owner-reported UI observation about Dashboard access. It strong
 Gate 4 remains **OPEN / BLOCKED pending post-configuration evidence and the complete same-user/dispatcher proof**. The user-reported Dashboard access success is recorded as a useful prerequisite resolution, not as Gate 4 PASS. Only G2, G4 and G9 remain open under the controlling owner-corrected matrix; G1/G3/G5/G6/G7/G8 retain their previously accepted dispositions.
 
 This addendum is evidence/documentation-only. It does not change Production, Supabase Auth configuration, credentials, database rows, operator enrollment, RLS, dispatcher, Worker settings, billing, permissions, branches or deployments. Strict $0 remains mandatory. No secret values or tokens are included.
+
+
+---
+
+## GATE 4 — Owner confirmation: Production GitHub Auth provider settings completed (2026-12-03)
+
+### Owner-reported completion
+
+After the previously recorded Dashboard account-access observation, the owner has now explicitly confirmed successful completion of the Supabase Production Auth setup task:
+- GitHub provider enabled for the existing Production project.
+- GitHub OAuth App Client ID and Client Secret entered directly in the Supabase Dashboard.
+- Manual Identity Linking enabled.
+- Other Auth settings preserved, per the requested scope.
+
+This completion is **owner-reported** at this point. No Client ID or Client Secret is retained in this record. The owner must never paste either credential, especially the Client Secret, into ChatGPT, GitHub issues, repository files, automation prompts, CI variables/artifacts or logs.
+
+The owner reached the existing Supabase organization **AI Council** by signing into the Dashboard with **Continue with ChatGPT**. The alternative **Continue with GitHub** Dashboard sign-in showed the “Your organizations / Create an organization” page and did not expose AI Council. This remains an account-access UI observation only; no underlying Dashboard identity IDs were read or merged. Continue using the ChatGPT sign-in route to access the existing Production organization. Do not create duplicate organizations/projects or perform unrelated account linking.
+
+### Evidence freshness — old false values are pre-configuration only
+
+- Latest available controlled-account run when this addendum was authored: [run #47072239426](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47072239426), artifact [#15702701066](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47072239426/artifacts/15702701066), Production SHA `6765185346f7c27609241e95908baab6ee94ad7a`, created `2026-12-03T09:03:29Z`.
+- That run occurred **before** the owner's current completion confirmation. Its provider/client-ID/manual-linking `false / false / false` and `NOT_READY` values are a pre-configuration snapshot. They must not be presented as a current post-configuration result.
+- No post-configuration protected Production account report has yet been observed. Therefore the expected configured state is not independently verified, and `READY_FOR_OWNER_OAUTH` must not be claimed yet.
+
+### Required next verification
+
+1. The owner opens the protected workflow:
+   https://github.com/Mamoussa1966/free-chat-app/actions/workflows/controlled-account-acceptance.yml
+2. Select branch `gitops-v0.4-final` and run the workflow. It is a read-only report; do not select another branch or change workflow inputs.
+3. Inspect the resulting run and sanitized artifact, verify its source SHA against the direct Production branch HEAD, and require:
+   - `external_github_enabled=true`
+   - `external_github_client_id_configured=true`
+   - `security_manual_linking_enabled=true`
+   - `identity_linking_config_status=READY_FOR_OWNER_OAUTH`
+4. Do not proceed to the OAuth ceremony if any field is false, absent, wrong-typed or unverified. The current connected GitHub tool surface has no workflow-dispatch POST operation; the assistant must not claim to have started this manual workflow.
+5. After a fresh `READY_FOR_OWNER_OAUTH` report, the next separate work is an isolated app-side, user-initiated identity-link flow using PKCE, one-time state, allowlisted redirect, callback scrubbing, original authenticated Supabase user binding and fail-closed account-swap rejection. The owner personally completes the GitHub consent in the original signed-in Supabase session.
+6. Prove exactly one `provider='github'` identity with `provider_id=319539287` belongs to the same Auth UUID as the enabled Worker Admin operator. Prepare any new fail-closed dispatcher migration and positive/negative pgTAP tests separately; never edit or replay applied migration `20261202091508`.
+
+### Current gate status and boundaries
+
+Gate 4 remains **OPEN / PENDING POST-CONFIGURATION VERIFICATION**. This is an updated state: the owner reports the dashboard settings are now complete, but the protected report, owner OAuth consent, same-user identity match and fail-closed dispatcher proof remain outstanding. This update does not close Gate 4.
+
+The controlling acceptance matrix remains exactly **G2, G4 and G9 OPEN**. G1 CLOSED/PASS; G3 ACCEPTED/PASS WITH RECORDED RESIDUALS; G5 CLOSED/PASS; G6 CLOSED under OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER; G7 ACCEPTED/PASS with process caveat; G8 ACCEPTED/PASS. Do not reopen accepted gates.
+
+This addendum is documentation-only. No Production Auth settings were changed by the assistant; no credential values were collected; no database/operator/RLS/dispatcher/Worker/billing/permission changes, deployment/restart or PR merge occurred. Strict $0, no paid tools/credits, and no rerun of successful tests remain mandatory.
