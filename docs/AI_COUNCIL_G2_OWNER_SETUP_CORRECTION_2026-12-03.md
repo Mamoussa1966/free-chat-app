@@ -50,3 +50,11 @@ This is not the isolated private Streamlit app hostname recorded in Issue #79 co
 Conclusion: earlier successful 200s do not prove valid-token acceptance for the current isolated private app; the six captcha_failed responses do not prove its rejection cases either. They are historical traffic from the old pilot app. A fresh Auth acceptance record after the owner-confirmed setup must be bound to the exact current private test app hostname. Do not repeat any of the owner's completed setup steps.
 
 The current direct web retrieval of the known Streamlit hosts was inaccessible, and the connected tools cannot read Streamlit Secrets or perform a browser challenge. Strict $0 means no TinyFish/Firecrawl wallet or credit usage. No Auth request was sent during this correction.
+
+## Fresh read-only log revalidation — 2026-12-03 17:50 UTC
+
+The exact 24-hour window 2026-12-02T17:50:04.335Z–2026-12-03T17:50:04.335Z confirms the host correction: all classified test-project password-grant activity remains attached to the old pilot host `ai-council-supabase-pilot-test.streamlit.app` (200: 115 at 10:00Z, 6 at 11:00Z, 22 at 12:00Z; six 400 `captcha_failed` at 14:00Z). There are zero classified Auth events for the current private test hostname `free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app`.
+
+Production logs show only one `refresh_token` 200 at 11:00Z, one `pkce` 200 at 12:00Z and one `refresh_token` 200 at 13:00Z from the Production host; no classified password-grant or CAPTCHA event is present. Both Supabase projects remain ACTIVE_HEALTHY. No Auth request or write was performed.
+
+Full durable evidence is in [AI_COUNCIL_G2_LIVE_AUTH_REVALIDATION_2026-12-03T1750Z.md](AI_COUNCIL_G2_LIVE_AUTH_REVALIDATION_2026-12-03T1750Z.md), commit `60adc71a866b8b82ab5ef23d08e2dbde536e8cca`. G2 remains PARTIAL/OPEN; completed setup is not to be repeated. The remaining blocker is live challenge/auth acceptance on the exact private test host, controlled isolated negative cases, and one Production password sign-in with a fresh challenge.
