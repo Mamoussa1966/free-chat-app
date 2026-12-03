@@ -100,3 +100,66 @@ def test_turnstile_component_rejects_token_above_cloudflare_limit(monkeypatch):
     assert token == ""
     assert enabled is True
     assert status == "verified"
+
+
+def test_turnstile_component_reports_sanitized_client_diagnostics():
+    source = auth_ui._AUTH_CAPTCHA_COMPONENT_JS
+
+    assert '"error-callback"(errorCode)' in source
+    assert 'const safeCode = /^\\d{3,8}$/.test(rawCode)' in source
+    assert '"cloudflare_error_"' in source
+    assert 'setStatus("script_load_error"' in source
+    assert 'setStatus("api_unavailable"' in source
+    assert 'setStatus("render_error"' in source
+    assert "console.log" not in source
+    assert "localStorage" not in source
+
+
+def test_cloudflare_domain_error_has_direct_arabic_guidance():
+    message = auth_ui._auth_captcha_status_message("cloudflare_error_110200")
+
+    assert "اسم نطاق التطبيق" in message
+    assert "110200" in message
+
+
+def test_cloudflare_sitekey_and_iframe_errors_are_distinguished():
+    invalid_key = auth_ui._auth_captcha_status_message("cloudflare_error_110100")
+    iframe = auth_ui._auth_captcha_status_message("cloudflare_error_200500")
+
+    assert "مفتاح الموقع غير صالح" in invalid_key
+    assert "challenges.cloudflare.com" in iframe
+
+
+def test_unrecognized_component_status_is_not_reflected_to_user():
+    assert (
+        auth_ui._normalize_auth_captcha_status("<script>secret</script>")
+        == "unknown_error"
+    )
+    assert (
+        auth_ui._normalize_auth_captcha_status("cloudflare_error_110200")
+        == "cloudflare_error_110200"
+    )
+    assert (
+        auth_ui._normalize_auth_captcha_status("cloudflare_error_not-a-code")
+        == "unknown_error"
+    )
+
+
+def test_component_status_surfaces_cloudflare_code_without_token_or_key(monkeypatch):
+    st = FakeStreamlit()
+    monkeypatch.setattr(auth_ui, "_secret", lambda _st, _name: "public-site-key")
+    monkeypatch.setattr(
+        auth_ui,
+        "_AUTH_CAPTCHA_COMPONENT",
+        lambda **kwargs: {
+            "token": "",
+            "generation": kwargs["data"]["generation"],
+            "status": "cloudflare_error_110200",
+        },
+    )
+
+    token, enabled, status = auth_ui._render_auth_captcha(st)
+
+    assert token == ""
+    assert enabled is True
+    assert status == "cloudflare_error_110200"
