@@ -115,3 +115,18 @@ The owner encountered Streamlit Community Cloud validation error: **“Custom su
 - Preferred candidate: `free-chat-app-g2-check`.
 - This is a candidate only; Streamlit must confirm that it is available. If already taken, use `ai-council-g2-check-2026`.
 - This is only the isolated test app hostname; it does not change the repository, Production deployment, or the existing Cloudflare widget allowlist. After Streamlit confirms the final hostname, add/verify that exact hostname in the dedicated test Turnstile widget before testing.
+
+
+## ISOLATED STREAMLIT TEST DEPLOYMENT OBSERVED — 2026-12-03
+
+The owner supplied the first loaded-app screen from Streamlit Community Cloud. It shows:
+
+- App URL: `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app`.
+- Runtime checkout/source SHA: `0205477903c1aaa6057493c8c155032b650519be`, which exactly matches PR #149 feature head `security/g2-turnstile-captcha`; it does not match Production `gitops-v0.4-final` HEAD `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+- This proves a page loaded from the isolated feature-code revision, but it does not yet prove the app is private, that test-project Auth secrets are present, or that any CAPTCHA token is being verified. No Secret or Sitekey has been added to the Streamlit app at this checkpoint.
+- The actual deployed hostname above differs from the earlier suggested App URL candidate `free-chat-app-muqmadyiwvvjmimsuou6ca`; treat the URL observed in the loaded-app screen as the current actual hostname pending the Streamlit workspace settings readback.
+- The Turnstile widget was initially created with the Production app hostname `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`, not this test hostname. Before loading the challenge on the test app, verify/add `free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app` in the widget's allowed domains, or use a dedicated test widget and update the test-project Secret to match it. Do not add the test Sitekey to Production.
+- Security prerequisite: the repository is public, so Community Cloud defaults this app to public unless sharing is changed. Before adding any app settings or secrets, set the app's Sharing privacy to **Only specific people can view this app** and verify the private state. Streamlit currently documents one private app at a time; if the workspace limit prevents this, stop and do not enter secrets.
+- Next immediate step: from this app, open **Manage app → Settings → Sharing** (or workspace app menu → Settings → Sharing), choose **Only specific people can view this app**, save, and verify. No application Secret is to be entered until privacy is confirmed.
+
+No production settings, app, deployment, secrets, Worker, database, billing or permissions were changed by this observation. **G2 remains OPEN / IMPLEMENTED-UNVERIFIED; G4 CLOSED / PASS; G9 OPEN / PARTIAL; Public Beta NO-GO.**
