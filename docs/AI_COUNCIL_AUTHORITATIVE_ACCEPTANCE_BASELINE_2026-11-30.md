@@ -6647,3 +6647,46 @@ Classify both dashboard actions as **OWNER-REPORTED / SAVED / NOT INDEPENDENTLY 
 - Capture a current runtime/source identity bound to Production HEAD `324a077c150fa56c06486942bd3be512442b30fb`.
 
 **Disposition:** PR #149 remains MERGED; four post-merge workflows remain PASS; HIBP Free-plan residual is OWNER-ACCEPTED; Production Streamlit/Supabase dashboard configuration is OWNER-REPORTED / SAVED; runtime and hosted CAPTCHA behavior are UNVERIFIED. **G2 remains PARTIAL / NOT CLOSED. PUBLIC BETA remains NO-GO / BLOCKED.** Strict $0 and no-secrets-in-chat rules remain mandatory.
+
+
+---
+
+## OWNER CORRECTION — G7/G8 REMAIN ACCEPTED / PASS (2026-12-03)
+
+This append-only correction resolves the conflicting G7/G8 disposition copied into the later live-revalidation note and Issue #79 comment #7386156873.
+
+The repository owner has explicitly reaffirmed in the current continuation that **G7 and G8 are already closed** and must not be sent back through the same verification steps. This matches the prior owner-corrected gate decision in Issue #79 comment [#7373597686](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7373597686), which states:
+- **G7 — Streamlit runtime acceptance: ACCEPTED / PASS**, retaining its documented process caveat.
+- **G8 — HOTFIX164.30 targeted closure: ACCEPTED / PASS**.
+- Do not reopen G3/G6/G7/G8 from stale copied rows or repeat successful read-only closure checks absent a material, evidenced regression.
+
+The later sentence “G7/G8 — NOT PROVEN on this HEAD” in comment #7386156873 is superseded for gate disposition by this owner correction. Its historical existence is retained; this correction does not erase history or claim that new tests were run.
+
+### Current gate matrix after owner correction
+
+| Gate | Accepted status |
+|---|---|
+| G1 — SECURITY INVOKER / private dispatcher boundary | CLOSED / PASS |
+| G2 — HIBP / hosted CAPTCHA acceptance | PARTIAL / OPEN |
+| G3 — Hosted Auth posture | ACCEPTED / PASS WITH RECORDED RESIDUALS |
+| G4 — Owner GitHub ↔ Supabase Auth ↔ Worker Admin identity | CLOSED / PASS |
+| G5 — PostgREST / private schema / RLS isolation | CLOSED / PASS |
+| G6 — Governance | CLOSED — OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER |
+| G7 — Streamlit runtime acceptance | ACCEPTED / PASS WITH RECORDED PROCESS CAVEAT |
+| G8 — HOTFIX164.30 targeted closure | ACCEPTED / PASS |
+| G9 — Cloudflare account / billing / Workers AI / Observability | OPEN / PARTIAL |
+
+Therefore, **only G2 and G9 remain open** in the accepted gate matrix. G7/G8 are not current blockers and must not be included in future “remaining work” lists or repeated-test plans.
+
+### Scope check against PR #149
+
+The GitHub changed-file list for merged PR #149 contains only:
+- `docs/AI_COUNCIL_G2_TURNSTILE_CLOSURE_2026-12-03.md`
+- `supabase_auth.py`
+- `supabase_streamlit_auth.py`
+- `tests/test_supabase_captcha.py`
+- `tests/test_supabase_streamlit_auth_captcha.py`
+
+It does not change the HOTFIX164.30 closure workflow, its verifier, or its bridge runtime evidence artifacts. The exact-HEAD post-merge workflows already recorded for Production SHA `324a077c150fa56c06486942bd3be512442b30fb` remain SUCCESS; they were not rerun for this correction.
+
+This is a documentation-only acceptance correction on the evidence branch. No Production source/configuration, deployment, Worker, traffic, database, Auth setting, secret, permission, billing, PR merge, or workflow dispatch was changed. No successful test was repeated. Strict $0 and no-secrets-in-chat rules remain in force.
