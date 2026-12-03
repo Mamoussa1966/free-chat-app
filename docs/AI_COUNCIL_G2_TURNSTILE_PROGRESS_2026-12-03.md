@@ -190,3 +190,18 @@ Outstanding G2 acceptance remains:
 4. Keep Production untouched pending separate explicit approval.
 
 **Disposition:** HIBP residual risk accepted by owner; CAPTCHA remains OPEN pending real isolated hosted verification; PR #149 stays Draft; G2 is not yet CLOSED; Public Beta remains NO-GO/BLOCKED.
+
+---
+
+## OWNER-AUTHORIZED PR #149 MERGE — POST-MERGE CI PASS (2026-12-03)
+
+- The owner explicitly authorized merging PR #149 and the Production rollout. The owner has accepted the Supabase Free-plan native HIBP residual with the existing app-side HIBP k-anonymity checks retained.
+- PR #149 is CLOSED / MERGED. Squash merge commit and current Production `gitops-v0.4-final` HEAD: `324a077c150fa56c06486942bd3be512442b30fb`.
+- Post-merge workflows all SUCCESS on that exact SHA: AI Council CI #47133768842; HOTFIX164.15 #47133768821; HOTFIX164.16 #47133768883; HOTFIX164.17 #47133768815.
+- The code is published to the configured Streamlit production branch, which triggers Community Cloud deployment. Runtime rollout remains UNVERIFIED: public app fetch failed, and direct HTTP resolution failed from the current verification environment. No fresh app runtime SHA/PID/procfs/bundle hash was captured.
+- Current source reads public Sitekey only from `SUPABASE_AUTH_CAPTCHA_SITE_KEY`; the matching Cloudflare Secret belongs in Supabase Auth provider settings, not Streamlit.
+- No no-cost connected write/read capability was available for Community Cloud app Secrets or Supabase hosted Auth CAPTCHA settings. Therefore Production Sitekey has not been saved/read back and Production Supabase Auth Turnstile Secret/toggle have not been changed/read back. They remain pending, not claimed PASS.
+- Safe order: save and verify the public Sitekey in the Production app's existing Community Cloud Secrets; open the Production app and confirm the challenge renders on the Production hostname; only then enter the matching widget Secret directly into Production Supabase Auth → Authentication → Bot and Abuse Protection, choose Turnstile, enable CAPTCHA and Save; immediately validate an existing-account sign-in with a fresh challenge plus the signup/recovery request flows.
+- Do not enable Production Auth CAPTCHA before the frontend Sitekey is configured: the app would be unable to submit the required token and users could be locked out.
+- The existing Turnstile widget was originally reported as created for `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`; hostname allowlist, widget identifier/mode and Sitekey/Secret pair were not independently read back.
+- **G2 = PARTIAL / NOT CLOSED** (HIBP residual accepted; code merged and CI green; Production Auth/Secrets and live verification pending). **Public Beta = NO-GO / BLOCKED.** No paid tool/credit, secret pasted in chat, provider inference, billing/permission change, Worker/DB/Auth setting mutation or other PR merge occurred.
