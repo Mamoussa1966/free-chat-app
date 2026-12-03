@@ -6789,3 +6789,15 @@ Current official provider constraints are documented in the detail note: Supabas
 - Owner instruction is to add/update only those exact three values in the isolated test app's Streamlit Secrets, using the verified test URL, the returned modern public publishable key, and `"true"`; preserve other secrets and never use a service-role/secret key or Production key.
 - No Streamlit Secret was accessed/changed by the assistant; no Auth request, sign-in, signup, recovery email, Production mutation, deployment, CI rerun, paid action or provider call occurred.
 - **G2 remains PARTIAL / OPEN** until the test app renders the Auth/Turnstile form and hosted acceptance/negative tests pass, then a normal Production fresh-challenge sign-in is recorded. G7/G8 remain ACCEPTED/PASS and frozen closed; G9 remains OPEN/PARTIAL; Public Beta remains NO-GO/BLOCKED.
+
+
+---
+
+## G2 isolated test-app Auth form visible — owner-supplied page text (2026-12-03)
+
+- Detail evidence: [AI_COUNCIL_G2_TEST_APP_AUTH_FORM_VISIBLE_2026-12-03.md](docs/AI_COUNCIL_G2_TEST_APP_AUTH_FORM_VISIBLE_2026-12-03.md), commit `5e5a4024c4cd4b01f6e355d14729fbb1ed64912a`.
+- The owner now reports the isolated test app displays the Supabase Auth entry heading, sign-in/signup tabs, email/password and recovery-request fields, and the Turnstile loading message. This is a positive change from the prior normal Council UI with no Auth gate and is consistent with the test Auth settings now being read by the app, though Streamlit Secrets were not independently read.
+- The widget status remains "جارٍ تحميل التحقق الأمني…" and the supplied text does not show a rendered/completed challenge or hosted Auth result. Do not submit credentials while the widget remains loading. First confirm the actual challenge appears.
+- The `SUPABASE_SESSION_ENCRYPTION_KEY` warning is separate: app text says current-session login remains available; that key concerns encrypted session persistence across new connections, not CAPTCHA, and is not a prerequisite for G2. Do not change it as part of this CAPTCHA step.
+- No credentials entered, no challenge token obtained/submitted, no Auth request, signup, recovery email, Production secret/config change, deploy, CI rerun, or paid action occurred.
+- **G2 remains PARTIAL / OPEN.** Next: rendered Turnstile challenge, controlled isolated hosted valid-token acceptance and negative cases; then one normal Production password sign-in with fresh challenge. HIBP native Free residual remains owner-accepted. G7/G8 remain ACCEPTED/PASS and frozen closed; G9 remains OPEN/PARTIAL; Public Beta remains NO-GO/BLOCKED.
