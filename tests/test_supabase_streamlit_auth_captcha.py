@@ -80,3 +80,23 @@ def test_invalid_public_site_key_fails_closed_without_mounting(monkeypatch):
     assert enabled is True
     assert status == "configuration_error"
     assert mounted == []
+
+
+def test_turnstile_component_rejects_token_above_cloudflare_limit(monkeypatch):
+    st = FakeStreamlit()
+    monkeypatch.setattr(auth_ui, "_secret", lambda _st, _name: "public-site-key")
+    monkeypatch.setattr(
+        auth_ui,
+        "_AUTH_CAPTCHA_COMPONENT",
+        lambda **kwargs: {
+            "token": "x" * 2049,
+            "generation": kwargs["data"]["generation"],
+            "status": "verified",
+        },
+    )
+
+    token, enabled, status = auth_ui._render_auth_captcha(st)
+
+    assert token == ""
+    assert enabled is True
+    assert status == "verified"
