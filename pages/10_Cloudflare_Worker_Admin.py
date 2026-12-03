@@ -14,7 +14,7 @@ from cloudflare_worker_admin_client import (
     CloudflareWorkerAdminClient,
     CloudflareWorkerAdminClientError,
 )
-from supabase_auth import SupabaseAuthClient
+from supabase_auth import SupabaseAuthClient, SupabaseAuthError
 from supabase_mfa import SupabaseMFAClient, SupabaseMFAError, session_assurance_level
 from supabase_identity_linking import validate_pending_github_link
 from supabase_streamlit_auth import (
