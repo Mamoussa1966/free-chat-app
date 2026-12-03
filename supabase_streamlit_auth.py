@@ -22,6 +22,11 @@ from streamlit.components.v1 import declare_component
 from streamlit.components.v2 import component as declare_component_v2
 
 from supabase_auth import SupabaseAuthClient, SupabaseAuthError, SupabaseAuthSession
+from supabase_identity_linking import (
+    begin_github_identity_link,
+    complete_github_identity_link,
+    validate_pending_github_link,
+)
 
 
 AUTH_SESSION_KEY = "_supabase_auth_session"
@@ -38,6 +43,9 @@ _RECOVERY_SUCCESS_NOTICE_KEY = "_supabase_recovery_success_notice"
 _CLEAR_RECOVERY_WIDGETS_KEY = "_supabase_clear_recovery_widgets"
 _RECOVERY_PASSWORD_WIDGET_KEY = "supabase_recovery_new_password"
 _RECOVERY_CONFIRM_WIDGET_KEY = "supabase_recovery_confirm_password"
+GITHUB_LINK_PENDING_KEY = "_supabase_pending_github_identity_link"
+GITHUB_LINK_SUCCESS_NOTICE_KEY = "_supabase_github_identity_link_success"
+_GITHUB_LINK_CALLBACK_COMPONENT_KEY = "_supabase_github_identity_link_callback"
 _RECOVERY_CALLBACK_COMPONENT_JS = r"""
 export default function({ setStateValue, setTriggerValue }) {
   let captured = false;
@@ -140,6 +148,78 @@ _RECOVERY_CALLBACK_COMPONENT = declare_component_v2(
     js=_RECOVERY_CALLBACK_COMPONENT_JS,
 )
 
+_GITHUB_LINK_CALLBACK_COMPONENT_JS = r"""
+export default function({ setStateValue, setTriggerValue }) {
+  let captured = false;
+  let inspected = false;
+
+  function inspectCallback() {
+    const search = new URLSearchParams(String(window.location.search || "").replace(/^\?/, ""));
+    const hashText = String(window.location.hash || "");
+    const hash = new URLSearchParams(hashText.replace(/^#/, ""));
+    const code = search.get("code") || hash.get("code") || "";
+    const error = search.get("error") || hash.get("error") || "";
+
+    if (!code && !error) {
+      if (!inspected) {
+        inspected = true;
+        setStateValue("github_link_checked", true);
+      }
+      return;
+    }
+    if (captured) return;
+    captured = true;
+
+    // Scrub one-time authorization values before sending the callback to Python.
+    try {
+      const safeUrl = new URL(window.location.href);
+      ["code", "error", "error_description", "error_code", "state"].forEach(
+        (name) => safeUrl.searchParams.delete(name)
+      );
+      safeUrl.hash = "";
+      window.history.replaceState(
+        window.history.state,
+        document.title,
+        safeUrl.pathname + safeUrl.search
+      );
+    } catch (_error) {
+      // Do not log or display callback values if URL scrubbing is unavailable.
+    }
+
+    if (!inspected) {
+      inspected = true;
+      setStateValue("github_link_checked", true);
+    }
+    if (!code || code.length > 4096) {
+      setTriggerValue("github_link_callback", {
+        status: "invalid_callback",
+        error: error ? "oauth_denied" : "missing_code"
+      });
+      return;
+    }
+    setTriggerValue("github_link_callback", {
+      status: "callback",
+      auth_code: code,
+      error: error || ""
+    });
+  }
+
+  inspectCallback();
+  window.addEventListener("popstate", inspectCallback);
+  window.addEventListener("hashchange", inspectCallback);
+  return () => {
+    window.removeEventListener("popstate", inspectCallback);
+    window.removeEventListener("hashchange", inspectCallback);
+  };
+}
+""";
+_GITHUB_LINK_CALLBACK_COMPONENT = declare_component_v2(
+    "ai_council_supabase_github_link_callback_v2",
+    html="<span aria-hidden='true'></span>",
+    css="span { display: none !important; }",
+    js=_GITHUB_LINK_CALLBACK_COMPONENT_JS,
+)
+
 # Publishable key is intentionally public by Supabase design. It is used only
 # to validate recovery sessions issued by the isolated test project. No admin
 # or service-role credential is embedded in this application.
@@ -193,8 +273,13 @@ def _session_fernet(st: Any) -> tuple[Fernet | None, str]:
         return None, "INVALID"
 
 
-def _seal_browser_session_state(st: Any, session_state: dict[str, Any]) -> str:
-    """Encrypt a session envelope for browser persistence; never return plaintext."""
+def _seal_browser_session_state(
+    st: Any,
+    session_state: dict[str, Any],
+    *,
+    pending_github_link: dict[str, Any] | None = None,
+) -> str:
+    """Encrypt session and optional OAuth transaction; never persist plaintext."""
     cipher, status = _session_fernet(st)
     if cipher is None or status != "READY":
         return ""
@@ -207,16 +292,21 @@ def _seal_browser_session_state(st: Any, session_state: dict[str, Any]) -> str:
         "issuer": f"{url.rstrip('/')}/auth/v1",
         "session": dict(session_state),
     }
+    if pending_github_link is not None:
+        # PKCE verifier and authorization URL remain inside Fernet ciphertext.
+        envelope["pending_github_link"] = dict(pending_github_link)
     serialized = json.dumps(envelope, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     return cipher.encrypt(serialized.encode("utf-8")).decode("ascii")
 
 
-def _unseal_browser_session_state(st: Any, token: str) -> dict[str, Any] | None:
-    """Decrypt and validate a persisted envelope before asking Auth to revalidate it."""
+def _unseal_browser_session_envelope(
+    st: Any, token: str
+) -> tuple[dict[str, Any], dict[str, Any] | None] | None:
+    """Decrypt and validate the Auth session and optional pending OAuth transaction."""
     cipher, status = _session_fernet(st)
     if cipher is None or status != "READY" or not isinstance(token, str) or not token:
         return None
-    if len(token) > 16384:
+    if len(token) > 32768:
         return None
     try:
         raw = cipher.decrypt(token.encode("ascii"), ttl=_BROWSER_SESSION_MAX_AGE_SECONDS)
@@ -252,7 +342,24 @@ def _unseal_browser_session_state(st: Any, token: str) -> dict[str, Any] | None:
         return None
     if expires_at <= 0:
         return None
-    return dict(session_state)
+
+    pending = envelope.get("pending_github_link")
+    if pending is not None:
+        try:
+            pending = validate_pending_github_link(
+                pending,
+                expected_user_id=str(session_state.get("user_id") or ""),
+                expected_issuer=expected_issuer,
+            )
+        except (TypeError, ValueError):
+            pending = None
+    return dict(session_state), pending
+
+
+def _unseal_browser_session_state(st: Any, token: str) -> dict[str, Any] | None:
+    """Compatibility helper returning only the validated Auth session."""
+    envelope = _unseal_browser_session_envelope(st, token)
+    return envelope[0] if envelope is not None else None
 
 
 def _browser_payload_from_result(value: Any) -> str:
@@ -292,6 +399,29 @@ def _render_recovery_callback_component(st: Any) -> tuple[dict[str, Any] | None,
         bool(checked),
         True,
     )
+
+
+def _render_github_link_callback_component(st: Any) -> tuple[dict[str, Any] | None, bool, bool]:
+    """Capture and immediately scrub the one-time Supabase PKCE callback code."""
+    try:
+        result = _GITHUB_LINK_CALLBACK_COMPONENT(
+            on_github_link_checked_change=lambda: None,
+            on_github_link_callback_change=lambda: None,
+            key=_GITHUB_LINK_CALLBACK_COMPONENT_KEY,
+        )
+    except Exception:
+        st.session_state[_AUTH_NOTICE_KEY] = (
+            "تعذّر تشغيل مستقبِل عودة ربط GitHub. أعد تحميل التطبيق."
+        )
+        return None, False, False
+
+    payload = getattr(result, "github_link_callback", None)
+    checked = getattr(result, "github_link_checked", False)
+    if isinstance(result, dict):
+        if not isinstance(payload, dict):
+            payload = result.get("github_link_callback")
+        checked = result.get("github_link_checked", checked)
+    return payload if isinstance(payload, dict) else None, bool(checked), True
 
 
 def _render_browser_session_bridge(st: Any) -> Any:
@@ -334,8 +464,15 @@ def _render_browser_session_bridge(st: Any) -> Any:
     return result
 
 
-def _schedule_browser_write(st: Any, session_state: dict[str, Any]) -> None:
-    sealed = _seal_browser_session_state(st, session_state)
+def _schedule_browser_write(
+    st: Any,
+    session_state: dict[str, Any],
+    *,
+    pending_github_link: dict[str, Any] | None = None,
+) -> None:
+    sealed = _seal_browser_session_state(
+        st, session_state, pending_github_link=pending_github_link
+    )
     if sealed:
         st.session_state[_PENDING_BROWSER_PAYLOAD] = sealed
 
@@ -382,7 +519,16 @@ def _activate_session(st: Any, session: SupabaseAuthSession) -> None:
     previous_subject = str(state.get(ACTIVE_SUBJECT_KEY) or "")
     auth_state = session.to_state()
     if previous_subject != session.user_id:
+        pending = state.get(GITHUB_LINK_PENDING_KEY)
         _clear_session_data(state, keep_auth=auth_state, subject=session.user_id)
+        # A transaction restored beside this same encrypted session may survive
+        # a fresh Streamlit connection, but never an account switch.
+        if (
+            isinstance(pending, dict)
+            and str(pending.get("user_id") or "") == session.user_id
+            and str(pending.get("issuer") or "") == session.issuer
+        ):
+            state[GITHUB_LINK_PENDING_KEY] = pending
     else:
         state[AUTH_SESSION_KEY] = auth_state
         state[ACTIVE_SUBJECT_KEY] = session.user_id
