@@ -161,3 +161,32 @@ The owner now confirms that the isolated Streamlit test app `free-chat-app-9nu2l
 4. Test CAPTCHA denial/acceptance against the isolated test project only. No Production Auth/Streamlit/Cloudflare Worker/secret/permission/billing/deployment mutation is authorized by this checkpoint.
 
 **Gate status unchanged:** G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED. Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`. Strict $0 and no-secret-in-chat rules remain mandatory.
+
+
+## OWNER ACCEPTANCE — HIBP FREE-PLAN RESIDUAL (2026-12-03)
+
+The owner explicitly accepts the following bounded residual risk for the current strict-$0 deployment:
+
+- Supabase native Auth leaked-password protection (HIBP integration) is unavailable on the current Free plan; no paid upgrade or billing change is authorized.
+- Keep the existing application-side HIBP Pwned Passwords range check (k-anonymity) on signup and password-recovery password update.
+- This application-side check is not equivalent to native hosted Auth protection and can be bypassed by clients calling Supabase Auth directly. This limitation remains disclosed in the security record and is accepted by the owner as a Free-plan residual.
+- This acceptance does **not** waive CAPTCHA/Turnstile validation, does not accept missing/invalid/replayed-token handling, and does not declare the whole G2 gate closed.
+- The acceptance does not authorize changing Production Auth, Production Streamlit Secrets, Cloudflare settings, billing, permissions, merging PR #149, or deploying any code.
+
+Current G2 status: **PARTIAL — HIBP residual risk ACCEPTED; Turnstile implementation still requires hosted isolated-test proof.** Production remains unchanged at `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+
+### Exact-head CI revalidation after token-boundary hardening
+
+- PR #149 feature head: `e7ff8f97aeab77cdcea46205aaf7501872fe45b7`.
+- Exact-head GitHub Actions run [#47132032193](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47132032193): **SUCCESS**. The run verified the frozen HOTFIX164.30 identity contract, full regression/release candidate build, release ZIP and SHA-256 sidecar, and uploaded its artifact.
+- Artifact [#15737521069](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47132032193) `HOTFIX164.30-automation-foundation-47132032193-1`, 1,073,038 bytes; SHA-256 `c05c60156b660f345ad869fa652b32da34c4f37454e8072b06a2907fca432fd3`.
+- The hardening aligns app-side token bounds with Cloudflare's documented Turnstile token maximum: 2,048 characters; explicit boundary tests cover 2,048 acceptance and 2,049 rejection.
+- PR #149 remains Draft/open/unmerged with no submitted reviews or inline review threads. CI success is not hosted Turnstile acceptance.
+
+Outstanding G2 acceptance remains:
+1. Configure the isolated Streamlit test app with only the public Sitekey and test-project settings after the already owner-reported private Sharing save; do not request extra screenshots now.
+2. Ensure the actual test hostname is permitted by the test Turnstile widget, and isolate the recovery redirect to the test app.
+3. Prove real hosted Supabase Auth denial for missing/invalid/expired/replayed CAPTCHA tokens and acceptance for valid freshly solved tokens across password sign-in, signup and recovery request.
+4. Keep Production untouched pending separate explicit approval.
+
+**Disposition:** HIBP residual risk accepted by owner; CAPTCHA remains OPEN pending real isolated hosted verification; PR #149 stays Draft; G2 is not yet CLOSED; Public Beta remains NO-GO/BLOCKED.
