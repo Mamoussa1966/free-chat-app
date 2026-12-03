@@ -75,3 +75,16 @@ Do not claim the HIBP part of G2 is fully closed, and do not upgrade the plan.
 - **PUBLIC BETA = NO-GO / BLOCKED.**
 - PR #149 is Draft/unmerged. No production source/settings, Supabase Auth, Streamlit Secrets, Cloudflare widget, Worker, billing, permission or migration was changed. No deployment, inference, paid API or credit was used.
 - Keep all $0, no-secrets, no-unauthorized-production-mutation and no-unapproved-merge rules in force.
+
+
+## OWNER-REPORTED CLOUDFLARE WIDGET CREATION — 2026-12-03
+
+The owner reported that the Cloudflare Turnstile Spin dashboard completed setup and displayed the success state **“Turnstile is ready”** with the Site key section. This records the owner's report of widget creation only; no Sitekey value or Secret was supplied to chat or written to this repository.
+
+- Intended application hostname supplied during the guided setup: `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`. The actual widget domain allowlist, widget identifier/name, mode, and account-side configuration have not yet been independently re-read from the Cloudflare dashboard; keep these details **UNVERIFIED** until inspected.
+- The Supabase connector independently lists the isolated test project `ai-council-storage-test`, ref `pidcepvwsezdrlhxqksg`, as `ACTIVE_HEALTHY`. Production remains the separate project `ai-council-storage-prod`, ref `wzhsilufajemyqtednie`.
+- The Turnstile Secret has not been configured in the isolated test project's Supabase Auth CAPTCHA settings. The public Sitekey has not yet been placed in an isolated test Streamlit app configuration. No real hosted Auth CAPTCHA request has been exercised.
+- The Secret must be entered directly in the test project's Supabase Auth CAPTCHA provider setting; never paste it into chat, GitHub, source files, Streamlit Secrets, CI logs, or this evidence ledger. The public Sitekey may be configured as `SUPABASE_AUTH_CAPTCHA_SITE_KEY` only in an isolated test app.
+- PR #149 remains Draft/open/unmerged at `0205477903c1aaa6057493c8c155032b650519be`; the exact-head CI runs remain regression evidence only and are not hosted CAPTCHA acceptance.
+
+**Disposition remains unchanged:** G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED. Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`. No Production Auth setting, Production Streamlit Secret, Worker, deployment, billing, permission, or provider setting was changed.
