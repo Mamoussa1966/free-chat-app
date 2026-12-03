@@ -6536,3 +6536,8 @@ Next: create/verify an isolated Streamlit test deployment for PR #149, configure
 Detailed status: [AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
 
 **G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED.** Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`. Strict $0 and no-secret rules remain in force.
+
+
+## G2 TEST APP INSTRUCTIONS — ENTRYPOINT CORRECTION (2026-12-03)
+
+Correct the isolated Streamlit Community Cloud test-app setup instructions: use **Main file path = `app.py`**, not `main.py`. The feature branch source confirms `app.py` is the Streamlit entrypoint and imports/calls `main.run_app()`; `main.py` is the implementation module. No deployment has been performed. See [G2 progress note](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
