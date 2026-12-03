@@ -509,3 +509,125 @@ def test_pending_browser_clear_accepts_matching_unavailable_ack(monkeypatch):
     assert result == {"status": "unavailable", "clear_id": clear_id}
     assert auth._PENDING_BROWSER_CLEAR not in st.session_state
     assert auth._PENDING_BROWSER_CLEAR_ID not in st.session_state
+
+
+def test_github_link_transaction_is_encrypted_inside_existing_browser_envelope():
+    key = Fernet.generate_key().decode("ascii")
+    st = FakeStreamlit(key)
+    state = session_state()
+    now = int(time.time())
+    pending = {
+        "version": 1,
+        "provider": "github",
+        "user_id": USER_ID,
+        "issuer": ISSUER,
+        "created_at": now,
+        "expires_at": now + 600,
+        "code_verifier": "A" * 64,
+        "transaction_id": "0123456789abcdef0123456789abcdef",
+        "authorization_url": (
+            "https://github.com/login/oauth/authorize"
+            "?client_id=test-client&state=one-time-state"
+        ),
+    }
+
+    token = auth._seal_browser_session_state(
+        st, state, pending_github_link=pending
+    )
+
+    assert token
+    assert state["access_token"] not in token
+    assert state["refresh_token"] not in token
+    assert pending["code_verifier"] not in token
+    assert pending["authorization_url"] not in token
+    restored = auth._unseal_browser_session_envelope(st, token)
+    assert restored == (state, pending)
+
+
+def test_unseal_browser_envelope_discards_expired_link_transaction_but_keeps_session():
+    key = Fernet.generate_key().decode("ascii")
+    st = FakeStreamlit(key)
+    state = session_state()
+    now = int(time.time())
+    pending = {
+        "version": 1,
+        "provider": "github",
+        "user_id": USER_ID,
+        "issuer": ISSUER,
+        "created_at": now - 900,
+        "expires_at": now - 300,
+        "code_verifier": "A" * 64,
+        "transaction_id": "0123456789abcdef0123456789abcdef",
+        "authorization_url": (
+            "https://github.com/login/oauth/authorize"
+            "?client_id=test-client&state=one-time-state"
+        ),
+    }
+
+    token = auth._seal_browser_session_state(
+        st, state, pending_github_link=pending
+    )
+    restored = auth._unseal_browser_session_envelope(st, token)
+
+    assert restored == (state, None)
+
+
+def test_github_link_callback_component_scrubs_code_before_returning_it_to_python():
+    source = auth._GITHUB_LINK_CALLBACK_COMPONENT_JS
+
+    assert 'search.get("code")' in source
+    assert 'searchParams.delete(name)' in source
+    assert '"code", "error", "error_description", "error_code", "state"' in source
+    assert "window.history.replaceState" in source
+    assert 'setTriggerValue("github_link_callback"' in source
+    assert "window.localStorage" not in source
+    assert "window.parent" not in source
+
+
+def test_activate_session_preserves_only_a_matching_pending_github_link_on_reconnect():
+    from supabase_auth import SupabaseAuthSession
+
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    now = int(time.time())
+    pending = {
+        "version": 1,
+        "provider": "github",
+        "user_id": USER_ID,
+        "issuer": ISSUER,
+        "created_at": now,
+        "expires_at": now + 600,
+        "code_verifier": "A" * 64,
+        "transaction_id": "0123456789abcdef0123456789abcdef",
+        "authorization_url": (
+            "https://github.com/login/oauth/authorize"
+            "?client_id=test-client&state=one-time-state"
+        ),
+    }
+    st.session_state[auth.GITHUB_LINK_PENDING_KEY] = pending
+    same_user_session = SupabaseAuthSession(
+        access_token="access",
+        refresh_token="refresh",
+        expires_at=now + 3600,
+        user_id=USER_ID,
+        email="a@example.org",
+        issuer=ISSUER,
+        verified_at=now,
+    )
+
+    auth._activate_session(st, same_user_session)
+
+    assert st.session_state[auth.GITHUB_LINK_PENDING_KEY] == pending
+
+    other_user_session = SupabaseAuthSession(
+        access_token="other-access",
+        refresh_token="other-refresh",
+        expires_at=now + 3600,
+        user_id="bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeee0002",
+        email="b@example.org",
+        issuer=ISSUER,
+        verified_at=now,
+    )
+    auth._activate_session(st, other_user_session)
+
+    assert auth.GITHUB_LINK_PENDING_KEY not in st.session_state
+    assert st.session_state[auth.AUTH_SESSION_KEY]["user_id"] == other_user_session.user_id
