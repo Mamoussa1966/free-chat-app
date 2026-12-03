@@ -205,3 +205,20 @@ Outstanding G2 acceptance remains:
 - Do not enable Production Auth CAPTCHA before the frontend Sitekey is configured: the app would be unable to submit the required token and users could be locked out.
 - The existing Turnstile widget was originally reported as created for `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`; hostname allowlist, widget identifier/mode and Sitekey/Secret pair were not independently read back.
 - **G2 = PARTIAL / NOT CLOSED** (HIBP residual accepted; code merged and CI green; Production Auth/Secrets and live verification pending). **Public Beta = NO-GO / BLOCKED.** No paid tool/credit, secret pasted in chat, provider inference, billing/permission change, Worker/DB/Auth setting mutation or other PR merge occurred.
+
+## OWNER-REPORTED PRODUCTION STREAMLIT + SUPABASE CAPTCHA SETTINGS SAVED — 2026-12-03
+
+The owner confirms both previously requested Production dashboard tasks are complete and saved:
+
+- Production Streamlit Community Cloud app: public `SUPABASE_AUTH_CAPTCHA_SITE_KEY` added to the existing app Secrets.
+- Production Supabase project `wzhsilufajemyqtednie`: Cloudflare Turnstile selected under Authentication → Bot and Abuse Protection; the matching Turnstile Secret entered directly in Supabase; **Enable CAPTCHA protection** enabled; settings saved.
+
+This confirmation is recorded as **OWNER-REPORTED / SAVED / NOT INDEPENDENTLY VERIFIED**. No raw Sitekey or Secret was sent to chat or committed. Read-only Supabase project metadata still reports `ACTIVE_HEALTHY`; the connected API cannot read the hosted Auth CAPTCHA provider/toggle. The Production Streamlit URL remained inaccessible from the current verification environment, so no live runtime SHA or proof of rendered widget was captured.
+
+### Remaining G2 evidence (not yet complete)
+1. Confirm that the Production app now renders the Turnstile challenge on the Auth form at `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`.
+2. Successfully sign in with an existing account after completing a fresh challenge.
+3. Prove hosted Auth rejects missing/invalid/expired/replayed tokens and accepts valid fresh tokens for sign-in, signup and recovery request. Use isolated identities for controlled negative-path tests where possible.
+4. Bind current Streamlit runtime identity to Production HEAD `324a077c150fa56c06486942bd3be512442b30fb`.
+
+**Current disposition:** PR #149 MERGED; post-merge CI PASS; HIBP residual OWNER-ACCEPTED; both Production dashboard steps OWNER-REPORTED / SAVED; live runtime/widget/hosted Auth acceptance UNVERIFIED. **G2 = PARTIAL / NOT CLOSED. PUBLIC BETA = NO-GO / BLOCKED.**
