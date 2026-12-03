@@ -6497,3 +6497,15 @@ This checkpoint records the isolated implementation and exact-head results. It d
 **Disposition: G2 = OPEN / IMPLEMENTED-UNVERIFIED. G9 remains OPEN / PARTIAL. G4 remains CLOSED / PASS. PUBLIC BETA remains NO-GO / BLOCKED.**
 
 No Production source, Auth configuration, Streamlit Secret, Cloudflare widget/Worker, billing, permission, migration, deployment or provider call was changed. No paid tools/credits were used.
+
+
+## G2 CI FOLLOW-ON — additional PR-triggered exact-head suites (2026-12-03)
+
+This supplement adds the PR-triggered workflows that completed after the preceding G2 checkpoint. All runs below use the same exact feature SHA `0205477903c1aaa6057493c8c155032b650519be`; none is a Production deployment or live Turnstile verification.
+
+- AI Council CI PR run [#47109136955](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109136955): **SUCCESS**, full regression suite **1,187 passed / 3 skipped**, release package and ZIP integrity passed.
+- Supabase Auth refresh / two-account session renewal [#47109137518](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109137518): **SUCCESS**, both test identities' refresh and renewal acceptance passed.
+- Backup restore / two-account isolation [#47109136990](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109136990): **SUCCESS**, pinned isolated test-project acceptance passed.
+- Supabase RLS / two-account isolation [#47109137171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109137171): **SUCCESS**, isolated local RLS suite returned `Result: PASS`.
+
+These additional results strengthen the exact-head general Auth/session/isolation regression evidence. They do not exercise a real Turnstile browser challenge or the hosted Supabase CAPTCHA Secret; G2 remains **OPEN / IMPLEMENTED-UNVERIFIED**. PR #149 remains Draft/open/unmerged; Production remains at `84ffb37c803b61ae571e361848de3a83caf3a78d`.
