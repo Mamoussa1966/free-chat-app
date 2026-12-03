@@ -6047,3 +6047,65 @@ Gate 4 remains **OPEN / PENDING POST-CONFIGURATION VERIFICATION**. This is an up
 The controlling acceptance matrix remains exactly **G2, G4 and G9 OPEN**. G1 CLOSED/PASS; G3 ACCEPTED/PASS WITH RECORDED RESIDUALS; G5 CLOSED/PASS; G6 CLOSED under OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER; G7 ACCEPTED/PASS with process caveat; G8 ACCEPTED/PASS. Do not reopen accepted gates.
 
 This addendum is documentation-only. No Production Auth settings were changed by the assistant; no credential values were collected; no database/operator/RLS/dispatcher/Worker/billing/permission changes, deployment/restart or PR merge occurred. Strict $0, no paid tools/credits, and no rerun of successful tests remain mandatory.
+
+
+---
+
+## GATE 4 — Post-configuration Production report: READY_FOR_OWNER_OAUTH (2026-12-03)
+
+### Exact Production workflow and artifact integrity
+
+Following the owner's confirmation that the Production Auth GitHub provider settings had been saved, a new protected controlled-account workflow was manually dispatched on the protected Production ref:
+
+- Workflow run [#47082315063](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47082315063), event `workflow_dispatch`, conclusion SUCCESS.
+- Workflow ref: `refs/heads/gitops-v0.4-final`.
+- Exact source SHA: `6765185346f7c27609241e95908baab6ee94ad7a`, matching the directly re-read Production HEAD.
+- Artifact [#15706967508](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47082315063/artifacts/15706967508), name `AI-COUNCIL-CONTROLLED-ACCOUNT-ACCEPTANCE-47082315063-1`, created `2026-12-03T10:04:20Z`, not expired at review time.
+- GitHub artifact digest: `sha256:4a9f04399d97439949d2fcdc2a3d7fe328f9e59b34cf1b82ccef5acc649579c5`. Downloaded archive was independently hashed locally and exactly matched.
+- Archive contains only sanitized JSON `AI_COUNCIL_CONTROLLED_ACCOUNT_ACCEPTANCE.json` (11,467 bytes).
+- Report `created_at_utc=2026-12-03T10:04:13.443576+00:00`; report `report_sha256=cdfcce7b40e6045d23b022cf30d2eb7ba48bf961775fb39b9a42f245bf2edf66`; overall report status `PARTIAL_UNVERIFIED` because of unrelated Cloudflare/Streamlit omissions below.
+
+### Production Supabase Auth — all OAuth configuration prerequisites PASS
+
+The sanitized Production Auth report returned HTTP 200 and the following exact values:
+- `external_github_enabled=true`
+- `external_github_client_id_configured=true`
+- `security_manual_linking_enabled=true`
+- `identity_linking_config_status=READY_FOR_OWNER_OAUTH`
+- `auth_status=PASS`
+
+This is the first post-owner-setup protected report and supersedes the pre-configuration `false / false / false / NOT_READY` snapshot in run #47072239426. It independently verifies that the provider is enabled, the Client ID is configured, and Manual Identity Linking is enabled. The report deliberately does not export Client ID or Client Secret values. No credential values are recorded in this Baseline.
+
+**Scope limitation explicitly returned by the report:** this is configuration-only; it does not prove that a GitHub identity is linked to the existing Worker Admin operator. No owner OAuth consent, identity creation/link, database/operator mutation or dispatcher change occurred in this run.
+
+### Cloudflare and other report findings — do not overclaim
+
+The same report is `PARTIAL_UNVERIFIED` for separate Cloudflare and Streamlit evidence:
+- Worker source mapping to Production SHA: PASS; one serving version, 100% traffic; health HTTP 200.
+- Cloudflare Observability configuration remains incomplete/unreturned.
+- Billable usage returned HTTP 403; Workers AI adaptive analytics returned no rows with explicit `NO_ROWS_RETURNED_NOT_ZERO_USAGE`.
+- Billing profile and unpaid invoice endpoints returned HTTP 404; subscription and billing-history lists were empty. These are not proof of zero charges or Free-plan eligibility.
+- Streamlit live process SHA/start time remains unverified by this report.
+
+These G9/Streamlit caveats do not negate the distinct Auth OAuth configuration PASS above and do not reopen accepted gates. The controlling release matrix remains exactly G2/G4/G9 OPEN.
+
+### Next controlled G4 stage — identity-link flow and same-user proof
+
+Now that the provider configuration is READY, continue with the separate application-side implementation/review of an owner-initiated GitHub identity-link flow. It must:
+1. Begin only from the already-authenticated existing Supabase Auth user session in Worker Admin; do not create a second Supabase user or use sign-in as a substitute for identity linking.
+2. Use the supported Supabase manual `linkIdentity` operation, PKCE where supported, an unpredictable one-time state/nonce, a strict allowlisted callback/redirect and short-lived transaction binding to the original Auth user ID.
+3. Reject callback/session/account swaps and expired/replayed state; never trust an Auth user ID supplied by the browser.
+4. Scrub the callback URL immediately and keep access/refresh tokens, authorization codes and secrets out of URLs, logs, analytics, GitHub artifacts and plaintext browser storage.
+5. Preserve the original authenticated session. Abort without changing account identity if the original session is absent, changed or no longer valid.
+6. Have the owner complete GitHub OAuth consent interactively in their own authenticated browser session. The assistant must not impersonate the owner or receive session cookies/passwords/tokens.
+7. Prove exactly one `provider='github'` identity with `provider_id=319539287` attached to the exact same Supabase Auth UUID as the existing enabled Worker Admin operator. Do not create/add an operator row to force a match.
+
+After the same-user identity proof, prepare a separate versioned fail-closed dispatcher enforcement migration and positive/negative pgTAP coverage. Keep implementation and migration in a separate PR, unmerged and unapplied until exact-head review/CI and a separate explicit owner authorization. Never edit or replay already-applied migration `20261202091508`.
+
+### Current disposition
+
+G4 is now **READY_FOR_OWNER_OAUTH — configuration PASS; identity linking and dispatcher proof OPEN**. Do not mark G4 closed until the same-user provider-ID/operator mapping and fail-closed dispatcher behavior are independently proven.
+
+Current Production HEAD remains `6765185346f7c27609241e95908baab6ee94ad7a`. Exact push checks AI Council CI #46965041235, HOTFIX164.15 #46965041240, HOTFIX164.16 #46965041330 and HOTFIX164.17 #46965041248 remain SUCCESS (HOTFIX164.15 publish-only downstream job is SKIPPED, not PASS). PR #145 remains OPEN/UNMERGED with stale base `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; do not merge/rebase or reapply migration `20261202091508` absent separate authorization.
+
+This record is evidence/documentation-only. It did not modify Production Auth, identities, database/operator/RLS/dispatcher, Worker settings, billing, permissions, Production deployments or secrets. Strict $0, no paid tools/credits, no provider inference, and no rerun of successful tests remain mandatory.
