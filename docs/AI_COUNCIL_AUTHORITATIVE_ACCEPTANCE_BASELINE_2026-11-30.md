@@ -6509,3 +6509,17 @@ This supplement adds the PR-triggered workflows that completed after the precedi
 - Supabase RLS / two-account isolation [#47109137171](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109137171): **SUCCESS**, isolated local RLS suite returned `Result: PASS`.
 
 These additional results strengthen the exact-head general Auth/session/isolation regression evidence. They do not exercise a real Turnstile browser challenge or the hosted Supabase CAPTCHA Secret; G2 remains **OPEN / IMPLEMENTED-UNVERIFIED**. PR #149 remains Draft/open/unmerged; Production remains at `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+
+
+## LATEST G2 UPDATE — OWNER-REPORTED TURNSTILE WIDGET CREATION (2026-12-03)
+
+The owner reported successful Cloudflare Turnstile Spin setup: the dashboard displayed **“Turnstile is ready”** and the Site key section. This is recorded as owner-reported widget creation; no raw Sitekey or Secret was provided to chat or committed.
+
+- Intended hostname supplied during setup: `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`. Actual Cloudflare widget ID, configured hostname allowlist, mode and account-side details are not independently verified yet.
+- Isolated Supabase test project independently identified as `ai-council-storage-test` / `pidcepvwsezdrlhxqksg` / `ACTIVE_HEALTHY`. Production project is distinct: `ai-council-storage-prod` / `wzhsilufajemyqtednie`.
+- Test Supabase Auth CAPTCHA Secret configuration and isolated test-app public Sitekey configuration remain pending. No live hosted Auth CAPTCHA accept/deny flow has yet been tested.
+- Store the Secret only in the isolated test project's Supabase Auth CAPTCHA provider settings; never store it in GitHub, source files, Streamlit Secrets, logs, CI, or chat. The public Sitekey belongs in `SUPABASE_AUTH_CAPTCHA_SITE_KEY` only in an isolated test app.
+- PR #149 remains Draft/open/unmerged, head `0205477903c1aaa6057493c8c155032b650519be`; exact-head CI does not substitute for a real hosted Turnstile check.
+- Detailed record: [AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
+
+**Gate status remains:** G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED. Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`. No Production Auth, Streamlit Secret, Cloudflare Worker, deployment, billing, permission, or provider configuration was changed.
