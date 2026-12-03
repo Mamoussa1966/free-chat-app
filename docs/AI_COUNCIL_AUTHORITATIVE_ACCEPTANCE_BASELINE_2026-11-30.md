@@ -6629,3 +6629,21 @@ The owner explicitly authorized (1) merging PR #149, (2) enabling Production CAP
 
 ### Safety and cost boundary
 No paid tools or credit-consuming browser actions, provider inference, Workers AI inference, plan upgrade, billing change, Production database/RLS migration, Cloudflare token/permissions mutation or credential transfer occurred. Production CAPTCHA/Auth settings were deliberately left unchanged rather than risk locking out users before the Production frontend Sitekey is configured. No test or Production Secret was placed in GitHub or chat.
+
+
+## OWNER-REPORTED PRODUCTION TURNSTILE DASHBOARD CONFIGURATION — 2026-12-03
+
+The owner reports that both Production dashboard steps were completed and saved successfully:
+
+1. Production Streamlit Community Cloud app Secrets now contains the public `SUPABASE_AUTH_CAPTCHA_SITE_KEY` value.
+2. Production Supabase project `wzhsilufajemyqtednie` → Authentication → Bot and Abuse Protection is set to Cloudflare Turnstile, the matching widget Secret was entered directly in Supabase, **Enable CAPTCHA protection** was enabled, and the settings were saved.
+
+Classify both dashboard actions as **OWNER-REPORTED / SAVED / NOT INDEPENDENTLY VERIFIED**. No raw Sitekey or Secret was provided in chat or committed. The connected Supabase project metadata read confirms `ACTIVE_HEALTHY`, but the available connector does not expose the hosted Auth CAPTCHA provider/toggle for readback. The production Streamlit URL could not be fetched by the current read-only verification environment; therefore runtime checkout SHA, widget rendering and loaded Sitekey are still UNVERIFIED.
+
+### Required live acceptance before G2 closure
+- Open the Production app on its exact allowed hostname and confirm that a Turnstile challenge is rendered on the Auth form.
+- Complete a fresh challenge and successfully sign in with an existing account; verify the normal post-login session/redirect.
+- Prove hosted Supabase Auth rejects missing, malformed/invalid, expired and replayed tokens, and accepts a fresh valid token for the relevant sign-in, signup and password-recovery request flows. Do not create a production test account or initiate a real password reset unless needed and explicitly controlled; prefer isolated test identities for negative-path probes.
+- Capture a current runtime/source identity bound to Production HEAD `324a077c150fa56c06486942bd3be512442b30fb`.
+
+**Disposition:** PR #149 remains MERGED; four post-merge workflows remain PASS; HIBP Free-plan residual is OWNER-ACCEPTED; Production Streamlit/Supabase dashboard configuration is OWNER-REPORTED / SAVED; runtime and hosted CAPTCHA behavior are UNVERIFIED. **G2 remains PARTIAL / NOT CLOSED. PUBLIC BETA remains NO-GO / BLOCKED.** Strict $0 and no-secrets-in-chat rules remain mandatory.
