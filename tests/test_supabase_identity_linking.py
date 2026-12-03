@@ -208,9 +208,15 @@ def test_pending_transaction_is_bound_to_original_user_and_issuer():
             now=1_800_000_100,
         )
 
+    other_issuer_tx = dict(tx)
+    other_issuer_tx["authorization_url"] = (
+        "https://github.com/login/oauth/authorize"
+        "?client_id=test-client&state=one-time-auth-state"
+        "&redirect_uri=https%3A%2F%2Fother-project.supabase.co%2Fauth%2Fv1%2Fcallback"
+    )
     with pytest.raises(ValueError, match="جلسة Supabase الأصلية"):
         validate_pending_github_link(
-            tx,
+            other_issuer_tx,
             expected_user_id=USER_ID,
             expected_issuer="https://other-project.supabase.co/auth/v1",
             now=1_800_000_100,
