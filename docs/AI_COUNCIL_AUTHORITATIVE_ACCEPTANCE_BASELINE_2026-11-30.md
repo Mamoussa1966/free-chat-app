@@ -6730,3 +6730,21 @@ New detail appended to [G2 owner setup correction](docs/AI_COUNCIL_G2_OWNER_SETU
 A sanitized aggregate grouped old test-project Auth logs by Referer hostname. The previously reported 10:00–12:00 UTC password-grant HTTP 200 requests and 14:00 UTC six captcha_failed requests all came from ai-council-supabase-pilot-test.streamlit.app. The separately recorded isolated private test app hostname is free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app (Issue #79 #7381563096). Its privacy/redirect-isolation owner-save commits are timestamped 14:46:46Z and 14:46:52Z (commits 135b2a28ddab93181752f2eaab22984a5936f78b and d6522c4b3c49a89d45294ec0f276562f26d4185a). Thus earlier logs predate the documented private test app setup and are from a different hostname; neither the successes nor failures count as current private-app hosted acceptance evidence.
 
 Do not attribute those old records to the configured private test app. Do not repeat completed setup instructions. G2 remains open only for fresh hosted acceptance evidence bound to the already configured current private test app and then a normal Production fresh-challenge sign-in. Strict $0: no paid browser automation or credits. No Auth request or Production change was made.
+
+---
+
+## G2 AUTH LOG REVALIDATION — 2026-12-03 17:50 UTC (READ-ONLY; PRIVATE HOST STILL UNOBSERVED)
+
+Detailed evidence: [AI_COUNCIL_G2_LIVE_AUTH_REVALIDATION_2026-12-03T1750Z.md](docs/AI_COUNCIL_G2_LIVE_AUTH_REVALIDATION_2026-12-03T1750Z.md), commit 60adc71a866b8b82ab5ef23d08e2dbde536e8cca.
+
+Exact read-only 24-hour log window: 2026-12-02T17:50:04.335Z through 2026-12-03T17:50:04.335Z. Both test and Production Supabase projects returned ACTIVE_HEALTHY.
+
+- Test project: all classified password-grant events still belong to the old pilot host `ai-council-supabase-pilot-test.streamlit.app`: HTTP 200 at 10:00 UTC (115), 11:00 UTC (6), and 12:00 UTC (22); HTTP 400 / `captcha_failed` at 14:00 UTC (6). **Zero classified Auth events came from the current private test host** `free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app`. Old-pilot traffic is not evidence for the current app.
+- Production host `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`: one `refresh_token` HTTP 200 at 11:00 UTC, one `pkce` HTTP 200 at 12:00 UTC, and one `refresh_token` HTTP 200 at 13:00 UTC. No classifiable password-grant or CAPTCHA event. These session events do not prove a Production password sign-in after the owner-reported CAPTCHA save.
+- Query returned only timestamp-hour, host, component, method, grant_type, status, error_code and grouped counts. No user identifiers, email, IP, request body, token, Sitekey or Secret was selected.
+
+The exact Production HEAD remains `324a077c150fa56c06486942bd3be512442b30fb`; the four recorded post-merge workflows remain SUCCESS and were not rerun. Public retrieval of both Streamlit URLs remains inaccessible via the available web channel. Connected Supabase tools cannot read Streamlit Secrets or hosted Auth CAPTCHA settings and no free authenticated Turnstile browser is exposed. No Auth request, signup, recovery email, Production mutation, deployment, paid browser/credit use or CI rerun occurred.
+
+Current official provider constraints are documented in the detail note: Supabase CAPTCHA applies to sign-in/sign-up/password reset; Cloudflare tokens are single-use and expire after 300 seconds, with replay detection eventually consistent (Cloudflare targets at least 99% rejection for repeat validations received five seconds or more after initial success). Replay probes must be sequential and delayed at least five seconds.
+
+**Disposition unchanged: G2 PARTIAL/OPEN.** Owner-reported setup remains complete and must not be repeated. Remaining work is real fresh-token acceptance on the exact private test host; controlled isolated negative-path proof (missing/invalid/expired/replayed); then one normal Production password sign-in with a fresh challenge. HIBP Free-plan residual remains OWNER-ACCEPTED. G7/G8 remain ACCEPTED/PASS and frozen closed. Only G2 and G9 remain open; Public Beta remains NO-GO.
