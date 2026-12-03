@@ -526,7 +526,7 @@ def test_github_link_transaction_is_encrypted_inside_existing_browser_envelope()
         "expires_at": now + 600,
         "code_verifier": "A" * 64,
         "transaction_id": "0123456789abcdef0123456789abcdef",
-        "session_fingerprint": hashlib.sha256(b"access").hexdigest(),
+        "session_fingerprint": hashlib.sha256(b"access-token-A").hexdigest(),
         "authorization_url": (
             "https://github.com/login/oauth/authorize"
             "?client_id=test-client&state=one-time-state"
@@ -560,6 +560,7 @@ def test_unseal_browser_envelope_discards_expired_link_transaction_but_keeps_ses
         "expires_at": now - 300,
         "code_verifier": "A" * 64,
         "transaction_id": "0123456789abcdef0123456789abcdef",
+        "session_fingerprint": hashlib.sha256(b"access-token-A").hexdigest(),
         "authorization_url": (
             "https://github.com/login/oauth/authorize"
             "?client_id=test-client&state=one-time-state"
@@ -600,6 +601,7 @@ def test_activate_session_preserves_only_a_matching_pending_github_link_on_recon
         "expires_at": now + 600,
         "code_verifier": "A" * 64,
         "transaction_id": "0123456789abcdef0123456789abcdef",
+        "session_fingerprint": hashlib.sha256(b"access").hexdigest(),
         "authorization_url": (
             "https://github.com/login/oauth/authorize"
             "?client_id=test-client&state=one-time-state"
