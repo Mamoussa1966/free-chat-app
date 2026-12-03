@@ -141,3 +141,23 @@ The owner reports that the requested Streamlit app Sharing step was completed su
 - No secrets were entered or requested in this checkpoint. No Production settings, Streamlit app, Cloudflare widget, Supabase Production settings, worker, deployment, billing or permissions were changed.
 
 **G2 remains OPEN / IMPLEMENTED-UNVERIFIED; G4 CLOSED / PASS; G9 OPEN / PARTIAL; PUBLIC BETA NO-GO.**
+
+
+## G2 ISOLATED STREAMLIT TEST APP — PRIVATE SHARING SAVED (OWNER-REPORTED, 2026-12-03)
+
+The owner now confirms that the isolated Streamlit test app `free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app` (repo branch `security/g2-turnstile-captcha`, entrypoint `app.py`) has the Sharing option **Only specific people can view this app** selected and that **Save changes** completed successfully. This supersedes the earlier pending-save report. Classification: **OWNER-REPORTED / SAVED / NOT INDEPENDENTLY VERIFIED**. At the owner's request, no further screenshots are requested to conserve the free usage quota; do not describe the privacy state as independently verified.
+
+### Source-level test isolation findings (read-only review of PR #149 feature HEAD)
+- `get_supabase_config()` reads only `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_AUTH_ENABLED` from the test app's Streamlit Secrets/environment. It does not automatically bind to the Production Supabase project.
+- The public Turnstile Sitekey is read from `SUPABASE_AUTH_CAPTCHA_SITE_KEY`. The widget Secret is not read by application code.
+- **Recovery redirect hazard:** if `SUPABASE_AUTH_RECOVERY_REDIRECT_URL` is absent, the current feature code defaults to `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/` (the existing app hostname), not the isolated test app. Before testing password recovery, explicitly set this variable to `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app/` in the isolated test app and add that exact URL to the isolated test Supabase project's Auth URL Configuration → Additional Redirect URLs. Do not alter Production URL configuration.
+- The isolated Supabase project `ai-council-storage-test` / `pidcepvwsezdrlhxqksg` was independently read as `ACTIVE_HEALTHY`; its API URL and active public publishable key were read-only verified. No service-role or secret key is used or needed.
+- The app's private Sharing state is owner-reported only; no app Sitekey has been entered yet and no live Auth/CAPTCHA request has been made.
+
+### Safe next sequence
+1. Verify/add the exact test hostname `free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app` to the existing Turnstile widget's allowed hostnames; keep its Secret only in the test Supabase Auth CAPTCHA setting.
+2. Configure only the isolated test app with the test project's URL, its publishable key, `SUPABASE_AUTH_ENABLED=true`, the public Sitekey, and the test-only recovery redirect URL above. Do not copy Production Secrets or provider credentials into this app.
+3. Add the same test redirect URL to the isolated test project's Additional Redirect URLs before a recovery email test.
+4. Test CAPTCHA denial/acceptance against the isolated test project only. No Production Auth/Streamlit/Cloudflare Worker/secret/permission/billing/deployment mutation is authorized by this checkpoint.
+
+**Gate status unchanged:** G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED. Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`. Strict $0 and no-secret-in-chat rules remain mandatory.
