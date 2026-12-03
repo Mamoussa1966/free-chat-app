@@ -6392,3 +6392,57 @@ This section supersedes all previous G4 OPEN / BLOCKED statements in this Baseli
 **G4 = CLOSED / PASS (2026-12-03).** Identity binding, runtime SHA, deployed positive and negative dispatcher behavior, durable denial audit, Edge Function source parity, role grants, and Supabase Dashboard exposed-schema restriction are all evidenced.
 
 **Only G2 and G9 remain OPEN. PUBLIC BETA remains NO-GO / BLOCKED.** G4 closure does not authorize public beta, paid features, provider calls, production changes, or merging unrelated open PRs. Strict $0, no secrets in chat, and no unapproved production mutations remain mandatory.
+
+
+---
+
+## DAILY ENGINEERING REVALIDATION — 2026-12-03 (current session; evidence-only)
+
+This checkpoint follows the mandatory order: latest live Baseline, newest actual Issue #79 comment, then Production ref, open PRs/reviews, exact-head CI and available Cloudflare/Streamlit evidence. It supersedes any stale status snapshot below where the exact current references differ, while preserving prior history.
+
+### Authoritative refs at revalidation
+- Repository: `Mamoussa1966/free-chat-app`.
+- Evidence-only branch: `evidence/acceptance/20261202-1a9af6d-live-gate-review`; branch HEAD before this append: `26934a4673bb2c0dfdcd2833089544dcfff540dd`.
+- Baseline file blob before this append: `5085ade1298caf4b1006687133a63e52e35720bb`.
+- Newest actual Issue #79 comment read before this append: [#7378212467](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7378212467).
+- Production branch: `gitops-v0.4-final`.
+- Direct Production HEAD: `84ffb37c803b61ae571e361848de3a83caf3a78d`, commit timestamp `2026-12-03T11:21:00Z`; commit message: align tracked G4 migration history with Supabase remote.
+
+### Current production CI and PR boundary
+- Exact-head AI Council CI / regression-and-package run [#47107551359](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47107551359) completed **SUCCESS** on `84ffb37c803b61ae571e361848de3a83caf3a78d`. This closes the in-progress observation from the earlier checkpoint; it is not a deployment attestation.
+- Exact-head production runs #47095076038 (HOTFIX164.16) and #47095076207 (HOTFIX164.17) are SUCCESS. Run #47095076031 (HOTFIX164.15) is SUCCESS at workflow level, but its separate publish-only job was SKIPPED; do not describe it as a deployment.
+- Current open PR review/status read: #143 and #136 are non-draft but unmerged and based on stale Production SHAs `f055100...` and `20c0a34...` respectively; #135/#134/#133 are drafts on `20c0a34...`; #128/#127 are drafts on `487fd1d...`; #118 is draft on `9bb006b...`; #112 is draft on `b4883ff...`. No open PR is based on current HEAD `84ffb37...`. No review submissions were returned for #143/#136/#135/#134/#133/#128/#127/#112; #118 has only an owner-authored COMMENTED review, not an independent approval. Do not merge, retarget or close any of these as part of this checkpoint.
+- PRs #145, #147 and #148 remain merged at the already-recorded commits. No PR merge, deployment, restart, source migration, branch protection or permissions change occurred in this checkpoint.
+
+### Gate status — G4 stays closed; only G2 and G9 are open
+- **G4 = CLOSED / PASS** remains controlling from the newest Issue #79 comment and the final Baseline section above. The owner identity / exact Auth UUID binding, authenticated Worker Admin allow/deny path and denial audit, active Edge Function source parity, and Data API Exposed Schemas restriction are evidenced. Do not reopen or repeat accepted G4 checks.
+- **G2 = OPEN**: Supabase-hosted HIBP leaked-password screening is not available on the current Supabase Free plan; CAPTCHA was disabled in the latest protected Auth report. Password minimum 12 is the accepted policy; it is not a release defect and must not be raised solely to appear stricter. Other Auth posture items remain G3 accepted residuals, not separate release gates.
+- **G9 = OPEN / PARTIAL**: account plan/entitlement, complete billing/charges, billable usage, actual Workers AI use, current Observability/Log Explorer and complete real end-user traffic proof are not all established.
+- Public Beta remains **NO-GO / BLOCKED** while G2 and G9 are open. G1/G3/G5/G6/G7/G8 retain their already accepted dispositions. G6 remains OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER; do not request a second reviewer.
+
+### Streamlit and Council send behavior
+- The owner-provided post-reload Streamlit runtime screen recorded in the newest G4 closure evidence displays the exact current Production checkout SHA `84ffb37c803b61ae571e361848de3a83caf3a78d`. Preserve this as owner-supplied runtime evidence; G7 remains accepted with its recorded process caveat. No restart or repeat browser acceptance was performed or required.
+- Current Production `main.py` makes provider selection explicit per message. Eligible provider seats require credentials, configured model candidates and a passing zero-cost policy. The default selected provider list is empty; Send does not dispatch unless the user selects eligible seats or explicitly selects “حفظ الرسالة فقط دون استدعاء أي نموذج”. When no eligible free seat exists, the UI warns and blocks model dispatch. This is a cost/consent fail-closed behavior, not proof that the entire application is globally disabled. Do not auto-select a seat, bypass allowlists, invoke a provider, or weaken the guard to make the button active.
+
+### Cloudflare freshness and account evidence
+- Latest available protected Cloudflare account report at this revalidation remains run [#47072239426](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47072239426), artifact [#15702701066](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47072239426/artifacts/15702701066), exact source SHA `6765185346f7c27609241e95908baab6ee94ad7a`. It is **stale for current Production HEAD `84ffb37...`**. No current-SHA report/artifact was available in the connected read-only GitHub surface during this session.
+- That older report proves only for its own SHA: the canary had one serving version / 100% allocation, active version-to-build source mapping PASS, and health HTTP 200. Its four returned 24-hour analytics rows (4 requests, 0 errors, 0 subrequests) do not prove complete end-user application traffic or billing usage.
+- The same report still had subscriptions/history as empty arrays (not zero-charge proof), billing profile/unpaid invoice reads HTTP 404, Billable Usage HTTP 403, Workers AI analytics no rows (`NO_ROWS_RETURNED_NOT_ZERO_USAGE`), and missing `observability` root / `observability.enabled`. Therefore account Free/Paid plan, complete charges, actual Workers AI usage, current observability ingestion/retention and Log Explorer remain **UNVERIFIED**. Do not infer zero usage or zero charges.
+- No direct Cloudflare account connector or authorized GitHub workflow-dispatch action is available in this session. The protected `controlled-account-acceptance.yml` workflow remains read-only and scheduled at 10:15 Asia/Riyadh; no dispatch, dummy commit, scope expansion, paid browser, Worker/API mutation or provider/Workers AI inference was attempted.
+- Existing isolated candidate branch `automation/cloudflare-account-billing-usage-readonly-20261202`, commit `15d071b5b6a1e6495183ddfa6d70e513b8953ed1`, changes the Workers AI Analytics date filter from `date` equality to inclusive `date_geq/date_leq`. Candidate CI [#46852638257](https://github.com/Mamoussa1966/free-chat-app/actions/runs/46852638257) is SUCCESS and the only changed file is the controlled-account workflow. The Cloudflare GraphQL schema documents both date equality and date range operators; the change is an isolated candidate, not proven to be a production defect or a fresh account-data result. It is not merged, not deployed and not a substitute for a current-SHA protected report. Do not cherry-pick/merge automatically.
+
+### G2 free remediation research (design evidence only; no implementation or configuration change)
+- Supabase Auth official CAPTCHA docs updated 2026-11-18 document support for Cloudflare Turnstile and hCaptcha, including a frontend `captchaToken` passed to Auth flows: https://supabase.com/docs/guides/auth/auth-captcha.
+- Cloudflare Turnstile official plan docs updated 2026-08-14 list a Free plan for most production applications, up to 20 widgets and unlimited challenges/verifications: https://developers.cloudflare.com/turnstile/plans/. Turnstile is a viable zero-subscription CAPTCHA candidate, but closure still requires an approved widget, secret set only in the authorized Dashboard, frontend integration and Supabase Auth server-side validation; do not enter secrets or change production settings in this checkpoint.
+- HIBP's official Pwned Passwords range API is free and requires no API key; it uses k-anonymity by sending only the first five SHA-1 characters and comparing returned suffixes locally: https://haveibeenpwned.com/API/v3. This is not the same as enabling Supabase-hosted HIBP enforcement. An application-side compensating check must cover every password creation/change/recovery path and fail safely; never transmit or log a plaintext password or complete hash.
+- Supabase's existing hosted HIBP feature remains unavailable on the Free plan; no upgrade is permitted. G2 remains OPEN until CAPTCHA is fully enforced and the accepted password-compromise control is implemented and evidenced, or a documented policy disposition is made by the owner.
+
+### Automation instruction/state maintenance
+- Updated the existing daily Engineering task instructions to the current mandatory read order, current Production/Gate state, Cloudflare freshness requirements and strict safety rules; re-enabled that existing task at its original daily 09:00 Asia/Riyadh schedule. No duplicate task was created and no schedule/timezone was changed.
+- Refreshed the existing Security/Public Beta report-only task instructions; it remains enabled at its original daily 10:00 Asia/Riyadh schedule.
+- Refreshed the existing Free-provider monitor instructions; it remains paused/disabled (no provider API probing). The two legacy standalone Cloudflare monitor tasks remain paused/expired; do not reactivate them or create duplicates. Cloudflare evidence review remains part of Engineering's daily run.
+
+### Non-actions / final decision
+- Evidence-only Baseline update; no Production code, database, Auth/RLS, operator, secret, token/scope, Cloudflare account/Worker/settings/traffic/billing, permission, branch protection, deployment, restart or PR merge changed.
+- No provider API or Workers AI inference was made; no paid tool/credit was used; no successful test was repeated.
+- **Gate decision: G2 OPEN; G9 OPEN / PARTIAL; G4 CLOSED / PASS; PUBLIC BETA NO-GO.** Exact current Production CI is green, and owner-supplied Streamlit SHA matches Production; neither fact substitutes for the missing Cloudflare and G2 acceptance evidence.
