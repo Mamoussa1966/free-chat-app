@@ -152,7 +152,7 @@ def test_missing_optional_captcha_token_preserves_pre_captcha_request_shape(oper
         assert call["json"] == {"email": "person@gmail.com"}
 
 
-@pytest.mark.parametrize("bad_token", ["token with space", "token\nwith-newline", "x" * 8193])
+@pytest.mark.parametrize("bad_token", ["token with space", " token", "token ", "token\nwith-newline", "x" * 8193])
 def test_invalid_captcha_token_is_rejected_before_auth_network_request(bad_token):
     client, transport = make_client()
 
