@@ -48,6 +48,9 @@ GITHUB_LINK_SUCCESS_NOTICE_KEY = "_supabase_github_identity_link_success"
 GITHUB_LINK_CALLBACK_READY_KEY = "_supabase_github_identity_link_callback_ready"
 _GITHUB_LINK_CALLBACK_COMPONENT_KEY = "_supabase_github_identity_link_callback"
 _GITHUB_LINK_CALLBACK_PENDING_KEY = "_supabase_github_identity_link_callback_pending"
+_AUTH_CAPTCHA_RESET_GENERATION_KEY = "_supabase_auth_captcha_generation"
+_AUTH_CAPTCHA_COMPONENT_KEY = "_supabase_auth_captcha"
+_AUTH_CAPTCHA_NOTICE_KEY = "_supabase_auth_captcha_notice"
 _RECOVERY_CALLBACK_COMPONENT_JS = r"""
 export default function({ setStateValue, setTriggerValue }) {
   let captured = false;
@@ -229,6 +232,123 @@ _GITHUB_LINK_CALLBACK_COMPONENT = declare_component_v2(
     html="<span aria-hidden='true'></span>",
     css="span { display: none !important; }",
     js=_GITHUB_LINK_CALLBACK_COMPONENT_JS,
+)
+
+_AUTH_CAPTCHA_COMPONENT_JS = r"""
+export default function(component) {
+  const { data = {}, parentElement, setStateValue } = component;
+  const siteKey = String(data.site_key || "").trim();
+  const generation = Number.isSafeInteger(data.generation) ? data.generation : 0;
+  const root = parentElement.querySelector("[data-turnstile-root]");
+  const status = parentElement.querySelector("[data-turnstile-status]");
+  let disposed = false;
+  let widgetId = null;
+
+  function publish(name, value) {
+    if (!disposed) setStateValue(name, value);
+  }
+
+  function setStatus(value, message) {
+    if (status) status.textContent = message;
+    publish("status", value);
+  }
+
+  const previousGeneration = parentElement.dataset.authCaptchaGeneration;
+  if (previousGeneration !== String(generation)) {
+    parentElement.dataset.authCaptchaGeneration = String(generation);
+    publish("generation", generation);
+    publish("token", "");
+  }
+
+  if (!siteKey || siteKey.length > 255 || siteKey.indexOf(" ") >= 0) {
+    setStatus("configuration_error", "إعداد مفتاح موقع Turnstile غير صالح.");
+    return () => {};
+  }
+
+  if (!root) {
+    setStatus("component_error", "تعذّر تهيئة مساحة التحقق الأمني.");
+    return () => {};
+  }
+
+  function renderWidget() {
+    if (disposed || !window.turnstile || !root.isConnected) return;
+    try {
+      widgetId = window.turnstile.render(root, {
+        sitekey: siteKey,
+        action: "auth",
+        callback(token) {
+          if (!disposed && typeof token === "string" && token.length > 0 && token.length <= 8192) {
+            publish("generation", generation);
+            publish("token", token);
+            setStatus("verified", "تم اجتياز التحقق الأمني.");
+          }
+        },
+        "expired-callback"() {
+          publish("token", "");
+          setStatus("expired", "انتهت صلاحية التحقق؛ أكمل التحدي مرة أخرى.");
+        },
+        "error-callback"() {
+          publish("token", "");
+          setStatus("error", "تعذّر إكمال التحقق الأمني؛ أعد المحاولة.");
+        },
+        "timeout-callback"() {
+          publish("token", "");
+          setStatus("expired", "انتهت مهلة التحقق؛ أعد المحاولة.");
+        }
+      });
+      setStatus("ready", "أكمل اختبار Cloudflare Turnstile للمتابعة.");
+    } catch (_error) {
+      publish("token", "");
+      setStatus("error", "تعذّر تحميل تحدي التحقق الأمني.");
+    }
+  }
+
+  function failToLoad() {
+    publish("token", "");
+    setStatus("error", "تعذّر تحميل Cloudflare Turnstile. لا يمكن متابعة هذا الطلب دون التحقق.");
+  }
+
+  if (window.turnstile && typeof window.turnstile.render === "function") {
+    renderWidget();
+  } else {
+    let script = document.querySelector("script[data-ai-council-turnstile='true']");
+    const created = !script;
+    if (!script) {
+      script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.dataset.aiCouncilTurnstile = "true";
+    }
+    script.addEventListener("load", renderWidget, { once: true });
+    script.addEventListener("error", failToLoad, { once: true });
+    if (created) document.head.appendChild(script);
+    setStatus("loading", "جارٍ تحميل التحقق الأمني…");
+  }
+
+  return () => {
+    disposed = true;
+    if (widgetId !== null && window.turnstile) {
+      try { window.turnstile.remove(widgetId); } catch (_error) {}
+    }
+    if (root) root.replaceChildren();
+  };
+}
+""";
+_AUTH_CAPTCHA_COMPONENT = declare_component_v2(
+    "ai_council_supabase_turnstile_captcha_v2",
+    html=(
+        "<div class='auth-turnstile-shell'>"
+        "<div data-turnstile-root></div>"
+        "<div data-turnstile-status role='status' aria-live='polite'>"
+        "جارٍ تحميل التحقق الأمني…</div></div>"
+    ),
+    css=(
+        ".auth-turnstile-shell { display: flex; flex-direction: column; "
+        "align-items: flex-start; gap: .35rem; min-height: 82px; }"
+        "[data-turnstile-status] { font-size: .82rem; color: var(--text-color); }"
+    ),
+    js=_AUTH_CAPTCHA_COMPONENT_JS,
 )
 
 # Publishable key is intentionally public by Supabase design. It is used only
@@ -434,6 +554,68 @@ def _render_github_link_callback_component(st: Any) -> tuple[dict[str, Any] | No
             payload = result.get("github_link_callback")
         checked = result.get("github_link_checked", checked)
     return payload if isinstance(payload, dict) else None, bool(checked), True
+
+
+def _render_auth_captcha(st: Any) -> tuple[str, bool, str]:
+    """Render one transient Turnstile challenge shared by login/signup/recovery."""
+    site_key = _secret(st, "SUPABASE_AUTH_CAPTCHA_SITE_KEY")
+    if not site_key:
+        return "", False, "not_configured"
+    if len(site_key) > 255 or any(character.isspace() for character in site_key):
+        return "", True, "configuration_error"
+
+    try:
+        generation = int(st.session_state.get(_AUTH_CAPTCHA_RESET_GENERATION_KEY, 0))
+    except (TypeError, ValueError):
+        generation = 0
+        st.session_state[_AUTH_CAPTCHA_RESET_GENERATION_KEY] = generation
+
+    try:
+        result = _AUTH_CAPTCHA_COMPONENT(
+            data={"site_key": site_key, "generation": generation},
+            on_token_change=lambda: None,
+            on_generation_change=lambda: None,
+            on_status_change=lambda: None,
+            key=_AUTH_CAPTCHA_COMPONENT_KEY,
+        )
+    except Exception:
+        return "", True, "component_error"
+
+    if isinstance(result, dict):
+        token = result.get("token", "")
+        token_generation = result.get("generation")
+        status = result.get("status", "loading")
+    else:
+        token = getattr(result, "token", "")
+        token_generation = getattr(result, "generation", None)
+        status = getattr(result, "status", "loading")
+
+    if token_generation != generation:
+        token = ""
+    if not isinstance(token, str) or not token or len(token) > 8192:
+        token = ""
+    return token, True, str(status or "loading")
+
+
+def _rotate_auth_captcha(st: Any, *, notice_level: str = "", notice: str = "") -> None:
+    """Invalidate the single-use token after every attempted Auth request."""
+    if notice and notice_level in {"success", "info", "warning", "error"}:
+        st.session_state[_AUTH_CAPTCHA_NOTICE_KEY] = (notice_level, notice)
+    try:
+        generation = int(st.session_state.get(_AUTH_CAPTCHA_RESET_GENERATION_KEY, 0))
+    except (TypeError, ValueError):
+        generation = 0
+    st.session_state[_AUTH_CAPTCHA_RESET_GENERATION_KEY] = generation + 1
+    st.rerun()
+
+
+def _render_auth_captcha_notice(st: Any) -> None:
+    notice = st.session_state.pop(_AUTH_CAPTCHA_NOTICE_KEY, None)
+    if not isinstance(notice, (tuple, list)) or len(notice) != 2:
+        return
+    level, message = notice
+    if level in {"success", "info", "warning", "error"} and isinstance(message, str):
+        getattr(st, level)(message)
 
 
 def _render_browser_session_bridge(st: Any) -> Any:
