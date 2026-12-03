@@ -19,6 +19,7 @@ from supabase_mfa import SupabaseMFAClient, SupabaseMFAError, session_assurance_
 from supabase_identity_linking import validate_pending_github_link
 from supabase_streamlit_auth import (
     AUTH_SESSION_KEY,
+    GITHUB_LINK_CALLBACK_READY_KEY,
     GITHUB_LINK_PENDING_KEY,
     _PENDING_BROWSER_PAYLOAD,
     _schedule_browser_write,
@@ -533,6 +534,15 @@ with st.container(border=True):
             st.warning(
                 "ربط GitHub متوقف احترازيًا حتى تتوفر جلسة Fernet المشفّرة؛ "
                 "لن نخزن PKCE verifier في تخزين المتصفح كنص صريح."
+            )
+        elif not st.session_state.get(GITHUB_LINK_CALLBACK_READY_KEY, False):
+            st.info("جارٍ تهيئة مستقبِل عودة OAuth. سيُتاح بدء الربط بعد اكتمال تهيئته.")
+            st.button(
+                "بدء ربط GitHub بالجلسة الحالية",
+                key="cf_admin_start_github_link",
+                type="primary",
+                use_container_width=True,
+                disabled=True,
             )
         elif st.button(
             "بدء ربط GitHub بالجلسة الحالية",
