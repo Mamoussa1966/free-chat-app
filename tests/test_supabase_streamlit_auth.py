@@ -631,3 +631,36 @@ def test_activate_session_preserves_only_a_matching_pending_github_link_on_recon
 
     assert auth.GITHUB_LINK_PENDING_KEY not in st.session_state
     assert st.session_state[auth.AUTH_SESSION_KEY]["user_id"] == other_user_session.user_id
+
+
+def test_github_callback_listener_not_ready_does_not_block_existing_auth_session(monkeypatch):
+    from types import SimpleNamespace
+
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    stored = session_state()
+    st.session_state[auth.AUTH_SESSION_KEY] = stored
+
+    class FakeClient:
+        def restore_or_refresh(self, _state):
+            return SimpleNamespace(
+                user_id=USER_ID,
+                issuer=ISSUER,
+                to_state=lambda: dict(stored),
+            )
+
+    monkeypatch.setattr(auth, "_client", lambda _st: FakeClient())
+    monkeypatch.setattr(
+        auth,
+        "_render_recovery_callback_component",
+        lambda _st: (None, True, True),
+    )
+    monkeypatch.setattr(
+        auth,
+        "_render_github_link_callback_component",
+        lambda _st: (None, False, True),
+    )
+    monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
+
+    assert auth.ensure_supabase_auth(st) is True
+    assert st.session_state[auth.AUTH_SESSION_KEY]["user_id"] == USER_ID
+    assert auth.GITHUB_LINK_CALLBACK_READY_KEY not in st.session_state
