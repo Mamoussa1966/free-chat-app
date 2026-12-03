@@ -1,0 +1,77 @@
+# AI Council — G2 Turnstile implementation progress (2026-12-03)
+
+## Decision and current state
+
+**G2 = OPEN / IMPLEMENTED-UNVERIFIED. Public Beta = NO-GO / BLOCKED.**
+
+The isolated application implementation is proposed in Draft PR #149. Exact-head CI and existing Auth/browser regression workflows pass, but there is no real Turnstile token verification through the hosted Supabase Auth service yet. No Production Auth CAPTCHA setting, Production Streamlit Secret, Cloudflare widget, Production deployment, or PR merge was changed/performed.
+
+## Governing refs re-read for this checkpoint
+
+- Evidence-only branch: `evidence/acceptance/20261202-1a9af6d-live-gate-review`.
+- Previous Baseline commit read: `2eb8de91a8b08e47b6594d504d6c995095fc4398` (the preceding Engineering Issue #79 record).
+- Previous newest Issue #79 comment read: [#7378811152](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7378811152).
+- Production branch `gitops-v0.4-final`: `84ffb37c803b61ae571e361848de3a83caf3a78d`, unchanged through this isolated work.
+- Draft PR: [#149](https://github.com/Mamoussa1966/free-chat-app/pull/149).
+- Feature branch: `security/g2-turnstile-captcha`.
+- Latest verified feature head: `0205477903c1aaa6057493c8c155032b650519be`.
+
+## Implementation in PR #149
+
+The proposal modifies only the Auth client/UI, tests and this evidence note:
+
+- `supabase_auth.py`: adds optional `captcha_token` arguments to email/password sign-up, password sign-in and password-recovery request. The client forwards the one-use token in Supabase GoTrue's `gotrue_meta_security.captcha_token` request metadata. Tokens with surrounding whitespace, control characters or length above the bound are rejected before any Auth network request.
+- `supabase_streamlit_auth.py`: adds a Streamlit Components v2 Cloudflare Turnstile widget using the official explicit-rendering script. Only the public Sitekey is read from `SUPABASE_AUTH_CAPTCHA_SITE_KEY`. The token is kept in transient component state and is not written to localStorage, the encrypted session envelope, URL, log or repo. Token generation is checked, and each attempted Auth request invalidates the token so a fresh one-use challenge is required. Configured CAPTCHA fails closed on widget/config/load/token errors.
+- `tests/test_supabase_captcha.py`: request payload, token validation and optional-compatibility tests with fake Auth transport.
+- `tests/test_supabase_streamlit_auth_captcha.py`: component state, generation invalidation, fail-closed configuration and no-persistent-browser-storage assertions.
+- `docs/AI_COUNCIL_G2_TURNSTILE_CLOSURE_2026-12-03.md`: controlled rollout and acceptance criteria.
+
+The component is deliberately not wired to Production settings until the hosted Auth validator and a real browser flow are proven in the isolated test project.
+
+## Exact-head CI and acceptance evidence
+
+All references below belong to the same exact feature head `0205477903c1aaa6057493c8c155032b650519be`:
+
+- [AI Council CI / regression and release package #47109127978](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109127978): **SUCCESS**, full suite **1,187 passed / 3 skipped**, release candidate ZIP validation passed.
+- [Supabase Auth sessions, refresh and PostgREST RLS #47109136978](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109136978): **SUCCESS**, against the isolated, pinned test project. This run does not configure or validate Turnstile CAPTCHA.
+- [Mobile/Auth browser acceptance #47109136752](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47109136752): **SUCCESS** for the existing email/password login, encrypted session restore, account switching, and real Council phone viewport. This run did not solve a Turnstile challenge or validate the Supabase server-side CAPTCHA secret.
+- PR #149 has no submitted reviews or inline review threads at this checkpoint. It remains Draft/open/unmerged.
+
+Two early checks failed and were corrected before the successful exact-head run:
+1. The first import check showed that Streamlit v2 interprets the CSS argument as file-backed assets requiring `pyproject.toml` asset_dir. The component was corrected to use inline HTML styling.
+2. The next full suite found one incorrect test double: it returned the current component generation while the test expected an old generation. The test now simulates a genuinely stale generation. The corrected exact-head full suite passed.
+
+## HIBP plan limitation and residual
+
+Production already has an application-side HIBP range check on signup and password recovery password update:
+
+- SHA-1 is computed locally; only the first five hex characters are sent to the HIBP range endpoint (k-anonymity).
+- The complete padded response is validated; malformed, incomplete, duplicate or failed responses fail closed.
+- This does not equal Supabase's native hosted Auth breached-password protection. A client outside the app can call hosted Auth directly, bypassing the app-side pre-check.
+- Supabase's native leaked-password protection is documented as Pro+; the project must remain Free under the $0 policy.
+- Supabase's Password Verification Attempt Hook is available only on Teams/Enterprise, not Free, so it is not a no-cost route to enforce the app's HIBP screening on every hosted Auth password verification.
+
+Do not claim the HIBP part of G2 is fully closed, and do not upgrade the plan.
+
+## Required remaining test-project acceptance
+
+1. Complete the owner-authorized Cloudflare account browser sign-in handoff and verify that the account shows the Free Turnstile entitlement.
+2. Create a Free Turnstile widget restricted to the exact isolated-test hostname(s) first. Record only widget ID and public Sitekey in the evidence record; never persist the Secret.
+3. Configure the Secret directly in the isolated Supabase test project's Authentication → CAPTCHA settings. Do not put it in GitHub, Streamlit Secrets, PR, repo file, CI output or chat.
+4. Supply only the public Sitekey to the isolated app config.
+5. Prove using the actual hosted test project's Auth endpoints:
+   - missing token is denied;
+   - invalid/expired/replayed token is denied;
+   - a valid freshly solved Turnstile challenge is accepted;
+   - these outcomes are separately demonstrated for password sign-in, signup and password-recovery request.
+6. Confirm the UI clears the token after attempted requests and requires a new challenge.
+7. Only after the isolated test passes, produce a separate Production configuration plan and get the specific production change approval. Keep Production Auth CAPTCHA disabled and Production Streamlit secrets untouched until that step is explicitly authorized and coordinated.
+
+## Global release state and non-actions
+
+- G4 = CLOSED / PASS as recorded in the authoritative Baseline.
+- G2 = OPEN / IMPLEMENTED-UNVERIFIED.
+- G9 = OPEN / PARTIAL (Cloudflare plan/billing, Workers AI use, Observability/Log Explorer and complete live traffic remain unverified).
+- **PUBLIC BETA = NO-GO / BLOCKED.**
+- PR #149 is Draft/unmerged. No production source/settings, Supabase Auth, Streamlit Secrets, Cloudflare widget, Worker, billing, permission or migration was changed. No deployment, inference, paid API or credit was used.
+- Keep all $0, no-secrets, no-unauthorized-production-mutation and no-unapproved-merge rules in force.
