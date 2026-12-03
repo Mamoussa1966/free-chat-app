@@ -78,7 +78,7 @@ def test_invalid_public_site_key_fails_closed_without_mounting(monkeypatch):
 
     assert token == ""
     assert enabled is True
-    assert status == "configuration_error"
+    assert status == "sitekey_invalid"
     assert mounted == []
 
 
