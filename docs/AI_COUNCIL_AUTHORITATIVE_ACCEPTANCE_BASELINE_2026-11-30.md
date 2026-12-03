@@ -5903,3 +5903,72 @@ Therefore Gate 4 remains **BLOCKED / NOT_READY**, with no identity link complete
 3. Re-run the existing protected `controlled-account-acceptance.yml` against `gitops-v0.4-final`. Proceed only if the sanitized artifact says `READY_FOR_OWNER_OAUTH`.
 4. Only then implement/review the app's user-initiated linkIdentity/PKCE UI, with original-session binding and same-Auth-user check. The owner completes GitHub consent in their own browser. Verify exactly one `provider='github'` identity with provider ID `319539287` on the same Auth UUID as the existing enabled operator.
 5. Prepare a separate, versioned fail-closed dispatcher migration and positive/negative tests. Never edit/replay applied migration `20261202091508`. Keep the migration unmerged/unapplied until separately authorized and validated.
+
+
+---
+
+## OWNER-CORRECTED ACCEPTANCE MATRIX — ONLY G2, G4 AND G9 REMAIN OPEN (2026-12-03)
+
+This addendum records the owner's explicit acceptance correction and supersedes all conflicting gate-status labels in older historical addenda. It does not delete or conceal historical evidence or residual-risk notes. **Exactly three release gates remain open: G2, G4 and G9.** Do not reopen an accepted gate merely because older copied rows or caveats say OPEN.
+
+| Gate | Accepted status | Disposition |
+|---|---|---|
+| G1 — SECURITY INVOKER / private dispatcher boundary | CLOSED / PASS | Current Production catalog/ACL evidence supports the public invoker wrapper and guarded private implementation. |
+| G2 — HIBP / CAPTCHA | OPEN | HIBP remains unavailable/disabled on the Supabase Free plan; CAPTCHA is disabled. Keep this single gate open for these controls. |
+| G3 — Hosted Auth posture | ACCEPTED / PASS WITH RECORDED RESIDUALS | Auth configuration is read and its residuals are recorded. These residuals do not create a fourth open gate; the CAPTCHA/HIBP items are tracked under G2. |
+| G4 — Owner GitHub identity ↔ Supabase Auth ↔ enabled Worker Admin operator | OPEN / BLOCKED | OAuth provider configuration is NOT_READY; no GitHub identity is linked to the enabled operator. |
+| G5 — PostgREST / private-schema / RLS isolation | CLOSED / PASS | Current controlled-account report confirms private_cloudflare is not exposed or in extra search_path; existing accepted RLS evidence stands. Do not repeat successful tests absent material change. |
+| G6 — Governance | CLOSED — OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER | Explicit owner waiver is controlling. It is not independent assurance, but no second account/reviewer is required. Do not reopen or ask again. |
+| G7 — Streamlit runtime acceptance | ACCEPTED / PASS WITH RECORDED PROCESS CAVEAT | Preserve the previously accepted runtime evidence and caveat. Do not reopen absent a changed Production SHA or concrete regression. |
+| G8 — HOTFIX164.30 targeted closure | ACCEPTED / PASS | Existing selected-request, read-only closure evidence remains accepted. Do not repeat successful tests absent a changed Production SHA or concrete regression. |
+| G9 — Cloudflare account / billing / Workers AI / Observability | OPEN / PARTIAL | Current source mapping and health subchecks pass, but account plan/billing, billable usage, Workers AI usage and Observability/Log Explorer are not fully proven. |
+
+**PUBLIC BETA remains NO-GO while G2, G4 and G9 are open.** No other gate is an open release blocker under the accepted owner classification. G3 residuals, G7 process caveat and G6 owner waiver must remain visible in the record without being counted as additional open gates.
+
+### Fresh controlled-account evidence — 2026-12-03
+
+- Protected scheduled Production read-only workflow: [run #47072239426](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47072239426), completed SUCCESS on `gitops-v0.4-final` and exact source SHA `6765185346f7c27609241e95908baab6ee94ad7a`.
+- Sanitized artifact: [artifact #15702701066](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47072239426/artifacts/15702701066), created `2026-12-03T09:03:35Z`. ZIP SHA-256 independently recomputed locally and matched GitHub digest: `560623e0ec83119b6a6dd07d2a8485cee4abeb58d4c99eba604f3edea71c8a5c`.
+- Report creation timestamp: `2026-12-03T09:03:29.307931+00:00`; `source_sha` equals Production HEAD.
+- Auth summary: `signup_disabled=false`, `email_autoconfirm_enabled=false`, password minimum >=12=true / >=14=false, HIBP=false, CAPTCHA=false, lowercase/uppercase/digits/symbols=true, TOTP enrollment/verification=true, phone MFA=false, WebAuthn=false, password-change reauthentication=false. Preserve these as recorded Auth posture/residual facts; the accepted matrix above still counts only G2/G4/G9 as open.
+- PostgREST returned HTTP 200: two exposed schemas, public exposed=true, `private_cloudflare_exposed=false`, `private_cloudflare_in_extra_search_path=false`, status PASS. This is consistent with G5 CLOSED.
+- Cloudflare canary deployment: one serving version at 100% traffic; active version mapped to the current Production SHA through one successful official Build check; active source mapping PASS; health endpoint HTTP 200 with service/release identity matched.
+- Cloudflare evidence still incomplete: Observability root and `observability.enabled` not returned; subscription/history rows are empty (not proof of zero charges); billing profile and unpaid-invoice reads returned 404; billable-usage returned 403; Workers AI Analytics returned no rows with explicit `NO_ROWS_RETURNED_NOT_ZERO_USAGE`. Account plan, complete billing, Workers AI actual usage and Observability/Log Explorer remain UNVERIFIED. G9 therefore remains OPEN / PARTIAL.
+- Artifact safety projection: GraphQL mutations=false, provider inference=false, database writes=false, Auth/RLS writes=false, Worker deploy/settings writes=false, raw logs/secrets persisted=false. Overall artifact status is `PARTIAL_UNVERIFIED`, not a claim that all Cloudflare account checks passed.
+
+### Gate 4 — fresh configuration and same-user proof, 2026-12-03
+
+The sanitized Production report above continues to return explicit values:
+- `external_github_enabled=false`
+- `external_github_client_id_configured=false`
+- `security_manual_linking_enabled=false`
+- `identity_linking_config_status=NOT_READY`
+
+A fresh read-only Production SQL aggregate returned:
+- GitHub identity rows: `0`
+- Exact owner provider ID `319539287` matches: `0`
+- Enabled Worker Admin operators: `1`
+- Same-user owner-identity/operator matches: `0`
+
+Therefore G4 remains OPEN / BLOCKED. The new report does not authorize any Auth configuration or identity writes. The Production app also still needs an owner-initiated identity-link UI/callback using PKCE and one-time state; after configuration is READY, it must bind the callback to the original authenticated Supabase user and fail closed on any different user.
+
+**Owner-controlled prerequisite before further code work:** create the GitHub OAuth App in the owner account and register callback exactly `https://wzhsilufajemyqtednie.supabase.co/auth/v1/callback`; in the Production Supabase Dashboard, enable the GitHub provider, enter Client ID and Client Secret directly in that dashboard, and enable Manual Linking. Never paste the Client Secret into ChatGPT, GitHub, artifacts, code, logs or this record. Then run the protected `controlled-account-acceptance.yml` workflow on `gitops-v0.4-final` and proceed only if its sanitized report says `READY_FOR_OWNER_OAUTH`. The current GitHub connector has no workflow_dispatch POST action; do not claim a dispatch was made by this assistant.
+
+After READY, implement an isolated user-initiated link flow with original-user binding, PKCE, one-time state, allowlisted redirect, callback scrubbing and no tokens in URLs/logs/plaintext browser storage. The owner must personally complete OAuth consent in their authenticated browser. Then prove exactly one `provider='github'` identity with `provider_id=319539287` attached to the exact same Auth UUID as the enabled Worker Admin operator. Only then prepare a separate, versioned fail-closed dispatcher migration and positive/negative pgTAP tests. Never edit or reapply already-applied migration `20261202091508`. Any Auth/secret/DB/operator/RLS/dispatcher/Production change or merge remains separately scoped and authorized.
+
+### Current Production / PR record
+
+- Direct GitHub branch read: Production `gitops-v0.4-final` = `6765185346f7c27609241e95908baab6ee94ad7a`.
+- PR #146 is CLOSED / MERGED at this exact Production SHA. Exact Production push runs: AI Council CI #46965041235, HOTFIX164.15 #46965041240, HOTFIX164.16 #46965041330 and HOTFIX164.17 #46965041248 all SUCCESS. HOTFIX164.15's publish-only downstream job was SKIPPED, not PASS.
+- PR #145 remains OPEN / UNMERGED at head `4707563d0ba80c11d761accbac1cea3ec26896b2`, based on older Production SHA `1a9af6d76a43a5f4d82411f89fd79432d0a2809e`; it is one Production commit behind after PR #146. Its push AI Council CI #46933665275, workflow-dispatch AI Council CI #46939292176 and isolated local RLS tests #46939507194 are SUCCESS; PR #145 has zero submitted reviews and zero review threads. These earlier passes do not rebase it onto the new Production SHA. Do not merge it, rebase it, or reapply migration `20261202091508` without separate review/authorization.
+- PR #143 remains OPEN / UNMERGED on older base `f055100b5d8dc07f0e5c50e8a809c9b39fcd6b22`; superseded by #145 for migration-source reconciliation. Do not merge it.
+- Other older-base proposals remain separate and are not Public Beta blockers under this corrected nine-gate acceptance matrix.
+
+### Governance correction — controlling references
+
+- G6 is CLOSED by the explicit owner decision documented in [Issue #79 correction #7354753199](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7354753199), reaffirmed in [#7355734252](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7355734252) and [#7357246217](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7357246217).
+- No second GitHub account or independent reviewer is required under the accepted owner-only waiver. Do not describe the waiver as independent assurance.
+
+### Cost and mutation boundary
+
+Strict $0 remains mandatory. No paid API/tool/credit, provider or Workers AI inference, secret/token disclosure, unapproved Production deployment/restart, Auth setting change, database/operator/RLS mutation, Cloudflare setting/billing/permission change, or unapproved PR merge is authorized by this addendum. Do not repeat successful tests without a material source/configuration change or concrete regression.
