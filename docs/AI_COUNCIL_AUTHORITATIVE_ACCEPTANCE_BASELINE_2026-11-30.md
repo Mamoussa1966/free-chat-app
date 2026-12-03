@@ -6776,3 +6776,16 @@ Current official provider constraints are documented in the detail note: Supabas
 - Next owner-side check is only the test app's Streamlit Secrets: verify `SUPABASE_AUTH_ENABLED = "true"` and confirm the already-present `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` point to test project `pidcepvwsezdrlhxqksg`. Do not post key/secret values; preserve all existing secrets; do not touch Production. Do not repeat the already owner-reported Turnstile widget/Sitekey/Secret/privacy setup.
 - No Auth request, signup, recovery email, sign-in, Production mutation, CI rerun, deployment, paid action or provider API call occurred.
 - **G2 remains PARTIAL / OPEN.** This likely configuration gate must be resolved in the isolated test app before a live Turnstile challenge can be accepted. G7/G8 remain ACCEPTED / PASS and frozen closed; G9 remains OPEN / PARTIAL; Public Beta remains NO-GO / BLOCKED.
+
+
+---
+
+## G2 test-app missing Supabase URL/key — verified test-project values (2026-12-03)
+
+- Detail evidence: [AI_COUNCIL_G2_TEST_APP_SUPABASE_CONFIG_VALUES_2026-12-03.md](docs/AI_COUNCIL_G2_TEST_APP_SUPABASE_CONFIG_VALUES_2026-12-03.md), commit `be91f1b11cb3f1dba85c29d5592f0d18a941098c`.
+- Fresh read-only Supabase metadata confirms isolated test project `ai-council-storage-test` / `pidcepvwsezdrlhxqksg` is `ACTIVE_HEALTHY`; exact project URL is `https://pidcepvwsezdrlhxqksg.supabase.co`.
+- Supabase key inventory contains an enabled modern `publishable` key (`sb_publishable_...`) and a legacy `anon` key. The modern publishable key was selected for `SUPABASE_PUBLISHABLE_KEY`; the key value is omitted from Git evidence.
+- Production source `supabase_streamlit_auth.py:get_supabase_config()` reads exact Secret names `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_AUTH_ENABLED`. The live error means the enable flag is being read but URL and/or publishable key is missing/empty/misnamed.
+- Owner instruction is to add/update only those exact three values in the isolated test app's Streamlit Secrets, using the verified test URL, the returned modern public publishable key, and `"true"`; preserve other secrets and never use a service-role/secret key or Production key.
+- No Streamlit Secret was accessed/changed by the assistant; no Auth request, sign-in, signup, recovery email, Production mutation, deployment, CI rerun, paid action or provider call occurred.
+- **G2 remains PARTIAL / OPEN** until the test app renders the Auth/Turnstile form and hosted acceptance/negative tests pass, then a normal Production fresh-challenge sign-in is recorded. G7/G8 remain ACCEPTED/PASS and frozen closed; G9 remains OPEN/PARTIAL; Public Beta remains NO-GO/BLOCKED.
