@@ -45,6 +45,7 @@ _RECOVERY_PASSWORD_WIDGET_KEY = "supabase_recovery_new_password"
 _RECOVERY_CONFIRM_WIDGET_KEY = "supabase_recovery_confirm_password"
 GITHUB_LINK_PENDING_KEY = "_supabase_pending_github_identity_link"
 GITHUB_LINK_SUCCESS_NOTICE_KEY = "_supabase_github_identity_link_success"
+GITHUB_LINK_CALLBACK_READY_KEY = "_supabase_github_identity_link_callback_ready"
 _GITHUB_LINK_CALLBACK_COMPONENT_KEY = "_supabase_github_identity_link_callback"
 _GITHUB_LINK_CALLBACK_PENDING_KEY = "_supabase_github_identity_link_callback_pending"
 _RECOVERY_CALLBACK_COMPONENT_JS = r"""
@@ -917,11 +918,13 @@ def ensure_supabase_auth(st: Any) -> bool | None:
     if not recovery_checked:
         st.info("جارٍ تهيئة استقبال رابط الاستعادة بأمان…")
         return False
-    if not github_link_component_ok:
-        return False
-    if not github_link_checked:
-        st.info("جارٍ تهيئة مستقبِل عودة ربط GitHub بأمان…")
-        return False
+    # The callback listener is mounted early but must not block ordinary
+    # email/password sign-in while its first browser state update is pending.
+    # Worker Admin keeps the link action disabled until readiness is confirmed.
+    if github_link_component_ok and github_link_checked:
+        st.session_state[GITHUB_LINK_CALLBACK_READY_KEY] = True
+    elif not github_link_component_ok:
+        st.session_state[GITHUB_LINK_CALLBACK_READY_KEY] = False
 
     # Mount the legacy localStorage bridge only after the v2 page-level
     # callback listener has confirmed that it inspected the current URL.
