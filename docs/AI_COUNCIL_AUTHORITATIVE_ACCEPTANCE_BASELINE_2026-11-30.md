@@ -6706,3 +6706,18 @@ Static read-only source inspection confirms the merged app forwards one-use CAPT
 G2 = PARTIAL / OPEN. Remaining work is limited to the private isolated app's public Sitekey/allowed-hostname wiring and real hosted acceptance/rejection cases, then one normal Production sign-in with a fresh challenge. The available no-cost connectors cannot write/read Streamlit Cloud Secrets or hosted Auth CAPTCHA settings, and the public Streamlit hosts could not be fetched. No paid browser credits were used, no Auth requests or recovery emails were sent, and no secret was touched.
 
 G7/G8 remain ACCEPTED / PASS and are frozen closed. Do not reopen or repeat them because of stale historical text; only a changed Production SHA or concrete independently evidenced regression may justify review. Only G2 and G9 remain open. This is an append-only evidence-branch update; no Production mutation occurred.
+---
+
+## OWNER CORRECTION — G2 TEST-APP SETUP ALREADY COMPLETED (2026-12-03)
+
+Detailed correction: [AI_COUNCIL_G2_OWNER_SETUP_CORRECTION_2026-12-03.md](docs/AI_COUNCIL_G2_OWNER_SETUP_CORRECTION_2026-12-03.md), commit be642186ac677ae4ab29137b3faa62a77543a258.
+
+The owner explicitly confirms in the current conversation that all previously listed isolated test setup steps are already complete: exact test hostname is allowlisted in the Turnstile widget; matching Sitekey/Secret pair exists; only the public Sitekey is saved as SUPABASE_AUTH_CAPTCHA_SITE_KEY in the private isolated Streamlit test app; matching Secret and Enable CAPTCHA are saved in isolated test Supabase Auth; and the app Sharing setting remains Only specific people can view this app. Classify these as OWNER-REPORTED / SAVED / NOT INDEPENDENTLY READ BACK, but do not ask the owner to repeat these steps and do not list them as remaining G2 tasks. This correction supersedes older TODO instructions asking for the same setup.
+
+Remaining G2 tasks are acceptance evidence only: render a real fresh Turnstile challenge on the isolated app; prove hosted Auth acceptance of a fresh valid token and rejection of missing/invalid/expired/replayed tokens across test sign-in/signup/recovery; then capture one successful Production password sign-in after the owner-reported Production setup, using a fresh challenge and sanitized outcome only.
+
+Fresh read-only aggregate logs for 2026-12-02T17:41:52Z–2026-12-03T17:41:52Z: test project password-grant 200 responses numbered 115 at 10:00 UTC, 6 at 11:00 UTC, 22 at 12:00 UTC; six password-grant HTTP 400 captcha_failed responses at 14:00 UTC. Earlier successes cannot be attributed to the final widget/app setup or a fresh valid token, so they are not hosted CAPTCHA acceptance proof. Production showed a refresh_token 200 and PKCE 200 but no classified post-save password-grant or CAPTCHA event; these are not sign-in acceptance proof. Queries selected aggregate fields only and no sensitive values.
+
+Strict $0 remains in force. No paid browser credits were used. The current connected tools cannot operate the authenticated Streamlit Secrets/hosted Auth dashboards or solve Turnstile; no fake token, bypass or speculative Auth request is permitted. If no free authorized challenge-execution path is available, report this exact blocker instead of repeating setup instructions.
+
+G7/G8 remain ACCEPTED / PASS and frozen closed. Only G2 and G9 remain open. No Production changes or successful CI/test reruns occurred.
