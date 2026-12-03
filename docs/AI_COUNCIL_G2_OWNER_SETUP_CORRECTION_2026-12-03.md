@@ -40,3 +40,13 @@ G2 remains PARTIAL / OPEN solely because hosted valid-token acceptance and diffe
 G7 Streamlit runtime acceptance remains ACCEPTED / PASS with the documented caveat. G8 HOTFIX164.30 remains ACCEPTED / PASS. Neither is to be reopened or rerun because of stale historical text. Only G2 and G9 remain open in the accepted gate matrix.
 
 No Production mutation, Auth request, signup, recovery email, deployment, workflow dispatch, secret read, permission or billing change, provider inference, paid tool, or successful-test rerun occurred.
+
+## LOG HOST / TIMELINE CORRECTION — OLD PILOT APP IS NOT THE PRIVATE TEST APP
+
+A later sanitized aggregate query extracted only the Auth request Referer hostname and grouped counts. It shows that all earlier test-project Auth records (password-grant HTTP 200 at 10:00, 11:00 and 12:00 UTC, and six captcha_failed HTTP 400 at 14:00 UTC) used the Referer host ai-council-supabase-pilot-test.streamlit.app.
+
+This is not the isolated private Streamlit app hostname recorded in Issue #79 comment #7381563096: free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app. The private app / redirect-isolation owner save was documented in commits 135b2a28ddab93181752f2eaab22984a5936f78b and d6522c4b3c49a89d45294ec0f276562f26d4185a at 2026-12-03T14:46:46Z and 14:46:52Z, respectively. Therefore the earlier 10:00–14:00 UTC Auth records predate that documented private-app setup and belong to a different pilot hostname; they must not be attributed to the new isolated private app or used as its hosted acceptance proof.
+
+Conclusion: earlier successful 200s do not prove valid-token acceptance for the current isolated private app; the six captcha_failed responses do not prove its rejection cases either. They are historical traffic from the old pilot app. A fresh Auth acceptance record after the owner-confirmed setup must be bound to the exact current private test app hostname. Do not repeat any of the owner's completed setup steps.
+
+The current direct web retrieval of the known Streamlit hosts was inaccessible, and the connected tools cannot read Streamlit Secrets or perform a browser challenge. Strict $0 means no TinyFish/Firecrawl wallet or credit usage. No Auth request was sent during this correction.
