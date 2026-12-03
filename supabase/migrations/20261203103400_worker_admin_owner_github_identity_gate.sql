@@ -118,6 +118,11 @@ security definer
 set search_path to 'pg_catalog', 'auth', 'private_cloudflare'
 as $function$
   select auth.uid() is not null
+     and (
+       select count(*)::integer
+         from private_cloudflare.worker_admin_operators o
+        where o.enabled
+     ) = 1
      and exists (
        select 1
          from private_cloudflare.worker_admin_operators o
