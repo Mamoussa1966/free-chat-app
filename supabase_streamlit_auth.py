@@ -341,15 +341,13 @@ export default function(component) {
 _AUTH_CAPTCHA_COMPONENT = declare_component_v2(
     "ai_council_supabase_turnstile_captcha_v2",
     html=(
-        "<div class='auth-turnstile-shell'>"
+        "<div class='auth-turnstile-shell' "
+        "style='display:flex;flex-direction:column;align-items:flex-start;"
+        "gap:.35rem;min-height:82px;'>"
         "<div data-turnstile-root></div>"
-        "<div data-turnstile-status role='status' aria-live='polite'>"
+        "<div data-turnstile-status role='status' aria-live='polite' "
+        "style='font-size:.82rem;color:var(--st-text-color);'>"
         "جارٍ تحميل التحقق الأمني…</div></div>"
-    ),
-    css=(
-        ".auth-turnstile-shell { display: flex; flex-direction: column; "
-        "align-items: flex-start; gap: .35rem; min-height: 82px; }"
-        "[data-turnstile-status] { font-size: .82rem; color: var(--text-color); }"
     ),
     js=_AUTH_CAPTCHA_COMPONENT_JS,
 )
