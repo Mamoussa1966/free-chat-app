@@ -1193,8 +1193,19 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         st.session_state.pop(_GITHUB_LINK_CALLBACK_PENDING_KEY, None)
         return False
 
+    captcha_token, captcha_enabled, captcha_status = _render_auth_captcha(st)
+    _render_auth_captcha_notice(st)
+
     st.title("🔐 تسجيل الدخول إلى مجلس الذكاء الاصطناعي")
     st.caption("تُحفظ المحادثات تحت حسابك المصادق عليه. لا تستخدم مفاتيح إدارية هنا.")
+    if captcha_enabled:
+        if captcha_status in {"error", "component_error", "configuration_error"}:
+            st.error("تعذّر تهيئة Cloudflare Turnstile. لا يمكن إرسال طلبات المصادقة دون التحقق الأمني.")
+        elif captcha_token:
+            st.success("تم اجتياز التحقق الأمني. سيُستهلك الرمز بعد طلب المصادقة.")
+        else:
+            st.info("أكمل اختبار Cloudflare Turnstile قبل تسجيل الدخول أو إنشاء الحساب أو طلب الاستعادة.")
+
     sign_in_tab, sign_up_tab = st.tabs(["تسجيل الدخول", "إنشاء حساب"])
 
     with sign_in_tab:
@@ -1203,14 +1214,30 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             password = st.text_input("كلمة المرور", type="password", key="supabase_signin_password")
             submitted = st.form_submit_button("تسجيل الدخول", type="primary", use_container_width=True)
         if submitted:
-            try:
-                session = client.sign_in(email, password)
-                _activate_session(st, session)
-                _schedule_browser_write(st, session.to_state())
-            except (ValueError, SupabaseAuthError) as exc:
-                st.error(_auth_error_message(exc, "راجع البريد الإلكتروني وكلمة المرور."))
+            if captcha_enabled and not captcha_token:
+                st.error("أكمل اختبار التحقق الأمني أولًا. لم يتم إرسال بيانات تسجيل الدخول.")
             else:
-                st.rerun()
+                auth_error = ""
+                try:
+                    session = client.sign_in(
+                        email,
+                        password,
+                        captcha_token=captcha_token or None,
+                    )
+                    _activate_session(st, session)
+                    _schedule_browser_write(st, session.to_state())
+                except (ValueError, SupabaseAuthError) as exc:
+                    auth_error = _auth_error_message(exc, "راجع البريد الإلكتروني وكلمة المرور.")
+                if captcha_enabled:
+                    _rotate_auth_captcha(
+                        st,
+                        notice_level="error" if auth_error else "",
+                        notice=auth_error,
+                    )
+                elif auth_error:
+                    st.error(auth_error)
+                else:
+                    st.rerun()
 
         with st.form("supabase_password_recovery_request"):
             recovery_email = st.text_input(
@@ -1222,21 +1249,41 @@ def ensure_supabase_auth(st: Any) -> bool | None:
                 use_container_width=True,
             )
         if recovery_requested:
-            recovery_redirect = (
-                _secret(st, "SUPABASE_AUTH_RECOVERY_REDIRECT_URL")
-                or "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
-            )
-            try:
-                client.send_password_recovery(recovery_email, recovery_redirect)
-            except (ValueError, SupabaseAuthError) as exc:
-                st.error(
-                    _auth_error_message(exc, "راجع عنوان البريد الإلكتروني ورابط الاستعادة.")
-                )
+            if captcha_enabled and not captcha_token:
+                st.error("أكمل اختبار التحقق الأمني أولًا. لم يتم إرسال طلب الاستعادة.")
             else:
-                st.success(
-                    "تم إرسال طلب الاستعادة إن كان البريد مرتبطًا بحساب. "
-                    "افتح رسالة Supabase واتبع الرابط لتعيين كلمة مرور جديدة."
+                recovery_redirect = (
+                    _secret(st, "SUPABASE_AUTH_RECOVERY_REDIRECT_URL")
+                    or "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
                 )
+                auth_error = ""
+                success_message = ""
+                try:
+                    client.send_password_recovery(
+                        recovery_email,
+                        recovery_redirect,
+                        captcha_token=captcha_token or None,
+                    )
+                except (ValueError, SupabaseAuthError) as exc:
+                    auth_error = _auth_error_message(
+                        exc,
+                        "راجع عنوان البريد الإلكتروني ورابط الاستعادة.",
+                    )
+                else:
+                    success_message = (
+                        "تم إرسال طلب الاستعادة إن كان البريد مرتبطًا بحساب. "
+                        "افتح رسالة Supabase واتبع الرابط لتعيين كلمة مرور جديدة."
+                    )
+                if captcha_enabled:
+                    _rotate_auth_captcha(
+                        st,
+                        notice_level="error" if auth_error else "success",
+                        notice=auth_error or success_message,
+                    )
+                elif auth_error:
+                    st.error(auth_error)
+                else:
+                    st.success(success_message)
 
     with sign_up_tab:
         with st.form("supabase_email_password_signup"):
@@ -1247,17 +1294,38 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         if create:
             if new_password != confirm_password:
                 st.error("كلمتا المرور غير متطابقتين.")
+            elif captcha_enabled and not captcha_token:
+                st.error("أكمل اختبار التحقق الأمني أولًا. لم يتم إرسال طلب إنشاء الحساب.")
             else:
+                auth_error = ""
+                success_message = ""
                 try:
-                    session = client.sign_up(new_email, new_password)
+                    session = client.sign_up(
+                        new_email,
+                        new_password,
+                        captcha_token=captcha_token or None,
+                    )
                 except (ValueError, SupabaseAuthError) as exc:
-                    st.error(_auth_error_message(exc, "راجع البريد الإلكتروني وكلمة المرور."))
+                    auth_error = _auth_error_message(exc, "راجع البريد الإلكتروني وكلمة المرور.")
                 else:
                     if session is None:
-                        st.success("تم استقبال طلب إنشاء الحساب. افتح رسالة التأكيد التي يرسلها Supabase ثم سجّل الدخول.")
+                        success_message = (
+                            "تم استقبال طلب إنشاء الحساب. افتح رسالة التأكيد التي يرسلها Supabase ثم سجّل الدخول."
+                        )
                     else:
                         _activate_session(st, session)
                         _schedule_browser_write(st, session.to_state())
-                        st.rerun()
+                if captcha_enabled:
+                    _rotate_auth_captcha(
+                        st,
+                        notice_level="error" if auth_error else ("success" if success_message else ""),
+                        notice=auth_error or success_message,
+                    )
+                elif auth_error:
+                    st.error(auth_error)
+                elif success_message:
+                    st.success(success_message)
+                else:
+                    st.rerun()
     st.caption("المصادقة تتم عبر Supabase Auth؛ يتم تأكيد هوية المستخدم من استجابة /auth/v1/user.")
     return False
