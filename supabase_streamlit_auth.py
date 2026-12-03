@@ -172,6 +172,7 @@ export default function({ setStateValue, setTriggerValue }) {
     captured = true;
 
     // Scrub one-time authorization values before sending the callback to Python.
+    let scrubbed = false;
     try {
       const safeUrl = new URL(window.location.href);
       ["code", "error", "error_description", "error_code", "state"].forEach(
@@ -183,13 +184,21 @@ export default function({ setStateValue, setTriggerValue }) {
         document.title,
         safeUrl.pathname + safeUrl.search
       );
+      scrubbed = true;
     } catch (_error) {
-      // Do not log or display callback values if URL scrubbing is unavailable.
+      // Fail closed: never forward the OAuth code if the URL cannot be scrubbed.
     }
 
     if (!inspected) {
       inspected = true;
       setStateValue("github_link_checked", true);
+    }
+    if (!scrubbed) {
+      setTriggerValue("github_link_callback", {
+        status: "invalid_callback",
+        error: "url_scrub_failed"
+      });
+      return;
     }
     if (!code || code.length > 4096) {
       setTriggerValue("github_link_callback", {
