@@ -110,6 +110,46 @@ class CloudflareWorkerAdminClient:
 
         self._session = session if session is not None else requests.Session()
 
+    def is_current_user_enrolled_operator(self) -> bool:
+        """Read only whether this verified Auth UUID is an enabled Worker Admin operator.
+
+        The RPC accepts no user ID and returns a boolean for auth.uid() only.
+        It is used to prevent linking the owner's GitHub identity to a different
+        Supabase account before OAuth consent.
+        """
+        headers = {
+            "apikey": self.publishable_key,
+            "Authorization": f"Bearer {self.access_token}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        try:
+            response = self._session.request(
+                "POST",
+                f"{self.base_url}/rest/v1/rpc/cloudflare_worker_admin_identity_preflight",
+                json={},
+                headers=headers,
+                timeout=self.timeout,
+            )
+        except requests.RequestException:
+            raise CloudflareWorkerAdminClientError("identity_preflight_unavailable") from None
+        except Exception:
+            raise CloudflareWorkerAdminClientError("identity_preflight_failed") from None
+
+        status = int(getattr(response, "status_code", 0) or 0)
+        if not 200 <= status < 300:
+            raise CloudflareWorkerAdminClientError(
+                "identity_preflight_rejected",
+                status,
+            )
+        try:
+            result = response.json()
+        except Exception:
+            raise CloudflareWorkerAdminClientError("identity_preflight_invalid_response", status) from None
+        if type(result) is not bool:
+            raise CloudflareWorkerAdminClientError("identity_preflight_invalid_response", status)
+        return result
+
     def dispatch(
         self,
         operation: str,
