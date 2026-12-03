@@ -24,6 +24,7 @@ ISSUER = "https://wzhsilufajemyqtednie.supabase.co/auth/v1"
 AUTH_URL = (
     "https://github.com/login/oauth/authorize"
     "?client_id=test-client&state=one-time-auth-state"
+    "&redirect_uri=https%3A%2F%2Fwzhsilufajemyqtednie.supabase.co%2Fauth%2Fv1%2Fcallback"
 )
 
 
@@ -161,7 +162,7 @@ def test_begin_link_rejects_non_github_authorization_url():
             return {"url": "https://attacker.invalid/collect?client_id=x&state=y"}
 
     client = UnsafeUrlClient()
-    with pytest.raises(ValueError, match="خارج النطاق"):
+    with pytest.raises(ValueError, match="callback غير مطابق"):
         begin_github_identity_link(
             client,
             access_token="current-access-token",
@@ -364,3 +365,24 @@ def test_complete_link_rejects_malformed_auth_code():
         )
 
     assert client.requests == []
+
+
+def test_begin_link_rejects_github_authorization_url_with_wrong_supabase_callback():
+    class WrongCallbackClient(FakeAuthClient):
+        def _request(self, method, path, *, payload=None, access_token=""):
+            self.requests.append((method, path, payload, bool(access_token)))
+            return {
+                "url": (
+                    "https://github.com/login/oauth/authorize"
+                    "?client_id=test-client&state=one-time-auth-state"
+                    "&redirect_uri=https%3A%2F%2Fattacker.invalid%2Fcallback"
+                )
+            }
+
+    client = WrongCallbackClient()
+    with pytest.raises(ValueError, match="callback غير مطابق"):
+        begin_github_identity_link(
+            client,
+            access_token="current-access-token",
+            expected_user_id=USER_ID,
+        )
