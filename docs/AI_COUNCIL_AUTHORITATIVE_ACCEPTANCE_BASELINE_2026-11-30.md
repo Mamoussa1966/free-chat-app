@@ -6829,3 +6829,15 @@ Current official provider constraints are documented in the detail note: Supabas
 - The test branch push automatically triggered AI Council CI run [#47177139418](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47177139418); result was still IN_PROGRESS at this checkpoint. The exact same diagnostic source already passed full CI on PR head `cc55c79536f7744d4da1012dd762008a58285e94` in run #47175802944 (**1,194 passed, 3 skipped**).
 - **Deployment/runtime status is not independently read back:** the test app is expected to auto-redeploy because its observed runtime previously matched this branch, but no authenticated free app-runtime read is available. Do not claim the diagnostics are live until a user opens the private test app and sees the new sanitized diagnostic text or challenge.
 - G2 remains PARTIAL/OPEN pending actual isolated-host challenge rendering and hosted positive/negative Auth proof; then one normal Production password sign-in with a fresh challenge. No login/signup/recovery request was submitted by this update. G9 remains OPEN/PARTIAL; Public Beta remains NO-GO.
+
+
+---
+
+## G2 test-branch CI compatibility correction — 2026-12-03 18:45 UTC
+
+- The first automatic push CI on the test branch diagnostic source, run [#47177139418](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47177139418), failed with one stale test expectation: the older test-branch test still expected `configuration_error`, while the new validated state is `sitekey_invalid`. The run reported 1,188 passed, 1 failed, 3 skipped. No application/runtime/Auth test failed.
+- Corrective action: copied the updated diagnostic test file from the already green PR #150 branch into the isolated test branch. New test-branch head is `d9c59f9810e82520f6bfd6f85273836b03ea6ff6`; its test file blob exactly matches the PR #150 tested file `067068a7f3afedf3236711453fb8c4f561871675`.
+- The follow-up automatic AI Council CI run [#47177315478](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47177315478) was IN_PROGRESS at this checkpoint; do not call it PASS until GitHub reports completion.
+- The original PR #150 diagnostic head remains CI PASS: run #47175802944, 1,194 passed / 3 skipped. No manual rerun was issued.
+- Production remains protected and unchanged at `324a077c150fa56c06486942bd3be512442b30fb`. Only the unprotected isolated test branch was updated; no secrets, Auth/Cloudflare settings, app privacy, permissions, billing, or Production data changed.
+- Hosted test-app runtime identity is still not independently readable. No real challenge or Auth request was submitted. G2 remains PARTIAL/OPEN until actual private-host challenge + hosted positive/negative Auth evidence and one Production password sign-in with a fresh challenge. G9 remains OPEN/PARTIAL; Public Beta remains NO-GO.
