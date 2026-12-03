@@ -88,3 +88,16 @@ The owner reported that the Cloudflare Turnstile Spin dashboard completed setup 
 - PR #149 remains Draft/open/unmerged at `0205477903c1aaa6057493c8c155032b650519be`; the exact-head CI runs remain regression evidence only and are not hosted CAPTCHA acceptance.
 
 **Disposition remains unchanged:** G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED. Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`. No Production Auth setting, Production Streamlit Secret, Worker, deployment, billing, permission, or provider setting was changed.
+
+
+## OWNER-REPORTED SUPABASE TEST CAPTCHA CONFIGURATION — 2026-12-03
+
+The owner reports completing the Supabase Dashboard setup in the isolated project `ai-council-storage-test` (`pidcepvwsezdrlhxqksg`): on Authentication → Attack Protection → Bot and Abuse Protection, selected **Turnstile by Cloudflare**, entered the Cloudflare Secret in the provider's Captcha secret field, enabled **Enable Captcha protection**, and saved the settings. No Secret was supplied to chat or written to GitHub.
+
+- The Supabase connector independently confirms the test project remains `ACTIVE_HEALTHY`; it does not expose the project's current Auth CAPTCHA setting for independent readback. Therefore the new Auth CAPTCHA configuration is **OWNER-REPORTED / NOT INDEPENDENTLY VERIFIED**.
+- The separate Production project `ai-council-storage-prod` (`wzhsilufajemyqtednie`) must remain untouched. No production setting change is authorized by this checkpoint.
+- The public Sitekey has not been configured in an isolated Streamlit test deployment. Do **not** put the test Sitekey in the currently deployed production Streamlit app's Secrets: the application's existing Production Supabase Auth configuration would not match the test project's CAPTCHA Secret and could interrupt real user authentication.
+- The hostname supplied during initial widget creation was `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`, the currently identified application hostname. A separate isolated test deployment/hostname is required before end-to-end testing; after its hostname is known, verify/add only that test hostname to a dedicated test widget (or deliberately managed test-only widget configuration). Do not use the live Production app as the test frontend.
+- The next acceptance step is to establish an isolated Streamlit test app on PR #149's feature branch, configure only the public Sitekey in that app's own Streamlit Secrets as `SUPABASE_AUTH_CAPTCHA_SITE_KEY`, then test missing/invalid/replayed-token rejection and valid-token acceptance against the isolated test Supabase Auth project.
+
+**Disposition:** G2 remains OPEN / IMPLEMENTED-UNVERIFIED. The report of dashboard saving is not yet proof of actual hosted CAPTCHA verification. G4 remains CLOSED / PASS; G9 remains OPEN / PARTIAL; PUBLIC BETA remains NO-GO / BLOCKED. Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`; no production configuration, code, deployment, secret or billing change occurred.
