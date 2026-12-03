@@ -508,6 +508,7 @@ with st.container(border=True):
                 pending_link,
                 expected_user_id=user_id,
                 expected_issuer=str(session.get("issuer") or ""),
+                current_access_token=str(session.get("access_token") or ""),
             )
         except (TypeError, ValueError):
             st.session_state.pop(GITHUB_LINK_PENDING_KEY, None)
