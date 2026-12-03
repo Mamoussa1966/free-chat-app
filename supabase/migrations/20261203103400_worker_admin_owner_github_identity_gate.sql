@@ -108,7 +108,7 @@ grant execute on function private_cloudflare.worker_admin_owner_identity_guard(u
   to authenticated;
 
 -- Read-only preflight for the application UI. It reveals only whether the
--- current authenticated user is already an enabled operator; it accepts no
+-- current authenticated user is the sole enabled operator; it accepts no
 -- user UUID and cannot enumerate other operators.
 create or replace function private_cloudflare.worker_admin_is_current_operator()
 returns boolean
