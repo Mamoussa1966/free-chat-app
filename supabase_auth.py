@@ -481,7 +481,23 @@ class SupabaseAuthClient:
             raise ValueError("كلمة المرور غير صالحة.")
         return value
 
-    def sign_up(self, email: str, password: str) -> SupabaseAuthSession | None:
+    @staticmethod
+    def _captcha_security_metadata(captcha_token: str | None) -> dict[str, Any]:
+        """Return Supabase GoTrue CAPTCHA metadata without persisting the token."""
+        raw_token = str(captcha_token or "")
+        if not raw_token:
+            return {}
+        if (
+            raw_token != raw_token.strip()
+            or len(raw_token) > 2048
+            or any(ord(character) < 33 or ord(character) == 127 for character in raw_token)
+        ):
+            raise ValueError("رمز التحقق الأمني غير صالح؛ أعد إكمال اختبار CAPTCHA.")
+        return {"gotrue_meta_security": {"captcha_token": raw_token}}
+
+    def sign_up(
+        self, email: str, password: str, *, captcha_token: str | None = None
+    ) -> SupabaseAuthSession | None:
         """Register an email/password user.
 
         Returns a verified session when Supabase issues one immediately. When
@@ -491,7 +507,15 @@ class SupabaseAuthClient:
         email = self._normalized_email(email)
         password = self._validate_password(password)
         self._reject_compromised_password(password)
-        data = self._request("POST", "signup", payload={"email": email, "password": password})
+        data = self._request(
+            "POST",
+            "signup",
+            payload={
+                "email": email,
+                "password": password,
+                **self._captcha_security_metadata(captcha_token),
+            },
+        )
         session_data = data.get("session") if isinstance(data.get("session"), dict) else data
         access = str(session_data.get("access_token") or "").strip()
         refresh = str(session_data.get("refresh_token") or "").strip()
@@ -513,7 +537,13 @@ class SupabaseAuthClient:
             raise ValueError("رابط استعادة كلمة المرور يجب أن يكون HTTPS صالحًا.")
         return value
 
-    def send_password_recovery(self, email: str, redirect_to: str) -> None:
+    def send_password_recovery(
+        self,
+        email: str,
+        redirect_to: str,
+        *,
+        captcha_token: str | None = None,
+    ) -> None:
         """Send a recovery email that returns to an HTTPS page able to set a new password."""
         normalized_email = self._normalized_email(email)
         redirect = self._validated_recovery_redirect(redirect_to)
@@ -521,7 +551,10 @@ class SupabaseAuthClient:
         self._request(
             "POST",
             f"recover?redirect_to={encoded_redirect}",
-            payload={"email": normalized_email},
+            payload={
+                "email": normalized_email,
+                **self._captcha_security_metadata(captcha_token),
+            },
         )
 
     def update_password(self, access_token: str, password: str) -> dict[str, Any]:
@@ -543,7 +576,9 @@ class SupabaseAuthClient:
             raise SupabaseAuthError("لم تتطابق هوية الحساب بعد تحديث كلمة المرور.")
         return verified
 
-    def sign_in(self, email: str, password: str) -> SupabaseAuthSession:
+    def sign_in(
+        self, email: str, password: str, *, captcha_token: str | None = None
+    ) -> SupabaseAuthSession:
         email = self._normalized_email(email)
         # Existing accounts may have credentials created under an earlier
         # minimum-length policy. Do not apply sign-up/update rules to login.
@@ -551,7 +586,11 @@ class SupabaseAuthClient:
         data = self._request(
             "POST",
             "token?grant_type=password",
-            payload={"email": email, "password": password},
+            payload={
+                "email": email,
+                "password": password,
+                **self._captcha_security_metadata(captcha_token),
+            },
         )
         access = str(data.get("access_token") or "").strip()
         refresh = str(data.get("refresh_token") or "").strip()

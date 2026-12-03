@@ -48,6 +48,9 @@ GITHUB_LINK_SUCCESS_NOTICE_KEY = "_supabase_github_identity_link_success"
 GITHUB_LINK_CALLBACK_READY_KEY = "_supabase_github_identity_link_callback_ready"
 _GITHUB_LINK_CALLBACK_COMPONENT_KEY = "_supabase_github_identity_link_callback"
 _GITHUB_LINK_CALLBACK_PENDING_KEY = "_supabase_github_identity_link_callback_pending"
+_AUTH_CAPTCHA_RESET_GENERATION_KEY = "_supabase_auth_captcha_generation"
+_AUTH_CAPTCHA_COMPONENT_KEY = "_supabase_auth_captcha"
+_AUTH_CAPTCHA_NOTICE_KEY = "_supabase_auth_captcha_notice"
 _RECOVERY_CALLBACK_COMPONENT_JS = r"""
 export default function({ setStateValue, setTriggerValue }) {
   let captured = false;
@@ -229,6 +232,124 @@ _GITHUB_LINK_CALLBACK_COMPONENT = declare_component_v2(
     html="<span aria-hidden='true'></span>",
     css="span { display: none !important; }",
     js=_GITHUB_LINK_CALLBACK_COMPONENT_JS,
+)
+
+_AUTH_CAPTCHA_COMPONENT_JS = r"""
+export default function(component) {
+  const { data = {}, parentElement, setStateValue } = component;
+  const siteKey = String(data.site_key || "").trim();
+  const generation = Number.isSafeInteger(data.generation) ? data.generation : 0;
+  const root = parentElement.querySelector("[data-turnstile-root]");
+  const status = parentElement.querySelector("[data-turnstile-status]");
+  let disposed = false;
+  let widgetId = null;
+
+  function publish(name, value) {
+    if (!disposed) setStateValue(name, value);
+  }
+
+  function setStatus(value, message) {
+    if (status) status.textContent = message;
+    publish("status", value);
+  }
+
+  if (!root) {
+    setStatus("component_error", "تعذّر تهيئة مساحة التحقق الأمني.");
+    return () => {};
+  }
+
+  const previousGeneration = root.dataset.authCaptchaGeneration;
+  if (previousGeneration !== String(generation)) {
+    root.dataset.authCaptchaGeneration = String(generation);
+    publish("generation", generation);
+    publish("token", "");
+  }
+
+  if (!siteKey || siteKey.length > 255 || /\\s/.test(siteKey)) {
+    setStatus("configuration_error", "إعداد مفتاح موقع Turnstile غير صالح.");
+    return () => {};
+  }
+
+  function renderWidget() {
+    if (disposed || !window.turnstile || !root.isConnected) return;
+    try {
+      widgetId = window.turnstile.render(root, {
+        sitekey: siteKey,
+        action: "auth",
+        "response-field": false,
+        "retry": "auto",
+        "refresh-expired": "auto",
+        callback(token) {
+          if (!disposed && typeof token === "string" && token.length > 0 && token.length <= 2048) {
+            publish("generation", generation);
+            publish("token", token);
+            setStatus("verified", "تم اجتياز التحقق الأمني.");
+          }
+        },
+        "expired-callback"() {
+          publish("token", "");
+          setStatus("expired", "انتهت صلاحية التحقق؛ أكمل التحدي مرة أخرى.");
+        },
+        "error-callback"() {
+          publish("token", "");
+          setStatus("error", "تعذّر إكمال التحقق الأمني؛ أعد المحاولة.");
+        },
+        "timeout-callback"() {
+          publish("token", "");
+          setStatus("expired", "انتهت مهلة التحقق؛ أعد المحاولة.");
+        }
+      });
+      setStatus("ready", "أكمل اختبار Cloudflare Turnstile للمتابعة.");
+    } catch (_error) {
+      publish("token", "");
+      setStatus("error", "تعذّر تحميل تحدي التحقق الأمني.");
+    }
+  }
+
+  function failToLoad() {
+    publish("token", "");
+    setStatus("error", "تعذّر تحميل Cloudflare Turnstile. لا يمكن متابعة هذا الطلب دون التحقق.");
+  }
+
+  if (window.turnstile && typeof window.turnstile.render === "function") {
+    renderWidget();
+  } else {
+    let script = document.querySelector("script[data-ai-council-turnstile='true']");
+    const created = !script;
+    if (!script) {
+      script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.dataset.aiCouncilTurnstile = "true";
+    }
+    script.addEventListener("load", renderWidget, { once: true });
+    script.addEventListener("error", failToLoad, { once: true });
+    if (created) document.head.appendChild(script);
+    setStatus("loading", "جارٍ تحميل التحقق الأمني…");
+  }
+
+  return () => {
+    disposed = true;
+    if (widgetId !== null && window.turnstile) {
+      try { window.turnstile.remove(widgetId); } catch (_error) {}
+    }
+    if (root) root.replaceChildren();
+  };
+}
+""";
+_AUTH_CAPTCHA_COMPONENT = declare_component_v2(
+    "ai_council_supabase_turnstile_captcha_v2",
+    html=(
+        "<div class='auth-turnstile-shell' "
+        "style='display:flex;flex-direction:column;align-items:flex-start;"
+        "gap:.35rem;min-height:82px;'>"
+        "<div data-turnstile-root></div>"
+        "<div data-turnstile-status role='status' aria-live='polite' "
+        "style='font-size:.82rem;color:var(--st-text-color);'>"
+        "جارٍ تحميل التحقق الأمني…</div></div>"
+    ),
+    js=_AUTH_CAPTCHA_COMPONENT_JS,
 )
 
 # Publishable key is intentionally public by Supabase design. It is used only
@@ -434,6 +555,69 @@ def _render_github_link_callback_component(st: Any) -> tuple[dict[str, Any] | No
             payload = result.get("github_link_callback")
         checked = result.get("github_link_checked", checked)
     return payload if isinstance(payload, dict) else None, bool(checked), True
+
+
+def _render_auth_captcha(st: Any) -> tuple[str, bool, str]:
+    """Render one transient Turnstile challenge shared by login/signup/recovery."""
+    site_key = _secret(st, "SUPABASE_AUTH_CAPTCHA_SITE_KEY")
+    if not site_key:
+        return "", False, "not_configured"
+    if len(site_key) > 255 or any(character.isspace() for character in site_key):
+        return "", True, "configuration_error"
+
+    try:
+        generation = int(st.session_state.get(_AUTH_CAPTCHA_RESET_GENERATION_KEY, 0))
+    except (TypeError, ValueError):
+        generation = 0
+        st.session_state[_AUTH_CAPTCHA_RESET_GENERATION_KEY] = generation
+
+    try:
+        result = _AUTH_CAPTCHA_COMPONENT(
+            data={"site_key": site_key, "generation": generation},
+            default={"token": "", "generation": generation, "status": "loading"},
+            on_token_change=lambda: None,
+            on_generation_change=lambda: None,
+            on_status_change=lambda: None,
+            key=_AUTH_CAPTCHA_COMPONENT_KEY,
+        )
+    except Exception:
+        return "", True, "component_error"
+
+    if isinstance(result, dict):
+        token = result.get("token", "")
+        token_generation = result.get("generation")
+        status = result.get("status", "loading")
+    else:
+        token = getattr(result, "token", "")
+        token_generation = getattr(result, "generation", None)
+        status = getattr(result, "status", "loading")
+
+    if token_generation != generation:
+        token = ""
+    if not isinstance(token, str) or not token or len(token) > 2048:
+        token = ""
+    return token, True, str(status or "loading")
+
+
+def _rotate_auth_captcha(st: Any, *, notice_level: str = "", notice: str = "") -> None:
+    """Invalidate the single-use token after every attempted Auth request."""
+    if notice and notice_level in {"success", "info", "warning", "error"}:
+        st.session_state[_AUTH_CAPTCHA_NOTICE_KEY] = (notice_level, notice)
+    try:
+        generation = int(st.session_state.get(_AUTH_CAPTCHA_RESET_GENERATION_KEY, 0))
+    except (TypeError, ValueError):
+        generation = 0
+    st.session_state[_AUTH_CAPTCHA_RESET_GENERATION_KEY] = generation + 1
+    st.rerun()
+
+
+def _render_auth_captcha_notice(st: Any) -> None:
+    notice = st.session_state.pop(_AUTH_CAPTCHA_NOTICE_KEY, None)
+    if not isinstance(notice, (tuple, list)) or len(notice) != 2:
+        return
+    level, message = notice
+    if level in {"success", "info", "warning", "error"} and isinstance(message, str):
+        getattr(st, level)(message)
 
 
 def _render_browser_session_bridge(st: Any) -> Any:
@@ -1011,8 +1195,19 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         st.session_state.pop(_GITHUB_LINK_CALLBACK_PENDING_KEY, None)
         return False
 
+    captcha_token, captcha_enabled, captcha_status = _render_auth_captcha(st)
+    _render_auth_captcha_notice(st)
+
     st.title("🔐 تسجيل الدخول إلى مجلس الذكاء الاصطناعي")
     st.caption("تُحفظ المحادثات تحت حسابك المصادق عليه. لا تستخدم مفاتيح إدارية هنا.")
+    if captcha_enabled:
+        if captcha_status in {"error", "component_error", "configuration_error"}:
+            st.error("تعذّر تهيئة Cloudflare Turnstile. لا يمكن إرسال طلبات المصادقة دون التحقق الأمني.")
+        elif captcha_token:
+            st.success("تم اجتياز التحقق الأمني. سيُستهلك الرمز بعد طلب المصادقة.")
+        else:
+            st.info("أكمل اختبار Cloudflare Turnstile قبل تسجيل الدخول أو إنشاء الحساب أو طلب الاستعادة.")
+
     sign_in_tab, sign_up_tab = st.tabs(["تسجيل الدخول", "إنشاء حساب"])
 
     with sign_in_tab:
@@ -1021,14 +1216,30 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             password = st.text_input("كلمة المرور", type="password", key="supabase_signin_password")
             submitted = st.form_submit_button("تسجيل الدخول", type="primary", use_container_width=True)
         if submitted:
-            try:
-                session = client.sign_in(email, password)
-                _activate_session(st, session)
-                _schedule_browser_write(st, session.to_state())
-            except (ValueError, SupabaseAuthError) as exc:
-                st.error(_auth_error_message(exc, "راجع البريد الإلكتروني وكلمة المرور."))
+            if captcha_enabled and not captcha_token:
+                st.error("أكمل اختبار التحقق الأمني أولًا. لم يتم إرسال بيانات تسجيل الدخول.")
             else:
-                st.rerun()
+                auth_error = ""
+                try:
+                    session = client.sign_in(
+                        email,
+                        password,
+                        captcha_token=captcha_token or None,
+                    )
+                    _activate_session(st, session)
+                    _schedule_browser_write(st, session.to_state())
+                except (ValueError, SupabaseAuthError) as exc:
+                    auth_error = _auth_error_message(exc, "راجع البريد الإلكتروني وكلمة المرور.")
+                if captcha_enabled:
+                    _rotate_auth_captcha(
+                        st,
+                        notice_level="error" if auth_error else "",
+                        notice=auth_error,
+                    )
+                elif auth_error:
+                    st.error(auth_error)
+                else:
+                    st.rerun()
 
         with st.form("supabase_password_recovery_request"):
             recovery_email = st.text_input(
@@ -1040,21 +1251,41 @@ def ensure_supabase_auth(st: Any) -> bool | None:
                 use_container_width=True,
             )
         if recovery_requested:
-            recovery_redirect = (
-                _secret(st, "SUPABASE_AUTH_RECOVERY_REDIRECT_URL")
-                or "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
-            )
-            try:
-                client.send_password_recovery(recovery_email, recovery_redirect)
-            except (ValueError, SupabaseAuthError) as exc:
-                st.error(
-                    _auth_error_message(exc, "راجع عنوان البريد الإلكتروني ورابط الاستعادة.")
-                )
+            if captcha_enabled and not captcha_token:
+                st.error("أكمل اختبار التحقق الأمني أولًا. لم يتم إرسال طلب الاستعادة.")
             else:
-                st.success(
-                    "تم إرسال طلب الاستعادة إن كان البريد مرتبطًا بحساب. "
-                    "افتح رسالة Supabase واتبع الرابط لتعيين كلمة مرور جديدة."
+                recovery_redirect = (
+                    _secret(st, "SUPABASE_AUTH_RECOVERY_REDIRECT_URL")
+                    or "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
                 )
+                auth_error = ""
+                success_message = ""
+                try:
+                    client.send_password_recovery(
+                        recovery_email,
+                        recovery_redirect,
+                        captcha_token=captcha_token or None,
+                    )
+                except (ValueError, SupabaseAuthError) as exc:
+                    auth_error = _auth_error_message(
+                        exc,
+                        "راجع عنوان البريد الإلكتروني ورابط الاستعادة.",
+                    )
+                else:
+                    success_message = (
+                        "تم إرسال طلب الاستعادة إن كان البريد مرتبطًا بحساب. "
+                        "افتح رسالة Supabase واتبع الرابط لتعيين كلمة مرور جديدة."
+                    )
+                if captcha_enabled:
+                    _rotate_auth_captcha(
+                        st,
+                        notice_level="error" if auth_error else "success",
+                        notice=auth_error or success_message,
+                    )
+                elif auth_error:
+                    st.error(auth_error)
+                else:
+                    st.success(success_message)
 
     with sign_up_tab:
         with st.form("supabase_email_password_signup"):
@@ -1065,17 +1296,38 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         if create:
             if new_password != confirm_password:
                 st.error("كلمتا المرور غير متطابقتين.")
+            elif captcha_enabled and not captcha_token:
+                st.error("أكمل اختبار التحقق الأمني أولًا. لم يتم إرسال طلب إنشاء الحساب.")
             else:
+                auth_error = ""
+                success_message = ""
                 try:
-                    session = client.sign_up(new_email, new_password)
+                    session = client.sign_up(
+                        new_email,
+                        new_password,
+                        captcha_token=captcha_token or None,
+                    )
                 except (ValueError, SupabaseAuthError) as exc:
-                    st.error(_auth_error_message(exc, "راجع البريد الإلكتروني وكلمة المرور."))
+                    auth_error = _auth_error_message(exc, "راجع البريد الإلكتروني وكلمة المرور.")
                 else:
                     if session is None:
-                        st.success("تم استقبال طلب إنشاء الحساب. افتح رسالة التأكيد التي يرسلها Supabase ثم سجّل الدخول.")
+                        success_message = (
+                            "تم استقبال طلب إنشاء الحساب. افتح رسالة التأكيد التي يرسلها Supabase ثم سجّل الدخول."
+                        )
                     else:
                         _activate_session(st, session)
                         _schedule_browser_write(st, session.to_state())
-                        st.rerun()
+                if captcha_enabled:
+                    _rotate_auth_captcha(
+                        st,
+                        notice_level="error" if auth_error else ("success" if success_message else ""),
+                        notice=auth_error or success_message,
+                    )
+                elif auth_error:
+                    st.error(auth_error)
+                elif success_message:
+                    st.success(success_message)
+                else:
+                    st.rerun()
     st.caption("المصادقة تتم عبر Supabase Auth؛ يتم تأكيد هوية المستخدم من استجابة /auth/v1/user.")
     return False
