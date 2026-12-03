@@ -525,6 +525,7 @@ def start_github_identity_link(st: Any) -> dict[str, Any]:
                 existing,
                 expected_user_id=str(auth_state.get("user_id") or ""),
                 expected_issuer=str(auth_state.get("issuer") or ""),
+                current_access_token=str(auth_state.get("access_token") or ""),
             )
         except (TypeError, ValueError):
             state.pop(GITHUB_LINK_PENDING_KEY, None)
