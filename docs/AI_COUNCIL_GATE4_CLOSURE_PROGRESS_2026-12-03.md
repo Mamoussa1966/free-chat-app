@@ -238,3 +238,41 @@ This checkpoint supersedes the prior owner-action statements above. The owner co
 - Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`; PR #145/#147/#148 remain merged, with the post-merge CI results in the preceding section.
 - Open PRs were re-read. PR #143 is still open on stale Production base `f055100b...`; #136/#135/#134/#133 are based on prior Production `20c0a34...`; #128/#127/#118/#112 also remain unmerged on historical bases. None was changed or merged during this checkpoint.
 - No Workers API action, deploy, rollback, upload, policy change, Auth setting change, migration, production SQL write, provider inference, billing change, paid tool/credit, or production secret change was performed.
+
+
+## FINAL G4 CLOSURE — owner-confirmed Data API schema boundary (2026-12-03)
+
+This section supersedes every earlier statement in this note that G4 remains open or that exposed-schema confirmation is unverified.
+
+### Supabase Dashboard evidence — PASS
+- The owner opened the Production project's Data API → Settings page at `/project/wzhsilufajemyqtednie/integrations/data_api/settings`.
+- The page reports `2 of 3 schemas exposed`.
+- The displayed Exposed schemas are exactly `public` and `extensions`. `private_cloudflare` is not listed or selected.
+- The owner supplied the rendered page content directly in this conversation on 2026-12-03. This is the requested Dashboard-level evidence; the database-session `pgrst.db_schemas` value was not used as a substitute.
+- No setting was edited. The owner did not press Save or Harden Data API. No production API configuration change occurred.
+
+### Fresh read-only Production revalidation after owner confirmation
+- Production project `ai-council-storage-prod` remains ACTIVE_HEALTHY.
+- Production branch `gitops-v0.4-final` remains at `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+- Enabled Worker Admin operators = 1.
+- Enabled operator UUID matches the owner-linked session = 1.
+- GitHub identity rows for provider ID `319539287` = 1.
+- Exact GitHub identity on the enabled operator's same Auth UUID = 1.
+- GitHub identities total on that Auth UUID = 1.
+- Role boundary remains unchanged: `anon` and `service_role` have no USAGE on `private_cloudflare` and no EXECUTE on the private dispatcher; `authenticated` has the required private schema USAGE and private dispatcher EXECUTE for the guarded SECURITY INVOKER call chain.
+- Production migration history still includes `20261202091508`, `20261203103400`, and `20261203111618`; no migration was applied during this closure check.
+- Existing positive/negative dispatcher evidence remains as recorded in the preceding owner-link section: deployed owner list call returned `ok=true`; pre-link missing-owner request returned HTTP 403 with durable `owner_github_identity_required` audit; post-link owner request returned HTTP 200. Different/non-enrolled UUID SQL probe was denied and rolled back.
+- Supabase Edge Function `cloudflare-worker-admin` remains ACTIVE v2 with `verify_jwt=true`; deployed source remains byte-identical to the Production Git source.
+
+### G4 disposition — CLOSED
+All required G4 proof categories are now present:
+1. Owner GitHub OAuth identity `Mamoussa1966 / 319539287` linked exactly once to the existing enabled Supabase Auth operator UUID.
+2. Live Streamlit runtime reports Production SHA `84ffb37c803b61ae571e361848de3a83caf3a78d`, matching direct GitHub Production HEAD.
+3. Deployed authenticated positive Dispatcher path succeeds using read-only `list`.
+4. Deployed authenticated missing-owner-identity path denies with HTTP 403 and a durable audit event; the independent different/non-enrolled identity probe also denies.
+5. Supabase Dashboard Data API exposed schema list shows only `public` and `extensions`; `private_cloudflare` is absent.
+6. Role grants and Edge Function deployment/JWT/source parity are revalidated.
+
+**G4 = CLOSED / PASS as of 2026-12-03.** No Production code, schema, Auth, Worker, billing, permissions, secrets, exposed-schema settings or deployment was changed during this closure. The only new durable writes were documentation/evidence updates on this evidence-only branch and Issue #79.
+
+**Release decision remains PUBLIC BETA = NO-GO / BLOCKED**, because G2 and G9 remain open. Do not infer overall beta approval from G4 closure. Strict $0 and no-secrets policies remain mandatory.
