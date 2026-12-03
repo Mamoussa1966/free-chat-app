@@ -6690,3 +6690,19 @@ The GitHub changed-file list for merged PR #149 contains only:
 It does not change the HOTFIX164.30 closure workflow, its verifier, or its bridge runtime evidence artifacts. The exact-HEAD post-merge workflows already recorded for Production SHA `324a077c150fa56c06486942bd3be512442b30fb` remain SUCCESS; they were not rerun for this correction.
 
 This is a documentation-only acceptance correction on the evidence branch. No Production source/configuration, deployment, Worker, traffic, database, Auth setting, secret, permission, billing, PR merge, or workflow dispatch was changed. No successful test was repeated. Strict $0 and no-secrets-in-chat rules remain in force.
+
+---
+
+## G2 LIVE AUTH REVALIDATION — 2026-12-03 (READ-ONLY)
+
+Detailed evidence: [AI_COUNCIL_G2_LIVE_AUTH_REVALIDATION_2026-12-03.md](docs/AI_COUNCIL_G2_LIVE_AUTH_REVALIDATION_2026-12-03.md), evidence note commit fd6338fc0188bfae49a44ac836540cdb6c08f14f.
+
+Direct read-only Supabase project metadata confirms both ai-council-storage-test (pidcepvwsezdrlhxqksg) and ai-council-storage-prod (wzhsilufajemyqtednie) are ACTIVE_HEALTHY.
+
+For the test project's Auth logs over 2026-12-03T13:30:00Z–2026-12-03T17:04:00Z, a sanitized aggregate shows six POST password-grant requests rejected with HTTP 400 / captcha_failed. This is partial hosted negative-path evidence only; it does not distinguish missing, invalid, expired or replayed tokens, nor does it prove that a fresh valid Turnstile token is accepted. In the Production project, the same interval yielded no classifiable password-grant or CAPTCHA event, so a successful Production sign-in after the owner-reported setting save remains unobserved.
+
+Static read-only source inspection confirms the merged app forwards one-use CAPTCHA metadata for sign-in/signup/recovery request and invalidates the token after each attempted Auth request. Deterministic CI/fake-transport tests are not a substitute for hosted browser acceptance. The owner-reported test and Production CAPTCHA dashboard saves remain OWNER-REPORTED / SAVED / NOT INDEPENDENTLY READ BACK. The owner-accepted native HIBP Free-plan residual remains explicitly bounded and is not represented as equivalent to hosted HIBP.
+
+G2 = PARTIAL / OPEN. Remaining work is limited to the private isolated app's public Sitekey/allowed-hostname wiring and real hosted acceptance/rejection cases, then one normal Production sign-in with a fresh challenge. The available no-cost connectors cannot write/read Streamlit Cloud Secrets or hosted Auth CAPTCHA settings, and the public Streamlit hosts could not be fetched. No paid browser credits were used, no Auth requests or recovery emails were sent, and no secret was touched.
+
+G7/G8 remain ACCEPTED / PASS and are frozen closed. Do not reopen or repeat them because of stale historical text; only a changed Production SHA or concrete independently evidenced regression may justify review. Only G2 and G9 remain open. This is an append-only evidence-branch update; no Production mutation occurred.
