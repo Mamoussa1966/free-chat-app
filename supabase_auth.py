@@ -484,15 +484,16 @@ class SupabaseAuthClient:
     @staticmethod
     def _captcha_security_metadata(captcha_token: str | None) -> dict[str, Any]:
         """Return Supabase GoTrue CAPTCHA metadata without persisting the token."""
-        token = str(captcha_token or "").strip()
-        if not token:
+        raw_token = str(captcha_token or "")
+        if not raw_token:
             return {}
         if (
-            len(token) > 8192
-            or any(ord(character) < 33 or ord(character) == 127 for character in token)
+            raw_token != raw_token.strip()
+            or len(raw_token) > 8192
+            or any(ord(character) < 33 or ord(character) == 127 for character in raw_token)
         ):
             raise ValueError("رمز التحقق الأمني غير صالح؛ أعد إكمال اختبار CAPTCHA.")
-        return {"gotrue_meta_security": {"captcha_token": token}}
+        return {"gotrue_meta_security": {"captcha_token": raw_token}}
 
     def sign_up(
         self, email: str, password: str, *, captcha_token: str | None = None
