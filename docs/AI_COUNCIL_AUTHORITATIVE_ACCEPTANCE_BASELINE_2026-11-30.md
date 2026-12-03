@@ -6523,3 +6523,16 @@ The owner reported successful Cloudflare Turnstile Spin setup: the dashboard dis
 - Detailed record: [AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
 
 **Gate status remains:** G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED. Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`. No Production Auth, Streamlit Secret, Cloudflare Worker, deployment, billing, permission, or provider configuration was changed.
+
+
+## LATEST G2 CHECKPOINT — TEST PROJECT AUTH CAPTCHA CONFIGURATION REPORTED SAVED (2026-12-03)
+
+The owner reports that in isolated Supabase project `ai-council-storage-test` (`pidcepvwsezdrlhxqksg`), they selected **Turnstile by Cloudflare**, entered the Secret in the Supabase Auth Captcha secret field, enabled **Enable Captcha protection**, and clicked **Save changes**. No Secret was sent to chat or committed. The Supabase connector independently confirms the test project remains ACTIVE_HEALTHY but cannot read back the Auth CAPTCHA toggle/provider state; record the setting as **OWNER-REPORTED / NOT INDEPENDENTLY VERIFIED** until real hosted Auth acceptance proves it.
+
+Important isolation correction: the hostname used during initial widget creation, `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`, is the existing application hostname. Do not configure the test Sitekey in the current Production Streamlit app's Secrets. A separate Streamlit test deployment on an isolated feature branch/hostname is required, connected only to the test Supabase project. Once that hostname exists, verify/add it to a dedicated test widget, then place only the public Sitekey in that test app's `SUPABASE_AUTH_CAPTCHA_SITE_KEY` setting. Never place the Secret in Streamlit, GitHub, repository files, CI or chat.
+
+Next: create/verify an isolated Streamlit test deployment for PR #149, configure its public Sitekey only, and prove live missing/invalid/replayed-token denial plus valid-token acceptance against the test Supabase Auth endpoints for sign-in, signup and password-recovery request. No Production setting/code/secret/deployment changes.
+
+Detailed status: [AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
+
+**G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED.** Production HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`. Strict $0 and no-secret rules remain in force.
