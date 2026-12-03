@@ -38,7 +38,7 @@ values
       true,
       array['inspect','deploy','register']::text[],
       '00000000-0000-4000-8000-0000000000b2'
-    ),
+    )
 on conflict (user_id) do update set
     enabled = excluded.enabled,
     allowed_actions = excluded.allowed_actions;
