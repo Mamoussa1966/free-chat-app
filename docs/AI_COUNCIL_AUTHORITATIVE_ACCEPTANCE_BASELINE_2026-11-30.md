@@ -6561,3 +6561,10 @@ The actual hostname differs from the earlier automatically suggested App URL. Tr
 Detailed evidence: [AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
 
 **G2 = OPEN / IMPLEMENTED-UNVERIFIED; G4 = CLOSED / PASS; G9 = OPEN / PARTIAL; PUBLIC BETA = NO-GO / BLOCKED.** Production remains unchanged at `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+
+
+## G2 STREAMLIT TEST APP SHARING STEP — OWNER-REPORTED, PRIVATE STATE UNVERIFIED (2026-12-03)
+
+The owner reports completing the requested Streamlit app Sharing step. No screenshot/read-only state confirming `Only specific people can view this app` was supplied. Record the action as OWNER-REPORTED only; the private state itself remains **UNVERIFIED**. Do not add the Turnstile Sitekey or any other secret until the current test app's Sharing setting visibly confirms private access. If the workspace's private-app limit blocks this setting, stop without changing the Production app or exposing any credentials.
+
+Detailed record: [G2 progress note](docs/AI_COUNCIL_G2_TURNSTILE_PROGRESS_2026-12-03.md).
