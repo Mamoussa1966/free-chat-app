@@ -6297,3 +6297,20 @@ Required owner action:
 7. Verify `private_cloudflare` is not an exposed PostgREST schema. Only when these runtime, same-UUID, schema-exposure and Dispatcher proofs are all accepted may G4 be marked CLOSED.
 
 No claim is made that owner OAuth consent or Production Dispatcher positive-path acceptance has occurred. Public Beta remains NO-GO. G2, G4 and G9 remain OPEN. Strict $0, no paid calls/credits, no secrets in chat, and no unauthorized changes remain mandatory.
+
+
+## LATEST G4 UPDATE — Production dispatcher negative probe (2026-12-03)
+
+This update supplements the merged PR / Production migration checkpoint and supersedes no prior accepted scope. **G4 remains OPEN.**
+
+- Evidence-only branch: `evidence/acceptance/20261202-1a9af6d-live-gate-review`.
+- Detail note updated in commit `37175c922f2b9cd3cb808e29b625dee6a8b55484`: [AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md](docs/AI_COUNCIL_GATE4_CLOSURE_PROGRESS_2026-12-03.md).
+- Production branch HEAD remains `84ffb37c803b61ae571e361848de3a83caf3a78d`.
+- The sole-enabled-operator preflight was exercised under `authenticated` role and returned `true`.
+- The actual Production database dispatcher function was invoked as `authenticated` using claims bound to the current enabled operator. It returned `admin_access_denied / owner_github_identity_required`, request ID `b74e3c3a-4cf2-49b6-9d40-000000000147`.
+- The probe was enclosed in a transaction and rolled back. A read-only follow-up found zero persisted audit rows for that request ID. No Worker action, external provider call, user identity insert or operator mutation occurred.
+- Scope: SQL-role/function-level Production denial proof only. It is not PostgREST HTTP, not Streamlit runtime proof, and not the positive owner allow-path.
+- Production Auth identity remains incomplete: one enabled operator; zero GitHub identities for provider ID `319539287`; zero same-Auth-UUID matches.
+- Post-merge Streamlit runtime SHA remains UNVERIFIED because the release workflow's publish-only job was SKIPPED and the public page/health endpoint could not be fetched from the available verification environment.
+
+The next required action is the owner's own GitHub consent from the existing authenticated sole-operator Worker Admin session, confirming `Mamoussa1966` on GitHub's consent screen. Then obtain protected read-only same-UUID identity evidence, confirm `private_cloudflare` is absent from exposed PostgREST schemas, and run positive/negative checks through the deployed authenticated dispatcher. Never fabricate an identity row or change operator enrollment to satisfy the gate. **Do not mark G4 CLOSED until all of those independent proofs are present.** G2/G4/G9 remain OPEN; Public Beta remains NO-GO; strict $0 and secret-handling rules continue unchanged.
