@@ -6763,3 +6763,16 @@ Current official provider constraints are documented in the detail note: Supabas
 - Remaining G2 evidence: fresh valid-token hosted acceptance on exact private test hostname; controlled isolated missing/invalid/expired/replayed negative cases on the agreed Auth flows; then one normal Production password sign-in with a fresh challenge. Existing older-pilot events are not evidence for the current private app.
 - The connected free Supabase/GitHub tools cannot operate authenticated Streamlit or complete a real Turnstile challenge; the available authenticated browser automation would violate the $0/no-paid-credit boundary. No Auth request, signup, recovery email, screenshot, secret/token access, Production mutation, deploy or paid action occurred.
 - **G2 remains PARTIAL / OPEN.** Native HIBP Free-plan limitation remains owner-accepted as a bounded residual. G7/G8 remain ACCEPTED / PASS and frozen closed. Only G2 and G9 remain open; Public Beta remains NO-GO / BLOCKED.
+
+
+---
+
+## G2 test-app Auth gate observation — 2026-12-03 (owner-supplied runtime page)
+
+- Detail: [AI_COUNCIL_G2_TEST_APP_AUTH_GATE_OBSERVATION_2026-12-03.md](docs/AI_COUNCIL_G2_TEST_APP_AUTH_GATE_OBSERVATION_2026-12-03.md), evidence commit `c906595de347b4280dfe0c7382643659faaf5930`.
+- The owner-supplied isolated test-app page rendered the normal AI Council UI at runtime checkout SHA `e7ff8f97aeab77cdcea46205aaf7501872fe45b7` (process start 2026-12-03 20:38:13 AST / 17:38:13 UTC) but showed no login/sign-up/recovery form, no Turnstile status/challenge and no authenticated account/logout control.
+- Read-only source inspection confirms the Auth gate is opt-in: it requires `SUPABASE_AUTH_ENABLED` to be one of `1/true/yes/on`, plus `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. An unauthenticated enabled app renders the login page and Turnstile; a disabled gate permits the normal council page to load.
+- This strongly suggests the isolated app is not loading the expected Auth-gate configuration (likely `SUPABASE_AUTH_ENABLED` absent/false), but the app Secrets are not visible to connected tools. This is not an independent readback and no secret value was read.
+- Next owner-side check is only the test app's Streamlit Secrets: verify `SUPABASE_AUTH_ENABLED = "true"` and confirm the already-present `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` point to test project `pidcepvwsezdrlhxqksg`. Do not post key/secret values; preserve all existing secrets; do not touch Production. Do not repeat the already owner-reported Turnstile widget/Sitekey/Secret/privacy setup.
+- No Auth request, signup, recovery email, sign-in, Production mutation, CI rerun, deployment, paid action or provider API call occurred.
+- **G2 remains PARTIAL / OPEN.** This likely configuration gate must be resolved in the isolated test app before a live Turnstile challenge can be accepted. G7/G8 remain ACCEPTED / PASS and frozen closed; G9 remains OPEN / PARTIAL; Public Beta remains NO-GO / BLOCKED.
