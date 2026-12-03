@@ -280,7 +280,7 @@ export default function(component) {
         "retry": "auto",
         "refresh-expired": "auto",
         callback(token) {
-          if (!disposed && typeof token === "string" && token.length > 0 && token.length <= 8192) {
+          if (!disposed && typeof token === "string" && token.length > 0 && token.length <= 2048) {
             publish("generation", generation);
             publish("token", token);
             setStatus("verified", "تم اجتياز التحقق الأمني.");
@@ -594,7 +594,7 @@ def _render_auth_captcha(st: Any) -> tuple[str, bool, str]:
 
     if token_generation != generation:
         token = ""
-    if not isinstance(token, str) or not token or len(token) > 8192:
+    if not isinstance(token, str) or not token or len(token) > 2048:
         token = ""
     return token, True, str(status or "loading")
 
