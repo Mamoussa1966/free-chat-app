@@ -7249,3 +7249,34 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - G2 remains PARTIAL / OPEN; Public Beta remains NO-GO / BLOCKED.
 - Hosted invalid-token, expired-token, and replay rejection cases remain NOT PROVEN; fresh Production password-grant success plus matching `GET /user` remains NOT PROVEN; served Production runtime SHA binding remains NOT PROVEN.
 - No production code/configuration/secrets, Supabase/Cloudflare settings, permissions, billing, application data, or provider APIs were changed. No successful tests were repeated.
+
+
+## G2 continuation — non-TinyFish execution route review — 2026-12-04
+
+### Owner instruction
+- The owner instructed that available work should be executed without repeatedly asking for permission and explicitly required an alternative to TinyFish.
+- The earlier authorization for an isolated Streamlit Community Cloud Test app remains in force: repository `Mamoussa1966/free-chat-app`, branch `security/g2-turnstile-captcha`, entrypoint `app.py`; preserve the existing app and do not delete it.
+- This does not override the standing $0-only policy or authorize Production changes, secrets, permissions, billing changes, PR merge, or Production deployment.
+
+### Revalidation
+- Authoritative Baseline re-read from `evidence/acceptance/20261202-1a9af6d-live-gate-review`; current file blob before this append: `37b7765948840f29fa54f6ebc998e0bcc25a7121`.
+- Latest Issue #79 comment re-read: [7417621898](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7417621898).
+- Production branch `gitops-v0.4-final` remains reported at `3c0da534c77477a90c8c26dbd0877269c719beea` by the latest controlling evidence; no production ref update was performed.
+- Test branch `security/g2-turnstile-captcha` remains at `e25c56624b282b8eb01b56b38bf106d712a2449e`; exact-head CI #47370184485 is SUCCESS.
+- PR #151 remains OPEN / DRAFT / UNMERGED, head `12b2d6ec434530b1a535eaab51c1247dfb2083c5`; no review, merge, or deployment was performed.
+
+### Non-TinyFish alternative assessment
+- TinyFish was not used.
+- The available non-TinyFish connected actions in this session provide GitHub repository/issue/CI access, but do not provide an authenticated Streamlit Community Cloud browser session or an API action to create/read back Streamlit app deployment settings.
+- Firecrawl/browser automation is not an approved zero-cost substitute: its usage/cost is not established as $0 in this session. It was not invoked. No other supported free authenticated browser-control action was available.
+- Therefore no Streamlit Community Cloud app was created or reconfigured in this turn. The Test app mapping and served Runtime SHA remain UNVERIFIED. This is a tooling/cost boundary, not a claim that the owner must perform the work manually.
+- No credentials, cookies, OTPs, secrets, or tokens were requested or exposed.
+
+### G2 disposition
+- Source branch and CI: PASS.
+- Test app configured to the intended branch/entrypoint: NOT VERIFIED.
+- Hosted invalid-token, expired-token, and replay denials: NOT PROVEN.
+- Fresh Production password-grant login plus matching `GET /user`: NOT PROVEN.
+- Served Production Runtime SHA binding: NOT PROVEN.
+- **G2 remains PARTIAL / OPEN. PUBLIC BETA remains NO-GO / BLOCKED.**
+- No production code/configuration/secrets, Supabase/Cloudflare settings, permissions, billing, application data, or provider APIs were changed. No successful tests were repeated.
