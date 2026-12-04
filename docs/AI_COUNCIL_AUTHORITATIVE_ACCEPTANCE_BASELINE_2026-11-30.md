@@ -7503,3 +7503,31 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - Test source/CI and owner-confirmed deployment mapping: PASS; exact served Test runtime SHA is owner-attested but not independently exported.
 - Native Supabase leaked-password protection remains unavailable on the existing Free plan and is a documented $0-plan residual; it is not represented as enabled.
 - **G2: CLOSED / PASS.** This closes G2 only; it does not independently authorize Public Beta GO or close unrelated acceptance gates. Strict $0 policy and Production/Test isolation remain in force.
+
+
+## Consolidated gate status after G2 closure — 2026-12-05
+
+This is the current consolidated nine-gate matrix. It supersedes the earlier matrix below in which G2 was still PARTIAL / OPEN. Historical entries remain for audit history and are not current disposition.
+
+| Gate | Current accepted status | Qualification |
+|---|---|---|
+| G1 — SECURITY INVOKER / private dispatcher boundary | CLOSED / PASS | Retain existing accepted evidence; no regression evidence identified in this review. |
+| G2 — HIBP / hosted CAPTCHA acceptance | CLOSED / PASS | Referer fallback explained; six Test negative probes and positive Test/Production Auth paths recorded in Issue #79 comment #7423896259 and preceding Production evidence #7421172849. Do not repeat. |
+| G3 — Hosted Auth posture | ACCEPTED / PASS WITH RECORDED RESIDUALS | Preserve previously documented residuals; do not imply every optional Supabase control is enabled. Leaked-password protection remains unavailable on the existing Free plan. |
+| G4 — Owner GitHub ↔ Supabase Auth ↔ Worker Admin identity | CLOSED / PASS | Existing accepted evidence retained. |
+| G5 — PostgREST / private schema / RLS isolation | CLOSED / PASS | Existing accepted evidence retained. |
+| G6 — Governance | CLOSED — OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER | This is the owner's recorded governance decision, not an independent review. |
+| G7 — Streamlit runtime acceptance | ACCEPTED / PASS WITH RECORDED PROCESS CAVEAT | Existing accepted evidence retained; do not reopen from stale copied rows. |
+| G8 — HOTFIX164.30 targeted closure | ACCEPTED / PASS | Existing accepted evidence retained; do not repeat successful checks absent regression. |
+| G9 — Cloudflare account / billing / Workers AI / Observability | OPEN / PARTIAL | The only remaining acceptance gate. Subscription/plan/billing and active Workers AI/Observability evidence must meet the existing $0 acceptance baseline; no paid upgrade or billing mutation is authorized. |
+
+### Current source pointers and verification snapshot
+- Authoritative evidence branch: `evidence/acceptance/20261202-1a9af6d-live-gate-review`.
+- Previous baseline revision containing G2 closure: `72ed22ab0b57d906c4094908693659e650340f65`; this consolidated update is a subsequent evidence-only commit.
+- Latest Issue #79 G2 closure comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7423896259.
+- Production `gitops-v0.4-final` independently compares IDENTICAL to `d1750b81006d06c01e3b1380a09faf5057d81c5f` (ahead 0 / behind 0).
+- Test `security/g2-turnstile-captcha` independently compares IDENTICAL to `2d8670a0e133145d24d65323a50fad15693397b5` (ahead 0 / behind 0).
+- Exact Test-head CI #47409329878 remains SUCCESS: 1,196 passed / 3 skipped / 0 failed; package step passed. No rerun performed.
+- The Test app's exact served runtime SHA remains owner-attested rather than independently exported; this is retained as a qualification and does not reopen G2 under the recorded owner-approved acceptance disposition.
+- G2 closure does not imply Public Beta GO. Public Beta remains NO-GO / BLOCKED until G9 is accepted and any required owner release decision is recorded.
+- No Production source/ref/deployment, credentials/secrets, Supabase/Cloudflare settings, permissions, billing, Auth users, app data, or provider API calls were changed by this consolidated evidence update. No successful tests were repeated. Strict $0 policy remains mandatory.
