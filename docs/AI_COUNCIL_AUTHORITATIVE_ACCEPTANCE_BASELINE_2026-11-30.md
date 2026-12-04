@@ -7105,3 +7105,63 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - GitHub's latest repository commit search still places merge commit `3c0da534c77477a90c8c26dbd0877269c719beea` at the head of the recent commit list. Exact-commit push workflows re-read: AI Council CI #47351246025, HOTFIX164.15 #47351246002, HOTFIX164.16 #47351245966, and HOTFIX164.17 #47351245905 are all SUCCESS. These are code/CI results, not a live Streamlit runtime attestation.
 - **Disposition unchanged: G2 PARTIAL / OPEN; PUBLIC BETA NO-GO / BLOCKED.** Remaining independent proof is (1) hosted rejection records for invalid/malformed, expired, and replayed tokens, (2) a correlated fresh Production `grant_type=password` success after CAPTCHA, and (3) independently verified served Production runtime SHA equal to the current Production HEAD. No repeat login/challenge is requested from the owner.
 - No production source, secrets, Supabase/Cloudflare settings, permissions, billing, or data were changed. No provider/model API was called. Strict $0-only policy preserved.
+
+
+## G2 execution — project-scoped Auth trace and isolated CAPTCHA probe PR #151 — 2026-12-04
+
+### Change boundary and GitHub references
+- Work began only after re-reading this Baseline and the latest Issue #79 comment. Production HEAD was verified as `3c0da534c77477a90c8c26dbd0877269c719beea`.
+- A separate Draft PR was opened: [PR #151 — Add G2 Production Auth trace marker and isolated CAPTCHA probe](https://github.com/Mamoussa1966/free-chat-app/pull/151).
+- Current PR head after its documentation-only follow-up: `12b2d6ec434530b1a535eaab51c1247dfb2083c5`; base is exactly Production HEAD `3c0da534c77477a90c8c26dbd0877269c719beea`.
+- PR #151 is OPEN / DRAFT / UNMERGED. It is not authorized for merge or Production deployment by this work.
+- Production branch remained unchanged. No production code, deployment, Supabase/Cloudflare setting, Secret, permission, billing plan, or data was changed.
+
+### PR #151 changes
+- `supabase_auth.py`: added project-scoped non-secret Auth User-Agent markers:
+  - Test: retained `ai-council-g2-test-auth/1`.
+  - Production: added `ai-council-g2-production-auth/1`.
+  - Unrelated Supabase projects keep the default Requests User-Agent.
+- `tests/test_supabase_auth.py`: unit tests prove the Test marker remains on Auth calls, the Production marker is attached to `POST /token` and `GET /user`, and no password or Authorization credential is added to the password-grant request headers.
+- `g2_captcha_probe.py`: new helper is fail-closed and restricted to Test URL `https://pidcepvwsezdrlhxqksg.supabase.co` and its already-pinned publishable-key SHA-256 fingerprint. It permits one request per explicit call and returns only a sanitized, allowlisted result.
+- `tests/test_g2_captcha_probe.py`: tests cover target/key pinning, CAPTCHA rejection classification, accepted-CAPTCHA/invalid-credentials classification, malformed local token block, redaction, and rate-limit-as-inconclusive.
+- `docs/AI_COUNCIL_G2_AUTH_TRACE_AND_NEGATIVE_PROBE_2026-12-04.md`: documents the evidence and privacy contract.
+
+### Isolated Streamlit Test branch
+- The existing branch `security/g2-turnstile-captcha` was updated separately, never through Production.
+- Current Test branch HEAD: `17be70f03bb6dd99eac6a2def3be098b2f6a5f26`.
+- Added the same `g2_captcha_probe.py` helper (blob SHA `5e1175c4f350b5580832698f1a46984558cac399`) plus Test-only Streamlit page `pages/98_G2_Turnstile_Diagnostics.py` (blob SHA `5a73f54b4ae87906f824a77afeaea2f4947d17ae`).
+- The page refuses to run unless the configured project URL and publishable-key fingerprint exactly match the allowlisted Test project. It has explicit buttons for invalid token, expired-token after 310 seconds, and token replay.
+- Replay path: the first real token use must yield `CAPTCHA_ACCEPTED_CREDENTIALS_REJECTED` using a random `example.invalid` identity; the page then waits at least 6 seconds before allowing one replay attempt. The delay accommodates Cloudflare's documented eventual replay-detection convergence.
+- CAPTCHA tokens are held only in transient server-side Streamlit session state; never shown, saved to disk, copied to a report, or posted to GitHub/chat. No signup, Auth user creation, authenticated session, app data write, Request/Round/Bridge, or model/provider call is part of the probe.
+- The Test page was added to the source branch; the served Streamlit Test runtime has not yet been independently attested to this latest branch HEAD. Do not claim a live page/runtime PASS until that is checked.
+
+### CI and automatic live-workflow results
+- Test branch exact-head AI Council CI run [#47365385828](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47365385828): SUCCESS. Its full regression/package build, frozen release identity check, ZIP and SHA-256 checks, and artifact upload all succeeded.
+- PR initial head `305bb4472ca40aa9496e209ce806cbe6ca0adf15`:
+  - Push AI Council CI #47364714242: SUCCESS.
+  - PR AI Council CI #47364937185: SUCCESS.
+  - Supabase local RLS workflow #47364937021: SUCCESS.
+  - Mobile phone viewport browser job within #47364936804: SUCCESS.
+  - Live Auth refresh #47364936913: FAILURE; both controlled accounts returned HTTP 400. The job's safe summary did not emit the canonical provider error code.
+  - Supabase Auth live acceptance #47364936875: FAILURE with sanitized `SupabaseAuthError`.
+  - Backup/restore live acceptance #47364936961: FAILURE; both controlled accounts were rejected with `captcha_failed`.
+  - Browser Auth login/restore/account-switch job within #47364936804: FAILURE; UI remained on the login screen and displayed a generic authentication error, with no Streamlit exception. The phone viewport job itself remained PASS.
+- Read-only Test Supabase logs for `2026-12-04T15:25:00Z–15:35:00Z` returned six Auth API `POST /token`, `grant_type=password`, HTTP 400 events with `error_code=captcha_failed` and exact reason `no captcha_token found`, at 15:27:05Z, 15:27:07Z, 15:27:14Z, 15:27:15Z and 15:27:43Z. Request IDs:
+  - `01a241aa-87a5-7325-8eb8-896ea2a5b5c1`
+  - `01a241aa-8c5e-7202-bcbd-7d446def4037`
+  - `01a241aa-8e7d-71c9-8be1-87164fdf78c6`
+  - `01a241aa-abf4-76af-989e-74fccd90350e`
+  - `01a241aa-af78-7ec0-ac42-363a6b267bd9`
+  - `01a241ab-1d52-7e25-aece-1d50d8fad151`
+- These six events prove missing-token fail-closed behavior only. They do NOT prove invalid, expired, or replayed-token rejection. The events show the legacy pilot-app Referer and did not expose the User-Agent marker in their returned log attributes; they must not be used as proof that the new marker was logged.
+- On the follow-up documentation-only PR head `12b2d6e...`, push AI Council CI #47365523918 was in progress at the last check; PR backup/restore run #47365544197 failed again on its real live Auth phase. Browser run #47365543948 was in progress. No workflow was manually rerun; these were automatically triggered by GitHub.
+- The local RLS workflow #47364937021 is confirmed SUCCESS. The latest automated live failures are not converted to PASS or hidden.
+
+### G2 disposition after this execution
+- **Prepared:** Test and Production Auth trace markers; unit tests; isolated fail-closed probe helper; Test-only diagnostics page; evidence schema and documentation; Draft PR #151.
+- **Proven in this execution:** offline regression/package CI on both PR initial head and latest Test branch; local Supabase RLS; phone viewport; six new missing-token Auth denials in Test.
+- **Not yet executed / not proven:** hosted invalid-token rejection using the new probe; hosted expired-token rejection after 310 seconds; hosted replay rejection after the first accepted use; hosted positive Test challenge-backed login via the new page; authenticated marker visibility in a successful Auth Audit event; fresh Production password grant + matching `GET /user` after reviewed deployment; live Test/Production Streamlit runtime SHA matching their intended branch/Production HEAD.
+- The automatic CI failures confirm that older live-auth automation does not submit `captcha_token` while CAPTCHA is enforced. They are not evidence of a defect in the new User-Agent marker and are not relabeled as passing Auth acceptance. No reruns were initiated.
+- **G2 remains PARTIAL / OPEN; PUBLIC BETA remains NO-GO / BLOCKED.** PR #151 remains Draft / unmerged pending review. No request to repeat successful login/challenge was made; no secrets were requested or exposed.
+- Strict $0-only policy preserved. No paid service, paid runner, model provider API, Production deployment, Secret, permission, Supabase/Cloudflare setting, billing action, or Production data mutation was performed.
+
