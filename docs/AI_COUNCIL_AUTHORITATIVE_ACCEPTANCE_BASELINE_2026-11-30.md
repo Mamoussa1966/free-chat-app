@@ -7385,3 +7385,37 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - The free GitHub Actions + Playwright route remains the approved alternative to TinyFish for local browser tests on standard runners in this public repository. It does not authenticate to Streamlit Community Cloud or expose app settings/Secrets.
 - The connected GitHub Actions interface available in this session is read-only for workflow runs and does not expose workflow_dispatch. No workflow dispatch, rerun, hosted Auth request, browser-credit action, app creation/deletion/redeploy, Secret/config change, Production mutation, merge, billing change, or provider API call was made.
 - **G2 remains PARTIAL / OPEN. Public Beta remains NO-GO / BLOCKED.** No evidence has been promoted across hostnames or environments.
+
+
+## G2 continuation — PR #151 merged and post-merge verification — 2026-12-04
+
+### Authorized merge and production source identity
+- The owner explicitly authorized merging PR #151 in this conversation. The Draft was marked Ready for Review, then squash-merged successfully at 2026-12-04 17:18:38Z.
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/151
+- Merge commit: `d1750b81006d06c01e3b1380a09faf5057d81c5f`.
+- Production branch `gitops-v0.4-final` now resolves to that merge commit: comparing from prior Production HEAD `3c0da534c77477a90c8c26dbd0877269c719beea` reports ahead_by=1, behind_by=0, total_commits=1.
+- The merge contains five files: scoped Auth User-Agent markers in `supabase_auth.py`, Test-only pinned probe `g2_captcha_probe.py`, two test updates/additions, and the G2 acceptance contract. No Supabase/Cloudflare settings or secrets were changed. No manual Streamlit deployment was triggered; served runtime identity remains independently unverified.
+
+### Exact merge-commit CI
+- AI Council CI #47385605800: SUCCESS.
+- HOTFIX164.17 Per-Request Bridge Runtime Proof #47385605773: SUCCESS.
+- HOTFIX164.16 Bridge Runtime Evidence Closure #47385605764: SUCCESS.
+- HOTFIX164.15 Regression and Final Closure Gate #47385606824: release validator/full regression/ZIP round-trip job SUCCESS; conditional publish-after-final-closure job SKIPPED (not a failure and not a publication).
+- No workflow was manually rerun. These code/release checks do not substitute for live CAPTCHA/Auth acceptance.
+
+### Existing PR-head integration results retained without relabeling
+- Exact PR-head AI Council CI #47365543930: SUCCESS; local Supabase RLS tests #47365544323: SUCCESS.
+- Live Test Auth #47365544297, refresh-token acceptance #47365543907, backup/restore acceptance #47365544197, and mobile Auth UI job in #47365543948 remain recorded as FAILURE. The mobile viewport job in #47365543948 was SUCCESS.
+- The previously documented Auth UI fixture omission of `SUPABASE_AUTH_CAPTCHA_SITE_KEY` explains the no-token CAPTCHA failure in the local browser harness. Do not count these failed live integration runs as proof of hosted Turnstile outcomes; none was rerun.
+
+### Post-merge read-only Supabase log check
+- Read-only log window began at merge time `2026-12-04T17:18:38Z` and ended at query time.
+- Production project `wzhsilufajemyqtednie`: zero `ai-council-g2-production-auth/1` matches in `auth_logs` and `auth_audit_logs`; no post-merge Production password-grant success is proven.
+- Test project `pidcepvwsezdrlhxqksg`: zero post-merge Auth API/Auth Audit rows correlated to `ai-council-g2-test-auth/1`.
+- Earlier successful Test events from the legacy Pilot hostname remain non-transferable to the owner-identified G2 hostname. No credentials, tokens, email addresses, account IDs, IPs, or raw Auth response bodies were retained.
+
+### G2 decision after merge
+- Auth trace code and redacted Test-only probe are merged; exact merge-commit regression and Bridge gates are green.
+- Still NOT PROVEN: actual existing Test Streamlit app branch/entrypoint/served SHA; hosted invalid-token, expired-token and replay-token denials; successful valid-token Auth password grant plus matching `GET /user` on the exact G2 Test hostname; fresh Production password grant HTTP 200 plus matching `GET /user` with the Production marker; served Production runtime SHA/source bundle matching this merge SHA.
+- No post-merge Auth request, provider API call, workflow rerun/dispatch, Streamlit dashboard/configuration/Secret change, Supabase/Cloudflare setting change, billing/permission action, or manual deployment was performed.
+- **G2 remains PARTIAL / OPEN. Public Beta remains NO-GO / BLOCKED.** This merge is an instrumentation milestone, not G2 closure.
