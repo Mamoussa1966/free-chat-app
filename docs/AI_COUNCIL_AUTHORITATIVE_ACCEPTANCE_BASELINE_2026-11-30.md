@@ -7461,3 +7461,45 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - This report does not prove the current G2 Streamlit app's served branch/entrypoint/runtime SHA or its valid-token login plus matching `GET /auth/v1/user`.
 - Do not repeat these six tests. First reconcile the existing G2 app's actual branch/entrypoint/runtime and ensure subsequent evidence is generated on the exact G2 hostname.
 - No production code/ref/deployment, Supabase settings/secrets, Cloudflare configuration, billing, permissions, Auth users, application data, or provider APIs were changed by this review.
+
+
+
+## G2 final evidence correction — Supabase Referer fallback resolved; Test acceptance closed — 2026-12-04
+
+### Root cause of the apparent legacy-Pilot hostname mismatch
+- The previous review incorrectly treated the Auth log field `referer` as proof of the originating Streamlit hostname. This interpretation is withdrawn.
+- Supabase GoTrue `GetReferrer` resolves the value in this order: valid `redirect_to`; otherwise a valid HTTP `Referer` header; otherwise the Auth project's configured `SITE_URL`. Source: https://github.com/supabase/auth/blob/master/internal/utilities/request.go
+- The Test-only helper `g2_captcha_probe.py` on `security/g2-turnstile-captcha` (blob `5e1175c4f350b5580832698f1a46984558cac399`) sends its server-side `requests.post` with only `apikey`, `Accept`, `Content-Type`, and `User-Agent`. It supplies neither `Referer` nor `redirect_to`.
+- Therefore the legacy Pilot URL in the six Auth log `referer` fields is the GoTrue fallback referrer (the configured `SITE_URL`), not evidence that the request originated from the Pilot Streamlit app. The previous hostname-based rejection of these six events is superseded.
+- The owner confirmed that the six-result report was generated in the existing G2 Test app at `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app/`. Earlier owner-provided deployment configuration identifies repository `Mamoussa1966/free-chat-app`, branch `security/g2-turnstile-captcha`, entrypoint `app.py`. The app is distinct from the legacy Pilot deployment.
+
+### Test positive Auth acceptance — independently correlated
+- On 2026-12-04 at 12:32:18 UTC, Test Auth password-grant `POST /token` returned HTTP 200, request ID `01a2410a-7e82-73b9-ac77-e84616aaf307`.
+- The matching Auth Audit event is `login` / `account`, carries marker `ai-council-g2-test-auth/1`, and has the same request ID.
+- The subsequent `GET /user` returned HTTP 200 at 12:32:18 UTC, request ID `01a2410a-84fd-73bf-bc82-5e669df9a330`.
+- The owner had confirmed successful login from the exact G2 Test hostname. The legacy Pilot `referer` value is explained by the GoTrue fallback above and is not used to override that owner attestation.
+- No account identifiers, email addresses, IP addresses, credentials, tokens, or raw response bodies are retained here.
+
+### Test negative CAPTCHA acceptance — all six supplied probes PASS
+- The six owner-provided report request IDs independently correlate to Test project `pidcepvwsezdrlhxqksg`, Auth password-grant requests, and marker `ai-council-g2-test-auth/1`.
+- Invalid-token probes: HTTP 400 `captcha_failed`, Cloudflare/Supabase `invalid-input-response`.
+- Replay first-use: HTTP 400 `invalid_credentials`, proving CAPTCHA acceptance before the deliberately invalid credentials were rejected.
+- Replay second-use: HTTP 400 `captcha_failed`, Cloudflare/Supabase `timeout-or-duplicate`.
+- Expired token (reported age 336 seconds): HTTP 400 `captcha_failed`, Cloudflare/Supabase `timeout-or-duplicate`.
+- The report states no Auth users or application data were created, no tokens/credentials/raw responses were exported, and provider API calls were zero.
+- Do not repeat any of these six probes or the successful Test login/GET-user flow.
+
+### Source, CI, and Production boundary
+- Test branch `security/g2-turnstile-captcha` HEAD: `2d8670a0e133145d24d65323a50fad15693397b5`; exact-head AI Council CI run [#47409329878](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47409329878) SUCCESS (1,196 passed, 3 skipped, 0 failed; package/ZIP step passed).
+- Owner-confirmed G2 Test deployment mapping: repository `Mamoussa1966/free-chat-app`, branch `security/g2-turnstile-captcha`, entrypoint `app.py`. The report was generated from the current G2 Test app. The precise served runtime SHA was not separately exported; this remains an owner-attested deployment identity, not an independently captured runtime attestation.
+- Production `gitops-v0.4-final` HEAD remains `d1750b81006d06c01e3b1380a09faf5057d81c5f`. The Production hosted Auth sub-gate is PASS per Issue #79 evidence comment [#7421172849](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7421172849), including password-grant HTTP 200, matching Auth Audit login, and `GET /user` HTTP 200 with Production marker.
+- No Production source/ref/deployment, Supabase/Cloudflare setting or Secret, billing, permissions, Auth users, application data, or model-provider API was changed by this evidence correction.
+
+### Final G2 disposition
+- Test CAPTCHA negative paths: PASS.
+- Test CAPTCHA valid-token consumption: PASS.
+- Test password login and identity revalidation: PASS.
+- Production password login and identity revalidation: PASS.
+- Test source/CI and owner-confirmed deployment mapping: PASS; exact served Test runtime SHA is owner-attested but not independently exported.
+- Native Supabase leaked-password protection remains unavailable on the existing Free plan and is a documented $0-plan residual; it is not represented as enabled.
+- **G2: CLOSED / PASS.** This closes G2 only; it does not independently authorize Public Beta GO or close unrelated acceptance gates. Strict $0 policy and Production/Test isolation remain in force.
