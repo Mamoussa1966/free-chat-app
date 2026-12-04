@@ -7300,3 +7300,50 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - Local Playwright Auth outcome is not a substitute for a hosted real Turnstile challenge, token delivery, hosted invalid/expired/replay rejection, or a fresh Production password-grant plus GET /user.
 - No workflow was rerun, no browser credits consumed, no new credential/session captured, no Auth request, no provider call, no app creation/deletion/redeploy, no Secret or dashboard setting read/write, no Production change and no billing action occurred.
 - G2 remains PARTIAL / OPEN; Public Beta remains NO-GO / BLOCKED.
+
+
+## G2 continuation — latest 24-hour Supabase Auth correlation and Playwright root-cause review — 2026-12-04
+
+### Governing-state revalidation
+- Re-read this authoritative Baseline from `evidence/acceptance/20261202-1a9af6d-live-gate-review`; blob before this append: `af5e687ee4792e8b144e2a6acd760f17508731ac`.
+- Re-read Issue #79. Latest actual comment before this update: [#7418018545](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7418018545).
+- Production branch `gitops-v0.4-final` HEAD independently re-read from the branch commits page: `3c0da534c77477a90c8c26dbd0877269c719beea`.
+- Test branch `security/g2-turnstile-captcha` HEAD independently re-read: `e25c56624b282b8eb01b56b38bf106d712a2449e`; exact-head AI Council CI #47370184485 is SUCCESS.
+- PR #151 remains OPEN / DRAFT / UNMERGED, head `12b2d6ec434530b1a535eaab51c1247dfb2083c5`, based on Production HEAD `3c0da534...`; current review list is empty. No merge/deployment was performed.
+- Repository is public. Standard `ubuntu-latest` Actions + Playwright remains the already verified no-cost local-browser route; it does not confer authenticated access to Streamlit Community Cloud settings or secrets.
+
+### Fresh read-only Supabase Test Auth evidence — rolling 24 hours
+- Test project `pidcepvwsezdrlhxqksg` has six Auth Audit `login` events with User-Agent `ai-council-g2-test-auth/1`. Each correlated with a password-grant `POST /auth/v1/token` HTTP 200 and a subsequent `GET /auth/v1/user` HTTP 200.
+- These six marked successful password-grant traces occurred at approximately 11:55:55Z, 12:18:02Z, 12:26:23Z, 12:32:17Z, 13:47:59Z and 15:51:20Z on 2026-12-04. The corresponding Auth API records and Audit records correlate by request ID; no token, password, email, user UUID or IP was retained here.
+- Critical hostname attribution: all six marked successful password grants and their matching Auth API records carry Referer `https://ai-council-supabase-pilot-test.streamlit.app/`. This is the legacy Pilot hostname, not the owner-identified G2 app hostname `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app/`.
+- An exact-host query against the owner-identified G2 hostname for the same 24-hour window returned **zero Auth API rows**. Do not count the six successful Pilot traces as acceptance evidence for the current G2 Test deployment.
+- The Test project showed 16 password-grant HTTP 400 `captcha_failed` records on the legacy Pilot Referer, plus nine HTTP 200 password-grant records overall. The six marker-bearing successes above are a subset of those nine. The 400 records are not independently classified as invalid/expired/replay-token test cases; the previously proven missing-token denial remains missing-token evidence only.
+- A later refresh-token HTTP 200 / `GET /user` HTTP 200 on the same legacy Pilot host had the default `python-requests/2.34.2` audit marker and is session refresh, not a new marked password sign-in.
+
+### Fresh read-only Production Auth evidence — rolling 24 hours
+- Production project `wzhsilufajemyqtednie` showed six password-grant `POST /auth/v1/token` HTTP 400 records on Referer `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`.
+- The only successful Production Auth activity in this window was one refresh-token HTTP 200 and one `GET /auth/v1/user` HTTP 200. No fresh Production password-grant HTTP 200 was observed.
+- No Production marker `ai-council-g2-production-auth/1` was present. PR #151, which adds that marker, is still Draft/unmerged; no Production change/deploy is implied by the log query.
+
+### Local Playwright Auth job — source-level root cause
+- Existing PR #151 browser run #47365543948 remains FAILED for its Auth UI job; its phone-viewport job is SUCCESS. It was not rerun.
+- Read-only inspection of `tests/browser/test_supabase_auth_ui.py` shows the temporary local `.streamlit/secrets.toml` includes Test URL, publishable key, `SUPABASE_AUTH_ENABLED`, and a disposable session-encryption key, but does **not** include `SUPABASE_AUTH_CAPTCHA_SITE_KEY`.
+- Read-only inspection of `supabase_streamlit_auth.py::_render_auth_captcha` shows that when the Sitekey is absent it returns `captcha_enabled=False` and status `not_configured`. The local UI flow therefore submits the password grant without `gotrue_meta_security.captcha_token`; the Test Supabase Auth project correctly rejects that request when hosted CAPTCHA enforcement is enabled. The browser log's generic Auth error is consistent with this configuration mismatch.
+- This explains the local browser job's failure as an incomplete local test harness, not a failed/accepted real Turnstile challenge. It is not evidence of hosted Test acceptance, token expiry, replay rejection, or Production login. A real production Sitekey/Secret pair must not be replaced by Cloudflare dummy keys for acceptance evidence.
+- No workflow was rerun. The failed run remains recorded as failure; successful phone viewport and exact-head CI were not repeated.
+
+### Runtime / hostname reconciliation
+- Earlier owner-supplied runtime snapshot in Issue #79 comment #7413414206 reported SHA `515ebaad9c39e88cd53c6cbaa41e6f23747f1d30` on the isolated app URL. A later runtime attestation `d5da4256d1481d757e3c8f66711505c440aeb45b` was independently attributed to legacy branch `test/supabase-auth-isolated-pilot`, which lacks the G2 diagnostic page and CAPTCHA token attachment.
+- These deployment observations conflict and cannot be reconciled from GitHub source metadata alone. The exact G2 hostname currently has no correlated Auth events in the latest 24-hour Test log query. Current served branch/runtime SHA for the isolated G2 hostname remains **UNVERIFIED**.
+- Owner previously reported a green Turnstile verification widget in Chrome (Issue #79 comment #7413154986). This remains owner-reported browser challenge completion only; it does not independently prove token handoff, Auth verification, or app-to-branch binding.
+
+### G2 disposition and next controlled steps
+- Source branch + exact-head CI: PASS.
+- Legacy Pilot marked password login + matching `GET /user`: PASS for the legacy Pilot hostname only; NOT transferable to current G2 deployment.
+- Current G2 hostname fresh valid-token password login + matching `GET /user`: NOT PROVEN (zero exact-host Auth rows in the reviewed window).
+- Current G2 hosted invalid / expired / replay token denials: NOT PROVEN.
+- Production fresh password-grant + matching `GET /user` with Production marker: NOT PROVEN.
+- Test app branch/entrypoint/runtime SHA: CONFLICTING / UNVERIFIED; must be reconciled on the existing Test deployment, not by creating another app.
+- The free GitHub Actions/Playwright path is available for local browser testing only; it cannot authenticate to or change Streamlit Community Cloud dashboard state. No connected free authenticated Streamlit session/API is available in this tool session. Public HTTP retrieval of the Test and Production Streamlit health URLs was inaccessible.
+- G2 remains **PARTIAL / OPEN**; Public Beta remains **NO-GO / BLOCKED**. No false closure by inference.
+- No Production source/ref/deployment, Streamlit app settings/secrets, Supabase/Cloudflare configuration, permissions, billing, application data, or provider APIs were changed. No Auth request was sent by this review. No paid browser/credit service was used.
