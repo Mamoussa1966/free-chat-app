@@ -214,6 +214,11 @@ class SupabaseAuthClient:
             "Accept": "application/json",
             "Content-Type": "application/json",
         }
+        # Add a non-secret, test-project-only marker so hosted Auth audit logs
+        # can distinguish this isolated G2 deployment from older pilot apps.
+        # Production and all other Supabase projects retain requests' default UA.
+        if self.base_url == "https://pidcepvwsezdrlhxqksg.supabase.co":
+            headers["User-Agent"] = "ai-council-g2-test-auth/1"
         if access_token:
             headers["Authorization"] = f"Bearer {access_token}"
         try:
