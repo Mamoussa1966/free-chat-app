@@ -7436,3 +7436,28 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - After the link is visible, use only the existing Test app and Test project to run the hosted invalid-token, expired-token (310+ seconds), and replay cases from the diagnostics page. Do not copy or expose CAPTCHA tokens. Correlate each redacted outcome to Test Auth/API logs and the exact G2 hostname.
 - Production hosted Auth sub-gate was previously recorded PASS in the latest Issue #79 evidence; no further Production login is requested. Overall G2 remains PARTIAL / OPEN pending Test hosted identity and Test-only CAPTCHA cases. Public Beta remains NO-GO / BLOCKED.
 - No Auth request, app redeploy action, Streamlit setting/Secret change, Supabase/Cloudflare configuration change, Production mutation, workflow rerun/dispatch, paid browser action, or model-provider API call occurred during this correction.
+
+
+## G2 continuation — owner-provided CAPTCHA probe report correlated to Supabase logs — 2026-12-04 20:23–20:29 UTC
+
+### Redacted probe report (owner-provided)
+- The owner supplied a report with schema `ai-council-g2-captcha-probe-report/v1`, target `isolated-test-project`, six results, and all six self-reported `acceptance=PASS`.
+- Three invalid-token attempts returned HTTP 400 `captcha_failed` / `CAPTCHA_REJECTED`.
+- Replay first-use returned HTTP 400 `invalid_credentials` / `CAPTCHA_ACCEPTED_CREDENTIALS_REJECTED`, consistent with the intentionally invalid credentials being rejected after CAPTCHA acceptance.
+- Replay second-use returned HTTP 400 `captcha_failed` / `CAPTCHA_REJECTED`; report records a 94-second replay delay.
+- Expired-token attempt returned HTTP 400 `captcha_failed` / `CAPTCHA_REJECTED` at token age 336 seconds (greater than the 310-second wait requirement).
+- The report states no Auth users or application data were created, no raw responses/tokens/credentials were exported, and provider API calls were zero.
+
+### Independent Test-project log correlation
+- Read-only Supabase Test unified logs were queried for the six exact request IDs in the report during 2026-12-04 20:20–20:32 UTC. All six correlated to Test project `pidcepvwsezdrlhxqksg`, Auth password-grant `POST /auth/v1/token`, and User-Agent `ai-council-g2-test-auth/1`.
+- The invalid-token requests were rejected with Cloudflare/Supabase error detail `invalid-input-response`.
+- The replay-second request was rejected with `timeout-or-duplicate`; the expired-token request was also rejected with `timeout-or-duplicate`.
+- The replay-first request returned `invalid_credentials`, confirming the request passed CAPTCHA verification before the deliberately invalid credentials were rejected.
+- **Critical hostname mismatch:** all six matching Auth log entries have Referer `https://ai-council-supabase-pilot-test.streamlit.app/`, the legacy Pilot hostname. None is attributed to the owner-identified current G2 Test hostname `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app/`.
+
+### Acceptance disposition
+- Supabase Test CAPTCHA behavior for the six supplied probes: **PASS, independently correlated to Auth API logs**.
+- Current G2 Test hosted CAPTCHA cases: **NOT PROVEN** because the correlated requests came from the legacy Pilot hostname, not the current G2 hostname.
+- This report does not prove the current G2 Streamlit app's served branch/entrypoint/runtime SHA or its valid-token login plus matching `GET /auth/v1/user`.
+- Do not repeat these six tests. First reconcile the existing G2 app's actual branch/entrypoint/runtime and ensure subsequent evidence is generated on the exact G2 hostname.
+- No production code/ref/deployment, Supabase settings/secrets, Cloudflare configuration, billing, permissions, Auth users, application data, or provider APIs were changed by this review.
