@@ -7347,3 +7347,41 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - The free GitHub Actions/Playwright path is available for local browser testing only; it cannot authenticate to or change Streamlit Community Cloud dashboard state. No connected free authenticated Streamlit session/API is available in this tool session. Public HTTP retrieval of the Test and Production Streamlit health URLs was inaccessible.
 - G2 remains **PARTIAL / OPEN**; Public Beta remains **NO-GO / BLOCKED**. No false closure by inference.
 - No Production source/ref/deployment, Streamlit app settings/secrets, Supabase/Cloudflare configuration, permissions, billing, application data, or provider APIs were changed. No Auth request was sent by this review. No paid browser/credit service was used.
+
+
+## G2 continuation — fresh read-only Auth evidence and current blockers — 2026-12-04
+
+### Governing references and branch state
+- Re-read the authoritative Baseline; blob before this append: `a7db12946e6419579bf27eab7eca00ff2ac43303`.
+- Latest Issue #79 comment before this append: [#7418458416](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7418458416).
+- Production `gitops-v0.4-final` remains `3c0da534c77477a90c8c26dbd0877269c719beea`.
+- Test `security/g2-turnstile-captcha` remains `e25c56624b282b8eb01b56b38bf106d712a2449e`; exact-head AI Council CI #47370184485 SUCCESS.
+- PR #151 remains OPEN / DRAFT / UNMERGED at `12b2d6ec434530b1a535eaab51c1247dfb2083c5`, based on Production HEAD. No review or merge was performed.
+- Both Supabase projects are currently ACTIVE_HEALTHY: Test `pidcepvwsezdrlhxqksg`; Production `wzhsilufajemyqtednie`.
+
+### Fresh read-only Supabase log correlation (rolling 24 hours)
+- Test project: marker `ai-council-g2-test-auth/1` correlated by Auth Audit request ID to **7** password-grant `POST /token` HTTP 200 login events. All seven are attributed to legacy Pilot Referer `https://ai-council-supabase-pilot-test.streamlit.app/`.
+- Exact owner-identified G2 Test app Referer `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app/`: **zero** Auth API rows in the current 24-hour Test query. The seven Pilot successes are not G2-host acceptance evidence.
+- Production app Referer `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`: six password-grant `POST /token` HTTP 400 `captcha_failed`; one `GET /user` HTTP 200; one POST HTTP 204; one refresh-token HTTP 200. There is no fresh successful password grant in this evidence set.
+- Production marker `ai-council-g2-production-auth/1`: zero correlated Audit/API rows because PR #151 is still unmerged. The successful `GET /user` and refresh event do not substitute for a fresh password-grant login.
+- No passwords, access/refresh tokens, publishable keys, user IDs, emails, IP addresses, or raw provider response bodies were retained in this report.
+
+### Existing workflow failures — read-only diagnosis, no rerun
+- Run #47365543948: mobile viewport job SUCCESS; Auth UI Playwright job FAILURE. Its fixture omits `SUPABASE_AUTH_CAPTCHA_SITE_KEY`; source inspection confirms the local app therefore reports `not_configured` and submits no CAPTCHA token. This is a harness/configuration gap, not evidence of a real hosted Turnstile pass/fail.
+- Run #47365544297: Test Auth/PostgREST config pinning PASS, then live Auth failed with `SupabaseAuthError`.
+- Run #47365543907: Test project/secret-name validation PASS, then both refresh-token test identities returned HTTP 400.
+- Run #47365544197: Test project/secret-name validation PASS, then both password-grant identities returned HTTP 400 `captcha_failed`.
+- These failures are consistent with the Test project requiring CAPTCHA while the workflow requests do not carry a real Turnstile token. They were not rerun. The successful phone viewport and exact-head CI were not repeated.
+- The Test branch contains `pages/98_G2_Turnstile_Diagnostics.py` and `g2_captcha_probe.py` logic for invalid, expired (310-second wait), first-use and replay-second-use cases. The page enforces the Test project URL/key fingerprint and keeps tokens in transient server session state. Presence in Git does not prove the Streamlit deployment is serving that branch.
+
+### Remaining acceptance blockers
+1. Reconcile the existing Test app's actual branch, entrypoint and served runtime SHA; do not create a duplicate app. The current G2 hostname has zero correlated Test Auth API events.
+2. Execute and correlate the three hosted negative cases (invalid, expired, replay) against the Test project. Missing-token denials and legacy Pilot traffic are not substitutes.
+3. Prove a successful valid-token Test login on the exact G2 hostname with password-grant HTTP 200, matching `GET /user` HTTP 200 and the Test marker.
+4. Prove a fresh Production password-grant HTTP 200, matching `GET /user` HTTP 200 and Production marker after an independently authorized Production code review/deployment. PR #151 is not authorized for merge by this record.
+5. Independently attest the served Production runtime SHA and source bundle against current Production HEAD `3c0da534...`.
+
+### Execution boundary and disposition
+- The free GitHub Actions + Playwright route remains the approved alternative to TinyFish for local browser tests on standard runners in this public repository. It does not authenticate to Streamlit Community Cloud or expose app settings/Secrets.
+- The connected GitHub Actions interface available in this session is read-only for workflow runs and does not expose workflow_dispatch. No workflow dispatch, rerun, hosted Auth request, browser-credit action, app creation/deletion/redeploy, Secret/config change, Production mutation, merge, billing change, or provider API call was made.
+- **G2 remains PARTIAL / OPEN. Public Beta remains NO-GO / BLOCKED.** No evidence has been promoted across hostnames or environments.
