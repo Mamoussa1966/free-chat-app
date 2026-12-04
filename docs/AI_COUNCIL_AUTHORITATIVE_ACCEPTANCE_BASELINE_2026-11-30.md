@@ -7280,3 +7280,23 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - Served Production Runtime SHA binding: NOT PROVEN.
 - **G2 remains PARTIAL / OPEN. PUBLIC BETA remains NO-GO / BLOCKED.**
 - No production code/configuration/secrets, Supabase/Cloudflare settings, permissions, billing, application data, or provider APIs were changed. No successful tests were repeated.
+
+
+## G2 correction — free GitHub Actions + Playwright route identified — 2026-12-04
+
+### Correction to prior execution notes
+- The earlier statement that no free non-TinyFish browser route existed was incomplete. The repository already contains a free GitHub Actions + Playwright browser-test route and it has been used repeatedly.
+- Repository visibility was independently read as `public`; the relevant existing browser workflow uses standard `ubuntu-latest` GitHub-hosted runners. GitHub's official billing documentation states that standard GitHub-hosted runners for public repositories are free (and the standard labels are free/unlimited). This supports the $0 cost classification for this repo's existing standard-runner jobs; do not use larger billed runners.
+- Existing workflow: `.github/workflows/mobile-ui-browser.yml` on the isolated Test branch. It installs Playwright/Chromium, launches a temporary local Streamlit process on `127.0.0.1`, and runs browser acceptance. This is the previously used no-cost browser automation route; it does not rely on TinyFish or Firecrawl.
+- Existing live Auth workflow: `.github/workflows/supabase-auth-live-acceptance.yml` offers a manually dispatched, Test-project-pinned Auth/PostgREST check using already-configured GitHub Actions secrets. The current connected GitHub action surface in this session supports reading Actions runs/jobs/logs but has no workflow-dispatch call. No dispatch was attempted.
+- The Playwright browser workflow launches the local repository checkout; it is not an authenticated browser session into Streamlit Community Cloud and cannot read or alter the Cloud app's repository/branch/entrypoint settings or its Secrets. It must not be described as having configured the hosted Test app.
+- Latest relevant observed PR #151 run `47365543948`: phone-viewport browser job succeeded, while the Auth UI job failed at the generic Auth error on the local app; prior evidence attributes the Auth failures to CAPTCHA-token delivery not being present in that workflow. This failed result is preserved; it was not rerun.
+- The existing isolated G2 Test app remains the previously owner-identified Streamlit deployment at `https://free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app/` (Issue #79 comment [7411036431](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7411036431)); its current live branch/runtime mapping is still not independently reconciled because later runtime evidence conflicts. Do not create another app or confuse it with Production.
+- The owner explicitly authorized a Test-only Streamlit setup action while preserving Production. That permission remains limited to Test. No production or Streamlit settings were changed in this turn.
+
+### Route disposition
+- Free local browser automation through standard GitHub Actions/Playwright: AVAILABLE and already established.
+- Browser interaction against the authenticated Streamlit Community Cloud dashboard: NOT provided by that local workflow.
+- Local Playwright Auth outcome is not a substitute for a hosted real Turnstile challenge, token delivery, hosted invalid/expired/replay rejection, or a fresh Production password-grant plus GET /user.
+- No workflow was rerun, no browser credits consumed, no new credential/session captured, no Auth request, no provider call, no app creation/deletion/redeploy, no Secret or dashboard setting read/write, no Production change and no billing action occurred.
+- G2 remains PARTIAL / OPEN; Public Beta remains NO-GO / BLOCKED.
