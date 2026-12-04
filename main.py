@@ -3362,6 +3362,32 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
     seats = get_seats()
     with st.sidebar:
         st.header("⚙️ إعدادات المجلس")
+
+        # The G2 diagnostics page lives only on the isolated Test branch.
+        # Expose a direct navigation control only when the runtime configuration
+        # is the exact allowlisted Test URL and publishable-key fingerprint.
+        try:
+            from g2_captcha_probe import (
+                G2CaptchaProbeError,
+                validate_test_probe_target,
+            )
+
+            g2_test_url, g2_test_key, g2_test_enabled = get_supabase_config(st)
+            if g2_test_enabled:
+                validate_test_probe_target(g2_test_url, g2_test_key)
+                st.divider()
+                if st.button(
+                    "🧪 G2 — تشخيص CAPTCHA (Test فقط)",
+                    key="g2_test_turnstile_diagnostics_navigation",
+                    use_container_width=True,
+                    help="يفتح اختبارات CAPTCHA المعزولة لمشروع Supabase Test فقط؛ لا يعمل مع Production.",
+                ):
+                    st.switch_page("pages/98_G2_Turnstile_Diagnostics.py")
+        except (ImportError, G2CaptchaProbeError, ValueError):
+            # Keep the ordinary Council sidebar unchanged when the Test
+            # diagnostics helper is absent or this is not the pinned Test project.
+            pass
+
         if is_supabase_auth_active(st):
             auth_state = st.session_state.get(AUTH_SESSION_KEY) or {}
             st.caption(f"🔐 الحساب: {str(auth_state.get('email') or auth_state.get('user_id') or 'مستخدم مصادق عليه')}")
