@@ -7052,3 +7052,30 @@ This entry supersedes the immediately preceding statement that the marker had ze
 - G2 is **PARTIAL / OPEN**, with Test positive sign-in and missing-token denial now proven. Do not repeat either successful test.
 - The only remaining G2 work is hosted Test denials for malformed/invalid, expired and replayed tokens, plus one normal post-rollout Production password sign-in using a fresh Turnstile challenge. Use a safe isolated test identity and no-cost method; do not risk the owner account, send recovery email, change passwords, use paid tooling, trigger any model/provider request, or modify Production settings.
 - Production branch remains `gitops-v0.4-final` at `324a077c150fa56c06486942bd3be512442b30fb`; PR #150 remains OPEN / DRAFT / UNMERGED. No Production write/configuration/Secret/permission/billing change, deployment or merge occurred in this verification. G9 remains OPEN / PARTIAL; PUBLIC BETA remains NO-GO / BLOCKED. Strict $0-only policy preserved.
+
+
+---
+
+## Temporal revalidation — PR #150 merged; G2 remains open — 2026-12-04
+
+This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Production HEAD statements above. Historical statements are retained as the state at the time they were written.
+
+### PR #150 merge and Production HEAD
+- Owner explicitly authorized merging PR #150. The PR was marked ready for review and Squash-merged at 2026-12-04T14:11:04Z.
+- PR #150 is CLOSED / MERGED: https://github.com/Mamoussa1966/free-chat-app/pull/150
+- Merge commit and verified Production branch `gitops-v0.4-final` HEAD: `3c0da534c77477a90c8c26dbd0877269c719beea`; parent: `324a077c150fa56c06486942bd3be512442b30fb`.
+- The merge adds sanitized Turnstile client diagnostics while preserving fail-closed behavior. It does not itself prove hosted invalid/expired/replay token rejection or a fresh Production password sign-in.
+
+### Pre-merge and post-merge CI evidence
+- Exact PR-head checks before merge: regression/package SUCCESS; Supabase RLS SUCCESS; phone viewport SUCCESS; Browser Auth login/restore/account-switching FAILURE; Live Auth refresh FAILURE; Real Auth sessions/refresh/PostgREST RLS FAILURE. These failed checks were not rerun.
+- Exact merge-commit checks observed after merge: Supabase Preview SUCCESS; Full regression suite and fresh ZIP round-trip SUCCESS; CI regression/package SUCCESS; Full regression/production core/ZIP round-trip SUCCESS; Release validator/full tests/ZIP round-trip SUCCESS.
+- The Publish-only-after-explicit-final-closure-evidence job was SKIPPED. The read-only production/workflow status job was still IN_PROGRESS at the time of the last observation. No result is inferred for that running job.
+- These post-merge successes do not retroactively convert the failed live Auth acceptance checks into PASS.
+
+### Current G2 disposition
+- Existing hosted Test positive CAPTCHA-backed login and missing-token denial remain PASS. Do not repeat them.
+- The owner has reported completion of hosted rejection for malformed/invalid, expired, and replayed tokens, and a fresh Production password sign-in after a fresh challenge (Issue #79 comment #7413466664). The owner-reported five-minute expiry/rechallenge behavior is also recorded (comments #7413578625 and #7413822408).
+- These cases remain OWNER-REPORTED / NOT INDEPENDENTLY VERIFIED: prior read-only Test/Production log windows did not provide correlated hosted denial records or a matching Production fresh password-grant event. No additional login/challenge is requested.
+- G2 remains PARTIAL / OPEN. The remaining non-repetitive path is to correlate already-existing hosted logs/request identifiers or workflow evidence and independently verify the production runtime SHA. Do not repeat positive login or missing-token tests.
+- PR #150 is merged; Production HEAD is `3c0da534c77477a90c8c26dbd0877269c719beea`. G9 remains OPEN / PARTIAL; PUBLIC BETA remains NO-GO / BLOCKED pending its independent acceptance gates.
+- Strict $0-only policy preserved. No Secrets, hosted settings, permissions, billing, or data were changed; no provider/model API calls were made. The only production source change was the owner-authorized PR #150 merge.
