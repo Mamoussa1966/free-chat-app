@@ -150,6 +150,47 @@ def test_signup_without_immediate_session_returns_pending_confirmation():
     assert client.sign_up("a@gmail.com", "Long-Password-123") is None
 
 
+def test_isolated_g2_test_project_keeps_existing_auth_log_marker():
+    transport = FakeAuthTransport()
+    client = SupabaseAuthClient(
+        supabase_url="https://pidcepvwsezdrlhxqksg.supabase.co",
+        publishable_key=PUBLISHABLE_KEY,
+        session=transport,
+        password_breach_checker=lambda _password: False,
+    )
+
+    client.sign_in("a@gmail.com", "Long-Password-123")
+
+    auth_calls = [call for call in transport.calls if "/auth/v1/" in call["url"]]
+    assert auth_calls
+    assert all(
+        call["headers"]["User-Agent"] == "ai-council-g2-test-auth/1"
+        for call in auth_calls
+    )
+
+
+def test_production_g2_project_adds_non_secret_auth_log_marker():
+    transport = FakeAuthTransport()
+    client = SupabaseAuthClient(
+        supabase_url="https://wzhsilufajemyqtednie.supabase.co",
+        publishable_key=PUBLISHABLE_KEY,
+        session=transport,
+        password_breach_checker=lambda _password: False,
+    )
+
+    client.sign_in("a@gmail.com", "Long-Password-123")
+
+    login = next(call for call in transport.calls if "grant_type=password" in call["url"])
+    user = next(
+        call for call in transport.calls
+        if call["method"] == "GET" and call["url"].endswith("/auth/v1/user")
+    )
+    assert login["headers"]["User-Agent"] == "ai-council-g2-production-auth/1"
+    assert user["headers"]["User-Agent"] == "ai-council-g2-production-auth/1"
+    assert "password" not in login["headers"]
+    assert "Authorization" not in login["headers"]
+
+
 def test_login_verifies_user_with_auth_endpoint_and_uses_publishable_key():
     client, transport = make_client()
     session = client.sign_in("a@gmail.com", "Long-Password-123")
