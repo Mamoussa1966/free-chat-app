@@ -6919,3 +6919,12 @@ Current official provider constraints are documented in the detail note: Supabas
 - Next safe acceptance step: retry the isolated test hostname in a fresh Incognito session using the authorized account, then perform one ordinary sign-in only if the app loads and a fresh Turnstile challenge is displayed. Correlate that event read-only against the dedicated Test project's Auth logs.
 - No secrets, OTPs, passwords, CAPTCHA tokens, or credentials are recorded. No Supabase/Cloudflare configuration, Production setting, source-control binding, deployment, merge, billing, paid action, or provider API call was changed or performed as part of this report.
 - **G2 remains PARTIAL / OPEN** pending current-hostname Auth correlation, controlled isolated negative-token cases, and the separately authorized normal Production fresh-challenge sign-in. G9 remains OPEN / PARTIAL; PUBLIC BETA remains NO-GO / BLOCKED. The $0-only policy remains in force.
+
+
+## G2 isolated test-app Turnstile client error 600010 — 2026-12-04 (owner-reported)
+
+- After the owner reported adding the authorized Streamlit account to the isolated test app's viewer allowlist, the owner reported that the test app displayed Cloudflare Turnstile client error `600010`.
+- Cloudflare's current client-side error reference groups this under `600*`, a generic challenge failure with retry permitted; the trailing digits are internal and do not identify a specific root cause. This is not evidence by itself of an invalid sitekey, unauthorized hostname, Supabase CAPTCHA rejection, or an incorrect Secret.
+- The owner was instructed to refresh the isolated test app once and retry one fresh Turnstile challenge. If it recurs, investigate browser compatibility/JavaScript/extensions, VPN or proxy interference, and network path in a controlled sequence. No configuration changes are authorized by this observation.
+- No Turnstile token, Secret, password, OTP, or credential is recorded. No Supabase/Cloudflare configuration, Production setting, deployment, merge, billing, paid action, or provider API call was changed or performed.
+- **G2 remains PARTIAL / OPEN**: current-hostname Auth correlation, controlled isolated negative-token cases, and the separately authorized normal Production fresh-challenge sign-in remain outstanding. G9 remains OPEN / PARTIAL; PUBLIC BETA remains NO-GO / BLOCKED. $0-only policy preserved.
