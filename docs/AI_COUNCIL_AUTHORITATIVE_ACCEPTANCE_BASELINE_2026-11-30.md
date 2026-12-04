@@ -7087,3 +7087,10 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - Repository-wide last-30-day workflow summary: 1,000 runs seen, 598 successes, 87 failures, 198 cancelled. The report lists the PR #150 Mobile UI/Auth live/Auth refresh failures among recent failures.
 - Critically, `deployment_closure.this_report_proves_current_live_deployment=false`; the latest HOTFIX164.30 closure run #46931615211 was on evidence branch SHA `14c5baedcc5dcfc8172937814079a9d042a233ff`, not the current Production HEAD. Therefore the report does not prove the served Streamlit runtime SHA.
 - The publish gate remained SKIPPED because final closure evidence was not present. This report does not close G2 or authorize Public Beta.
+
+
+### Full-window Supabase Auth log correlation — 2026-12-04
+- Read-only unified-log queries covered `2026-12-04T00:00:00Z–14:12:00Z` on both Test `pidcepvwsezdrlhxqksg` and Production `wzhsilufajemyqtednie`; no login/challenge or other Auth test was initiated.
+- Test source-wide search for CAPTCHA / expired / replay / already-used / invalid-token terms returned zero events. Test Auth HTTP 400+ aggregation returned one `invalid_credentials` password event at `12:23:29Z`; this is not a CAPTCHA denial. Existing positive Test password-grant HTTP 200 at `13:47:59Z` (request ID `01a2414f-c727-732f-aba8-597b4d2cdf81`) remains positive-path evidence only.
+- Production source-wide search returned six `captcha_failed` HTTP 400 Auth events with exact reason `no captcha_token found`, between `12:50:41Z` and `12:54:35Z`; these prove missing-token denial only. Production successful `grant_type=password` HTTP 200 aggregation returned zero rows. The observed HTTP 200 at `12:46:49Z` was `grant_type=refresh_token`.
+- Consequently, the owner's invalid/expired/replayed denials and fresh Production password login remain OWNER-REPORTED / NOT INDEPENDENTLY VERIFIED. G2 remains PARTIAL / OPEN; no repeat challenge/login is requested.
