@@ -7419,3 +7419,20 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - Still NOT PROVEN: actual existing Test Streamlit app branch/entrypoint/served SHA; hosted invalid-token, expired-token and replay-token denials; successful valid-token Auth password grant plus matching `GET /user` on the exact G2 Test hostname; fresh Production password grant HTTP 200 plus matching `GET /user` with the Production marker; served Production runtime SHA/source bundle matching this merge SHA.
 - No post-merge Auth request, provider API call, workflow rerun/dispatch, Streamlit dashboard/configuration/Secret change, Supabase/Cloudflare setting change, billing/permission action, or manual deployment was performed.
 - **G2 remains PARTIAL / OPEN. Public Beta remains NO-GO / BLOCKED.** This merge is an instrumentation milestone, not G2 closure.
+
+
+## G2 continuation — Test diagnostics navigation correction and exact-head CI — 2026-12-04
+
+### Test-only source correction
+- Owner explicitly authorized a correction limited to the existing Test branch `security/g2-turnstile-captcha`; no Production change, deployment, merge, Secret/configuration mutation, billing/permission action, or provider API call was authorized or performed.
+- Initial attempt to change the frozen `app.py` entrypoint was rejected by the repository's release-identity guard. That attempt was reverted; `app.py` was restored to its original blob `c1bc6b6edde5b7edd3eaed54cb339e3e06c51206`.
+- Final correction is only in `main.py`, before `ensure_supabase_auth(st)` can return for an unauthenticated session. It renders a `st.page_link` to `pages/98_G2_Turnstile_Diagnostics.py` only when Auth is explicitly enabled and both the exact Test project URL and pinned publishable-key fingerprint validate. All other/missing/mismatched configurations fail closed and show no diagnostics link.
+- Final Test branch HEAD: `2d8670a0e133145d24d65323a50fad15693397b5`. The `app.py` entrypoint remains unchanged.
+- Exact-head AI Council CI run [#47409329878](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47409329878): SUCCESS; regression suite **1,196 passed / 3 skipped / 0 failed**; ZIP/package step completed in the same successful job.
+- Production `gitops-v0.4-final` remains `d1750b81006d06c01e3b1380a09faf5057d81c5f`; this correction was not merged or applied to Production.
+
+### Remaining live verification
+- GitHub source and exact-head CI now PASS for the navigation correction. The existing Streamlit Test deployment's actual branch/entrypoint/served SHA has not been independently read back. Do not claim the link is visible until the owner confirms the existing Test app has picked up the branch commit.
+- After the link is visible, use only the existing Test app and Test project to run the hosted invalid-token, expired-token (310+ seconds), and replay cases from the diagnostics page. Do not copy or expose CAPTCHA tokens. Correlate each redacted outcome to Test Auth/API logs and the exact G2 hostname.
+- Production hosted Auth sub-gate was previously recorded PASS in the latest Issue #79 evidence; no further Production login is requested. Overall G2 remains PARTIAL / OPEN pending Test hosted identity and Test-only CAPTCHA cases. Public Beta remains NO-GO / BLOCKED.
+- No Auth request, app redeploy action, Streamlit setting/Secret change, Supabase/Cloudflare configuration change, Production mutation, workflow rerun/dispatch, paid browser action, or model-provider API call occurred during this correction.
