@@ -7079,3 +7079,11 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - G2 remains PARTIAL / OPEN. The remaining non-repetitive path is to correlate already-existing hosted logs/request identifiers or workflow evidence and independently verify the production runtime SHA. Do not repeat positive login or missing-token tests.
 - PR #150 is merged; Production HEAD is `3c0da534c77477a90c8c26dbd0877269c719beea`. G9 remains OPEN / PARTIAL; PUBLIC BETA remains NO-GO / BLOCKED pending its independent acceptance gates.
 - Strict $0-only policy preserved. No Secrets, hosted settings, permissions, billing, or data were changed; no provider/model API calls were made. The only production source change was the owner-authorized PR #150 merge.
+
+
+### Read-only production status report artifact — 2026-12-04
+- Workflow run [#47351401277](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47351401277) completed SUCCESS; report artifact ID `15848573716`, generated `2026-12-04T14:12:09Z`, report status **WARN**, read-only=true.
+- It confirms current Production commit `3c0da534c77477a90c8c26dbd0877269c719beea`, current-commit CI PASS, and the latest AI Council CI run #47351246025 SUCCESS. AI Council CI reports 79/79 successes over its 30-day window.
+- Repository-wide last-30-day workflow summary: 1,000 runs seen, 598 successes, 87 failures, 198 cancelled. The report lists the PR #150 Mobile UI/Auth live/Auth refresh failures among recent failures.
+- Critically, `deployment_closure.this_report_proves_current_live_deployment=false`; the latest HOTFIX164.30 closure run #46931615211 was on evidence branch SHA `14c5baedcc5dcfc8172937814079a9d042a233ff`, not the current Production HEAD. Therefore the report does not prove the served Streamlit runtime SHA.
+- The publish gate remained SKIPPED because final closure evidence was not present. This report does not close G2 or authorize Public Beta.
