@@ -7180,3 +7180,10 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - Browser shell is a separate issue: on Android, open the verified Test app URL in Chrome itself; on the mobile app, expand Streamlit's collapsed sidebar using its top-left menu control. Neither action can make an app served from the wrong branch display the page.
 - **G2 remains PARTIAL / OPEN; Public Beta NO-GO / BLOCKED.** No Auth/CAPTCHA request or test was triggered by this navigation correction; no settings, secrets, billing, production code, or permissions changed. $0-only policy preserved.
 
+
+
+### G2 Test navigation CI follow-up — 2026-12-04
+- Exact Test-branch head `e25c56624b282b8eb01b56b38bf106d712a2449e` AI Council CI run [#47370184485](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47370184485) completed **SUCCESS** after adding the direct sidebar navigation guard.
+- The navigation code is confirmed present at `main.py` lines 3372–3386, and the destination diagnostic page is present at `pages/98_G2_Turnstile_Diagnostics.py`.
+- This CI result validates source/package regression only. It does not confirm Streamlit Community Cloud has deployed that Test branch, nor that the page has appeared in the served app.
+- Previously shared URL correction and deployment caveat remain applicable. The only Test hostname evidenced in Supabase Auth Referer is `ai-council-supabase-pilot-test.streamlit.app`; its current branch binding remains UNVERIFIED.
