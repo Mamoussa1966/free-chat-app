@@ -7187,3 +7187,38 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - The navigation code is confirmed present at `main.py` lines 3372–3386, and the destination diagnostic page is present at `pages/98_G2_Turnstile_Diagnostics.py`.
 - This CI result validates source/package regression only. It does not confirm Streamlit Community Cloud has deployed that Test branch, nor that the page has appeared in the served app.
 - Previously shared URL correction and deployment caveat remain applicable. The only Test hostname evidenced in Supabase Auth Referer is `ai-council-supabase-pilot-test.streamlit.app`; its current branch binding remains UNVERIFIED.
+
+
+## G2 runtime branch attribution and Auth log revalidation — 2026-12-04
+
+### Runtime-to-source attribution (read-only)
+- The owner-provided Streamlit runtime report showed checkout SHA `d5da4256d1481d757e3c8f66711505c440aeb45b` and process start `2026-12-04T16:01:27Z`.
+- GitHub confirms that exact SHA is the current HEAD of `test/supabase-auth-isolated-pilot`, not `security/g2-turnstile-captcha`.
+- Current diagnostics/Test branch `security/g2-turnstile-captcha` is at `e25c56624b282b8eb01b56b38bf106d712a2449e`; its page `pages/98_G2_Turnstile_Diagnostics.py`, probe helper `g2_captcha_probe.py`, and sidebar control are present. Exact-head AI Council CI run [#47370184485](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47370184485) is SUCCESS.
+- The two branches have diverged (common ancestor `b4883ff5f33aa721c42909a2b09a2f2baf8325e8`; compare reports 49 commits ahead and 1 behind). The deployed runtime SHA is not the diagnostics branch head.
+- Read-only source inspection at `d5da425...` confirms: (1) `main.py` has no G2 diagnostics navigation; (2) `pages/98_G2_Turnstile_Diagnostics.py` is absent; and (3) `supabase_auth.py::sign_in` sends only email/password and does not attach `gotrue_meta_security.captcha_token`. This old branch cannot run the new isolated CAPTCHA diagnostics flow.
+- Root cause of the missing G2 button is now attributed: the Streamlit Test hostname is running old branch `test/supabase-auth-isolated-pilot`, while the new diagnostics implementation is on `security/g2-turnstile-captcha`. The Streamlit Community Cloud repository/branch/entrypoint mapping must be changed to repo `Mamoussa1966/free-chat-app`, branch `security/g2-turnstile-captcha`, entrypoint `app.py` before the new page can appear. This mapping is not changed by this evidence update.
+
+### Supabase Auth logs — read-only, 2026-12-04
+- Confirmed project list: Test `pidcepvwsezdrlhxqksg` (`ai-council-storage-test`) and Production `wzhsilufajemyqtednie` (`ai-council-storage-prod`), both reported ACTIVE_HEALTHY.
+- Test positive Auth trace: at `2026-12-04T15:51:20Z`, `POST /token?grant_type=password` returned HTTP 200 from Referer host `ai-council-supabase-pilot-test.streamlit.app`; a matching Auth Audit `login` event carried User-Agent marker `ai-council-g2-test-auth/1`. A subsequent `GET /user` returned HTTP 200 at `15:51:21Z`. This is a PASS for a marked Test password-login trace and user revalidation. Supabase logs do not expose the CAPTCHA token itself; given the previously recorded server-side CAPTCHA enforcement/missing-token denials, the successful trace is consistent with a valid challenge-backed login, but the token is not retained as evidence.
+- Later session activity on the same Test Referer host at `16:03:42Z` showed `POST /token?grant_type=refresh_token` HTTP 200 and `GET /user` HTTP 200, but Auth Audit User-Agent was the default `python-requests/2.34.2`, not the G2 marker. This is a session refresh, not a fresh password-grant login and not proof that the current runtime uses the diagnostics branch.
+- Test password-grant denials previously recorded at `15:27Z` remain missing-token fail-closed evidence only; they do not prove invalid/expired/replay behavior. Additional Test password-grant HTTP 400 events occurred around `15:30Z–15:31Z`; no stronger outcome is inferred from status alone.
+- Production 24-hour Auth log review found no successful password-grant HTTP 200. The observed Production password-grant attempts to `free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app` between `12:50Z–12:54Z` returned HTTP 400; an earlier refresh-token request at `12:46:49Z` returned HTTP 200 and a `GET /user` at `12:46:50Z` returned HTTP 200. Refresh/revalidation does not satisfy the required fresh Production password-grant acceptance. The Production Auth marker from PR #151 is not independently present in these logs.
+- No email addresses, IP addresses, tokens, passwords, keys, or raw Auth payloads are retained in this record.
+
+### PR / Production snapshot
+- Production `gitops-v0.4-final` HEAD remains `3c0da534c77477a90c8c26dbd0877269c719beea`. Existing exact-HEAD push AI Council CI #47364417030 is SUCCESS; prior successful HOTFIX164.15/.16/.17 jobs remain unchanged and were not repeated.
+- PR #151 remains OPEN / DRAFT / UNMERGED, head `12b2d6ec434530b1a535eaab51c1247dfb2083c5`, based on Production HEAD `3c0da534...`; no submitted review is recorded. Push and PR AI Council CI runs #47365523918 and #47365543930 are SUCCESS; Supabase RLS #47365544323 is SUCCESS. Automatic live Auth, refresh-token, backup/restore and browser-auth jobs #47365544297, #47365543907, #47365544197 and #47365543948 are FAILURE because the workflows do not provide the CAPTCHA token / could not complete the current live-auth acceptance. They remain failures; no rerun was initiated.
+- No Production deployment, branch change, merge, Secret, permission, Supabase/Cloudflare setting, billing change, model-provider request, or data mutation was performed.
+
+### G2 disposition after runtime attribution
+- Test positive marked login trace: PASS (token value itself is not logged).
+- Missing-token denial: PASS (previously recorded).
+- Hosted invalid-token denial: NOT PROVEN.
+- Hosted expired-token denial: NOT PROVEN.
+- Hosted replay denial: NOT PROVEN.
+- Fresh Production password-grant login + matching GET /user under reviewed marker: NOT PROVEN.
+- Served Production runtime SHA matching current Production HEAD: NOT PROVEN.
+- Test app deployment mapping to diagnostics branch: NOT MATCHED; runtime is the old `test/supabase-auth-isolated-pilot` branch.
+- **G2 remains PARTIAL / OPEN. PUBLIC BETA remains NO-GO / BLOCKED.** No acceptance gate is closed by inference.
