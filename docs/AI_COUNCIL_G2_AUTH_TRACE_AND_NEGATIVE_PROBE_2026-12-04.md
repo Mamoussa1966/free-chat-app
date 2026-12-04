@@ -38,9 +38,9 @@ The probe sends exactly one password-grant request per button press. It uses a n
 | Invalid | Send a random, locally well-formed token string | HTTP 400 / `captcha_failed` |
 | Expired | Capture a real Turnstile token, hold it only in Streamlit server session memory for at least 310 seconds, then submit it | HTTP 400 / `captcha_failed` |
 | Replay — first use | Submit a fresh real token with the generated non-existent identity | CAPTCHA accepted, then credentials rejected (normally `invalid_credentials`) |
-| Replay — second use | Submit exactly the same token again | HTTP 400 / `captcha_failed` |
+| Replay — second use | Wait at least 6 seconds after first use, then submit exactly the same token again | HTTP 400 / `captcha_failed` |
 
-A rate-limit response is inconclusive and is never treated as a CAPTCHA pass. The diagnostic page does not auto-retry.
+A rate-limit response is inconclusive and is never treated as a CAPTCHA pass. Cloudflare documents eventual replay detection with a 99% rejection SLO once the replay is delayed at least 5 seconds; the Test page enforces a 6-second minimum and requires an explicit page refresh to update the countdown. The diagnostic page does not auto-retry.
 
 ## Evidence and privacy
 
