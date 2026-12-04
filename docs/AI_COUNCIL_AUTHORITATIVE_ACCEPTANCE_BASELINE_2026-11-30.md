@@ -7165,3 +7165,18 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - **G2 remains PARTIAL / OPEN; PUBLIC BETA remains NO-GO / BLOCKED.** PR #151 remains Draft / unmerged pending review. No request to repeat successful login/challenge was made; no secrets were requested or exposed.
 - Strict $0-only policy preserved. No paid service, paid runner, model provider API, Production deployment, Secret, permission, Supabase/Cloudflare setting, billing action, or Production data mutation was performed.
 
+
+
+## G2 Test navigation correction — 2026-12-04
+
+- The owner reported that the previously shared URL opened in the Google app's embedded browser rather than Chrome, and the `G2 Turnstile Diagnostics` item was not visible.
+- Correction: the prior reply linked `free-chat-app-9nu2lshqohmun5cuxenr2c.streamlit.app` as the Test app without evidence tying that hostname to the current branch `security/g2-turnstile-captcha`. That link must not be treated as a verified Test deployment URL.
+- Read-only GitHub inspection confirms the page exists on the Test source branch at `pages/98_G2_Turnstile_Diagnostics.py` (blob `5a73f54b4ae87906f824a77afeaea2f4947d17ae`), and the root `app.py` invokes `main.run_app()`. There is no explicit custom navigation control in the prior sidebar implementation.
+- Added an explicit Test-only sidebar entry in `main.py`: `G2 — تشخيص CAPTCHA (Test فقط)`. It appears only when `get_supabase_config` returns enabled and the helper validates the exact allowlisted Test Supabase URL and publishable-key fingerprint; the button navigates to `pages/98_G2_Turnstile_Diagnostics.py`. It cannot appear in the unchanged Production source tree.
+- Current Test branch HEAD: `e25c56624b282b8eb01b56b38bf106d712a2449e`. The exact-head AI Council CI run `#47370184485` was PENDING at the last check. No claim of a successful new CI run or live Streamlit deployment is made.
+- The Supabase Test Auth logs seen earlier contained the Referer host `ai-council-supabase-pilot-test.streamlit.app`. This proves that some prior Test Auth requests originated from that hostname, but does **not** independently prove which Git branch the Streamlit app is currently configured to deploy.
+- Production HEAD remains `3c0da534c77477a90c8c26dbd0877269c719beea`; no Production change/deploy occurred. PR #151 remains Draft / Open / Unmerged.
+- To expose the new page, the Streamlit Community Cloud app must be configured for repository `Mamoussa1966/free-chat-app`, branch `security/g2-turnstile-captcha`, entrypoint `app.py`, then finish deployment. This is a Test-app deployment setting, not a Production change. Until the app-to-branch mapping and served runtime are read back, user-facing Test URL remains **NOT VERIFIED**.
+- Browser shell is a separate issue: on Android, open the verified Test app URL in Chrome itself; on the mobile app, expand Streamlit's collapsed sidebar using its top-left menu control. Neither action can make an app served from the wrong branch display the page.
+- **G2 remains PARTIAL / OPEN; Public Beta NO-GO / BLOCKED.** No Auth/CAPTCHA request or test was triggered by this navigation correction; no settings, secrets, billing, production code, or permissions changed. $0-only policy preserved.
+
