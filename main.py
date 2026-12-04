@@ -3383,9 +3383,11 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
                     help="يفتح اختبارات CAPTCHA المعزولة لمشروع Supabase Test فقط؛ لا يعمل مع Production.",
                 ):
                     st.switch_page("pages/98_G2_Turnstile_Diagnostics.py")
-        except (ImportError, G2CaptchaProbeError, ValueError):
-            # Keep the ordinary Council sidebar unchanged when the Test
-            # diagnostics helper is absent or this is not the pinned Test project.
+        except ImportError:
+            # The diagnostics helper is absent outside the isolated Test branch.
+            pass
+        except (G2CaptchaProbeError, ValueError):
+            # Keep the ordinary sidebar unchanged unless the exact Test target matches.
             pass
 
         if is_supabase_auth_active(st):
