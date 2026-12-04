@@ -185,6 +185,7 @@ if expiry_token and expiry_at:
             url=supabase_url,
             key=publishable_key,
         )
+        record["token_age_seconds"] = max(0, int(time.time() - expiry_at))
         st.session_state.pop("_g2_probe_expiry_token", None)
         st.session_state.pop("_g2_probe_expiry_at", None)
         if record.get("acceptance") == "PASS":
@@ -215,28 +216,37 @@ if st.button(
     )
     if first.get("acceptance") == "PASS":
         st.session_state["_g2_probe_replay_token"] = replay_token
-        st.success("PASS للمرحلة الأولى: قُبل CAPTCHA ثم رُفضت بيانات الاعتماد الوهمية. الرمز جاهز لمحاولة إعادة الاستخدام.")
+        st.session_state["_g2_probe_replay_first_at"] = time.time()
+        st.success("PASS للمرحلة الأولى: قُبل CAPTCHA ثم رُفضت بيانات الاعتماد الوهمية. انتظر 6 ثوانٍ على الأقل قبل إعادة الاستخدام.")
     else:
         st.warning("NOT PROVEN: لم يثبت أن المحاولة الأولى استهلكت رمز CAPTCHA. احصل على تحدٍّ جديد ولا تحاول إعادة هذا الرمز.")
     _rotate_widget()
 
 replay_token = st.session_state.get("_g2_probe_replay_token", "")
-if replay_token:
-    st.warning("يوجد رمز مستهلك محفوظ مؤقتًا لمحاولة إعادة الاستخدام. لا تغلق الجلسة قبل تنفيذ المحاولة الثانية.")
-    if st.button("إعادة إرسال الرمز نفسه مرة واحدة", key="g2_probe_replay_second"):
-        record = _record_probe(
-            "replay-second",
-            replay_token,
-            "CAPTCHA_REJECTED",
-            url=supabase_url,
-            key=publishable_key,
-        )
-        st.session_state.pop("_g2_probe_replay_token", None)
-        if record.get("acceptance") == "PASS":
-            st.success("PASS: رفض Supabase إعادة استخدام الرمز المستهلك.")
-        else:
-            st.warning("NOT PROVEN: لم يثبت رفض إعادة استخدام الرمز.")
-        st.rerun()
+replay_first_at = float(st.session_state.get("_g2_probe_replay_first_at", 0) or 0)
+if replay_token and replay_first_at:
+    replay_elapsed = max(0, int(time.time() - replay_first_at))
+    replay_remaining = max(0, 6 - replay_elapsed)
+    st.warning("يوجد رمز مستهلك محفوظ مؤقتًا لمحاولة إعادة الاستخدام. انتظر 6 ثوانٍ على الأقل بعد الاستهلاك الأول.")
+    if replay_remaining:
+        st.caption(f"الوقت المتبقي قبل إعادة الاستخدام: {replay_remaining} ثانية. أعد تحميل الصفحة بعد مرور الوقت لتحديث الزر؛ الرمز يبقى مؤقتًا في جلسة الخادم.")
+    else:
+        if st.button("إعادة إرسال الرمز نفسه مرة واحدة", key="g2_probe_replay_second"):
+            record = _record_probe(
+                "replay-second",
+                replay_token,
+                "CAPTCHA_REJECTED",
+                url=supabase_url,
+                key=publishable_key,
+            )
+            record["replay_delay_seconds"] = replay_elapsed
+            st.session_state.pop("_g2_probe_replay_token", None)
+            st.session_state.pop("_g2_probe_replay_first_at", None)
+            if record.get("acceptance") == "PASS":
+                st.success("PASS: رفض Supabase إعادة استخدام الرمز المستهلك.")
+            else:
+                st.warning("NOT PROVEN: لم يثبت رفض إعادة استخدام الرمز.")
+            st.rerun()
 
 st.divider()
 st.subheader("سجل نتائج الاختبار — دون رموز أو بيانات اعتماد")
