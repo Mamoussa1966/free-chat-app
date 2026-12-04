@@ -7222,3 +7222,30 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - Served Production runtime SHA matching current Production HEAD: NOT PROVEN.
 - Test app deployment mapping to diagnostics branch: NOT MATCHED; runtime is the old `test/supabase-auth-isolated-pilot` branch.
 - **G2 remains PARTIAL / OPEN. PUBLIC BETA remains NO-GO / BLOCKED.** No acceptance gate is closed by inference.
+
+
+## G2 continuation — owner authorization and zero-cost browser-session gate — 2026-12-04
+
+### Owner authorization
+- The owner explicitly authorized, if necessary, a secure Streamlit Community Cloud session to configure a separate Test app from branch `security/g2-turnstile-captcha`, while retaining the existing application and not deleting it.
+- This authorization is limited to isolated Test-app setup. It does not authorize Production changes, Secret changes, Supabase/Cloudflare Production settings, billing/permissions changes, PR merge, or Production deployment.
+- Existing Production app must remain intact. The Test app must use repository `Mamoussa1966/free-chat-app`, branch `security/g2-turnstile-captcha`, entrypoint `app.py`.
+
+### Read-only repository revalidation in this continuation
+- Re-read this authoritative Baseline from evidence branch `evidence/acceptance/20261202-1a9af6d-live-gate-review`; fetched file blob SHA: `552ccd59bb3d1ba5a65b0ecb7a6369d4e982353d`.
+- Re-read Issue #79 and all comments. Latest controlling G2 comment at time of review: [comment 7417291538](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7417291538).
+- Production `gitops-v0.4-final` remains at `3c0da534c77477a90c8c26dbd0877269c719beea` per latest Baseline/Issue evidence.
+- Test source branch `security/g2-turnstile-captcha` remains at `e25c56624b282b8eb01b56b38bf106d712a2449e` per latest Baseline evidence. Exact-head CI #47370184485 is SUCCESS; this is source/CI evidence, not proof of a currently served Streamlit runtime.
+- PR #151 remains OPEN / DRAFT / UNMERGED, head `12b2d6ec434530b1a535eaab51c1247dfb2083c5`, based on Production HEAD `3c0da534...`. No review, merge, or deployment was performed.
+- PR #150 is confirmed by current GitHub PR metadata as CLOSED / MERGED, merge commit `3c0da534c77477a90c8c26dbd0877269c719beea`; older PR-body wording that says “not merged” is stale and must not override the merged metadata or current branch HEAD.
+
+### Secure browser-session execution constraint
+- Read-only TinyFish wallet inspection reported balance `-0.104 USD`, no pending top-up, and a metered Browser rate of `0.002 USD/minute` (Agent steps, if used, are also metered).
+- Under the owner's strict $0-only policy, no browser automation or Streamlit session setup was started; no wallet top-up or paid action was requested or performed.
+- Therefore the Streamlit Community Cloud app mapping was NOT changed or verified in this continuation. No Test app was created, deleted, or modified. The prior runtime attribution remains: the reported runtime SHA `d5da4256d1481d757e3c8f66711505c440aeb45b` belongs to old branch `test/supabase-auth-isolated-pilot`, not the diagnostics branch.
+- A zero-cost route is required before browser setup can proceed. The owner may use their own existing Streamlit Community Cloud session to set up a separate Test app, without deleting or editing the current Production app; report the resulting Test app URL and runtime SHA for read-only verification. Do not ask for passwords, cookies, or secrets in chat.
+
+### Current G2 disposition
+- G2 remains PARTIAL / OPEN; Public Beta remains NO-GO / BLOCKED.
+- Hosted invalid-token, expired-token, and replay rejection cases remain NOT PROVEN; fresh Production password-grant success plus matching `GET /user` remains NOT PROVEN; served Production runtime SHA binding remains NOT PROVEN.
+- No production code/configuration/secrets, Supabase/Cloudflare settings, permissions, billing, application data, or provider APIs were changed. No successful tests were repeated.
