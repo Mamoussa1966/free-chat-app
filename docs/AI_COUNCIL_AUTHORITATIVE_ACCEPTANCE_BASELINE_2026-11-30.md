@@ -7023,3 +7023,32 @@ Current official provider constraints are documented in the detail note: Supabas
 - **G2 remains PARTIAL / OPEN — not closed.** The missing evidence is a single fresh CAPTCHA-backed sign-in through the isolated `security/g2-turnstile-captcha` app that generates Test-project Auth logs with the marker `ai-council-g2-test-auth/1`, successful `POST /token` and `GET /user`. The separately required controlled missing/invalid/expired/replayed-token denials and the separately authorized Production fresh-challenge sign-in also remain open. A Streamlit workspace login is not a substitute for those application Auth checks.
 - Do not ask the owner to redo Streamlit workspace login, repeat app-list discovery, re-run successful CI `#47312412500`, or send a Council prompt. Next action is only the actual in-app authentication proof on the already identified isolated test deployment; if no fresh sign-in is initiated, no new Auth proof can exist.
 - Production branch remains `gitops-v0.4-final` at `324a077c150fa56c06486942bd3be512442b30fb`; PR #150 remains OPEN / DRAFT / UNMERGED. G9 remains OPEN / PARTIAL; PUBLIC BETA remains NO-GO / BLOCKED. Strict $0-only policy preserved.
+
+
+## G2 corrected Auth-log correlation and CAPTCHA enforcement results — 2026-12-04
+
+This entry supersedes the immediately preceding statement that the marker had zero Auth-log rows. That earlier query searched only `auth_logs`; the marker is recorded in the separate `auth_audit_logs` source.
+
+### Isolated Test positive login — PASS
+- Read-only Test-project query (`pidcepvwsezdrlhxqksg`) found two Auth Audit login events with exact user-agent marker `ai-council-g2-test-auth/1`:
+  - `2026-12-04T11:19:42Z`, request ID `01a240c8-056e-71d8-a7da-c2cbfbb05427`.
+  - `2026-12-04T11:55:55Z`, request ID `01a240e9-2e78-747f-a0bd-31341a675edc`.
+- The latest marker event is an Auth Audit `login` for the existing Test account. Its request ID exactly matches a Test Auth API `POST /token` completed HTTP 200 at `11:55:55Z`. A `GET /user` request also completed HTTP 200 at `11:55:55Z` for the same account/time window. The owner-supplied isolated app runtime SHA `515ebaad9c39e88cd53c6cbaa41e6f23747f1d30` and exact-head CI `#47312412500` SUCCESS bind this marker to the tested G2 branch code.
+- The Auth API request's recorded Referer still shows the legacy pilot hostname `ai-council-supabase-pilot-test.streamlit.app`; this is a stale/mismatched Referer and is not used as the branch identity. The branch-specific User-Agent marker in the Auth Audit record plus the runtime SHA is the deterministic correlation evidence. Do not treat Referer alone as authoritative.
+- **Conclusion: hosted positive Test login with CAPTCHA token accepted — PASS**, subject to the owner-supplied runtime SHA evidence qualifier.
+
+### Test-project CAPTCHA missing-token enforcement — PASS
+- Read-only Test-project Auth logs show multiple password `POST /token` requests rejected with HTTP 400 and `error_code=captcha_failed`, explicit error `captcha protection: request disallowed (no captcha_token found)`. Observed examples include `2026-12-03T18:37:28Z`, `18:37:29Z` and `18:38:16Z`.
+- This proves server-side Test-project CAPTCHA enforcement rejects a missing token. These denials were logged with the legacy pilot-app Referer and are recorded as project-level enforcement evidence, not as proof of four separate token modes.
+- **Conclusion: missing-token denial — PASS** for the isolated Test project.
+
+### Remaining G2 acceptance gaps — OPEN
+- No hosted evidence yet proves rejection of malformed/invalid, expired, or replayed tokens. The missing-token failures above must not be relabeled as those cases.
+- Production project `wzhsilufajemyqtednie` is ACTIVE_HEALTHY. Its latest observed `POST /token` and `GET /user` pair is `2026-12-03T13:10:24–13:10:25Z`, but its grant type is `refresh_token`; Auth Audit shows token refresh/revocation, not a fresh password login. This predates PR #149 merge at `2026-12-03T15:02:34Z`. No post-rollout Production password `grant_type=password` plus fresh Turnstile challenge is evidenced.
+- Production Auth CAPTCHA configuration was owner-reported as completed; this is not substituted for a live post-rollout login verification.
+- HIBP native leaked-password protection remains unavailable on the existing Supabase Free plan and is retained as an explicit owner-accepted residual; the app-side k-anonymity screening is not claimed as native Supabase HIBP.
+
+### Current gate decision
+- G2 is **PARTIAL / OPEN**, with Test positive sign-in and missing-token denial now proven. Do not repeat either successful test.
+- The only remaining G2 work is hosted Test denials for malformed/invalid, expired and replayed tokens, plus one normal post-rollout Production password sign-in using a fresh Turnstile challenge. Use a safe isolated test identity and no-cost method; do not risk the owner account, send recovery email, change passwords, use paid tooling, trigger any model/provider request, or modify Production settings.
+- Production branch remains `gitops-v0.4-final` at `324a077c150fa56c06486942bd3be512442b30fb`; PR #150 remains OPEN / DRAFT / UNMERGED. No Production write/configuration/Secret/permission/billing change, deployment or merge occurred in this verification. G9 remains OPEN / PARTIAL; PUBLIC BETA remains NO-GO / BLOCKED. Strict $0-only policy preserved.
