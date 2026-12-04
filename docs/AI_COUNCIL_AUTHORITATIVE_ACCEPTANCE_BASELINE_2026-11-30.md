@@ -7094,3 +7094,14 @@ This section supersedes the earlier PR #150 OPEN / DRAFT / UNMERGED and Producti
 - Test source-wide search for CAPTCHA / expired / replay / already-used / invalid-token terms returned zero events. Test Auth HTTP 400+ aggregation returned one `invalid_credentials` password event at `12:23:29Z`; this is not a CAPTCHA denial. Existing positive Test password-grant HTTP 200 at `13:47:59Z` (request ID `01a2414f-c727-732f-aba8-597b4d2cdf81`) remains positive-path evidence only.
 - Production source-wide search returned six `captcha_failed` HTTP 400 Auth events with exact reason `no captcha_token found`, between `12:50:41Z` and `12:54:35Z`; these prove missing-token denial only. Production successful `grant_type=password` HTTP 200 aggregation returned zero rows. The observed HTTP 200 at `12:46:49Z` was `grant_type=refresh_token`.
 - Consequently, the owner's invalid/expired/replayed denials and fresh Production password login remain OWNER-REPORTED / NOT INDEPENDENTLY VERIFIED. G2 remains PARTIAL / OPEN; no repeat challenge/login is requested.
+
+
+## G2 post-report read-only Auth window — 2026-12-04 (14:12:10Z–15:06:00Z)
+
+- Follow-up was limited to existing unified logs; no Auth request, CAPTCHA challenge, user login, CI rerun, deployment, or configuration change was initiated.
+- Production project `wzhsilufajemyqtednie`: read-only count across `auth_logs` and `auth_audit_logs` returned **0 events** in this new window. The source inventory showed only `pgbouncer_logs` in the window; no Auth event was available to correlate.
+- Isolated Test project `pidcepvwsezdrlhxqksg`: read-only count across `auth_logs` and `auth_audit_logs` returned **0 events**; source inventory returned no rows in this window.
+- Therefore this new window adds no hosted evidence for malformed/invalid, expired, or replayed-token denial, and no fresh Production password-grant success. It neither disproves nor upgrades the owner's earlier report.
+- GitHub's latest repository commit search still places merge commit `3c0da534c77477a90c8c26dbd0877269c719beea` at the head of the recent commit list. Exact-commit push workflows re-read: AI Council CI #47351246025, HOTFIX164.15 #47351246002, HOTFIX164.16 #47351245966, and HOTFIX164.17 #47351245905 are all SUCCESS. These are code/CI results, not a live Streamlit runtime attestation.
+- **Disposition unchanged: G2 PARTIAL / OPEN; PUBLIC BETA NO-GO / BLOCKED.** Remaining independent proof is (1) hosted rejection records for invalid/malformed, expired, and replayed tokens, (2) a correlated fresh Production `grant_type=password` success after CAPTCHA, and (3) independently verified served Production runtime SHA equal to the current Production HEAD. No repeat login/challenge is requested from the owner.
+- No production source, secrets, Supabase/Cloudflare settings, permissions, billing, or data were changed. No provider/model API was called. Strict $0-only policy preserved.
