@@ -6306,6 +6306,29 @@ def _pending_voice_recording_for_send(
 
 
 def run_app() -> None:
+    # The Test-only diagnostics link must be reachable before Auth can return.
+    # Render it only for the exact allowlisted Test URL and key fingerprint.
+    try:
+        from g2_captcha_probe import (
+            G2CaptchaProbeError,
+            validate_test_probe_target,
+        )
+    except ImportError:
+        pass
+    else:
+        try:
+            g2_test_url, g2_test_key, g2_test_enabled = get_supabase_config(st)
+            if g2_test_enabled:
+                validate_test_probe_target(g2_test_url, g2_test_key)
+                st.page_link(
+                    "pages/98_G2_Turnstile_Diagnostics.py",
+                    label="🧪 G2 — فتح صفحة تشخيص CAPTCHA (Test فقط)",
+                    help="يظهر هذا الرابط فقط عند تطابق مشروع Supabase Test وبصمة مفتاحه المسموح بها.",
+                )
+        except (G2CaptchaProbeError, ValueError):
+            # Fail closed for Production, missing configuration, or key mismatch.
+            pass
+
     # Supabase Auth is opt-in until the real Auth/PostgREST acceptance gate passes.
     auth_gate = ensure_supabase_auth(st)
     if auth_gate is False:
