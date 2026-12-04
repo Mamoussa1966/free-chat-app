@@ -16,6 +16,14 @@ import uuid
 import requests
 
 
+# Non-secret project-scoped User-Agent labels let Supabase Auth logs distinguish
+# G2 authentication events without exposing account identifiers or credentials.
+_G2_AUTH_LOG_USER_AGENTS = {
+    "https://pidcepvwsezdrlhxqksg.supabase.co": "ai-council-g2-test-auth/1",
+    "https://wzhsilufajemyqtednie.supabase.co": "ai-council-g2-production-auth/1",
+}
+
+
 
 def _check_pwned_passwords_range(password: str) -> bool:
     """Check HIBP with k-anonymity and validate the complete padded response.
@@ -214,6 +222,11 @@ class SupabaseAuthClient:
             "Accept": "application/json",
             "Content-Type": "application/json",
         }
+        # Keep the marker project-scoped; all unrelated Supabase projects retain
+        # the default requests User-Agent and no caller-supplied identity is sent.
+        auth_user_agent = _G2_AUTH_LOG_USER_AGENTS.get(self.base_url)
+        if auth_user_agent:
+            headers["User-Agent"] = auth_user_agent
         if access_token:
             headers["Authorization"] = f"Bearer {access_token}"
         try:
