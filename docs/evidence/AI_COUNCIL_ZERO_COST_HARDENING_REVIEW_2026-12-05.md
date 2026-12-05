@@ -157,3 +157,17 @@ Next required step: repository owner reviews the exact PR #158 diff at head `f59
 - Deployment distinction: Git merge and post-merge CI are verified. A live Streamlit runtime SHA matching `1152ca39c80d7983766b0f1bec2bf786e0dd76e6` has **not** yet been independently verified in this session. Do not claim deployment/runtime match until owner-provided read-only runtime evidence confirms it.
 - No live provider inference, paid API request, billing/payment, Secret, permission, Supabase, Cloudflare, Worker, traffic, or production configuration mutation was performed by this verification. Existing G9 CLOSED — PASS, Auth Refresh PASS, and accepted Cloudflare evidence remain preserved.
 - Next: obtain/read the existing owner-controlled Streamlit runtime SHA evidence only; compare it with the merge commit. Do not trigger provider calls or Cloudflare redeployment as a substitute.
+
+
+## PR #158 — exact Production and Streamlit runtime identity confirmed — 2026-12-05
+
+- PR #158 is merged into `gitops-v0.4-final` at `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`.
+- Fresh GitHub comparison against `gitops-v0.4-final` returned `identical` (0 ahead / 0 behind): Production HEAD equals the PR #158 merge commit.
+- Exact merge-commit post-merge workflows all completed SUCCESS: AI Council CI #47552784482; Voice browser #47552784495; HOTFIX164.15 #47552784562; HOTFIX164.16 #47552784612; HOTFIX164.17 #47552784536; Mobile UI #47552784783.
+- Owner-provided Streamlit runtime diagnostic reports `git_rev_parse_HEAD=1152ca39c80d7983766b0f1bec2bf786e0dd76e6`, `HOTFIX123 Release Identity Gate=PASS`, and `Runtime Match=True`. Therefore **Streamlit runtime identity PASS** against the current Production branch.
+- Runtime process start reported as 2026-12-05 21:22:14 AST (UTC+03) / 18:22:14 UTC; PID 290; source `linux_procfs`.
+- PR #158 modifies only `main.py` and `tests/test_hotfix132_dispatch_gate.py`; no Cloudflare Worker source/configuration changed. No Worker redeploy is needed or authorized by this PR.
+- No provider inference, paid API request, billing/payment, Secret/permission change, Supabase/Cloudflare/Worker/traffic/configuration write occurred in this verification.
+- Preserve G9 CLOSED — PASS, Auth Refresh PASS, and the previously accepted Cloudflare evidence PASS. Do not repeat successful tests without cause.
+
+**Disposition:** PR #158 MERGED; Production HEAD = Streamlit runtime SHA = `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`; all six post-merge workflows SUCCESS; Runtime Match PASS.
