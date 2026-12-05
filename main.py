@@ -4846,18 +4846,71 @@ def _render_main_room_shell() -> None:
     """
     st.markdown(
         """<style>
-        /* Main-room visibility guard: do not let theme/browser rendering collapse
-           the semantic Streamlit heading elements used by the Council room. */
+        /* Keep the Council headings visible while reclaiming unused top whitespace. */
+        .block-container {
+            padding-top: 0.9rem !important;
+            padding-bottom: 1.5rem !important;
+        }
         [data-testid="stAppViewContainer"] h1,
         [data-testid="stAppViewContainer"] h2,
         [data-testid="stAppViewContainer"] h3 {
             visibility: visible !important;
             opacity: 1 !important;
         }
-        </style>""",
+        .council-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin: 0 0 0.55rem 0;
+            padding: 0.6rem 0.85rem;
+            border: 1px solid rgba(128, 145, 170, 0.28);
+            border-radius: 15px;
+            background: linear-gradient(110deg, rgba(38, 83, 130, 0.12), rgba(108, 78, 154, 0.07));
+        }
+        .council-brand-mark {
+            width: 46px;
+            height: 46px;
+            flex: 0 0 46px;
+        }
+        .council-brand-name {
+            margin: 0;
+            font-size: 1.22rem;
+            line-height: 1.25;
+            font-weight: 750;
+            letter-spacing: 0.015em;
+        }
+        .council-brand-tagline {
+            margin: 0.16rem 0 0 0;
+            font-size: 0.78rem;
+            opacity: 0.72;
+        }
+        [data-testid="stCodeBlock"] {
+            max-width: 44rem;
+        }
+        </style>
+        <div class="council-brand" role="img" aria-label="AI Council — مجلس الذكاء الاصطناعي">
+          <svg class="council-brand-mark" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="councilMarkGradient" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4F8CC9"/>
+                <stop offset="1" stop-color="#9274C8"/>
+              </linearGradient>
+            </defs>
+            <rect x="3" y="3" width="58" height="58" rx="18" fill="url(#councilMarkGradient)" fill-opacity=".15" stroke="url(#councilMarkGradient)" stroke-width="2"/>
+            <circle cx="32" cy="15" r="5" fill="#4F8CC9"/>
+            <circle cx="16" cy="43" r="5" fill="#9274C8"/>
+            <circle cx="48" cy="43" r="5" fill="#4F8CC9"/>
+            <circle cx="32" cy="34" r="7" fill="url(#councilMarkGradient)"/>
+            <path d="M29.5 20L19 38M34.5 20L45 38M21 43H43" stroke="url(#councilMarkGradient)" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="32" cy="34" r="2.1" fill="white"/>
+          </svg>
+          <div>
+            <p class="council-brand-name">AI Council</p>
+            <p class="council-brand-tagline">مجلس الذكاء الاصطناعي · تعاون متعدد الوكلاء</p>
+          </div>
+        </div>""",
         unsafe_allow_html=True,
     )
-    st.divider()
     st.subheader("💬 غرفة المحادثة")
 
 
@@ -6426,7 +6479,7 @@ def run_app() -> None:
         "storage_enabled": storage_enabled,
     }
     _render_main_room_shell()
-    st.title("🏛️ AI Council — Shared Context Arena")
+    st.title("غرفة المجلس")
     st.caption(f"{DISPLAY_VERSION} • المستخدم (المقعد 6) + {len(get_seats())} مقاعد API • Gemini / Cloudflare Workers AI بعد تأكيد الخطة المجانية • Provider: {PROVIDER_VERSION}")
     if (
         str(st.session_state.get("_new_chat_notice_id") or "")
@@ -6446,9 +6499,10 @@ def run_app() -> None:
 
     with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
         if runtime_commit_proven:
+            st.caption("Runtime checkout commit · انسخ معرّف النسخة للمقارنة مع GitHub")
+            st.code(runtime_commit, language=None)
             st.caption(
-                f"Runtime checkout commit: `{runtime_commit}` · source: `{runtime_commit_source}` "
-                "· قارن SHA مع رأس فرع gitops-v0.4-final في GitHub."
+                f"المصدر: `{runtime_commit_source}` · الفرع المرجعي: `gitops-v0.4-final`."
             )
         else:
             st.warning(
