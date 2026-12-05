@@ -243,6 +243,7 @@ def test_auth_browser_fixture_removes_temporary_secrets_when_server_start_fails(
             "SUPABASE_TEST_USER_B_PASSWORD",
             "SUPABASE_AUTH_CAPTCHA_SITE_KEY",
         )
+    )
     assert 'SUPABASE_AUTH_CAPTCHA_SITE_KEY = "test-turnstile-sitekey"' in captured["secrets_text"]
     assert not any(
         marker in captured["secrets_text"]
