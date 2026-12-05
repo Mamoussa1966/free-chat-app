@@ -6379,36 +6379,46 @@ def run_app() -> None:
     runtime_commit, runtime_commit_source, runtime_commit_proven = _runtime_commit_summary(
         st.session_state.get("_hotfix16430_runtime_attestation", {})
     )
-    if runtime_commit_proven:
-        st.caption(
-            f"Runtime checkout commit: `{runtime_commit}` · source: `{runtime_commit_source}` "
-            "· قارن SHA مع رأس فرع gitops-v0.4-final في GitHub."
-        )
-    else:
-        st.warning(
-            "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
-            "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
-        )
+    st.caption(
+        f"بوابة الإصدار: {release_identity.get('gate', 'FAIL')} · "
+        f"هوية التشغيل: {'PASS' if runtime_commit_proven else 'NOT_PROVEN'}"
+    )
+    if not runtime_commit_proven:
+        st.warning("هوية التشغيل غير مثبتة؛ افتح «معلومات الإصدار والتشغيل» لمعرفة التفاصيل.")
 
-    # Report the OS process creation time from procfs, not the timestamp at
-    # which this diagnostic was generated or the user's Streamlit session.
-    runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation", {})
-    process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
-    process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
-    if process_start_status == "PASS" and process_start_raw not in {"", "NOT_AVAILABLE"}:
-        try:
-            process_started = datetime.fromisoformat(process_start_raw.replace("Z", "+00:00"))
-            process_started_utc = process_started.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-            process_started_riyadh = process_started.astimezone(timezone(timedelta(hours=3), name="AST")).strftime("%Y-%m-%d %H:%M:%S %Z")
-            process_id = int(runtime_attestation.get("process_id") or 0)
+    with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
+        if runtime_commit_proven:
             st.caption(
-                f"وقت بدء عملية Streamlit الحالية: `{process_started_riyadh}` (الرياض UTC+03) · "
-                f"`{process_started_utc}` · PID `{process_id}` · المصدر `linux_procfs`."
+                f"Runtime checkout commit: `{runtime_commit}` · source: `{runtime_commit_source}` "
+                "· قارن SHA مع رأس فرع gitops-v0.4-final في GitHub."
             )
-        except (TypeError, ValueError, OverflowError):
-            st.warning("وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام.")
-    else:
-        st.warning("وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية.")
+        else:
+            st.warning(
+                "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
+                "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
+            )
+
+        # Report the OS process creation time from procfs, not the timestamp at
+        # which this diagnostic was generated or the user's Streamlit session.
+        runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation", {})
+        process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
+        process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
+        if process_start_status == "PASS" and process_start_raw not in {"", "NOT_AVAILABLE"}:
+            try:
+                process_started = datetime.fromisoformat(process_start_raw.replace("Z", "+00:00"))
+                process_started_utc = process_started.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+                process_started_riyadh = process_started.astimezone(timezone(timedelta(hours=3), name="AST")).strftime("%Y-%m-%d %H:%M:%S %Z")
+                process_id = int(runtime_attestation.get("process_id") or 0)
+                st.caption(
+                    f"وقت بدء عملية Streamlit الحالية: `{process_started_riyadh}` (الرياض UTC+03) · "
+                    f"`{process_started_utc}` · PID `{process_id}` · المصدر `linux_procfs`."
+                )
+            except (TypeError, ValueError, OverflowError):
+                st.warning("وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام.")
+        else:
+            st.warning("وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية.")
+        st.caption(f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} • Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} • Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}")
+        st.caption("V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved")
 
     _render_conversation_timeline(chat)
 
@@ -6437,8 +6447,6 @@ def run_app() -> None:
                 f"أسباب الاستبعاد: {reasons}. لم تُكتب أي بيانات بسبب هذا الفحص."
             )
 
-    st.caption(f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} • Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} • Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}")
-    st.caption("V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved")
     st.markdown("**العقد:** لا Local Engine ولا Paid fallback ولا نموذج تلقائي. وجود اسم داخل `*_FREE_MODELS` لا يثبت المجانية؛ يُسمح فقط بنماذج Gemini Free Tier وCloudflare Workers AI Free المعتمدة بعد تأكيد خطة الحساب. بقية واجهات API مقفولة احترازيًا.")
     eligible_provider_count = sum(bool(model_candidates.get(seat.key)) for seat in get_seats())
     last_round_results = st.session_state.get("last_results") or []

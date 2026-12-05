@@ -114,3 +114,21 @@ def test_voice_transcription_requires_explicit_gemini_selection():
     assert 'two_seat_selection_ready = (' in source
     assert 'require_two_provider_test,' in source
     assert 'selection_ok, selection_message = _provider_selection_preflight(' in source
+
+
+def test_runtime_details_are_collapsed_while_release_privacy_and_zero_cost_status_remain_visible():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    expander = 'with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):'
+    expander_start = source.index(expander)
+    timeline_start = source.index("_render_conversation_timeline(chat)", expander_start)
+    details = source[expander_start:timeline_start]
+    assert "Runtime checkout commit:" in details
+    assert "وقت بدء عملية Streamlit الحالية:" in details
+    assert "وقت بدء عملية Streamlit:" in details
+    assert "HOTFIX123 Release Identity Gate:" in details
+    assert "V26.3: Authoritative Conversation Persistence" in details
+    assert source.index("بوابة الإصدار:") < expander_start
+    assert "**العقد:** لا Local Engine ولا Paid fallback ولا نموذج تلقائي." in source
+    assert "**تنبيه الخصوصية:** لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية." in source
+    assert source.index("**العقد:**") < source.index("**تنبيه الخصوصية:**")
+    assert source.index("**تنبيه الخصوصية:**") < source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
