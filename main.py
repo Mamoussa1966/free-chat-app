@@ -4844,7 +4844,7 @@ def _render_main_room_shell() -> None:
     This is presentation-only. It does not inspect prompt text, allocate lifecycle
     identities, execute diagnostics, or mutate canonical conversation state.
     """
-    st.markdown(
+    st.html(
         """<style>
         /* Keep the Council headings visible while reclaiming unused top whitespace. */
         .block-container {
