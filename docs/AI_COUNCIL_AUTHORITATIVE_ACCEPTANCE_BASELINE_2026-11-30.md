@@ -7847,3 +7847,34 @@ The project owner explicitly directs that, following the recorded G9 closure, th
 - No merge, deployment, production write, Supabase/Cloudflare setting change, secret/permission/billing change, or provider API call was made. No additional rerun was started while the input value remains invalid, to avoid wasting Actions time.
 - Production HEAD remains `56d17132a15305ed9a6af592c0e5d23458f162fb`. G9 remains CLOSED under its previously recorded $0 scope. The owner-authorized PUBLIC BETA — GO declaration remains a readiness decision and does not mean PR #156 has merged or a new build has been deployed.
 - Future AI Council sessions must read the latest Baseline, then the newest Issue #79 comment, then re-check Production HEAD, PR #156 reviews/checks, and only then continue. Never infer Auth PASS from configuration preflight alone.
+
+
+
+---
+
+## PR #156 — third Auth retest: raw sitekey confirmed; Turnstile token acquisition still failing — 2026-12-05
+
+### Exact-head evidence
+- PR #156 head: `e1117894405a607c37e4726582d829051ab210b5`; base/Production remains `gitops-v0.4-final` at `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- Owner reported that the repository Actions variable was corrected. The new exact-head UI job log prints the configured public Test sitekey as a raw `0x...` value, without the previous literal surrounding quote characters or assignment syntax. The value itself is not copied into this record.
+- Auth UI run [47522359918](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47522359918), job `145689905634`: **FAIL**. Playwright timed out after 45 seconds waiting for the exact visible success notice `تم اجتياز التحقق الأمني. سيُستهلك الرمز بعد طلب المصادقة.`. The test did not submit the sign-in form.
+- Live Auth refresh run [47522359914](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47522359914), job `145689918782`: **FAIL** for both disposable test identities. Both report `error_type=Error; http_status=unknown`; both identity pins and the pinned Test-project target pass.
+- Inspection of `scripts/test_auth_refresh_live.py` shows `obtain_turnstile_token(site_key)` runs before `auth.sign_in(...)`. The failing attempts emitted no `AUTH_ACCOUNT_*_SIGN_IN=PASS` and the HTTP transport recorded no status. Therefore these attempts failed before a Supabase Auth HTTP request; they do not establish an Auth backend rejection.
+- Mobile viewport job `145689907385`: **PASS**. It does not satisfy either Auth acceptance gate.
+
+### Current diagnosis
+- The previous repository-variable formatting defect is corrected at the latest run: the current logs show a raw, unquoted sitekey.
+- The remaining failure is **Turnstile widget/token acquisition or verification in the isolated loopback browser test**. The exact underlying cause is not yet established: current logs do not expose a Turnstile error callback code, browser console error, failed network request, or rendered widget state. Do not guess that the sitekey is wrong, change its value, or alter Cloudflare/Supabase settings based on this evidence alone.
+- The UI fixture and live refresh workflow independently fail to observe a valid Turnstile token. The refresh script currently catches the exception and reports only a generic exception type and unknown HTTP status, which is insufficient to distinguish widget load, hostname/domain configuration, browser/network failure, or Turnstile rejection.
+
+### Required safe next diagnostic
+- Keep CAPTCHA enabled and preserve fail-closed behavior.
+- Add narrowly scoped, secret-safe diagnostics to the PR test harness only: capture Turnstile `error-callback` code, widget-ready/loaded state, browser console/page errors, and failed requests to the Turnstile script/challenge endpoints; never log the token, passwords, session tokens, secret key, or full sensitive request bodies.
+- Ensure the Auth UI test fixture's temporary Streamlit secrets and child-process environment continue to receive the public sitekey through exactly one controlled path; do not weaken the test or introduce a CAPTCHA bypass.
+- Re-run only the two Auth jobs after the diagnostic correction. Do not repeat successful mobile, RLS, voice, or unrelated checks without a relevant code change.
+
+### Release disposition
+- PR #156 remains Draft/open and blocked from merge. No deployment is authorized by this failed test state.
+- No merge, deployment, Production write, Supabase/Cloudflare configuration change, billing/payment action, permission change, provider API call, or paid service was performed.
+- Production HEAD remains `56d17132a15305ed9a6af592c0e5d23458f162fb`. G9 remains CLOSED — PASS within its existing strict $0 scope; this independent PR Auth blocker does not reopen G9 or erase the owner's PUBLIC BETA — GO readiness declaration.
+- Future sessions must read the latest authoritative Baseline, then the newest Issue #79 comment, and verify exact Production HEAD, PR head/checks/reviews, and deployment evidence before taking any release action. A configuration-presence check or raw-sitekey log is not a Turnstile PASS.
