@@ -23,6 +23,7 @@ concurrency:
 jobs:
   live-auth-refresh:
     name: Live Auth refresh / two-account session renewal
+    environment: auth-test-readonly-20261205
     if: >-
       github.repository == 'Mamoussa1966/free-chat-app' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
