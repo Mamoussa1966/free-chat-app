@@ -8110,3 +8110,42 @@ The immediately preceding assistant note incorrectly presented **Cloudflare Work
 - No Cloudflare API read, deployment, setting/route/traffic change, paid service, provider inference, billing action, secret or permission change was performed for this correction.
 
 The latest Streamlit runtime SHA verification remains PASS for `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`. This correction restores the previously accepted Cloudflare evidence and leaves no new Cloudflare action pending.
+
+
+---
+
+## Continuation checkpoint — next actions and preserved operational lessons — 2026-12-05
+
+### Verified current state
+- Production branch `gitops-v0.4-final` HEAD is `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86` (PR #156 merge commit); parent is `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- Streamlit production runtime identity is **PASS**: owner-provided live UI reports `git_rev_parse_HEAD`, `Runtime Match=True`, and the exact Production SHA above.
+- Post-merge push workflows on the exact merge SHA: AI Council CI #47545319440 SUCCESS; Voice browser #47545319454 SUCCESS; Mobile UI #47545319515 SUCCESS for phone viewport (its Supabase Auth browser subjob was SKIPPED by workflow condition); HOTFIX164.16 #47545319362 SUCCESS; HOTFIX164.17 #47545319504 SUCCESS; HOTFIX164.15 regression/release validator SUCCESS, but its separate publication job was SKIPPED because the event was push. Do not claim a GitHub Release was published.
+- Pre-merge exact candidate Auth Refresh #47542791092 SUCCESS for both disposable test identities, including sign-in/session restore/refresh/rotated-token chain/identity isolation/cleanup. Auth UI/Mobile, RLS, Voice and AI Council CI also passed on the reviewed candidate. Preserve these results; do not rerun absent relevant code/config change or regression.
+- G9 remains **CLOSED — PASS** within the strict $0 policy. Cloudflare Worker active deployment/source binding remains **PASS — previously accepted; do not reopen**. The app-only PR #156 did not modify Worker source/config/routes/secrets/traffic allocation.
+- Open PR #155 is explicitly marked SUPERSEDED by its body and must not be merged independently; its changes were consolidated into #156. It is historical review context, not a new production task.
+- Latest Issue #79 correction #7442022564 preserves Cloudflare evidence and explicitly says no Cloudflare action is pending.
+
+### Operational incident: Auth Refresh false failure / cleanup masking
+- Earlier live Auth Refresh failures occurred before Supabase Auth sign-in because the isolated Playwright harness did not acquire a Turnstile token; they did not establish an Auth backend rejection.
+- Diagnostics narrowed the issue to automated-browser Turnstile token acquisition; a Private Access Token HTTP 401 was not treated as causal. The test path was isolated from production and no CAPTCHA bypass or production setting change was made.
+- A later cleanup exception from `browser.close()` could mask the actual result. The harness now guards browser connectivity and isolates cleanup exceptions.
+- Resolution evidence: exact-head Auth Refresh run #47542791092 SUCCESS for both disposable test identities. Treat the incident as resolved; do not reopen or repeat the successful test without a relevant trigger.
+
+### Next execution sequence (read-only first; no new gates)
+1. Preserve this checkpoint and the latest Issue #79 comment as the resumption point. Do not reopen G9, Worker deployment/source binding, Cloudflare traffic, Streamlit runtime SHA, or Auth Refresh.
+2. If continuing product acceptance, inspect only the next explicitly requested acceptance objective against the current Baseline; do not invent a new acceptance gate from missing telemetry or from the app-only SHA change.
+3. Treat PR #155 as superseded and do not merge it. Do not close it automatically unless the owner explicitly asks for repository housekeeping.
+4. Any new code change must be a narrowly scoped PR, with exact-head relevant CI only, owner-controlled review/promotion, and a demonstrated $0 execution path. No direct merge, workflow bypass, or assumed owner attestation.
+5. No Cloudflare redeploy/config/route/traffic change, Supabase Auth/CAPTCHA/RLS change, secret/permission/billing change, provider inference, or paid API call is authorized by this checkpoint. Require a separate explicit, specific authorization and preflight risk/cost assessment.
+6. For user-facing verification, distinguish configured agents from actual live provider inference. The supplied room snapshot had no messages and no round started; it therefore proves neither Gemini nor Workers AI inference success. Do not initiate provider calls merely to test connectivity.
+
+### Lessons and safeguards
+- Read the newest Baseline and Issue #79 evidence before every continuation; the GitHub evidence branch is authoritative over remembered summaries.
+- Never convert an already accepted item into a new UNVERIFIED gate without new contradictory evidence. The prior Cloudflare Active Traffic reopening was erroneous and has been corrected; preserve the accepted Worker PASS.
+- Separate app runtime SHA from Worker deployment/source identity. An app-only PR does not invalidate an unchanged Worker source binding.
+- Separate 100% version allocation from actual end-user request volume; do not overclaim continuous traffic or billing conclusions.
+- A skipped conditional job is not a failure; a push-triggered release workflow with a skipped publish job is not a published release.
+- A browser-side Turnstile token acquisition failure is not proof of Supabase Auth backend failure. Record the failing stage and safe diagnostics; never log tokens, passwords, session tokens, Turnstile secrets, or sensitive request bodies.
+- Avoid repeated successful tests, unnecessary screenshots, new gates, and user-facing requests that do not materially advance acceptance.
+
+**Checkpoint disposition:** PR #156 merged; Production and Streamlit runtime SHA match; relevant post-merge CI passes; Auth Refresh closed PASS; G9 closed PASS; accepted Cloudflare Worker evidence preserved PASS; no Cloudflare action pending. Continue only with a specifically identified next acceptance objective under strict $0 and owner-controlled promotion boundaries.
