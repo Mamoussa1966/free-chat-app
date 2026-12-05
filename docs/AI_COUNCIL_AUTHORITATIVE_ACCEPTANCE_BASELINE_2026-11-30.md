@@ -7878,3 +7878,42 @@ The project owner explicitly directs that, following the recorded G9 closure, th
 - No merge, deployment, Production write, Supabase/Cloudflare configuration change, billing/payment action, permission change, provider API call, or paid service was performed.
 - Production HEAD remains `56d17132a15305ed9a6af592c0e5d23458f162fb`. G9 remains CLOSED — PASS within its existing strict $0 scope; this independent PR Auth blocker does not reopen G9 or erase the owner's PUBLIC BETA — GO readiness declaration.
 - Future sessions must read the latest authoritative Baseline, then the newest Issue #79 comment, and verify exact Production HEAD, PR head/checks/reviews, and deployment evidence before taking any release action. A configuration-presence check or raw-sitekey log is not a Turnstile PASS.
+
+
+---
+
+## PR #156 — fourth Auth retest, safe Turnstile diagnostics, and promotion-policy block — 2026-12-05
+
+### Exact candidate and environment wiring
+- Candidate PR: #156, branch `ux/combined-sidebar-runtime-compact-20261205`.
+- Exact PR head: `a0fdcf5556576d8cfd65d4b44dea760d3de854fe`.
+- Production branch remains `gitops-v0.4-final` at `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- The isolated GitHub Environment `auth-test-readonly-20261205` is referenced only by the two Auth acceptance jobs. It contains no secrets; its public sitekey variable reaches the jobs without quoting. No `acceptance-readonly` or `production` environment was used or changed.
+- A narrow PR-only diagnostic enhancement was added to the Auth UI and live refresh test harnesses. It captures only Turnstile state/error code, challenge resource host/path/status, request-failure metadata and page-error types. It does not record CAPTCHA tokens, passwords, session tokens, Supabase response bodies, or the Turnstile secret.
+
+### Exact-head workflow outcomes — SHA `a0fdcf5556576d8cfd65d4b44dea760d3de854fe`
+- AI Council CI run [#47533620139](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47533620139): **SUCCESS**.
+- Voice browser run [#47533619995](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47533619995): **SUCCESS**.
+- Supabase RLS run [#47533620041](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47533620041): **SUCCESS**.
+- Mobile UI workflow run [#47533620046](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47533620046): **FAILURE overall**. The phone-viewport job `145716150647` passed; the Auth UI job `145716151156` failed waiting for the Turnstile verified state.
+- Live Auth refresh run [#47533620019](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47533620019), job `145716520457`: **FAILURE** for both disposable identities. Both attempts stopped before Auth sign-in; HTTP status remained unknown. No Auth backend rejection was established.
+- Dependabot compatibility was skipped by its workflow condition and is not a failed release check.
+
+### Turnstile diagnostic evidence
+- Auth UI job log emitted a bounded `TURNSTILE_UI_DIAGNOSTICS` record. The Turnstile API loaded and the widget render function was available. Cloudflare challenge resources returned HTTP 200; no failed Turnstile network requests and no JavaScript page-error events were observed. No widget success state or token was produced; the diagnostic did not expose a numeric Turnstile error-callback code.
+- Live refresh job emitted `TURNSTILE_REFRESH_DIAGNOSTICS` twice, once for each isolated identity. In both attempts the script loaded, the widget render call returned, no token was received, no request-failure event was captured, no numeric error-callback code was observed, and the challenge resources returned HTTP 200. A Private Access Token request returned HTTP 401; Cloudflare documents that this 401 may be expected during its security check and is not by itself an implementation failure.
+- Cloudflare's current testing guidance states that automated tools such as Playwright can be detected as bots and recommends dedicated dummy Turnstile test sitekeys/secrets for deterministic automated testing. This is a plausible explanation for the present behavior, not a proven root cause. Do not claim the 401 is the cause, and do not change any sitekey or secret by guesswork.
+- Any deterministic-key remediation must use the matching official test sitekey/secret pair in the isolated Supabase Test project only, with CAPTCHA still enforced. No such Supabase or Cloudflare setting/secret change has been performed or authorized by this record.
+
+### Controlled production promotion — merge is blocked in the current PR shape
+- The production branch's existing `.github/workflows/controlled-production-promotion.yml` requires an owner-dispatched, exact-SHA promotion and exact confirmation strings, a ready-for-review PR, unchanged production base, successful exact-head checks, and the owner's explicit `OWNER-SELF-REVIEW <full SHA>` attestation.
+- Its preflight rejects every changed filename beginning `.github/`. PR #156 currently changes `.github/workflows/mobile-ui-browser.yml` and `.github/workflows/auth-refresh-live-acceptance.yml`; therefore the existing controlled promotion workflow will refuse this PR even if its remaining checks later pass.
+- The changed workflow files are required by the current Auth harness to pass the public sitekey and install Playwright for real Turnstile token acquisition. Removing those workflow changes without an alternate supported test path would make the Auth test jobs unable to exercise the intended flow. Do not remove the CAPTCHA gate, fake a PASS, bypass the promotion workflow, or use a direct merge to work around this rejection.
+- The workflow's production promotion job merges and runs post-merge CI, then dispatches a read-only production status report. It explicitly leaves Streamlit runtime identity and Cloudflare active-traffic verification as separate required attestations; it does not itself perform a Cloudflare Worker deployment. No deployment has occurred.
+
+### Current disposition
+- PR #156 remains **OPEN / DRAFT / UNMERGED**. No reviews or inline review threads are recorded.
+- Production HEAD remains `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- No merge, Streamlit publish/redeploy, Cloudflare Worker deployment, production settings change, Supabase/Auth/RLS change, secret/permission/billing change, or provider call was performed.
+- G9 remains **CLOSED — PASS** within the strict $0 acceptance scope. The owner-authorized **PUBLIC BETA — GO** remains a readiness/status declaration; it is not a new deployment.
+- Next safe decision: resolve automated Turnstile testing with an authorized matching test-key pair in isolated Supabase Test, and separately define an owner-approved promotion path for the narrowly scoped test-workflow files. Until both concerns are resolved, do not merge or deploy PR #156.
