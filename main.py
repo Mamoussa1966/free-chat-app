@@ -4920,7 +4920,6 @@ def _render_main_room_shell() -> None:
             <p class="council-brand-tagline">عقول متعددة، قرار أذكى.</p>
           </div>
         </div>""",
-        unsafe_allow_html=True,
     )
 
 
