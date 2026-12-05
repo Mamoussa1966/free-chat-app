@@ -7797,3 +7797,28 @@ The project owner explicitly directs that, following the recorded G9 closure, th
 
 ### Authoritative status
 **PUBLIC BETA — GO (owner-authorized status declaration; no deployment executed).**
+
+
+---
+
+## PR #156 — Auth CAPTCHA test-variable formatting failure and remediation — 2026-12-05
+
+### Observed failure
+- The owner added the repository Actions variable `SUPABASE_AUTH_CAPTCHA_SITE_KEY`, and both affected workflows passed their configuration-presence preflight.
+- The value stored in the variable was not the raw public Turnstile sitekey. GitHub Actions logs showed the value contained the literal assignment syntax `SUPABASE_AUTH_CAPTCHA_SITE_KEY = "..."` (variable name, equals sign, and quotation marks included).
+- The Auth browser fixture rejected the value as an invalid sitekey format before launching the authenticated test app. The live refresh workflow likewise failed while obtaining/validating the Turnstile test token, before a successful Auth acceptance could be established.
+- Affected runs: Mobile UI acceptance browser smoke `47522359918`, job `145683925323`; Supabase Auth refresh-token live acceptance `47522359914`, job `145683918011`.
+- Unrelated checks remain successful on the same PR head: AI Council CI, Supabase RLS, voice browser, and mobile phone viewport. They do not substitute for the two failing Auth checks.
+
+### Root cause and exact correction
+- Root cause is repository-variable value formatting, not a proven Supabase Auth backend defect and not evidence that CAPTCHA should be disabled.
+- In GitHub repository Settings → Secrets and variables → Actions → Variables, edit `SUPABASE_AUTH_CAPTCHA_SITE_KEY`.
+- Set **Value** to only the raw public Turnstile sitekey string from the isolated G2 Test configuration. Do not include the variable name, equals sign, quotation marks, whitespace, Markdown fences, or any assignment line.
+- Keep the matching Turnstile secret exclusively in the isolated Supabase Test project. Do not paste any secret into GitHub variables, commits, logs, or chat. Do not use a Production key or change Production Auth settings.
+- After correcting the variable, rerun only the failed Auth UI and live refresh jobs. Require both to pass; preserve CAPTCHA enforcement and fail-closed behavior.
+
+### Release disposition
+- PR #156 remains Draft/open and is **not approved for merge** while either Auth acceptance job is failing.
+- No merge, deployment, Production change, Supabase/Cloudflare setting change, billing/payment action, secret change, permission change, or provider API call was performed.
+- $0 policy remains mandatory. G9 remains CLOSED — PASS under its previously recorded zero-cost scope; this PR's Auth CI issue is separate and does not reopen G9 or change the owner-authorized PUBLIC BETA — GO status declaration. A new production build is not published by that status declaration.
+- This incident and its correction are now recorded here and in Issue #79 for future sessions.
