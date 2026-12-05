@@ -7750,3 +7750,30 @@ This entry supersedes the immediately preceding baseline statement that Streamli
 - Previously accepted owner-attested Observability activity, Workers AI 30-day dashboard result, and billing UI observations: retained with their stated limits.
 - Log Explorer (Legacy): UNVERIFIED — sole remaining blocker.
 - G9 remains OPEN / PARTIAL; Public Beta remains NO-GO / BLOCKED. Do not create a redundant production PR or redeploy. No production source/ref/deployment, Cloudflare setting, traffic, plan/billing, secret, permission, token scope, Supabase/Auth/RLS/database state, provider API, or paid service was changed.
+
+
+---
+
+## G9 — Log Explorer checkout evidence and owner non-purchase attestation — 2026-12-05
+
+### Owner-provided Cloudflare checkout evidence
+- The owner navigated from the account Logs area to the Log Explorer order/checkout screen.
+- The screen identified **Log Explorer** at **$1 per GB ingested**, with a displayed base amount of **$0/month due today** and an explicit authorization clause allowing Cloudflare to charge the payment card for usage exceeding free limits.
+- This is a pre-purchase order/checkout screen. Its appearance is not evidence that an order was submitted, a subscription was created, or a charge was made.
+- The owner explicitly attests: **no subscription, no purchase, no payment, no bank/card details added, and no authorization to charge**. The owner did not complete checkout.
+- No Legacy service was enabled, configured, or purchased during this investigation. This is consistent with the mandatory $0 policy.
+
+### Evidence classification and gate decision
+- **Legacy paid activation / purchase: NOT PURCHASED — OWNER ATTESTED.** The checkout screen exposed the commercial terms, while the owner explicitly confirmed that checkout was not completed and no payment method was supplied.
+- The checkout screen does **not** independently expose an account-level dataset inventory. Therefore this evidence must not be described as a technical API read proving that every Log Explorer (Legacy) dataset is absent or disabled.
+- For the $0 acceptance objective, the actionable Legacy requirement is satisfied by the owner's explicit non-purchase/non-activation attestation: do not subscribe, add a payment method, or enable the paid Legacy product. No further navigation or purchase action is required.
+- This closes the remaining G9 decision item **under the zero-cost scope**. It does not claim an independently measured all-time billing total or a machine-verified dataset inventory.
+
+### Final G9 status
+- Streamlit live runtime identity: PASS (exact match to current Production SHA; see preceding section).
+- Worker active deployment/source binding and standard Wrangler Observability configuration: PASS.
+- Owner-attested captured-period standard Observability no-event result, Workers AI Last-30-days no-usage result, and no-visible-billing/usage records: retained with their explicit scope.
+- Log Explorer (Legacy) paid activation: NOT PURCHASED / NOT AUTHORIZED — OWNER ATTESTED.
+- **G9 acceptance decision: CLOSED — PASS under the strict $0 policy**, based on the owner attestation that no purchase, payment method, payment, or charge authorization was provided. The separate technical dataset-inventory caveat above remains explicit and is not relabeled as a machine-verified absence.
+- No production source/ref/deployment, Cloudflare setting/traffic, plan/billing, payment method, secret, permission, token scope, Supabase/Auth/RLS/database state, provider API, or paid service was changed. No PR merge or deployment was performed.
+- Public Beta release authorization remains a separate owner decision; closing G9 does not itself trigger a release or deploy.
