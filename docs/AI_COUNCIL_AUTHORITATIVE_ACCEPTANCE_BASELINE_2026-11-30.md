@@ -7560,7 +7560,7 @@ No Cloudflare/Production/Supabase setting, billing, permission, credential/scope
 
 ## G9 — current-Production controlled-account report #25 — 2026-12-05
 
-Issue #79 evidence comment: [#7434829011](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7434829011).
+Issue #79 evidence comment: [#7434846144](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7434829011).
 
 - Manual `workflow_dispatch` completed successfully: run #25 / ID `47498494185`; account-read job and all steps succeeded.
 - Exact source/ref: `gitops-v0.4-final` / `d1750b81006d06c01e3b1380a09faf5057d81c5f`, matching current Production HEAD.
