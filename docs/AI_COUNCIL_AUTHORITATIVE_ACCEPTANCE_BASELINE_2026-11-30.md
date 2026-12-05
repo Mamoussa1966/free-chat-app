@@ -7687,3 +7687,27 @@ This entry corrects the evidence classification so later automated reports do no
 Do not reopen the accepted Worker deployment/source configuration, the owner's captured-period Observability no-event result, the owner's Workers AI Last-30-days no-usage result, or the owner's billing/usage UI observations. These are accepted as owner-attested evidence with the scope stated above.
 
 G9 is still **OPEN / PARTIAL** only for the two distinct items above: (a) explicit Log Explorer (Legacy) state and (b) fresh Streamlit live process identity. This is not a request to repeat any prior screenshot or workflow. Public Beta remains **NO-GO / BLOCKED** until those two items are resolved and the owner records the release decision. Strict $0 policy remains in force; no Legacy enablement, paid service, billing mutation, provider inference, production deployment, secret/scope/permission change, or traffic change is authorized by this evidence reconciliation.
+
+
+---
+
+## G9 — Streamlit runtime implementation correction — 2026-12-05
+
+A fresh read of the exact current Production source at `gitops-v0.4-final` HEAD `56d17132a15305ed9a6af592c0e5d23458f162fb` corrects the earlier statement that Production `main.py` only imports the runtime-attestation helper.
+
+### Source-level implementation is already present
+- Production `main.py` imports `build_runtime_deployment_attestation` from `hotfix16430_deployment_attestation.py`.
+- In `run_app()`, it invokes the helper when the session report is missing, lacks process-start fields, or its PID no longer matches the current OS process; the result is retained in Streamlit session state.
+- The main page renders the actual runtime checkout commit and its source, or explicitly displays `NOT_PROVEN` if unavailable.
+- The page separately renders the process creation timestamp from the attestation, including UTC and Riyadh time, PID, and `linux_procfs` source; unavailable procfs evidence is explicitly shown as `NOT_PROVEN`.
+- This is read-only code. It does not create conversation records, call provider APIs, invoke Workers AI, or mutate Cloudflare/Supabase settings.
+- The helper's existing tests validate source-bundle completeness/hash behavior, fail-closed missing files, absence of secrets/raw payloads, and procfs process-start-time handling.
+
+### Corrected disposition
+- The previous claim that Production `main.py` merely imports the helper is superseded and incorrect for the current Production HEAD.
+- No new Draft PR, merge, or deployment is warranted solely to add this already-present implementation. Repeating it would create unnecessary production change without producing the missing live evidence.
+- The controlled-account workflow still appends Streamlit runtime identity as `UNVERIFIED` unconditionally; its report is therefore not a live runtime read-back and cannot replace the app-generated values.
+- The live Streamlit process identity remains **UNVERIFIED** until the values rendered by the running Production app are read back and compared with the exact current Production SHA. Do not infer the Streamlit SHA from the Cloudflare Worker SHA.
+- A read-only attempt to open the public Streamlit URL through the available web reader was inaccessible; no live runtime value was obtained. No app deployment, PR, secret, permission, provider call, or paid service was changed.
+
+The remaining Streamlit step is limited to reading the existing on-page fields: `Runtime checkout commit` (including its source) and `وقت بدء عملية Streamlit الحالية` (timestamp/PID/`linux_procfs`). No code change is currently justified.
