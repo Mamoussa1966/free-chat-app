@@ -184,3 +184,15 @@ Next required step: repository owner reviews the exact PR #158 diff at head `f59
 - Initial exact-head CI: AI Council #47555044646 IN_PROGRESS; Mobile #47555044698 IN_PROGRESS; Voice #47555044701 IN_PROGRESS; Supabase RLS #47555044648 IN_PROGRESS; Dependabot #47555044651 SKIPPED. No review submissions/threads.
 - PR is Draft. No merge, deployment, provider inference, paid API, Auth/Supabase/Cloudflare, billing, secret, permission, or production config change.
 - Production HEAD remains `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`; G9 CLOSED — PASS, Auth Refresh PASS, accepted Cloudflare evidence PASS remain unchanged.
+
+
+## Approved AI Council brand identity and PR #160 refinement — 2026-12-05
+
+- Owner explicitly approved the bilingual product identity: Arabic **مجلس العقول**, international **AI Council**, tagline **عقول متعددة، قرار أذكى.**
+- The approved logo direction is a neural-brain motif above a circular council table, with connected agent nodes and a cyan-to-violet gradient. The implementation is an inline SVG in the app; no paid or external asset is used.
+- Updated the existing Draft PR #160 branch `ui/council-branding-runtime-copy-20261205`; exact head is now `e5e797e529d3a419762050c64c881322b060d250`. The PR base remains Production HEAD `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`.
+- Scope now covers `main.py`, `tests/browser/test_mobile_acceptance.py`, and `tests/browser/test_supabase_auth_ui.py`. Application changes remain presentation-only: bilingual brand/mark, “غرفة المجلس” room heading, reduced top whitespace, and native Streamlit runtime-SHA copy affordance.
+- The prior Mobile UI failure (#47555044698) was a stale browser locator waiting for the removed `h1=AI Council`; the Auth UI failure (#47555044698) reached the authenticated state (logout control present) but failed at the same obsolete heading assertion. The tests now assert the approved accessible brand identity. No evidence indicates a CAPTCHA, credentials, or Auth configuration failure in that run.
+- New exact-head workflows were triggered for head `e5e797e529d3a419762050c64c881322b060d250`: AI Council CI #47559871977, Mobile UI #47559872068, Voice #47559871917, Supabase RLS #47559872024, and Supabase Auth refresh #47559871936 were still running at the time of this record; Dependabot #47559871985 was SKIPPED. Do not infer PASS until completed.
+- PR #160 remains Draft / OPEN / UNMERGED. No merge, deployment, runtime change, production branch movement, provider inference, paid API, Auth/Supabase configuration, RLS, Cloudflare, secrets, billing, permission, or deployment-setting write was performed. Production HEAD remains `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`; compare reports identical (0 ahead / 0 behind).
+- Preserve strict $0 policy, G9 CLOSED — PASS, Auth Refresh PASS (existing evidence), and accepted Cloudflare evidence. The newly triggered Auth refresh workflow is a separate exact-head CI result and must be recorded independently; it does not authorize any production Auth changes.
