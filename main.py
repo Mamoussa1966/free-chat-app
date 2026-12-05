@@ -4897,6 +4897,7 @@ def _render_main_room_shell() -> None:
             max-width: 44rem;
         }
         </style>
+
         <div class="council-brand" role="img" aria-label="AI Council — مجلس العقول">
           <svg class="council-brand-mark" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
@@ -4921,7 +4922,6 @@ def _render_main_room_shell() -> None:
         </div>""",
         unsafe_allow_html=True,
     )
-    st.subheader("💬 غرفة المحادثة")
 
 
 def _active_chat_without_initialization() -> dict:
