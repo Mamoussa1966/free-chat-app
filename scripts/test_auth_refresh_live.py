@@ -10,6 +10,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from pathlib import Path
+import subprocess
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,6 +24,9 @@ from supabase_auth import SupabaseAuthClient, SupabaseAuthError
 
 
 EXPECTED_TEST_HOST = "pidcepvwsezdrlhxqksg.supabase.co"
+# Cloudflare's documented always-pass Turnstile test key. This public key is
+# used only by the pinned isolated Supabase Test project; never by runtime code.
+TEST_TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 EXPECTED_TEST_PUBLISHABLE_KEY_SHA256 = (
     "4466db377d54ad52d16b78002fa97e0cadfff82cd3691b143ecd93ffb0377b32"
 )
@@ -64,6 +69,47 @@ def required(name: str, *, strip: bool = True) -> str:
 def check(condition: bool, message: str) -> None:
     if not condition:
         raise RuntimeError(message)
+
+
+def ensure_playwright_browser() -> None:
+    """Install the pinned browser test dependency only when the runner lacks it."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ModuleNotFoundError:
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--disable-pip-version-check",
+                "--no-input",
+                "playwright==1.64.1",
+            ],
+            check=True,
+            timeout=180,
+        )
+        from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser_executable = Path(playwright.chromium.executable_path)
+    if not browser_executable.is_file():
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "playwright",
+                "install",
+                "--with-deps",
+                "chromium",
+            ],
+            check=True,
+            timeout=360,
+        )
+        with sync_playwright() as playwright:
+            browser_executable = Path(playwright.chromium.executable_path)
+    if not browser_executable.is_file():
+        raise RuntimeError("Pinned Playwright Chromium installation is unavailable.")
 
 
 def obtain_turnstile_token(site_key: str) -> str:
@@ -287,9 +333,9 @@ def assert_identity(label: str, original, renewed, previous_refresh_token: str) 
 def main() -> int:
     project_url = required("SUPABASE_URL").rstrip("/")
     publishable_key = required("SUPABASE_PUBLISHABLE_KEY")
-    site_key = required("SUPABASE_AUTH_CAPTCHA_SITE_KEY")
-    if len(site_key) > 255 or any(character.isspace() for character in site_key):
-        raise RuntimeError("Turnstile Test sitekey format is invalid")
+    site_key = TEST_TURNSTILE_SITE_KEY
+    ensure_playwright_browser()
+    print("AUTH_REFRESH_BROWSER_RUNTIME=PASS; pinned Playwright Chromium ready")
     accounts = {
         "A": (
             required("SUPABASE_TEST_USER_A_EMAIL"),
