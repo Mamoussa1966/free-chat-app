@@ -114,3 +114,18 @@ def test_voice_transcription_requires_explicit_gemini_selection():
     assert 'two_seat_selection_ready = (' in source
     assert 'require_two_provider_test,' in source
     assert 'selection_ok, selection_message = _provider_selection_preflight(' in source
+
+
+def test_sidebar_technical_sections_are_collapsed_without_changing_diagnostic_actions():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    provider_start = source.index('with st.expander("🧪 تشخيصات المزوّدين", expanded=False):')
+    platform_start = source.index('with st.expander("🧰 صحة المنصة والتدقيقات", expanded=False):')
+    assert provider_start < platform_start
+    provider_section = source[provider_start:platform_start]
+    platform_section = source[platform_start:source.index('chat = _active_chat()', platform_start)]
+    assert 'st.button("🔍 فحص جميع الوكلاء الآن"' in provider_section
+    assert 'key="cloudflare_workers_ai_single_provider_diagnostic"' in provider_section
+    assert 'key="gemini_single_provider_diagnostic"' in provider_section
+    assert 'st.button("🩺 Platform Health"' in platform_section
+    assert 'st.button("🔐 Security Isolation Audit"' in platform_section
+    assert 'st.button("🧠 Context Compaction Audit"' in platform_section
