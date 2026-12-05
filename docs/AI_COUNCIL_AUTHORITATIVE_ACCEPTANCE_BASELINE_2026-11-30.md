@@ -7981,7 +7981,7 @@ The project owner explicitly directs that, following the recorded G9 closure, th
 
 
 ### Post-entry exact-head CI completion — 2026-12-05
-- Supabase RLS run [#47540571077](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47540571077), job `145737755402`, subsequently completed SUCCESS on the same PR head `7aa640a5ae94c387bb7...`.
+- Supabase RLS run [#47540571077](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47540571077), job `145737755402`, subsequently completed SUCCESS on the same PR head `7aa640a5ae94c387bb6be3e91b8830b6b22af5d3`.
 - Therefore all required exact-head checks are now confirmed SUCCESS: Auth Refresh #47540570967, AI Council CI #47540571007, Mobile UI/Auth UI #47540571079, Voice browser #47540570950, and Supabase RLS #47540571077. Dependabot was skipped by its workflow condition.
 - PR #156 remains OPEN / DRAFT / UNMERGED; no reviews or threads. The controlled-promotion restriction on changed `.github/workflows/` files remains unresolved. Do not direct-merge or bypass promotion controls.
 - Production HEAD remains `56d17132a15305ed9a6af592c0e5d23458f162fb`; no merge/deploy or production change occurred.
