@@ -228,11 +228,31 @@ function renderTurnstile() {{
     except Exception as exc:
         raise AuthRefreshProbeError(stage, type(exc).__name__) from None
     finally:
+        # A browser-close race must not overwrite a token already acquired (or
+        # mask the primary probe failure). The runner is disposable; OS process
+        # teardown is the final cleanup boundary if Chromium has already exited.
+        cleanup_warnings = []
         if browser is not None:
-            browser.close()
-        server.shutdown()
-        server.server_close()
+            try:
+                if browser.is_connected():
+                    browser.close()
+            except Exception as exc:
+                cleanup_warnings.append("browser:" + type(exc).__name__)
+        try:
+            server.shutdown()
+        except Exception as exc:
+            cleanup_warnings.append("server_shutdown:" + type(exc).__name__)
+        try:
+            server.server_close()
+        except Exception as exc:
+            cleanup_warnings.append("server_close:" + type(exc).__name__)
         worker.join(timeout=5)
+        if cleanup_warnings:
+            print(
+                "TURNSTILE_PROBE_CLEANUP=WARNING; types="
+                + ",".join(cleanup_warnings),
+                file=sys.stderr,
+            )
 
 
 def assert_test_project(project_url: str, publishable_key: str) -> None:
