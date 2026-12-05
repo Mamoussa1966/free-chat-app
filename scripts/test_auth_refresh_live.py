@@ -71,19 +71,33 @@ def obtain_turnstile_token(site_key: str) -> str:
 <script>
 window.__turnstileToken = \"\";
 window.__turnstileError = \"\";
+window.__turnstileScriptState = \"pending\";
+window.__turnstileRenderState = \"waiting_api\";
 function renderTurnstile() {{
   if (!window.turnstile || typeof window.turnstile.render !== \"function\") {{
+    window.__turnstileRenderState = \"api_unavailable\";
     window.setTimeout(renderTurnstile, 100);
     return;
   }}
-  window.turnstile.render(\"#turnstile\", {{
-    sitekey: {encoded_site_key},
-    callback: (token) => {{ window.__turnstileToken = String(token || \"\"); }},
-    \"error-callback\": (code) => {{ window.__turnstileError = String(code || \"unknown\"); }}
-  }});
+  try {{
+    window.turnstile.render(\"#turnstile\", {{
+      sitekey: {encoded_site_key},
+      callback: (token) => {{ window.__turnstileToken = String(token || \"\"); }},
+      \"error-callback\": (code) => {{
+        const raw = String(code || \"unknown\");
+        window.__turnstileError = /^\\d{3,8}$/.test(raw) ? raw : \"unknown\";
+        return true;
+      }}
+    }});
+    window.__turnstileRenderState = \"rendered\";
+  }} catch (_error) {{
+    window.__turnstileRenderState = \"render_error\";
+  }}
 }}
 </script>
-<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit\" async defer onload=\"renderTurnstile()\"></script>
+<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit\" async defer
+  onload=\"window.__turnstileScriptState='loaded'; renderTurnstile()\"
+  onerror=\"window.__turnstileScriptState='load_error'\"></script>
 </head><body><div id=\"turnstile\"></div></body></html>"""
 
     class Handler(BaseHTTPRequestHandler):
@@ -111,10 +125,87 @@ function renderTurnstile() {{
                 wait_until="domcontentloaded",
                 timeout=30_000,
             )
-            page.wait_for_function(
-                "() => typeof window.__turnstileToken === 'string' && window.__turnstileToken.length > 0",
-                timeout=45_000,
-            )
+            browser_events = {
+                "console_error_count": 0,
+                "page_error_types": [],
+                "turnstile_responses": [],
+                "turnstile_request_failures": [],
+            }
+
+            def safe_turnstile_location(raw_url: str) -> str:
+                parsed = urlsplit(raw_url)
+                if parsed.hostname != "challenges.cloudflare.com":
+                    return ""
+                return f"{parsed.hostname}{parsed.path[:120]}"
+
+            def on_console(message):
+                if message.type == "error":
+                    browser_events["console_error_count"] += 1
+
+            def on_page_error(error):
+                if len(browser_events["page_error_types"]) < 8:
+                    browser_events["page_error_types"].append(type(error).__name__)
+
+            def on_response(response):
+                location = safe_turnstile_location(response.url)
+                if location and len(browser_events["turnstile_responses"]) < 12:
+                    browser_events["turnstile_responses"].append(
+                        {"resource": location, "status": int(response.status)}
+                    )
+
+            def on_request_failed(request):
+                location = safe_turnstile_location(request.url)
+                if location and len(browser_events["turnstile_request_failures"]) < 12:
+                    failure = request.failure or "unknown"
+                    browser_events["turnstile_request_failures"].append(
+                        {
+                            "resource": location,
+                            "failure": str(failure).split(":")[0][:48],
+                        }
+                    )
+
+            page.on("console", on_console)
+            page.on("pageerror", on_page_error)
+            page.on("response", on_response)
+            page.on("requestfailed", on_request_failed)
+            try:
+                page.wait_for_function(
+                    "() => typeof window.__turnstileToken === 'string' && window.__turnstileToken.length > 0",
+                    timeout=45_000,
+                )
+            except Exception:
+                try:
+                    browser_state = page.evaluate(
+                        """() => {
+                          const error = String(window.__turnstileError || "");
+                          return {
+                            script_state: String(window.__turnstileScriptState || "missing"),
+                            render_state: String(window.__turnstileRenderState || "missing"),
+                            turnstile_api_available: !!window.turnstile &&
+                              typeof window.turnstile.render === "function",
+                            error_code: /^\\d{3,8}$/.test(error) ? error : "none_or_unknown",
+                            token_available: typeof window.__turnstileToken === "string" &&
+                              window.__turnstileToken.length > 0,
+                            iframe_hosts: [...document.querySelectorAll("iframe")].map(frame => {
+                              try { return new URL(frame.src, location.href).hostname; }
+                              catch (_error) { return "invalid-url"; }
+                            }).filter(host => host === "challenges.cloudflare.com").slice(0, 5)
+                          };
+                        }"""
+                    )
+                except Exception:
+                    browser_state = {"snapshot": "unavailable"}
+                print(
+                    "TURNSTILE_REFRESH_DIAGNOSTICS="
+                    + json.dumps(
+                        {"browser": browser_state, **browser_events},
+                        ensure_ascii=False,
+                        sort_keys=True,
+                    )
+                )
+                raise RuntimeError(
+                    "Turnstile browser did not provide a token; safe diagnostics were emitted."
+                ) from None
             token = page.evaluate("window.__turnstileToken")
             if not isinstance(token, str) or not token:
                 raise RuntimeError("Turnstile did not return a valid Test token.")
