@@ -7822,3 +7822,28 @@ The project owner explicitly directs that, following the recorded G9 closure, th
 - No merge, deployment, Production change, Supabase/Cloudflare setting change, billing/payment action, secret change, permission change, or provider API call was performed.
 - $0 policy remains mandatory. G9 remains CLOSED — PASS under its previously recorded zero-cost scope; this PR's Auth CI issue is separate and does not reopen G9 or change the owner-authorized PUBLIC BETA — GO status declaration. A new production build is not published by that status declaration.
 - This incident and its correction are now recorded here and in Issue #79 for future sessions.
+
+
+---
+
+## PR #156 — second-stage Turnstile sitekey quoting failure and exact remediation — 2026-12-05
+
+### Evidence from the latest exact-head runs
+- PR #156 head remains `e1117894405a607c37e4726582d829051ab210b5`; Production branch `gitops-v0.4-final` remains at `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- Auth UI run [47522359918](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47522359918), job `145686686688`: **FAIL**. The browser waited 45 seconds for the visible Turnstile success notice and timed out before the test could continue to sign-in.
+- Live Auth refresh run [47522359914](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47522359914), job `145686676010`: **FAIL** for both pinned test accounts. Both attempts report `error_type=Error; http_status=unknown`; the code obtains a Turnstile token before calling Auth sign-in, so the available evidence points to token acquisition, not a demonstrated Supabase Auth backend rejection.
+- The Actions runner output shows the configured public sitekey with literal surrounding double-quote characters. The test code passes this environment value through unchanged: the UI fixture places it into temporary Streamlit secrets, and the live-refresh script JSON-encodes the same string for the Turnstile widget. Neither path removes a wrapper pair of quotes.
+- The configuration preflight checks only that the variable is present; its current format guard does not reject quote-wrapped values. Therefore preflight PASS is not proof that Turnstile accepted the sitekey.
+- Mobile phone viewport job `145686687694` in run `47522359918`: **PASS**. This does not substitute for either Auth gate.
+
+### Root cause and exact correction
+- This is a second-stage formatting error, distinct from the earlier full assignment-string error. The variable now contains the sitekey text but still includes literal quote characters around it.
+- In GitHub repository Settings → Secrets and variables → Actions → Variables, edit the existing variable named `SUPABASE_AUTH_CAPTCHA_SITE_KEY`. Set **Value** to the public G2 Test Turnstile sitekey only, without leading/trailing single or double quotation marks, variable name, equals sign, spaces, or assignment syntax.
+- Do not paste the key in chat or commit it. Do not use the Production sitekey. Keep the matching Turnstile secret only in the isolated Supabase Test project. Do not disable CAPTCHA, weaken fail-closed behavior, change Supabase/Cloudflare settings, or alter Production.
+- Once the owner has corrected the repository variable, rerun only the two failed Auth jobs on the current PR head. Do not repeat the already-passing mobile viewport or unrelated successful checks.
+
+### Release disposition and resume rule
+- PR #156 remains Draft/open and is **not mergeable for release acceptance** while Auth UI and live Auth refresh are FAIL.
+- No merge, deployment, production write, Supabase/Cloudflare setting change, secret/permission/billing change, or provider API call was made. No additional rerun was started while the input value remains invalid, to avoid wasting Actions time.
+- Production HEAD remains `56d17132a15305ed9a6af592c0e5d23458f162fb`. G9 remains CLOSED under its previously recorded $0 scope. The owner-authorized PUBLIC BETA — GO declaration remains a readiness decision and does not mean PR #156 has merged or a new build has been deployed.
+- Future AI Council sessions must read the latest Baseline, then the newest Issue #79 comment, then re-check Production HEAD, PR #156 reviews/checks, and only then continue. Never infer Auth PASS from configuration preflight alone.
