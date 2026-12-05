@@ -96,7 +96,11 @@ def ensure_playwright_browser() -> None:
             from playwright.sync_api import sync_playwright
         except ModuleNotFoundError as exc:
             missing = exc.name or "unknown"
-            raise RuntimeError("Pinned Playwright import is incomplete; missing module: " + missing) from None
+            print(
+                "AUTH_REFRESH_PLAYWRIGHT_IMPORT=FAIL; missing_module=" + missing,
+                file=sys.stderr,
+            )
+            raise RuntimeError("Pinned Playwright import is incomplete.") from None
 
     with sync_playwright() as playwright:
         browser_executable = Path(playwright.chromium.executable_path)
