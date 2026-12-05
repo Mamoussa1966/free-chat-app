@@ -102,3 +102,29 @@ At PR #159 head `f59cd9a8981a5b0d3c356f93675b9103393c14f4`:
 - Dependabot Python Compatibility #47548719156: **SKIPPED** (not a failure).
 
 PR #159 remains Draft/open/unmerged until the remaining RLS workflow completes and all exact-head evidence is reviewed. No successful test was manually repeated; these workflows were automatically triggered by the PR event. The only outstanding status in this PR check set is the isolated local RLS workflow.
+
+
+## 9. PR consolidation — reuse #158, close duplicate #159 — 2026-12-05
+
+### Final repository state
+- Original PR #158 was reopened and retargeted from the dependent Gemini feature branch to Production `gitops-v0.4-final`.
+- PR #158 head branch `fix/live-zero-cost-dispatch-allowlist-20261205` now points to the exact verified H2 implementation head `f59cd9a8981a5b0d3c356f93675b9103393c14f4`.
+- PR #158 base SHA is Production `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`; PR #158 is the sole canonical Draft review surface: https://github.com/Mamoussa1966/free-chat-app/pull/158.
+- PR #159 was closed unmerged as a duplicate and points reviewers to #158: https://github.com/Mamoussa1966/free-chat-app/pull/159.
+- The prior dependent #158 commits based on PR #157 are no longer in the canonical PR diff. The canonical PR diff is limited to `main.py` and `tests/test_hotfix132_dispatch_gate.py` (2 commits, 2 files).
+
+### Preserved exact-head verification
+For the identical canonical head `f59cd9a8981a5b0d3c356f93675b9103393c14f4`, the completed PR #159 runs remain valid commit-level evidence:
+- AI Council CI #47548719214 — SUCCESS.
+- Mobile UI browser smoke #47548719119 — SUCCESS.
+- Voice browser smoke #47548719182 — SUCCESS.
+- Supabase RLS database tests #47548719189 — SUCCESS (the earlier IN_PROGRESS status was superseded by this completed result).
+- Dependabot Python Compatibility #47548719156 — SKIPPED, not a failure.
+
+Reopening/retargeting PR #158 triggered fresh PR-event checks on the same exact commit. At the time of this record: AI Council CI #47550331736, Mobile UI #47550331797, Voice #47550331749, and Supabase RLS #47550331733 were IN_PROGRESS; Dependabot #47550331790 was SKIPPED. Do not claim these new PR #158 runs passed until their final results are checked. Do not rerun the completed earlier successful tests manually.
+
+### Safety and scope
+- No merge, production branch movement, deployment, live provider request/inference, billing/payment, Secret, permission, Supabase, Cloudflare, Worker, traffic, or configuration change occurred.
+- PR #158 remains Draft and unmerged. The owner-controlled protected promotion boundary remains unchanged.
+- PR #159 remains in GitHub history as a closed duplicate; GitHub does not support deleting a PR record. Its review surface is closed, not erased.
+- This consolidation corrected the earlier unnecessary duplicate-PR handling while preserving the original PR number and exact tested implementation.
