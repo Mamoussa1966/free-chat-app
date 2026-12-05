@@ -128,3 +128,8 @@ Reopening/retargeting PR #158 triggered fresh PR-event checks on the same exact 
 - PR #158 remains Draft and unmerged. The owner-controlled protected promotion boundary remains unchanged.
 - PR #159 remains in GitHub history as a closed duplicate; GitHub does not support deleting a PR record. Its review surface is closed, not erased.
 - This consolidation corrected the earlier unnecessary duplicate-PR handling while preserving the original PR number and exact tested implementation.
+
+
+## Operational rule — reuse PR #159 instead of creating a new PR number — 2026-12-05
+
+The repository owner requests that future work reuse the existing PR number **#159** rather than opening #160 or another new PR number by default. Before each new task, inspect #159's state, head branch, base, diff, reviews, and exact-head CI. If safe and logically appropriate, reopen/update #159 and replace or adapt its branch/content to the narrowly scoped task while preserving relevant history and evidence. Do not overwrite unrelated or still-needed changes, mix independent tasks, or discard useful CI/review evidence. If reuse is unsafe or impossible (for example, #159 is merged, its branch cannot safely be repurposed, or the new task is independent and would contaminate its review), stop and explain the concrete conflict before creating a new PR. Only create a new PR after that exception is established; do not create #160 merely by habit. GitHub PR records cannot be erased; close superseded duplicates with an explicit cross-reference. This housekeeping rule does not authorize merge, deployment, production changes, paid usage, or bypass of protected owner-controlled promotion. Strict $0 policy and exact-head validation remain mandatory.
