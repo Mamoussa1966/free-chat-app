@@ -7661,3 +7661,29 @@ Issue #79 evidence comment: https://github.com/Mamoussa1966/free-chat-app/issues
 
 ### Current disposition
 G9 remains OPEN / PARTIAL; Public Beta remains NO-GO / BLOCKED. Worker active deployment/source mapping and standard Observability source configuration are accepted. Remaining scope is limited to fresh current-SHA account/billing evidence, 30-day Workers AI evidence, Legacy state, and Streamlit runtime identity. Strict $0 policy remains mandatory.
+
+
+---
+
+## G9 — owner-evidence reconciliation and no-repeat ruling — 2026-12-05
+
+This entry corrects the evidence classification so later automated reports do not erase or reopen owner-supplied dashboard observations merely because a separate API field is omitted, restricted, or has a narrower query window. The owner does not need to repeat any of the observations listed below.
+
+### Accepted owner-supplied evidence (scoped, not overstated)
+
+- **Worker deployment / Observability configuration — PASS:** active canary Version `6f788c38`, Ready, 100% version allocation, linked by Cloudflare to Production commit `56d17132a15305ed9a6af592c0e5d23458f162fb`; Production Wrangler blob `17c8771a9a507aecb4e19c7bc1b13345d701ae6b` enables standard Logs, invocation logs, persistence, Traces, persistence, and Issue Detection. Do not repeat deployment or source-binding checks absent a new Production SHA or regression.
+- **Observed standard Observability activity — OWNER-ATTESTED NO EVENTS IN CAPTURED PERIOD:** the owner reported Workers Free and its 0.5 GB/day included allowance; Worker Observability displayed 0 Success, 0 Errors and “No events found”; the account-level “Usage by dataset” panel displayed “No data for the selected period”; the deployment snapshot showed 0 req/sec and 0% errors. This closes the request for the owner to repeat those same UI observations. It is not an all-time numeric ingestion total and must not be represented as such.
+- **Workers AI — OWNER-ATTESTED NO USAGE IN LAST 30 DAYS:** the owner selected “Last 30 days” in the Workers AI dashboard and reported “No usage in this time range.” Accept this as the owner's 30-day dashboard read-back; do not substitute the workflow's single-UTC-day empty query or ask for the same dashboard result again. The API's one-day query remains a narrower corroborating read, not a contradiction.
+- **Billing / Billable Usage — OWNER-ATTESTED NO VISIBLE BILLING OR USAGE RECORDS:** the owner reported Workers Free, no invoices or paid subscriptions displayed, Billable Usage showing no usage data, and the download returning “No data available for download.” Accept and preserve these as owner-supplied dashboard observations. The older run #25 API responses (Billable Usage 403; billing profile and unpaid-invoice 404) are API access/endpoint limitations, not evidence that the owner observations are false. Do not ask the owner to repeat those pages. Do not claim the API produced a numeric zero or independently proved the entire account has no possible future charges.
+- **Worker Settings destinations:** the owner reported “No destinations available.” This establishes no configured export destination in that Worker Settings view; it does not, by itself, prove the separate account-level Log Explorer (Legacy) dataset/add-on state.
+
+### Remaining genuinely distinct evidence
+
+1. **Log Explorer (Legacy):** no explicit owner read-back identifying the Legacy dataset/add-on state is present in the captured evidence. Do not conflate “No destinations available” or “No data for the selected period” with proof that Legacy is absent/disabled. Do not enable, create, purchase, or configure Legacy.
+2. **Streamlit live runtime identity:** the existing `hotfix16430_deployment_attestation.py` helper computes the actual running checkout SHA, source-bundle hash, and Linux process start time, but Production `main.py` only imports the helper; no public/runtime read-back invoking it has been evidenced. The controlled-account workflow also appends this item as UNVERIFIED unconditionally. No runtime SHA or process-start time may be invented or inferred from the Cloudflare Worker deployment SHA.
+
+### Corrected disposition
+
+Do not reopen the accepted Worker deployment/source configuration, the owner's captured-period Observability no-event result, the owner's Workers AI Last-30-days no-usage result, or the owner's billing/usage UI observations. These are accepted as owner-attested evidence with the scope stated above.
+
+G9 is still **OPEN / PARTIAL** only for the two distinct items above: (a) explicit Log Explorer (Legacy) state and (b) fresh Streamlit live process identity. This is not a request to repeat any prior screenshot or workflow. Public Beta remains **NO-GO / BLOCKED** until those two items are resolved and the owner records the release decision. Strict $0 policy remains in force; no Legacy enablement, paid service, billing mutation, provider inference, production deployment, secret/scope/permission change, or traffic change is authorized by this evidence reconciliation.
