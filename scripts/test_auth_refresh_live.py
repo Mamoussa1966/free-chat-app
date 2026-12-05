@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import site
 import subprocess
 import sys
 import time
@@ -73,6 +74,7 @@ def check(condition: bool, message: str) -> None:
 
 def ensure_playwright_browser() -> None:
     """Install the pinned browser test dependency only when the runner lacks it."""
+    site.addsitedir(site.getusersitepackages())
     try:
         from playwright.sync_api import sync_playwright
     except ModuleNotFoundError:
@@ -89,7 +91,12 @@ def ensure_playwright_browser() -> None:
             check=True,
             timeout=180,
         )
-        from playwright.sync_api import sync_playwright
+        site.addsitedir(site.getusersitepackages())
+        try:
+            from playwright.sync_api import sync_playwright
+        except ModuleNotFoundError as exc:
+            missing = exc.name or "unknown"
+            raise RuntimeError("Pinned Playwright import is incomplete; missing module: " + missing) from None
 
     with sync_playwright() as playwright:
         browser_executable = Path(playwright.chromium.executable_path)
@@ -446,8 +453,13 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except Exception as exc:
         # Never print passwords, email addresses, tokens, payloads or raw HTTP bodies.
+        detail = (
+            "; missing_module=" + (exc.name or "unknown")
+            if isinstance(exc, ModuleNotFoundError)
+            else ""
+        )
         print(
-            f"LIVE_AUTH_REFRESH_ACCEPTANCE=FAIL; error_type={type(exc).__name__}",
+            f"LIVE_AUTH_REFRESH_ACCEPTANCE=FAIL; error_type={type(exc).__name__}{detail}",
             file=sys.stderr,
         )
         raise SystemExit(1)
