@@ -199,6 +199,24 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     timeout=10_000,
                 )
 
+            # Runtime and release diagnostics are grouped, but safety disclosures remain visible.
+            runtime_group = page.locator('[data-testid="stExpander"]').filter(
+                has_text="🛠️ معلومات الإصدار والتشغيل (متقدم)"
+            ).first
+            runtime_details = runtime_group.locator("details")
+            assert runtime_details.count() == 1
+            assert runtime_details.evaluate("(element) => element.open") is False
+            assert page.get_by_text("بوابة الإصدار:", exact=False).is_visible()
+            assert page.get_by_text("العقد:", exact=False).is_visible()
+            assert page.get_by_text("تنبيه الخصوصية:", exact=False).is_visible()
+            runtime_details.locator("summary").click()
+            runtime_text = runtime_group.inner_text()
+            assert "Runtime checkout commit:" in runtime_text
+            assert "وقت بدء عملية Streamlit" in runtime_text
+            assert "HOTFIX123 Release Identity Gate:" in runtime_text
+            assert "V26.3: Authoritative Conversation Persistence" in runtime_text
+            runtime_details.locator("summary").click()
+
             # The actual production composer must accept a touch-sized form
             # submission. With all provider credentials removed, this cannot
             # make an outbound AI request or charge an account.
