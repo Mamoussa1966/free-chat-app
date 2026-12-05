@@ -94,6 +94,9 @@ def ensure_playwright_browser() -> None:
             timeout=180,
         )
         sys.path.insert(0, str(dependency_dir))
+        os.environ["PYTHONPATH"] = os.pathsep.join(
+            item for item in (str(dependency_dir), os.environ.get("PYTHONPATH", "")) if item
+        )
         try:
             from playwright.sync_api import sync_playwright
         except ModuleNotFoundError as exc:
