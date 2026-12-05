@@ -7985,3 +7985,46 @@ The project owner explicitly directs that, following the recorded G9 closure, th
 - Therefore all required exact-head checks are now confirmed SUCCESS: Auth Refresh #47540570967, AI Council CI #47540571007, Mobile UI/Auth UI #47540571079, Voice browser #47540570950, and Supabase RLS #47540571077. Dependabot was skipped by its workflow condition.
 - PR #156 remains OPEN / DRAFT / UNMERGED; no reviews or threads. The controlled-promotion restriction on changed `.github/workflows/` files remains unresolved. Do not direct-merge or bypass promotion controls.
 - Production HEAD remains `56d17132a15305ed9a6af592c0e5d23458f162fb`; no merge/deploy or production change occurred.
+
+
+---
+
+## PR #156 — promotion-compatible candidate, all exact-head checks PASS — 2026-12-05
+
+### Candidate and scope
+- PR #156 head: `0647dcd514ab255901ddcab0d80c8f4ac460e124`; base branch `gitops-v0.4-final`, base/Production HEAD `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- PR remains OPEN / DRAFT / UNMERGED; GitHub reports mergeable=true. There are no submitted reviews or inline review threads.
+- Changed-file inventory is exactly five application/test files: `main.py`, `scripts/test_auth_refresh_live.py`, `tests/browser/test_mobile_acceptance.py`, `tests/browser/test_supabase_auth_ui.py`, and `tests/test_council_mobile_ux.py`.
+- Both `.github/workflows/` changes have been removed; the two workflow files are restored byte-for-byte to the current Production versions. No `.github/`, `supabase/`, `cloudflare/`, SQL, environment, secret, or Worker infrastructure file is changed. This resolves the controlled promotion workflow's changed-path rejection without modifying or bypassing its policy.
+
+### Safe test-harness adjustment
+- The official Cloudflare deterministic public Turnstile test sitekey is now a constant in the isolated acceptance test code only. It is not imported by production runtime code and is not a secret. The corresponding test secret remains only in the dedicated Supabase Test project's CAPTCHA configuration; CAPTCHA remains enabled.
+- The live Auth refresh harness bootstraps pinned Playwright `1.64.1` into a temporary isolated dependency directory only when unavailable, then installs its Chromium runtime. It does not rely on an environment variable exposed through a GitHub Environment. The browser token remains process-local and is never logged.
+- No Supabase settings, CAPTCHA settings, GitHub environment variables/secrets, account passwords, permissions, billing, Cloudflare settings, provider APIs, or Production configuration were changed.
+
+### Exact-head checks — all required workflows completed
+All runs below tested the exact PR head `0647dcd514ab255901ddcab0d80c8f4ac460e124`:
+- Auth Refresh [#47542791092](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47542791092): **SUCCESS**. Both disposable identities passed sign-in, restore/refresh, rotated-token chain, identity isolation, and server-side session cleanup; final `LIVE_AUTH_REFRESH_ACCEPTANCE=PASS`.
+- AI Council CI [#47542791093](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47542791093): **SUCCESS**.
+- Mobile UI/Auth UI [#47542791148](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47542791148): **SUCCESS**; both phone viewport and real Supabase Auth UI jobs succeeded.
+- Voice browser [#47542791115](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47542791115): **SUCCESS**.
+- Supabase RLS [#47542791099](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47542791099): **SUCCESS**, including isolated stack shutdown.
+- Dependabot matrix [#47542791102](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47542791102): **SKIPPED** by its workflow condition; Python compatibility matrix and Supabase Preview check-runs were also skipped, not failed.
+- The promotion workflow's exact-head preflight requires `CI / regression-and-package` success and rejects only check-runs that are pending or have a conclusion outside success/skipped/neutral. Current exact-head check-runs satisfy this condition.
+
+### Controlled promotion prerequisites — no bypass
+- The existing `.github/workflows/controlled-production-promotion.yml` is unchanged and is the only approved merge path.
+- Its preflight requires PR #156 to be marked Ready for review (not Draft), exact PR head and unchanged Production base, mergeability, no active external CHANGES_REQUESTED review, successful exact-head CI, and an owner dispatch where `github.actor == Mamoussa1966`.
+- The workflow also requires the owner to personally review the exact diff and submit the input `OWNER-SELF-REVIEW 0647dcd514ab255901ddcab0d80c8f4ac460e124`, plus the exact confirmation `PROMOTE 0647dcd514ab`. It requires the protected `production` environment latch `PRODUCTION_DEPLOYMENT_ENABLED=I_CONFIGURED_PRODUCTION_REVIEWERS`.
+- The owner-only attestation must not be generated or submitted by an assistant. The connected GitHub actions expose no workflow-dispatch operation. Therefore PR #156 is deliberately left Draft; no direct merge, auto-merge, or promotion bypass was attempted.
+- Once the owner has reviewed this exact SHA and the protected environment latch is already configured, the owner must mark the PR Ready and dispatch the existing workflow with: PR `156`; expected head `0647dcd514ab255901ddcab0d80c8f4ac460e124`; confirmation `PROMOTE 0647dcd514ab`; owner attestation `OWNER-SELF-REVIEW 0647dcd514ab255901ddcab0d80c8f4ac460e124`. Do not change the protected environment latch or reviewers merely to force a pass.
+
+### Deployment boundary
+- The controlled promotion workflow merges the exact PR, runs post-merge CI, and dispatches the read-only production status report. It explicitly does **not** deploy a Cloudflare Worker and reports Streamlit runtime identity plus Cloudflare active-traffic verification as still required.
+- Therefore a successful merge/promotion is not by itself proof of a completed Streamlit deployment or active Cloudflare Worker traffic. After owner-run promotion, verify the Streamlit runtime's own Git SHA against the new Production HEAD and separately retain the existing Cloudflare active-traffic evidence. Do not deploy or alter Cloudflare for this app-only PR.
+- Production HEAD at this checkpoint remains `56d17132a15305ed9a6af592c0e5d23458f162fb`; no merge, deployment, or Production mutation occurred.
+- G9 remains CLOSED — PASS within the strict $0 scope. No paid API, billing change, provider call, secret change, or new permission was used.
+
+### Future continuation
+- Treat Auth Refresh and the other required exact-head checks as CLOSED / PASS for candidate `0647dcd514ab255901ddcab0d80c8f4ac460e124`; do not rerun them unless the candidate changes or a real regression is found.
+- Resume from this record and newest Issue #79 comment. The remaining action is owner-only review/dispatch; after promotion, independently verify Streamlit runtime SHA and the required Cloudflare active-traffic evidence.
