@@ -84,3 +84,10 @@ No Supabase Auth, CAPTCHA, RLS, schema, database, Edge Function, or project conf
 - No production branch movement, merge, deployment, Streamlit setting change, provider API call/inference, Supabase write/DDL, Cloudflare operation, billing action, payment, secret read/change, or permission change.
 - Existing PASS evidence was retained; no previously accepted gate was reopened.
 - This document is an evidence-only addendum. It does not change the owner's PUBLIC BETA — GO declaration or authorize a release/promotion.
+
+
+## 7. Follow-up after exact-head verification — 2026-12-05
+- PR #157 exact head `9aab595b4756b6fa7ecaa94b8faa6b3800ea7eca`: AI Council CI run #47548472384 completed **SUCCESS**. The regression/package step, frozen HOTFIX164.30 identity check, release ZIP verification, checksum sidecar verification, and artifact upload all reported successful steps. Dependabot Python Compatibility #47548472381 was **SKIPPED**; no failure is implied. PR #157 remains Draft/open/unmerged pending owner review.
+- H2 was prepared as independent Draft PR #159 directly against Production HEAD `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`, so it does not depend on merging #157 and can receive normal PR CI. Head at opening: `f59cd9a8981a5b0d3c356f93675b9103393c14f4`. Exact-head checks at record time: Mobile UI browser #47548719119, AI Council CI #47548719214, Supabase RLS #47548719189, and Voice browser #47548719182 were in progress; Dependabot #47548719156 was skipped. No PASS is claimed for these pending runs.
+- The earlier dependent Draft #158 was closed as SUPERSEDED to remove duplicate review surface. It was not merged or deployed. Independent replacement is #159.
+- PR #157 and #159 both remain Draft. No production branch movement, merge, deployment, provider request/inference, Secret change, Supabase/Cloudflare write, billing/payment action, or permission change occurred.
