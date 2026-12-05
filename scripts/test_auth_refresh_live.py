@@ -8,12 +8,16 @@ reads/writes conversation rows, changes passwords, or calls AI providers.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sys
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from urllib.parse import urlsplit
 
 import requests
+from playwright.sync_api import sync_playwright
 
 from supabase_auth import SupabaseAuthClient, SupabaseAuthError
 
@@ -54,6 +58,74 @@ def check(condition: bool, message: str) -> None:
         raise RuntimeError(message)
 
 
+def obtain_turnstile_token(site_key: str) -> str:
+    """Obtain a fresh, one-use token from the configured public Test widget.
+
+    The token remains in process memory and is never printed or exported.
+    The local page is bound to loopback; no production hostname or account is used.
+    """
+    encoded_site_key = json.dumps(site_key)
+    page_html = f"""<!doctype html>
+<html><head><meta charset=\"utf-8\">
+<script>
+window.__turnstileToken = \"\";
+window.__turnstileError = \"\";
+function renderTurnstile() {{
+  if (!window.turnstile || typeof window.turnstile.render !== \"function\") {{
+    window.setTimeout(renderTurnstile, 100);
+    return;
+  }}
+  window.turnstile.render(\"#turnstile\", {{
+    sitekey: {encoded_site_key},
+    callback: (token) => {{ window.__turnstileToken = String(token || \"\"); }},
+    \"error-callback\": (code) => {{ window.__turnstileError = String(code || \"unknown\"); }}
+  }});
+}}
+</script>
+<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit\" async defer onload=\"renderTurnstile()\"></script>
+</head><body><div id=\"turnstile\"></div></body></html>"""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = page_html.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args):
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    browser = None
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(
+                f"http://127.0.0.1:{server.server_port}/",
+                wait_until="domcontentloaded",
+                timeout=30_000,
+            )
+            page.wait_for_function(
+                "() => typeof window.__turnstileToken === 'string' && window.__turnstileToken.length > 0",
+                timeout=45_000,
+            )
+            token = page.evaluate("window.__turnstileToken")
+            if not isinstance(token, str) or not token:
+                raise RuntimeError("Turnstile did not return a valid Test token.")
+            return token
+    finally:
+        if browser is not None:
+            browser.close()
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=5)
+
+
 def assert_test_project(project_url: str, publishable_key: str) -> None:
     parsed = urlsplit(project_url)
     check(
@@ -86,6 +158,9 @@ def assert_identity(label: str, original, renewed, previous_refresh_token: str) 
 def main() -> int:
     project_url = required("SUPABASE_URL").rstrip("/")
     publishable_key = required("SUPABASE_PUBLISHABLE_KEY")
+    site_key = required("SUPABASE_AUTH_CAPTCHA_SITE_KEY")
+    if len(site_key) > 255 or any(character.isspace() for character in site_key):
+        raise RuntimeError("Turnstile Test sitekey format is invalid")
     accounts = {
         "A": (
             required("SUPABASE_TEST_USER_A_EMAIL"),
@@ -121,7 +196,8 @@ def main() -> int:
     try:
         for label, (email, password) in accounts.items():
             try:
-                initial = auth.sign_in(email, password)
+                captcha_token = obtain_turnstile_token(site_key)
+                initial = auth.sign_in(email, password, captcha_token=captcha_token)
                 active_sessions[label] = initial
                 user_ids[label] = initial.user_id
                 print(f"AUTH_ACCOUNT_{label}_SIGN_IN=PASS")
