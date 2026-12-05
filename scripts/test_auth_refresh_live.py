@@ -17,7 +17,6 @@ from threading import Thread
 from urllib.parse import urlsplit
 
 import requests
-from playwright.sync_api import sync_playwright
 
 from supabase_auth import SupabaseAuthClient, SupabaseAuthError
 
@@ -64,6 +63,8 @@ def obtain_turnstile_token(site_key: str) -> str:
     The token remains in process memory and is never printed or exported.
     The local page is bound to loopback; no production hostname or account is used.
     """
+    from playwright.sync_api import sync_playwright
+
     encoded_site_key = json.dumps(site_key)
     page_html = f"""<!doctype html>
 <html><head><meta charset=\"utf-8\">
