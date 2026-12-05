@@ -8028,3 +8028,38 @@ All runs below tested the exact PR head `0647dcd514ab255901ddcab0d80c8f4ac460e12
 ### Future continuation
 - Treat Auth Refresh and the other required exact-head checks as CLOSED / PASS for candidate `0647dcd514ab255901ddcab0d80c8f4ac460e124`; do not rerun them unless the candidate changes or a real regression is found.
 - Resume from this record and newest Issue #79 comment. The remaining action is owner-only review/dispatch; after promotion, independently verify Streamlit runtime SHA and the required Cloudflare active-traffic evidence.
+
+
+---
+
+## PR #156 merged — Production HEAD advanced; post-merge CI and deployment boundary — 2026-12-05
+
+### Merge and Production ref
+- PR #156, `ux: combine compact sidebar and main-room runtime details`, was merged by repository owner `Mamoussa1966` at `2026-12-05T17:00:53Z`.
+- Merge commit: `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`; parent is the prior Production SHA `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- The live GitHub branch read confirms `gitops-v0.4-final` now points to `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`. PR is CLOSED / MERGED; 23 commits, 5 changed files, 566 additions, 90 deletions. The PR UI reports 9 checks passed and “This branch was successfully deployed.”
+- The merged change set contains the five reviewed app/test files only. The two workflow files were restored to Production versions before merge; no `.github/`, Supabase, Cloudflare, SQL, secrets, permissions, billing, or Worker infrastructure changes were included in the PR diff.
+
+### Pre-merge exact-head acceptance retained
+- Candidate SHA `0647dcd514ab255901ddcab0d80c8f4ac460e124` had successful exact-head Auth Refresh (both disposable test identities, sign-in, restore/refresh, rotated-token chain, identity isolation and server-side cleanup), AI Council CI, Mobile UI/Auth UI, Voice browser and Supabase RLS checks. Dependabot and other conditionally omitted checks were SKIPPED, not failures.
+- Do not rerun these checks absent a relevant code/configuration change or regression.
+
+### Post-merge push workflows on exact merge commit
+All listed runs identify `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86` as head SHA and completed:
+- AI Council CI run `47545319440`: SUCCESS.
+- Voice virtual-microphone browser run `47545319454`: SUCCESS.
+- Mobile UI acceptance run `47545319515`: phone viewport SUCCESS; Supabase Auth login/encrypted restore/account-switching job SKIPPED by workflow condition. The pre-merge exact-head Auth UI test remains the positive Auth UI evidence.
+- HOTFIX164.16 Bridge Runtime Evidence Closure run `47545319362`: SUCCESS; full regression suite, fresh ZIP round-trip, frozen core identity/scope guards, and evidence artifact upload succeeded. Artifact `15942833314`, SHA-256 `2f95f4c0f9e3ab4573099fbad1e3dfda8b31806caa7b21757edb6e75a492ecc8`.
+- HOTFIX164.17 Per-Request Bridge Runtime Proof run `47545319504`: SUCCESS; full regression/production-core/ZIP round-trip, identity/scope guards, and artifact upload succeeded. Artifact `15943645667`, SHA-256 `a27b1617278c161dc8e52fce0b22982044435b1793dffb6d1f35966f6a43e48c`.
+- HOTFIX164.15 Regression and Final Closure Gate run `47545319371`: regression/release validator and ZIP round-trip SUCCESS; its separate `Publish only after explicit final-closure evidence` job was SKIPPED because that job runs only on `workflow_dispatch`. Do not describe this push run as a GitHub Release publication.
+
+### Deployment interpretation — do not overclaim
+- GitHub PR page's “This branch was successfully deployed” status is recorded as owner-provided UI evidence. The Actions runs inspected here show successful tests/builds and uploaded artifacts; the HOTFIX164.15 publish job was skipped. These facts do not independently identify the live Streamlit runtime SHA or prove Cloudflare Worker active traffic.
+- No Cloudflare Worker deployment was performed by the inspected post-merge workflows. Do not infer that merge or CI deployed Cloudflare.
+- Remaining independent live-deployment evidence: read the Streamlit app's runtime-reported Git SHA and compare it with `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`; separately obtain the existing Cloudflare active-traffic evidence. Until both are matched/verified, record application runtime and Cloudflare traffic deployment as NOT YET VERIFIED, not PASS.
+- No paid service/API, billing action, new permission, secret disclosure/change, Supabase/Cloudflare production setting change, or provider API call was made as part of this merge verification. G9 remains CLOSED — PASS under its existing strict $0 scope.
+
+### Next continuation
+- Production baseline is now `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`.
+- Preserve the successful exact-head and post-merge CI evidence; do not repeat successful tests without cause.
+- Next action is read-only Streamlit runtime SHA verification, followed by read-only Cloudflare active-traffic evidence review. No redeploy or configuration change without a separate, explicit authorization and a zero-cost risk check.
