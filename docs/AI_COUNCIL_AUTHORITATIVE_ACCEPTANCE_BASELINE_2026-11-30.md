@@ -8087,3 +8087,26 @@ All listed runs identify `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86` as head SHA 
 ### Next action
 - Preserve existing exact-head CI evidence; do not rerun successful tests without a code/configuration change or regression.
 - Continue with read-only retrieval/review of the existing Cloudflare active-traffic evidence. Do not deploy or change Cloudflare settings without a separate explicit authorization and a zero-cost risk check.
+
+
+---
+
+## Correction — preserve accepted Cloudflare Worker active deployment evidence; no new gate — 2026-12-05
+
+The immediately preceding assistant note incorrectly presented **Cloudflare Worker Active Traffic — UNVERIFIED** as a new remaining item. This was an erroneous reopening / overstatement and is corrected here.
+
+### Existing accepted evidence remains in force
+- Issue #79 comment [#7435986893](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7435986893) records the owner-supplied Cloudflare deployment evidence: active Worker Version `6f788c38` was Ready, allocated 100%, and source-mapped to Production SHA `56d17132a15305ed9a6af592c0e5d23458f162fb`; Worker deployment/source binding was accepted PASS.
+- The same accepted evidence records standard Wrangler Observability configuration and captured-period activity observations. These accepted results are not reopened.
+- Issue #79 comment [#7436499139](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7436499139) subsequently records G9 **CLOSED — PASS** under the strict $0 scope, with Worker deployment/source binding and standard Wrangler Logs/Traces/Issue Detection PASS.
+- PR #156 changed exactly five application/test files: `main.py`, `scripts/test_auth_refresh_live.py`, `tests/browser/test_mobile_acceptance.py`, `tests/browser/test_supabase_auth_ui.py`, and `tests/test_council_mobile_ux.py`. It changed no Cloudflare Worker source, deployment, configuration, routes, secrets, or traffic allocation.
+- Production HEAD advanced from `56d17132a15305ed9a6af592c0e5d23458f162fb` to `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86` solely through that app/test-only PR. The existing Worker source binding remains valid for the unchanged Worker code; the app-only merge does not invalidate the accepted Worker deployment evidence.
+
+### Corrected disposition
+- **Cloudflare Worker active deployment/source binding: PASS — previously accepted; preserve, do not reopen.**
+- **G9: CLOSED — PASS under the previously accepted strict $0 scope.**
+- Do not create a new “Cloudflare Worker Active Traffic” gate or require a new Worker deployment/re-attestation solely because the app-only Production HEAD advanced.
+- Distinguish 100% version traffic allocation from observed end-user request volume; the accepted allocation evidence is not a claim of continuous request activity or a billing meter.
+- No Cloudflare API read, deployment, setting/route/traffic change, paid service, provider inference, billing action, secret or permission change was performed for this correction.
+
+The latest Streamlit runtime SHA verification remains PASS for `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`. This correction restores the previously accepted Cloudflare evidence and leaves no new Cloudflare action pending.
