@@ -8208,3 +8208,52 @@ Do not rerun these successful checks absent a relevant source/configuration chan
 - No merge or deployment is authorized/performed. Preserve strict $0 policy, Production HEAD `1152ca39...`, G9 CLOSED — PASS, Auth Refresh PASS, and accepted Cloudflare evidence PASS.
 
 Next: wait for exact-head checks on #160, inspect any failures narrowly, and review the rendered mobile/desktop header plus native copy affordance. Promotion remains owner-controlled and requires explicit authorization.
+
+
+---
+
+## PR #160 — FINAL MERGE AND PRODUCTION VERIFICATION — 2026-12-05
+
+### Merge and exact Production HEAD
+- PR #160, `ui: polish AI Council header and runtime SHA copy control`, was merged successfully by **Squash** at `b77fe7933004d3ac4534a67c49464f1e080d53fa` on 2026-12-05 20:42:12 UTC.
+- The repository ruleset `AI Council production branch protection` is active. It allows only `squash` merges, requires linear history, and requires `CI / regression-and-package`; no bypass actor is configured. The initial merge-method attempt using a merge commit was rejected (HTTP 405) without changing repository state; the permitted Squash merge then succeeded with the expected PR head SHA.
+- PR #160 exact head before merge: `15fc7cb8c5f2a395c7455c88a86b9c585764f6c3`.
+- Production branch `gitops-v0.4-final` compares **identical** to merge SHA `b77fe7933004d3ac4534a67c49464f1e080d53fa`: `ahead_by=0`, `behind_by=0`, `total_commits=0`.
+- PR state: CLOSED / MERGED; mergeable at final pre-merge review; no review submissions or unresolved review threads. All required PR-head checks passed before merge.
+
+### Exact PR-head checks — all required SUCCESS
+All runs below were associated with exact head `15fc7cb8c5f2a395c7455c88a86b9c585764f6c3`:
+- AI Council CI — run `47566673115` SUCCESS.
+- Mobile UI acceptance browser smoke — run `47566673153` SUCCESS (both phone viewport and authenticated Auth UI/session restoration/account-switching jobs SUCCESS).
+- Supabase RLS database tests — run `47566673119` SUCCESS (local Supabase stack start, database reset/migrations, and PostgreSQL RLS tests all SUCCESS).
+- Supabase Auth refresh-token live acceptance — run `47566673174` SUCCESS.
+- Voice virtual-microphone browser smoke — run `47566673169` SUCCESS.
+- Dependabot Python Compatibility — run `47566673172` SKIPPED (not a failure and not a required acceptance check).
+
+### Post-merge Production commit checks — all SUCCESS
+All six push-triggered workflows completed SUCCESS on merge SHA `b77fe7933004d3ac4534a67c49464f1e080d53fa`:
+- AI Council CI — run `47566954531`.
+- Mobile UI acceptance browser smoke — run `47566954493`.
+- Voice virtual-microphone browser smoke — run `47566954550`.
+- HOTFIX164.15 Regression and Final Closure Gate — run `47566954551`.
+- HOTFIX164.16 Bridge Runtime Evidence Closure — run `47566954512`.
+- HOTFIX164.17 Per-Request Bridge Runtime Proof — run `47566954484`.
+
+### Implementation and debugging record
+- Approved identity: **مجلس العقول — AI Council**; tagline **عقول متعددة، قرار أذكى.**; compact neural/brain and circular council SVG mark with connected agent nodes and cyan/violet gradient.
+- Runtime checkout SHA remains rendered through Streamlit's native `st.code(runtime_commit, language=None)` copy affordance.
+- Removed excess top whitespace and the redundant secondary room heading.
+- The first browser failure screenshot showed the custom SVG/HTML printed literally rather than rendered. The final implementation uses Streamlit 1.66.1 `st.html` (without the unsupported `unsafe_allow_html` keyword).
+- Mobile acceptance subsequently exposed a runtime label contract mismatch; the expected colon in `Runtime checkout commit:` was restored.
+- Auth UI then exposed one remaining stale post-reload `h1=AI Council` locator; it was updated to assert the approved brand after encrypted session restoration.
+- These were UI rendering / test-selector issues. Auth diagnostics showed no invalid-credential, rate-limit, or Supabase Auth rejection. The final exact-head Auth UI and refresh tests both passed.
+
+### Scope, deployment and $0 safeguards
+- Final PR diff was limited to `main.py`, `tests/browser/test_mobile_acceptance.py`, and `tests/browser/test_supabase_auth_ui.py`.
+- No provider dispatch/API, persistence contract, Auth/Supabase configuration, RLS policy/migrations, Cloudflare Worker, secrets, billing, permissions, traffic, or deployment configuration was changed.
+- No live provider inference or paid API request was made. Strict **$0** policy preserved.
+- The production branch push has completed and all post-merge GitHub workflows passed. This Streamlit app is expected to redeploy automatically from its configured production branch; however, **the live Streamlit runtime SHA has not yet been independently attested**. The public page and health endpoint were inaccessible through the available read-only web viewer, and the available saved Streamlit browser context has no recorded Streamlit sign-in. Do not claim Runtime Match PASS until an authenticated, read-only runtime diagnostic confirms `b77fe7933004d3ac4534a67c49464f1e080d53fa`.
+- No Cloudflare Worker redeploy is required or authorized for this UI/test-only PR.
+- Preserve **G9 CLOSED — PASS**, **Auth Refresh PASS**, and previously accepted Cloudflare evidence unchanged.
+
+**Final PR #160 disposition:** MERGED; Production HEAD exactly equals `b77fe7933004d3ac4534a67c49464f1e080d53fa`; all six post-merge workflows SUCCESS; live Streamlit runtime SHA attestation remains the sole deployment-identity confirmation outstanding.
