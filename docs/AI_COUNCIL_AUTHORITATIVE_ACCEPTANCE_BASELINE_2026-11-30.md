@@ -8190,3 +8190,21 @@ Do not rerun these successful checks absent a relevant source/configuration chan
 - Strict $0 policy remains in force. Avoid repeating successful tests and avoid inventing new acceptance gates.
 
 **Final PR #158 disposition:** MERGED; Production HEAD and Streamlit runtime SHA exactly match `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`; all six post-merge workflows SUCCESS; runtime identity PASS.
+
+
+---
+
+## UI refinement proposal — PR #160, reuse-#159 exception documented — 2026-12-05
+
+- Owner requested a small copy affordance beside the Runtime checkout SHA in the advanced release/runtime expander, removal of unused top whitespace, and a product-aligned name/logo.
+- The existing product name **AI Council** is retained. The proposed header uses a compact inline SVG mark with connected agent nodes and the Arabic descriptor “مجلس الذكاء الاصطناعي · تعاون متعدد الوكلاء”; no external image or paid asset is introduced.
+- Main content top padding is reduced; the Streamlit toolbar/navigation is not hidden. The existing duplicate English title is replaced with the concise Arabic room title “غرفة المجلس”.
+- Runtime SHA is displayed with Streamlit's native `st.code(..., language=None)` copy affordance; source and branch are displayed separately. This avoids custom JavaScript clipboard permissions or an external clipboard dependency.
+- **PR #159 reuse exception:** PR #159 was inspected: closed, unmerged, duplicate of PR #158, no reviews or review threads, and its only two-file dispatch change was already carried into merged PR #158. Its old head was safely reset with force-with-lease from the exact inspected SHA `f59cd9a8981a5b0d3c356f93675b9103393c14f4` to current Production HEAD `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`. GitHub then explicitly rejected reopening #159 with: `state cannot be changed. The ... branch was force-pushed or recreated.` Therefore #159 cannot be reopened/reused as a PR record. This is the concrete platform exception to the owner's reuse rule.
+- A narrowly scoped Draft PR #160 was consequently opened: https://github.com/Mamoussa1966/free-chat-app/pull/160
+- Branch: `ui/council-branding-runtime-copy-20261205`; exact head: `ea9212365f2ff89c75fc56369bf000b5c3167ca3`; base: Production `gitops-v0.4-final` at `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`.
+- Diff is one file only: `main.py` (61 additions / 7 deletions). GitHub comparison reports ahead_by=1, behind_by=0, total_commits=1. No provider dispatch, API, persistence, Auth, Supabase, Cloudflare, secrets, billing, permissions, or deployment configuration changes.
+- At first exact-head CI observation: AI Council CI #47555044646 IN_PROGRESS; Mobile UI #47555044698 IN_PROGRESS; Voice #47555044701 IN_PROGRESS; Supabase RLS #47555044648 IN_PROGRESS; Dependabot #47555044651 SKIPPED. No review submissions or inline threads. Do not claim CI PASS until each required run completes.
+- No merge or deployment is authorized/performed. Preserve strict $0 policy, Production HEAD `1152ca39...`, G9 CLOSED — PASS, Auth Refresh PASS, and accepted Cloudflare evidence PASS.
+
+Next: wait for exact-head checks on #160, inspect any failures narrowly, and review the rendered mobile/desktop header plus native copy affordance. Promotion remains owner-controlled and requires explicit authorization.
