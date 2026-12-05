@@ -8063,3 +8063,27 @@ All listed runs identify `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86` as head SHA 
 - Production baseline is now `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`.
 - Preserve the successful exact-head and post-merge CI evidence; do not repeat successful tests without cause.
 - Next action is read-only Streamlit runtime SHA verification, followed by read-only Cloudflare active-traffic evidence review. No redeploy or configuration change without a separate, explicit authorization and a zero-cost risk check.
+
+
+---
+
+## Streamlit runtime identity verified by owner-provided production UI — 2026-12-05
+
+### Evidence received
+- The user supplied the current production Streamlit UI text from the main AI Council room.
+- Runtime checkout commit displayed by the app: `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`.
+- This exactly matches the recorded Production HEAD / PR #156 merge commit on `gitops-v0.4-final`.
+- Runtime source is displayed as `git_rev_parse_HEAD`; the app reports `HOTFIX123 Release Identity Gate: PASS` and `Runtime Match=True`.
+- Streamlit process start time displayed: `2026-12-05 13:04:19 AST (UTC+03)`; PID 292; source `linux_procfs`.
+
+### Gate disposition
+- **Streamlit runtime commit identity: PASS (user-provided live UI evidence; exact SHA match).**
+- This closes the previously pending independent Streamlit runtime SHA comparison for Production HEAD `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`.
+- The screenshot/text does not demonstrate a live provider request: the room has zero messages, no round has started, and all seats are waiting. Do not claim Gemini or Cloudflare inference success from this evidence.
+- **Cloudflare Worker active-traffic evidence remains NOT YET VERIFIED.** The displayed Streamlit runtime SHA is not evidence of Cloudflare Worker traffic or deployment. No Cloudflare deployment or configuration change was performed.
+- The displayed provider configuration still allows only the configured Gemini Free Tier and Cloudflare Workers AI Free cascades, subject to the previously accepted $0 policy. A configured agent count is not proof of live connectivity or remaining quota.
+- G9 remains CLOSED — PASS. No paid API, provider call, billing action, secret change, permission change, or production configuration change was performed during this verification.
+
+### Next action
+- Preserve existing exact-head CI evidence; do not rerun successful tests without a code/configuration change or regression.
+- Continue with read-only retrieval/review of the existing Cloudflare active-traffic evidence. Do not deploy or change Cloudflare settings without a separate explicit authorization and a zero-cost risk check.
