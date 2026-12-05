@@ -109,4 +109,7 @@ jobs:
           SUPABASE_TEST_USER_A_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_A_PASSWORD }}
           SUPABASE_TEST_USER_B_EMAIL: ${{ secrets.SUPABASE_TEST_USER_B_EMAIL }}
           SUPABASE_TEST_USER_B_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_B_PASSWORD }}
+          # Public Cloudflare Turnstile sitekey for the isolated Supabase Test project.
+          # The matching Turnstile secret stays configured in that Test project only.
+          SUPABASE_AUTH_CAPTCHA_SITE_KEY: ${{ vars.SUPABASE_AUTH_CAPTCHA_SITE_KEY }}
         run: pytest -q tests/browser/test_supabase_auth_ui.py
