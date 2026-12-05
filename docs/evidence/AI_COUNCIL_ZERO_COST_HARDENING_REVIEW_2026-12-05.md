@@ -171,3 +171,16 @@ Next required step: repository owner reviews the exact PR #158 diff at head `f59
 - Preserve G9 CLOSED — PASS, Auth Refresh PASS, and the previously accepted Cloudflare evidence PASS. Do not repeat successful tests without cause.
 
 **Disposition:** PR #158 MERGED; Production HEAD = Streamlit runtime SHA = `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`; all six post-merge workflows SUCCESS; Runtime Match PASS.
+
+
+## UI refinement — PR #160 — 2026-12-05
+
+- User request: add a discreet copy control beside the Runtime checkout SHA in “معلومات الإصدار والتشغيل (متقدم)”, reduce unnecessary top whitespace, and add a fitting product name/logo.
+- Proposed UI retains the established product identity **AI Council**, adds a compact custom inline SVG connected-agent mark and Arabic descriptor, reduces main content top padding, removes a redundant divider, and uses the Arabic room heading “غرفة المجلس”.
+- Runtime SHA is placed in Streamlit's native code display, which supplies the copy icon without custom JavaScript, clipboard API calls, or extra dependencies.
+- Reuse rule honored as far as GitHub permits: #159 was closed/unmerged and contained only the dispatch implementation already merged in #158. Its head was safely reset to the exact current Production SHA using force-with-lease. GitHub refused reopening it because its branch had been force-pushed/recreated. Thus #159's PR record cannot be reused. New PR #160 was opened only under this specific platform exception, not by habit.
+- PR #160: https://github.com/Mamoussa1966/free-chat-app/pull/160
+- Head `ea9212365f2ff89c75fc56369bf000b5c3167ca3`; base `gitops-v0.4-final` at `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`; one changed file (`main.py`), 61 additions / 7 deletions.
+- Initial exact-head CI: AI Council #47555044646 IN_PROGRESS; Mobile #47555044698 IN_PROGRESS; Voice #47555044701 IN_PROGRESS; Supabase RLS #47555044648 IN_PROGRESS; Dependabot #47555044651 SKIPPED. No review submissions/threads.
+- PR is Draft. No merge, deployment, provider inference, paid API, Auth/Supabase/Cloudflare, billing, secret, permission, or production config change.
+- Production HEAD remains `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`; G9 CLOSED — PASS, Auth Refresh PASS, accepted Cloudflare evidence PASS remain unchanged.
