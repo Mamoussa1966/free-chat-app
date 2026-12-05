@@ -31,6 +31,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 TEST_PROJECT_URL = "https://pidcepvwsezdrlhxqksg.supabase.co"
+# Public, deterministic Cloudflare test key; confined to this isolated test harness.
+TEST_TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 TEST_PUBLISHABLE_KEY_SHA256 = "4466db377d54ad52d16b78002fa97e0cadfff82cd3691b143ecd93ffb0377b32"
 TEST_EMAIL_SHA256 = {
     "A": "f6cfaac879514b2d2f5ace8c2fe076d14c08639d669d40eb2f8cf3af87273d31",
@@ -53,9 +55,7 @@ def _required_env(name: str) -> str:
 def _load_pinned_test_config() -> dict[str, str]:
     url = _required_env("SUPABASE_URL").rstrip("/")
     key = _required_env("SUPABASE_PUBLISHABLE_KEY")
-    site_key = _required_env("SUPABASE_AUTH_CAPTCHA_SITE_KEY")
-    if len(site_key) > 255 or any(character.isspace() for character in site_key):
-        raise RuntimeError("Auth browser acceptance is blocked: Turnstile sitekey format is invalid.")
+    site_key = TEST_TURNSTILE_SITE_KEY
     emails = {
         "A": _required_env("SUPABASE_TEST_USER_A_EMAIL").strip().casefold(),
         "B": _required_env("SUPABASE_TEST_USER_B_EMAIL").strip().casefold(),
