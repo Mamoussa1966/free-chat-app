@@ -6508,7 +6508,7 @@ def run_app() -> None:
 
     with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
         if runtime_commit_proven:
-            st.caption("Runtime checkout commit · انسخ معرّف النسخة للمقارنة مع GitHub")
+            st.caption("Runtime checkout commit: انسخ معرّف النسخة للمقارنة مع GitHub")
             st.code(runtime_commit, language=None)
             st.caption(
                 f"المصدر: `{runtime_commit_source}` · الفرع المرجعي: `gitops-v0.4-final`."
