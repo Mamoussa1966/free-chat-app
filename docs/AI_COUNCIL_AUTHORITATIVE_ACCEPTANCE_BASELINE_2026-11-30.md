@@ -7555,3 +7555,27 @@ Issue #79 evidence comment: [#7434768024](https://github.com/Mamoussa1966/free-c
 G9 remains **OPEN / PARTIAL**. Current-HEAD account-wide plan/entitlement and billing/charges, numeric billable usage/spend-policy state, Workers AI account analytics, Worker-specific Observability settings and ingestion/storage, Log Explorer Legacy state, and current canary deployment/source/traffic binding are not all proven. Public Beta remains **NO-GO / BLOCKED** until these requirements are met and the owner's release decision is recorded.
 
 No Cloudflare/Production/Supabase setting, billing, permission, credential/scope, Worker deployment/traffic, provider API, or Workers AI inference was changed or invoked.
+
+---
+
+## G9 — current-Production controlled-account report #25 — 2026-12-05
+
+Issue #79 evidence comment: [#7434829011](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7434829011).
+
+- Manual `workflow_dispatch` completed successfully: run #25 / ID `47498494185`; account-read job and all steps succeeded.
+- Exact source/ref: `gitops-v0.4-final` / `d1750b81006d06c01e3b1380a09faf5057d81c5f`, matching current Production HEAD.
+- Sanitized artifact: `AI-COUNCIL-CONTROLLED-ACCOUNT-ACCEPTANCE-47498494185-1`, artifact ID `15923592088`; report SHA-256 `4e33233eb96d16eb1c84a7b5d9d6b266c12bef9f5df29a967cd2af04e3ed867a`.
+- Overall status: **PARTIAL_UNVERIFIED**.
+- Deployment/source binding PASS: one serving version at 100%, mapped to one successful Cloudflare build check on the exact Production branch/SHA. Worker health PASS.
+- 24-hour adaptive Worker analytics returned one row: 1 request, 0 errors, 0 subrequests (returned rows only; not a billing meter).
+- Workers AI adaptive analytics returned no rows; neuron/inference estimates not returned; explicit status `NO_ROWS_RETURNED_NOT_ZERO_USAGE`. Workers AI usage remains UNVERIFIED.
+- Billable Usage HTTP 403 (`UNVERIFIED_ALPHA_OR_PERMISSION`); no usage total inferred.
+- Billing history returned zero records, but billing profile and unpaid-invoice endpoints returned HTTP 404; full billing/charges remain UNVERIFIED. Subscription endpoint returned zero records, but does not establish account-wide Free/Paid entitlement. Credits endpoint returned no record; exact balance not exported.
+- Spend policy read returned zero policies; this is not proof of zero usage or no charges.
+- Worker usage model `standard` is explicitly not evidence of account Free/Paid plan.
+- Observability object and `observability.enabled` were not returned; status `UNVERIFIED_INCOMPLETE_OBSERVABILITY_SETTINGS`. Ingestion/storage and related settings remain unverified.
+- Streamlit live process SHA and start time still require runtime attestation.
+
+**Disposition: G9 remains OPEN / PARTIAL, not accepted. Public Beta remains NO-GO / BLOCKED.** Successful workflow execution proves the read-only job ran on current Production and emitted a sanitized report; it does not convert the unverified account controls into PASS.
+
+Safety fields confirm GET and GraphQL query-only, no mutations, provider inference, database/Auth/RLS writes, Worker deployment/settings writes, or raw logs/secrets persisted. No production/account settings, billing, credentials, scopes, permissions or provider APIs were changed.
