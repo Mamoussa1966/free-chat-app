@@ -7531,3 +7531,27 @@ This is the current consolidated nine-gate matrix. It supersedes the earlier mat
 - The Test app's exact served runtime SHA remains owner-attested rather than independently exported; this is retained as a qualification and does not reopen G2 under the recorded owner-approved acceptance disposition.
 - G2 closure does not imply Public Beta GO. Public Beta remains NO-GO / BLOCKED until G9 is accepted and any required owner release decision is recorded.
 - No Production source/ref/deployment, credentials/secrets, Supabase/Cloudflare settings, permissions, billing, Auth users, app data, or provider API calls were changed by this consolidated evidence update. No successful tests were repeated. Strict $0 policy remains mandatory.
+
+
+---
+
+## G9 continuation — owner-reported Cloudflare UI observations — 2026-12-05
+
+Issue #79 evidence comment: [#7434768024](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7434768024).
+
+- Owner reports Workers plan **Free** and no invoices, paid amounts, or paid subscriptions in the Cloudflare Invoices and documents view.
+- Owner reports Billable Usage has no visible usage table/data; the download control returned `No data available for download`.
+- Owner reports Workers AI displayed `No usage in this time range` after choosing **Last 30 days**.
+- The previously supplied Observability deep link returned 404. The owner reached Workers & Pages, but Worker-specific Observability settings/meters were not read.
+- These remain **OWNER-REPORTED UI OBSERVATIONS**, not independently read account API values. A blank dashboard/download result is not a numeric zero usage meter and does not establish absence of all billable services/charges.
+
+### Fresh GitHub boundary check
+- Production `gitops-v0.4-final` still compares IDENTICAL to `d1750b81006d06c01e3b1380a09faf5057d81c5f` (ahead 0 / behind 0).
+- PR #142's Cloudflare read-only workflow commit `f2d0fd3ac77d0d9f2c80576997f025fcd3e5af3d` is an ancestor of current Production HEAD (8 commits ahead, 0 behind). This establishes that the diagnostic code is in Production history; it does not establish that a fresh current-HEAD account report ran.
+- The latest commit-associated scheduled runs returned AI Council CI only; no current-HEAD controlled-account Cloudflare report/artifact was found. The prior report remains stale for current Production HEAD. No workflow-dispatch action or direct Cloudflare account connector is available in this session.
+- The existing read-only workflow is designed to inspect canary Worker settings, billing profile/credits/unpaid-invoice/spend-policy summaries and aggregate Workers AI Analytics; missing/403/malformed data remains UNVERIFIED. No provider inference or Workers AI call is required.
+
+### G9 disposition — unchanged
+G9 remains **OPEN / PARTIAL**. Current-HEAD account-wide plan/entitlement and billing/charges, numeric billable usage/spend-policy state, Workers AI account analytics, Worker-specific Observability settings and ingestion/storage, Log Explorer Legacy state, and current canary deployment/source/traffic binding are not all proven. Public Beta remains **NO-GO / BLOCKED** until these requirements are met and the owner's release decision is recorded.
+
+No Cloudflare/Production/Supabase setting, billing, permission, credential/scope, Worker deployment/traffic, provider API, or Workers AI inference was changed or invoked.
