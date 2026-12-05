@@ -7579,3 +7579,54 @@ Issue #79 evidence comment: [#7434846144](https://github.com/Mamoussa1966/free-c
 **Disposition: G9 remains OPEN / PARTIAL, not accepted. Public Beta remains NO-GO / BLOCKED.** Successful workflow execution proves the read-only job ran on current Production and emitted a sanitized report; it does not convert the unverified account controls into PASS.
 
 Safety fields confirm GET and GraphQL query-only, no mutations, provider inference, database/Auth/RLS writes, Worker deployment/settings writes, or raw logs/secrets persisted. No production/account settings, billing, credentials, scopes, permissions or provider APIs were changed.
+
+---
+
+## G9 continuation — exact-source Observability review and usage-window correction — 2026-12-05
+
+Issue #79 evidence comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7434928643.
+
+This was a read-only continuation after re-reading the authoritative Baseline, latest Issue #79 comment #7434846144, and current Production source. No new workflow dispatch was made because controlled-account run #25 already succeeded on the exact current Production HEAD and the remaining unknowns require better account/runtime evidence, not repetition.
+
+### Current Production and controlled-account evidence
+- Production `gitops-v0.4-final` HEAD remains `d1750b81006d06c01e3b1380a09faf5057d81c5f`.
+- Existing current-HEAD controlled-account workflow run #25 / ID `47498494185` succeeded on that exact SHA. Sanitized artifact ID `15923592088`; report SHA-256 `4e33233eb96d16eb1c84a7b5d9d6b266c12bef9f5df29a967cd2af04e3ed867a`; overall `PARTIAL_UNVERIFIED`.
+- Active canary deployment/source binding and Worker health remain PASS; one active serving version receives 100% of that Worker's version allocation. This does not prove that all application traffic traverses the Worker.
+- Returned 24-hour adaptive Worker Analytics: one row, 1 request, 0 errors and 0 subrequests. Returned-row sums are not a billing meter or completeness guarantee.
+
+### Observability — source config vs live control plane vs account-wide billing
+- Re-read `cloudflare/ai-council-cloudflare-canary/wrangler.jsonc` on current Production: blob `ee6e3974e37d66aa87965d8a82cbbf029202647e`. It explicitly declares `observability.enabled=false`.
+- The active canary Version is mapped by the successful Cloudflare Builds check to the exact current Production branch/SHA. This is source/deployment-bound evidence that the canary's committed Worker configuration disables standard Workers Observability. Cloudflare's Workers Logs documentation says ingestion requires `observability.enabled=true` in Worker configuration and a deployment. This is not an account-wide dataset or metering read.
+- The current Production workflow already calls both documented read-only endpoints: `GET /workers/scripts/ai-council-cloudflare-canary/script-settings` and `GET /workers/scripts/ai-council-cloudflare-canary/settings`.
+- Cloudflare documents the root `observability` object as optional in both response schemas. The existing helpers preserve an omitted object or missing `observability.enabled` as UNVERIFIED, not false. No endpoint-path or parser defect was established; no speculative code change or workflow rerun is justified.
+- Correct distinction: canary source configuration = explicitly disabled; live API field = not returned; account-wide Observability ingestion/storage and Log Explorer Legacy dataset/add-on state = UNVERIFIED.
+- Current published terms: shared Observability Free allowance is 0.5 GB/day with seven-day retention, and ingestion stops at the Free cap; Log Explorer (Legacy) is separate and priced at $1/GB ingested with 30-day retention. Published prices do not prove this account's entitlement or consumption.
+- Official sources:
+  - https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/settings/methods/get/
+  - https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/script_and_version_settings/
+  - https://developers.cloudflare.com/workers/observability/logs/workers-logs/
+  - https://developers.cloudflare.com/observability/pricing/
+  - https://developers.cloudflare.com/observability/logs/explorer/
+
+### Workers AI — query-window scope correction
+- Current workflow code queries `aiInferenceAdaptiveGroups` for only the current UTC date (`date_geq = date_leq = analytics_end.date()`). It does not independently query a 30-day Workers AI account-usage window.
+- Run #25 returned no adaptive rows and no neuron/inference estimates for that one UTC date; the report correctly records `NO_ROWS_RETURNED_NOT_ZERO_USAGE`.
+- The owner previously reported the Workers AI dashboard displayed “No usage in this time range” with Last 30 days selected. This remains owner-reported UI evidence; it is not replaced by or contradicted by the one-day API response.
+- Cloudflare's public Workers AI pricing documents 10,000 Neurons/day on Workers Free; this does not prove this account's plan or actual usage. Official source: https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+### Billing and remaining account/runtime evidence
+- Owner-reported UI: Workers plan Free; no invoices, paid amounts or paid subscriptions displayed; Billable Usage dashboard had no visible data and download returned “No data available for download”.
+- Run #25: subscriptions endpoint returned 0 records; billing history 0 records; billing profile and unpaid-invoice endpoints returned 404; credits returned no record/exact balance; spend policies returned 0 policies; Billable Usage returned HTTP 403. None proves account-wide Free entitlement, zero billable usage, or no future liability. Billing and Billable Usage remain UNVERIFIED.
+- Streamlit live process SHA and process start time still require a fresh application-generated runtime attestation. Historical deployment evidence is not a current runtime read-back.
+- No direct Cloudflare account read connector or GitHub workflow-dispatch action was available in this session. No Cloudflare token/scope or Secret was requested or changed.
+
+### Exact safe owner read-back needed
+1. Cloudflare Dashboard → Workers & Pages → Overview → select `ai-council-cloudflare-canary` → Observability. Read status/metrics only; do not enable/disable, save, deploy, or change sampling/destinations.
+2. From account-level Observability Logs, inspect whether any Log Explorer (Legacy) datasets are present/enabled. Read only; do not create, enable, disable, delete or configure datasets.
+3. Preserve the owner's Last 30 days Workers AI dashboard result as an owner attestation unless a read-only export with explicit date range and meter values is available.
+4. Obtain a fresh app-generated Streamlit runtime attestation for current Production SHA without provider inference or creating conversation records.
+
+### G9 disposition
+G9 remains **OPEN / PARTIAL**. Canary source configuration and current deployment binding are now distinguished from the incomplete live/account evidence. Account-wide plan/billing and Billable Usage, Observability ingestion/storage and Log Explorer Legacy state, Workers AI 30-day usage, and fresh Streamlit process identity are not all proven. **Public Beta remains NO-GO / BLOCKED.**
+
+Safety boundary unchanged: no Production source/ref/deployment change, Cloudflare Worker setting/traffic change, billing/plan/permission/scope/Secret mutation, Supabase/Auth/RLS/database write, provider API/inference, Workers AI inference, paid browser/credit use, PR merge, or repetition of successful tests occurred.
