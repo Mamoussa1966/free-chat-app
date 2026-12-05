@@ -7930,3 +7930,51 @@ The project owner explicitly directs that, following the recorded G9 closure, th
 - Tool capability limitation: the connected Supabase tools expose project/database operations but no Auth CAPTCHA settings update operation; the connected GitHub tools expose repository/workflow operations but no GitHub Environment variable update operation. Therefore no Supabase Auth secret or GitHub Environment variable was changed by the assistant. The owner must perform these two dashboard edits; do not ask the owner to paste any secret into chat.
 - Current exact PR #156 head remains `a0fdcf5556576d8cfd65d4b44dea760d3de854fe`; latest known exact-head Auth UI and Auth refresh outcomes remain FAIL. Do not merge/deploy until the matching test pair is installed in the two isolated test scopes and both Auth jobs pass on the same latest PR SHA, with all other required checks passing.
 - Production branch remains `gitops-v0.4-final` at `56d17132a15305ed9a6af592c0e5d23458f162fb`. No production, billing, permission, secret, or deployment change was performed.
+
+
+
+---
+
+## PR #156 — Auth Refresh false failure diagnosed and test-harness cleanup corrected — 2026-12-05
+
+### Exact candidate and scope
+- PR #156 head: `7aa640a5ae94c387bb6be3e91b8830b6b22af5d3`; base `gitops-v0.4-final`.
+- Production HEAD independently rechecked: `56d17132a15305ed9a6af592c0e5d23458f162fb`; unchanged.
+- Scope of the correction is the isolated acceptance harness file `scripts/test_auth_refresh_live.py` on the PR branch. It does not change `supabase_auth.py`, `supabase_streamlit_auth.py`, runtime Auth semantics, Supabase settings, CAPTCHA policy, or Production.
+- No Production/Test Auth configuration, CAPTCHA enablement, secret, key, user password, permission, billing, Cloudflare setting, provider, deployment, or traffic was changed by this code correction.
+
+### Confirmed failure mechanism
+- Earlier exact-head run [#47533620019](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47533620019) reported both accounts as `error_type=Error; http_status=unknown`. This was not a Supabase HTTP rejection.
+- The diagnostic-only commit `ffb7633dfce3cebcb7bb6020358676c044dcfaf9` distinguished browser probe stages but the test still returned a generic failure, showing that the exception was escaping from the cleanup path rather than from an Auth HTTP response.
+- The next exact-head run [#47540570967](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47540570967), after cleanup correction commit `7aa640a5ae94c387bb6be3e91b8830b6b22af5d3`, emitted `TURNSTILE_PROBE_CLEANUP=WARNING; types=browser:Error` for each temporary Turnstile browser.
+- Root cause: Playwright's `browser.close()` raised a generic `Error` during the Python `finally` cleanup. That cleanup exception masked the already obtained Turnstile token and short-circuited the account flow; the outer handler consequently mislabeled it as `AUTH_ACCOUNT_*_REFRESH=FAIL` with unknown HTTP status.
+- Correction: check `browser.is_connected()` before close; catch and record cleanup-only exceptions without masking the primary result; keep server shutdown/close and worker join in guarded cleanup. The test remains fail-closed for missing CAPTCHA tokens and Auth failures. The cleanup warning is non-fatal only to the short-lived browser cleanup step; it does not skip sign-in, session renewal, rotated-token verification, or Supabase session revocation.
+
+### Exact-head proof — run #47540570967
+- Exact tested PR head: `7aa640a5ae94c387bb6be3e91b8830b6b22af5d3`.
+- Workflow: [Supabase Auth refresh-token live acceptance #47540570967](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47540570967); job `145737674356`: **SUCCESS**.
+- Configuration check: **PASS**, dedicated Test project pinned.
+- Both disposable identities: **PASS**.
+- Account A: `SIGN_IN=PASS`, `RESTORE_REFRESH=PASS`, `REFRESH_CHAIN=PASS`.
+- Account B: `SIGN_IN=PASS`, `RESTORE_REFRESH=PASS`, `REFRESH_CHAIN=PASS`.
+- Two-account identity isolation: **PASS**.
+- Both Auth session cleanups: **PASS**.
+- Final assertion: `LIVE_AUTH_REFRESH_ACCEPTANCE=PASS`.
+- No email, password, access token, refresh token, CAPTCHA token, or secret was written to the report.
+
+### Matching-head checks and remaining PR disposition
+- AI Council CI [#47540571007](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47540571007): **SUCCESS**.
+- Mobile UI acceptance [#47540571079](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47540571079): **SUCCESS**; Auth UI and phone viewport jobs both succeeded.
+- Voice browser [#47540570950](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47540570950): **SUCCESS**.
+- Supabase RLS [#47540571077](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47540571077): still **IN_PROGRESS** at the time this record was written; do not infer a result.
+- Dependabot compatibility was skipped by its workflow condition and is not a failed required check.
+- PR #156 remains **OPEN / DRAFT / UNMERGED**. No reviews or inline review threads are recorded.
+- The existing controlled-production promotion workflow rejects every changed path under `.github/`; PR #156 still contains two workflow-file changes. The merge/promotion block therefore remains separate and unresolved, even though Auth Refresh is now PASS. Do not direct-merge or bypass the promotion workflow.
+- Production HEAD remains `56d17132a15305ed9a6af592c0e5d23458f162fb`. No merge, deploy, Streamlit publish/redeploy, Cloudflare Worker deployment, or Production configuration change occurred.
+- G9 remains **CLOSED — PASS** within the existing strict $0 scope; the owner-authorized **PUBLIC BETA — GO** remains a readiness decision, not a new deployment. Do not reopen G9 because of this test-harness failure.
+
+### Future-session handling
+- Mark the specific `Auth Refresh — two-account session renewal` acceptance item **CLOSED / PASS on PR #156 head `7aa640a5ae94c387bb6be3e91b8830b6b22af5d3`**.
+- Do not rerun Auth Refresh unless its harness/configuration changes, the tested PR head changes for an Auth-relevant reason, or a real regression appears.
+- If another generic Playwright `Error` occurs in a future loopback probe, inspect browser lifecycle/cleanup separately from the Supabase Auth HTTP transport. Never classify a browser cleanup exception as an Auth backend failure.
+- Continue to read this Baseline first, then the newest Issue #79 comment, then verify Production HEAD and PR state before further work.
