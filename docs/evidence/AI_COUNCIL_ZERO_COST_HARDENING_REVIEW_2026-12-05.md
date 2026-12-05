@@ -146,3 +146,14 @@ Canonical PR: https://github.com/Mamoussa1966/free-chat-app/pull/158
 - No merge, production branch movement, deployment, provider API request/inference, billing/payment, Secret, permission, Supabase, Cloudflare, Worker, traffic, or configuration change occurred. Production base remains `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`; G9 remains CLOSED — PASS and accepted Cloudflare evidence remains PASS.
 
 Next required step: repository owner reviews the exact PR #158 diff at head `f59cd9a8981a5b0d3c356f93675b9103393c14f4`, then personally marks it Ready and dispatches the repository's existing protected promotion workflow using that exact head. After promotion, verify post-merge CI and the Streamlit runtime SHA against the resulting Production HEAD. This app-only PR does not authorize or require a Cloudflare Worker redeploy.
+
+
+## PR #158 merged — post-merge Production CI verified — 2026-12-05
+
+- GitHub confirms PR #158 is CLOSED with `merged=true`, merged at `2026-12-05T18:17:07Z` into `gitops-v0.4-final`.
+- Merge commit / current Production HEAD observed in repository commit search: `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`.
+- Post-merge `push` workflows on that exact merge commit all completed SUCCESS: AI Council CI; Mobile UI acceptance browser smoke; Voice virtual-microphone browser smoke; HOTFIX164.15 Regression and Final Closure Gate; HOTFIX164.16 Bridge Runtime Evidence Closure; HOTFIX164.17 Per-Request Bridge Runtime Proof.
+- The PR #158 change is app/test-only (`main.py`, `tests/test_hotfix132_dispatch_gate.py`). No Cloudflare Worker source/configuration was changed; no Worker redeploy is authorized or required by this merge.
+- Deployment distinction: Git merge and post-merge CI are verified. A live Streamlit runtime SHA matching `1152ca39c80d7983766b0f1bec2bf786e0dd76e6` has **not** yet been independently verified in this session. Do not claim deployment/runtime match until owner-provided read-only runtime evidence confirms it.
+- No live provider inference, paid API request, billing/payment, Secret, permission, Supabase, Cloudflare, Worker, traffic, or production configuration mutation was performed by this verification. Existing G9 CLOSED — PASS, Auth Refresh PASS, and accepted Cloudflare evidence remain preserved.
+- Next: obtain/read the existing owner-controlled Streamlit runtime SHA evidence only; compare it with the merge commit. Do not trigger provider calls or Cloudflare redeployment as a substitute.
