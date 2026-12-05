@@ -418,7 +418,7 @@ def _sign_in(page, email: str, password: str, browser_diagnostics=None) -> None:
         raise
     sign_in_form.get_by_role("button", name="تسجيل الدخول").click()
     try:
-        page.locator('[role="img"][aria-label="AI Council — مجلس العقول"]').wait_for(
+        page.locator(".council-brand .council-brand-ar").filter(has_text="مجلس العقول").wait_for(
             state="visible", timeout=35_000
         )
     except Exception:
@@ -428,7 +428,7 @@ def _sign_in(page, email: str, password: str, browser_diagnostics=None) -> None:
               const sidebar = document.querySelector('[data-testid="stSidebar"]');
               const forms = [...document.querySelectorAll('[data-testid="stForm"]')];
               return {
-                hasCouncilBrand: !!document.querySelector('[role="img"][aria-label="AI Council — مجلس العقول"]),
+                hasCouncilBrand: !!document.querySelector(".council-brand"),
                 hasLoginHeading: text.includes("تسجيل الدخول إلى مجلس الذكاء الاصطناعي"),
                 hasLoginButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الدخول")),
                 hasLogoutButton: [...document.querySelectorAll("button")].some(b => (b.innerText || "").includes("تسجيل الخروج من التخزين السحابي")),
