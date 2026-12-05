@@ -561,7 +561,7 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
 
             # A fresh page/WebSocket must restore and revalidate the encrypted session.
             page.reload(wait_until="domcontentloaded", timeout=30_000)
-            page.locator("h1").filter(has_text="AI Council").wait_for(
+            page.locator(".council-brand .council-brand-ar").filter(has_text="مجلس العقول").wait_for(
                 state="visible", timeout=35_000
             )
             _open_sidebar(page)
