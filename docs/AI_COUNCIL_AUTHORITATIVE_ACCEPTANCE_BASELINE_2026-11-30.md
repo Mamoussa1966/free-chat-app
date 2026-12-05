@@ -8154,3 +8154,39 @@ The latest Streamlit runtime SHA verification remains PASS for `bb83a4235dbaf6a5
 ## Operational rule — reuse PR #159 instead of creating a new PR number — 2026-12-05
 
 The repository owner requests that future work reuse the existing PR number **#159** rather than opening #160 or another new PR number by default. Before each new task, inspect #159's state, head branch, base, diff, reviews, and exact-head CI. If safe and logically appropriate, reopen/update #159 and replace or adapt its branch/content to the narrowly scoped task while preserving relevant history and evidence. Do not overwrite unrelated or still-needed changes, mix independent tasks, or discard useful CI/review evidence. If reuse is unsafe or impossible (for example, #159 is merged, its branch cannot safely be repurposed, or the new task is independent and would contaminate its review), stop and explain the concrete conflict before creating a new PR. Only create a new PR after that exception is established; do not create #160 merely by habit. GitHub PR records cannot be erased; close superseded duplicates with an explicit cross-reference. This housekeeping rule does not authorize merge, deployment, production changes, paid usage, or bypass of protected owner-controlled promotion. Strict $0 policy and exact-head validation remain mandatory.
+
+
+---
+
+## PR #158 — merged; Production and Streamlit runtime SHA match — 2026-12-05
+
+### Merge and exact Production HEAD verification
+- PR #158, `fix(dispatch): revalidate zero-cost model allowlist at live boundary`, is CLOSED / MERGED into `gitops-v0.4-final`.
+- GitHub reports merge commit `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`.
+- Independent GitHub commit comparison of merge SHA `1152ca39c80d7983766b0f1bec2bf786e0dd76e6` against branch `gitops-v0.4-final` returns `status=identical`, `ahead_by=0`, `behind_by=0`, `total_commits=0`. The protected Production branch therefore points exactly to the PR #158 merge commit.
+- The PR change is app/test-only: `main.py` and `tests/test_hotfix132_dispatch_gate.py`. It revalidates fresh zero-cost approved model candidates at the actual dispatch boundary and fails closed before provider invocation for an empty/unapproved/mixed set.
+
+### Post-merge CI — exact merge commit
+All six push-triggered workflows below completed SUCCESS on merge SHA `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`:
+- AI Council CI — run #47552784482.
+- Voice virtual-microphone browser smoke — run #47552784495.
+- HOTFIX164.15 Regression and Final Closure Gate — run #47552784562.
+- HOTFIX164.16 Bridge Runtime Evidence Closure — run #47552784612.
+- HOTFIX164.17 Per-Request Bridge Runtime Proof — run #47552784536.
+- Mobile UI acceptance browser smoke — run #47552784783.
+Do not rerun these successful checks absent a relevant source/configuration change or an actual regression.
+
+### Production Streamlit runtime attestation — owner supplied
+- Owner supplied live runtime diagnostic reports checkout commit `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`, source `git_rev_parse_HEAD`.
+- The runtime commit exactly matches GitHub Production HEAD above. `HOTFIX123 Release Identity Gate=PASS`; `Runtime Match=True`.
+- Current Streamlit process start: `2026-12-05 21:22:14 AST` (UTC+03) / `2026-12-05 18:22:14 UTC`; PID `290`; source `linux_procfs`.
+- **Streamlit production runtime identity: PASS.** This closes the deployment-identity verification for PR #158 based on owner-provided live runtime evidence.
+- The supplied diagnostic also identifies V26.3 authoritative conversation persistence and the Message→Request→Round chain; no additional V26.3 claims are made beyond the supplied diagnostic text.
+
+### Scope and safeguards
+- Merge, Production branch identity, post-merge CI, and live Streamlit runtime identity are all verified.
+- No live provider inference, paid API request, billing/payment, Secret, permission, Supabase, Cloudflare Worker, traffic, or production configuration change is evidenced or required by this app/test-only PR.
+- Preserve G9 CLOSED — PASS, Auth Refresh PASS, and the previously accepted Cloudflare Worker deployment/source evidence PASS. No Cloudflare Worker redeploy is required or authorized by PR #158.
+- Strict $0 policy remains in force. Avoid repeating successful tests and avoid inventing new acceptance gates.
+
+**Final PR #158 disposition:** MERGED; Production HEAD and Streamlit runtime SHA exactly match `1152ca39c80d7983766b0f1bec2bf786e0dd76e6`; all six post-merge workflows SUCCESS; runtime identity PASS.
