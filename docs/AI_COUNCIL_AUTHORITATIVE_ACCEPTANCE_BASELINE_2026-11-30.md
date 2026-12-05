@@ -7917,3 +7917,16 @@ The project owner explicitly directs that, following the recorded G9 closure, th
 - No merge, Streamlit publish/redeploy, Cloudflare Worker deployment, production settings change, Supabase/Auth/RLS change, secret/permission/billing change, or provider call was performed.
 - G9 remains **CLOSED — PASS** within the strict $0 acceptance scope. The owner-authorized **PUBLIC BETA — GO** remains a readiness/status declaration; it is not a new deployment.
 - Next safe decision: resolve automated Turnstile testing with an authorized matching test-key pair in isolated Supabase Test, and separately define an owner-approved promotion path for the narrowly scoped test-workflow files. Until both concerns are resolved, do not merge or deploy PR #156.
+
+
+---
+
+## Owner authorization — deterministic Turnstile test credentials for isolated Supabase Test — 2026-12-05
+
+- The owner explicitly authorized using Cloudflare's official deterministic Turnstile test credential pair if necessary and beneficial.
+- Official Cloudflare guidance confirms the visible test sitekey `1x00000000000000000000AA` always passes and its matching test secret `1x0000000000000000000000000000000AA` always accepts the generated dummy token. Production secrets reject dummy tokens. Supabase Auth accepts Turnstile and stores the server-side secret in the project's Auth CAPTCHA configuration.
+- Intended scope is strictly the isolated Supabase project `ai-council-storage-test` (`pidcepvwsezdrlhxqksg`) and GitHub Environment `auth-test-readonly-20261205`, whose variable is read only by the two Auth acceptance jobs. CAPTCHA must remain enabled. The matching pair must be used together.
+- Security trade-off: this test pair deliberately makes CAPTCHA deterministic and non-protective against bots in the test project. It must never be installed in Production, copied into a public runtime, or used as evidence that production Turnstile challenge behavior was verified.
+- Tool capability limitation: the connected Supabase tools expose project/database operations but no Auth CAPTCHA settings update operation; the connected GitHub tools expose repository/workflow operations but no GitHub Environment variable update operation. Therefore no Supabase Auth secret or GitHub Environment variable was changed by the assistant. The owner must perform these two dashboard edits; do not ask the owner to paste any secret into chat.
+- Current exact PR #156 head remains `a0fdcf5556576d8cfd65d4b44dea760d3de854fe`; latest known exact-head Auth UI and Auth refresh outcomes remain FAIL. Do not merge/deploy until the matching test pair is installed in the two isolated test scopes and both Auth jobs pass on the same latest PR SHA, with all other required checks passing.
+- Production branch remains `gitops-v0.4-final` at `56d17132a15305ed9a6af592c0e5d23458f162fb`. No production, billing, permission, secret, or deployment change was performed.
