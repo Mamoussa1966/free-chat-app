@@ -7630,3 +7630,34 @@ This was a read-only continuation after re-reading the authoritative Baseline, l
 G9 remains **OPEN / PARTIAL**. Canary source configuration and current deployment binding are now distinguished from the incomplete live/account evidence. Account-wide plan/billing and Billable Usage, Observability ingestion/storage and Log Explorer Legacy state, Workers AI 30-day usage, and fresh Streamlit process identity are not all proven. **Public Beta remains NO-GO / BLOCKED.**
 
 Safety boundary unchanged: no Production source/ref/deployment change, Cloudflare Worker setting/traffic change, billing/plan/permission/scope/Secret mutation, Supabase/Auth/RLS/database write, provider API/inference, Workers AI inference, paid browser/credit use, PR merge, or repetition of successful tests occurred.
+
+
+---
+
+## G9 continuation — PR #152 active deployment and owner UI evidence — 2026-12-05
+
+Issue #79 evidence comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7435891034.
+
+### Accepted Worker deployment/source configuration evidence
+- Owner supplied the Cloudflare Production Deployments page for `ai-council-cloudflare-canary`.
+- Active version: `6f788c38`; status `Ready`; 100% traffic; displayed rate at capture: 0 req/sec and 0% errors.
+- Cloudflare deployment row explicitly links the version to Production commit `56d17132a15305ed9a6af592c0e5d23458f162fb` on `gitops-v0.4-final`, triggered by the owner. This exactly matches PR #152's squash merge.
+- Production Wrangler read-back: blob `17c8771a9a507aecb4e19c7bc1b13345d701ae6b`; Logs enabled with invocation logs, persistence and sampling 1; Traces enabled with persistence and sampling 1; Issue Detection enabled.
+- Exact post-merge checks on commit `56d17132a15305ed9a6af592c0e5d23458f162fb`: AI Council CI #2528, HOTFIX164.15 #250, HOTFIX164.16 #233 and HOTFIX164.17 #229 all SUCCESS.
+- This owner-supplied active deployment read-back closes the previously open active-version/source-binding check. Do not repeat Deployment verification absent a new Production SHA or regression.
+
+### Owner-observed Worker Observability / Free-plan state
+- Worker-specific Observability page displays Workers Free and the 0.5 GB/day included allowance; current panel shows 0 Success, 0 Errors and “No events found”.
+- Worker Settings read-back displays Logs, Traces, Issues, Exports and Sampling sections and “No destinations available”.
+- No Exports destination, Log Explorer (Legacy), paid destination, Workers Paid upgrade, billing/plan change, secret, permission, token scope or traffic allocation was changed.
+- Evidence is owner-observed UI. “No events found” is not proof of zero usage or failed configuration; the deployment page showed 0 req/sec at capture. It does not prove account-wide Legacy state or actual ingestion/storage volume.
+
+### Remaining blockers — no repeated successful checks
+- Last controlled-account report #25 / run ID `47498494185` is tied to older Production SHA `d1750b81006d06c01e3b1380a09faf5057d81c5f`, not current PR #152 merge SHA. It returned Billable Usage HTTP 403, billing profile 404, unpaid-invoice 404; account-wide billing/charges remain UNVERIFIED.
+- Owner-reported Workers AI UI showed “No usage in this time range” for Last 30 days. The workflow code queries only one UTC date, not a 30-day interval; no rows are not interpreted as zero usage.
+- Log Explorer (Legacy) dataset/add-on state remains UNVERIFIED.
+- Fresh Streamlit live process SHA/start-time attestation remains absent; the current controlled-account workflow unconditionally appends this as unverified.
+- The connected GitHub toolset exposes workflow-run reads but no workflow-dispatch action; no new account-read workflow was triggered in this session. No Cloudflare account read/write connector is available.
+
+### Current disposition
+G9 remains OPEN / PARTIAL; Public Beta remains NO-GO / BLOCKED. Worker active deployment/source mapping and standard Observability source configuration are accepted. Remaining scope is limited to fresh current-SHA account/billing evidence, 30-day Workers AI evidence, Legacy state, and Streamlit runtime identity. Strict $0 policy remains mandatory.
