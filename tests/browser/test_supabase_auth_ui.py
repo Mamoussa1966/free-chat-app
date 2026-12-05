@@ -17,6 +17,7 @@ import sys
 import time
 from urllib.error import URLError
 from urllib.request import urlopen
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -284,7 +285,93 @@ def _wait_for_login_form(page) -> None:
     page.get_by_label("البريد الإلكتروني").first.wait_for(state="visible", timeout=15_000)
 
 
-def _sign_in(page, email: str, password: str) -> None:
+
+def _install_turnstile_browser_diagnostics(page):
+    """Collect bounded browser metadata without capturing credentials or tokens."""
+    events = {
+        "console_error_frames": [],
+        "page_error_types": [],
+        "turnstile_responses": [],
+        "turnstile_request_failures": [],
+    }
+
+    def safe_location(raw_url: str) -> str:
+        parsed = urlsplit(raw_url)
+        if parsed.hostname != "challenges.cloudflare.com":
+            return ""
+        return f"{parsed.hostname}{parsed.path[:120]}"
+
+    def on_console(message):
+        if message.type != "error" or len(events["console_error_frames"]) >= 8:
+            return
+        location = safe_location((message.location or {}).get("url", ""))
+        if location:
+            events["console_error_frames"].append(location)
+
+    def on_page_error(error):
+        if len(events["page_error_types"]) < 8:
+            events["page_error_types"].append(type(error).__name__)
+
+    def on_response(response):
+        location = safe_location(response.url)
+        if location and len(events["turnstile_responses"]) < 12:
+            events["turnstile_responses"].append(
+                {"resource": location, "status": int(response.status)}
+            )
+
+    def on_request_failed(request):
+        location = safe_location(request.url)
+        if location and len(events["turnstile_request_failures"]) < 12:
+            failure = request.failure or "unknown"
+            safe_failure = str(failure).split(":")[0][:48]
+            events["turnstile_request_failures"].append(
+                {"resource": location, "failure": safe_failure}
+            )
+
+    page.on("console", on_console)
+    page.on("pageerror", on_page_error)
+    page.on("response", on_response)
+    page.on("requestfailed", on_request_failed)
+
+    def snapshot():
+        frames = []
+        for frame in page.frames:
+            try:
+                state = frame.evaluate(
+                    """() => ({
+                      turnstileApiAvailable: !!window.turnstile &&
+                        typeof window.turnstile.render === "function",
+                      widgetStatus: [...document.querySelectorAll("[data-turnstile-status]")]
+                        .map(el => (el.innerText || "").slice(0, 180)).slice(0, 3),
+                      iframeHosts: [...document.querySelectorAll("iframe")].map(el => {
+                        try { return new URL(el.src, location.href).hostname; }
+                        catch (_error) { return "invalid-url"; }
+                      }).filter(host => host === "challenges.cloudflare.com").slice(0, 5)
+                    })"""
+                )
+                if (
+                    state.get("widgetStatus")
+                    or state.get("iframeHosts")
+                    or state.get("turnstileApiAvailable")
+                ):
+                    parsed = urlsplit(frame.url)
+                    frames.append(
+                        {
+                            "frame_host": parsed.hostname or "unknown",
+                            **state,
+                        }
+                    )
+            except Exception:
+                continue
+        return {
+            **events,
+            "turnstile_frames": frames[:8],
+        }
+
+    return snapshot
+
+
+def _sign_in(page, email: str, password: str, browser_diagnostics=None) -> None:
     _wait_for_login_form(page)
     # Streamlit preserves the selected tab across reruns. Explicitly activate
     # the sign-in tab so a previous signup-tab selection cannot capture input.
@@ -318,9 +405,17 @@ def _sign_in(page, email: str, password: str) -> None:
         )
 
     # Never submit credentials until Turnstile has produced a current valid token.
-    page.get_by_text(
-        "تم اجتياز التحقق الأمني. سيُستهلك الرمز بعد طلب المصادقة.", exact=True
-    ).wait_for(state="visible", timeout=45_000)
+    try:
+        page.get_by_text(
+            "تم اجتياز التحقق الأمني. سيُستهلك الرمز بعد طلب المصادقة.", exact=True
+        ).wait_for(state="visible", timeout=45_000)
+    except Exception:
+        if browser_diagnostics is not None:
+            print(
+                "TURNSTILE_UI_DIAGNOSTICS="
+                + json.dumps(browser_diagnostics(), ensure_ascii=False, sort_keys=True)
+            )
+        raise
     sign_in_form.get_by_role("button", name="تسجيل الدخول").click()
     try:
         page.locator("h1").filter(has_text="AI Council").wait_for(
@@ -436,12 +531,14 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
             has_touch=True,
         )
         page = context.new_page()
+        browser_diagnostics = _install_turnstile_browser_diagnostics(page)
         try:
             page.goto(authenticated_council_app, wait_until="domcontentloaded", timeout=30_000)
             _sign_in(
                 page,
                 config["SUPABASE_TEST_USER_A_EMAIL"],
                 config["SUPABASE_TEST_USER_A_PASSWORD"],
+                browser_diagnostics=browser_diagnostics,
             )
 
             # The browser receives only an opaque Fernet envelope, never raw tokens.
@@ -483,6 +580,7 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                 page,
                 config["SUPABASE_TEST_USER_B_EMAIL"],
                 config["SUPABASE_TEST_USER_B_PASSWORD"],
+                browser_diagnostics=browser_diagnostics,
             )
             sidebar_text = page.locator('[data-testid="stSidebar"]').inner_text()
             if config["SUPABASE_TEST_USER_B_EMAIL"] not in sidebar_text:
