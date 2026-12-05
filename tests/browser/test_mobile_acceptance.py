@@ -139,7 +139,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
         page = context.new_page()
         try:
             page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
-            page.locator("h1").filter(has_text="AI Council").wait_for(
+            page.locator(".council-brand .council-brand-ar").filter(has_text="مجلس العقول").wait_for(
                 state="visible", timeout=45_000
             )
             _open_sidebar(page)

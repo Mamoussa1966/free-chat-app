@@ -4844,21 +4844,83 @@ def _render_main_room_shell() -> None:
     This is presentation-only. It does not inspect prompt text, allocate lifecycle
     identities, execute diagnostics, or mutate canonical conversation state.
     """
-    st.markdown(
+    st.html(
         """<style>
-        /* Main-room visibility guard: do not let theme/browser rendering collapse
-           the semantic Streamlit heading elements used by the Council room. */
+        /* Keep the Council headings visible while reclaiming unused top whitespace. */
+        .block-container {
+            padding-top: 0.9rem !important;
+            padding-bottom: 1.5rem !important;
+        }
         [data-testid="stAppViewContainer"] h1,
         [data-testid="stAppViewContainer"] h2,
         [data-testid="stAppViewContainer"] h3 {
             visibility: visible !important;
             opacity: 1 !important;
         }
-        </style>""",
-        unsafe_allow_html=True,
+        .council-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin: 0 0 0.55rem 0;
+            padding: 0.6rem 0.85rem;
+            border: 1px solid rgba(128, 145, 170, 0.28);
+            border-radius: 15px;
+            background: linear-gradient(110deg, rgba(38, 83, 130, 0.12), rgba(108, 78, 154, 0.07));
+        }
+        .council-brand-mark {
+            width: 58px;
+            height: 58px;
+            flex: 0 0 58px;
+        }
+        .council-brand-copy {
+            min-width: 0;
+        }
+        .council-brand-name {
+            margin: 0;
+            font-size: 1.24rem;
+            line-height: 1.2;
+            font-weight: 780;
+            letter-spacing: 0.015em;
+        }
+        .council-brand-ar {
+            margin: 0.12rem 0 0 0;
+            font-size: 1rem;
+            line-height: 1.35;
+            font-weight: 720;
+        }
+        .council-brand-tagline {
+            margin: 0.16rem 0 0 0;
+            font-size: 0.78rem;
+            opacity: 0.76;
+        }
+        [data-testid="stCodeBlock"] {
+            max-width: 44rem;
+        }
+        </style>
+
+        <div class="council-brand" role="img" aria-label="AI Council — مجلس العقول">
+          <svg class="council-brand-mark" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="councilMarkGradient" x1="8" y1="7" x2="64" y2="65" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#35D8FF"/>
+                <stop offset="1" stop-color="#9367F5"/>
+              </linearGradient>
+            </defs>
+            <rect x="2.5" y="2.5" width="67" height="67" rx="21" fill="url(#councilMarkGradient)" fill-opacity=".10" stroke="url(#councilMarkGradient)" stroke-opacity=".8" stroke-width="1.8"/>
+            <path d="M25 25c-5-7 1-15 8-13 2-6 12-6 14 1 7-1 11 7 6 13 4 6-1 13-8 12H31c-7 1-11-6-6-13Z" stroke="url(#councilMarkGradient)" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M36 14v24M27 23l9 5 10-6M28 34l8-6 9 7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="27" cy="23" r="2" fill="#35D8FF"/><circle cx="46" cy="22" r="2" fill="#A879FF"/><circle cx="36" cy="28" r="2.2" fill="#FFFFFF"/>
+            <path d="M12 47c7-8 41-8 48 0M15 48c5 8 37 8 42 0" stroke="url(#councilMarkGradient)" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="13" cy="43" r="4" fill="#35D8FF"/><circle cx="59" cy="43" r="4" fill="#A879FF"/><circle cx="36" cy="54" r="4" fill="#35D8FF"/>
+            <path d="M17 44l9-4m29 4-9-4M36 50v-7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div class="council-brand-copy">
+            <p class="council-brand-name">AI Council</p>
+            <p class="council-brand-ar">مجلس العقول</p>
+            <p class="council-brand-tagline">عقول متعددة، قرار أذكى.</p>
+          </div>
+        </div>""",
     )
-    st.divider()
-    st.subheader("💬 غرفة المحادثة")
 
 
 def _active_chat_without_initialization() -> dict:
@@ -6426,7 +6488,7 @@ def run_app() -> None:
         "storage_enabled": storage_enabled,
     }
     _render_main_room_shell()
-    st.title("🏛️ AI Council — Shared Context Arena")
+    st.title("غرفة المجلس")
     st.caption(f"{DISPLAY_VERSION} • المستخدم (المقعد 6) + {len(get_seats())} مقاعد API • Gemini / Cloudflare Workers AI بعد تأكيد الخطة المجانية • Provider: {PROVIDER_VERSION}")
     if (
         str(st.session_state.get("_new_chat_notice_id") or "")
@@ -6446,9 +6508,10 @@ def run_app() -> None:
 
     with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
         if runtime_commit_proven:
+            st.caption("Runtime checkout commit: انسخ معرّف النسخة للمقارنة مع GitHub")
+            st.code(runtime_commit, language=None)
             st.caption(
-                f"Runtime checkout commit: `{runtime_commit}` · source: `{runtime_commit_source}` "
-                "· قارن SHA مع رأس فرع gitops-v0.4-final في GitHub."
+                f"المصدر: `{runtime_commit_source}` · الفرع المرجعي: `gitops-v0.4-final`."
             )
         else:
             st.warning(
