@@ -175,6 +175,31 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "visible_sidebar_text": sidebar_text,
             }
 
+            # Advanced diagnostics stay available but do not occupy the default sidebar view.
+            provider_group = sidebar.locator('[data-testid="stExpander"]').filter(
+                has_text="🧪 تشخيصات المزوّدين"
+            ).first
+            provider_details = provider_group.locator("details")
+            assert provider_details.count() == 1
+            assert provider_details.evaluate("(element) => element.open") is False
+            provider_details.locator("summary").click()
+            assert page.get_by_role("button", name="🔍 فحص جميع الوكلاء الآن").is_visible()
+            assert page.get_by_role("button", name="🧪 اختبار Cloudflare Workers AI فقط").is_visible()
+            assert page.get_by_role("button", name="🧪 اختبار Gemini فقط").is_visible()
+            provider_details.locator("summary").click()
+
+            platform_group = sidebar.locator('[data-testid="stExpander"]').filter(
+                has_text="🧰 صحة المنصة والتدقيقات"
+            ).first
+            platform_details = platform_group.locator("details")
+            assert platform_details.count() == 1
+            assert platform_details.evaluate("(element) => element.open") is False
+            platform_details.locator("summary").click()
+            assert page.get_by_role("button", name="🩺 Platform Health").is_visible()
+            assert page.get_by_role("button", name="🔐 Security Isolation Audit").is_visible()
+            assert page.get_by_role("button", name="🧠 Context Compaction Audit").is_visible()
+            platform_details.locator("summary").click()
+
             # Creating an empty local chat is safe: no message is sent and no provider is called.
             page.get_by_role(
                 "button", name="➕ محادثة جديدة مستقلة"
