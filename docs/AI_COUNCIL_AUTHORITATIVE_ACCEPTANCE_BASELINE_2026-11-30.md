@@ -7777,3 +7777,23 @@ This entry supersedes the immediately preceding baseline statement that Streamli
 - **G9 acceptance decision: CLOSED — PASS under the strict $0 policy**, based on the owner attestation that no purchase, payment method, payment, or charge authorization was provided. The separate technical dataset-inventory caveat above remains explicit and is not relabeled as a machine-verified absence.
 - No production source/ref/deployment, Cloudflare setting/traffic, plan/billing, payment method, secret, permission, token scope, Supabase/Auth/RLS/database state, provider API, or paid service was changed. No PR merge or deployment was performed.
 - Public Beta release authorization remains a separate owner decision; closing G9 does not itself trigger a release or deploy.
+
+
+---
+
+## PUBLIC BETA — GO declaration and owner release decision — 2026-12-05
+
+### Owner decision
+The project owner explicitly directs that, following the recorded G9 closure, the project status be declared **PUBLIC BETA — GO** and that the decision be entered into the project records.
+
+### Release disposition
+- **G9: CLOSED — PASS under the strict $0 acceptance scope**, as documented in the preceding G9 closure entry and Issue #79 comment https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7436499139.
+- **Project release status: PUBLIC BETA — GO**, by explicit owner decision dated 2026-12-05.
+- This is a release-readiness/status declaration. It does not itself perform a production deployment, publish a new build, change traffic or access, or alter the production branch.
+- Current production baseline remains the previously verified gitops-v0.4-final SHA 56d17132a15305ed9a6af592c0e5d23458f162fb; no production code or runtime changes are part of this record.
+- The Log Explorer (Legacy) purchase/activation remains explicitly excluded. Owner attestation remains: no subscription, purchase, payment, payment details, or charge authorization. The technical dataset-inventory limitation remains disclosed; G9 PASS is scoped to the zero-cost acceptance decision and non-purchase.
+- Mandatory controls remain in force after GO: $0 cost; no paid provider/API calls; no paid Cloudflare add-ons; no secrets or credentials in chat; no unauthorized changes to production, billing, permissions, traffic, Supabase/Auth/RLS, or provider configuration. Any future deployment or operational change requires its own explicit, scoped authorization.
+- No PR was merged, no workflow rerun was initiated, no deployment was triggered, and no Cloudflare/Supabase settings were changed as part of this declaration.
+
+### Authoritative status
+**PUBLIC BETA — GO (owner-authorized status declaration; no deployment executed).**
