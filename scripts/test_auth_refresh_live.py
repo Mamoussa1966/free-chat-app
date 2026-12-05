@@ -45,6 +45,15 @@ class StatusOnlyTransport:
         return response
 
 
+class AuthRefreshProbeError(RuntimeError):
+    """Safe phase metadata for browser-side Turnstile probe failures."""
+
+    def __init__(self, stage: str, cause_type: str) -> None:
+        self.stage = stage
+        self.cause_type = cause_type
+        super().__init__("Turnstile acquisition failed during a recorded probe stage.")
+
+
 def required(name: str, *, strip: bool = True) -> str:
     value = os.environ.get(name, "")
     if not value.strip():
@@ -116,10 +125,14 @@ function renderTurnstile() {{
     worker = Thread(target=server.serve_forever, daemon=True)
     worker.start()
     browser = None
+    stage = "playwright_initialization"
     try:
         with sync_playwright() as playwright:
+            stage = "chromium_launch"
             browser = playwright.chromium.launch(headless=True)
+            stage = "browser_page_create"
             page = browser.new_page()
+            stage = "loopback_page_navigation"
             page.goto(
                 f"http://127.0.0.1:{server.server_port}/",
                 wait_until="domcontentloaded",
@@ -168,12 +181,13 @@ function renderTurnstile() {{
             page.on("pageerror", on_page_error)
             page.on("response", on_response)
             page.on("requestfailed", on_request_failed)
+            stage = "turnstile_token_wait"
             try:
                 page.wait_for_function(
                     "() => typeof window.__turnstileToken === 'string' && window.__turnstileToken.length > 0",
                     timeout=45_000,
                 )
-            except Exception:
+            except Exception as wait_error:
                 try:
                     browser_state = page.evaluate(
                         """() => {
@@ -203,13 +217,16 @@ function renderTurnstile() {{
                         sort_keys=True,
                     )
                 )
-                raise RuntimeError(
-                    "Turnstile browser did not provide a token; safe diagnostics were emitted."
-                ) from None
+                raise AuthRefreshProbeError(stage, type(wait_error).__name__) from None
+            stage = "turnstile_token_read"
             token = page.evaluate("window.__turnstileToken")
             if not isinstance(token, str) or not token:
-                raise RuntimeError("Turnstile did not return a valid Test token.")
+                raise AuthRefreshProbeError(stage, "invalid_token_result")
             return token
+    except AuthRefreshProbeError:
+        raise
+    except Exception as exc:
+        raise AuthRefreshProbeError(stage, type(exc).__name__) from None
     finally:
         if browser is not None:
             browser.close()
@@ -287,8 +304,10 @@ def main() -> int:
 
     try:
         for label, (email, password) in accounts.items():
+            stage = "turnstile_token_acquisition"
             try:
                 captcha_token = obtain_turnstile_token(site_key)
+                stage = "supabase_password_sign_in"
                 initial = auth.sign_in(email, password, captcha_token=captcha_token)
                 active_sessions[label] = initial
                 user_ids[label] = initial.user_id
@@ -299,6 +318,7 @@ def main() -> int:
                 # of expiry. This changes only this local in-memory snapshot.
                 expired_state = initial.to_state()
                 expired_state["expires_at"] = int(time.time()) - 1
+                stage = "session_restore_refresh"
                 restored = auth.restore_or_refresh(expired_state)
                 active_sessions[label] = restored
                 assert_identity(label, initial, restored, initial.refresh_token)
@@ -306,6 +326,7 @@ def main() -> int:
 
                 # Prove the newly rotated refresh token is itself usable,
                 # without reusing the old token or triggering reuse detection.
+                stage = "rotated_refresh_token_chain"
                 chained = auth.refresh_session(restored.refresh_token)
                 active_sessions[label] = chained
                 assert_identity(label, initial, chained, restored.refresh_token)
@@ -315,9 +336,12 @@ def main() -> int:
                 failures.append(label)
                 status = transport.last_status
                 status_label = str(status) if status is not None else "unknown"
+                failure_stage = exc.stage if isinstance(exc, AuthRefreshProbeError) else stage
+                failure_type = exc.cause_type if isinstance(exc, AuthRefreshProbeError) else type(exc).__name__
                 print(
                     f"AUTH_ACCOUNT_{label}_REFRESH=FAIL; "
-                    f"error_type={type(exc).__name__}; http_status={status_label}",
+                    f"failure_stage={failure_stage}; error_type={failure_type}; "
+                    f"http_status={status_label}",
                     file=sys.stderr,
                 )
 
