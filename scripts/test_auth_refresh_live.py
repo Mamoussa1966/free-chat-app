@@ -11,8 +11,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import site
 import subprocess
+import tempfile
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -74,10 +74,10 @@ def check(condition: bool, message: str) -> None:
 
 def ensure_playwright_browser() -> None:
     """Install the pinned browser test dependency only when the runner lacks it."""
-    site.addsitedir(site.getusersitepackages())
     try:
         from playwright.sync_api import sync_playwright
     except ModuleNotFoundError:
+        dependency_dir = Path(tempfile.mkdtemp(prefix="ai-council-auth-test-deps-"))
         subprocess.run(
             [
                 sys.executable,
@@ -86,12 +86,14 @@ def ensure_playwright_browser() -> None:
                 "install",
                 "--disable-pip-version-check",
                 "--no-input",
+                "--target",
+                str(dependency_dir),
                 "playwright==1.64.1",
             ],
             check=True,
             timeout=180,
         )
-        site.addsitedir(site.getusersitepackages())
+        sys.path.insert(0, str(dependency_dir))
         try:
             from playwright.sync_api import sync_playwright
         except ModuleNotFoundError as exc:
