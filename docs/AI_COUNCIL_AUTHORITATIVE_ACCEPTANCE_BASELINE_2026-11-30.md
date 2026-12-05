@@ -7711,3 +7711,42 @@ A fresh read of the exact current Production source at `gitops-v0.4-final` HEAD 
 - A read-only attempt to open the public Streamlit URL through the available web reader was inaccessible; no live runtime value was obtained. No app deployment, PR, secret, permission, provider call, or paid service was changed.
 
 The remaining Streamlit step is limited to reading the existing on-page fields: `Runtime checkout commit` (including its source) and `وقت بدء عملية Streamlit الحالية` (timestamp/PID/`linux_procfs`). No code change is currently justified.
+
+
+---
+
+## G9 — live Streamlit identity accepted; sole remaining Legacy-state blocker — 2026-12-05
+
+This entry supersedes the immediately preceding baseline statement that Streamlit runtime identity was still unverified. The owner supplied the actual live Production app read-back, and it was compared with an independent GitHub read of the protected Production branch.
+
+### Streamlit live runtime identity — PASS
+- Owner-supplied app field `Runtime checkout commit`: `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- Runtime SHA source: `git_rev_parse_HEAD`.
+- Independently fetched `gitops-v0.4-final` branch HEAD: `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- Exact runtime/Production SHA equality: PASS.
+- Live process start: `2026-12-05 13:04:19 AST` (Riyadh UTC+03), `2026-12-05 10:04:19 UTC`.
+- PID: `292`; source: `linux_procfs`.
+- Evidence was recorded in Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7436199364.
+- Do not request this read-back again unless Production HEAD changes or a new process identity is specifically needed after a restart.
+
+### Reconciled G9 evidence — retain prior accepted scope
+- Worker active Version `6f788c38`, Ready, 100% allocated and mapped by Cloudflare to Production SHA `56d17132a15305ed1a9af592c0e5d23458f162fb`: PASS, based on owner-supplied deployment UI.
+- Production Wrangler blob `17c8771a9a507aecb4e19c7bc1b13345d701ae6b`: standard Logs, invocation logs/persistence, Traces/persistence and Issue Detection enabled: PASS.
+- Owner's captured-period Observability UI (0 Success, 0 Errors, “No events found”; account Usage by dataset “No data for the selected period”; captured deployment 0 req/sec/0% errors): accepted as owner-attested no events/data in those displayed periods only. Not an all-time ingestion total.
+- Workers AI Last 30 days “No usage in this time range”: accepted as owner-attested dashboard result. Do not replace with the workflow's narrower one-UTC-day query.
+- Workers Free/no visible invoices or paid subscriptions/Billable Usage no visible data and “No data available for download”: accepted as owner-attested UI observations only. API 403/404 limitations do not overturn them; do not claim independent numeric-zero billing proof.
+- Worker Settings “No destinations available”: accepted for export destinations only. It does not establish the separate Log Explorer (Legacy) dataset/add-on state.
+
+### Sole remaining G9 evidence item — Log Explorer (Legacy)
+- Explicit account-level Log Explorer (Legacy) dataset/add-on state is still not established in the evidence record.
+- No-destinations, no events, and no data in selected period are not substitutes for the Legacy state.
+- No Legacy dataset/add-on may be enabled, created, purchased, configured, or deleted to obtain evidence.
+- Available GitHub connection has no workflow-dispatch operation, and no Cloudflare account read connector is available in this session. A metered browser automation path is excluded by the mandatory $0 policy. Therefore the assistant cannot safely retrieve this account-specific state without an owner-supplied read-only dashboard value.
+- Required read-back is one explicit statement from Cloudflare account-level Observability → Logs / Log Explorer (Legacy): whether the Legacy dataset/add-on is present/enabled, absent/disabled, or not available in the account. Read only; make no changes. No screenshot is required if the exact displayed status can be transcribed.
+
+### Final G9 disposition
+- Streamlit runtime identity: PASS.
+- Worker deployment/source binding and standard Observability Wrangler configuration: PASS.
+- Previously accepted owner-attested Observability activity, Workers AI 30-day dashboard result, and billing UI observations: retained with their stated limits.
+- Log Explorer (Legacy): UNVERIFIED — sole remaining blocker.
+- G9 remains OPEN / PARTIAL; Public Beta remains NO-GO / BLOCKED. Do not create a redundant production PR or redeploy. No production source/ref/deployment, Cloudflare setting, traffic, plan/billing, secret, permission, token scope, Supabase/Auth/RLS/database state, provider API, or paid service was changed.
