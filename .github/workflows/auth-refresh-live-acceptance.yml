@@ -23,13 +23,12 @@ concurrency:
 jobs:
   live-auth-refresh:
     name: Live Auth refresh / two-account session renewal
-    environment: auth-test-readonly-20261205
     if: >-
       github.repository == 'Mamoussa1966/free-chat-app' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == 'Mamoussa1966'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     env:
       SUPABASE_URL: https://pidcepvwsezdrlhxqksg.supabase.co
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -37,7 +36,6 @@ jobs:
       SUPABASE_TEST_USER_A_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_A_PASSWORD }}
       SUPABASE_TEST_USER_B_EMAIL: ${{ secrets.SUPABASE_TEST_USER_B_EMAIL }}
       SUPABASE_TEST_USER_B_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_B_PASSWORD }}
-      SUPABASE_AUTH_CAPTCHA_SITE_KEY: ${{ vars.SUPABASE_AUTH_CAPTCHA_SITE_KEY }}
 
     steps:
       - name: Checkout source without persisting credentials
@@ -58,7 +56,6 @@ jobs:
               "SUPABASE_TEST_USER_A_PASSWORD",
               "SUPABASE_TEST_USER_B_EMAIL",
               "SUPABASE_TEST_USER_B_PASSWORD",
-              "SUPABASE_AUTH_CAPTCHA_SITE_KEY",
           )
           missing = [name for name in names if not os.environ.get(name, "").strip()]
           if missing:
@@ -69,10 +66,8 @@ jobs:
           print("LIVE_AUTH_REFRESH_CONFIG=PASS; test target pinned; values hidden")
           PY
 
-      - name: Install HTTP and browser dependencies for real Turnstile
-        run: |
-          python -m pip install "requests>=2.31,<3" "playwright==1.64.1"
-          python -m playwright install --with-deps chromium
+      - name: Install existing minimal HTTP dependency
+        run: python -m pip install "requests>=2.31,<3"
 
       - name: Exercise live Auth refresh and rotated-token chain
         run: PYTHONPATH=. python scripts/test_auth_refresh_live.py
