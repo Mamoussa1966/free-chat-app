@@ -17,6 +17,7 @@ import sys
 import time
 from urllib.error import URLError
 from urllib.request import urlopen
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -30,6 +31,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 TEST_PROJECT_URL = "https://pidcepvwsezdrlhxqksg.supabase.co"
+# Public, deterministic Cloudflare test key; confined to this isolated test harness.
+TEST_TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 TEST_PUBLISHABLE_KEY_SHA256 = "4466db377d54ad52d16b78002fa97e0cadfff82cd3691b143ecd93ffb0377b32"
 TEST_EMAIL_SHA256 = {
     "A": "f6cfaac879514b2d2f5ace8c2fe076d14c08639d669d40eb2f8cf3af87273d31",
@@ -52,6 +55,7 @@ def _required_env(name: str) -> str:
 def _load_pinned_test_config() -> dict[str, str]:
     url = _required_env("SUPABASE_URL").rstrip("/")
     key = _required_env("SUPABASE_PUBLISHABLE_KEY")
+    site_key = TEST_TURNSTILE_SITE_KEY
     emails = {
         "A": _required_env("SUPABASE_TEST_USER_A_EMAIL").strip().casefold(),
         "B": _required_env("SUPABASE_TEST_USER_B_EMAIL").strip().casefold(),
@@ -66,6 +70,7 @@ def _load_pinned_test_config() -> dict[str, str]:
     return {
         "SUPABASE_URL": url,
         "SUPABASE_PUBLISHABLE_KEY": key,
+        "SUPABASE_AUTH_CAPTCHA_SITE_KEY": site_key,
         "SUPABASE_TEST_USER_A_EMAIL": emails["A"],
         "SUPABASE_TEST_USER_A_PASSWORD": _required_env("SUPABASE_TEST_USER_A_PASSWORD"),
         "SUPABASE_TEST_USER_B_EMAIL": emails["B"],
@@ -94,6 +99,7 @@ def authenticated_council_app():
         "SUPABASE_URL": config["SUPABASE_URL"],
         "SUPABASE_PUBLISHABLE_KEY": config["SUPABASE_PUBLISHABLE_KEY"],
         "SUPABASE_AUTH_ENABLED": "true",
+        "SUPABASE_AUTH_CAPTCHA_SITE_KEY": config["SUPABASE_AUTH_CAPTCHA_SITE_KEY"],
         "SUPABASE_SESSION_ENCRYPTION_KEY": encryption_key,
     }
     process = None
@@ -118,6 +124,7 @@ def authenticated_council_app():
             "SUPABASE_AUTH_ENABLED",
             "SUPABASE_URL",
             "SUPABASE_PUBLISHABLE_KEY",
+            "SUPABASE_AUTH_CAPTCHA_SITE_KEY",
             "SUPABASE_SESSION_ENCRYPTION_KEY",
             "SUPABASE_TEST_USER_A_EMAIL",
             "SUPABASE_TEST_USER_A_PASSWORD",
@@ -182,6 +189,7 @@ def test_auth_browser_fixture_removes_temporary_secrets_when_server_start_fails(
         lambda: {
             "SUPABASE_URL": TEST_PROJECT_URL,
             "SUPABASE_PUBLISHABLE_KEY": "test-publishable-key",
+            "SUPABASE_AUTH_CAPTCHA_SITE_KEY": "test-turnstile-sitekey",
             "SUPABASE_TEST_USER_A_EMAIL": "a@example.invalid",
             "SUPABASE_TEST_USER_A_PASSWORD": "test-password-a",
             "SUPABASE_TEST_USER_B_EMAIL": "b@example.invalid",
@@ -234,8 +242,10 @@ def test_auth_browser_fixture_removes_temporary_secrets_when_server_start_fails(
             "SUPABASE_TEST_USER_A_PASSWORD",
             "SUPABASE_TEST_USER_B_EMAIL",
             "SUPABASE_TEST_USER_B_PASSWORD",
+            "SUPABASE_AUTH_CAPTCHA_SITE_KEY",
         )
     )
+    assert 'SUPABASE_AUTH_CAPTCHA_SITE_KEY = "test-turnstile-sitekey"' in captured["secrets_text"]
     assert not any(
         marker in captured["secrets_text"]
         for marker in (
@@ -275,7 +285,93 @@ def _wait_for_login_form(page) -> None:
     page.get_by_label("البريد الإلكتروني").first.wait_for(state="visible", timeout=15_000)
 
 
-def _sign_in(page, email: str, password: str) -> None:
+
+def _install_turnstile_browser_diagnostics(page):
+    """Collect bounded browser metadata without capturing credentials or tokens."""
+    events = {
+        "console_error_frames": [],
+        "page_error_types": [],
+        "turnstile_responses": [],
+        "turnstile_request_failures": [],
+    }
+
+    def safe_location(raw_url: str) -> str:
+        parsed = urlsplit(raw_url)
+        if parsed.hostname != "challenges.cloudflare.com":
+            return ""
+        return f"{parsed.hostname}{parsed.path[:120]}"
+
+    def on_console(message):
+        if message.type != "error" or len(events["console_error_frames"]) >= 8:
+            return
+        location = safe_location((message.location or {}).get("url", ""))
+        if location:
+            events["console_error_frames"].append(location)
+
+    def on_page_error(error):
+        if len(events["page_error_types"]) < 8:
+            events["page_error_types"].append(type(error).__name__)
+
+    def on_response(response):
+        location = safe_location(response.url)
+        if location and len(events["turnstile_responses"]) < 12:
+            events["turnstile_responses"].append(
+                {"resource": location, "status": int(response.status)}
+            )
+
+    def on_request_failed(request):
+        location = safe_location(request.url)
+        if location and len(events["turnstile_request_failures"]) < 12:
+            failure = request.failure or "unknown"
+            safe_failure = str(failure).split(":")[0][:48]
+            events["turnstile_request_failures"].append(
+                {"resource": location, "failure": safe_failure}
+            )
+
+    page.on("console", on_console)
+    page.on("pageerror", on_page_error)
+    page.on("response", on_response)
+    page.on("requestfailed", on_request_failed)
+
+    def snapshot():
+        frames = []
+        for frame in page.frames:
+            try:
+                state = frame.evaluate(
+                    """() => ({
+                      turnstileApiAvailable: !!window.turnstile &&
+                        typeof window.turnstile.render === "function",
+                      widgetStatus: [...document.querySelectorAll("[data-turnstile-status]")]
+                        .map(el => (el.innerText || "").slice(0, 180)).slice(0, 3),
+                      iframeHosts: [...document.querySelectorAll("iframe")].map(el => {
+                        try { return new URL(el.src, location.href).hostname; }
+                        catch (_error) { return "invalid-url"; }
+                      }).filter(host => host === "challenges.cloudflare.com").slice(0, 5)
+                    })"""
+                )
+                if (
+                    state.get("widgetStatus")
+                    or state.get("iframeHosts")
+                    or state.get("turnstileApiAvailable")
+                ):
+                    parsed = urlsplit(frame.url)
+                    frames.append(
+                        {
+                            "frame_host": parsed.hostname or "unknown",
+                            **state,
+                        }
+                    )
+            except Exception:
+                continue
+        return {
+            **events,
+            "turnstile_frames": frames[:8],
+        }
+
+    return snapshot
+
+
+def _sign_in(page, email: str, password: str, browser_diagnostics=None) -> None:
     _wait_for_login_form(page)
     # Streamlit preserves the selected tab across reruns. Explicitly activate
     # the sign-in tab so a previous signup-tab selection cannot capture input.
@@ -308,6 +404,18 @@ def _sign_in(page, email: str, password: str) -> None:
             "The active sign-in form did not retain the intended test-account credentials."
         )
 
+    # Never submit credentials until Turnstile has produced a current valid token.
+    try:
+        page.get_by_text(
+            "تم اجتياز التحقق الأمني. سيُستهلك الرمز بعد طلب المصادقة.", exact=True
+        ).wait_for(state="visible", timeout=45_000)
+    except Exception:
+        if browser_diagnostics is not None:
+            print(
+                "TURNSTILE_UI_DIAGNOSTICS="
+                + json.dumps(browser_diagnostics(), ensure_ascii=False, sort_keys=True)
+            )
+        raise
     sign_in_form.get_by_role("button", name="تسجيل الدخول").click()
     try:
         page.locator("h1").filter(has_text="AI Council").wait_for(
@@ -423,12 +531,14 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
             has_touch=True,
         )
         page = context.new_page()
+        browser_diagnostics = _install_turnstile_browser_diagnostics(page)
         try:
             page.goto(authenticated_council_app, wait_until="domcontentloaded", timeout=30_000)
             _sign_in(
                 page,
                 config["SUPABASE_TEST_USER_A_EMAIL"],
                 config["SUPABASE_TEST_USER_A_PASSWORD"],
+                browser_diagnostics=browser_diagnostics,
             )
 
             # The browser receives only an opaque Fernet envelope, never raw tokens.
@@ -470,6 +580,7 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                 page,
                 config["SUPABASE_TEST_USER_B_EMAIL"],
                 config["SUPABASE_TEST_USER_B_PASSWORD"],
+                browser_diagnostics=browser_diagnostics,
             )
             sidebar_text = page.locator('[data-testid="stSidebar"]').inner_text()
             if config["SUPABASE_TEST_USER_B_EMAIL"] not in sidebar_text:
