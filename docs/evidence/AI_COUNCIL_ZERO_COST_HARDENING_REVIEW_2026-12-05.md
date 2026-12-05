@@ -91,3 +91,14 @@ No Supabase Auth, CAPTCHA, RLS, schema, database, Edge Function, or project conf
 - H2 was prepared as independent Draft PR #159 directly against Production HEAD `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`, so it does not depend on merging #157 and can receive normal PR CI. Head at opening: `f59cd9a8981a5b0d3c356f93675b9103393c14f4`. Exact-head checks at record time: Mobile UI browser #47548719119, AI Council CI #47548719214, Supabase RLS #47548719189, and Voice browser #47548719182 were in progress; Dependabot #47548719156 was skipped. No PASS is claimed for these pending runs.
 - The earlier dependent Draft #158 was closed as SUPERSEDED to remove duplicate review surface. It was not merged or deployed. Independent replacement is #159.
 - PR #157 and #159 both remain Draft. No production branch movement, merge, deployment, provider request/inference, Secret change, Supabase/Cloudflare write, billing/payment action, or permission change occurred.
+
+
+## 8. Latest PR #159 exact-head checks — 2026-12-05
+At PR #159 head `f59cd9a8981a5b0d3c356f93675b9103393c14f4`:
+- AI Council CI #47548719214: **SUCCESS**.
+- Mobile UI acceptance browser smoke #47548719119: **SUCCESS**, including Supabase Auth UI acceptance and real Council phone viewport.
+- Voice virtual-microphone browser smoke #47548719182: **SUCCESS**.
+- Supabase RLS database tests #47548719189: **IN_PROGRESS** at the last check; the isolated local Supabase stack startup had not completed, so no RLS PASS is claimed yet.
+- Dependabot Python Compatibility #47548719156: **SKIPPED** (not a failure).
+
+PR #159 remains Draft/open/unmerged until the remaining RLS workflow completes and all exact-head evidence is reviewed. No successful test was manually repeated; these workflows were automatically triggered by the PR event. The only outstanding status in this PR check set is the isolated local RLS workflow.
