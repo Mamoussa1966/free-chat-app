@@ -1,0 +1,86 @@
+# AI Council — Zero-Cost Dispatch Hardening Review
+**Date:** 2026-12-05 (Asia/Riyadh)  
+**Scope:** Read-only acceptance/security review plus non-production draft remediation.  
+**Production baseline:** `gitops-v0.4-final` = `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`.  
+**Authoritative acceptance record at review start:** evidence branch commit `035eb7834134ce5abf40f9156af181e4a88657ab`; latest Issue #79 continuation comment `7442100874`.
+
+## 1. Preserved accepted state — do not reopen
+- Owner-declared **PUBLIC BETA — GO** remains the current project status. It is a release/status decision, not a claim that every future hardening enhancement is complete.
+- Production HEAD and owner-supplied Streamlit runtime SHA match `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`; Runtime Match was PASS.
+- PR #156 is merged. Relevant post-merge AI Council CI, Voice browser, mobile phone viewport, HOTFIX164.16 and HOTFIX164.17 runs are recorded PASS. HOTFIX164.15 publish job was SKIPPED on push; no GitHub Release publication is claimed.
+- Auth Refresh run #47542791092 passed for both disposable test identities. Preserve this result; do not rerun absent a relevant change/regression.
+- G9 is CLOSED — PASS under the strict $0 scope. Previously accepted Cloudflare Worker deployment/source binding and standard Wrangler evidence remain PASS. PR #156 changed application/test files only; do not create a new Cloudflare gate or redeploy Worker solely because the app HEAD advanced.
+- Do not independently merge superseded PRs #154 or #155. PR #153 is a UX plan, not a production requirement.
+
+## 2. New source-level hardening findings (not evidence of paid usage)
+### H1 — Gemini Free-tier confirmation is not bound to project/key
+Read-only source inspection of Production `providers.py` found `gemini_free_tier_is_confirmed()` checking only the boolean `GEMINI_API_ZERO_COST_CONFIRMED`. It does not compare the currently configured Google project ID or the active API-key fingerprint. The voice transcription entry point likewise previously checked the boolean but not that the credential passed to it matched the attested key.
+
+**Risk classification:** Defense-in-depth gap / stale-attestation risk. This finding does not prove that a paid request occurred, that a key changed, or that the current Google project is billable.
+
+**Remediation prepared:** Draft PR #157 adds a fail-closed binding requiring:
+1. explicit operator confirmation;
+2. valid `GEMINI_PROJECT_ID`;
+3. exact equality with `GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID`;
+4. a valid 64-character SHA-256 fingerprint in `GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256`;
+5. constant-time comparison with the active `GEMINI_API_KEY` / `GOOGLE_API_KEY`; and
+6. for voice transcription, a fingerprint check against the exact credential passed to that function.
+
+A project switch, key rotation, missing setting, malformed project/fingerprint, or voice-key mismatch fails closed before provider dispatch. Tests use fake credentials and mocked transport. The fingerprint is generated locally from hidden input; the raw key must never be sent in chat, committed, or printed in logs.
+
+**PR #157:** https://github.com/Mamoussa1966/free-chat-app/pull/157  
+Branch: `fix/gemini-zero-cost-attestation-binding-20261205`  
+Base: exact Production SHA `bb83a4235dbaf6a57b7f7950cd7f2128be2ead86`  
+Head at opening: `9aab595b4756b6fa7ecaa94b8faa6b3800ea7eca`  
+Status: Draft / OPEN / UNMERGED. AI Council CI run #47548472384 was queued/in progress at the time of this record; Dependabot Python Compatibility run #47548472381 was SKIPPED. No PASS is claimed until the exact-head run completes and is inspected.
+
+The PR does not auto-enable Gemini. Until the exact project is owner-verified as Free Tier with no paid billing association and all four settings are securely configured, Gemini remains blocked. The settings are an operator attestation, not a live Google billing API.
+
+### H2 — app dispatch gate does not freshly revalidate the model allowlist
+Read-only source inspection of Production `main.py` found that `_dispatch_gate` validates Request ID, round, credential presence, and that the caller-supplied model list is non-empty. It does not accept or compare a fresh application-owned approved-model snapshot. The normal user-submission path captures model candidates earlier, then the round dispatch path passes that candidate tuple to `call_seat`. In `providers.py`, Cloudflare has a direct-call allowlist recheck, while the Gemini branch can consume a supplied candidate tuple.
+
+**Risk classification:** Missing defense-in-depth check at the final app dispatch boundary. This is not evidence that an unapproved or billable model was actually dispatched.
+
+**Remediation design:** Port the previously tested intent of PR #135 onto the current Production HEAD in a separate, narrow Draft PR:
+- take a fresh `get_model_candidates_for_dispatch(seat)` snapshot immediately before each real provider dispatch;
+- require every supplied candidate to be in that snapshot; reject mixed approved/unapproved tuples rather than filtering silently;
+- fail closed with a stable reason such as `FREE_MODEL_NOT_APPROVED` before `call_seat`;
+- enable this enforcement only on the real user-submission path and production diagnostics that can call providers; preserve offline fake-adapter test seams explicitly;
+- add regression tests proving empty, unapproved, and mixed tuples produce zero provider calls and zero attempted models.
+
+Do not merge stale PR #135 directly: it is based on an earlier Production SHA. Rebuild the change against `bb83a423...` after PR #157's exact-head verification, or as a dependent branch with a clearly documented dependency.
+
+## 3. Read-only Supabase Production inspection
+Project `ai-council-storage-prod` (`wzhsilufajemyqtednie`) was read only:
+- Project state: `ACTIVE_HEALTHY`; Postgres 17.11.0.003.
+- Migration `20261202091508_worker_admin_dispatch_invoker_wrapper` and subsequent Worker Admin owner-identity migrations are present in Production migration history. Do not reapply the migration from stale PR #143.
+- Security/performance/health advisor coverage returned complete.
+- One security warning remains: `auth_leaked_password_protection` is disabled. This is a known Free-plan limitation in the current project record; do not recommend a paid upgrade under the $0 policy.
+- Two informational performance findings report missing covering indexes for `private_cloudflare.worker_admin_operators.created_by` and `updated_by` foreign keys. No production DDL was run. Consider indexes only if measured workload/EXPLAIN evidence justifies a separately reviewed migration.
+
+No Supabase Auth, CAPTCHA, RLS, schema, database, Edge Function, or project configuration was changed during this review.
+
+## 4. Open PR inventory — classification, not a request to merge
+- #157: new Gemini project/key-binding hardening Draft; exact-head CI pending at record time.
+- #135: old dispatch-gate proposal on stale base; use only as implementation reference, never merge as-is.
+- #133: old Gemini binding proposal on stale base; superseded by the current-base #157.
+- #143: Worker Admin invoker wrapper migration is already present in Production migration history; do not reapply or merge blindly from its stale base.
+- #154 and #155: explicitly superseded by merged #156; do not merge.
+- #153: UX planning document only; no immediate production action.
+- #134 and #136: documentation drafts with stale pre-#156 state; do not merge without a fresh reconciliation.
+- #127/#128: historical non-operator denial test proposals on older bases; preserve accepted evidence and do not rerun unless a new security requirement appears.
+- #118: autonomous Gemini agent remains paused until a separately verified zero-cost Gemini credential/project condition; do not enable.
+- #112: Clerk pilot is historical; native Supabase Auth remains the production direction.
+
+## 5. Execution order and safety boundaries
+1. Inspect exact-head results for PR #157. Fix only actual failures; do not repeat successful checks.
+2. If PR #157 passes, leave it Draft for owner review. Before any future promotion, the owner must personally inspect the exact diff and use the existing protected controlled-promotion process. No direct merge/auto-merge/bypass.
+3. Prepare a separate current-base Draft PR for H2 dispatch-bound allowlist revalidation; run only relevant tests and exact-head CI.
+4. Only after a separate explicit owner decision to promote, and only after confirming the new Gemini settings can be configured without exposing credentials, consider promotion. A promotion must not trigger a live Gemini call automatically.
+5. Do not change Production, Cloudflare, Supabase, Secrets, permissions, billing, traffic, or provider inference during this hardening review. Strict $0 policy remains mandatory.
+
+## 6. Actions and non-actions recorded
+- Created one non-production branch and Draft PR #157 from the exact Production HEAD.
+- No production branch movement, merge, deployment, Streamlit setting change, provider API call/inference, Supabase write/DDL, Cloudflare operation, billing action, payment, secret read/change, or permission change.
+- Existing PASS evidence was retained; no previously accepted gate was reopened.
+- This document is an evidence-only addendum. It does not change the owner's PUBLIC BETA — GO declaration or authorize a release/promotion.
