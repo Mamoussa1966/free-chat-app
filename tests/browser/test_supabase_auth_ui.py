@@ -52,6 +52,9 @@ def _required_env(name: str) -> str:
 def _load_pinned_test_config() -> dict[str, str]:
     url = _required_env("SUPABASE_URL").rstrip("/")
     key = _required_env("SUPABASE_PUBLISHABLE_KEY")
+    site_key = _required_env("SUPABASE_AUTH_CAPTCHA_SITE_KEY")
+    if len(site_key) > 255 or any(character.isspace() for character in site_key):
+        raise RuntimeError("Auth browser acceptance is blocked: Turnstile sitekey format is invalid.")
     emails = {
         "A": _required_env("SUPABASE_TEST_USER_A_EMAIL").strip().casefold(),
         "B": _required_env("SUPABASE_TEST_USER_B_EMAIL").strip().casefold(),
@@ -66,6 +69,7 @@ def _load_pinned_test_config() -> dict[str, str]:
     return {
         "SUPABASE_URL": url,
         "SUPABASE_PUBLISHABLE_KEY": key,
+        "SUPABASE_AUTH_CAPTCHA_SITE_KEY": site_key,
         "SUPABASE_TEST_USER_A_EMAIL": emails["A"],
         "SUPABASE_TEST_USER_A_PASSWORD": _required_env("SUPABASE_TEST_USER_A_PASSWORD"),
         "SUPABASE_TEST_USER_B_EMAIL": emails["B"],
@@ -94,6 +98,7 @@ def authenticated_council_app():
         "SUPABASE_URL": config["SUPABASE_URL"],
         "SUPABASE_PUBLISHABLE_KEY": config["SUPABASE_PUBLISHABLE_KEY"],
         "SUPABASE_AUTH_ENABLED": "true",
+        "SUPABASE_AUTH_CAPTCHA_SITE_KEY": config["SUPABASE_AUTH_CAPTCHA_SITE_KEY"],
         "SUPABASE_SESSION_ENCRYPTION_KEY": encryption_key,
     }
     process = None
@@ -118,6 +123,7 @@ def authenticated_council_app():
             "SUPABASE_AUTH_ENABLED",
             "SUPABASE_URL",
             "SUPABASE_PUBLISHABLE_KEY",
+            "SUPABASE_AUTH_CAPTCHA_SITE_KEY",
             "SUPABASE_SESSION_ENCRYPTION_KEY",
             "SUPABASE_TEST_USER_A_EMAIL",
             "SUPABASE_TEST_USER_A_PASSWORD",
@@ -182,6 +188,7 @@ def test_auth_browser_fixture_removes_temporary_secrets_when_server_start_fails(
         lambda: {
             "SUPABASE_URL": TEST_PROJECT_URL,
             "SUPABASE_PUBLISHABLE_KEY": "test-publishable-key",
+            "SUPABASE_AUTH_CAPTCHA_SITE_KEY": "test-turnstile-sitekey",
             "SUPABASE_TEST_USER_A_EMAIL": "a@example.invalid",
             "SUPABASE_TEST_USER_A_PASSWORD": "test-password-a",
             "SUPABASE_TEST_USER_B_EMAIL": "b@example.invalid",
@@ -234,8 +241,9 @@ def test_auth_browser_fixture_removes_temporary_secrets_when_server_start_fails(
             "SUPABASE_TEST_USER_A_PASSWORD",
             "SUPABASE_TEST_USER_B_EMAIL",
             "SUPABASE_TEST_USER_B_PASSWORD",
+            "SUPABASE_AUTH_CAPTCHA_SITE_KEY",
         )
-    )
+    assert 'SUPABASE_AUTH_CAPTCHA_SITE_KEY = "test-turnstile-sitekey"' in captured["secrets_text"]
     assert not any(
         marker in captured["secrets_text"]
         for marker in (
@@ -308,6 +316,10 @@ def _sign_in(page, email: str, password: str) -> None:
             "The active sign-in form did not retain the intended test-account credentials."
         )
 
+    # Never submit credentials until Turnstile has produced a current valid token.
+    page.get_by_text(
+        "تم اجتياز التحقق الأمني. سيُستهلك الرمز بعد طلب المصادقة.", exact=True
+    ).wait_for(state="visible", timeout=45_000)
     sign_in_form.get_by_role("button", name="تسجيل الدخول").click()
     try:
         page.locator("h1").filter(has_text="AI Council").wait_for(
