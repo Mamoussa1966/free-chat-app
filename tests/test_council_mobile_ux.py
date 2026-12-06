@@ -161,6 +161,8 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     assert "نسخ تقرير التشغيل كاملًا" in details
     assert "runtime_diagnostic_payload = _build_runtime_diagnostics_payload(" in details
     assert "st.code(runtime_commit, language=None)" in details
+    assert "st.image(council_logo_svg, width=68)" in source
+    assert 'st.container(border=True, key="council-brand")' in source
 
 
 def test_runtime_diagnostics_payload_contains_every_displayed_identity_line():
