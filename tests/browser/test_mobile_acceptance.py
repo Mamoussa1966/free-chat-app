@@ -210,8 +210,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     const contentRect = content.getBoundingClientRect();
                     const text = (element.innerText || "").replace(/\\s+/g, " ").trim();
                     const labels = [
-                        "الجاهزية:",
-                        "الرسائل:",
+                        "وكلاء مهيؤون للإرسال المجاني:",
+                        "رسائل المحادثة:",
                         "نجاح آخر جولة:"
                     ];
                     return {
@@ -220,7 +220,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         widthOfContentPercent: rect.width / contentRect.width * 100,
                         text,
                         labelCount: labels.filter(label => text.includes(label)).length,
-                        hasQualification: text.includes("ولا تثبت اتصالًا حيًا أو توافر حصة.")
+                        hasQualification: text.includes("لا يثبت اتصالًا حيًا أو توافر حصة لحظيًا.")
                     };
                 }"""
             )

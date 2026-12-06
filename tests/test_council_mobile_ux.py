@@ -262,10 +262,11 @@ def test_provider_readiness_status_frame_uses_full_width_and_two_line_summary():
     assert 'with st.container(border=True, key="council-status-frame"):' in source
     assert ".st-key-council-status-frame {" not in source
     assert "width: 80% !important;" not in source
-    assert 'st.markdown(\n            f"**الجاهزية:**' in source
-    assert '**الرسائل:**' in source
+    assert 'st.markdown(\n            f"**وكلاء مهيؤون للإرسال المجاني:**' in source
+    assert '**رسائل المحادثة:**' in source
     assert '**نجاح آخر جولة:**' in source
-    assert "ولا تثبت اتصالًا حيًا أو توافر حصة." in source
+    assert "  \\\\n" in source
+    assert "لا يثبت اتصالًا حيًا أو توافر حصة لحظيًا." in source
     cockpit_start = source.index("def _render_operational_evidence_cockpit(")
     cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
     cockpit = source[cockpit_start:cockpit_end]
