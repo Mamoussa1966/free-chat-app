@@ -9337,3 +9337,21 @@ This entry supersedes the earlier OPEN / UNMERGED status recorded for PR #171; t
 - No provider inference/API calls, Production Supabase DB/Auth/RLS writes, secrets/permissions/billing mutations or Worker settings/deployment writes were made. Strict $0 policy remains mandatory, with absolute zero billing unproven until missing billing reads are resolved.
 - Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`, independently of technical residuals.
 - Durable evidence note: [PR #171 production merge and live evidence](../evidence/continuation/20261206-pr171-production-merge-live-evidence.md). Issue #79: [comment #7462646981](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7462646981).
+
+---
+
+## 2026-12-06 — PR #172 frame-only correction merged; post-merge evidence
+
+This entry supersedes the incorrect interpretation in the PR #171 checkpoint that described reduced metric typography. The owner clarified that only the enclosing frame must shrink; the text must remain its normal size.
+
+- PR [#172](https://github.com/Mamoussa1966/free-chat-app/pull/172), tested head `6e69fbcd8c0b4880fbffb5450ae0b2c66c269e29`, squash-merged at `901dfb99ab1a6d646673c13ef27ee673533e9267` on 2026-12-06T18:53:56Z. Protected Production `gitops-v0.4-final` was verified at exact merge SHA.
+- Frame-only UI: width 80%, max-width 42rem, centered, internal padding 0.15rem 0.3rem and smaller gaps. Font-size/font-weight overrides were removed entirely; all metric text and caption remain at Streamlit defaults.
+- Exact feature-head CI, mobile, Auth, voice, and isolated RLS all passed. The 390×844 mobile test measures the frame bounding box/centering and normal font-size lower bounds.
+- Post-merge exact Production CI, mobile, voice, HOTFIX164.15/16/17, Controlled Account read-only, Supabase Preview, Cloudflare Workers Builds, and Production Status Report workflows all completed successfully. Post-merge Auth browser and final-closure publish gate were SKIPPED.
+- Production Status Report is WARN due the repository-wide last-30-day aggregate; current Production SHA CI is PASS and last-30-day AI Council CI subset is 91/91 success. Overall repo runs: 1,000 seen, 641 successes, 95 failures, 152 cancellations.
+- Owner runtime block received before merge matches old Production SHA `79e5ca...` at PID 290 / process start 21:45 AST, HOTFIX123 Gate PASS, Runtime Match=True, V26.3 persistence chain preserved. This attestation predates the new merge SHA and does not prove the currently serving Streamlit process is on `901dfb...`.
+- Post-merge Production Status Report explicitly records `this_report_proves_current_live_deployment=false`; new live process SHA/start time/PID require a post-merge owner-visible runtime attestation.
+- Controlled Account report remains `PARTIAL_UNVERIFIED` (Usage/Cost 403; billing profile/unpaid invoices 404); absolute zero billing is not proven. Artifact #16003307962, report SHA-256 `babf357b94809474219d748ef65701d1d7c069dabd3b3199bdee531b43e6e4d2`.
+- Cloudflare Workers Build check succeeded, but active Worker source mapping remains 0/1 mapped to exact current Worker source. No Worker deploy/settings write occurred.
+- No provider inference, Production Supabase DB/Auth/RLS write, secret/permission/billing mutation, or Worker deployment/settings write occurred. Strict $0 remains. Owner `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
+- Durable evidence note: [PR #172 frame-only correction and Production merge](../evidence/continuation/20261206-pr172-frame-footprint-correction-production-merge.md). Issue #79: [comment #7462926923](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7462926923).
