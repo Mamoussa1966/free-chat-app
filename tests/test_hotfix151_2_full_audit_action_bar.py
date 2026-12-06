@@ -17,6 +17,8 @@ def test_v23_audit_controls_are_stacked_in_the_sidebar():
     assert "st.columns([1.15, 1.15, 1.15, 1.15])" not in sidebar_helper
     assert "st.iframe(copy_html, height=58)" in sidebar_helper
     assert "st.iframe(print_html, height=58)" in sidebar_helper
+    assert 'if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):' in sidebar_helper
+    assert "A/B/C — Independent Request Lifecycle Audit" in sidebar_helper
     assert 'key="v23_platform_audit")' not in source
 
 
