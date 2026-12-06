@@ -5021,34 +5021,32 @@ def _render_main_room_shell() -> None:
                 max-height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
             }
         }
-        /* Compact provider-readiness metrics: keep the same information with a
-           fraction of the default Streamlit metric typography and spacing. */
-        .st-key-council-status-compact [data-testid="stMetric"] {
-            gap: 0 !important;
-            padding: 0.05rem 0.1rem !important;
+        /* Shrink the status frame itself; leave all typography at Streamlit defaults. */
+        .st-key-council-status-frame {
+            width: 80% !important;
+            max-width: 42rem !important;
+            margin: 0 auto !important;
+            box-sizing: border-box !important;
         }
-        .st-key-council-status-compact [data-testid="stMetricLabel"],
-        .st-key-council-status-compact [data-testid="stMetricLabel"] * {
-            font-size: 0.55rem !important;
-            line-height: 1.1 !important;
+        .st-key-council-status-frame [data-testid="stVerticalBlockBorderWrapper"] {
+            padding: 0.15rem 0.3rem !important;
+            box-sizing: border-box !important;
         }
-        .st-key-council-status-compact [data-testid="stMetricValue"],
-        .st-key-council-status-compact [data-testid="stMetricValue"] * {
-            font-size: 0.68rem !important;
-            line-height: 1.05 !important;
-            font-weight: 600 !important;
+        .st-key-council-status-frame [data-testid="stVerticalBlock"] {
+            gap: 0.25rem !important;
+            row-gap: 0.25rem !important;
         }
-        .st-key-council-status-compact [data-testid="stHorizontalBlock"] {
+        .st-key-council-status-frame [data-testid="stHorizontalBlock"] {
+            gap: 0.25rem !important;
+        }
+        .st-key-council-status-frame [data-testid="stMetric"] {
             gap: 0.15rem !important;
+            padding: 0 !important;
+            margin: 0 !important;
         }
-        .st-key-council-status-compact [data-testid="stCaptionContainer"],
-        .st-key-council-status-compact [data-testid="stCaptionContainer"] * {
-            font-size: 0.5rem !important;
-            line-height: 1.15 !important;
-        }
-        .st-key-council-status-compact [data-testid="stCaptionContainer"] {
-            margin-top: 0.05rem !important;
-            padding-top: 0 !important;
+        .st-key-council-status-frame [data-testid="stCaptionContainer"] {
+            margin: 0 !important;
+            padding: 0 !important;
         }
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
@@ -6963,7 +6961,7 @@ def run_app() -> None:
         1 for result in last_round_results
         if isinstance(result, dict) and str(result.get("status") or "").upper() == "SUCCESS"
     )
-    with st.container(border=True, key="council-status-compact"):
+    with st.container(border=True, key="council-status-frame"):
         status_cols = st.columns(3)
         with status_cols[0]:
             st.metric("وكلاء مهيؤون للإرسال المجاني", f"{eligible_provider_count}/{len(get_seats())}")
