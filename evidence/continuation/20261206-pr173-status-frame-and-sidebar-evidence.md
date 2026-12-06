@@ -37,3 +37,13 @@ An earlier push-triggered AI Council CI run #47690221458 was also in progress. D
 - The browser assertion was corrected to require at least 90% of viewport width, which distinguishes the normal full-width content area (~91.8%) from the former 80% frame (~73%). No application code changed in this correction.
 - Updated candidate head: `60a5e6a602e0c7429a881560092e46eac72993d1`.
 - Exact-head reruns were started: AI Council CI [#47690448898](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448898), Mobile UI [#47690448895](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448895), Voice [#47690448920](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448920), and Supabase RLS [#47690448987](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448987). They were still in progress at this update. Dependabot [#47690448961](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448961) was skipped by condition.
+
+## Exact-head verification update — `60a5e6a602e0c7429a881560092e46eac72993d1`
+
+- AI Council CI PR [#47690448898](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448898): SUCCESS.
+- AI Council CI push [#47690443431](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690443431): SUCCESS.
+- Mobile UI acceptance [#47690448895](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448895): SUCCESS. Real 390×844 phone viewport job PASS; Supabase Auth login/encrypted restore/account switching job PASS. The full-width status frame measurement assertion passed.
+- Voice smoke [#47690448920](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448920): SUCCESS.
+- Supabase RLS [#47690448987](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448987): still IN_PROGRESS at this update; do not mark PASS until terminal.
+- Dependabot [#47690448961](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448961): SKIPPED by condition.
+- PR #173 remains Draft / OPEN / UNMERGED. Production remains at base SHA `901dfb99ab1a6d646673c13ef27ee673533e9267`; no live deployment has occurred.
