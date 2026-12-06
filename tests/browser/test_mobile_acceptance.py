@@ -226,7 +226,46 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                             );
                             return next ? next.getBoundingClientRect().top : null;
                         })(),
-                        spacerBottom: spacer.getBoundingClientRect().bottom
+                        spacerBottom: spacer.getBoundingClientRect().bottom,
+                        layoutTrace: (() => {
+                            const describe = node => {
+                                const rect = node.getBoundingClientRect();
+                                const css = window.getComputedStyle(node);
+                                return {
+                                    tag: node.tagName,
+                                    testid: node.getAttribute("data-testid"),
+                                    className: String(node.className || "").slice(0, 160),
+                                    top: rect.top,
+                                    bottom: rect.bottom,
+                                    height: rect.height,
+                                    display: css.display,
+                                    position: css.position,
+                                    flexDirection: css.flexDirection,
+                                    gap: css.gap,
+                                    rowGap: css.rowGap,
+                                    marginTop: css.marginTop,
+                                    paddingTop: css.paddingTop,
+                                    children: Array.from(node.children).slice(0, 8).map(child => {
+                                        const childRect = child.getBoundingClientRect();
+                                        return {
+                                            tag: child.tagName,
+                                            testid: child.getAttribute("data-testid"),
+                                            className: String(child.className || "").slice(0, 100),
+                                            top: childRect.top,
+                                            bottom: childRect.bottom,
+                                            height: childRect.height
+                                        };
+                                    })
+                                };
+                            };
+                            const nodes = [];
+                            let node = spacer;
+                            while (node && nodes.length < 8) {
+                                nodes.push(describe(node));
+                                node = node.parentElement;
+                            }
+                            return nodes;
+                        })()
                     };
                 }"""
             )
