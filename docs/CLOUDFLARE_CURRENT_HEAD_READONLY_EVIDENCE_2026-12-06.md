@@ -32,3 +32,6 @@ The separate workflow `.github/workflows/controlled-account-acceptance.yml` alre
 - The workflow remains read-only and is owner-gated on Production pushes and manual dispatch.
 - This PR does not merge itself. The push-triggered current-HEAD Cloudflare report will run only after the owner authorizes and merges the change into the Production branch. Until that exact run and artifact exist, current-HEAD Cloudflare evidence remains UNVERIFIED.
 - Existing G9 disposition remains CLOSED — PASS WITH RECORDED RESIDUALS until new current-HEAD evidence is collected and reviewed.
+
+
+Cloudflare API reference verified 2026-12-06: the read-only query endpoint documents that setting cost granularity can aggregate across tiers and only sum USD-held cost, while an ungrouped cost query returns each rated breakdown. Source: https://developers.cloudflare.com/api/resources/billing/subresources/usage/methods/query_account_usage_v2/.
