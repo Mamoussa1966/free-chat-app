@@ -8511,3 +8511,24 @@ The report's aggregate status remains NOT_PROVEN solely on two historical reques
 Read-only and zero-cost invariants hold in report (16): provider_api_calls_made=0, no secrets/raw payload exported, no new requests/rounds/bridges, no provider/cascade execution, live state unchanged, no read or write side effects observed. Canonical identity/counters/history hash and security audit PASS. Distinct-session authenticated Supabase durable save/readback remains UNKNOWN and is not established by this audit.
 
 Detailed record: `evidence/continuation/20261206-v26.3-current-streamlit-runtime-identity.md` (report 16 addendum). No Production/DB/Auth/Cloudflare/billing/permissions/deployment changes or test reruns.
+
+
+---
+
+## 2026-12-06 — report (16) independent revalidation and current persistence gate
+
+- Read-only cross-source verification record: [report (16) independent revalidation](../evidence/continuation/20261206-v26.3-report16-independent-revalidation.md).
+- Evidence branch head before this addendum was `9d6ba84426db993d22e3233365ac1a4afc201509`; Baseline blob SHA-1 was `27ea6ae6c334db53ca9b095b6bbb5ccb2ed665b3`.
+- Current Production `gitops-v0.4-final` HEAD independently fetched as `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`, equal to PR #161 merge commit.
+- PR #161 is closed/merged; only `hotfix16430_deployment_attestation.py` and `tests/test_hotfix16430_deployment_attestation.py` changed. The PR's retrieved review and inline-review-thread collections were empty; do not claim independent human review.
+- Exact Production push workflow runs are all SUCCESS: AI Council CI #47624152110; HOTFIX164.15 #47624152093; HOTFIX164.16 #47624152115; HOTFIX164.17 #47624152099. No tests/workflows were repeated.
+- Owner-supplied current-process HOTFIX164.30 report (16) confirms current runtime checkout `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`, complete source bundle and loaded-module fingerprint status PASS:
+  - `conversation_persistence_v26`: `e6b68cb5e43b4c48aa7adf593d33a5e2cfc9f0ec6165326465a7c6c8a8a504ad60` (source SHA-256; module origin matches checkout).
+  - `conversation_runtime`: `5842c252b700234d584d97e10ee75bd7f4cd6766a7333f68f32577724b5ead2f` (source SHA-256; module origin matches checkout).
+  - Sanitized `supabase_auth_enabled_setting_status=ENABLED`; no raw setting or secret value exposed.
+- Strict live Bridge proof PASS remains limited to the two explicit target Requests `025b74c0d0e044ac9a54cb56d4bd85f8` and `947c8cd69e0c4349892423af4751a426`. Both satisfy canonical bindings, required artifacts, ordered nine-phase completion, terminal COMMITTED, HTTP 200 and read/match PASS.
+- Aggregate historical status remains NOT_PROVEN for the separate non-target Requests `58f1dba1a5164b8caa12eb00be111b4c` and `6758325c035a492680030ed83a6368a7`; missing historical `CASCADE_SUMMARIES`/`EXECUTED_MODELS`, `execution_started_count=0`, Bridge `NOT_REQUESTED`. No backfill or rerun.
+- Distinct-session authenticated Supabase durable save/readback remains UNKNOWN. A bounded production test path exists but performs a temporary Production DB write and requires separate, explicit owner authorization for that exact scope. Generic continuation/recording requests are not authorization for this mutation.
+- Previously accepted HOTFIX164.30 independent closure PASS remains bound to its recorded SHA `b77fe7933004d3ac4534a67c49464f1e080d53fa`; this diagnostic-only PR kept the frozen nine-file closure contract unchanged. No new independent closure workflow on `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e` is claimed here.
+- G9 CLOSED — PASS and Auth Refresh PASS are preserved. Strict $0 maintained. No Production/DB/Auth/RLS/secret/Cloudflare/billing/permission/deployment mutation, provider call, merge or workflow rerun occurred during revalidation.
+
