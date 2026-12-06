@@ -1,13 +1,13 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.6",
+  "snapshot_version": "2026-12-06.7",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "44a1171d6c24f1e033ea9135bc0a6aad36227dfd",
+    "baseline_blob_sha_before_this_snapshot": "2bb5ad1e0a20aaa0f155499daf8b738cfc9526d8",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7458524247,
     "precedence": "The Baseline governs, then the newest actual Issue #79 comment 7458524247; this snapshot records PR #167 exact-head acceptance. Re-read live Production refs and exact-run evidence before acting. Older historical snapshots never override a later explicit superseding addendum.",
@@ -22,58 +22,57 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+    "head": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 166,
+    "latest_merged_pr": 167,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+    "merge_commit": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
     "commit_scope": [
       "main.py",
       "tests/test_council_mobile_ux.py",
-      "tests/browser/test_mobile_acceptance.py",
-      "tests/browser/test_supabase_auth_ui.py"
+      "tests/browser/test_mobile_acceptance.py"
     ],
-    "summary": "PR #166 connects the exact owner-approved repository-root PNG to the Streamlit brand header. The original 1536×1024 artwork now fills the mobile viewport edge-to-edge without cropping, fading, filters or overlays. PR-head and all six exact-merge push workflows passed. Hosted Streamlit runtime observation remains pending.",
-    "evidence": "evidence/continuation/20261206-pr166-fullwidth-approved-artwork-closeout.md",
+    "summary": "PR #167 keeps the approved AI Council artwork sticky at the top while main-room content scrolls. Squash-merged into gitops-v0.4-final at 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2. All six exact-merge push workflows passed. Hosted Streamlit runtime activation/current SHA remains awaiting owner observation.",
+    "evidence": "evidence/continuation/20261206-pr167-production-merge-closeout.md",
     "owner_authorization": "Owner previously explicitly authorized implementation, merge and deployment of the logo correction; owner supplied and merged the approved artwork in PR #165, followed by the scoped PR #166 implementation."
   },
   "exact_head_checks": {
-    "head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+    "head": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
     "result": "ALL_SIX_POST_MERGE_PUSH_WORKFLOWS_SUCCESS",
     "runs": [
       {
-        "name": "AI Council CI",
-        "run_id": 47653566995,
-        "conclusion": "success"
-      },
-      {
         "name": "Mobile UI acceptance browser smoke",
-        "run_id": 47653567005,
+        "run_id": 47658568246,
         "conclusion": "success",
-        "note": "Phone viewport passed; Auth UI job skipped on push by normal workflow condition, and passed on exact PR head."
-      },
-      {
-        "name": "Voice virtual-microphone browser smoke",
-        "run_id": 47653567010,
-        "conclusion": "success"
-      },
-      {
-        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
-        "run_id": 47653567043,
-        "conclusion": "success"
+        "note": "Real Council phone viewport passed; Auth UI subjob skipped on push by normal event condition and passed on exact PR head."
       },
       {
         "name": "HOTFIX164.15 Regression and Final Closure Gate",
-        "run_id": 47653566989,
+        "run_id": 47658568282,
+        "conclusion": "success"
+      },
+      {
+        "name": "AI Council CI",
+        "run_id": 47658568306,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
-        "run_id": 47653567045,
+        "run_id": 47658568269,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
+        "run_id": 47658568305,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 47658568395,
         "conclusion": "success"
       }
     ],
-    "repeat_policy": "Do not rerun successful workflows absent a changed source/input or concrete regression."
+    "repeat_policy": "Do not rerun successful workflows absent changed source/input or concrete regression."
   },
   "gate_matrix": {
     "production_persistence": {
@@ -131,8 +130,8 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "SOURCE_MERGED_AUTOMATED_BROWSER_ACCEPTANCE_PASS_HOSTED_RUNTIME_PENDING",
-      "current_head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+      "status": "SOURCE_MERGED_POST_MERGE_CI_PASS_HOSTED_RUNTIME_PENDING",
+      "current_head": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
       "previous_owner_runtime_observation": {
         "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
         "process_started_at_ast": "2026-12-06 14:28:42 AST",
@@ -170,16 +169,14 @@
         ]
       },
       "hosted_runtime": {
-        "status": "AWAITING_OWNER_OBSERVATION_AFTER_PR166",
-        "reason": "External read-only fetch of the Streamlit app URL was inaccessible. The previous owner runtime attestation is bound to the pre-PR166 SHA and is historical.",
-        "required_confirmation": "After reloading the hosted app, owner confirms Runtime checkout commit equals 2e8f07214fcfea72a4ff1df8035fa0bf13cce022 and confirms that the approved artwork fills the phone viewport.",
+        "status": "AWAITING_OWNER_OBSERVATION_AFTER_PR167",
+        "reason": "The production Git branch and all six exact-merge workflows are verified, but the external hosted Streamlit process could not be independently observed through the available read-only path.",
+        "required_confirmation": "After reloading the hosted Streamlit app, confirm Runtime checkout commit equals 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2.",
         "do_not_reuse_previous_pid_or_sha_as_current": true,
-        "latest_issue_comment": 7458008636,
-        "current_head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
-        "expected_runtime_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
-        "previous_owner_runtime_sha": "df4e7e5a5a1fd43f95833800e53f8b09dd771152"
+        "expected_runtime_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+        "previous_runtime_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022"
       },
-      "conclusion": "Source promotion and automated browser clipboard/logo acceptance PASS. Do not claim an independently witnessed hosted process restart, current runtime SHA or physical-handset clipboard verification until the owner reports it.",
+      "conclusion": "Production source merge and all six exact-merge push workflows PASS. Hosted Streamlit process activation/current runtime SHA remain awaiting owner observation; do not claim external host confirmation.",
       "repeat_policy": "Do not repeat exact-head tests. Ask only for the fresh hosted runtime observation if the owner returns to this deployment verification."
     },
     "cloudflare_current_head_account_snapshot": {
@@ -242,15 +239,16 @@
     },
     {
       "key": "sticky_approved_council_artwork_pr167",
-      "status": "EXACT_HEAD_CI_PASS_DRAFT_REVIEW_ONLY_NOT_MERGED",
+      "status": "MERGED_PRODUCTION_PUSH_CI_PASS_HOSTED_RUNTIME_PENDING",
       "requested_once": true,
       "completed_on": "2026-12-06",
       "pr": 167,
-      "production_head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+      "production_head": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
       "pr_head": "c08d830c95240409039e9c5e8513de69999b79ae",
-      "result": "Approved AI Council artwork remains fixed at the top while page content scrolls. Final mobile viewport, AI Council CI, Voice, Auth UI, and isolated local RLS checks all passed on the exact PR head. PR remains draft and Production unchanged.",
-      "next_required_delta": "Owner review/approval for merge or explicit request for further UX adjustments; do not merge or deploy without separate explicit authorization.",
-      "do_not_repeat_until": "Owner requests review/merge or supplies new UI feedback."
+      "result": "Owner explicitly authorized merge/deploy. PR #167 squash-merged; production ref verified at merge SHA; all six exact-merge push workflows passed. External hosted Streamlit process activation/current runtime SHA remains unverified.",
+      "next_required_delta": "After reloading the hosted app, provide only the Runtime checkout commit SHA to confirm the external Streamlit process has picked up the production merge.",
+      "do_not_repeat_until": "Owner supplies the new hosted runtime SHA.",
+      "merge_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2"
     }
   ],
   "zero_cost_and_safety": {
@@ -286,7 +284,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "PR #167 draft implements sticky approved AI Council artwork above scrolling main-room content. Final exact PR-head c08d830c95240409039e9c5e8513de69999b79ae passes AI Council CI, Mobile UI acceptance (390x844 phone + Auth UI), Voice browser, and isolated local Supabase RLS workflows. Streamlit layout wrapper issue was resolved with targeted display:contents; final browser confirms logo pinned and image dimensions unchanged. Production gitops-v0.4-final remains 2e8f07214fcfea72a4ff1df8035fa0bf13cce022; PR is not merged/deployed. Strict $0 and protected-setting no-mutation policy maintained. Owner release decision PUBLIC BETA — GO and prior gate statuses unchanged.",
+  "current_user_visible_summary": "PR #167 is CLOSED/MERGED at Production HEAD 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2. All six exact-merge push workflows succeeded, including mobile phone viewport, Voice, AI Council CI, and HOTFIX164.15/.16/.17. Approved artwork remains sticky while content scrolls. Source promotion to the production branch is confirmed; hosted Streamlit process activation/current runtime SHA remains awaiting owner observation. Strict $0 and protected-setting no-mutation policy maintained. Owner release decision PUBLIC BETA — GO remains unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -460,63 +458,27 @@
   "pr_167": {
     "number": 167,
     "title": "ux: keep approved AI Council artwork fixed while content scrolls",
-    "state": "OPEN_DRAFT",
+    "state": "CLOSED_MERGED",
     "branch": "ux/sticky-approved-council-artwork-20261206",
-    "production_base_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
-    "final_head_sha": "c08d830c95240409039e9c5e8513de69999b79ae",
-    "compare_to_production": {
-      "status": "ahead",
-      "ahead_by": 7,
-      "behind_by": 0
-    },
+    "original_pr_head": "c08d830c95240409039e9c5e8513de69999b79ae",
+    "base_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+    "merge_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+    "merge_method": "squash",
+    "production_ref_verified": true,
     "changed_files": [
       "main.py",
       "tests/test_council_mobile_ux.py",
       "tests/browser/test_mobile_acceptance.py"
     ],
     "behavior": "Original approved artwork remains fixed at the top while main-room text/data scroll vertically; artwork appearance, width, aspect ratio, and dimensions remain unchanged.",
-    "implementation": {
-      "brand_position": "sticky",
-      "top": 0,
-      "z_index": 1000,
-      "opaque_theme_aware_background": true,
-      "targeted_streamlit_layout_wrapper_flattening": "display: contents on the stLayoutWrapper directly containing .st-key-council-brand, allowing sticky to operate within the full-height main vertical block.",
-      "image_asset_unchanged": "ai_council_brand.png",
-      "no_crop_or_animation": true
-    },
-    "exact_pr_head_checks": {
-      "ai_council_ci": {
-        "run_id": 47657139187,
-        "conclusion": "success"
-      },
-      "mobile_ui_phone_and_auth": {
-        "run_id": 47657139206,
-        "conclusion": "success"
-      },
-      "voice_browser": {
-        "run_id": 47657139196,
-        "conclusion": "success"
-      },
-      "isolated_local_supabase_rls": {
-        "run_id": 47657139186,
-        "conclusion": "success"
-      },
-      "dependabot_python_compatibility": {
-        "conclusion": "skipped_by_normal_workflow_condition"
-      }
-    },
-    "debugging_history": [
-      "Initial browser attempt incorrectly used window.scrollY; Streamlit scrolls stMain.",
-      "Second attempt exposed sticky containing-block constraint: the keyed brand's immediate stLayoutWrapper was only as tall as the artwork.",
-      "Targeted display:contents flattening allowed sticky positioning within the full-height main vertical block.",
-      "A temporary test-only missing scroller variable was corrected before final acceptance.",
-      "Final 390x844 mobile browser acceptance passed with artwork pinned and image dimensions unchanged."
-    ],
-    "evidence_file": "evidence/continuation/20261206-pr167-sticky-brand-closeout.md",
-    "issue79_comment_id": 7458524247,
-    "production_mutated": false,
-    "merged": false,
-    "deployed": false,
-    "authorization_boundary": "Owner confirmed desired behavior only. PR remains draft; no merge or deployment authorization was given."
+    "post_merge_push_workflows": "ALL_SIX_SUCCESS",
+    "exact_pr_head_workflows": "ALL_REQUIRED_SUCCESS",
+    "hosted_streamlit_runtime": "AWAITING_OWNER_OBSERVATION",
+    "closeout": "evidence/continuation/20261206-pr167-production-merge-closeout.md",
+    "production_mutated": true,
+    "merged": true,
+    "deployed_source_ref": true,
+    "hosted_process_confirmed": false,
+    "authorization": "Owner explicitly authorized merge and deployment."
   }
 }
