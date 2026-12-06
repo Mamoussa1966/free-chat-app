@@ -22,6 +22,8 @@ from v23_final_closure_audit import build_v23_final_closure_audit
 from v23_audit_export import build_v23_audit_export, serialize_v23_audit_export
 from council_evidence_tools import (
     build_council_evidence_matrix,
+    build_cross_round_comparison,
+    build_request_history_index,
     build_dispatch_preflight,
     build_operational_evidence_cockpit,
     build_safe_decision_record,
@@ -7457,29 +7459,91 @@ def run_app() -> None:
             else:
                 st.info("لا توجد إجابات ناجحة كافية لبناء مصفوفة الأدلة.")
 
-        # One-tap decision export is based only on the existing latest Request.
-        latest_request = next(
-            (row for row in reversed(chat.get("request_records", []))
-             if isinstance(row, dict) and row.get("request_id")),
-            {},
-        )
-        latest_request_id = str(latest_request.get("request_id") or "")
-        if latest_request_id:
-            decision_record = build_safe_decision_record(chat, latest_request_id)
-            decision_json = serialize_safe_decision_record(decision_record)
-            st.download_button(
-                "⬇️ تصدير سجل قرار المجلس الآمن",
-                data=decision_json,
-                file_name="AI_Council_Decision_Record.json",
-                mime="application/json",
-                key="council_safe_decision_record_download",
-                use_container_width=True,
-            )
+    # Phase 2: browse only existing Request records. Selection, comparison and export
+    # are projections; they never allocate lifecycle IDs or trigger provider/storage calls.
+    request_history = build_request_history_index(chat)
+    if request_history:
+        with st.expander("🗂️ سجل الطلبات السابقة ومقارنة الجولات وتصدير القرار", expanded=False):
             st.caption(
-                "يشمل prompt منقحًا، وإسناد الإجابات للمزوّد والجولة، وروابط المصادر المتاحة، "
-                "وبصمة SHA-256؛ ولا يصدّر مفاتيح أو رموز اعتماد أو قيم Bridge الخام."
+                "استعراض للطلبات المسجلة داخل المحادثة الحالية فقط. لا ينشئ هذا القسم Request أو Round، "
+                "ولا يتصل بالمزوّدين أو يفحص الفوترة."
             )
-            st.code(decision_record["integrity_sha256"], language=None)
+            labels_by_id = {
+                str(item["request_id"]): (
+                    f"#{item['ordinal']} · {item['prompt_excerpt']} · "
+                    f"{item['success_count']}/{item['result_count']} إجابة ناجحة · {item['state']}"
+                )
+                for item in request_history
+            }
+            request_options = [str(item["request_id"]) for item in request_history]
+            history_chat_key = str(chat.get("id") or chat.get("conversation_id") or "current")
+            selected_history_request_id = st.selectbox(
+                "اختر طلبًا سابقًا لعرضه أو تصدير سجله",
+                options=request_options,
+                index=len(request_options) - 1,
+                format_func=lambda value: labels_by_id.get(str(value), "طلب محفوظ"),
+                key=f"council_history_request_{history_chat_key}",
+            )
+            selected_history_entry = next(
+                (item for item in request_history if str(item["request_id"]) == str(selected_history_request_id)),
+                None,
+            )
+            if selected_history_entry:
+                st.caption(
+                    f"الحالة: {selected_history_entry['state']} · "
+                    f"عدد الإجابات: {selected_history_entry['result_count']} · "
+                    f"الجولات المسجلة: {', '.join(str(value) for value in selected_history_entry['rounds']) or 'لا توجد'} · "
+                    f"مرجع الطلب المختصر SHA-256: {selected_history_entry['request_reference_sha256']}"
+                )
+                if selected_history_entry["providers"]:
+                    st.caption("المزوّدون المسجلون: " + "، ".join(selected_history_entry["providers"]))
+
+                cross_round = build_cross_round_comparison(selected_history_entry.get("results") or [])
+                with st.expander("🔁 مقارنة ثبات الإجابات بين الجولات", expanded=False):
+                    if cross_round["status"] == "READY":
+                        st.caption(cross_round["method_limit"])
+                        st.caption("المقارنة نصية بعد التطبيع فقط؛ الثقة الدلالية غير محسوبة ولا يثبت التطابق صحة الادعاء.")
+                        for comparison in cross_round["comparisons"]:
+                            st.markdown(
+                                f"**{comparison['provider']} · المقعد {comparison['seat']} · "
+                                f"Round {comparison['previous_round']} ← Round {comparison['current_round']}**"
+                            )
+                            metric_cols = st.columns(4)
+                            metric_cols[0].metric("نص متكرر", comparison["shared_count"])
+                            metric_cols[1].metric("جديد في الحالية", comparison["current_only_count"])
+                            metric_cols[2].metric("لم يتكرر", comparison["previous_only_count"])
+                            metric_cols[3].metric("التداخل النصي", f"{comparison['overlap_percent']}%")
+                            if comparison["shared_statements"]:
+                                st.markdown("**عبارات تكررت نصيًا:**")
+                                for item in comparison["shared_statements"][:12]:
+                                    st.text(item["text"])
+                            if comparison["current_only_statements"]:
+                                st.markdown("**عبارات ظهرت في الجولة الحالية فقط:**")
+                                for item in comparison["current_only_statements"][:12]:
+                                    st.text(item["text"])
+                            if comparison["previous_only_statements"]:
+                                st.markdown("**عبارات من الجولة السابقة لم تتكرر:**")
+                                for item in comparison["previous_only_statements"][:12]:
+                                    st.text(item["text"])
+                            st.divider()
+                    else:
+                        st.info("لا توجد جولتان ناجحتان للمقعد نفسه داخل هذا الطلب؛ لا يمكن حساب ثبات نصي بعد.")
+
+                decision_record = build_safe_decision_record(chat, str(selected_history_request_id))
+                decision_json = serialize_safe_decision_record(decision_record)
+                st.download_button(
+                    "⬇️ تصدير سجل القرار الآمن للطلب المحدد",
+                    data=decision_json,
+                    file_name=f"AI_Council_Decision_Record_{selected_history_entry['ordinal']:03d}.json",
+                    mime="application/json",
+                    key=f"council_history_safe_record_{history_chat_key}_{selected_history_entry['ordinal']}",
+                    use_container_width=True,
+                )
+                st.caption(
+                    "التصدير مبني على Request قائم، ويُنقّح النصوص والروابط ويستبعد بيانات الاعتماد "
+                    "ومعرّفات Bridge الخام وأجسام HTTP الخام."
+                )
+                st.code(decision_record["integrity_sha256"], language=None)
     _render_production_core_validation()
     harness_report = st.session_state.get("last_hotfix141_harness") or []
     if harness_report:
