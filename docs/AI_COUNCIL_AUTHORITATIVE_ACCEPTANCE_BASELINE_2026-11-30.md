@@ -9073,3 +9073,32 @@ Detailed closeout: [PR #168 Cloudflare read-only evidence closeout](../evidence/
 - Existing G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Owner release decision **PUBLIC BETA — GO** remains unchanged.
 - Current State snapshot version `2026-12-06.11`; state commit `f71984790fb4282b48b490ad3b337769a447e8fd`; Current State blob `60998b2816c33804069f897aeed4577af9953ee6`.
 
+
+
+---
+
+## 2026-12-06 — PR #168 merged; first current-Production Cloudflare account snapshot recorded
+
+Detailed evidence and remediation record: [PR #168 merge and first current-Production Cloudflare snapshot](../evidence/continuation/20261206-pr168-merge-cloudflare-current-head-snapshot.md).
+
+- Owner explicitly authorized merge and deployment of PR #168. PR #168 was squash-merged at `2026-12-06T14:58:58Z`; resulting Production HEAD on `gitops-v0.4-final` is `09b627b28654d9fa4dc53be747535afb5d0bebcc`.
+- PR #168 implements owner-gated Production-push execution of the existing read-only Controlled Account Acceptance workflow; independent whole-app Production SHA and latest Worker-source SHA mapping; Cloudflare Billable Usage v2 read-only usage/cost queries; 31-day Workers AI adaptive Analytics; sanitized aggregate output and fail-closed interpretation.
+- Exact Production push workflows all completed successfully:
+  - Controlled Account Acceptance #47664067495: SUCCESS; sanitized report artifact #15992878670; SHA-256 `ae6dbb91d291e30f181ec190c82b5b481cc0818e20eef951add94cdd442d64fb`.
+  - AI Council CI #47664067437: SUCCESS; 1,229 passed, 3 skipped; artifact #15993971868.
+  - HOTFIX164.15 Regression and Final Closure Gate #47664067414: SUCCESS; 1,229 passed, 3 skipped; publish-after-final-closure job SKIPPED by its explicit gate.
+- The new account report is tied to exact Production SHA `09b627b28654d9fa4dc53be747535afb5d0bebcc`, generated `2026-12-06T14:59:06.972941Z`, and overall status is **PARTIAL_UNVERIFIED**, not PASS.
+- Positive Cloudflare evidence: deployment metadata HTTP 200; Worker health and release/service identity checks PASS; Worker/script Observability settings PASS; Worker usage model returned `standard` (not an account Free/Paid plan); Workers AI adaptive Analytics returned one row over 31 calendar days with estimated 181.7674 neurons and 10 estimated inference count (estimate only, not billing); subscriptions/billing history HTTP 200 with zero records returned; credits endpoint HTTP 200 with `has_record=false`; spend policy endpoint HTTP 200 with no policies returned. None of the empty records or settings prove a Free plan or zero total cost.
+- Remaining Cloudflare evidence gaps:
+  1. Billable Usage v2 `Metric=usage` HTTP 403.
+  2. Billable Usage v2 `Metric=cost` HTTP 403.
+  3. Billing profile HTTP 404.
+  4. Unpaid invoices HTTP 404.
+  5. Active Worker source mapping `MISMATCH_ACTIVE_VERSION_NOT_BUILT_FROM_CURRENT_PRODUCTION_SHA`: 1 active serving version, 0 mapped, 100% traffic. Latest Worker-source commit and official build-check query target resolve to `56d17132a15305ed9a6af592c0e5d23458f162fb`, but the active serving version could not be tied to a successful exact-source Workers Builds check.
+  6. Streamlit live runtime SHA/process start-time still requires separate runtime attestation.
+- Billable Usage v2 requires Cloudflare account-level `Billing Read`. Owner should verify the existing `CLOUDFLARE_READONLY_API_TOKEN` scope and, only if missing, securely update the existing GitHub Environment secret using the normal secure UI. Do not expose the token, request its value, or grant `Billing Edit`.
+- Resolve the active Worker version/build mapping using official Cloudflare serving-version/build metadata. Do not deploy/redeploy a Worker merely to make a mismatch disappear.
+- Important boundary: PR #168 changes workflow/report code, not the Cloudflare Worker source. No Cloudflare Worker deployment, traffic/configuration/billing change, secret/token/permission change, DB/Auth/RLS/Supabase mutation, provider inference or paid operation occurred. Strict $0 preserved. The controlled account workflow is read-only. Streamlit runtime activation must be separately owner-attested; no runtime SHA match is claimed here.
+- G9 remains CLOSED — PASS WITH RECORDED RESIDUALS until these residual evidence gaps are closed. Owner release decision **PUBLIC BETA — GO** remains unchanged.
+- Current State snapshot version `2026-12-06.13`; state commit `86c166eb6a8b8fe9939009dce66f2b586cfd5023`; Current State blob `3cc17fb6b00e74a8df940ccdf4c6f5c4eb5e757e`.
+
