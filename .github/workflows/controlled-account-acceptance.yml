@@ -91,7 +91,7 @@ jobs:
 
           opener = urllib.request.build_opener(NoRedirect)
 
-          def get_json(url, token, agent):
+          def get_json(url, token, agent, *, allow_list=False):
               request = urllib.request.Request(
                   url,
                   headers={
@@ -115,7 +115,7 @@ jobs:
                   value = json.loads(raw.decode("utf-8"))
               except (UnicodeDecodeError, json.JSONDecodeError):
                   return status, None
-              return status, value if isinstance(value, (dict, list)) else None
+              return status, value if isinstance(value, dict) or (allow_list and isinstance(value, list)) else None
 
           def pick_fields(source, fields):
               result = {}
@@ -370,7 +370,8 @@ jobs:
                           + "&sha=" + production_branch + "&per_page=1"
                       )
                       worker_history_status, worker_history = get_json(
-                          worker_history_url, checks_token, "AI-Council-GitHub-Worker-Source-Read/1.0"
+                          worker_history_url, checks_token, "AI-Council-GitHub-Worker-Source-Read/1.0",
+                          allow_list=True
                       )
                       report["cloudflare"]["worker_source_history_http_status"] = worker_history_status
                       worker_history_head = (
