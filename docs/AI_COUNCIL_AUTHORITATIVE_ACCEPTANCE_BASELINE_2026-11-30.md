@@ -8942,3 +8942,24 @@ Detailed closeout: [PR #164 brand and full runtime-copy Production closeout](../
 - GitHub Production source promotion and automated validation are PASS. The Streamlit app page and `/_stcore/health` were inaccessible to the external read-only fetch path, so hosted process activation, a post-merge process SHA, and physical-handset clipboard behavior remain **AWAITING OWNER RUNTIME OBSERVATION**. The older runtime attestation at `2784666...` is historical and is not reused for the new SHA.
 - Preserve **PUBLIC BETA — GO** as the owner decision, with Persistence CLOSED/PASS, G9 CLOSED/PASS plus its Cloudflare caveats, Auth Refresh PASS, and current-HEAD Cloudflare usage/active-traffic details still UNVERIFIED. Strict $0: no inference/provider API, DB/Auth/RLS setting, Worker/Cloudflare, secret, permission, billing or customer-data change was made.
 
+
+
+---
+
+## 2026-12-06 — PR #166 merged: original approved artwork fills the mobile viewport
+
+The owner-approved image uploaded in PR #165 is now the actual production brand artwork, replacing the temporary generated 68px SVG mark.
+
+- PR #165 added repository-root asset `ai_council_brand.png` (PNG, 1536×1024; blob `9dfd4cbcbe09d4077c048dd9443fc9142d2803fe`) and was merged at Production SHA `268c864f454044fa60e641e7557311f2810bb2f8`.
+- PR #166 was merged at `2026-12-06T13:11:58Z`; merge SHA and re-read Production HEAD: `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`.
+- Production source uses native Streamlit `st.image` to render the exact repository PNG at `width="stretch"`. Mobile CSS expands only the brand container to viewport edges, keeps automatic height and the original 3:2 ratio, and applies no fading, CSS filter, border or overlay.
+- Mobile browser acceptance at 390×844 verifies image decode, full-viewport width within 4px, edge alignment, aspect ratio, full opacity and no CSS filter. Static UX acceptance checks the exact asset path and absence of the removed generated SVG.
+- A stale Auth UI selector initially waited for embedded logo wording as DOM text. The test log showed successful authentication (`hasLogoutButton=true`, no login button or invalid-credential message); this was a locator mismatch, not an Auth failure. Final PR head `627425f14553fcb30000442c4bd7532930524e05` updates sign-in and encrypted-restore checks to wait for the decoded brand image. No Auth logic or settings changed.
+- All final PR-head checks passed: AI Council CI `47653222769`; push CI `47653215979`; Mobile UI `47653222771`; Voice `47653222825`; isolated local Supabase RLS `47653222796`; Auth refresh `47653222885`.
+- All six exact-merge push workflows passed: AI Council CI `47653566995`; Mobile UI `47653567005`; Voice `47653567010`; HOTFIX164.15 `47653566989`; HOTFIX164.16 `47653567043`; HOTFIX164.17 `47653567045`. Mobile Auth subjob was skipped on push by its normal event condition but passed on the exact PR head.
+- The existing Cloudflare integration automatically recorded a successful build of `ai-council-cloudflare-canary` (Build ID `a8bf2a36-10fd-42dd-b2ae-8e9ffc935f17`, Version ID `117d6b4e-c7b5-4414-977c-0f970098caf2`). This build observation does not prove active traffic, billing, billable usage or Workers AI usage. No Worker source/configuration or traffic routing was edited by PR #166.
+- Detailed evidence: [PR #166 full-width artwork closeout](../evidence/continuation/20261206-pr166-fullwidth-approved-artwork-closeout.md).
+
+Disposition: source merge and automated artwork/mobile acceptance PASS. Hosted Streamlit process activation/current process SHA and physical-handset confirmation remain **AWAITING OWNER OBSERVATION**; previous runtime SHA `df4e7e5a5a1fd43f95833800e53f8b09dd771152` is historical and must not be reused. Current expected runtime SHA is `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`.
+
+Owner release decision **PUBLIC BETA — GO** remains unchanged. Production Persistence CLOSED/PASS, G9 CLOSED/PASS with its recorded Cloudflare caveats, and Auth Refresh PASS remain unchanged. Strict $0/provider restrictions remain in force; no paid provider call, production DB/Auth/RLS setting change, secrets/permissions/billing change, or Cloudflare Worker source/configuration/traffic mutation was performed by this PR.
