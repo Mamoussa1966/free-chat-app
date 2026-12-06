@@ -8798,3 +8798,23 @@ Detailed record: [report (16), runtime and Cloudflare post-merge reconciliation]
 - Keeps aggregate historical status `NOT_PROVEN` for the two non-target historical Requests and their missing artifacts. Does not rerun successful targets or fabricate missing evidence.
 - Production HEAD remains `698d911...`; no merge, deployment, provider calls, paid operations, DB writes, Auth/RLS, Cloudflare, billing, permission, or secret changes were made.
 - Owner release decision remains **PUBLIC BETA — GO**. G9 CLOSED — PASS and Auth Refresh PASS remain unchanged.
+
+
+---
+
+## 2026-12-06 — PR #163 merged; all post-merge GitHub checks PASS; live Streamlit runtime re-attestation pending
+
+Detailed closeout: [Daily plan closeout after PR #163](../evidence/continuation/20261206-daily-plan-closeout-pr163-and-remaining-gates.md). Successor evidence: [HOTFIX164.30 report 18](../evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE_18.json).
+
+- Owner explicitly authorized merge/deploy in the current turn. PR #163 was marked ready and squash-merged. PR is CLOSED / MERGED at 2026-12-06T10:20:54Z; merge commit 2784666b540ba8c929cc63a640602e52e54fbbca.
+- Production branch gitops-v0.4-final was re-read and equals exactly 2784666b540ba8c929cc63a640602e52e54fbbca.
+- PR scope remained exactly main.py and tests/test_council_mobile_ux.py. Runtime SHA copy-button feature is merged to Production source: compact Arabic copy button beside full SHA, Clipboard API with textarea/execCommand fallback, short copied/error feedback, and focused regression test.
+- Exact-head PR pre-merge checks: AI Council CI #47634229074, Mobile UI #47634228984, Voice #47634229003 and Supabase RLS #47634229014 all SUCCESS; Dependabot compatibility #47634229035 SKIPPED by existing condition.
+- All six automatic post-merge push workflows completed SUCCESS on the merge commit: AI Council CI #47637960252; HOTFIX164.15 #47637960420; HOTFIX164.16 #47637960131; HOTFIX164.17 #47637960140; Mobile UI #47637960057; Voice virtual-microphone #47637960086. HOTFIX164.15's separate release-publication job was SKIPPED by the existing push-event condition; no Release publication is claimed.
+- The app URL and /_stcore/health were inaccessible through the available read-only validation surface. Source promotion and all GitHub checks are PASS, but hosted Streamlit runtime checkout SHA and live handset copy behavior remain UNVERIFIED. Do not claim runtime activation PASS solely from GitHub merge/CI.
+- No Cloudflare Worker deployment was required because no Worker source/configuration changed. No API provider calls, secrets, DB writes, Auth/RLS, Cloudflare settings/traffic/billing, permissions or paid operations were performed.
+
+### Daily plan disposition
+- Completed: report (16) exact-head reconciliation and HOTFIX164.30 independent closure; immutable report 16 preservation and report 17 successor; Runtime SHA copy implementation and tests; PR #163 exact-head review/CI; owner-authorized squash merge and Production HEAD verification; all six post-merge workflows; append-only evidence reconciliation.
+- Remaining separate gates: (1) live Streamlit process SHA must equal 2784666b540ba8c929cc63a640602e52e54fbbca and the copy button must be verified on the handset; (2) Production distinct-session durable Message→Request→Round persistence remains UNKNOWN and requires a non-destructive canary design plus separate exact-scope owner authorization; (3) current-HEAD Cloudflare active-traffic, billing/billable usage and Workers AI evidence remain UNVERIFIED because available account snapshot is on an older SHA and usage/billing reads were not complete.
+- Preserve owner decision PUBLIC BETA — GO; do not reopen G9 or Auth Refresh, do not rerun successful selected Bridge tests, and do not turn NOT_PROVEN historical rows into PASS.
