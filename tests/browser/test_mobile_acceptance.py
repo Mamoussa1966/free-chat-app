@@ -190,10 +190,31 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert initial_brand_metrics["position"] == "sticky", initial_brand_metrics
-            page.evaluate(
-                "() => window.scrollTo(0, Math.min(600, document.documentElement.scrollHeight - window.innerHeight))"
+            scroll_metrics = page.evaluate(
+                """() => {
+                    const brandElement = document.querySelector(".st-key-council-brand");
+                    let ancestor = brandElement.parentElement;
+                    while (ancestor && ancestor !== document.body) {
+                        const style = window.getComputedStyle(ancestor);
+                        if (/(auto|scroll)/.test(style.overflowY)
+                            && ancestor.scrollHeight > ancestor.clientHeight + 1) {
+                            break;
+                        }
+                        ancestor = ancestor.parentElement;
+                    }
+                    const scroller = ancestor && ancestor !== document.body
+                        ? ancestor
+                        : document.scrollingElement;
+                    const target = Math.min(600, scroller.scrollHeight - scroller.clientHeight);
+                    scroller.scrollTop = target;
+                    return {
+                        scrollTop: scroller.scrollTop,
+                        maxScroll: scroller.scrollHeight - scroller.clientHeight,
+                        scrollContainer: scroller.getAttribute("data-testid") || scroller.tagName
+                    };
+                }"""
             )
-            page.wait_for_function("window.scrollY > 0", timeout=10_000)
+            assert scroll_metrics["scrollTop"] > 0, scroll_metrics
             sticky_brand_metrics = brand.evaluate(
                 """element => {
                     const rect = element.getBoundingClientRect();
