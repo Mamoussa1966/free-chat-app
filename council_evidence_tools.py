@@ -345,7 +345,8 @@ def build_operational_evidence_cockpit(
             "age_hours": round(age_hours, 2) if age_hours is not None else None,
             "freshness": "STALE" if evidence_stale else "WITHIN_24H",
             "source_binding": "EXACT_SHA" if source_match else "NOT_BOUND_TO_CURRENT_RUNTIME",
-            "classification": "STALE_PARTIAL_UNVERIFIED" if evidence_stale else ACCOUNT_REPORT["classification"],
+            "classification": ACCOUNT_REPORT["classification"],
+            "freshness_status": "STALE" if evidence_stale else "WITHIN_24H",
             "zero_cost_proven": False,
         },
         "owner_decisions": {

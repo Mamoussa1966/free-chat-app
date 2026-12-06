@@ -60,7 +60,16 @@ def test_operational_cockpit_binds_ci_and_account_report_to_exact_runtime_sha():
     assert report["production_ci"]["status"] == "PASS_EXACT_SHA"
     assert len(report["production_ci"]["checks"]) == 6
     assert report["cloudflare_account_evidence"]["classification"] == "PARTIAL_UNVERIFIED"
+    assert report["cloudflare_account_evidence"]["freshness_status"] == "WITHIN_24H"
     assert report["cloudflare_account_evidence"]["zero_cost_proven"] is False
+    stale = build_operational_evidence_cockpit(
+        "d242274c74dd6ebeb2664215a100ded3491238be",
+        True, {}, {"gate": "PASS"},
+        now=datetime(2026, 12, 8, 18, 0, tzinfo=timezone.utc),
+    )
+    assert stale["cloudflare_account_evidence"]["classification"] == "PARTIAL_UNVERIFIED"
+    assert stale["cloudflare_account_evidence"]["freshness_status"] == "STALE"
+    assert stale["production_ci"]["status"] == "PASS_EXACT_SHA"
     assert report["owner_decisions"]["public_beta"] == "PUBLIC BETA — GO"
     assert report["owner_decisions"]["g9"] == "CLOSED — PASS WITH RECORDED RESIDUALS"
 
