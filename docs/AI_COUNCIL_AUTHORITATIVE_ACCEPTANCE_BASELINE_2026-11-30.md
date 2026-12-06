@@ -9394,3 +9394,18 @@ Exact candidate head: `60a5e6a602e0c7429a881560092e46eac72993d1`.
 - Dependabot [#47690448961](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448961): SKIPPED by configured condition.
 - PR #173 remains Draft / OPEN / UNMERGED. Production remains at `901dfb99ab1a6d646673c13ef27ee673533e9267`; no production merge or hosted rollout.
 - Durable note latest follow-up commit: `29033ef18e7d15e1f270b8de9ef9c5c980c70f47`.
+
+---
+
+## 2026-12-06 — PR #173 revised status summary and sidebar evidence layout (CI IN PROGRESS)
+
+- Owner-requested correction is implemented on PR [#173](https://github.com/Mamoussa1966/free-chat-app/pull/173), branch `ux/status-summary-and-evidence-sidebar-20261206`, exact current feature head `d036ee8690ffc6fc545425ca5f011dcce294d238`.
+- Production base remains protected branch `gitops-v0.4-final` at `901dfb99ab1a6d646673c13ef27ee673533e9267`; it was re-read after the feature branch update and was not changed.
+- Status frame is restored to the normal full-width bordered Streamlit container: all 80%-width, 42rem max-width, centering and frame-specific shrink overrides remain absent.
+- Main status now uses a deliberate two-line full-size summary with complete labels for eligible free-dispatch agents, conversation message count and latest-round success. The qualification remains explicit: eligibility does not prove a live connection or available quota.
+- Operational evidence (Runtime, exact-SHA Production CI, Cloudflare classification/age, owner PUBLIC BETA decision and G9 state) remains together in a collapsed sidebar expander; the complete JSON remains in a nested collapsed expander. No fields are removed or reclassified.
+- Updated unit and 390×844 mobile acceptance checks accompany the clarification. New exact-head workflows are running and must not be described as PASS until completed: AI Council CI PR #47691322963 (push #47691315641), Mobile UI #47691322981, Voice #47691323009, and isolated Supabase RLS #47691322994. Dependabot #47691322949 and Supabase Preview were skipped by configured conditions.
+- PR #173 remains OPEN / Draft / UNMERGED and mergeable. No production merge, hosted Streamlit rollout, Worker deployment, provider/Cloudflare API call, database write, paid operation, secret/permission/billing change, or production configuration change occurred. Strict $0 preserved.
+- Owner release decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Controlled account evidence remains PARTIAL_UNVERIFIED and does not prove zero usage/cost.
+- Previous exact-head checks on `60a5e6a602e0c7429a881560092e46eac72993d1` passed; they are not substituted for the required checks on the new exact head `d036ee8...`.
+
