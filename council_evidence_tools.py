@@ -44,7 +44,7 @@ def _strip_url_query_strings(value: str) -> tuple[str, bool]:
     def clean(match: re.Match) -> str:
         nonlocal changed
         raw = match.group(0)
-        candidate = raw.rstrip(".,;:!?")
+        candidate = raw.rstrip(".,;:!?)]}>'\"")
         suffix = raw[len(candidate):]
         try:
             parts = urlsplit(candidate)
@@ -55,7 +55,7 @@ def _strip_url_query_strings(value: str) -> tuple[str, bool]:
             pass
         return raw
 
-    return re.sub(r"https?://[^\\s<>\\])}]+", clean, value, flags=re.IGNORECASE), changed
+    return re.sub(r"https?://\S+", clean, value, flags=re.IGNORECASE), changed
 
 
 def redact_sensitive_text(value: Any, *, limit: int = 3000) -> tuple[str, bool]:
@@ -72,12 +72,12 @@ def redact_sensitive_text(value: Any, *, limit: int = 3000) -> tuple[str, bool]:
 
 def _safe_citation_urls(value: Any) -> list[str]:
     if isinstance(value, str):
-        candidates = re.findall(r"https?://[^\s<>\])}]+", value, flags=re.IGNORECASE)
+        candidates = re.findall(r"https?://\S+", value, flags=re.IGNORECASE)
     elif isinstance(value, (list, tuple)):
         candidates = []
         for item in value:
             if isinstance(item, str):
-                candidates.extend(re.findall(r"https?://[^\s<>\])}]+", item, flags=re.IGNORECASE))
+                candidates.extend(re.findall(r"https?://\S+", item, flags=re.IGNORECASE))
             elif isinstance(item, dict):
                 candidates.extend(
                     re.findall(r"https?://[^\s<>\])}]+", str(item.get("url") or item.get("uri") or ""), flags=re.IGNORECASE)
@@ -87,7 +87,7 @@ def _safe_citation_urls(value: Any) -> list[str]:
 
     safe: list[str] = []
     for candidate in candidates:
-        candidate = candidate.rstrip(".,;:!?")
+        candidate = candidate.rstrip(".,;:!?)]}>'\"")
         try:
             parts = urlsplit(candidate)
             if parts.scheme.lower() not in {"http", "https"} or not parts.hostname:
@@ -345,7 +345,8 @@ def build_operational_evidence_cockpit(
             "age_hours": round(age_hours, 2) if age_hours is not None else None,
             "freshness": "STALE" if evidence_stale else "WITHIN_24H",
             "source_binding": "EXACT_SHA" if source_match else "NOT_BOUND_TO_CURRENT_RUNTIME",
-            "classification": "STALE_PARTIAL_UNVERIFIED" if evidence_stale else ACCOUNT_REPORT["classification"],
+            "classification": ACCOUNT_REPORT["classification"],
+            "freshness_status": "STALE" if evidence_stale else "WITHIN_24H",
             "zero_cost_proven": False,
         },
         "owner_decisions": {
