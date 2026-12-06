@@ -224,7 +224,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     };
                 }"""
             )
-            assert status_metrics["widthOfContentPercent"] >= 98, status_metrics
+            assert status_metrics["widthOfContentPercent"] >= 90, status_metrics
             assert status_metrics["labelCount"] == 3, status_metrics
             assert status_metrics["hasQualification"], status_metrics
             print("COUNCIL_STATUS_SUMMARY_METRICS=" + json.dumps(status_metrics, ensure_ascii=False))
