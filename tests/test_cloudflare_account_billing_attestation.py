@@ -465,7 +465,7 @@ def test_billable_usage_v2_empty_results_are_not_zero_usage_or_cost() -> None:
     assert usage["status"] == "NO_ROWS_RETURNED_NOT_ZERO_USAGE"
     assert usage["record_count"] == 0
     assert cost["status"] == "NO_ROWS_RETURNED_NOT_ZERO_COST"
-    assert "not proof of zero cost" in cost["interpretation"]
+    assert "not proof of zero usage, zero cost" in cost["interpretation"]
 
 
 def test_billable_usage_v2_errors_and_invalid_rows_fail_closed() -> None:
