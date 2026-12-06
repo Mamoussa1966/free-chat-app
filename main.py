@@ -6939,7 +6939,7 @@ def run_app() -> None:
     with st.container(border=True, key="council-status-frame"):
         st.markdown(
             f"**وكلاء مهيؤون للإرسال المجاني:** {eligible_provider_count}/{len(get_seats())}  ·  "
-            f"**رسائل المحادثة:** {len(chat.get('messages') or [])}  \\n"
+            f"**رسائل المحادثة:** {len(chat.get('messages') or [])}  \n"
             f"**نجاح آخر جولة:** {round_value}  ·  لا يثبت اتصالًا حيًا أو توافر حصة لحظيًا."
         )
     st.markdown("**تنبيه الخصوصية:** لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية. في Gemini Free Tier قد تُستخدم البيانات لتحسين منتجات Google وفق شروط الطبقة المجانية؛ راجع سياسة المزود قبل إرسال أي محتوى خاص.")

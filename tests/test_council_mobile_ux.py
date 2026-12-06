@@ -265,7 +265,7 @@ def test_provider_readiness_status_frame_uses_full_width_and_two_line_summary():
     assert 'st.markdown(\n            f"**وكلاء مهيؤون للإرسال المجاني:**' in source
     assert '**رسائل المحادثة:**' in source
     assert '**نجاح آخر جولة:**' in source
-    assert "  \\\\n" in source
+    assert "  " + chr(92) + "n" in source
     assert "لا يثبت اتصالًا حيًا أو توافر حصة لحظيًا." in source
     cockpit_start = source.index("def _render_operational_evidence_cockpit(")
     cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
