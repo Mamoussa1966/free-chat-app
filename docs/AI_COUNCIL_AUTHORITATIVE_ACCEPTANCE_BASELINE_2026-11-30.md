@@ -9425,3 +9425,16 @@ Exact candidate head: `60a5e6a602e0c7429a881560092e46eac72993d1`.
 - Hosted Streamlit process SHA/start time/PID is not independently attested after merge. The GitHub production source is merged and post-merge application tests are successful, but do not claim the currently serving Streamlit process has proven to load this SHA until the host's runtime diagnostic confirms it. External page reader could not access the private hosted page in this session.
 - Strict $0 preserved; no provider inference/API calls, paid operations, Production Supabase writes, secrets/permission/billing mutations, Worker deployment, or production configuration changes occurred. Owner release decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS, separate from the technical evidence classification.
 
+---
+
+## 2026-12-06 — PR #173 production status-report completion
+
+- Production Status Report [#47692170105](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47692170105): workflow SUCCESS on exact Production SHA `1fdd527496cbe191a03c5078e17acfacd692de6d`; report classification is `WARN`.
+- Report details: `production_commit_sha=1fdd527496cbe191a03c5078e17acfacd692de6d`; `current_commit_ci_status=PASS`; last-30-day AI Council CI runs `92`, failures `0`; repository-wide last-30-day workflow runs `1,000`, failures `88`. WARN is due to historical repository-wide non-CI workflow failures, including failed runs on superseded feature heads; this is not a failure of the current Production SHA CI.
+- Report confirms `provider_api_calls=0` and `repository_mutations=0`.
+- Report artifact #16005631303; SHA-256 `9b9ebd888383b322172ec79850fcdb698c7d51f06ab86d2e559f457ffc926054`.
+- Merge verification remains unchanged: protected Production HEAD is `1fdd527496cbe191a03c5078e17acfacd692de6d`; PR #173 CLOSED / MERGED; feature-head and Production merge-SHA AI Council CI, mobile, voice, HOTFIX164.15/16/17, Supabase Preview, Workers Builds and RLS acceptance are successful as listed above.
+- Do not describe the read-only Controlled Account report as PASS: #47692048918 remains `PARTIAL_UNVERIFIED`. Workers Builds is not a Worker deployment. The explicit publish-after-final-closure gate was SKIPPED.
+- No current host-side Streamlit process attestation was produced by the report. Live process SHA/start time/PID remains unverified, so GitHub Production source promotion and successful automated checks must not be described as proof that the currently serving Streamlit process has loaded `1fdd527496cbe191a03c5078e17acfacd692de6d`.
+- Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Strict $0 and no-production-mutation boundaries remain preserved.
+
