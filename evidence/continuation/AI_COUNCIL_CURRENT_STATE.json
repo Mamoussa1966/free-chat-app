@@ -11,8 +11,17 @@
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7461803030,
     "precedence": "Authoritative Baseline now includes PR #170 squash merge and exact Production SHA d242274c74dd6ebeb2664215a100ded3491238be. Latest Issue #79 checkpoint is 7461803030. PR #170 final head 3d828b12dabf21eed950abc45689aaa982ea3b97 passed exact-head AI Council CI, Mobile (including Auth), Voice, and isolated Supabase RLS; merged to protected Production branch. Post-merge Production checks on d242274c74dd6ebeb2664215a100ded3491238be passed AI Council CI, Mobile, Voice and HOTFIX164.15/.16/.17. Controlled Account Acceptance is PARTIAL_UNVERIFIED, not proof of zero billing. Hosted Streamlit live process SHA/start time/PID remains NOT_INDEPENDENTLY_VERIFIED. Preserve PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS. Strict $0.",
-    "snapshot_verified_after_protocol_write": false,
-    "automation_prompt_replaced_in_full": true
+    "snapshot_verified_after_protocol_write": true,
+    "automation_prompt_replaced_in_full": true,
+    "last_evidence_verification": {
+      "evidence_branch_commit_before_final_snapshot_flag": "ffea21c73b32b59a29aad6e08fd869c986e0af81",
+      "baseline_blob_sha": "666301e9ba6952c0632138f6d6bac7593a723ec5",
+      "current_state_blob_sha_before_final_snapshot_flag": "2556b94e09566132f150dcf9dcbc7459099e2106",
+      "pr170_note_blob_sha": "9a8522b82bf47b506e68f57fe87c8074cd49bcf1",
+      "production_head": "d242274c74dd6ebeb2664215a100ded3491238be",
+      "issue_79_latest_comment_id": 7461803030,
+      "checks": "GitHub re-read verified Baseline addendum, Current State snapshot, PR #170 evidence note, Issue #79 comment, and Production branch HEAD."
+    }
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
