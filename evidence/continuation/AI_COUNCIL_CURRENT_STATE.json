@@ -1,16 +1,16 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.21",
+  "snapshot_version": "2026-12-06.22",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "1c79300c7b693b1996aeb6dc627a9c4b2ce8cfe6",
+    "baseline_blob_sha_before_this_snapshot": "666301e9ba6952c0632138f6d6bac7593a723ec5",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7461336694,
-    "precedence": "Authoritative Baseline includes PR #169 merge and now the post-merge PR inventory review. Latest Issue #79 comment before this snapshot is 7461336694. Production remains 3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7. No open PR reviewed is eligible for a safe Production merge; PR #157 is Draft and 6 ahead/11 behind, #143 is unmergeable with its migration already applied in Production, #135 is superseded, #154/#155 are superseded by merged #156, #136 is obsolete documentation, and #159 is closed/unmerged and unsuitable for reuse. Current Cloudflare report remains PARTIAL_UNVERIFIED. Preserve Production persistence CLOSED_PASS, G9 CLOSED with residuals, and owner decision PUBLIC BETA — GO.",
+    "latest_issue_comment_before_this_snapshot": 7461803030,
+    "precedence": "Authoritative Baseline now includes PR #170 squash merge and exact Production SHA d242274c74dd6ebeb2664215a100ded3491238be. Latest Issue #79 checkpoint is 7461803030. PR #170 final head 3d828b12dabf21eed950abc45689aaa982ea3b97 passed exact-head AI Council CI, Mobile (including Auth), Voice, and isolated Supabase RLS; merged to protected Production branch. Post-merge Production checks on d242274c74dd6ebeb2664215a100ded3491238be passed AI Council CI, Mobile, Voice and HOTFIX164.15/.16/.17. Controlled Account Acceptance is PARTIAL_UNVERIFIED, not proof of zero billing. Hosted Streamlit live process SHA/start time/PID remains NOT_INDEPENDENTLY_VERIFIED. Preserve PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS. Strict $0.",
     "snapshot_verified_after_protocol_write": false,
     "automation_prompt_replaced_in_full": true
   },
@@ -22,24 +22,22 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
+    "head": "d242274c74dd6ebeb2664215a100ded3491238be",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 169,
+    "latest_merged_pr": 170,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
+    "merge_commit": "d242274c74dd6ebeb2664215a100ded3491238be",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-06T16:49:15Z",
+    "merged_at_utc": "2026-12-06T17:37:40Z",
     "commit_scope": [
       "main.py",
       "tests/browser/test_mobile_acceptance.py",
       "tests/test_council_mobile_ux.py",
-      "tests/test_hotfix151_2_full_audit_action_bar.py",
-      "tests/test_hotfix151_4_single_audit_heading.py",
-      "tests/test_hotfix156_mobile_ui.py"
+      "tests/test_zero_cost_ui_status.py"
     ],
-    "summary": "Owner-authorized PR #169 merged. Three complete technical audit panels and V23/A-B-C actions are now in Sidebar; Council artwork is fixed below the header, full-width/contained, with spacer and mobile drawer below the artwork. The browser acceptance enforces exact zero vertical displacement, without sub-pixel tolerance. Exact-Production CI/mobile/voice/HOTFIX164.15-.17 checks passed.",
-    "evidence": "evidence/continuation/20261206-pr169-merge-zero-motion-sidebar.md",
-    "owner_authorization": "User explicitly authorized merge and deploy of PR #169 on 2026-12-06 in the current conversation."
+    "summary": "Owner-authorized PR #170 merged. Production source adds zero-gap Council logo/content layout and a local-only zero-cost dispatch preflight; final feature-head tests and exact-Production post-merge checks passed. The preflight reports local dispatch allowlist eligibility only and does not independently attest provider billing. Hosted Streamlit live process SHA/start time/PID remains NOT_INDEPENDENTLY_VERIFIED.",
+    "evidence": "evidence/continuation/20261206-pr170-merge-logo-zero-gap-zero-cost-preflight.md",
+    "owner_authorization": "User explicitly authorized merge and publishing of PR #170 on 2026-12-06 in the current conversation."
   },
   "exact_head_checks": {
     "head": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
@@ -128,6 +126,21 @@
           "Billable Usage v2 usage/cost HTTP 403; billing profile/unpaid invoices HTTP 404.",
           "The report records an active Worker version/source mapping mismatch; this remains a report finding, not authorization to deploy or mutate the Worker.",
           "Owner-confirmed follow-up closure states and G9 closure remain preserved."
+        ]
+      },
+      "latest_post_pr170_report": {
+        "run_id": 47680263060,
+        "artifact_id": 16000741982,
+        "artifact_sha256": "7d49cd6e8719e40006ed4dda4e5a2c40a46404bb0a49fde13a4675ea90a92347",
+        "report_sha256": "12bc25e0400ac911d4993cc740ca0b44c034d5288536e6196763ae42c4568fb3",
+        "report_status": "PARTIAL_UNVERIFIED",
+        "report_head_sha": "d242274c74dd6ebeb2664215a100ded3491238be",
+        "report_is_read_only": true,
+        "notes": [
+          "The workflow execution completed successfully, but the report's internal classification remains PARTIAL_UNVERIFIED.",
+          "Do not infer zero Cloudflare usage/cost or a Free plan from HTTP 403/404, missing data, empty rows, or estimate-only analytics.",
+          "Hosted Streamlit process SHA/start time/PID remains NOT_INDEPENDENTLY_VERIFIED.",
+          "Owner-confirmed G9 closure remains in force."
         ]
       }
     },
@@ -451,7 +464,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "PR #169 is CLOSED / MERGED. Production gitops-v0.4-final is 3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7. Three complete audit panels and V23/A-B/C controls are in the Sidebar, collapsed by default. The Council logo is fixed below the Streamlit header and the exact-Production mobile browser acceptance requires and passed exactly zero vertical logo movement (no sub-pixel tolerance), with full image and Sidebar below. Exact Production CI passed 1,229 tests / 3 skipped; mobile, voice, HOTFIX164.15/.16/.17 passed. The new read-only account report remains PARTIAL_UNVERIFIED; do not interpret missing billing rows as zero or reopen owner-confirmed closures/G9. No new post-merge hosted Streamlit process attestation is claimed for this SHA. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO; strict $0.",
+  "current_user_visible_summary": "PR #170 is CLOSED / MERGED. Production gitops-v0.4-final is d242274c74dd6ebeb2664215a100ded3491238be. The Council logo/content vertical gap is removed and the local-only zero-cost preflight is in the Sidebar; it counts existing dispatch-allowlist eligibility without provider/network calls and is not billing-plan proof. Exact feature-head AI Council CI, Mobile (including Supabase Auth), Voice and isolated RLS all passed; exact Production merge-SHA AI Council CI, Mobile, Voice and HOTFIX164.15/.16/.17 all passed. Controlled Account report remains PARTIAL_UNVERIFIED. Hosted Streamlit live process identity remains NOT_INDEPENDENTLY_VERIFIED; no Cloudflare Worker deployment occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO; strict $0.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -683,7 +696,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7461336694,
+  "latest_issue_79_comment_id": 7461803030,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -778,20 +791,20 @@
   },
   "cloudflare_current_head_account_snapshot": {
     "status": "PARTIAL_UNVERIFIED_CURRENT_HEAD",
-    "last_snapshot_run": 47675350535,
-    "last_snapshot_artifact_id": 15998321992,
-    "last_snapshot_artifact_sha256": "090e420673e2b8d6700a72c70137529cbe39aff43fcac55e2c1d45f24193c457",
-    "report_sha256": "b195e095bd5be228937323534cd9d885cfa5bd3df0af2c8b7bc3bdb18fcb693c",
-    "last_snapshot_sha": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
+    "last_snapshot_run": 47680263060,
+    "last_snapshot_artifact_id": 16000741982,
+    "last_snapshot_artifact_sha256": "7d49cd6e8719e40006ed4dda4e5a2c40a46404bb0a49fde13a4675ea90a92347",
+    "report_sha256": "12bc25e0400ac911d4993cc740ca0b44c034d5288536e6196763ae42c4568fb3",
+    "last_snapshot_sha": "d242274c74dd6ebeb2664215a100ded3491238be",
     "report_status": "PARTIAL_UNVERIFIED",
     "report_is_read_only": true,
     "findings": [
-      "Supabase Auth and PostgREST allowlisted read summaries PASS; CAPTCHA enabled in current read.",
-      "Cloudflare Worker deployments, health, service/release identity and Observability settings PASS; Workers AI adaptive Analytics is estimate-only.",
-      "Billable Usage v2 Metric=usage and Metric=cost each HTTP 403; billing profile and unpaid invoice reads each HTTP 404.",
-      "One active Worker serving version/100% traffic did not map to a successful exact-source Workers Builds check for the latest Worker-source SHA."
+      "Current read-only controlled account report #47680263060 is bound to exact Production merge SHA d242274c74dd6ebeb2664215a100ded3491238be and classifies PARTIAL_UNVERIFIED.",
+      "Cloudflare Billable Usage v2 usage/cost remains incomplete or unverified; denied/empty responses are not proof of zero usage/cost or a Free plan.",
+      "Workers AI Analytics is an estimate source only, not a billing meter.",
+      "Streamlit live process SHA and start time require a fresh runtime attestation from the private hosted application."
     ],
-    "interpretation": "Preserve the report as PARTIAL_UNVERIFIED. Empty or unavailable billable rows do not establish zero usage/cost or a Free plan. This new report does not authorize Worker deployment, token/scope changes, billing writes, or reopening owner-confirmed closure states.",
+    "interpretation": "Preserve PARTIAL_UNVERIFIED. Do not infer zero usage/cost or a Free plan from missing/denied billable data. No Worker deployment, token/scope change, billing write, secret/permission change, or Production DB/Auth/RLS write was authorized or performed.",
     "repeat_policy": "Do not rerun absent a relevant evidence/input change. Keep report classification distinct from owner release decision and G9 status."
   },
   "post_pr169_review": {
@@ -862,5 +875,156 @@
       "Operational evidence freshness cockpit",
       "Secret-safe decision-record export"
     ]
+  },
+  "pr_170": {
+    "status": "CLOSED_MERGED_POST_MERGE_CHECKS_SUCCESS",
+    "title": "fix(ui): remove Council logo gap and add zero-cost preflight",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/170",
+    "base_branch": "gitops-v0.4-final",
+    "base_sha": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
+    "head_branch": "feat/zero-cost-preflight-logo-gap-phase1-20261206",
+    "head_sha": "3d828b12dabf21eed950abc45689aaa982ea3b97",
+    "merge_commit": "d242274c74dd6ebeb2664215a100ded3491238be",
+    "merged_at_utc": "2026-12-06T17:37:40Z",
+    "merge_method": "squash",
+    "owner_authorized": true,
+    "scope": [
+      "Set main content top padding to zero and remove gap/row-gap from the vertical block containing the fixed Council brand; remove top margin/padding from the immediate following wrapper and first heading.",
+      "Retain full-width contained Council artwork, existing exact fixed-logo geometry and zero vertical motion behavior.",
+      "Add Sidebar local-only preflight counting seats eligible under get_model_candidates_for_dispatch versus blocked/not eligible; no provider request, inference, network, or billing probe.",
+      "Correct phone acceptance to measure the first visible semantic content after the spacer, including Streamlit stElementContainer siblings."
+    ],
+    "premerge_checks": {
+      "ai_council_ci": {
+        "run_id": 47679972298,
+        "conclusion": "success"
+      },
+      "mobile_ui": {
+        "run_id": 47679972391,
+        "conclusion": "success",
+        "phone_browser_test": "1 passed in 8.46s",
+        "viewport": "390x844",
+        "first_visible_content_gap": "PASS_WITHIN_1_CSS_PX"
+      },
+      "supabase_auth": {
+        "run_id": 47679972391,
+        "conclusion": "success",
+        "scope": "nested browser login/encrypted restore/account switching job"
+      },
+      "supabase_rls": {
+        "run_id": 47679972097,
+        "conclusion": "success",
+        "scope": "isolated local Supabase stack only; migrations and two-account RLS; no Production DB write"
+      },
+      "voice": {
+        "run_id": 47679972112,
+        "conclusion": "success"
+      },
+      "push_ai_council_ci": {
+        "run_id": 47679968494,
+        "conclusion": "success"
+      },
+      "dependabot_python_compatibility": {
+        "run_id": 47679972159,
+        "conclusion": "skipped_expected"
+      }
+    },
+    "postmerge_checks": {
+      "production_head": "d242274c74dd6ebeb2664215a100ded3491238be",
+      "ai_council_ci": {
+        "run_id": 47680263148,
+        "conclusion": "success"
+      },
+      "mobile_ui": {
+        "run_id": 47680263137,
+        "conclusion": "success",
+        "phone_browser_test": "1 passed in 8.99s",
+        "viewport": "390x844"
+      },
+      "voice": {
+        "run_id": 47680263070,
+        "conclusion": "success"
+      },
+      "hotfix164_15": {
+        "run_id": 47680263049,
+        "conclusion": "success"
+      },
+      "hotfix164_16": {
+        "run_id": 47680263073,
+        "conclusion": "success"
+      },
+      "hotfix164_17": {
+        "run_id": 47680263187,
+        "conclusion": "success"
+      },
+      "controlled_account_acceptance": {
+        "run_id": 47680263060,
+        "workflow_conclusion": "success",
+        "report_status": "PARTIAL_UNVERIFIED",
+        "report_sha256": "12bc25e0400ac911d4993cc740ca0b44c034d5288536e6196763ae42c4568fb3",
+        "artifact_id": 16000741982,
+        "artifact_sha256": "7d49cd6e8719e40006ed4dda4e5a2c40a46404bb0a49fde13a4675ea90a92347",
+        "report_is_read_only": true,
+        "interpretation": "Do not infer zero billing/usage from denied, empty, or unavailable billable results. Hosted Streamlit live process identity still requires an application runtime attestation."
+      }
+    },
+    "source_vs_runtime": {
+      "production_branch_source": "VERIFIED_AT_MERGE_SHA",
+      "hosted_streamlit_process_sha": "NOT_INDEPENDENTLY_VERIFIED",
+      "process_start_time_and_pid": "NOT_INDEPENDENTLY_VERIFIED",
+      "cloudflare_worker_deployment": "NOT_PERFORMED"
+    },
+    "review_state": {
+      "submitted_review_count": 0,
+      "inline_review_thread_count": 0
+    },
+    "evidence_note": "evidence/continuation/20261206-pr170-merge-logo-zero-gap-zero-cost-preflight.md",
+    "evidence_note_commit": "6a7fb562a09fe70290e4726f4dc3d9c876ea2c11",
+    "issue_79_comment_id": 7461803030
+  },
+  "post_pr170_production_checks": {
+    "head": "d242274c74dd6ebeb2664215a100ded3491238be",
+    "result": "ALL_LISTED_POST_MERGE_WORKFLOWS_SUCCESS",
+    "runs": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47680263148,
+        "conclusion": "success"
+      },
+      {
+        "name": "Mobile UI acceptance browser smoke",
+        "run_id": 47680263137,
+        "conclusion": "success",
+        "phone_browser_test": "1 passed",
+        "viewport": "390x844"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 47680263070,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.15 Regression and Final Closure Gate",
+        "run_id": 47680263049,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
+        "run_id": 47680263073,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
+        "run_id": 47680263187,
+        "conclusion": "success"
+      },
+      {
+        "name": "AI Council Controlled Account Acceptance (read-only)",
+        "run_id": 47680263060,
+        "workflow_conclusion": "success",
+        "report_status": "PARTIAL_UNVERIFIED"
+      }
+    ],
+    "repeat_policy": "Do not rerun these successful workflows absent relevant changes or concrete regression."
   }
 }
