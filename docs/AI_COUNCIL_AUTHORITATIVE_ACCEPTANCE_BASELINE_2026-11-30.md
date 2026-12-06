@@ -8714,3 +8714,31 @@ Detailed evidence and exact artifact provenance: [V26.3 runtime and Cloudflare r
 - The required next artifact is a fresh read-only export from the currently serving app's **HOTFIX164.30 — Deployed Commit Closure Gate**, selecting two existing canonical Requests with prior strict-live Bridge evidence. Do not run projection repair, create any Message/Request/Round/Bridge, send a new message, or invoke a provider. Save only the fresh report JSON on a dedicated `evidence/hotfix16430/<run-id>` branch; its push triggers the existing deployed-commit closure workflow. Current SHA must equal `698d911...`.
 - Production authenticated distinct-session durable Message→Request→Round save/readback remains UNKNOWN. The shared Test script creates a temporary row and is unsafe for potentially data-bearing Production; require a specifically designed non-destructive canary and separate exact-scope owner authorization.
 - G9 CLOSED — PASS and Auth Refresh PASS remain unchanged. Public Beta remains NO-GO / BLOCKED. Strict $0 maintained; no new workflow dispatch/rerun, account setting change, secret change, Production DB write, provider call, Worker deploy, billing or permissions mutation occurred.
+
+---
+
+## 2026-12-06 — owner-status correction: preserve PUBLIC BETA — GO; separate technical evidence gaps
+
+This append-only correction preserves the owner's explicit release-status decision recorded above on 2026-12-05. The owner has asked that the prior **PUBLIC BETA — GO** decision be respected; no explicit owner revocation of that decision is recorded. Later technical evidence notes must not silently replace the owner decision with a new owner-level NO-GO.
+
+### Authoritative status distinction
+- **Owner release decision: PUBLIC BETA — GO** (owner-authorized 2026-12-05; preserve as the project status unless the owner explicitly changes it).
+- **Current technical evidence: PARTIAL / REVALIDATION REQUIRED for the newest Production HEAD.** This is a separate engineering-evidence statement, not a reversal of the owner's release decision.
+- The prior NO-GO wording added during technical revalidation is retained as history of the evidence concern, but must not be interpreted as an owner-authorized revocation of GO.
+
+### Evidence preserved without reopening completed gates
+- G9 remains CLOSED — PASS under the strict $0 acceptance scope.
+- Auth Refresh remains PASS.
+- HOTFIX164.30 report (16), generated 2026-12-06T07:59:17Z, proved runtime checkout SHA `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`, complete source bundle, V26.3 loaded-module fingerprints PASS, sanitized Auth-enabled status, and strict-live Bridge PASS for the two explicit target Requests `025b74c0d0e044ac9a54cb56d4bd85f8` and `947c8cd69e0c4349892423af4751a426`.
+- Report (16)'s aggregate NOT_PROVEN classification is limited to two separate historical, non-target Requests missing historical cascade/executed-model artifacts. It does not negate the two selected target proofs.
+- PR #162 subsequently moved Production HEAD to `698d911f51faa8496490047f7f7a8040348e6fe9` using two Test Auth/PostgREST harness files only. Its four automatic post-merge push workflows passed. The controlled-promotion workflow itself failed preflight because PR #162 was already closed; do not describe that workflow as successful or retry/bypass it.
+- The Streamlit runtime has not yet been independently re-attested against `698d911...`; the report (16) identity is bound to its earlier exact SHA `ef1233d...`.
+- Production authenticated distinct-session durable Message→Request→Round save/readback remains UNKNOWN. PR #162's live Auth/PostgREST PASS is Test-project evidence only and cannot be represented as Production persistence proof.
+- The latest available Cloudflare account snapshot is bound to older SHA `56d17132a15305ed9a6af592c0e5d23458f162fb` and is PARTIAL_UNVERIFIED, not a current-HEAD attestation.
+
+### Operating rule
+Keep the display and future records explicit:
+1. Project / owner decision: **PUBLIC BETA — GO**.
+2. Technical evidence for the latest Production HEAD: **PARTIAL / UNVERIFIED** for current Streamlit runtime identity and Production durable persistence, with the precise evidence above.
+
+Do not reopen G9, Auth Refresh, report (16)'s two selected Bridge proofs, or the prior HOTFIX164.30 historical closure. Do not claim the unresolved technical items are PASS. Do not deploy, merge, change Production, Auth/RLS, Cloudflare, billing, traffic, secrets, permissions, or call paid/provider APIs as part of this status correction. Strict $0 remains mandatory.
