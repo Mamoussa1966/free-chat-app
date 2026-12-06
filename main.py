@@ -3745,6 +3745,17 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
         if st.session_state.get("v24_export"):
             st.download_button("⬇️ تنزيل سجل المحادثة", st.session_state.v24_export, file_name="conversation_export.json", mime="application/json", use_container_width=True)
         st.divider()
+        st.subheader("🛡️ بوابة منع التكلفة الصفرية")
+        # Local preflight only: re-evaluate the dispatch allowlist without probing
+        # provider endpoints, creating a Request, or consuming provider quota.
+        preflight_eligible = sum(
+            1 for seat in seats if get_model_candidates_for_dispatch(seat)
+        )
+        preflight_blocked = max(0, len(seats) - preflight_eligible)
+        st.caption(
+            f"فحص محلي قبل الإرسال: {preflight_eligible} وكيل مؤهل حاليًا · "
+            f"{preflight_blocked} موقوف أو غير مؤهل. لا تُرسل هذه اللوحة أي طلب إلى مزوّد."
+        )
         st.subheader("🔌 الاعتمادات والنماذج")
         for seat in seats:
             models = tuple(model_candidates.get(seat.key) or ())
@@ -4882,8 +4893,14 @@ def _render_main_room_shell() -> None:
             --council-header-clearance: 3.75rem;
         }
         .block-container {
-            padding-top: 0.35rem !important;
+            padding-top: 0 !important;
             padding-bottom: 1.5rem !important;
+        }
+        /* The logo spacer is the only vertical clearance above the conversation.
+           Remove Streamlit's default gap only from the vertical block that owns it. */
+        div[data-testid="stVerticalBlock"]:has(> div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)) {
+            gap: 0 !important;
+            row-gap: 0 !important;
         }
         [data-testid="stAppViewContainer"] h1,
         [data-testid="stAppViewContainer"] h2,

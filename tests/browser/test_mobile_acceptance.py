@@ -218,7 +218,15 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         imageWidth: imageRect.width,
                         imageHeight: imageRect.height,
                         spacerHeight: spacer.getBoundingClientRect().height,
-                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height
+                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height,
+                        nextContentTop: (() => {
+                            const next = Array.from(spacer.parentElement.children).find(
+                                child => child !== spacer && child.matches('[data-testid="stLayoutWrapper"]')
+                                    && child.getBoundingClientRect().height > 0
+                            );
+                            return next ? next.getBoundingClientRect().top : null;
+                        })(),
+                        spacerBottom: spacer.getBoundingClientRect().bottom
                     };
                 }"""
             )
@@ -229,6 +237,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert abs(initial_brand_metrics["left"]) <= 1, initial_brand_metrics
             assert abs(initial_brand_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, initial_brand_metrics
             assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["headerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
+            assert initial_brand_metrics["nextContentTop"] is not None, initial_brand_metrics
+            assert abs(
+                initial_brand_metrics["nextContentTop"] - initial_brand_metrics["spacerBottom"]
+            ) <= 1, initial_brand_metrics
             scroll_metrics = page.evaluate(
                 """() => {
                     const brandElement = document.querySelector(".st-key-council-brand");
