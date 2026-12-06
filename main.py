@@ -4898,9 +4898,12 @@ def _render_main_room_shell() -> None:
         }
         /* The logo spacer is the only vertical clearance above the conversation.
            Remove Streamlit's default gap only from the vertical block that owns it. */
-        div[data-testid="stVerticalBlock"]:has(> div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)) {
+        .block-container > div[data-testid="stVerticalBlock"]:has(.st-key-council-brand) {
             gap: 0 !important;
             row-gap: 0 !important;
+        }
+        .block-container > div[data-testid="stVerticalBlock"] > div[data-testid="stLayoutWrapper"]:has(.st-key-council-brand) + div[data-testid="stLayoutWrapper"] h1 {
+            margin-top: 0 !important;
         }
         [data-testid="stAppViewContainer"] h1,
         [data-testid="stAppViewContainer"] h2,

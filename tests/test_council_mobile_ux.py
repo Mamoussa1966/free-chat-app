@@ -243,4 +243,6 @@ def test_council_logo_has_zero_gap_before_main_content():
     assert "padding-top: 0 !important;" in css
     assert "gap: 0 !important;" in css
     assert "row-gap: 0 !important;" in css
+    assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
+    assert "margin-top: 0 !important;" in css
     assert "st-key-council-brand" in css
