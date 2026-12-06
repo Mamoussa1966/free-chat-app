@@ -274,11 +274,14 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert fixed_brand_metrics["position"] == "fixed", fixed_brand_metrics
-            assert abs(fixed_brand_metrics["top"] - initial_brand_metrics["top"]) <= 0.5, {
+            # Zero-motion contract: the fixed brand wrapper and both image
+            # edges must remain at exactly the same CSS-pixel coordinates.
+            # No sub-pixel tolerance is permitted for vertical logo movement.
+            assert fixed_brand_metrics["top"] == initial_brand_metrics["top"], {
                 **fixed_brand_metrics, "initial": initial_brand_metrics, "scroll": scroll_metrics
             }
-            assert abs(fixed_brand_metrics["imageTop"] - initial_brand_metrics["imageTop"]) <= 0.5, fixed_brand_metrics
-            assert abs(fixed_brand_metrics["imageBottom"] - initial_brand_metrics["imageBottom"]) <= 0.5, fixed_brand_metrics
+            assert fixed_brand_metrics["imageTop"] == initial_brand_metrics["imageTop"], fixed_brand_metrics
+            assert fixed_brand_metrics["imageBottom"] == initial_brand_metrics["imageBottom"], fixed_brand_metrics
             assert abs(fixed_brand_metrics["left"] - initial_brand_metrics["left"]) <= 0.5, fixed_brand_metrics
             assert abs(fixed_brand_metrics["right"] - initial_brand_metrics["right"]) <= 0.5, fixed_brand_metrics
             assert fixed_brand_metrics["zIndex"] >= 1000, fixed_brand_metrics
