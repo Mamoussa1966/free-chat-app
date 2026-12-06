@@ -130,35 +130,20 @@ def _close_sidebar(page) -> None:
     if sidebar.get_attribute("data-collapsed") != "false":
         return
 
-    # Streamlit's mobile drawer exposes its collapse chevron at the top-right.
-    # Use the drawer's measured box so this still works when it is shifted below
-    # the fixed brand artwork.
-    bounds = sidebar.bounding_box()
-    if bounds:
-        page.mouse.click(
-            bounds["x"] + bounds["width"] - 36,
-            bounds["y"] + 30,
-        )
-    else:
-        page.keyboard.press("Escape")
-
-    try:
-        page.wait_for_function(
-            """() => {
-                const element = document.querySelector('[data-testid="stSidebar"]');
-                return !!element && element.getAttribute("data-collapsed") === "true";
-            }""",
-            timeout=3_000,
-        )
-    except Exception:
-        page.keyboard.press("Escape")
-        page.wait_for_function(
-            """() => {
-                const element = document.querySelector('[data-testid="stSidebar"]');
-                return !!element && element.getAttribute("data-collapsed") === "true";
-            }""",
-            timeout=10_000,
-        )
+    # Reuse Streamlit's accessible collapse control rather than guessing
+    # pointer coordinates; the sidebar is positioned below the fixed artwork.
+    sidebar.hover()
+    collapse_button = page.get_by_test_id("stSidebarCollapseButton").get_by_role(
+        "button", name="Collapse sidebar"
+    )
+    collapse_button.click()
+    page.wait_for_function(
+        """() => {
+            const element = document.querySelector('[data-testid="stSidebar"]');
+            return !!element && element.getAttribute("data-collapsed") === "true";
+        }""",
+        timeout=10_000,
+    )
 
 
 def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app):
