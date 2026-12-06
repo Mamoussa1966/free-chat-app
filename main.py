@@ -6591,14 +6591,14 @@ def _render_technical_audit_sidebar(
             else:
                 st.info("اضغط Run full V23 platform audit لإنتاج تقرير runtime فعلي؛ لا يتم عرض NOT_RUN كأنه PASS.")
 
-        if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
-            chat = _active_chat()
-            st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
-        regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
-        if regression_report:
-            st.subheader("A/B/C — Independent Request Lifecycle Audit")
-            _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
-            st.json(regression_report)
+            if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
+                chat = _active_chat()
+                st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
+            regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
+            if regression_report:
+                st.subheader("A/B/C — Independent Request Lifecycle Audit")
+                _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
+                st.json(regression_report)
 
 def run_app() -> None:
     # Supabase Auth is opt-in until the real Auth/PostgREST acceptance gate passes.
