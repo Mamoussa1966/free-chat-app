@@ -1,6 +1,9 @@
 name: AI Council Controlled Account Acceptance (read-only)
 
 on:
+  push:
+    branches:
+      - gitops-v0.4-final
   workflow_dispatch:
   schedule:
     - cron: "15 7 * * *" # 10:15 Asia/Riyadh; production-ref read-only run
@@ -17,10 +20,11 @@ concurrency:
 jobs:
   account-read:
     name: Read-only Supabase and Cloudflare account evidence
-    # Only the protected Production ref may enter the acceptance-readonly
-    # environment. The job independently re-reads the live Production SHA before
-    # correlating active Worker versions with Cloudflare's official build checks.
-    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && ((github.event_name == 'schedule' && github.ref == 'refs/heads/gitops-v0.4-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/gitops-v0.4-final' && github.actor == 'Mamoussa1966')) }}
+    # Only the live Production ref may enter the acceptance-readonly environment.
+    # The whole-application SHA and latest commit touching the Worker source
+    # subtree are read independently, so unrelated UI commits do not make an
+    # unchanged Worker appear stale.
+    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && ((github.event_name == 'schedule' && github.ref == 'refs/heads/gitops-v0.4-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/gitops-v0.4-final' && github.actor == 'Mamoussa1966') || (github.event_name == 'push' && github.ref == 'refs/heads/gitops-v0.4-final' && github.actor == 'Mamoussa1966')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: acceptance-readonly
@@ -54,6 +58,7 @@ jobs:
           from urllib.parse import urlsplit
 
           from scripts.controlled_account_auth_summary import summarize_identity_linking_config
+          from cloudflare_account_billing_attestation import summarize_billable_usage_v2
 
           REPORT = Path(os.environ["REPORT_PATH"])
           report = {
@@ -66,8 +71,9 @@ jobs:
               "supabase": {"project_ref_masked": "wz...dnie"},
               "cloudflare": {"worker": "ai-council-cloudflare-canary"},
               "safety": {
-                  "http_methods_used": ["GET", "POST_GRAPHQL_QUERY_ONLY"],
+                  "http_methods_used": ["GET", "POST_GRAPHQL_QUERY_ONLY", "POST_CLOUDFLARE_BILLABLE_USAGE_V2_READ_ONLY"],
                   "graphql_mutations_used": False,
+                  "cloudflare_billable_usage_post_is_read_only": True,
                   "provider_inference": False,
                   "database_writes": False,
                   "auth_or_rls_writes": False,
@@ -109,7 +115,7 @@ jobs:
                   value = json.loads(raw.decode("utf-8"))
               except (UnicodeDecodeError, json.JSONDecodeError):
                   return status, None
-              return status, value if isinstance(value, dict) else None
+              return status, value if isinstance(value, (dict, list)) else None
 
           def pick_fields(source, fields):
               result = {}
@@ -352,6 +358,32 @@ jobs:
                       report["cloudflare"]["production_ref_http_status"] = branch_status
                       report["cloudflare"]["target_production_branch"] = production_branch
                       report["cloudflare"]["target_production_sha"] = target_production_sha
+                      # A Worker has its own source subtree. Resolve the newest
+                      # commit touching that subtree at the live Production ref;
+                      # unrelated Streamlit/UI-only commits must not make an
+                      # unchanged, correctly deployed Worker appear stale.
+                      worker_source_path = "cloudflare/ai-council-cloudflare-canary"
+                      report["cloudflare"]["worker_source_path"] = worker_source_path
+                      worker_history_url = (
+                          "https://api.github.com/repos/" + repository
+                          + "/commits?path=" + worker_source_path
+                          + "&sha=" + production_branch + "&per_page=1"
+                      )
+                      worker_history_status, worker_history = get_json(
+                          worker_history_url, checks_token, "AI-Council-GitHub-Worker-Source-Read/1.0"
+                      )
+                      report["cloudflare"]["worker_source_history_http_status"] = worker_history_status
+                      worker_history_head = (
+                          worker_history[0]
+                          if isinstance(worker_history, list) and worker_history and isinstance(worker_history[0], dict)
+                          else {}
+                      )
+                      target_worker_source_sha = str(worker_history_head.get("sha") or "").strip().lower()
+                      worker_source_sha_valid = bool(re.fullmatch(r"[0-9a-f]{40}", target_worker_source_sha))
+                      report["cloudflare"]["target_worker_source_commit_sha"] = (
+                          target_worker_source_sha if worker_source_sha_valid else "not_verified"
+                      )
+
                       if not active_versions_for_builds:
                           report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_NO_ACTIVE_VERSIONS"
                           report["cloudflare"]["active_version_source_mapping"] = {
@@ -360,16 +392,26 @@ jobs:
                               "mapped_version_count": 0,
                               "serving_versions": []
                           }
-                          unverified_items.append("Cloudflare returned no active serving versions; exact source mapping remains UNVERIFIED.")
+                          unverified_items.append("Cloudflare returned no active serving versions; exact Worker source mapping remains UNVERIFIED.")
+                      elif not worker_source_sha_valid:
+                          report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_WORKER_SOURCE_REF_UNVERIFIED"
+                          report["cloudflare"]["active_version_source_mapping"] = {
+                              "status": "UNVERIFIED_WORKER_SOURCE_COMMIT_NOT_FOUND",
+                              "active_version_count": len(active_versions_for_builds),
+                              "mapped_version_count": 0,
+                              "serving_versions": []
+                          }
+                          unverified_items.append("GitHub could not resolve the latest commit touching the canary Worker source directory at the live Production ref.")
                       else:
                           checks_url = (
                               "https://api.github.com/repos/" + repository
-                              + "/commits/" + target_production_sha + "/check-runs?per_page=100"
+                              + "/commits/" + target_worker_source_sha + "/check-runs?per_page=100"
                           )
                           checks_http_status, checks_response = get_json(
                               checks_url, checks_token, "AI-Council-GitHub-Check-Read/1.0"
                           )
                           report["cloudflare"]["build_check_http_status"] = checks_http_status
+                          report["cloudflare"]["build_check_source_commit_sha"] = target_worker_source_sha
                           check_runs = checks_response.get("check_runs", []) if isinstance(checks_response, dict) else []
                           total_check_runs = checks_response.get("total_count") if isinstance(checks_response, dict) else None
                           if checks_http_status == 200 and isinstance(check_runs, list):
@@ -395,19 +437,23 @@ jobs:
                                   source_mapping = summarize_active_versions_from_cloudflare_check_runs(
                                       active_versions_for_builds,
                                       check_runs,
-                                      expected_commit=target_production_sha,
+                                      expected_commit=target_worker_source_sha,
                                       expected_branch=production_branch,
                                       expected_worker="ai-council-cloudflare-canary",
                                       expected_account_id=account_id,
                                   )
                               report["cloudflare"]["active_version_source_mapping"] = source_mapping
                               report["cloudflare"]["build_source_attestation_method"] = "GITHUB_CLOUDFLARE_BUILDS_CHECK_RUN"
+                              report["cloudflare"]["active_source_mapping_scope"] = (
+                                  "Each active Cloudflare version must map to a successful official Workers Builds check "
+                                  "for the latest commit touching the canary Worker source directory on the live Production branch. "
+                                  "The whole-application Production HEAD is recorded separately."
+                              )
                               if source_mapping.get("status") != "PASS":
                                   unverified_items.append(
                                       "Cloudflare's official Workers Builds check did not bind every active serving version "
-                                      "to a successful build of the current exact Production SHA; active source mapping remains "
-                                      + str(source_mapping.get("status") or "UNVERIFIED")
-                                      + "."
+                                      "to a successful build of the latest exact Worker-source commit on the live Production branch; "
+                                      "active source mapping remains " + str(source_mapping.get("status") or "UNVERIFIED") + "."
                                   )
                           else:
                               report["cloudflare"]["active_version_source_mapping"] = {
@@ -418,7 +464,7 @@ jobs:
                                   "traffic_percentage_total": "not_returned",
                                   "serving_versions": []
                               }
-                              unverified_items.append("GitHub's read-only check-runs endpoint could not be read for the current exact Production commit; Cloudflare active version/source mapping remains UNVERIFIED.")
+                              unverified_items.append("GitHub's read-only check-runs endpoint could not be read for the latest Worker-source commit; active Worker source mapping remains UNVERIFIED.")
 
               settings_status, settings = get_json(
                   root + "/workers/scripts/ai-council-cloudflare-canary/script-settings",
@@ -728,16 +774,21 @@ jobs:
               # adaptive inference dataset. This is a query-only Analytics estimate,
               # not a billable-usage meter and not a substitute for invoice/entitlement reads.
               workers_ai_date = analytics_end.date().isoformat()
+              workers_ai_start_date = (analytics_end.date() - datetime.timedelta(days=30)).isoformat()
               workers_ai_query = (
-                  "query AICouncilWorkersAiUsage($accountTag: String!, $usageDate: Date!) { "
+                  "query AICouncilWorkersAiUsage($accountTag: String!, $startDate: Date!, $endDate: Date!) { "
                   "viewer { accounts(filter: {accountTag: $accountTag}) { "
-                  "aiInferenceAdaptiveGroups(limit: 1000, filter: {date_geq: $usageDate, date_leq: $usageDate}) { "
+                  "aiInferenceAdaptiveGroups(limit: 1000, filter: {date_geq: $startDate, date_leq: $endDate}) { "
                   "count sum { totalNeurons } "
                   "} } } }"
               )
               workers_ai_payload = {
                   "query": workers_ai_query,
-                  "variables": {"accountTag": account_id, "usageDate": workers_ai_date}
+                  "variables": {
+                      "accountTag": account_id,
+                      "startDate": workers_ai_start_date,
+                      "endDate": workers_ai_date
+                  }
               }
               workers_ai_http_status, workers_ai_response = post_json(
                   "https://api.cloudflare.com/client/v4/graphql",
@@ -750,6 +801,9 @@ jobs:
                   workers_ai_response if workers_ai_http_status == 200 else None,
                   utc_date=workers_ai_date,
               )
+              workers_ai_summary["utc_date_start"] = workers_ai_start_date
+              workers_ai_summary["utc_date_end"] = workers_ai_date
+              workers_ai_summary["analytics_window_calendar_days"] = 31
               report["cloudflare"]["workers_ai_analytics_summary"] = workers_ai_summary
               report["cloudflare"]["workers_ai_analytics_status"] = workers_ai_summary["status"]
               if workers_ai_summary["status"] != "PASS_READ_ESTIMATE":
@@ -758,46 +812,89 @@ jobs:
                       "this is not interpreted as zero usage."
                   )
 
-              # Cloudflare's Alpha/restricted billable-usage GET returns raw metered
-              # quantities, including free-tier usage; cost fields are not yet populated.
-              usage_end = analytics_end.date()
-              usage_start = usage_end - datetime.timedelta(days=30)
-              usage_url = root + "/billable/usage?from=" + usage_start.isoformat() + "&to=" + usage_end.isoformat()
-              usage_status, usage = get_json(usage_url, cf_token, headers_agent)
+              # Cloudflare Billable Usage v2 uses POST only to carry fixed query
+              # filters. Cloudflare documents it as read-only and requiring Billing Read.
+              # Metric=usage returns metered quantities; Metric=cost returns rated
+              # costs where the account's underlying source supports cost records.
+              usage_to = analytics_end.isoformat(timespec="seconds").replace("+00:00", "Z")
+              usage_from = (analytics_end - datetime.timedelta(days=30)).isoformat(timespec="seconds").replace("+00:00", "Z")
+              usage_time_period = {"From": usage_from, "To": usage_to}
+              report["cloudflare"]["billable_usage_v2_window"] = {
+                  "from_utc_inclusive": usage_from,
+                  "to_utc_exclusive": usage_to,
+                  "window_days": 30
+              }
+
+              usage_payload = {
+                  "Metric": "usage",
+                  "Granularity": "DAILY",
+                  "TimePeriod": usage_time_period
+              }
+              usage_status, usage_response = post_json(
+                  root + "/billable/usage", cf_token, usage_payload, headers_agent
+              )
               report["cloudflare"]["billable_usage_http_status"] = usage_status
-              usage_rows = usage.get("result", []) if isinstance(usage, dict) and usage.get("success") is True else None
-              if usage_status == 200 and isinstance(usage_rows, list):
-                  families = sorted({
-                      str(row.get("x_ProductFamilyName"))[:64]
-                      for row in usage_rows
-                      if isinstance(row, dict) and isinstance(row.get("x_ProductFamilyName"), str)
-                  })
-                  ai_rows = [
-                      row for row in usage_rows
-                      if isinstance(row, dict) and (
-                          "workers ai" in str(row.get("x_ProductFamilyName", "")).lower()
-                          or "workers ai" in str(row.get("x_BillableMetricName", "")).lower()
-                      )
-                  ]
-                  ai_units = sorted({
-                      str(row.get("ConsumedUnit"))[:32]
-                      for row in ai_rows
-                      if isinstance(row.get("ConsumedUnit"), str)
-                  })
-                  report["cloudflare"]["billable_usage_status"] = "PASS"
-                  report["cloudflare"]["billable_usage_window_days"] = 31
-                  report["cloudflare"]["billable_usage_record_count"] = len(usage_rows)
-                  report["cloudflare"]["billable_usage_product_families"] = families[:30]
-                  report["cloudflare"]["workers_ai_usage_status"] = "PASS_READ" if ai_rows else "NO_WORKERS_AI_RECORDS_IN_WINDOW"
-                  report["cloudflare"]["workers_ai_usage_record_count"] = len(ai_rows)
-                  report["cloudflare"]["workers_ai_consumed_units"] = ai_units
-                  report["cloudflare"]["workers_ai_cost_status"] = "NOT_RETURNED_BY_ALPHA_API"
-                  report["cloudflare"]["workers_ai_usage_note"] = "Metered records and units only; exact quantities/costs are omitted from public artifacts. No zero-cost or no-billing conclusion is inferred."
-              else:
-                  report["cloudflare"]["billable_usage_status"] = "UNVERIFIED_ALPHA_OR_PERMISSION"
-                  report["cloudflare"]["workers_ai_usage_status"] = "UNVERIFIED"
-                  report["cloudflare"]["workers_ai_usage_note"] = "Billable usage endpoint may be unavailable on this account or token; no usage total is inferred."
-                  unverified_items.append("Cloudflare billable usage endpoint is Alpha/restricted or not permitted; Workers AI usage remains UNVERIFIED.")
+              usage_summary = summarize_billable_usage_v2(
+                  usage_response if usage_status == 200 else None,
+                  metric="usage"
+              )
+              report["cloudflare"]["billable_usage_status"] = usage_summary["status"]
+              report["cloudflare"]["billable_usage_v2_summary"] = usage_summary
+              report["cloudflare"]["billable_usage_method"] = "POST /billable/usage — read-only Metric=usage"
+              if usage_summary["status"] != "PASS_READ_USAGE_ROWS":
+                  unverified_items.append(
+                      "Cloudflare Billable Usage v2 did not return a complete metered-usage result; "
+                      "status=" + str(usage_summary.get("status") or "UNVERIFIED") + "."
+                  )
+              report["cloudflare"]["workers_ai_usage_status"] = usage_summary.get(
+                  "workers_ai_usage_status", "UNVERIFIED"
+              )
+              report["cloudflare"]["workers_ai_usage_record_count"] = usage_summary.get(
+                  "workers_ai_record_count", "not_returned"
+              )
+              report["cloudflare"]["workers_ai_usage_note"] = (
+                  "Workers AI rows are identified from returned billable product/metric families. "
+                  "No returned Workers AI row is not treated as proof of zero usage."
+              )
+              if report["cloudflare"]["workers_ai_usage_status"] != "PASS_READ":
+                  unverified_items.append(
+                      "Billable Usage v2 did not return validated Workers AI metered-usage rows; "
+                      "this is not interpreted as zero usage."
+                  )
+
+              cost_payload = {
+                  "Metric": "cost",
+                  "Granularity": "DAILY",
+                  "TimePeriod": usage_time_period
+              }
+              cost_status, cost_response = post_json(
+                  root + "/billable/usage", cf_token, cost_payload, headers_agent
+              )
+              report["cloudflare"]["billable_cost_v2_http_status"] = cost_status
+              cost_summary = summarize_billable_usage_v2(
+                  cost_response if cost_status == 200 else None,
+                  metric="cost"
+              )
+              report["cloudflare"]["billable_cost_v2_summary"] = cost_summary
+              report["cloudflare"]["billable_cost_v2_status"] = cost_summary["status"]
+              report["cloudflare"]["billable_cost_method"] = "POST /billable/usage — read-only Metric=cost"
+              report["cloudflare"]["workers_ai_cost_status"] = cost_summary.get(
+                  "workers_ai_cost_status", "UNVERIFIED"
+              )
+              report["cloudflare"]["workers_ai_cost_by_currency"] = cost_summary.get(
+                  "workers_ai_billed_cost_by_currency", {}
+              )
+              if cost_summary["status"] != "PASS_READ_COST_ROWS":
+                  unverified_items.append(
+                      "Cloudflare Billable Usage v2 cost data was not fully returned; "
+                      "status=" + str(cost_summary.get("status") or "UNVERIFIED")
+                      + ". An empty cost result may reflect source eligibility, not zero cost."
+                  )
+              if report["cloudflare"]["workers_ai_cost_status"] != "PASS_READ_COST_ROWS":
+                  unverified_items.append(
+                      "Cloudflare did not return validated Workers AI cost rows; "
+                      "this is not interpreted as zero charges."
+                  )
 
 
           unverified_items.append(
