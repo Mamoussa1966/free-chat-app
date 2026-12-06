@@ -9355,3 +9355,18 @@ This entry supersedes the incorrect interpretation in the PR #171 checkpoint tha
 - Cloudflare Workers Build check succeeded, but active Worker source mapping remains 0/1 mapped to exact current Worker source. No Worker deploy/settings write occurred.
 - No provider inference, Production Supabase DB/Auth/RLS write, secret/permission/billing mutation, or Worker deployment/settings write occurred. Strict $0 remains. Owner `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
 - Durable evidence note: [PR #172 frame-only correction and Production merge](../evidence/continuation/20261206-pr172-frame-footprint-correction-production-merge.md). Issue #79: [comment #7462926923](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7462926923).
+
+
+---
+
+## 2026-12-06 — PR #173 status frame restoration and sidebar evidence relocation (DRAFT / CI PENDING)
+
+- Owner rejected the 80%-width status frame from PR #172 as visually poor and requested restoration of the normal full-width frame with a readable one/two-line summary.
+- PR [#173](https://github.com/Mamoussa1966/free-chat-app/pull/173), branch `ux/status-summary-and-evidence-sidebar-20261206`, is based on Production SHA `901dfb99ab1a6d646673c13ef27ee673533e9267`; candidate head `ebf05d74d0d44643f23103df4f0060d7d23bf842`.
+- The 80% width, 42rem max-width, centering and frame-specific spacing CSS were removed. Status content is now one normal-size line (readiness, message count, latest-round success) plus one concise qualification line.
+- Operational evidence cockpit moved from the main conversation room to a collapsed sidebar section. Runtime, exact-SHA Production CI, Cloudflare classification/evidence age, owner PUBLIC BETA decision and G9 remain visible there; the complete JSON is nested under a second collapsed expander. No evidence fields were removed or reclassified.
+- Unit and 390×844 mobile browser assertions were updated. The mobile width check is relative to the available Streamlit content width, not the viewport edge.
+- Exact-head CI was still pending/in progress at checkpoint: AI Council CI PR [#47690225793](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690225793), Mobile UI [#47690225697](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690225697), Voice [#47690225782](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690225782), Supabase RLS [#47690225749](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690225749). Dependabot [#47690225778](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690225778) was skipped by condition. Do not treat pending checks as PASS; recheck exact candidate head before any disposition.
+- PR #173 remains Draft / OPEN / UNMERGED. No production merge, hosted rollout, Worker deployment, provider API call, Cloudflare API call, database write, paid operation, secret/permission/billing mutation, or production configuration change occurred. Strict $0 remains binding.
+- Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. This source change does not prove the hosted Streamlit process SHA; obtain a fresh owner-visible runtime attestation after any later promotion.
+- Durable note: [PR #173 status frame restoration and sidebar evidence relocation](../evidence/continuation/20261206-pr173-status-frame-and-sidebar-evidence.md).
