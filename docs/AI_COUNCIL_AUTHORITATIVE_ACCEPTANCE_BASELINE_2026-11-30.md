@@ -9409,3 +9409,19 @@ Exact candidate head: `60a5e6a602e0c7429a881560092e46eac72993d1`.
 - Owner release decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Controlled account evidence remains PARTIAL_UNVERIFIED and does not prove zero usage/cost.
 - Previous exact-head checks on `60a5e6a602e0c7429a881560092e46eac72993d1` passed; they are not substituted for the required checks on the new exact head `d036ee8...`.
 
+---
+
+## 2026-12-06 — PR #173 merged to Production; exact-merge verification complete
+
+- Owner explicitly authorized merge and deployment of PR [#173](https://github.com/Mamoussa1966/free-chat-app/pull/173). It was marked Ready for Review and squash-merged at `2026-12-06T19:32:11Z`.
+- Feature head: `d036ee8690ffc6fc545425ca5f011dcce294d238`. Production squash merge SHA: `1fdd527496cbe191a03c5078e17acfacd692de6d`.
+- Protected Production branch `gitops-v0.4-final` was independently re-read and points exactly to `1fdd527496cbe191a03c5078e17acfacd692de6d`. PR #173 is CLOSED / MERGED.
+- UI result: normal full-width bordered status frame; normal-size complete Arabic status on two deliberate lines (eligible free-dispatch agents + conversation message count; latest-round result + live-connectivity/quota qualification); operational evidence grouped into a collapsed sidebar expander; full JSON retained in a nested collapsed expander. No evidence fields were removed or reclassified.
+- Exact feature-head checks all passed on `d036ee8...`: AI Council CI #47691322963, Mobile UI/Auth #47691322981, Voice #47691323009, isolated Supabase RLS #47691322994, and push AI Council CI #47691315641. Dependabot #47691322949 and Supabase Preview were skipped by configured conditions.
+- Exact Production merge-SHA checks completed successfully: AI Council CI #47692048810; HOTFIX164.15 #47692048812; HOTFIX164.16 #47692048823; HOTFIX164.17 #47692048871; Mobile UI #47692048816; Voice #47692048815; Supabase Preview; Cloudflare Workers Builds check; and the read-only Controlled Account workflow #47692048918 (workflow execution SUCCESS).
+- Important distinction: Controlled Account report #47692048918 classifies the current-merge account evidence as `PARTIAL_UNVERIFIED`, not PASS. Report SHA-256 `0950a78c672fecadb1f9cd48174f3e34dd3626fd2a770029ab61b8768ee3e929`; artifact #16004918857; archive SHA-256 `1f9c07a782fb34bef04e356386e4c18d958c62f017fd8fa4d88ec9643e540f72`. The workflow performed sanitized read-only Supabase/Cloudflare account queries; no account settings, Worker, billing, secrets, permissions, or database changes were made. Do not infer absolute zero usage or zero cost from this report.
+- Cloudflare Workers Builds succeeded for the unchanged Worker source; this is a build check only, not a Worker deployment. The publish-after-final-closure gate was SKIPPED. No Worker deployment or traffic/configuration change occurred.
+- AI Council Production Status Report #47692170105 was still IN_PROGRESS at checkpoint; do not describe it as complete until re-read. It is read-only and does not block the already successful merge-SHA application tests.
+- Hosted Streamlit process SHA/start time/PID is not independently attested after merge. The GitHub production source is merged and post-merge application tests are successful, but do not claim the currently serving Streamlit process has proven to load this SHA until the host's runtime diagnostic confirms it. External page reader could not access the private hosted page in this session.
+- Strict $0 preserved; no provider inference/API calls, paid operations, Production Supabase writes, secrets/permission/billing mutations, Worker deployment, or production configuration changes occurred. Owner release decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS, separate from the technical evidence classification.
+
