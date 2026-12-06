@@ -6508,8 +6508,49 @@ def run_app() -> None:
 
     with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
         if runtime_commit_proven:
-            st.caption("Runtime checkout commit: انسخ معرّف النسخة للمقارنة مع GitHub")
-            st.code(runtime_commit, language=None)
+            st.caption("Runtime checkout commit:")
+            copy_col, sha_col = st.columns([1.8, 8.2], gap="small")
+            with copy_col:
+                # A browser-side control is required because a server-side
+                # Streamlit button cannot directly write to the user's clipboard.
+                copy_control = (
+                    "<!doctype html><html><body style='margin:0;padding:0;'>"
+                    "<button id='copy-runtime-commit' type='button' "
+                    "aria-label='نسخ معرّف النسخة' title='نسخ معرّف النسخة' "
+                    "style='height:34px;min-width:64px;width:100%;padding:0 6px;"
+                    "border:1px solid #d5d9e0;border-radius:6px;background:#f0f2f6;"
+                    "color:#31333f;font-size:12px;font-weight:600;white-space:nowrap;"
+                    "cursor:pointer;'>📋 نسخ</button>"
+                    "<script>"
+                    f"const runtimeSha = '{runtime_commit}';"
+                    "const button = document.getElementById('copy-runtime-commit');"
+                    "button.addEventListener('click', async () => {"
+                    "try {"
+                    "if (navigator.clipboard && window.isSecureContext) {"
+                    "await navigator.clipboard.writeText(runtimeSha);"
+                    "} else {"
+                    "const helper = document.createElement('textarea');"
+                    "helper.value = runtimeSha;"
+                    "helper.setAttribute('readonly', '');"
+                    "helper.style.position = 'fixed';"
+                    "helper.style.left = '-9999px';"
+                    "document.body.appendChild(helper);"
+                    "helper.select();"
+                    "const copied = document.execCommand('copy');"
+                    "helper.remove();"
+                    "if (!copied) throw new Error('copy unavailable');"
+                    "}"
+                    "button.textContent = '✓ تم النسخ';"
+                    "} catch (error) {"
+                    "button.textContent = 'تعذر النسخ';"
+                    "}"
+                    "window.setTimeout(() => { button.textContent = '📋 نسخ'; }, 1800);"
+                    "});"
+                    "</script></body></html>"
+                )
+                st.components.v1.html(copy_control, height=42, scrolling=False)
+            with sha_col:
+                st.code(runtime_commit, language=None)
             st.caption(
                 f"المصدر: `{runtime_commit_source}` · الفرع المرجعي: `gitops-v0.4-final`."
             )
