@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.1",
+  "snapshot_version": "2026-12-06.2",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -31,7 +31,7 @@
       "main.py",
       "tests/test_council_mobile_ux.py"
     ],
-    "summary": "PR #163 adds an Arabic runtime SHA copy button with Clipboard API and fallback plus focused mobile UI test. Production source is merged; physical hosted-runtime activation and owner handset interaction are not yet evidenced on this SHA."
+    "summary": "PR #163 adds an Arabic runtime SHA copy button with Clipboard API and fallback plus focused mobile UI test. Owner has now reported the hosted runtime SHA equals the current Production HEAD and confirmed the button copies that SHA only; broader runtime diagnostic lines are outside the button's implemented copy payload."
   },
   "exact_head_checks": {
     "head": "2784666b540ba8c929cc63a640602e52e54fbbca",
@@ -126,12 +126,35 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "UNVERIFIED_ON_CURRENT_HEAD",
+      "status": "PASS_OWNER_ATTESTED_FOR_SHA_COPY_SCOPE",
       "current_head": "2784666b540ba8c929cc63a640602e52e54fbbca",
-      "last_report16_sha": "698d911f51faa8496490047f7f7a8040348e6fe9",
-      "reason": "Report 16 predates PR #163 merge and cannot prove the post-PR163 hosted process SHA or physical handset clipboard behavior.",
-      "verification_needed": "One owner-observed confirmation of runtime checkout SHA on current HEAD and successful use of the adjacent copy button. If the app still reports an older SHA, capture only that actual value and stop; do not repeat HOTFIX164.30/Bridge work.",
-      "repeat_guard": "This request was already made in the immediately preceding assistant message. Do not repeat the same detailed instructions. Wait for the owner's result or ask only whether that one previously requested check was completed."
+      "owner_observation": {
+        "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
+        "source": "git_rev_parse_HEAD",
+        "reference_branch": "gitops-v0.4-final",
+        "process_started_at_ast": "2026-12-06 14:28:42 AST",
+        "process_started_at_utc": "2026-12-06 11:28:42 UTC",
+        "pid": 292,
+        "process_metadata_source": "linux_procfs",
+        "hotfix123_release_identity_gate": "PASS",
+        "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+        "runtime_match": true,
+        "v26_3_status": "Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
+      },
+      "copy_button_observation": "Owner reports the button copies the adjacent Runtime checkout commit SHA only and does not copy following diagnostic lines.",
+      "code_review": {
+        "pr": 163,
+        "merge_commit": "2784666b540ba8c929cc63a640602e52e54fbbca",
+        "source_file": "main.py",
+        "implementation": "const runtimeSha = runtime_commit; navigator.clipboard.writeText(runtimeSha)",
+        "accessible_label": "نسخ معرّف النسخة",
+        "design_scope": "Copy the Runtime checkout commit SHA only."
+      },
+      "conclusion": "The observed SHA-only clipboard payload matches the implemented PR #163 behavior and the button's explicit label. It is PASS for copying the current runtime SHA; it does not copy the surrounding process, branch, HOTFIX123 or V26.3 diagnostics.",
+      "broader_diagnostic_copy": "NOT_IN_CURRENT_IMPLEMENTATION_OR_ACCEPTANCE_SCOPE; requires a separate explicit feature decision.",
+      "provenance": "OWNER_ATTESTED runtime/process and handset observation, reconciled with the exact Production HEAD and source code. The assistant did not independently operate the owner's handset or inspect its clipboard.",
+      "scope_limit": "Does not claim that the button copies the complete runtime diagnostic block or that an independently captured browser/network trace exists.",
+      "repeat_policy": "Do not request the runtime SHA or repeat this handset check again unless the relevant source changes or a concrete regression is reported."
     },
     "cloudflare_current_head_account_snapshot": {
       "status": "UNVERIFIED_ON_CURRENT_HEAD",
@@ -144,10 +167,13 @@
   "user_action_ledger": [
     {
       "key": "runtime_sha_copy_button_2784666",
-      "status": "AWAITING_OWNER_RESULT",
+      "status": "COMPLETED_OWNER_ATTESTED_SCOPED",
       "requested_once": true,
       "requested_in_turn": "immediately preceding assistant turn",
-      "no_repeat_until": "owner responds or explicitly asks to resume"
+      "no_repeat_until": "owner responds or explicitly asks to resume",
+      "completed_on": "2026-12-06",
+      "result": "Current runtime SHA matches Production HEAD; SHA-only copy behavior confirmed and matches PR #163 implementation.",
+      "do_not_request_again": true
     },
     {
       "key": "cloudflare_readonly_current_head_2784666",
@@ -196,5 +222,5 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "Persistence CLOSED/PASS; G9 CLOSED/PASS with stated residual caveats; Auth Refresh PASS; owner decision PUBLIC BETA — GO; Production HEAD 2784666b540ba8c929cc63a640602e52e54fbbca; six exact-HEAD workflows SUCCESS. Only post-PR163 Streamlit runtime/copy-button observation and current-HEAD Cloudflare read-only account evidence remain unverified. Their detailed user instructions have already been requested once; do not repeat them."
+  "current_user_visible_summary": "Production HEAD 2784666b540ba8c929cc63a640602e52e54fbbca; six exact-HEAD workflows SUCCESS. Owner-attested Streamlit runtime SHA matches current HEAD and the adjacent button copies that SHA only, as implemented in PR #163. Production Persistence CLOSED/PASS; G9 CLOSED/PASS with recorded residuals; Auth Refresh PASS; owner decision PUBLIC BETA — GO. Only current-HEAD Cloudflare read-only account/billable-usage/Workers AI detail remains unverified. Do not repeat the completed runtime check."
 }
