@@ -202,6 +202,24 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         }
                         ancestor = ancestor.parentElement;
                     }
+                    const ancestors = [];
+                    let probe = brandElement;
+                    while (probe && probe !== document.body) {
+                        const style = window.getComputedStyle(probe);
+                        const rect = probe.getBoundingClientRect();
+                        ancestors.push({
+                            tag: probe.tagName,
+                            testId: probe.getAttribute("data-testid"),
+                            className: String(probe.className || "").slice(0, 100),
+                            overflowY: style.overflowY,
+                            position: style.position,
+                            top: rect.top,
+                            height: rect.height,
+                            clientHeight: probe.clientHeight,
+                            scrollHeight: probe.scrollHeight
+                        });
+                        probe = probe.parentElement;
+                    }
                     const scroller = ancestor && ancestor !== document.body
                         ? ancestor
                         : document.scrollingElement;
@@ -210,7 +228,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     return {
                         scrollTop: scroller.scrollTop,
                         maxScroll: scroller.scrollHeight - scroller.clientHeight,
-                        scrollContainer: scroller.getAttribute("data-testid") || scroller.tagName
+                        scrollContainer: scroller.getAttribute("data-testid") || scroller.tagName,
+                        ancestors
                     };
                 }"""
             )
@@ -229,7 +248,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert sticky_brand_metrics["position"] == "sticky", sticky_brand_metrics
-            assert abs(sticky_brand_metrics["top"]) <= 2, sticky_brand_metrics
+            assert abs(sticky_brand_metrics["top"]) <= 2, {**sticky_brand_metrics, "scroll": scroll_metrics}
             assert sticky_brand_metrics["zIndex"] >= 1000, sticky_brand_metrics
             assert abs(sticky_brand_metrics["imageWidth"] - initial_brand_metrics["imageWidth"]) <= 1, sticky_brand_metrics
             assert abs(sticky_brand_metrics["imageHeight"] - artwork_metrics["renderedHeight"]) <= 1, sticky_brand_metrics
