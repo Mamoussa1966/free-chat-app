@@ -9456,3 +9456,12 @@ This addendum supersedes the prior PR #173 merge/status-report statements that h
 - This runtime attestation does not upgrade Cloudflare account/billing evidence: Controlled Account run #47692048918 remains `PARTIAL_UNVERIFIED`; it does not prove zero usage/cost. Workers Builds is not a Worker deployment.
 - Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`. Strict $0 and no-production-mutation boundaries remain preserved. No provider call, Cloudflare mutation, Worker deployment, Production database write, secret/permission/billing mutation or test rerun occurred for this attestation.
 
+---
+
+## 2026-12-06 — AI Council continuity index and daily monitor refreshed after runtime attestation
+
+- The compact operational index `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json` was refreshed to snapshot `2026-12-06.23`; update commit `3535f84cf5a6988ba0f40859b5a38fe06fb5d147`. It now records PR #173 merged at `1fdd527496cbe191a03c5078e17acfacd692de6d`, all exact-merge checks, the current owner-attested runtime block, Controlled Account PARTIAL_UNVERIFIED, and Production Status Report WARN/current SHA CI PASS.
+- The permanent continuity protocol `evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md` was refreshed to supersede stale Production/PR/runtime state and old pending user-action entries; update commit `e5aa3d9eba46478251a51bd142ad714a65c5fd1c`.
+- Existing enabled daily automation **AI Council Daily Progress** (`6b13ea528fa081918aa532e69c381463`) was updated in place with the current PR #173 Production/runtime checkpoint and anti-repeat rules. Its existing DAILY / Asia-Riyadh schedule was preserved; next scheduled run is 2026-12-07 09:00 AST. The task remains report-only and does not mutate project records.
+- No duplicate automation, branch, PR or workflow was created. Strict $0 remains binding.
+
