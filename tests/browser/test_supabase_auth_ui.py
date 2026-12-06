@@ -418,8 +418,15 @@ def _sign_in(page, email: str, password: str, browser_diagnostics=None) -> None:
         raise
     sign_in_form.get_by_role("button", name="تسجيل الدخول").click()
     try:
-        page.locator(".st-key-council-brand").filter(has_text="مجلس العقول").wait_for(
-            state="visible", timeout=35_000
+        brand_artwork = page.locator(".st-key-council-brand img").first
+        brand_artwork.wait_for(state="visible", timeout=35_000)
+        page.wait_for_function(
+            """() => {
+              const image = document.querySelector(".st-key-council-brand img");
+              return !!image && image.complete
+                && image.naturalWidth >= 1400 && image.naturalHeight >= 900;
+            }""",
+            timeout=10_000,
         )
     except Exception:
         state = page.evaluate(
@@ -561,8 +568,15 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
 
             # A fresh page/WebSocket must restore and revalidate the encrypted session.
             page.reload(wait_until="domcontentloaded", timeout=30_000)
-            page.locator(".st-key-council-brand").filter(has_text="مجلس العقول").wait_for(
-                state="visible", timeout=35_000
+            restored_brand_artwork = page.locator(".st-key-council-brand img").first
+            restored_brand_artwork.wait_for(state="visible", timeout=35_000)
+            page.wait_for_function(
+                """() => {
+                  const image = document.querySelector(".st-key-council-brand img");
+                  return !!image && image.complete
+                    && image.naturalWidth >= 1400 && image.naturalHeight >= 900;
+                }""",
+                timeout=10_000,
             )
             _open_sidebar(page)
             if config["SUPABASE_TEST_USER_A_EMAIL"] not in page.locator('[data-testid="stSidebar"]').inner_text():
