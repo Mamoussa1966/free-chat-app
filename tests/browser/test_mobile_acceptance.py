@@ -202,6 +202,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         }
                         ancestor = ancestor.parentElement;
                     }
+                    const scroller = ancestor && ancestor !== document.body
+                        ? ancestor
+                        : document.scrollingElement;
                     const target = Math.min(600, scroller.scrollHeight - scroller.clientHeight);
                     scroller.scrollTop = target;
                     return {
