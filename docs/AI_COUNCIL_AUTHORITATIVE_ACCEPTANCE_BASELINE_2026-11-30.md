@@ -8834,3 +8834,19 @@ Evidence: [Production persistence read-only database reconciliation](../evidence
 - Safe next probe is an append-only canary using a dedicated owner-confirmed Production canary identity, Production Turnstile site key supplied only through a protected workflow setting, a unique ID, and the insert-only `restore_if_absent()` operation. It must read through a separately authenticated session and the second owner must not be able to read/list the row. Never update/delete the canary or call a provider. This canary was designed but not executed; no permanent Production synthetic row or new secret/workflow setting is authorized by this evidence record.
 - No Production DB/Auth/RLS/secret/permission/Worker/billing/provider changes, workflow dispatch, deployment, paid action or repeated test occurred. G9 CLOSED — PASS and Auth Refresh PASS remain unchanged. The owner release decision remains **PUBLIC BETA — GO**; technical persistence evidence remains partial.
 
+
+
+---
+
+## 2026-12-06 — owner zero-risk condition; prefer read-only existing-record cross-session verification
+
+Evidence: [Production persistence zero-write verification plan](../evidence/continuation/20261206-production-persistence-zero-write-verification-plan.md).
+
+- Owner's agreement is explicitly conditional: proceed only if necessary, expected to be positive, and without risk. A permanent synthetic Production row is not risk-free because it creates a durable live DB object. Therefore the condition does **not** authorize that insert; no synthetic row is being created.
+- Additional aggregate-only Production SQL found the two existing conversation rows belong to one distinct owner group; all 17 Requests are `COMPLETED`, all 17 Rounds are `COMPLETED`, there are zero nonterminal Requests, zero `STARTED`/`RUNNING` Rounds and zero Rounds missing `finished_at`.
+- Current Production source was inspected: `_supabase_load_saved_chats()` calls owner-scoped `repository.list_ids()` / `repository.load()`; the adapter implements these as PostgREST GET requests. The startup reconciliation's remote save path is only entered for eligible stale STARTED rounds; the current stored statuses show none. Loading/selecting existing history should therefore use the read path without a remote write, provided no Send/Delete/Clear/Restore/Repair/Provider action is invoked.
+- Preferred next acceptance check: sign into the account that owns the existing saved rows in two independent browser sessions, load the same already-existing conversation in each, and compare visibility/transcript/message count. No new record is required. This validates current independent-session owner-scoped readback, though it does not recreate the historical save event.
+- This assistant did not authenticate into the user's browser, did not dispatch a workflow, and did not perform an Auth sign-in or DB mutation. Independent-session readback remains NOT YET RUN until the owner completes the read-only browser check. Do not claim PASS before that.
+- The previous append-only canary proposal is superseded as the preferred path under the owner's zero-risk condition. It remains disallowed under this conditional approval unless the owner later changes the condition after reviewing its residual risk.
+- Production HEAD remains `2784666b540ba8c929cc63a640602e52e54fbbca`; no Production source merge/deploy, DB/Auth/RLS/secret/workflow-variable/permission/Cloudflare/billing/provider change, provider call or paid operation occurred. G9 CLOSED — PASS and Auth Refresh PASS remain preserved. Owner release decision **PUBLIC BETA — GO** remains unchanged.
+
