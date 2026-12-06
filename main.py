@@ -4896,9 +4896,10 @@ def _render_main_room_shell() -> None:
             padding-top: 0 !important;
             padding-bottom: 1.5rem !important;
         }
-        /* The brand wrapper can live inside a nested Streamlit vertical block.
-           Target the exact parent that owns the logo spacer, independent of nesting. */
-        div[data-testid="stVerticalBlock"]:has(> div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)) {
+        /* The logo spacer sits inside the main vertical block; remove only that
+           block's default Streamlit flex gap. This selector follows the DOM ancestry
+           without assuming wrapper nesting depth. */
+        div[data-testid="stVerticalBlock"]:has(.st-key-council-brand) {
             gap: 0 !important;
             row-gap: 0 !important;
         }
