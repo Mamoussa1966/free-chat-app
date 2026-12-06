@@ -246,3 +246,27 @@ def test_council_logo_has_zero_gap_before_main_content():
     assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
     assert "margin-top: 0 !important;" in css
     assert "st-key-council-brand" in css
+
+
+def test_operational_evidence_and_safe_decision_features_are_wired_without_provider_calls():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "build_council_evidence_matrix(st.session_state.last_results)" in source
+    assert "build_operational_evidence_cockpit(" in source
+    assert "build_safe_decision_record(chat, latest_request_id)" in source
+    assert "build_dispatch_preflight(preflight_rows)" in source
+    assert "firstVisibleContentTop" not in source
+
+
+def test_provider_readiness_status_panel_uses_compact_scoped_metrics():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'with st.container(border=True, key="council-status-compact"):' in source
+    css_start = source.index('.st-key-council-status-compact [data-testid="stMetricLabel"]')
+    css_end = source.index('[data-testid="stCodeBlock"]', css_start)
+    compact_css = source[css_start:css_end]
+    assert "font-size: 0.55rem !important;" in compact_css
+    assert "font-size: 0.68rem !important;" in compact_css
+    assert "font-size: 0.5rem !important;" in compact_css
+    assert 'st.metric("وكلاء مهيؤون للإرسال المجاني"' in source
+    assert 'st.metric("رسائل المحادثة"' in source
+    assert 'st.metric("نجاح آخر جولة"' in source
+    assert "ولا يعني اختبار اتصال حيًا أو توافر حصة لحظيًا." in source

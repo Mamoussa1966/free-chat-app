@@ -20,6 +20,13 @@ from production_core import RequestLifecycle, ProviderExecutionContract, SeatExe
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
 from v23_audit_export import build_v23_audit_export, serialize_v23_audit_export
+from council_evidence_tools import (
+    build_council_evidence_matrix,
+    build_dispatch_preflight,
+    build_operational_evidence_cockpit,
+    build_safe_decision_record,
+    serialize_safe_decision_record,
+)
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -3746,16 +3753,27 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
             st.download_button("⬇️ تنزيل سجل المحادثة", st.session_state.v24_export, file_name="conversation_export.json", mime="application/json", use_container_width=True)
         st.divider()
         st.subheader("🛡️ بوابة منع التكلفة الصفرية")
-        # Local preflight only: re-evaluate the dispatch allowlist without probing
-        # provider endpoints, creating a Request, or consuming provider quota.
-        preflight_eligible = sum(
-            1 for seat in seats if get_model_candidates_for_dispatch(seat)
-        )
-        preflight_blocked = max(0, len(seats) - preflight_eligible)
+        # Local preflight only: current allowlist snapshot, without network/provider/billing calls.
+        preflight_rows = [
+            {
+                "key": seat.key,
+                "name": seat.name,
+                "room_slot": seat.room_slot,
+                "candidate_models": list(get_model_candidates_for_dispatch(seat) or ()),
+                "block_reason": str(provider_zero_cost_policy_block_reason(seat) or ""),
+            }
+            for seat in seats
+        ]
+        preflight_snapshot = build_dispatch_preflight(preflight_rows)
+        preflight_eligible = len(preflight_snapshot["eligible_seats"])
+        preflight_blocked = len(preflight_snapshot["blocked_seats"])
         st.caption(
             f"فحص محلي قبل الإرسال: {preflight_eligible} وكيل مؤهل حاليًا · "
             f"{preflight_blocked} موقوف أو غير مؤهل. لا تُرسل هذه اللوحة أي طلب إلى مزوّد."
         )
+        st.caption("هذه القراءة لا تثبت الخطة الخارجية أو الفوترة أو الرصيد؛ تبقى بوابة التنفيذ وقت الإرسال هي المرجع.")
+        with st.expander("تفاصيل لقطة ما قبل الإرسال", expanded=False):
+            st.json(preflight_snapshot)
         st.subheader("🔌 الاعتمادات والنماذج")
         for seat in seats:
             models = tuple(model_candidates.get(seat.key) or ())
@@ -4885,6 +4903,42 @@ def _build_runtime_diagnostics_payload(
     )
 
 
+def _render_operational_evidence_cockpit(
+    runtime_commit: str,
+    runtime_commit_proven: bool,
+    runtime_attestation: dict,
+    release_identity: dict,
+) -> None:
+    """Show exact-SHA CI, process identity and separate Cloudflare residuals."""
+    report = build_operational_evidence_cockpit(
+        runtime_commit,
+        runtime_commit_proven,
+        runtime_attestation,
+        release_identity,
+    )
+    with st.expander("🛰️ لوحة حداثة الأدلة التشغيلية", expanded=False):
+        runtime_state = "MATCH" if report["runtime"]["matches_evidence_baseline"] else "NOT_BOUND"
+        ci_state = report["production_ci"]["status"]
+        cloudflare_state = report["cloudflare_account_evidence"]["classification"]
+        cols = st.columns(3)
+        with cols[0]:
+            st.metric("Runtime", runtime_state)
+            st.caption(report["runtime"]["sha"])
+        with cols[1]:
+            st.metric("Production CI", ci_state)
+            st.caption("Exact SHA-bound recorded runs")
+        with cols[2]:
+            st.metric("Cloudflare account", cloudflare_state)
+            st.caption(f"Evidence age: {report['cloudflare_account_evidence']['age_hours']} h")
+        st.markdown(f"**قرار الإصدار المعلن من المالك:** {report['owner_decisions']['public_beta']}")
+        st.markdown(f"**حالة G9:** {report['owner_decisions']['g9']}")
+        st.caption(
+            "قرار الإصدار وحالة G9 منفصلان عن التقرير التقني. PARTIAL_UNVERIFIED لا يثبت "
+            "صفر استخدام أو صفر تكلفة؛ ولوحة الأدلة لا تنفذ أي اتصال خارجي."
+        )
+        st.json(report)
+
+
 def _render_main_room_shell() -> None:
     """Render the owner's approved full-width AI Council brand artwork."""
     st.html(
@@ -4966,6 +5020,35 @@ def _render_main_room_shell() -> None:
                 height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
                 max-height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
             }
+        }
+        /* Compact provider-readiness metrics: keep the same information with a
+           fraction of the default Streamlit metric typography and spacing. */
+        .st-key-council-status-compact [data-testid="stMetric"] {
+            gap: 0 !important;
+            padding: 0.05rem 0.1rem !important;
+        }
+        .st-key-council-status-compact [data-testid="stMetricLabel"],
+        .st-key-council-status-compact [data-testid="stMetricLabel"] * {
+            font-size: 0.55rem !important;
+            line-height: 1.1 !important;
+        }
+        .st-key-council-status-compact [data-testid="stMetricValue"],
+        .st-key-council-status-compact [data-testid="stMetricValue"] * {
+            font-size: 0.68rem !important;
+            line-height: 1.05 !important;
+            font-weight: 600 !important;
+        }
+        .st-key-council-status-compact [data-testid="stHorizontalBlock"] {
+            gap: 0.15rem !important;
+        }
+        .st-key-council-status-compact [data-testid="stCaptionContainer"],
+        .st-key-council-status-compact [data-testid="stCaptionContainer"] * {
+            font-size: 0.5rem !important;
+            line-height: 1.15 !important;
+        }
+        .st-key-council-status-compact [data-testid="stCaptionContainer"] {
+            margin-top: 0.05rem !important;
+            padding-top: 0 !important;
         }
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
@@ -6745,6 +6828,12 @@ def run_app() -> None:
     )
     if not runtime_commit_proven:
         st.warning("هوية التشغيل غير مثبتة؛ افتح «معلومات الإصدار والتشغيل» لمعرفة التفاصيل.")
+    _render_operational_evidence_cockpit(
+        runtime_commit,
+        runtime_commit_proven,
+        st.session_state.get("_hotfix16430_runtime_attestation", {}),
+        release_identity,
+    )
 
     with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
         runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation", {})
@@ -6874,7 +6963,7 @@ def run_app() -> None:
         1 for result in last_round_results
         if isinstance(result, dict) and str(result.get("status") or "").upper() == "SUCCESS"
     )
-    with st.container(border=True):
+    with st.container(border=True, key="council-status-compact"):
         status_cols = st.columns(3)
         with status_cols[0]:
             st.metric("وكلاء مهيؤون للإرسال المجاني", f"{eligible_provider_count}/{len(get_seats())}")
@@ -6941,6 +7030,21 @@ def run_app() -> None:
                 "لا يوجد حاليًا أي وكيل اجتاز شروط الإرسال المجاني. لن يحصل المجلس على إجابة "
                 "حتى يتوفر اعتماد ونموذج Free مؤهلان؛ لم يتم تجاوز أي قيد فوترة."
             )
+        selected_preflight_rows = [
+            {
+                "key": seat.key,
+                "name": seat.name,
+                "room_slot": seat.room_slot,
+                "candidate_models": list(get_model_candidates_for_dispatch(seat) or ()),
+                "block_reason": str(provider_zero_cost_policy_block_reason(seat) or ""),
+            }
+            for seat in get_seats()
+        ]
+        selected_preflight = build_dispatch_preflight(selected_preflight_rows, selected_provider_keys)
+        if selected_provider_keys and selected_preflight["readiness"] == "BLOCKED":
+            st.error("لقطة الفحص المحلية رصدت مقعدًا غير مؤهل ضمن الاختيار؛ ستظل بوابة التنفيذ وقت الإرسال هي الحاجز النهائي.")
+        elif selected_provider_keys:
+            st.caption("لقطة المقاعد المحددة: PREFLIGHT CLEAR؛ لا يوجد اتصال بمزوّد ولا فحص فوترة.")
         st.caption("تحديد المقاعد هنا يقيّد الإرسال تقنيًا؛ نص الرسالة لا يغيّر توجيه المزوّدين.")
         if require_two_provider_test and len(selected_provider_keys) < 2:
             st.warning("اختبار مشاركة السياق لن يبدأ حتى تختار مقعدين مختلفين على الأقل.")
@@ -7356,6 +7460,60 @@ def run_app() -> None:
             st.subheader("🧠 Council Synthesis / Authoritative Result Set")
             _render_section_actions("Council Synthesis / Authoritative Result Set", syn, "council_synthesis", "Council_Synthesis.json")
             st.json(syn)
+
+        # Evidence-first comparison is deliberately lexical and source-attributed.
+        # Exact wording overlap is not promoted to semantic agreement or contradiction.
+        evidence_matrix = build_council_evidence_matrix(st.session_state.last_results)
+        with st.expander("🧩 مصفوفة الأدلة: النص المشترك والعبارات المنفردة", expanded=False):
+            if evidence_matrix["status"] == "READY":
+                metric_cols = st.columns(3)
+                metric_cols[0].metric("إجابات ناجحة", evidence_matrix["successful_response_count"])
+                metric_cols[1].metric("تطابقات نصية", len(evidence_matrix["shared_text_candidates"]))
+                metric_cols[2].metric("تغطية روابط المصادر", f"{evidence_matrix['source_coverage']['coverage_percent']}%")
+                st.caption(evidence_matrix["method_limit"])
+                st.caption("الثقة الدلالية: غير محسوبة. هذه مقارنة نصية ومصدرية فقط.")
+                st.markdown("**عبارات متطابقة بعد التطبيع النصي — ليست حكمًا باتفاق المعنى**")
+                for item in evidence_matrix["shared_text_candidates"]:
+                    st.text(item["text"])
+                    st.caption("المشاركون: " + "، ".join(
+                        f"{provider['provider']} (Round {provider['round']})"
+                        for provider in item["providers"]
+                    ))
+                    for citation in item["citations"]:
+                        st.markdown(f"[المصدر]({citation})")
+                st.markdown("**عبارات لم تتكرر نصيًا — تتطلب مراجعة ولا تعني تناقضًا مثبتًا**")
+                for item in evidence_matrix["unique_statements_for_review"][:20]:
+                    st.text(f"{item['provider']} · Round {item['round']}: {item['text']}")
+                    for citation in item["citations"]:
+                        st.markdown(f"[المصدر]({citation})")
+                if not evidence_matrix["shared_text_candidates"] and not evidence_matrix["unique_statements_for_review"]:
+                    st.info("لا توجد جمل كافية لبناء مقارنة نصية.")
+            else:
+                st.info("لا توجد إجابات ناجحة كافية لبناء مصفوفة الأدلة.")
+
+        # One-tap decision export is based only on the existing latest Request.
+        latest_request = next(
+            (row for row in reversed(chat.get("request_records", []))
+             if isinstance(row, dict) and row.get("request_id")),
+            {},
+        )
+        latest_request_id = str(latest_request.get("request_id") or "")
+        if latest_request_id:
+            decision_record = build_safe_decision_record(chat, latest_request_id)
+            decision_json = serialize_safe_decision_record(decision_record)
+            st.download_button(
+                "⬇️ تصدير سجل قرار المجلس الآمن",
+                data=decision_json,
+                file_name="AI_Council_Decision_Record.json",
+                mime="application/json",
+                key="council_safe_decision_record_download",
+                use_container_width=True,
+            )
+            st.caption(
+                "يشمل prompt منقحًا، وإسناد الإجابات للمزوّد والجولة، وروابط المصادر المتاحة، "
+                "وبصمة SHA-256؛ ولا يصدّر مفاتيح أو رموز اعتماد أو قيم Bridge الخام."
+            )
+            st.code(decision_record["integrity_sha256"], language=None)
     _render_production_core_validation()
     harness_report = st.session_state.get("last_hotfix141_harness") or []
     if harness_report:
