@@ -1350,5 +1350,46 @@
       "production_merge_authorized_by_owner_in_current_turn": true,
       "production_merge_performed": true
     }
+  },
+  "post_merge_verification_final": {
+    "verified_date": "2026-12-06",
+    "production_branch": "gitops-v0.4-final",
+    "production_head": "2784666b540ba8c929cc63a640602e52e54fbbca",
+    "pull_request_163": {
+      "state": "CLOSED",
+      "merged": true,
+      "merge_commit_sha": "2784666b540ba8c929cc63a640602e52e54fbbca"
+    },
+    "push_checks": {
+      "AI Council CI": {
+        "run_id": 47637960252,
+        "conclusion": "success"
+      },
+      "HOTFIX164.15 Regression and Final Closure Gate": {
+        "run_id": 47637960420,
+        "conclusion": "success",
+        "publication_job": "skipped_by_push_condition"
+      },
+      "HOTFIX164.16 Bridge Runtime Evidence Closure": {
+        "run_id": 47637960131,
+        "conclusion": "success"
+      },
+      "HOTFIX164.17 Per-Request Bridge Runtime Proof": {
+        "run_id": 47637960140,
+        "conclusion": "success"
+      },
+      "Mobile UI acceptance browser smoke": {
+        "run_id": 47637960057,
+        "conclusion": "success"
+      },
+      "Voice virtual-microphone browser smoke": {
+        "run_id": 47637960086,
+        "conclusion": "success"
+      }
+    },
+    "all_six_post_merge_workflows_concluded_success": true,
+    "streamlit_hosted_runtime_sha": "UNVERIFIED",
+    "streamlit_app_and_health_probe_accessible": false,
+    "deployment_interpretation": "Production source merge and all post-merge checks PASS; hosted Streamlit process activation/checkout SHA is not independently verified from this session."
   }
 }
