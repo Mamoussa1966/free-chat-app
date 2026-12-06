@@ -9186,3 +9186,48 @@ PR [#169 — move the technical audit panels into the Sidebar and pin Council ar
 - No Production branch/source update, deployment, hosted-app mutation, Cloudflare/Worker change, Supabase Production/Auth/RLS write, secret/permission/billing change, provider inference or paid operation occurred. Strict $0 preserved.
 
 Decision boundary remains unchanged: owner release decision **PUBLIC BETA — GO**; G9 **CLOSED / PASS WITH RECORDED RESIDUALS**. PR #169 does not reopen either gate.
+
+---
+
+## 2026-12-06 — PR #169 merged: technical audits in Sidebar + strict zero-motion logo
+
+This section supersedes the preceding PR #169 Draft/Open/Unmerged and no-merge-authorization status entries. The owner explicitly authorized the merge and production source update in the 2026-12-06 conversation.
+
+### Production merge
+- PR [#169](https://github.com/Mamoussa1966/free-chat-app/pull/169) was squash-merged at `2026-12-06T16:49:15Z`.
+- Final PR head: `9fa8e7d5e55be63af717580f3af721dce0982348`.
+- Merge commit and freshly re-read Production branch `gitops-v0.4-final` HEAD: `3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7`.
+- Changed files: `main.py`, `tests/browser/test_mobile_acceptance.py`, `tests/test_council_mobile_ux.py`, `tests/test_hotfix151_2_full_audit_action_bar.py`, `tests/test_hotfix151_4_single_audit_heading.py`, and `tests/test_hotfix156_mobile_ui.py`.
+
+### Delivered UI behavior
+- Complete HOTFIX118 authoritative history, Conversation Runtime / Provenance, and V23 Security / Context / Platform audit panels are under Sidebar group `🧪 التدقيقات الفنية`, collapsed by default.
+- V23 Run / Copy / Print / Download controls remain full-width and stacked vertically. The A/B/C Multi-Request Lifecycle Audit action and report are inside the V23 panel.
+- Council artwork uses fixed positioning immediately below the Streamlit header, an in-flow spacer reserving header clearance plus the full 3:2 image height, full-width image rendering, and `object-fit: contain`. On mobile, the Sidebar drawer begins below the complete logo.
+- The previous 0.5 CSS-pixel acceptance tolerance was removed. The phone browser test now requires exact numeric equality for the fixed brand wrapper top and both image vertical edges (imageTop and imageBottom) before and after scrolling. The test rejects any measured vertical movement, including sub-pixel movement.
+
+### Exact verification
+- Final PR-head mobile acceptance [#47675152599](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675152599): SUCCESS, phone browser test `1 passed` at 390×844; the Supabase Auth browser job also completed SUCCESS.
+- Final PR-head AI Council CI [#47675152604](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675152604): SUCCESS, `1,229 passed / 3 skipped / 0 failed`; release ZIP and detached SHA-256 sidecar passed.
+- Final PR-head isolated Supabase RLS [#47675152541](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675152541): SUCCESS; local stack startup, migrations, RLS tests, and local stack shutdown all completed. This did not modify Production DB rows.
+- Final PR-head voice smoke [#47675152526](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675152526): SUCCESS.
+- Exact-Production mobile acceptance [#47675350594](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675350594): SUCCESS, phone browser test `1 passed` on merge SHA `3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7`; strict zero-motion assertions passed on the exact Production commit.
+- Exact-Production AI Council CI [#47675350484](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675350484): SUCCESS, `1,229 passed / 3 skipped`; frozen Provider and HOTFIX164.30 identity PASS; Production Core Gate PASS; release artifact #15998112494, uploaded artifact digest `sha256:3ffc1f95a7e82b8a5fb453dab2d85e6f5fc4d84e56377fe156d2deb99e8df9c2`.
+- Exact-Production voice smoke [#47675350593](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675350593), HOTFIX164.15 [#47675350515](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675350515), HOTFIX164.16 [#47675350566](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675350566), and HOTFIX164.17 [#47675350571](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675350571): all SUCCESS.
+- PR #169 review submissions and inline threads were empty before merge; this followed the one-account owner-authorized workflow. Merge was executed only after the explicit owner authorization in the current conversation.
+
+### Read-only account report on current Production SHA
+- Controlled Account Acceptance [#47675350535](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47675350535): workflow SUCCESS, but the report's own overall classification is `PARTIAL_UNVERIFIED`.
+- Artifact #15998321992, archive SHA-256 `090e420673e2b8d6700a72c70137529cbe39aff43fcac55e2c1d45f24193c457`; internal report SHA-256 `b195e095bd5be228937323534cd9d885cfa5bd3df0af2c8b7bc3bdb18fcb693c`.
+- The report is tied to current Production SHA `3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7`. It records Cloudflare Billable Usage v2 usage and cost responses as HTTP 403, billing profile and unpaid invoice reads as HTTP 404, and active Worker version/source mapping as `MISMATCH_ACTIVE_VERSION_NOT_BUILT_FROM_CURRENT_PRODUCTION_SHA`. It also records positive Supabase Auth/CAPTCHA and PostgREST reads, Worker health and Observability settings, and Workers AI adaptive Analytics as an estimate only (not a billing meter).
+- Preserve the report's technical `PARTIAL_UNVERIFIED` classification. Do not infer zero cost/usage from empty rows or missing billing responses. This new report does not itself authorize any account change, Worker deployment, secret/scope mutation, Billing Edit, or production database/Auth/RLS write.
+- Keep the later explicit owner-closure correction separate: owner-confirmed closure states, G9 `CLOSED — PASS WITH RECORDED RESIDUALS`, and owner release decision `PUBLIC BETA — GO` remain unchanged. Do not overwrite the owner release decision or silently convert the report into PASS.
+
+### Streamlit deployment verification boundary
+- The source update is merged into the production branch and the exact-Production mobile browser acceptance passed. No Cloudflare Worker deployment occurred.
+- The private hosted Streamlit page was not accessible through the external read-only page reader in this session. Therefore no post-merge live Streamlit process SHA, process start time, or PID is claimed for `3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7`. The prior owner-attested runtime identity on SHA `34dda3899e9e8ea755c907b230e5c0aaa89ab4a2` remains historical and is not relabeled as evidence for this new SHA.
+- Physical handset appearance is not inferred from the automated 390×844 browser run. No physical-handset screenshot was requested or required for this merge.
+
+### Safety and decision boundaries
+- No production Cloudflare Worker source/deployment/traffic change, Supabase Production DB/Auth/RLS write, provider inference, API credential/secret/permission change, billing mutation, or paid operation occurred. Strict $0 preserved.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+- Owner release decision remains `PUBLIC BETA — GO`.
