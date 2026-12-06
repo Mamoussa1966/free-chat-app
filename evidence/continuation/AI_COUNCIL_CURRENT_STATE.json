@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.2",
+  "snapshot_version": "2026-12-06.3",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "2f6fd4b853f0b484e6839e1d762f25edf195fc94",
+    "baseline_blob_sha_before_this_snapshot": "72ececff225c274c8ad3713b6c812e3785d88ed8",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7456474855,
+    "latest_issue_comment_before_this_snapshot": 7456706562,
     "precedence": "The Baseline governs. Then latest actual Issue #79 comment. This compact state is the current operational index derived from those records. Production refs and exact-run evidence must be re-read. Older historical snapshots never override a later explicit superseding addendum.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true
@@ -22,53 +22,56 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "2784666b540ba8c929cc63a640602e52e54fbbca",
+    "head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 163,
+    "latest_merged_pr": 164,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "2784666b540ba8c929cc63a640602e52e54fbbca",
+    "merge_commit": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
     "commit_scope": [
       "main.py",
-      "tests/test_council_mobile_ux.py"
+      "tests/test_council_mobile_ux.py",
+      "tests/browser/test_mobile_acceptance.py",
+      "tests/browser/test_supabase_auth_ui.py"
     ],
-    "summary": "PR #163 adds an Arabic runtime SHA copy button with Clipboard API and fallback plus focused mobile UI test. Owner has now reported the hosted runtime SHA equals the current Production HEAD and confirmed the button copies that SHA only; broader runtime diagnostic lines are outside the button's implemented copy payload."
+    "summary": "PR #164 restores the owner-approved Council SVG mark through Streamlit's native image component and replaces SHA-only copy with the full five-line runtime diagnostic payload. Production source HEAD matches the PR #164 Squash merge. All six exact-merge push workflows passed; hosted Streamlit runtime activation is awaiting owner observation."
   },
   "exact_head_checks": {
-    "head": "2784666b540ba8c929cc63a640602e52e54fbbca",
-    "result": "ALL_SIX_SUCCESS",
+    "head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+    "result": "ALL_SIX_POST_MERGE_PUSH_WORKFLOWS_SUCCESS",
     "runs": [
       {
         "name": "AI Council CI",
-        "run_id": 47637960252,
-        "conclusion": "success"
-      },
-      {
-        "name": "HOTFIX164.15 Regression and Final Closure Gate",
-        "run_id": 47637960420,
-        "conclusion": "success"
-      },
-      {
-        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
-        "run_id": 47637960131,
-        "conclusion": "success"
-      },
-      {
-        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
-        "run_id": 47637960140,
-        "conclusion": "success"
-      },
-      {
-        "name": "Voice virtual-microphone browser smoke",
-        "run_id": 47637960086,
+        "run_id": 47646669992,
         "conclusion": "success"
       },
       {
         "name": "Mobile UI acceptance browser smoke",
-        "run_id": 47637960057,
+        "run_id": 47646669958,
+        "conclusion": "success",
+        "note": "Phone viewport passed; Auth UI job skipped for push event but passed on exact PR head."
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 47646669962,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
+        "run_id": 47646669974,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.15 Regression and Final Closure Gate",
+        "run_id": 47646670046,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
+        "run_id": 47646669979,
         "conclusion": "success"
       }
     ],
-    "repeat_policy": "Do not rerun successful runs for a newer timestamp. Re-run only if the tested source/input changed or a concrete regression is evidenced."
+    "repeat_policy": "Do not rerun successful workflows absent a changed source/input or concrete regression."
   },
   "gate_matrix": {
     "production_persistence": {
@@ -106,9 +109,9 @@
         "status": "PASS",
         "sha": "b77fe7933004d3ac4534a67c49464f1e080d53fa"
       },
-      "current_head_status": "NOT_REVALIDATED_AFTER_PR163",
-      "current_head": "2784666b540ba8c929cc63a640602e52e54fbbca",
-      "rule": "Do not claim the 698d911 or b77fe closure is a fresh closure on 2784666. Do not repeat successful target proofs just for timestamps."
+      "current_head_status": "NOT_REVALIDATED_AFTER_PR164",
+      "current_head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+      "rule": "Prior dedicated .30 closures remain bound to their recorded SHAs. PR #164 post-merge HOTFIX164.15/.16/.17 checks passed, but no new dedicated HOTFIX164.30 final closure on df4e7e5... is claimed. Do not run a fresh .30 closure unless its acceptance contract requires it."
     },
     "selected_bridge_targets": {
       "status": "PASS_ON_698D911",
@@ -126,35 +129,52 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "PASS_OWNER_ATTESTED_FOR_SHA_COPY_SCOPE",
-      "current_head": "2784666b540ba8c929cc63a640602e52e54fbbca",
-      "owner_observation": {
+      "status": "SOURCE_MERGED_AUTOMATED_BROWSER_ACCEPTANCE_PASS_HOSTED_RUNTIME_PENDING",
+      "current_head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+      "previous_owner_runtime_observation": {
         "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
-        "source": "git_rev_parse_HEAD",
-        "reference_branch": "gitops-v0.4-final",
         "process_started_at_ast": "2026-12-06 14:28:42 AST",
         "process_started_at_utc": "2026-12-06 11:28:42 UTC",
         "pid": 292,
         "process_metadata_source": "linux_procfs",
-        "hotfix123_release_identity_gate": "PASS",
-        "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
-        "runtime_match": true,
-        "v26_3_status": "Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
+        "provenance": "OWNER_ATTESTED_ON_PREVIOUS_HEAD_ONLY"
       },
-      "copy_button_observation": "Owner reports the button copies the adjacent Runtime checkout commit SHA only and does not copy following diagnostic lines.",
+      "brand": {
+        "approved_name": "مجلس العقول — AI Council",
+        "tagline": "عقول متعددة، قرار أذكى.",
+        "implementation": "Approved cyan/violet neural/council SVG rendered via native Streamlit st.image, not inline SVG in st.html.",
+        "browser_acceptance": "PASS — actual image decoded with visible natural/bounding dimensions and approved wordmark/tagline on exact PR head and merge SHA."
+      },
+      "clipboard": {
+        "implementation": "One full five-line diagnostic payload, using Clipboard API plus textarea/execCommand fallback.",
+        "contents": [
+          "Runtime checkout commit SHA",
+          "Source and reference branch",
+          "Streamlit process start AST/UTC/PID/procfs or NOT_PROVEN",
+          "HOTFIX123 gate/frozen Provider/Runtime Match",
+          "V26.3 Message→Request→Round and HOTFIX145 status"
+        ],
+        "browser_acceptance": "PASS — mobile browser clicked copy button, read browser clipboard, asserted every diagnostic category on exact PR head."
+      },
       "code_review": {
-        "pr": 163,
-        "merge_commit": "2784666b540ba8c929cc63a640602e52e54fbbca",
+        "pr": 164,
+        "pr_head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
+        "merge_commit": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
         "source_file": "main.py",
-        "implementation": "const runtimeSha = runtime_commit; navigator.clipboard.writeText(runtimeSha)",
-        "accessible_label": "نسخ معرّف النسخة",
-        "design_scope": "Copy the Runtime checkout commit SHA only."
+        "updated_tests": [
+          "tests/test_council_mobile_ux.py",
+          "tests/browser/test_mobile_acceptance.py",
+          "tests/browser/test_supabase_auth_ui.py"
+        ]
       },
-      "conclusion": "The observed SHA-only clipboard payload matches the implemented PR #163 behavior and the button's explicit label. It is PASS for copying the current runtime SHA; it does not copy the surrounding process, branch, HOTFIX123 or V26.3 diagnostics.",
-      "broader_diagnostic_copy": "NOT_IN_CURRENT_IMPLEMENTATION_OR_ACCEPTANCE_SCOPE; requires a separate explicit feature decision.",
-      "provenance": "OWNER_ATTESTED runtime/process and handset observation, reconciled with the exact Production HEAD and source code. The assistant did not independently operate the owner's handset or inspect its clipboard.",
-      "scope_limit": "Does not claim that the button copies the complete runtime diagnostic block or that an independently captured browser/network trace exists.",
-      "repeat_policy": "Do not request the runtime SHA or repeat this handset check again unless the relevant source changes or a concrete regression is reported."
+      "hosted_runtime": {
+        "status": "AWAITING_OWNER_OBSERVATION",
+        "reason": "The Streamlit app page and /_stcore/health were inaccessible through the available external read-only fetch surface.",
+        "required_confirmation": "After the hosted app reloads, owner confirms the runtime diagnostic reports the Production SHA df4e7e5a5a1fd43f95833800e53f8b09dd771152 and tests the full-copy control on handset.",
+        "do_not_reuse_previous_pid_or_sha_as_current": true
+      },
+      "conclusion": "Source promotion and automated browser clipboard/logo acceptance PASS. Do not claim an independently witnessed hosted process restart, current runtime SHA or physical-handset clipboard verification until the owner reports it.",
+      "repeat_policy": "Do not repeat exact-head tests. Ask only for the fresh hosted runtime observation if the owner returns to this deployment verification."
     },
     "cloudflare_current_head_account_snapshot": {
       "status": "UNVERIFIED_ON_CURRENT_HEAD",
@@ -187,6 +207,18 @@
       "status": "COMPLETED_OWNER_ATTESTED",
       "requested_once": false,
       "do_not_request_again": true
+    },
+    {
+      "key": "logo_and_full_runtime_diagnostic_copy_pr164",
+      "status": "MERGED_SOURCE_AND_AUTOMATED_BROWSER_ACCEPTANCE_PASS_AWAITING_HOSTED_RUNTIME_OBSERVATION",
+      "requested_once": true,
+      "completed_on": "2026-12-06",
+      "pr": 164,
+      "pr_head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
+      "production_head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+      "result": "Approved native Streamlit brand image is visible in the 390x844 phone browser acceptance. Runtime copy button copies the complete five-line diagnostic payload in the browser clipboard test. All six post-merge push workflows passed.",
+      "no_repeat_until": "owner supplies current hosted runtime/handset observation or explicitly asks to resume",
+      "do_not_request_again_before_then": true
     }
   ],
   "zero_cost_and_safety": {
@@ -222,5 +254,44 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "Production HEAD 2784666b540ba8c929cc63a640602e52e54fbbca; six exact-HEAD workflows SUCCESS. Owner-attested Streamlit runtime SHA matches current HEAD and the adjacent button copies that SHA only, as implemented in PR #163. Production Persistence CLOSED/PASS; G9 CLOSED/PASS with recorded residuals; Auth Refresh PASS; owner decision PUBLIC BETA — GO. Only current-HEAD Cloudflare read-only account/billable-usage/Workers AI detail remains unverified. Do not repeat the completed runtime check."
+  "current_user_visible_summary": "Production gitops-v0.4-final HEAD df4e7e5a5a1fd43f95833800e53f8b09dd771152; PR #164 Squash-merged. All six exact-merge push workflows SUCCESS; PR-head CI 1,217 passed / 3 skipped, mobile logo/full clipboard and isolated Auth UI PASS, RLS PASS, Auth refresh PASS, Voice PASS. Approved Council logo now uses native Streamlit image rendering and full runtime diagnostics are copied as five complete lines. Hosted Streamlit process SHA and physical-handset behavior after auto-deploy remain awaiting owner observation. Production Persistence CLOSED/PASS; G9 CLOSED/PASS with Cloudflare residual caveats; Auth Refresh PASS; owner release decision PUBLIC BETA — GO. Current-head Cloudflare usage/active-traffic details remain UNVERIFIED. Strict $0 preserved.",
+  "pr_164_premerge_checks": {
+    "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
+    "pr": 164,
+    "merge_commit": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+    "runs": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47646516094,
+        "conclusion": "success",
+        "summary": "1217 passed, 3 skipped; frozen identity and package SHA/ZIP verified."
+      },
+      {
+        "name": "Mobile UI acceptance browser smoke",
+        "run_id": 47646515988,
+        "conclusion": "success",
+        "summary": "Phone viewport and isolated Auth UI login/encrypted restore/account switching both passed."
+      },
+      {
+        "name": "Supabase RLS database tests",
+        "run_id": 47646516104,
+        "conclusion": "success"
+      },
+      {
+        "name": "Supabase Auth refresh-token live acceptance",
+        "run_id": 47646515989,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 47646516012,
+        "conclusion": "success"
+      },
+      {
+        "name": "Push AI Council CI",
+        "run_id": 47646512031,
+        "conclusion": "success"
+      }
+    ]
+  }
 }
