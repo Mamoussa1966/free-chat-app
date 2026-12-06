@@ -7,23 +7,24 @@
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "79bba41918b42c40ea7acfa743b638f38da70571",
+    "baseline_blob_sha_before_this_snapshot": "32b2849e9d4a0e9e75e24ff6df1cad80d6e52e55",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7463697563,
-    "precedence": "Baseline and Issue #79 now record the PR #173 Production merge at 1fdd527496cbe191a03c5078e17acfacd692de6d and owner-supplied Streamlit runtime identity matching that protected Production SHA. Newest Issue #79 comment is 7463697563. Current-HEAD Controlled Account report remains PARTIAL_UNVERIFIED; Production Status Report is WARN while current commit CI is PASS. PUBLIC BETA — GO, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and strict $0 remain unchanged.",
+    "precedence": "Baseline and Issue #79 record PR #173 merged to protected Production at 1fdd527496cbe191a03c5078e17acfacd692de6d and the owner-supplied Streamlit runtime SHA/PID/start time matching Production. Latest Issue #79 comment is 7463697563. Controlled Account report remains PARTIAL_UNVERIFIED; Production Status Report is WARN although exact current-SHA CI passed. Owner PUBLIC BETA — GO, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and strict $0 remain unchanged.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "baseline_blob_sha": "79bba41918b42c40ea7acfa743b638f38da70571",
+      "baseline_blob_sha": "32b2849e9d4a0e9e75e24ff6df1cad80d6e52e55",
+      "baseline_update_commit": "70af81f6be0b44673831db7b28205554aac46110",
       "continuity_protocol_blob_sha": "84b2777a9ef52e2da0d219734040f9ad224b3c97",
-      "current_state_previous_commit": "3535f84cf5a6988ba0f40859b5a38fe06fb5d147",
+      "current_state_previous_commit": "364109c2f29885c38dd89effa837e9a4eeebbf10",
       "runtime_evidence_commit": "12fa15f4c4aea732eeb4f2dd4a647080739614ac",
+      "issue_79_latest_comment_id": 7463697563,
       "production_head": "1fdd527496cbe191a03c5078e17acfacd692de6d",
-      "latest_issue_79_comment_id": 7463697563,
       "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
       "daily_automation_status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
-      "checks": "Re-read latest Baseline, newest Issue #79 comment, Current State, continuity protocol, and live Production branch. All refs reconcile to the PR #173 merge SHA and owner-attested runtime SHA."
+      "checks": "Latest Baseline, latest Issue #79 comment, Current State, continuity protocol and protected Production branch were re-read and reconciled."
     }
   },
   "owner_release_decision": {
