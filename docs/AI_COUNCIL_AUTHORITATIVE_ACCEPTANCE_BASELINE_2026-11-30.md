@@ -9023,3 +9023,30 @@ Detailed closeout: [PR #167 Production merge closeout](../evidence/continuation/
 - Strict $0 preserved. No provider/API inference, paid operation, Production DB/Auth/RLS, Cloudflare Worker/config/traffic/billing, secret, permission, or deployment-configuration change occurred. Existing G9/Cloudflare residuals remain unchanged and are not reclassified as zero usage.
 - Owner release decision **PUBLIC BETA — GO** remains unchanged, separately from technical evidence.
 - Operational snapshot version `2026-12-06.7`; state commit `c66bccb532368e97ac0c5796f1ab0a6a418d7292`; Current State blob `af768cbd2c8acce7c169816f88a33fc188c3728e`.
+
+
+---
+
+## 2026-12-06 — PR #167 hosted Streamlit runtime identity: PASS (owner-attested)
+
+Detailed evidence: [PR #167 hosted runtime owner attestation](../evidence/continuation/20261206-pr167-hosted-runtime-owner-attestation.md).
+
+The owner supplied the post-merge live Streamlit runtime diagnostic:
+- Runtime checkout SHA: `34dda3899e9e8ea755c907b230e5c0aaa89ab4a2`.
+- Source: `git_rev_parse_HEAD`; reference branch: `gitops-v0.4-final`.
+- Process start: `2026-12-06 17:20:18 AST / 14:20:18 UTC`; PID `290`; process metadata source: `linux_procfs`.
+- HOTFIX123 Release Identity Gate: `PASS`; frozen Provider: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match: `True`.
+- V26.3: `Authoritative Conversation Persistence · Message→Request→Round Chain`; HOTFIX145 Core Preserved.
+- The owner-supplied runtime SHA exactly matches the independently re-read live Production ref `gitops-v0.4-final`. PR #167 is CLOSED / MERGED at this same SHA, and all six exact-merge push workflows remain SUCCESS.
+- Disposition: hosted Streamlit runtime SHA/process identity is **PASS — OWNER-ATTESTED**. This supersedes the prior AWAITING OWNER OBSERVATION status for runtime identity only. The assistant did not independently inspect the process table.
+- This diagnostic does not prove physical-handset edge-to-edge artwork appearance or a physical clipboard-button action; keep those as separate observations and do not infer them.
+
+### Current-head report and Cloudflare evidence boundary
+- Read-only Production Status Report run `47658660173`, artifact `15990469652`, is bound to Production SHA `34dda3899e9e8ea755c907b230e5c0aaa89ab4a2`. The artifact has `report_status=WARN`, confirms current-commit GitHub CI PASS, and explicitly states it does not itself prove current live deployment. Its deployment-closure reference is historical and bound to `fb34a01fd84e6fd882148f29fd5740b625a96b89`.
+- The report contains no fresh Cloudflare account, active Worker/source mapping, billing/billable-usage, active-traffic, or Workers AI account snapshot. Latest available Cloudflare account snapshot remains historical and bound to SHA `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- Current-HEAD Cloudflare account/traffic/billing/Workers AI evidence therefore remains **UNVERIFIED**. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; do not reopen it or infer zero usage/cost from missing information or HTTP 403.
+
+### Controls and disposition
+- No CI rerun, provider/API inference call, paid operation, Production source/config, DB/Auth/RLS, Cloudflare/Worker/traffic/billing, secret or permission change occurred for this runtime evidence update. Strict $0 preserved.
+- Owner release decision **PUBLIC BETA — GO** remains unchanged and distinct from technical evidence.
+- Current State snapshot version `2026-12-06.9`; state commit `43b946f153ea045eefef5417c4f0f2ed6e36805a`; Current State blob `d86b4bfde18877b609fe8f687df41da8c6efcef7`.
