@@ -6,6 +6,7 @@ state; provider APIs and persistent storage are unavailable.
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import socket
@@ -218,7 +219,65 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         imageWidth: imageRect.width,
                         imageHeight: imageRect.height,
                         spacerHeight: spacer.getBoundingClientRect().height,
-                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height
+                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height,
+                        firstVisibleContentTop: (() => {
+                            const next = Array.from(spacer.parentElement.children).find(child => {
+                                if (child === spacer || child.getBoundingClientRect().height <= 0) return false;
+                                return Boolean((child.innerText || "").trim())
+                                    || Boolean(child.querySelector("h1,h2,h3,p,button,input,textarea,img"));
+                            });
+                            if (!next) return null;
+                            const semantic = next.querySelector("h1,h2,h3,p,button,input,textarea,img");
+                            return semantic ? semantic.getBoundingClientRect().top : next.getBoundingClientRect().top;
+                        })(),
+                        spacerBottom: spacer.getBoundingClientRect().bottom,
+                        parentGap: window.getComputedStyle(spacer.parentElement).rowGap,
+                        parentGapRuleMatches: document.querySelectorAll('div[data-testid="stVerticalBlock"]:has(.st-key-council-brand)').length,
+                        layoutTrace: (() => {
+                            const describe = node => {
+                                const rect = node.getBoundingClientRect();
+                                const css = window.getComputedStyle(node);
+                                return {
+                                    tag: node.tagName,
+                                    testid: node.getAttribute("data-testid"),
+                                    className: String(node.className || "").slice(0, 160),
+                                    top: rect.top,
+                                    bottom: rect.bottom,
+                                    height: rect.height,
+                                    display: css.display,
+                                    position: css.position,
+                                    flexDirection: css.flexDirection,
+                                    gap: css.gap,
+                                    rowGap: css.rowGap,
+                                    marginTop: css.marginTop,
+                                    paddingTop: css.paddingTop,
+                                    children: Array.from(node.children).slice(0, 8).map(child => {
+                                        const childRect = child.getBoundingClientRect();
+                                        return {
+                                            tag: child.tagName,
+                                            testid: child.getAttribute("data-testid"),
+                                            className: String(child.className || "").slice(0, 100),
+                                            text: String(child.innerText || "").trim().slice(0, 160),
+                                            semanticTop: (() => {
+                                                const node = child.querySelector("h1,h2,h3,p,button,input,textarea,img");
+                                                return node ? node.getBoundingClientRect().top : null;
+                                            })(),
+                                            descendantTestIds: Array.from(child.querySelectorAll("[data-testid]")).slice(0, 5).map(node => node.getAttribute("data-testid")),
+                                            top: childRect.top,
+                                            bottom: childRect.bottom,
+                                            height: childRect.height
+                                        };
+                                    })
+                                };
+                            };
+                            const nodes = [];
+                            let node = spacer;
+                            while (node && nodes.length < 8) {
+                                nodes.push(describe(node));
+                                node = node.parentElement;
+                            }
+                            return nodes;
+                        })()
                     };
                 }"""
             )
@@ -229,6 +288,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert abs(initial_brand_metrics["left"]) <= 1, initial_brand_metrics
             assert abs(initial_brand_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, initial_brand_metrics
             assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["headerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
+            assert initial_brand_metrics["firstVisibleContentTop"] is not None, initial_brand_metrics
+            print("COUNCIL_LOGO_LAYOUT_TRACE=" + json.dumps(initial_brand_metrics, ensure_ascii=False, indent=2))
+            assert abs(
+                initial_brand_metrics["firstVisibleContentTop"] - initial_brand_metrics["spacerBottom"]
+            ) <= 1, initial_brand_metrics
             scroll_metrics = page.evaluate(
                 """() => {
                     const brandElement = document.querySelector(".st-key-council-brand");

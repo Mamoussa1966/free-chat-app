@@ -231,3 +231,18 @@ def test_council_brand_artwork_is_fixed_without_scroll_motion_or_cropping():
     image_css = source[image_css_start:source.index("}", image_css_start)]
     assert "object-fit: contain;" in image_css
     assert 'st.image(council_logo_path, width="stretch")' in source
+
+
+
+def test_council_logo_has_zero_gap_before_main_content():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    start = source.index("def _render_main_room_shell()")
+    end = source.index("def _active_chat_without_initialization()", start)
+    css = source[start:end]
+
+    assert "padding-top: 0 !important;" in css
+    assert "gap: 0 !important;" in css
+    assert "row-gap: 0 !important;" in css
+    assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
+    assert "margin-top: 0 !important;" in css
+    assert "st-key-council-brand" in css
