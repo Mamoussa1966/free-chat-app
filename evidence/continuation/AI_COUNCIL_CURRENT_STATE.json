@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.3",
+  "snapshot_version": "2026-12-06.4",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "72ececff225c274c8ad3713b6c812e3785d88ed8",
+    "baseline_blob_sha_before_this_snapshot": "92376dd9edbed137b573ad48d70fc685de81bc32",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7457050557,
+    "latest_issue_comment_before_this_snapshot": 7458008636,
     "precedence": "The Baseline governs, then the newest actual Issue #79 comment; this snapshot is derived after Issue #79 comment 7457050557. Re-read live Production refs and exact-run evidence before acting. Older historical snapshots never override a later explicit superseding addendum.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true
@@ -22,54 +22,54 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+    "head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 164,
+    "latest_merged_pr": 166,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+    "merge_commit": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
     "commit_scope": [
       "main.py",
       "tests/test_council_mobile_ux.py",
       "tests/browser/test_mobile_acceptance.py",
       "tests/browser/test_supabase_auth_ui.py"
     ],
-    "summary": "PR #164 restores the owner-approved Council SVG mark through Streamlit's native image component and replaces SHA-only copy with the full five-line runtime diagnostic payload. Production source HEAD matches the PR #164 Squash merge. All six exact-merge push workflows passed; hosted Streamlit runtime activation is awaiting owner observation.",
-    "evidence": "evidence/continuation/20261206-pr164-brand-runtime-copy-production-closeout.md",
-    "owner_authorization": "Owner explicitly authorized PR #164 implementation, merge and deployment in this conversation."
+    "summary": "PR #166 connects the exact owner-approved repository-root PNG to the Streamlit brand header. The original 1536×1024 artwork now fills the mobile viewport edge-to-edge without cropping, fading, filters or overlays. PR-head and all six exact-merge push workflows passed. Hosted Streamlit runtime observation remains pending.",
+    "evidence": "evidence/continuation/20261206-pr166-fullwidth-approved-artwork-closeout.md",
+    "owner_authorization": "Owner previously explicitly authorized implementation, merge and deployment of the logo correction; owner supplied and merged the approved artwork in PR #165, followed by the scoped PR #166 implementation."
   },
   "exact_head_checks": {
-    "head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+    "head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
     "result": "ALL_SIX_POST_MERGE_PUSH_WORKFLOWS_SUCCESS",
     "runs": [
       {
         "name": "AI Council CI",
-        "run_id": 47646669992,
+        "run_id": 47653566995,
         "conclusion": "success"
       },
       {
         "name": "Mobile UI acceptance browser smoke",
-        "run_id": 47646669958,
+        "run_id": 47653567005,
         "conclusion": "success",
-        "note": "Phone viewport passed; Auth UI job skipped for push event but passed on exact PR head."
+        "note": "Phone viewport passed; Auth UI job skipped on push by normal workflow condition, and passed on exact PR head."
       },
       {
         "name": "Voice virtual-microphone browser smoke",
-        "run_id": 47646669962,
+        "run_id": 47653567010,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
-        "run_id": 47646669974,
+        "run_id": 47653567043,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.15 Regression and Final Closure Gate",
-        "run_id": 47646670046,
+        "run_id": 47653566989,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
-        "run_id": 47646669979,
+        "run_id": 47653567045,
         "conclusion": "success"
       }
     ],
@@ -111,9 +111,9 @@
         "status": "PASS",
         "sha": "b77fe7933004d3ac4534a67c49464f1e080d53fa"
       },
-      "current_head_status": "NOT_REVALIDATED_AFTER_PR164",
-      "current_head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
-      "rule": "Prior dedicated .30 closures remain bound to their recorded SHAs. PR #164 post-merge HOTFIX164.15/.16/.17 checks passed, but no new dedicated HOTFIX164.30 final closure on df4e7e5... is claimed. Do not run a fresh .30 closure unless its acceptance contract requires it."
+      "current_head_status": "NOT_REVALIDATED_AFTER_PR166",
+      "current_head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+      "rule": "Prior dedicated .30 closures remain bound to their recorded SHAs. PR #166's exact-merge HOTFIX164.15/.16/.17 checks passed, but no dedicated HOTFIX164.30 final closure on the current head is claimed. Do not rerun .30 unless its acceptance contract requires it."
     },
     "selected_bridge_targets": {
       "status": "PASS_ON_698D911",
@@ -132,7 +132,7 @@
     },
     "current_streamlit_runtime_and_copy_button": {
       "status": "SOURCE_MERGED_AUTOMATED_BROWSER_ACCEPTANCE_PASS_HOSTED_RUNTIME_PENDING",
-      "current_head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+      "current_head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
       "previous_owner_runtime_observation": {
         "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
         "process_started_at_ast": "2026-12-06 14:28:42 AST",
@@ -144,8 +144,8 @@
       "brand": {
         "approved_name": "مجلس العقول — AI Council",
         "tagline": "عقول متعددة، قرار أذكى.",
-        "implementation": "Approved cyan/violet neural/council SVG rendered via native Streamlit st.image, not inline SVG in st.html.",
-        "browser_acceptance": "PASS — actual image decoded with visible natural/bounding dimensions and approved wordmark/tagline on exact PR head and merge SHA."
+        "implementation": "Exact uploaded repository image ai_council_brand.png (PNG 1536×1024; blob SHA 9dfd4cbcbe09d4077c048dd9443fc9142d2803fe) rendered with native Streamlit st.image width=stretch. Mobile container reaches viewport edges; automatic height preserves 3:2 ratio; opacity=1 and no CSS filter, overlay or crop.",
+        "browser_acceptance": "PASS — final PR-head 390×844 browser test and exact-merge mobile UI push test; decoded image, full viewport edge alignment, aspect ratio, opacity and filter assertions passed."
       },
       "clipboard": {
         "implementation": "One full five-line diagnostic payload, using Clipboard API plus textarea/execCommand fallback.",
@@ -170,11 +170,14 @@
         ]
       },
       "hosted_runtime": {
-        "status": "AWAITING_OWNER_OBSERVATION",
-        "reason": "The Streamlit app page and /_stcore/health were inaccessible through the available external read-only fetch surface.",
-        "required_confirmation": "After the hosted app reloads, owner confirms the runtime diagnostic reports the Production SHA df4e7e5a5a1fd43f95833800e53f8b09dd771152 and tests the full-copy control on handset.",
+        "status": "AWAITING_OWNER_OBSERVATION_AFTER_PR166",
+        "reason": "External read-only fetch of the Streamlit app URL was inaccessible. The previous owner runtime attestation is bound to the pre-PR166 SHA and is historical.",
+        "required_confirmation": "After reloading the hosted app, owner confirms Runtime checkout commit equals 2e8f07214fcfea72a4ff1df8035fa0bf13cce022 and confirms that the approved artwork fills the phone viewport.",
         "do_not_reuse_previous_pid_or_sha_as_current": true,
-        "latest_issue_comment": 7457050557
+        "latest_issue_comment": 7458008636,
+        "current_head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+        "expected_runtime_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+        "previous_owner_runtime_sha": "df4e7e5a5a1fd43f95833800e53f8b09dd771152"
       },
       "conclusion": "Source promotion and automated browser clipboard/logo acceptance PASS. Do not claim an independently witnessed hosted process restart, current runtime SHA or physical-handset clipboard verification until the owner reports it.",
       "repeat_policy": "Do not repeat exact-head tests. Ask only for the fresh hosted runtime observation if the owner returns to this deployment verification."
@@ -222,6 +225,19 @@
       "result": "Approved native Streamlit brand image is visible in the 390x844 phone browser acceptance. Runtime copy button copies the complete five-line diagnostic payload in the browser clipboard test. All six post-merge push workflows passed.",
       "no_repeat_until": "owner supplies current hosted runtime/handset observation or explicitly asks to resume",
       "do_not_request_again_before_then": true
+    },
+    {
+      "key": "approved_fullwidth_logo_pr166",
+      "status": "MERGED_PRODUCTION_SOURCE_AND_AUTOMATED_MOBILE_ACCEPTANCE_PASS_AWAITING_HOSTED_RUNTIME_OWNER_OBSERVATION",
+      "requested_once": true,
+      "completed_on": "2026-12-06",
+      "pr": 166,
+      "pr_head": "627425f14553fcb30000442c4bd7532930524e05",
+      "production_head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+      "expected_runtime_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+      "result": "Exact owner-approved 1536×1024 PNG renders through native Streamlit st.image at mobile viewport width without crop, fading or filter. Final PR-head tests and all six exact-merge push workflows passed. Hosted runtime confirmation remains pending.",
+      "no_repeat_until": "owner supplies fresh hosted runtime report for the new SHA or explicitly asks to resume",
+      "do_not_request_again_before_then": true
     }
   ],
   "zero_cost_and_safety": {
@@ -257,7 +273,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "Production gitops-v0.4-final HEAD df4e7e5a5a1fd43f95833800e53f8b09dd771152; PR #164 Squash-merged. All six exact-merge push workflows SUCCESS; PR-head CI 1,217 passed / 3 skipped, mobile logo/full clipboard and isolated Auth UI PASS, RLS PASS, Auth refresh PASS, Voice PASS. Approved Council logo now uses native Streamlit image rendering and full runtime diagnostics are copied as five complete lines. Hosted Streamlit process SHA and physical-handset behavior after auto-deploy remain awaiting owner observation. Production Persistence CLOSED/PASS; G9 CLOSED/PASS with Cloudflare residual caveats; Auth Refresh PASS; owner release decision PUBLIC BETA — GO. Current-head Cloudflare usage/active-traffic details remain UNVERIFIED. Strict $0 preserved. Issue #79 comment 7457050557 and the authoritative Baseline/closeout record this state.",
+  "current_user_visible_summary": "Production gitops-v0.4-final HEAD 2e8f07214fcfea72a4ff1df8035fa0bf13cce022; PR #166 merged. The uploaded ai_council_brand.png (1536×1024) now renders edge-to-edge on mobile with no crop/fade/filter. Final PR-head checks and all six exact-merge push workflows SUCCESS. Hosted Streamlit runtime SHA/physical handset observation awaits owner confirmation; expected SHA is 2e8f07214fcfea72a4ff1df8035fa0bf13cce022. Production Persistence CLOSED/PASS; G9 CLOSED/PASS with Cloudflare residual caveats; Auth Refresh PASS; owner release decision PUBLIC BETA — GO remains unchanged. The existing Cloudflare integration reported a canary build/version, but traffic and billing remain UNVERIFIED. Strict $0 maintained.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -296,5 +312,104 @@
         "conclusion": "success"
       }
     ]
+  },
+  "pr_166": {
+    "pr": 166,
+    "state": "CLOSED_MERGED",
+    "base_sha": "268c864f454044fa60e641e7557311f2810bb2f8",
+    "final_pr_head": "627425f14553fcb30000442c4bd7532930524e05",
+    "merge_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+    "merged_at": "2026-12-06T13:11:58Z",
+    "asset": {
+      "source_pr": 165,
+      "path": "ai_council_brand.png",
+      "format": "PNG",
+      "width": 1536,
+      "height": 1024,
+      "blob_sha": "9dfd4cbcbe09d4077c048dd9443fc9142d2803fe",
+      "no_assets_directory_required": true
+    },
+    "changed_files": [
+      "main.py",
+      "tests/test_council_mobile_ux.py",
+      "tests/browser/test_mobile_acceptance.py",
+      "tests/browser/test_supabase_auth_ui.py"
+    ],
+    "pr_head_checks": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47653222769,
+        "conclusion": "success"
+      },
+      {
+        "name": "Push AI Council CI",
+        "run_id": 47653215979,
+        "conclusion": "success"
+      },
+      {
+        "name": "Mobile UI acceptance browser smoke",
+        "run_id": 47653222771,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 47653222825,
+        "conclusion": "success"
+      },
+      {
+        "name": "Supabase RLS database tests (local isolated stack)",
+        "run_id": 47653222796,
+        "conclusion": "success"
+      },
+      {
+        "name": "Supabase Auth refresh-token live acceptance",
+        "run_id": 47653222885,
+        "conclusion": "success"
+      }
+    ],
+    "post_merge_push_checks": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47653566995,
+        "conclusion": "success"
+      },
+      {
+        "name": "Mobile UI acceptance browser smoke",
+        "run_id": 47653567005,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 47653567010,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.15 Regression and Final Closure Gate",
+        "run_id": 47653566989,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
+        "run_id": 47653567043,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
+        "run_id": 47653567045,
+        "conclusion": "success"
+      }
+    ],
+    "initial_auth_test_issue": {
+      "first_head": "9ffc06c73d0b3eb52b2788b641ceea425fe7eb83",
+      "run_id": 47653010585,
+      "disposition": "Stale text-based brand locator failed after successful sign-in; browser diagnostics showed logout button present and no invalid-credential message. Corrected in final PR head to wait for decoded image."
+    },
+    "cloudflare_existing_integration_build": {
+      "status": "SUCCESS_BUILD_VERSION_OBSERVED_TRAFFIC_AND_BILLING_UNVERIFIED",
+      "worker": "ai-council-cloudflare-canary",
+      "build_id": "a8bf2a36-10fd-42dd-b2ae-8e9ffc935f17",
+      "version_id": "117d6b4e-c7b5-4414-977c-0f970098caf2",
+      "note": "Automatically reported by the existing GitHub integration after merge. This is not proof of current traffic, billing, billable usage or Workers AI usage; PR #166 did not edit Worker source/config or routing."
+    }
   }
 }
