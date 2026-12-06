@@ -9125,6 +9125,12 @@ Production branch `gitops-v0.4-final` was independently re-read at `09b627b28654
 
 G9 remains **CLOSED / PASS WITH RECORDED RESIDUALS**; do not reopen it. Owner release decision remains **PUBLIC BETA — GO** (2026-12-05). Strict $0 remains mandatory. No Production, Worker, Cloudflare, billing, secret, permission, Auth/RLS/database, provider, or deployment change was performed.
 
-Evidence note: [evidence/continuation/20261206-owner-confirmed-closure-correction.md](../evidence/continuation/20261206-owner-confirmed-closure-correction.md ). Current State snapshot: `2026-12-06.15` (see `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json`).
+Evidence note: [evidence/continuation/20261206-owner-confirmed-closure-correction.md](../evidence/continuation/20261206-owner-confirmed-closure-correction.md ). Current State snapshot: `2026-12-06.16` (see `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json`).
 
 **Next step:** no manual action remains for these three closed items; the existing daily task is limited to read-only review of genuinely new deltas, without reopening accepted gates.
+
+
+### Follow-up index — 2026-12-06
+- Latest Issue #79 owner-closure correction: comment [#7459715139](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7459715139).
+- Current State index advanced to snapshot `2026-12-06.16`, including the closure correction and daily task reference.
+- Existing `AI Council Daily Progress` task remains enabled, read-only, and scheduled daily at the flexible 09:00 Asia/Riyadh target; its prompt was refreshed to preserve the three owner-confirmed closures, G9 closure, and PUBLIC BETA — GO decision. Next scheduled run: 2026-12-07 09:00 Asia/Riyadh.
