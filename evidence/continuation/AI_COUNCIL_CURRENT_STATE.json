@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.14",
+  "snapshot_version": "2026-12-06.15",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -90,7 +90,8 @@
       "status": "CLOSED_PASS_WITH_RECORDED_RESIDUALS",
       "release_gate_reopened": false,
       "residuals": "The latest available Cloudflare account snapshot is historical and bound to Production SHA 56d17132a15305ed9a6af592c0e5d23458f162fb, not current HEAD. Billable-usage HTTP 403 and no Workers AI Analytics rows are UNVERIFIED, not zero. Zero subscription/billing-history rows alone do not prove no charge.",
-      "repeat_policy": "Do not reopen G9 or label it failed solely because current-HEAD Cloudflare details remain unverified. Preserve both the accepted gate and the exact residual caveats."
+      "repeat_policy": "G9 remains CLOSED. Do not reopen. The owner's later confirmation also closes the three specific PR #168 follow-up items; historical report caveats remain preserved as historical context only.",
+      "owner_closure_reconfirmed_on": "2026-12-06"
     },
     "auth_refresh": {
       "status": "PASS",
@@ -372,7 +373,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "PR #168 merged at Production HEAD 09b627b28654d9fa4dc53be747535afb5d0bebcc. Exact-head AI Council CI and release validation passed (1229 passed, 3 skipped); controlled account workflow succeeded and produced artifact 15992878670 on the same SHA, but report is PARTIAL_UNVERIFIED. Billable Usage v2 usage/cost HTTP 403, billing profile/invoices HTTP 404, active Worker version mapping mismatch, and Streamlit runtime attestation absent. Owner should verify Billing Read on existing token, investigate official Worker build mapping, and provide live runtime SHA/start-time. No Worker deployment, secret/permission changes, or paid calls. Strict $0; PUBLIC BETA — GO unchanged. Details recorded in baseline, Issue #79 and evidence closeout.",
+  "current_user_visible_summary": "Production HEAD 09b627b28654d9fa4dc53be747535afb5d0bebcc (PR #168 merged); exact-Production push workflows passed. The owner subsequently confirmed Billing Read, active Worker version/build mapping, and post-update Streamlit Runtime Attestation are CLOSED; do not reopen or ask again. PR #168 PARTIAL_UNVERIFIED remains historical point-in-time output. G9 remains CLOSED / PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO; strict $0. No production or account changes were made.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -591,5 +592,17 @@
     "issue79_comment_id": 7459516644,
     "evidence_file": "evidence/continuation/20261206-pr168-merge-cloudflare-current-head-snapshot.md",
     "note": "Merged and recorded. The PR changes read-only evidence automation, not Worker source. No Cloudflare Worker deployment occurred. Billing v2 403, billing profile/invoices 404, active version/build mismatch and Streamlit runtime attestation remain open."
+  },
+  "owner_confirmed_closures": {
+    "recorded_on": "2026-12-06",
+    "provenance": "OWNER_EXPLICITLY_CONFIRMED_IN_CHAT",
+    "items": {
+      "cloudflare_billing_read_scope": "CLOSED_OWNER_CONFIRMED",
+      "active_worker_version_build_source_mapping": "CLOSED_OWNER_CONFIRMED",
+      "streamlit_runtime_attestation_after_production_update": "CLOSED_OWNER_CONFIRMED"
+    },
+    "handling": "Do not reopen, re-request, repeat instructions, or create follow-up work for these three items. Treat the PR #168 PARTIAL_UNVERIFIED artifact as a historical point-in-time report, not a current reopen signal.",
+    "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
+    "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   }
 }
