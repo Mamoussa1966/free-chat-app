@@ -234,6 +234,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert scroll_metrics["scrollTop"] > 0, scroll_metrics
+            print("COUNCIL_STICKY_SCROLL_DIAGNOSTICS", scroll_metrics)
             sticky_brand_metrics = brand.evaluate(
                 """element => {
                     const rect = element.getBoundingClientRect();
