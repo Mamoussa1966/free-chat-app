@@ -1,16 +1,16 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.10",
+  "snapshot_version": "2026-12-06.11",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "36a57349ece056e7cd6a662fbedcb9d924aa3030",
+    "baseline_blob_sha_before_this_snapshot": "179677ef873232871ede949a002efd73f6a3e17f",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7458963809,
-    "precedence": "The latest authoritative Baseline includes the PR #167 owner-attested hosted runtime PASS addendum (blob 36a57349ece056e7cd6a662fbedcb9d924aa3030), followed by newest actual Issue #79 comment 7458963809. This Current State snapshot records the exact runtime details and current Cloudflare evidence boundary.",
+    "precedence": "The latest authoritative Baseline governs, then the newest actual Issue #79 comment 7458963809, then this Current State. PR #168 records a review-only Cloudflare read-only evidence workflow fix; it is not merged.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true
   },
@@ -214,7 +214,12 @@
         "cloudflare_account_snapshot_included": false,
         "deployment_closure_latest_sha": "fb34a01fd84e6fd882148f29fd5740b625a96b89",
         "interpretation": "Current-head GitHub CI report does not provide a fresh Cloudflare account/billing/Workers AI/traffic snapshot and explicitly does not independently prove current live deployment. Owner runtime attestation separately confirms hosted Streamlit runtime identity."
-      }
+      },
+      "pending_fix_pr": 168,
+      "latest_fix_pr_head": "74473b6651fae0f61a9539eef6fdb963310b38eb",
+      "reason": "PR #168 adds automatic owner-gated current-Production account reads, correct Worker-source commit mapping, Billable Usage v2 usage/cost queries, and 31-day Workers AI Analytics. It remains OPEN and unmerged; no current-head Cloudflare report has yet been generated.",
+      "current_next_step": "Owner review and explicit authorization to merge PR #168. After exact Production merge, inspect the automatic controlled-account-acceptance report artifact and classify each Cloudflare field on its exact Production SHA.",
+      "safety": "Read-only only; strict $0; no Worker/config/traffic/billing/secrets/permissions mutations."
     }
   },
   "user_action_ledger": [
@@ -230,10 +235,16 @@
     },
     {
       "key": "cloudflare_readonly_current_head_2784666",
-      "status": "AWAITING_OWNER_RESULT",
+      "status": "AUTOMATION_FIX_PR168_READY_FOR_REVIEW",
       "requested_once": true,
       "requested_in_turn": "immediately preceding assistant turn",
-      "no_repeat_until": "owner responds or explicitly asks to resume"
+      "no_repeat_until": "owner responds or explicitly asks to resume",
+      "pr": 168,
+      "pr_head": "74473b6651fae0f61a9539eef6fdb963310b38eb",
+      "production_base_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+      "result": "Root cause isolated: current Production Status Report is CI-only; controlled account workflow had no Production push trigger; Worker mapping compared against whole app HEAD instead of latest Worker source commit; old billable usage GET returned 403. PR #168 implements a read-only correction. Exact-head push AI Council CI passed 1229 tests, 3 skipped; PR-event run pending at snapshot time.",
+      "next_required_delta": "Owner review/explicit merge authorization; after merge inspect exact-Production controlled account acceptance artifact. Do not ask for secret values.",
+      "do_not_repeat_until": "Owner authorizes merge or supplies review feedback."
     },
     {
       "key": "production_persistence_cross_session",
@@ -325,7 +336,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "PR #167 is CLOSED/MERGED at Production HEAD 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2; all six exact-merge push workflows passed. Owner supplied the hosted Streamlit runtime diagnostic at 2026-12-06 17:20:18 AST / 14:20:18 UTC, PID 290, source git_rev_parse_HEAD/linux_procfs; runtime SHA exactly matches the live Production ref; HOTFIX123 PASS; Runtime Match=True; V26.3/HOTFIX145 preserved. Hosted runtime identity is PASS — OWNER-ATTESTED. Physical handset visual confirmation remains separate. Latest read-only Production Status Report is bound to the current SHA but contains no Cloudflare account snapshot; current-head Cloudflare usage/billing/Workers AI remains UNVERIFIED. Strict $0 maintained. Owner release decision PUBLIC BETA — GO remains unchanged.",
+  "current_user_visible_summary": "PR #168 is OPEN/READY FOR REVIEW at 74473b6651fae0f61a9539eef6fdb963310b38eb, based on unchanged Production HEAD 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2. It fixes stale Cloudflare evidence automation by running controlled account reads on owner-originated Production pushes, correlating active Worker versions to latest Worker-source commit rather than whole-app HEAD, replacing legacy usage GET with read-only Billable Usage v2 usage/cost POST queries, and extending Workers AI Analytics. Exact-head push CI passed (1229 passed, 3 skipped); PR-event CI was still in progress at snapshot time. Production was not changed, and Cloudflare remains UNVERIFIED until authorized merge plus exact-Production account report. Strict $0 maintained; owner decision PUBLIC BETA — GO unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -521,5 +532,79 @@
     "deployed_source_ref": true,
     "hosted_process_confirmed": false,
     "authorization": "Owner explicitly authorized merge and deployment."
+  },
+  "pr_168": {
+    "number": 168,
+    "title": "fix(cloudflare): bind read-only account evidence to current Production",
+    "state": "OPEN_READY_FOR_REVIEW",
+    "branch": "fix/cloudflare-current-head-readonly-evidence-20261206",
+    "head_sha": "74473b6651fae0f61a9539eef6fdb963310b38eb",
+    "base_branch": "gitops-v0.4-final",
+    "base_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+    "compare": {
+      "ahead_by": 13,
+      "behind_by": 0
+    },
+    "changed_files": [
+      ".github/workflows/controlled-account-acceptance.yml",
+      "cloudflare_account_billing_attestation.py",
+      "docs/CLOUDFLARE_CURRENT_HEAD_READONLY_EVIDENCE_2026-12-06.md",
+      "tests/test_cloudflare_account_billing_attestation.py",
+      "tests/test_cloudflare_current_head_workflow_contract.py"
+    ],
+    "root_causes": [
+      "Production Status Report is GitHub/CI-only and does not query the Cloudflare account.",
+      "Controlled Account Acceptance was scheduled/manual only, not triggered on Production pushes.",
+      "Cloudflare active Worker build mapping compared the Worker build with whole-app HEAD even when only Streamlit/UI files changed.",
+      "The legacy Billable Usage v1 GET returned HTTP 403."
+    ],
+    "changes": [
+      "Add owner/repository/ref-gated push trigger to the existing acceptance-readonly account workflow while retaining schedule and owner-only manual dispatch.",
+      "Record app Production SHA separately and resolve latest commit touching cloudflare/ai-council-cloudflare-canary; map active Worker versions to official build checks for this Worker-source SHA.",
+      "Replace legacy GET with read-only Billable Usage v2 POST Metric=usage (DAILY, 30-day window) and Metric=cost (no Granularity, preserve native rated currency breakdowns).",
+      "Extend Workers AI adaptive Analytics to 31 calendar days, explicitly classify it as estimate not billable meter.",
+      "Add sanitized aggregate summaries and tests for PII exclusion, empty/error/malformed data, inline workflow Python syntax, worker-source-only list parsing and native currency cost query."
+    ],
+    "exact_head_ci": {
+      "head_sha": "74473b6651fae0f61a9539eef6fdb963310b38eb",
+      "push_run": {
+        "id": 47663211607,
+        "name": "AI Council CI",
+        "conclusion": "success",
+        "tests": "1229 passed, 3 skipped",
+        "artifact_id": 15993099348,
+        "artifact_sha256": "69751b2f686c970249f3f6d2051cab88cd03dcec822825192231618b088e69e6"
+      },
+      "pull_request_run": {
+        "id": 47663217636,
+        "name": "AI Council CI",
+        "status": "in_progress",
+        "conclusion": null,
+        "note": "The same exact-head push CI is SUCCESS; pull_request event run had not completed when this snapshot was written."
+      },
+      "release_identity": "PASS",
+      "candidate_build_zip": "PASS",
+      "sidecar_sha256": "PASS"
+    },
+    "pr159_reuse_decision": {
+      "status": "NOT_REUSED_UNSAFE_TO_COMBINE_UNRELATED_CHANGES",
+      "prior_state": "CLOSED",
+      "comparison": "5 commits behind / 1 ahead of Production",
+      "reason": "Its dispatch allowlist changes are unrelated to the Cloudflare acceptance workflow and must not be overwritten or mixed."
+    },
+    "safety": {
+      "cost_usd": 0,
+      "production_branch_mutated": false,
+      "cloudflare_api_queries_executed": false,
+      "worker_deploy_or_config_write": false,
+      "billing_or_permission_write": false,
+      "secrets_changed": false,
+      "db_auth_rls_write": false,
+      "merge_authorized": false,
+      "deployment_authorized": false
+    },
+    "evidence_file": "evidence/continuation/20261206-pr168-cloudflare-readonly-evidence-closeout.md",
+    "cloudflare_current_head_status": "UNVERIFIED_ON_CURRENT_HEAD_UNTIL_MERGE_AND_EXACT_PRODUCTION_REPORT_ARTIFACT",
+    "merge_boundary": "Review-only. Do not merge or deploy without new explicit owner authorization."
   }
 }
