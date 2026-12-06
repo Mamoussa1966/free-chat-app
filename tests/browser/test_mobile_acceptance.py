@@ -136,12 +136,27 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             is_mobile=True,
             has_touch=True,
         )
+        context.grant_permissions(["clipboard-read", "clipboard-write"], origin=local_council_app)
         page = context.new_page()
         try:
             page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
-            page.locator(".council-brand .council-brand-ar").filter(has_text="مجلس العقول").wait_for(
-                state="visible", timeout=45_000
+            brand = page.locator(".council-brand")
+            brand.wait_for(state="visible", timeout=45_000)
+            assert "مجلس العقول" in brand.inner_text()
+            brand_mark = brand.locator("svg.council-brand-mark")
+            brand_mark.wait_for(state="visible", timeout=10_000)
+            mark_box = brand_mark.bounding_box()
+            assert mark_box and mark_box["width"] >= 60 and mark_box["height"] >= 60, mark_box
+            mark_visibility = brand_mark.evaluate(
+                """element => {
+                    const style = window.getComputedStyle(element);
+                    return style.display !== "none"
+                        && style.visibility !== "hidden"
+                        && Number(style.opacity) > 0
+                        && element.querySelectorAll("path").length >= 2;
+                }"""
             )
+            assert mark_visibility, "Approved AI Council SVG mark is not visibly rendered."
             _open_sidebar(page)
 
             sidebar = page.locator('[data-testid="stSidebar"]')
@@ -240,6 +255,27 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "وقت بدء عملية Streamlit" in runtime_text
             assert "HOTFIX123 Release Identity Gate:" in runtime_text
             assert "V26.3: Authoritative Conversation Persistence" in runtime_text
+            copy_frame = runtime_group.frame_locator("iframe")
+            copy_button = copy_frame.get_by_role("button", name="نسخ تقرير التشغيل كاملًا")
+            copy_button.wait_for(state="visible", timeout=10_000)
+            copy_button.click()
+            copy_frame.get_by_text("✓ تم نسخ تقرير التشغيل كاملًا", exact=True).wait_for(
+                state="visible", timeout=10_000
+            )
+            copied_payload = page.evaluate("navigator.clipboard.readText()")
+            for expected_line in (
+                "Runtime checkout commit:",
+                "المصدر:",
+                "الفرع المرجعي: gitops-v0.4-final",
+                "وقت بدء عملية Streamlit",
+                "HOTFIX123 Release Identity Gate:",
+                "Frozen Provider=",
+                "Runtime Match=",
+                "V26.3: Authoritative Conversation Persistence",
+                "Message→Request→Round Chain",
+                "HOTFIX145 Core Preserved",
+            ):
+                assert expected_line in copied_payload, expected_line
             runtime_details.locator("summary").click()
 
             # The actual production composer must accept a touch-sized form
