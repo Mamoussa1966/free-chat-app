@@ -80,7 +80,7 @@ def _safe_citation_urls(value: Any) -> list[str]:
                 candidates.extend(re.findall(r"https?://\S+", item, flags=re.IGNORECASE))
             elif isinstance(item, dict):
                 candidates.extend(
-                    re.findall(r"https?://[^\s<>\])}]+", str(item.get("url") or item.get("uri") or ""), flags=re.IGNORECASE)
+                    re.findall(r"https?://\S+", str(item.get("url") or item.get("uri") or ""), flags=re.IGNORECASE)
                 )
     else:
         candidates = []
