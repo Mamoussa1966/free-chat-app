@@ -9125,6 +9125,6 @@ Production branch `gitops-v0.4-final` was independently re-read at `09b627b28654
 
 G9 remains **CLOSED / PASS WITH RECORDED RESIDUALS**; do not reopen it. Owner release decision remains **PUBLIC BETA — GO** (2026-12-05). Strict $0 remains mandatory. No Production, Worker, Cloudflare, billing, secret, permission, Auth/RLS/database, provider, or deployment change was performed.
 
-Evidence note: [evidence/continuation/20261206-owner-confirmed-closure-correction.md](../continuation/20261206-owner-confirmed-closure-correction.md ). Current State snapshot: `2026-12-06.15` (see `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json`).
+Evidence note: [evidence/continuation/20261206-owner-confirmed-closure-correction.md](../evidence/continuation/20261206-owner-confirmed-closure-correction.md ). Current State snapshot: `2026-12-06.15` (see `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json`).
 
 **Next step:** no manual action remains for these three closed items; the existing daily task is limited to read-only review of genuinely new deltas, without reopening accepted gates.
