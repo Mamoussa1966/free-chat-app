@@ -865,7 +865,9 @@ jobs:
 
               cost_payload = {
                   "Metric": "cost",
-                  "Granularity": "DAILY",
+                  # Preserve native rated-cost breakdowns and currencies. Cloudflare
+                  # documents that DAILY cost granularity sums only USD cost and can
+                  # understate totals when other credit types are present.
                   "TimePeriod": usage_time_period
               }
               cost_status, cost_response = post_json(
