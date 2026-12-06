@@ -148,16 +148,47 @@ def test_runtime_details_are_collapsed_while_release_privacy_and_zero_cost_statu
     assert source.index("**العقد:**") < source.index("**تنبيه الخصوصية:**")
     assert source.index("**تنبيه الخصوصية:**") < source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
 
-def test_runtime_commit_has_compact_adjacent_copy_button():
+def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     expander = 'with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):'
     expander_start = source.index(expander)
     timeline_start = source.index("_render_conversation_timeline(chat)", expander_start)
     details = source[expander_start:timeline_start]
 
-    assert "st.columns([1.8, 8.2], gap=\"small\")" in details
-    assert "st.components.v1.html(copy_control, height=42, scrolling=False)" in details
-    assert "navigator.clipboard.writeText(runtimeSha)" in details
+    assert "st.components.v1.html(copy_control, height=58, scrolling=False)" in details
+    assert "navigator.clipboard.writeText(payload)" in details
     assert "document.execCommand('copy')" in details
-    assert "نسخ معرّف النسخة" in details
+    assert "نسخ تقرير التشغيل كاملًا" in details
+    assert "runtime_diagnostic_payload = _build_runtime_diagnostics_payload(" in details
     assert "st.code(runtime_commit, language=None)" in details
+
+
+def test_runtime_diagnostics_payload_contains_every_displayed_identity_line():
+    payload = main._build_runtime_diagnostics_payload(
+        "a" * 40,
+        "git_rev_parse_HEAD",
+        True,
+        "وقت بدء عملية Streamlit الحالية: 2026-12-06 14:28:42 AST (الرياض UTC+03) · 2026-12-06 11:28:42 UTC · PID 292 · المصدر linux_procfs.",
+        {
+            "gate": "PASS",
+            "observed": {"provider_core": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE"},
+            "runtime_matches_frozen_identity": True,
+        },
+    )
+    expected = (
+        "Runtime checkout commit: " + "a" * 40,
+        "المصدر: git_rev_parse_HEAD · الفرع المرجعي: gitops-v0.4-final.",
+        "وقت بدء عملية Streamlit الحالية:",
+        "PID 292",
+        "HOTFIX123 Release Identity Gate: PASS",
+        "Frozen Provider=V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+        "Runtime Match=True",
+        "V26.3: Authoritative Conversation Persistence",
+        "Message→Request→Round Chain",
+        "HOTFIX145 Core Preserved",
+    )
+    for fragment in expected:
+        assert fragment in payload
+    assert payload.count("\n") == 4
+
+
