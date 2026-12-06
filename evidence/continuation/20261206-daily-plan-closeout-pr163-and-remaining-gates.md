@@ -36,3 +36,18 @@ This closeout follows the authoritative AI Council acceptance baseline on `evide
 
 ## Guardrails
 Strict $0 preserved. No provider API calls, secret export, production database write, Auth/RLS change, Cloudflare setting/traffic/billing change, permission change, or paid action occurred. Owner release decision remains **PUBLIC BETA — GO**; technical evidence gaps remain separately labeled and are not silently converted to PASS.
+
+
+## Final post-merge verification — all automatic push checks completed PASS
+
+Direct GitHub re-read after PR #163 merge reconfirmed that gitops-v0.4-final points to 2784666b540ba8c929cc63a640602e52e54fbbca, and PR #163 is CLOSED / MERGED at that same SHA.
+
+All six automatic push workflows on the merge commit completed SUCCESS:
+- AI Council CI: run 47637960252.
+- HOTFIX164.15 Regression and Final Closure Gate: run 47637960420 (release validator passed; publication subjob skipped by its existing push-event condition).
+- HOTFIX164.16 Bridge Runtime Evidence Closure: run 47637960131.
+- HOTFIX164.17 Per-Request Bridge Runtime Proof: run 47637960140.
+- Mobile UI acceptance browser smoke: run 47637960057.
+- Voice virtual-microphone browser smoke: run 47637960086.
+
+This completes the PR #163 source merge and GitHub CI/browser verification. The Streamlit app URL and /_stcore/health remained inaccessible to the available read-only validation surface, so the live hosted process SHA and live handset clipboard behavior remain UNVERIFIED. The app's existing GitHub branch integration is expected to auto-deploy from the new production commit, but a live runtime attestation is still required before claiming runtime activation PASS.
