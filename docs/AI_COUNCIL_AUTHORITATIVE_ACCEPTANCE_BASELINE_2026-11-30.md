@@ -9380,3 +9380,17 @@ This entry supersedes the incorrect interpretation in the PR #171 checkpoint tha
 - New exact-head runs: AI Council CI [#47690448898](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448898), Mobile UI [#47690448895](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448895), Voice [#47690448920](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448920), Supabase RLS [#47690448987](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448987). Still in progress at this checkpoint. Dependabot [#47690448961](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448961) skipped by configured condition.
 - PR #173 remains Draft / OPEN / UNMERGED. No Production change or deployment. Strict $0 preserved.
 - Updated durable note: [PR #173 status frame restoration and sidebar evidence relocation](../evidence/continuation/20261206-pr173-status-frame-and-sidebar-evidence.md), note follow-up commit `ac3caed5d6f08010b0269ca7a8d5a892a839b1ba`.
+
+
+### PR #173 exact-head verification update — partial PASS
+
+Exact candidate head: `60a5e6a602e0c7429a881560092e46eac72993d1`.
+
+- AI Council CI PR [#47690448898](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448898): SUCCESS.
+- AI Council CI push [#47690443431](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690443431): SUCCESS.
+- Mobile UI [#47690448895](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448895): SUCCESS; 390×844 real Council viewport PASS and Supabase Auth login/encrypted restore/account-switching PASS. Full-width status frame measurement passed.
+- Voice [#47690448920](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448920): SUCCESS.
+- Supabase RLS [#47690448987](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448987): IN_PROGRESS at this update; not yet PASS.
+- Dependabot [#47690448961](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448961): SKIPPED by configured condition.
+- PR #173 remains Draft / OPEN / UNMERGED. Production remains at `901dfb99ab1a6d646673c13ef27ee673533e9267`; no production merge or hosted rollout.
+- Durable note latest follow-up commit: `29033ef18e7d15e1f270b8de9ef9c5c980c70f47`.
