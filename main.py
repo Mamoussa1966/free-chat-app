@@ -4838,15 +4838,51 @@ def _render_hotfix1631_read_only_diagnostic(chat: dict) -> None:
         )
 
 
-def _render_main_room_shell() -> None:
-    """HOTFIX163.1 UI boundary: keep the primary room headings in the main pane.
+def _build_runtime_diagnostics_payload(
+    runtime_commit: str,
+    runtime_commit_source: str,
+    runtime_commit_proven: bool,
+    process_diagnostic: str,
+    release_identity: dict,
+) -> str:
+    """Serialize the complete visible runtime identity block for the copy control."""
+    if runtime_commit_proven and runtime_commit and runtime_commit_source:
+        commit_line = f"Runtime checkout commit: {runtime_commit}"
+        source_line = (
+            f"المصدر: {runtime_commit_source} · الفرع المرجعي: gitops-v0.4-final."
+        )
+    else:
+        commit_line = "Runtime checkout commit: NOT_PROVEN"
+        source_line = "المصدر: NOT_PROVEN · الفرع المرجعي: gitops-v0.4-final."
 
-    This is presentation-only. It does not inspect prompt text, allocate lifecycle
-    identities, execute diagnostics, or mutate canonical conversation state.
+    observed = release_identity.get("observed")
+    if not isinstance(observed, dict):
+        observed = {}
+    release_line = (
+        f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} "
+        f"• Frozen Provider={observed.get('provider_core', 'NOT_PROVEN')} "
+        f"• Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}"
+    )
+    return "\n".join(
+        [
+            commit_line,
+            source_line,
+            str(process_diagnostic or "وقت بدء عملية Streamlit: NOT_PROVEN"),
+            release_line,
+            "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved",
+        ]
+    )
+
+
+def _render_main_room_shell() -> None:
+    """Render the approved Council brand with native Streamlit media elements.
+
+    Streamlit's HTML sanitizer removes inline SVG elements from st.html. The
+    approved mark is therefore passed to st.image as SVG source, which Streamlit
+    serves as an image instead of sanitizing it as inline page markup.
     """
     st.html(
         """<style>
-        /* Keep the Council headings visible while reclaiming unused top whitespace. */
         .block-container {
             padding-top: 0.9rem !important;
             padding-bottom: 1.5rem !important;
@@ -4857,70 +4893,54 @@ def _render_main_room_shell() -> None:
             visibility: visible !important;
             opacity: 1 !important;
         }
-        .council-brand {
-            display: flex;
-            align-items: center;
-            gap: 0.85rem;
-            margin: 0 0 0.55rem 0;
-            padding: 0.6rem 0.85rem;
-            border: 1px solid rgba(128, 145, 170, 0.28);
+        .st-key-council-brand {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid rgba(128, 145, 170, 0.42);
             border-radius: 15px;
-            background: linear-gradient(110deg, rgba(38, 83, 130, 0.12), rgba(108, 78, 154, 0.07));
+            background: linear-gradient(110deg, rgba(38, 83, 130, 0.16), rgba(108, 78, 154, 0.12));
         }
-        .council-brand-mark {
-            width: 58px;
-            height: 58px;
-            flex: 0 0 58px;
+        .st-key-council-brand [data-testid="stImage"] img {
+            display: block;
+            width: 68px;
+            height: 68px;
+            object-fit: contain;
         }
-        .council-brand-copy {
-            min-width: 0;
-        }
-        .council-brand-name {
-            margin: 0;
-            font-size: 1.24rem;
-            line-height: 1.2;
-            font-weight: 780;
-            letter-spacing: 0.015em;
-        }
-        .council-brand-ar {
-            margin: 0.12rem 0 0 0;
-            font-size: 1rem;
-            line-height: 1.35;
-            font-weight: 720;
-        }
-        .council-brand-tagline {
-            margin: 0.16rem 0 0 0;
-            font-size: 0.78rem;
-            opacity: 0.76;
+        .st-key-council-brand [data-testid="stMarkdownContainer"] p {
+            margin-top: 0.12rem;
+            margin-bottom: 0.12rem;
         }
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
         }
-        </style>
-
-        <div class="council-brand" role="img" aria-label="AI Council — مجلس العقول">
-          <svg class="council-brand-mark" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <defs>
-              <linearGradient id="councilMarkGradient" x1="8" y1="7" x2="64" y2="65" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#35D8FF"/>
-                <stop offset="1" stop-color="#9367F5"/>
-              </linearGradient>
-            </defs>
-            <rect x="2.5" y="2.5" width="67" height="67" rx="21" fill="url(#councilMarkGradient)" fill-opacity=".10" stroke="url(#councilMarkGradient)" stroke-opacity=".8" stroke-width="1.8"/>
-            <path d="M25 25c-5-7 1-15 8-13 2-6 12-6 14 1 7-1 11 7 6 13 4 6-1 13-8 12H31c-7 1-11-6-6-13Z" stroke="url(#councilMarkGradient)" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M36 14v24M27 23l9 5 10-6M28 34l8-6 9 7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="27" cy="23" r="2" fill="#35D8FF"/><circle cx="46" cy="22" r="2" fill="#A879FF"/><circle cx="36" cy="28" r="2.2" fill="#FFFFFF"/>
-            <path d="M12 47c7-8 41-8 48 0M15 48c5 8 37 8 42 0" stroke="url(#councilMarkGradient)" stroke-width="2.8" stroke-linecap="round"/>
-            <circle cx="13" cy="43" r="4" fill="#35D8FF"/><circle cx="59" cy="43" r="4" fill="#A879FF"/><circle cx="36" cy="54" r="4" fill="#35D8FF"/>
-            <path d="M17 44l9-4m29 4-9-4M36 50v-7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-          <div class="council-brand-copy">
-            <p class="council-brand-name">AI Council</p>
-            <p class="council-brand-ar">مجلس العقول</p>
-            <p class="council-brand-tagline">عقول متعددة، قرار أذكى.</p>
-          </div>
-        </div>""",
+        </style>""",
+        width="stretch",
     )
+
+    council_logo_svg = """<svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="councilMarkGradient" x1="8" y1="7" x2="64" y2="65" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#35D8FF"/>
+          <stop offset="1" stop-color="#9367F5"/>
+        </linearGradient>
+      </defs>
+      <rect x="2.5" y="2.5" width="67" height="67" rx="21" fill="url(#councilMarkGradient)" fill-opacity=".10" stroke="url(#councilMarkGradient)" stroke-opacity=".8" stroke-width="1.8"/>
+      <path d="M25 25c-5-7 1-15 8-13 2-6 12-6 14 1 7-1 11 7 6 13 4 6-1 13-8 12H31c-7 1-11-6-6-13Z" stroke="url(#councilMarkGradient)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M36 14v24M27 23l9 5 10-6M28 34l8-6 9 7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="27" cy="23" r="2" fill="#35D8FF"/><circle cx="46" cy="22" r="2" fill="#A879FF"/><circle cx="36" cy="28" r="2.2" fill="#FFFFFF"/>
+      <path d="M12 47c7-8 41-8 48 0M15 48c5 8 37 8 42 0" stroke="url(#councilMarkGradient)" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="13" cy="43" r="4" fill="#35D8FF"/><circle cx="59" cy="43" r="4" fill="#A879FF"/><circle cx="36" cy="54" r="4" fill="#35D8FF"/>
+      <path d="M17 44l9-4m29 4-9-4M36 50v-7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>"""
+
+    with st.container(border=True, key="council-brand"):
+        logo_col, wordmark_col = st.columns([1.1, 5.0], gap="small")
+        with logo_col:
+            st.image(council_logo_svg, width=68)
+        with wordmark_col:
+            st.markdown("**AI Council**")
+            st.markdown("**مجلس العقول**")
+            st.caption("عقول متعددة، قرار أذكى.")
 
 
 def _active_chat_without_initialization() -> dict:
@@ -6507,80 +6527,98 @@ def run_app() -> None:
         st.warning("هوية التشغيل غير مثبتة؛ افتح «معلومات الإصدار والتشغيل» لمعرفة التفاصيل.")
 
     with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
-        if runtime_commit_proven:
-            st.caption("Runtime checkout commit:")
-            copy_col, sha_col = st.columns([1.8, 8.2], gap="small")
-            with copy_col:
-                # A browser-side control is required because a server-side
-                # Streamlit button cannot directly write to the user's clipboard.
-                copy_control = (
-                    "<!doctype html><html><body style='margin:0;padding:0;'>"
-                    "<button id='copy-runtime-commit' type='button' "
-                    "aria-label='نسخ معرّف النسخة' title='نسخ معرّف النسخة' "
-                    "style='height:34px;min-width:64px;width:100%;padding:0 6px;"
-                    "border:1px solid #d5d9e0;border-radius:6px;background:#f0f2f6;"
-                    "color:#31333f;font-size:12px;font-weight:600;white-space:nowrap;"
-                    "cursor:pointer;'>📋 نسخ</button>"
-                    "<script>"
-                    f"const runtimeSha = '{runtime_commit}';"
-                    "const button = document.getElementById('copy-runtime-commit');"
-                    "button.addEventListener('click', async () => {"
-                    "try {"
-                    "if (navigator.clipboard && window.isSecureContext) {"
-                    "await navigator.clipboard.writeText(runtimeSha);"
-                    "} else {"
-                    "const helper = document.createElement('textarea');"
-                    "helper.value = runtimeSha;"
-                    "helper.setAttribute('readonly', '');"
-                    "helper.style.position = 'fixed';"
-                    "helper.style.left = '-9999px';"
-                    "document.body.appendChild(helper);"
-                    "helper.select();"
-                    "const copied = document.execCommand('copy');"
-                    "helper.remove();"
-                    "if (!copied) throw new Error('copy unavailable');"
-                    "}"
-                    "button.textContent = '✓ تم النسخ';"
-                    "} catch (error) {"
-                    "button.textContent = 'تعذر النسخ';"
-                    "}"
-                    "window.setTimeout(() => { button.textContent = '📋 نسخ'; }, 1800);"
-                    "});"
-                    "</script></body></html>"
-                )
-                st.components.v1.html(copy_control, height=42, scrolling=False)
-            with sha_col:
-                st.code(runtime_commit, language=None)
-            st.caption(
-                f"المصدر: `{runtime_commit_source}` · الفرع المرجعي: `gitops-v0.4-final`."
-            )
-        else:
-            st.warning(
-                "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
-                "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
-            )
-
-        # Report the OS process creation time from procfs, not the timestamp at
-        # which this diagnostic was generated or the user's Streamlit session.
         runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation", {})
         process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
         process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
+        process_display = None
         if process_start_status == "PASS" and process_start_raw not in {"", "NOT_AVAILABLE"}:
             try:
                 process_started = datetime.fromisoformat(process_start_raw.replace("Z", "+00:00"))
                 process_started_utc = process_started.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
                 process_started_riyadh = process_started.astimezone(timezone(timedelta(hours=3), name="AST")).strftime("%Y-%m-%d %H:%M:%S %Z")
                 process_id = int(runtime_attestation.get("process_id") or 0)
-                st.caption(
-                    f"وقت بدء عملية Streamlit الحالية: `{process_started_riyadh}` (الرياض UTC+03) · "
-                    f"`{process_started_utc}` · PID `{process_id}` · المصدر `linux_procfs`."
+                process_diagnostic = (
+                    f"وقت بدء عملية Streamlit الحالية: {process_started_riyadh} "
+                    f"(الرياض UTC+03) · {process_started_utc} · PID {process_id} · المصدر linux_procfs."
                 )
+                process_display = process_diagnostic
             except (TypeError, ValueError, OverflowError):
-                st.warning("وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام.")
+                process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام."
         else:
-            st.warning("وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية.")
-        st.caption(f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} • Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} • Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}")
-        st.caption("V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved")
+            process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية."
+
+        runtime_diagnostic_payload = _build_runtime_diagnostics_payload(
+            runtime_commit,
+            runtime_commit_source,
+            runtime_commit_proven,
+            process_diagnostic,
+            release_identity,
+        )
+        copy_control = (
+            "<!doctype html><html><body style='margin:0;padding:0;'>"
+            "<div style='font-family:sans-serif;width:100%;'>"
+            "<button id='copy-runtime-diagnostics' type='button' "
+            "aria-label='نسخ تقرير التشغيل كاملًا' title='نسخ تقرير التشغيل كاملًا' "
+            "style='height:38px;min-width:76px;width:100%;padding:0 8px;"
+            "border:1px solid #d5d9e0;border-radius:6px;background:#f0f2f6;"
+            "color:#31333f;font-size:12px;font-weight:650;white-space:nowrap;"
+            "cursor:pointer;'>📋 نسخ التقرير</button>"
+            "<div id='copy-runtime-diagnostics-status' aria-live='polite' "
+            "style='font-size:11px;margin-top:3px;text-align:center;min-height:14px;'></div>"
+            "</div><script>"
+            f"const payload = {json.dumps(runtime_diagnostic_payload, ensure_ascii=False)};"
+            "const button = document.getElementById('copy-runtime-diagnostics');"
+            "const status = document.getElementById('copy-runtime-diagnostics-status');"
+            "const copyWithFallback = async () => {"
+            "if (navigator.clipboard && window.isSecureContext) {"
+            "try { await navigator.clipboard.writeText(payload); return true; } catch (error) {}"
+            "}"
+            "const helper = document.createElement('textarea');"
+            "helper.value = payload;"
+            "helper.setAttribute('readonly', '');"
+            "helper.style.position = 'fixed'; helper.style.left = '-9999px'; helper.style.top = '0';"
+            "document.body.appendChild(helper); helper.focus(); helper.select();"
+            "let copied = false;"
+            "try { copied = document.execCommand('copy'); } finally { helper.remove(); }"
+            "return copied;"
+            "};"
+            "button.addEventListener('click', async () => {"
+            "const copied = await copyWithFallback();"
+            "status.textContent = copied ? '✓ تم نسخ تقرير التشغيل كاملًا' : 'تعذر النسخ؛ اسمح بالوصول إلى الحافظة ثم أعد المحاولة.';"
+            "button.textContent = copied ? '✓ تم النسخ' : 'تعذر النسخ';"
+            "});"
+            "</script></body></html>"
+        )
+
+        if runtime_commit_proven:
+            st.caption("Runtime checkout commit:")
+            copy_col, sha_col = st.columns([2.6, 7.4], gap="small")
+            with copy_col:
+                st.components.v1.html(copy_control, height=58, scrolling=False)
+            with sha_col:
+                st.code(runtime_commit, language=None)
+            st.caption(
+                f"المصدر: {runtime_commit_source} · الفرع المرجعي: gitops-v0.4-final."
+            )
+        else:
+            st.warning(
+                "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
+                "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
+            )
+            st.components.v1.html(copy_control, height=58, scrolling=False)
+
+        if process_display:
+            st.caption(process_display)
+        else:
+            st.warning(process_diagnostic)
+        st.caption(
+            f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} "
+            f"• Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} "
+            f"• Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}"
+        )
+        st.caption(
+            "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
+        )
 
     _render_conversation_timeline(chat)
 
