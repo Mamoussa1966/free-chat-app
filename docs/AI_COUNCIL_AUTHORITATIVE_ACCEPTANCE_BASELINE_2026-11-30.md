@@ -8423,3 +8423,47 @@ These expected hashes are now known, but the current deployed attestor omits bot
 G9 CLOSED — PASS, Auth Refresh PASS, and HOTFIX164.30 closure PASS remain accepted and must not be reopened or rerun absent new contradictory evidence or a changed relevant SHA. Strict $0 preserved; no production change, DB/Auth write, secret read, provider call, merge, deployment, or workflow rerun occurred.
 
 Daily read-only progress reporting is enabled through the existing automation `AI Council Daily Progress` (Asia/Riyadh, next run 2026-12-07 09:00). It reports deltas and unresolved V26.3 items only and must not mutate GitHub or production automatically.
+
+---
+
+## V26.3 Runtime attestation — PR #161 merged to Production — 2026-12-06
+
+Continuation evidence: [PR #161 promotion record](evidence/continuation/20261206-v26.3-runtime-attestation-pr161-promotion.md), evidence commit `674fcf86b811324134df6f3ba37e7819f232c993`.
+
+### Implementation and promotion
+- The owner authorized the V26.3 attestation change, merge, and Production promotion.
+- PR #159 was deliberately left untouched because it was closed/unmerged and its dispatch/UI work was independent of V26.3. The scoped V26.3 change was created separately in PR #161.
+- PR #161: [fix(v26.3): attest loaded persistence modules and safe Auth status](https://github.com/Mamoussa1966/free-chat-app/pull/161).
+- Squash merge SHA: `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`, merged at `2026-12-06T07:42:06Z`.
+- Production `gitops-v0.4-final` re-compared to the merge SHA: `identical`, ahead 0 / behind 0.
+
+### Exact scope and semantics
+Only `hotfix16430_deployment_attestation.py` and `tests/test_hotfix16430_deployment_attestation.py` changed.
+- New V26.3 diagnostic SHA-256 fingerprints cover the source files resolved from already-loaded module `__file__` origins for `conversation_persistence_v26` and `conversation_runtime`. The function does not import either module and fails closed when origin resolution is unavailable or outside the deployed checkout.
+- New Auth flag output is status-only: `ENABLED`, `DISABLED`, `UNSET`, or `UNKNOWN`; it does not return or serialize the raw `SUPABASE_AUTH_ENABLED` value.
+- The frozen HOTFIX164.30 nine-file `SOURCE_FILES` contract, schema version, manifest, and independent closure gate were left unchanged.
+- Module hashes are hashes of source files resolved from loaded module origins, not hashes of in-memory Python bytecode. Do not overstate their scope.
+
+### Exact CI results
+- Feature push AI Council CI #47623963399 — SUCCESS.
+- PR-head AI Council CI #47624067357 — SUCCESS.
+- PR-head Dependabot Python Compatibility #47624067354 — SKIPPED (expected/non-blocking).
+- Post-merge Production AI Council CI #47624152110 — SUCCESS.
+- Post-merge HOTFIX164.15 #47624152093 — SUCCESS.
+- Post-merge HOTFIX164.16 #47624152115 — SUCCESS.
+- Post-merge HOTFIX164.17 #47624152099 — SUCCESS.
+The four post-merge workflows started automatically from the existing Production `push` triggers; no manual workflow dispatch/re-run was issued. Preserve the earlier accepted gates and do not repeat these successful results without a changed relevant SHA or contradictory evidence.
+
+### Remaining acceptance state
+- Production source promotion: PASS at `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`.
+- Actual live Streamlit observed commit after host auto-redeploy/restart: UNKNOWN / NOT_PROVEN until a fresh authenticated read-only deployment attestation is exported from the running app.
+- Runtime loaded-module fingerprint status and the two exact source-file hashes: UNKNOWN pending that fresh live report.
+- Live status-only `SUPABASE_AUTH_ENABLED`: UNKNOWN pending that fresh live report.
+- Distinct-session authenticated Supabase durable Message→Request→Round save/readback: UNKNOWN. No live DB/Auth/provider operation was performed, and CI mocks are not production persistence proof.
+- Next action: owner opens the existing Streamlit app after its connected host has picked up the Production merge, then exports the existing HOTFIX164.30 read-only attestation. Review its observed commit, both V26.3 module rows, and sanitized Auth status. Do not rerun already-PASS process chronology or use provider APIs. A bounded synthetic live persistence test remains separately gated on an explicit scope authorization after reviewing this evidence.
+
+### Safeguards and reporting
+- Strict $0; no provider inference, paid API, secrets export, Auth/RLS/settings change, database read/write, Cloudflare, billing, permissions, or deployment-control change was performed.
+- G9 CLOSED — PASS, Auth Refresh PASS, HOTFIX164.30 closure PASS remain unchanged. PR #159 remains untouched.
+- The existing daily read-only `AI Council Daily Progress` automation was updated to this V26.3 state; daily Asia/Riyadh schedule preserved, next run `2026-12-07T09:00:00+03:00`. It records only daily report history and must not mutate GitHub or Production.
+
