@@ -4878,6 +4878,9 @@ def _render_main_room_shell() -> None:
     """Render the owner's approved full-width AI Council brand artwork."""
     st.html(
         """<style>
+        :root {
+            --council-header-clearance: 3.75rem;
+        }
         .block-container {
             padding-top: 0.35rem !important;
             padding-bottom: 1.5rem !important;
@@ -4899,11 +4902,12 @@ def _render_main_room_shell() -> None:
             content: "";
             display: block;
             width: 100%;
+            padding-top: var(--council-header-clearance);
             aspect-ratio: 3 / 2;
         }
         .st-key-council-brand {
             position: fixed !important;
-            top: 0 !important;
+            top: var(--council-header-clearance) !important;
             left: 0 !important;
             right: 0 !important;
             width: 100vw !important;
@@ -4929,6 +4933,14 @@ def _render_main_room_shell() -> None:
             object-fit: contain;
             opacity: 1 !important;
             filter: none !important;
+        }
+        @media (max-width: 768px) {
+            /* Keep the mobile drawer below the complete fixed brand artwork. */
+            section[data-testid="stSidebar"] {
+                top: calc(var(--council-header-clearance) + 66.6667vw) !important;
+                height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
+                max-height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
+            }
         }
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
