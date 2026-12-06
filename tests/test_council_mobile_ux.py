@@ -221,7 +221,7 @@ def test_council_brand_artwork_is_fixed_without_scroll_motion_or_cropping():
     image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
     brand_css = source[brand_start:image_start]
     assert "position: fixed !important;" in brand_css
-    assert "top: 0 !important;" in brand_css
+    assert "top: var(--council-header-clearance) !important;" in brand_css
     assert "left: 0 !important;" in brand_css
     assert "right: 0 !important;" in brand_css
     assert "width: 100vw !important;" in brand_css
