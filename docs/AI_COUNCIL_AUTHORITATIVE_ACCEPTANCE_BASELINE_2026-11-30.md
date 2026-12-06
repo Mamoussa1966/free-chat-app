@@ -8489,3 +8489,25 @@ Durable record: [current Streamlit runtime identity confirmation](evidence/conti
 The existing read-only path is the sidebar **HOTFIX164.30 — Deployed Commit Closure Gate** followed by download of `HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`. Do not press **Repair Bridge Projection**. Live distinct-session authenticated Supabase durable save/readback remains UNKNOWN.
 
 G9 CLOSED — PASS, Auth Refresh PASS, and HOTFIX164.30 deployed-commit closure PASS remain preserved. Post-merge runs #47624152110, #47624152093, #47624152115, and #47624152099 are all SUCCESS. Strict $0 maintained; no Production mutation, provider call, test rerun, DB/Auth operation, secret, billing, Cloudflare, or permission change occurred.
+
+
+---
+
+## HOTFIX164.30 current-process report (16) — 2026-12-06
+
+The owner supplied report (16), generated 2026-12-06T07:59:17Z. Exact Production checkout `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`, source `git_rev_parse_HEAD`, complete source bundle, no missing files, commit binding SOURCE_BUNDLE_READY.
+
+V26.3 loaded-module attestation is PASS:
+- `conversation_persistence_v26`: loaded, origin matches deployment checkout, SHA-256 `e6b68cb5e43b4c48aa7adf593d33a5e2cfc9f0ec6165326465a7c6a8a504ad60`.
+- `conversation_runtime`: loaded, origin matches deployment checkout, SHA-256 `5842c252b700234d584d97e10ee75bd7f4cd6766a7333f68f32577724b5ead2f`.
+- Sanitized `supabase_auth_enabled_setting_status=ENABLED`.
+
+Report process identity is PID 292, started 07:58:15.971Z, report generated 07:59:17Z (uptime 61s). This is distinct from the earlier separately supplied PID 290 / 07:51:51Z runtime display; do not treat the PIDs as the same process. Both report the same Production SHA.
+
+Strict live bridge proof is PASS for the two explicit target requests `025b74c0d0e044ac9a54cb56d4bd85f8` and `947c8cd69e0c4349892423af4751a426`. Each has valid message/request/round binding, required artifacts PASS, complete nine-phase sequence, terminal COMMITTED, HTTP 200, read/match PASS, and no missing evidence or failure reasons. Target bridge independence PASS.
+
+The report's aggregate status remains NOT_PROVEN solely on two historical requests `58f1dba1a5164b8caa12eb00be111b4c` and `6758325c035a492680030ed83a6368a7`, each missing historical `CASCADE_SUMMARIES` and `EXECUTED_MODELS` with execution_started_count=0; bridge was NOT_REQUESTED. These are not the two selected target bridge requests. Do not fabricate/backfill historical artifacts or rerun them.
+
+Read-only and zero-cost invariants hold in report (16): provider_api_calls_made=0, no secrets/raw payload exported, no new requests/rounds/bridges, no provider/cascade execution, live state unchanged, no read or write side effects observed. Canonical identity/counters/history hash and security audit PASS. Distinct-session authenticated Supabase durable save/readback remains UNKNOWN and is not established by this audit.
+
+Detailed record: `evidence/continuation/20261206-v26.3-current-streamlit-runtime-identity.md` (report 16 addendum). No Production/DB/Auth/Cloudflare/billing/permissions/deployment changes or test reruns.
