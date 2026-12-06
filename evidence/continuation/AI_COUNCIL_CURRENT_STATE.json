@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.8",
+  "snapshot_version": "2026-12-06.9",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -130,7 +130,7 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "SOURCE_MERGED_POST_MERGE_CI_PASS_HOSTED_RUNTIME_PENDING",
+      "status": "SOURCE_MERGED_POST_MERGE_CI_PASS_HOSTED_RUNTIME_IDENTITY_OWNER_ATTESTED_PASS",
       "current_head": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
       "previous_owner_runtime_observation": {
         "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
@@ -169,23 +169,52 @@
         ]
       },
       "hosted_runtime": {
-        "status": "AWAITING_OWNER_OBSERVATION_AFTER_PR167",
-        "reason": "The production Git branch and all six exact-merge workflows are verified, but the external hosted Streamlit process could not be independently observed through the available read-only path.",
-        "required_confirmation": "After reloading the hosted Streamlit app, confirm Runtime checkout commit equals 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2.",
-        "do_not_reuse_previous_pid_or_sha_as_current": true,
-        "expected_runtime_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
-        "previous_runtime_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
-        "latest_issue_comment": 7458704968
+        "status": "PASS_OWNER_ATTESTED_AFTER_PR167",
+        "runtime_checkout_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+        "source": "git_rev_parse_HEAD",
+        "reference_branch": "gitops-v0.4-final",
+        "process_started_at_ast": "2026-12-06 17:20:18 AST",
+        "process_started_at_utc": "2026-12-06 14:20:18 UTC",
+        "pid": 290,
+        "process_metadata_source": "linux_procfs",
+        "hotfix123_release_identity_gate": "PASS",
+        "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+        "runtime_match": true,
+        "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+        "hotfix145": "Core Preserved",
+        "owner_attested": true,
+        "github_production_ref_match": true,
+        "latest_issue_comment": null,
+        "evidence_file": "evidence/continuation/20261206-pr167-hosted-runtime-owner-attestation.md",
+        "provenance": "Owner supplied live runtime diagnostic; exact SHA independently matches the freshly fetched GitHub Production branch ref. Assistant did not independently inspect the hosted process table."
       },
-      "conclusion": "Production source merge and all six exact-merge push workflows PASS. Hosted Streamlit process activation/current runtime SHA remain awaiting owner observation; do not claim external host confirmation.",
-      "repeat_policy": "Do not repeat exact-head tests. Ask only for the fresh hosted runtime observation if the owner returns to this deployment verification."
+      "conclusion": "PR #167 Production source merge, six exact-merge push workflows and hosted Streamlit runtime SHA/process identity are PASS. Runtime process metadata is owner-attested and exact SHA matches the live production ref. Physical handset image appearance and physical clipboard-action provenance are separate and not inferred.",
+      "repeat_policy": "Do not repeat exact-head tests or ask again for runtime SHA/process details. Keep the physical handset visual observation separate if it is ever needed.",
+      "physical_handset_visual_observation": {
+        "status": "AWAITING_OWNER_CONFIRMATION",
+        "required_delta": "Confirm whether the approved artwork appears edge-to-edge on the physical handset.",
+        "repeat_guard": "Do not request runtime SHA, process start time, PID or process metadata again."
+      }
     },
     "cloudflare_current_head_account_snapshot": {
       "status": "UNVERIFIED_ON_CURRENT_HEAD",
       "last_snapshot_run": 47541684730,
       "last_snapshot_sha": "56d17132a15305ed9a6af592c0e5d23458f162fb",
       "required_scope": "Read-only active Worker version/source mapping, health, billing/account summary and available Workers AI/billable-usage data, all tied to current Production ref.",
-      "repeat_guard": "The controlled read-only workflow request was already made in the immediately preceding assistant message. Do not repeat its manual steps. First check for a new exact-current-head run/artifact. If absent, ask only whether the previously requested one-time workflow was run."
+      "repeat_guard": "No newer current-HEAD Cloudflare account snapshot was present in the latest Production Status Report artifact. Do not infer zero usage/cost from unavailable data or 403; do not repeat previously issued manual instructions.",
+      "latest_read_only_production_status_report": {
+        "run_id": 47658660173,
+        "artifact_id": 15990469652,
+        "artifact_name": "AI_COUNCIL_PRODUCTION_STATUS_REPORT-47658660173-1",
+        "artifact_sha256": "de9e13f226677e3ea28dce4fcd8bf937dcc1accb177389779062d65f734e6dee",
+        "report_status": "WARN",
+        "report_is_read_only": true,
+        "report_head_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+        "generated_at_utc": "2026-12-06T14:04:37.677986Z",
+        "cloudflare_account_snapshot_included": false,
+        "deployment_closure_latest_sha": "fb34a01fd84e6fd882148f29fd5740b625a96b89",
+        "interpretation": "Current-head GitHub CI report does not provide a fresh Cloudflare account/billing/Workers AI/traffic snapshot and explicitly does not independently prove current live deployment. Owner runtime attestation separately confirms hosted Streamlit runtime identity."
+      }
     }
   },
   "user_action_ledger": [
@@ -240,16 +269,27 @@
     },
     {
       "key": "sticky_approved_council_artwork_pr167",
-      "status": "MERGED_PRODUCTION_PUSH_CI_PASS_HOSTED_RUNTIME_PENDING",
+      "status": "MERGED_SOURCE_PUSH_CI_PASS_HOSTED_RUNTIME_IDENTITY_OWNER_ATTESTED_PASS",
       "requested_once": true,
       "completed_on": "2026-12-06",
       "pr": 167,
       "production_head": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
       "pr_head": "c08d830c95240409039e9c5e8513de69999b79ae",
-      "result": "Owner explicitly authorized merge/deploy. PR #167 squash-merged; production ref verified at merge SHA; all six exact-merge push workflows passed. External hosted Streamlit process activation/current runtime SHA remains unverified.",
-      "next_required_delta": "After reloading the hosted app, provide only the Runtime checkout commit SHA to confirm the external Streamlit process has picked up the production merge.",
-      "do_not_repeat_until": "Owner supplies the new hosted runtime SHA.",
-      "merge_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2"
+      "result": "PR #167 merged at production SHA 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2; six exact-merge workflows SUCCESS; owner supplied hosted Streamlit runtime SHA equals live Production HEAD, with HOTFIX123 PASS and Runtime Match=True.",
+      "next_required_delta": "None for runtime identity; keep physical handset visual confirmation as separate optional evidence and Cloudflare current-HEAD account evidence unverified.",
+      "do_not_repeat_until": "No further runtime SHA/process confirmation is required.",
+      "merge_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+      "runtime_observation": {
+        "status": "PASS_OWNER_ATTESTED",
+        "runtime_checkout_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+        "process_started_at_ast": "2026-12-06 17:20:18 AST",
+        "process_started_at_utc": "2026-12-06 14:20:18 UTC",
+        "pid": 290,
+        "source": "git_rev_parse_HEAD",
+        "process_metadata_source": "linux_procfs",
+        "hotfix123": "PASS",
+        "runtime_match": true
+      }
     }
   ],
   "zero_cost_and_safety": {
@@ -285,7 +325,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "PR #167 is CLOSED/MERGED at Production HEAD 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2. All six exact-merge push workflows succeeded, including mobile phone viewport, Voice, AI Council CI, and HOTFIX164.15/.16/.17. Approved artwork remains sticky while content scrolls. Source promotion to the production branch is confirmed; hosted Streamlit process activation/current runtime SHA remains awaiting owner observation. Strict $0 and protected-setting no-mutation policy maintained. Owner release decision PUBLIC BETA — GO remains unchanged.",
+  "current_user_visible_summary": "PR #167 is CLOSED/MERGED at Production HEAD 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2; all six exact-merge push workflows passed. Owner supplied the hosted Streamlit runtime diagnostic at 2026-12-06 17:20:18 AST / 14:20:18 UTC, PID 290, source git_rev_parse_HEAD/linux_procfs; runtime SHA exactly matches the live Production ref; HOTFIX123 PASS; Runtime Match=True; V26.3/HOTFIX145 preserved. Hosted runtime identity is PASS — OWNER-ATTESTED. Physical handset visual confirmation remains separate. Latest read-only Production Status Report is bound to the current SHA but contains no Cloudflare account snapshot; current-head Cloudflare usage/billing/Workers AI remains UNVERIFIED. Strict $0 maintained. Owner release decision PUBLIC BETA — GO remains unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
