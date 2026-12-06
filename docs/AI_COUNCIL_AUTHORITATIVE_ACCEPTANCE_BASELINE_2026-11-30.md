@@ -9004,3 +9004,22 @@ Detailed evidence: [PR #167 sticky brand closeout](../evidence/continuation/2026
 - Earlier mobile test attempts exposed and corrected the document-scroll assumption, Streamlit layout-wrapper containing-block constraint, and a temporary test-harness missing variable. Final exact-head mobile acceptance is PASS; see closeout for chronology.
 - PR #167 remains DRAFT / OPEN. No merge or deployment was authorized or performed. Production HEAD remains unchanged at `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`.
 - No provider/API requests, paid operations, production DB/Auth/RLS, Cloudflare/Worker, secrets, permissions, billing, traffic, or deployment settings were changed. Strict $0 preserved. Owner release decision **PUBLIC BETA — GO** and existing gate dispositions remain unchanged.
+
+
+---
+
+## 2026-12-06 — PR #167 merged into Production: sticky approved artwork
+
+Detailed closeout: [PR #167 Production merge closeout](../evidence/continuation/20261206-pr167-production-merge-closeout.md).
+
+- The owner explicitly authorized merge and deployment of PR #167 after the draft-only review stage.
+- PR #167 was marked ready and Squash-merged. Original PR head: `c08d830c95240409039e9c5e8513de69999b79ae`.
+- New Production HEAD on `gitops-v0.4-final`: `34dda3899e9e8ea755c907b230e5c0aaa89ab4a2`. The live branch ref was re-read and matched the merge SHA exactly; PR #167 is CLOSED / MERGED.
+- Three files changed: `main.py`, `tests/test_council_mobile_ux.py`, and `tests/browser/test_mobile_acceptance.py`.
+- Behavior: the original approved AI Council artwork remains sticky at the top while the main-room content scrolls vertically. Artwork image, dimensions, aspect ratio, width, opacity, and appearance are unchanged.
+- All six exact-merge push workflows on `34dda3899e9e8ea755c907b230e5c0aaa89ab4a2` passed: AI Council CI #47658568306; Mobile UI acceptance #47658568246 (phone viewport passed; Auth subjob skipped on push by normal event condition and had passed on exact PR head); Voice #47658568395; HOTFIX164.15 #47658568282; HOTFIX164.16 #47658568305; HOTFIX164.17 #47658568269.
+- Exact PR-head checks also passed before merge: AI Council CI #47657139187; Mobile UI #47657139206 (phone + Auth UI); Voice #47657139196; isolated local Supabase RLS #47657139186. Dependabot compatibility was skipped normally.
+- Production source promotion is confirmed. The external hosted Streamlit process was not independently observable via the available read-only access path during this task; current hosted runtime activation/SHA remains AWAITING OWNER OBSERVATION. Expected runtime SHA after host reload: `34dda3899e9e8ea755c907b230e5c0aaa89ab4a2`. Do not reuse the previous runtime attestation bound to `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`.
+- Strict $0 preserved. No provider/API inference, paid operation, Production DB/Auth/RLS, Cloudflare Worker/config/traffic/billing, secret, permission, or deployment-configuration change occurred. Existing G9/Cloudflare residuals remain unchanged and are not reclassified as zero usage.
+- Owner release decision **PUBLIC BETA — GO** remains unchanged, separately from technical evidence.
+- Operational snapshot version `2026-12-06.7`; state commit `c66bccb532368e97ac0c5796f1ab0a6a418d7292`; Current State blob `af768cbd2c8acce7c169816f88a33fc188c3728e`.
