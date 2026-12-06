@@ -8989,3 +8989,18 @@ Owner-supplied runtime diagnostic received 2026-12-06 at 16:23:34 AST (13:23:34 
 - Current-HEAD Cloudflare active-traffic/source mapping, billing/billable usage and Workers AI evidence remain **UNVERIFIED** under the previously recorded caveats. Do not infer zero usage from missing rows or HTTP 403. G9 remains CLOSED — PASS with residuals; do not reopen it.
 - Production Persistence CLOSED — PASS, Auth Refresh PASS, selected Bridge targets PASS on their recorded SHA, the two historical non-target Requests NOT_PROVEN, and owner release decision **PUBLIC BETA — GO** remain unchanged.
 - Strict $0 preserved. No test rerun, Production merge/deploy, DB/Auth/RLS/Worker/Cloudflare/billing/permission/secret/provider mutation or paid operation occurred.
+
+
+---
+
+## 2026-12-06 — PR #167: fixed approved artwork while main-room content scrolls
+
+Detailed evidence: [PR #167 sticky brand closeout](../evidence/continuation/20261206-pr167-sticky-brand-closeout.md).
+
+- Owner confirmed the required behavior: keep the original approved AI Council artwork fixed at the top while text/data below it scroll vertically; do not move, resize, crop, animate, or alter the artwork.
+- Draft PR [#167](https://github.com/Mamoussa1966/free-chat-app/pull/167) is based exactly on Production HEAD `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`; final PR head `c08d830c95240409039e9c5e8513de69999b79ae` is 7 commits ahead / 0 behind. Three files only: `main.py`, `tests/test_council_mobile_ux.py`, and `tests/browser/test_mobile_acceptance.py`.
+- The logo wrapper is sticky at `top:0`, high z-index, with an opaque theme-aware background. Streamlit's keyed container was initially trapped inside a layout wrapper only as tall as the artwork; a targeted `:has(> .st-key-council-brand)` / `display:contents` rule flattens that wrapper so sticky positioning operates within the full-height main content block. The final mobile test confirms the artwork remains pinned while the actual `stMain` scroll container moves, with image dimensions unchanged.
+- Exact final PR-head CI: AI Council CI `47657139187` SUCCESS; Mobile UI acceptance `47657139206` SUCCESS (phone viewport and Auth UI); Voice browser smoke `47657139196` SUCCESS; isolated local Supabase RLS `47657139186` SUCCESS. Dependabot compatibility job skipped normally.
+- Earlier mobile test attempts exposed and corrected the document-scroll assumption, Streamlit layout-wrapper containing-block constraint, and a temporary test-harness missing variable. Final exact-head mobile acceptance is PASS; see closeout for chronology.
+- PR #167 remains DRAFT / OPEN. No merge or deployment was authorized or performed. Production HEAD remains unchanged at `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`.
+- No provider/API requests, paid operations, production DB/Auth/RLS, Cloudflare/Worker, secrets, permissions, billing, traffic, or deployment settings were changed. Strict $0 preserved. Owner release decision **PUBLIC BETA — GO** and existing gate dispositions remain unchanged.
