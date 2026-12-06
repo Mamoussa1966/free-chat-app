@@ -8532,3 +8532,16 @@ Detailed record: `evidence/continuation/20261206-v26.3-current-streamlit-runtime
 - Previously accepted HOTFIX164.30 independent closure PASS remains bound to its recorded SHA `b77fe7933004d3ac4534a67c49464f1e080d53fa`; this diagnostic-only PR kept the frozen nine-file closure contract unchanged. No new independent closure workflow on `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e` is claimed here.
 - G9 CLOSED — PASS and Auth Refresh PASS are preserved. Strict $0 maintained. No Production/DB/Auth/RLS/secret/Cloudflare/billing/permission/deployment mutation, provider call, merge or workflow rerun occurred during revalidation.
 
+
+
+---
+
+## 2026-12-06 — supplemental live persistence test-target safety finding
+
+- Source-reviewed the existing live Auth/PostgREST workflows and shared script. Full record: [report (16) independent revalidation — supplemental test-target safety review](../evidence/continuation/20261206-v26.3-report16-independent-revalidation.md).
+- The Test workflow `.github/workflows/supabase-auth-live-acceptance.yml` is explicitly pinned to the dedicated Test project `pidcepvwsezdrlhxqksg` and requires `I_CONFIRM_TEST_PROJECT` plus phase `auth-postgrest`. It can establish live integration behavior for Test only.
+- The Production workflow is pinned to `wzhsilufajemyqtednie` and requires `I_CONFIRM_PRODUCTION_PROJECT`, but its shared script explicitly says never to run against a Production project that already contains customer data. Earlier Issue #79 comment #6717202950 records a prior authenticated export of one conversation; therefore current Production is treated as potentially data-bearing and the Production workflow must not be dispatched as-is.
+- The live script creates a randomized temporary canonical row, validates two-owner Auth/PostgREST isolation, then attempts row cleanup. This is a real DB mutation even though the row is temporary.
+- No workflow was dispatched and no live Auth or database call occurred in this review. Strict $0 maintained.
+- Production distinct-session durable Message→Request→Round save/readback remains UNKNOWN. A Test-project PASS cannot close the Production gate. Production proof requires an isolated canary design that cannot touch existing customer data and separate explicit owner authorization for that exact scope.
+
