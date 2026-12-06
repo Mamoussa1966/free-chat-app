@@ -9168,3 +9168,21 @@ PR: [#169 — move the three technical audit panels into the Sidebar and pin Cou
 - Scope boundary: this is automated browser proof at the 390×844 viewport, not a new owner-observed physical handset session. No Production branch update, deployment, hosted-app mutation, Cloudflare/Worker change, Supabase Production/Auth/RLS write, secret/permission/billing change, provider inference or paid operation occurred. Strict $0 preserved.
 
 Owner release decision remains **PUBLIC BETA — GO** and G9 remains **CLOSED / PASS WITH RECORDED RESIDUALS**. PR #169 does not reopen either state and is not authorized for merge/deployment by this addendum.
+---
+
+## 2026-12-06 — PR #169 full exact-head verification completed
+
+PR [#169 — move the technical audit panels into the Sidebar and pin Council artwork](https://github.com/Mamoussa1966/free-chat-app/pull/169) remains OPEN / DRAFT / NOT MERGED.
+
+- Base Production SHA: `09b627b28654d9fa4dc53be747535afb5d0bebcc`.
+- PR branch `ux/move-technical-audits-sidebar-20261206` exact head: `ef62335bae7d063248043e749ac28674a1beae5e`.
+- **AI Council CI — SUCCESS**, run [#47669502423](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47669502423): 1,229 passed, 3 skipped; full pytest suite PASS; frozen Provider and HOTFIX164.30 release identity PASS; Production Core Gate PASS. Artifact #15996640059 SHA-256 `1b19860694604ce3787ba033d5b48d966e1b5f0ccfd83b2122e3d849766d8e9f`.
+- **Mobile UI acceptance — SUCCESS**, run [#47669502319](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47669502319): phone-viewport browser test 1 passed. It validates the complete Council artwork below the Streamlit header; reserved spacer height equals header height plus full image height; image bounds remain within 0.5 CSS px before/after vertical scroll; full-width contained image; mobile Sidebar begins below the full artwork; all three audit panels are inside the Sidebar and collapsed by default; and the Streamlit accessible collapse button closes the drawer.
+- **Voice virtual-microphone smoke — SUCCESS**, run [#47669502386](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47669502386).
+- **Supabase Auth browser login / encrypted restore / account switching — SUCCESS**, the Auth browser job inside run #47669502319.
+- **Supabase RLS / two-account isolation — SUCCESS**, run [#47669502321](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47669502321): isolated local Supabase stack startup, versioned migration application, PostgreSQL RLS tests, and local stack shutdown all completed successfully. This run targeted only the isolated local stack and did not mutate Production DB rows.
+- The PR source moves all three complete audit panels into Sidebar group `🧪 التدقيقات الفنية`, keeps them collapsed by default, stacks V23 Run / Copy / Print / Download full-width, and moves the A/B/C lifecycle audit inside V23. Council artwork is `position: fixed` below the Streamlit header; spacer reserves the full header + image height; mobile drawer begins below the image; `object-fit: contain` retains the complete artwork.
+- PR remains **DRAFT** with no review submissions or review threads at the last check. These CI results do not authorize merge or deploy.
+- No Production branch/source update, deployment, hosted-app mutation, Cloudflare/Worker change, Supabase Production/Auth/RLS write, secret/permission/billing change, provider inference or paid operation occurred. Strict $0 preserved.
+
+Decision boundary remains unchanged: owner release decision **PUBLIC BETA — GO**; G9 **CLOSED / PASS WITH RECORDED RESIDUALS**. PR #169 does not reopen either gate.
