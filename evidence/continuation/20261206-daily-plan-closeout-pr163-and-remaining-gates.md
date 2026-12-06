@@ -51,3 +51,17 @@ All six automatic push workflows on the merge commit completed SUCCESS:
 - Voice virtual-microphone browser smoke: run 47637960086.
 
 This completes the PR #163 source merge and GitHub CI/browser verification. The Streamlit app URL and /_stcore/health remained inaccessible to the available read-only validation surface, so the live hosted process SHA and live handset clipboard behavior remain UNVERIFIED. The app's existing GitHub branch integration is expected to auto-deploy from the new production commit, but a live runtime attestation is still required before claiming runtime activation PASS.
+
+---
+
+## 2026-12-06 — superseding daily status after Production Persistence readback
+
+This append-only addendum supersedes only the earlier "Remaining — Production durable persistence" statements above; those entries remain historical snapshots and are not deleted.
+
+- Production HEAD was re-read as `2784666b540ba8c929cc63a640602e52e54fbbca`; PR #163 is CLOSED / MERGED at this SHA.
+- All six automatic post-merge push workflows on this exact SHA are SUCCESS: AI Council CI `47637960252`, HOTFIX164.15 `47637960420`, HOTFIX164.16 `47637960131`, HOTFIX164.17 `47637960140`, Mobile UI `47637960057`, and Voice `47637960086`. No successful workflow was rerun.
+- Production Persistence for existing saved records is now **PASS / CLOSED**. The owner reported PASS in the first authenticated session, independent second session and transcript/message match, with no message sent and no delete/update. This is owner-attested; the assistant did not witness the browser sessions or capture network traffic. The existing DB linkage evidence (2 rows; 34 Messages, 17 Requests, 17 Rounds; no broken parent links; all terminal; owner-scoped RLS) is combined with that report.
+- The earlier UNKNOWN/PARTIAL status and synthetic-canary plan are superseded. No canary was created; none is needed for the accepted criterion. Do not dispatch the shared temporary-row script against Production.
+- Still separate: current hosted Streamlit runtime SHA and physical handset verification of PR #163 copy-button remain UNVERIFIED; current-HEAD Cloudflare active traffic, billable usage and Workers AI usage remain UNVERIFIED because latest account snapshot is on old SHA `56d171...` and its billable-usage response was 403 / Workers AI analytics returned no rows (not zero proof).
+- Preserve owner decision PUBLIC BETA — GO; G9 CLOSED — PASS; Auth Refresh PASS; and historical HOTFIX164.30 independent closure PASS at its recorded SHA only. Strict $0 and all production safety restrictions remain.
+- Detailed addendum: [daily progress reconciliation](20261206-daily-progress-reconciliation-production-persistence-closed.md).
