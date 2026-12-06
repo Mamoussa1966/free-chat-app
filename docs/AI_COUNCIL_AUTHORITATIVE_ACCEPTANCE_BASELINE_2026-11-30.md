@@ -8583,3 +8583,39 @@ Read-only unified Auth logs were queried for project pidcepvwsezdrlhxqksg during
 - Production gitops-v0.4-final remains IDENTICAL to ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e.
 - G9 CLOSED — PASS, Auth Refresh PASS, report (16), V26.3 loaded-module fingerprints, strict live Bridge proof for the two selected target Requests, and prior HOTFIX164.30 historical closure PASS remain unchanged.
 - Strict $0 preserved. No Test/Production database write, Auth/RLS setting change, secret read/export/change, Cloudflare setting change, provider API call, merge, deployment, paid action, or workflow rerun occurred during the diagnosis.
+
+
+---
+
+## 2026-12-06 — PR #162 CAPTCHA-aware Test Auth/PostgREST harness — checks in progress
+
+Durable implementation and promotion record: [PR #162 Turnstile harness](../evidence/continuation/20261206-v26.3-pr162-turnstile-harness.md). Updated continuation plan: [V26.3 persistence acceptance plan](../evidence/continuation/20261206-v26.3-persistence-acceptance-plan.md).
+
+### Isolated implementation
+- PR #162: https://github.com/Mamoussa1966/free-chat-app/pull/162
+- Branch: `fix/test-auth-postgrest-captcha-ef1233d`.
+- Exact PR head: `3a4d58aecaab277bb1a110c2886f0dc39ec94365`.
+- Exact Production base at branch creation: `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`.
+- Exactly two changed files: `scripts/test_supabase_auth_postgrest_live.py` and `tests/test_supabase_auth_postgrest_live.py`.
+- The live harness reuses the existing pinned Test Turnstile/Playwright token acquisition from `scripts/test_auth_refresh_live.py`, obtaining a fresh one-use token per account and passing it directly to sign-in. Token absence fails closed. CAPTCHA remains enabled; no tokens are logged.
+- Unit tests cover fresh per-account tokens, forwarding, suppression from output, and no Auth request when token acquisition fails.
+- No application/runtime code, workflow, SQL/migration, Supabase Auth/RLS setting, secret, Cloudflare setting, provider, billing, permission, or customer data changed.
+
+### Draft disposition and protected promotion
+- PR #162 is OPEN / DRAFT / UNMERGED, with no submitted reviews or inline review threads.
+- PR #159 cannot be reused because the existing recorded GitHub state rejects reopening after branch force-push/recreation; PR #158 is already merged. Other open drafts are unrelated, so PR #162 is the isolated task PR.
+- The established controlled-production promotion workflow requires the repository owner to personally inspect the exact diff, mark the PR ready, and manually dispatch with exact commit confirmation, exact-SHA owner self-review attestation, and the configured protected Production environment latch.
+- The connected GitHub toolset still exposes no workflow-dispatch operation. No direct merge was used to bypass the protected workflow and no owner self-review attestation was generated on the owner's behalf.
+
+### Exact-head automated validation
+PR creation automatically triggered these runs; none were manually dispatched or retried:
+- Supabase Auth live acceptance #112 / ID `47628448884`: IN_PROGRESS. Checkout, required-secret presence, and pinned Test project/key/account fingerprints passed; live Auth/PostgREST step is running.
+- AI Council CI #2699 / ID `47628448916`: IN_PROGRESS. Checkout, Python setup, dependency install, and frozen HOTFIX164.30 identity check passed; full regression/package step is running.
+- Supabase RLS #476 / ID `47628448920`: IN_PROGRESS. Checkout and pinned CLI setup passed; isolated local stack startup is running.
+- Dependabot compatibility #630 / ID `47628448839`: SKIPPED by its workflow condition, not a failure.
+
+### Acceptance boundary
+- The live Auth workflow remains pinned to the dedicated Test URL, key fingerprint, and two approved Test identities. It tests Test only.
+- Production durable authenticated distinct-session Message→Request→Round save/readback remains UNKNOWN.
+- G9 CLOSED — PASS and Auth Refresh PASS remain unchanged. Strict $0 preserved.
+- No Production merge, promotion dispatch, application deployment, DB/Auth/RLS mutation, secrets change, provider API call, Cloudflare mutation, paid action, or workflow rerun occurred.
