@@ -9050,3 +9050,26 @@ The owner supplied the post-merge live Streamlit runtime diagnostic:
 - No CI rerun, provider/API inference call, paid operation, Production source/config, DB/Auth/RLS, Cloudflare/Worker/traffic/billing, secret or permission change occurred for this runtime evidence update. Strict $0 preserved.
 - Owner release decision **PUBLIC BETA — GO** remains unchanged and distinct from technical evidence.
 - Current State snapshot version `2026-12-06.9`; state commit `43b946f153ea045eefef5417c4f0f2ed6e36805a`; Current State blob `d86b4bfde18877b609fe8f687df41da8c6efcef7`.
+
+
+---
+
+## 2026-12-06 — PR #168: Cloudflare current-Production read-only evidence automation (review only)
+
+Detailed closeout: [PR #168 Cloudflare read-only evidence closeout](../evidence/continuation/20261206-pr168-cloudflare-readonly-evidence-closeout.md).
+
+- Root cause: the Production Status Report is GitHub/CI-only; it cannot produce Cloudflare account evidence. The separate `.github/workflows/controlled-account-acceptance.yml` already uses the existing `acceptance-readonly` environment and stored read-only credentials but previously ran only on schedule or owner manual dispatch, not automatically on Production pushes. As a result, the latest Cloudflare account snapshot remained historical at SHA `56d17132a15305ed9a6af592c0e5d23458f162fb`.
+- A second source of false mismatch was the active Worker build check being compared with whole-app Production HEAD even though later commits only changed Streamlit/UI. The latest commit touching `cloudflare/ai-council-cloudflare-canary` is resolved independently and becomes the Worker build/source mapping target, while the full app Production SHA is still separately recorded.
+- PR [#168](https://github.com/Mamoussa1966/free-chat-app/pull/168) adds an owner/repository/ref-gated push trigger for `gitops-v0.4-final` to the existing read-only account workflow, preserving daily schedule and owner-only manual dispatch.
+- It replaces the legacy billable-usage GET with Cloudflare's documented read-only Billable Usage v2 POST query: `Metric=usage` with daily granularity and a 30-day UTC window; `Metric=cost` without granularity so the returned rated cost breakdown preserves native currencies. Cloudflare documents that DAILY cost granularity sums only USD-held cost and may understate totals where other credit types exist.
+- Workers AI adaptive Analytics is extended from one day to 31 calendar days, but remains an estimate, not a billable meter. Empty/missing usage/cost/Analytics data is kept UNVERIFIED and never reclassified as zero. Cost data may be empty when the underlying data source is not ClickHouse.
+- Safe aggregate projections and tests cover privacy, empty/error/malformed responses, owner-only trigger, Worker-source history, embedded inline workflow Python syntax, scoped JSON-list reads and native rated-cost currency breakdown.
+- Exact PR head `74473b6651fae0f61a9539eef6fdb963310b38eb`: push AI Council CI #47663211607 SUCCESS — 1,229 passed, 3 skipped; HOTFIX164.30 identity PASS; build ZIP and SHA-256 sidecar PASS; artifact #15993099348 uploaded (SHA-256 `69751b2f686c970249f3f6d2051cab88cd03dcec822825192231618b088e69e6`). Exact-head pull_request AI Council CI #47663217636 remained IN_PROGRESS when this addendum was recorded; do not claim it passed until a terminal result is fetched.
+- PR #168 is OPEN / READY FOR REVIEW, based on current Production HEAD `34dda3899e9e8ea755c907b230e5c0aaa89ab4a2`; compare is 13 ahead / 0 behind. No review submissions or inline threads were present at the time of verification.
+- PR #159 was inspected and not reused: it is closed, its branch is 5 commits behind and 1 ahead of Production, and it contains unrelated dispatch-allowlist changes. Reusing it would mix independent work and risk overwriting unrelated history.
+- No Production source/Worker deployment/traffic/config mutation, Billing configuration, token/secret, permission, DB/Auth/RLS, Supabase or Cloudflare mutation occurred. No inference/provider call or paid operation occurred. Strict $0 preserved.
+- PR #168 is review-only: no merge/deployment authorization is given by this record. Current-HEAD Cloudflare account/usage/billing/Workers AI evidence remains **UNVERIFIED_ON_CURRENT_HEAD** until owner-authorized merge and inspection of the resulting exact-Production controlled-account-acceptance report artifact.
+- Billable Usage v2 requires Cloudflare `Billing Read`, not Billing Edit. If the stored token lacks this permission, leave the relevant fields UNVERIFIED; do not request a higher write scope.
+- Existing G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Owner release decision **PUBLIC BETA — GO** remains unchanged.
+- Current State snapshot version `2026-12-06.11`; state commit `f71984790fb4282b48b490ad3b337769a447e8fd`; Current State blob `60998b2816c33804069f897aeed4577af9953ee6`.
+
