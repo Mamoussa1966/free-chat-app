@@ -202,39 +202,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         }
                         ancestor = ancestor.parentElement;
                     }
-                    const ancestors = [];
-                    let probe = brandElement;
-                    while (probe && probe !== document.body) {
-                        const style = window.getComputedStyle(probe);
-                        const rect = probe.getBoundingClientRect();
-                        ancestors.push({
-                            tag: probe.tagName,
-                            testId: probe.getAttribute("data-testid"),
-                            className: String(probe.className || "").slice(0, 100),
-                            overflowY: style.overflowY,
-                            position: style.position,
-                            top: rect.top,
-                            height: rect.height,
-                            clientHeight: probe.clientHeight,
-                            scrollHeight: probe.scrollHeight
-                        });
-                        probe = probe.parentElement;
-                    }
-                    const scroller = ancestor && ancestor !== document.body
-                        ? ancestor
-                        : document.scrollingElement;
                     const target = Math.min(600, scroller.scrollHeight - scroller.clientHeight);
                     scroller.scrollTop = target;
                     return {
                         scrollTop: scroller.scrollTop,
                         maxScroll: scroller.scrollHeight - scroller.clientHeight,
-                        scrollContainer: scroller.getAttribute("data-testid") || scroller.tagName,
-                        ancestors
+                        scrollContainer: scroller.getAttribute("data-testid") || scroller.tagName
                     };
                 }"""
             )
             assert scroll_metrics["scrollTop"] > 0, scroll_metrics
-            print("COUNCIL_STICKY_SCROLL_DIAGNOSTICS", scroll_metrics)
             sticky_brand_metrics = brand.evaluate(
                 """element => {
                     const rect = element.getBoundingClientRect();

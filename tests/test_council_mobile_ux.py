@@ -197,6 +197,8 @@ def test_runtime_diagnostics_payload_contains_every_displayed_identity_line():
 
 def test_council_brand_artwork_is_sticky_and_keeps_its_full_width_layout():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)' in source
+    assert "display: contents !important;" in source
     brand_start = source.index(".st-key-council-brand {")
     image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
     brand_css = source[brand_start:image_start]

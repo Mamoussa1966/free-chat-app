@@ -4888,6 +4888,9 @@ def _render_main_room_shell() -> None:
             visibility: visible !important;
             opacity: 1 !important;
         }
+        div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand) {
+            display: contents !important;
+        }
         .st-key-council-brand {
             width: 100%;
             max-width: 100%;
