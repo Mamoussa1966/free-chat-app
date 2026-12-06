@@ -7,8 +7,11 @@ from datetime import datetime, timezone
 
 from hotfix16430_deployment_attestation import (
     SOURCE_FILES,
+    V26_3_MODULE_FILES,
     _linux_process_started_at_utc,
     compute_source_bundle,
+    compute_v26_3_module_fingerprints,
+    get_supabase_auth_enabled_setting_status,
     build_runtime_deployment_attestation,
 )
 
@@ -118,3 +121,66 @@ def test_linux_process_start_time_fails_closed_when_procfs_is_incomplete(tmp_pat
         wall_clock_seconds=1_700_000_000.0,
         clock_ticks=100,
     ) is None
+
+def test_v26_3_fingerprints_bind_imported_modules_to_exact_checkout_files(tmp_path):
+    from types import SimpleNamespace
+
+    loaded = {}
+    expected_hashes = {}
+    for module_name, relative_path in V26_3_MODULE_FILES.items():
+        source = tmp_path / relative_path
+        source.parent.mkdir(parents=True, exist_ok=True)
+        payload = ("module:" + module_name).encode("utf-8")
+        source.write_bytes(payload)
+        expected_hashes[module_name] = hashlib.sha256(payload).hexdigest()
+        loaded[module_name] = SimpleNamespace(__file__=str(source))
+
+    result = compute_v26_3_module_fingerprints(tmp_path, loaded)
+    assert result["status"] == "PASS"
+    assert set(result["modules"]) == set(V26_3_MODULE_FILES)
+    for module_name, expected in expected_hashes.items():
+        row = result["modules"][module_name]
+        assert row["module_loaded"] is True
+        assert row["module_origin_matches_deployment_checkout"] is True
+        assert row["source_file_sha256"] == expected
+        assert row["status"] == "PASS"
+
+
+def test_v26_3_fingerprints_fail_closed_for_missing_or_external_module(tmp_path):
+    from types import SimpleNamespace
+
+    loaded = {}
+    module_name, relative_path = next(iter(V26_3_MODULE_FILES.items()))
+    external = tmp_path / "external.py"
+    external.write_text("not the deployment checkout", encoding="utf-8")
+    loaded[module_name] = SimpleNamespace(__file__=str(external))
+
+    result = compute_v26_3_module_fingerprints(tmp_path, loaded)
+    assert result["status"] == "NOT_PROVEN"
+    assert result["modules"][module_name]["source_file_sha256"] == "NOT_PROVEN"
+
+
+def test_supabase_auth_enabled_status_is_boolean_only_and_fails_closed():
+    assert get_supabase_auth_enabled_setting_status(
+        {"SUPABASE_AUTH_ENABLED": "true"}, {}
+    ) == "ENABLED"
+    assert get_supabase_auth_enabled_setting_status(
+        {"SUPABASE_AUTH_ENABLED": "0"}, {}
+    ) == "DISABLED"
+    assert get_supabase_auth_enabled_setting_status(
+        {}, {"SUPABASE_AUTH_ENABLED": "yes"}
+    ) == "ENABLED"
+    assert get_supabase_auth_enabled_setting_status({}, {}) == "UNSET"
+
+
+def test_runtime_attestation_exposes_only_sanitized_v26_3_and_auth_statuses():
+    report = build_runtime_deployment_attestation(ROOT, loaded_modules={})
+    assert report["v26_3_loaded_module_fingerprint_status"] == "NOT_PROVEN"
+    assert set(report["v26_3_loaded_module_fingerprints"]) == set(V26_3_MODULE_FILES)
+    assert report["supabase_auth_enabled_setting_status"] in {
+        "ENABLED", "DISABLED", "UNSET", "UNKNOWN"
+    }
+    serialized = json.dumps(report, sort_keys=True)
+    assert "SUPABASE_AUTH_ENABLED" not in serialized
+    assert "secret-value" not in serialized
+
