@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.15",
+  "snapshot_version": "2026-12-06.16",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -604,5 +604,16 @@
     "handling": "Do not reopen, re-request, repeat instructions, or create follow-up work for these three items. Treat the PR #168 PARTIAL_UNVERIFIED artifact as a historical point-in-time report, not a current reopen signal.",
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
+  },
+  "latest_issue_79_comment_id": 7459715139,
+  "daily_followup": {
+    "title": "AI Council Daily Progress",
+    "automation_id": "6b13ea528fa081918aa532e69c381463",
+    "status": "ACTIVE",
+    "schedule": "DAILY — Asia/Riyadh",
+    "next_run_time": "2026-12-07T09:00:00+03:00",
+    "prompt_updated_on": "2026-12-06",
+    "owner_confirmed_closures_included": true,
+    "report_only": true
   }
 }
