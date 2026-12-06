@@ -68,3 +68,21 @@ This is recorded as an automated build/version observation only. It does not pro
 - Strict $0/provider restrictions remain in force. No paid provider inference, database/Auth/RLS configuration change, secret/permission/billing change, or Cloudflare Worker source/config/traffic mutation was performed by this PR.
 
 The next and only user-side verification for this UI closeout is a freshly loaded hosted app reporting Runtime checkout commit `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`, plus visual confirmation that the uploaded artwork appears edge-to-edge on the handset.
+
+
+---
+
+## 2026-12-06 — owner-attested hosted runtime identity after PR #166
+
+Owner-supplied runtime diagnostic received 2026-12-06 at 16:23:34 AST (13:23:34 UTC):
+- Runtime checkout SHA: `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`; source: `git_rev_parse_HEAD`; reference branch: `gitops-v0.4-final`.
+- Streamlit process start: `2026-12-06 16:23:34 AST / 13:23:34 UTC`; PID `286`; process metadata source: `linux_procfs`.
+- HOTFIX123 Release Identity Gate: `PASS`; frozen Provider: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match: `True`.
+- V26.3 reports `Authoritative Conversation Persistence · Message→Request→Round Chain`; HOTFIX145 Core Preserved.
+- Read-only GitHub comparison of `gitops-v0.4-final` against this SHA returned `identical` (0 ahead / 0 behind); PR #166 is CLOSED / MERGED at this SHA. All six exact-merge push workflows remain SUCCESS.
+- Classification: current hosted Streamlit runtime identity is `PASS — OWNER-ATTESTED` after PR #166. This is not an assistant-observed process inspection.
+- The supplied message contains the complete five-line diagnostic categories. The message does not explicitly state whether it was copied using the physical handset copy control, so do not claim a new handset clipboard interaction from this report alone.
+- The report does not explicitly confirm that the approved artwork is visually edge-to-edge on the physical handset; that narrow visual confirmation remains pending.
+- No CI was rerun and no Production source, DB, Auth/RLS, Cloudflare, Worker, billing, permission, secret, provider, or deployment state was changed. Strict $0 remains in force.
+
+This supersedes the earlier statement above that the hosted process SHA itself was still awaiting owner observation. The only remaining owner-side handset observation for the PR #166 visual change is whether the approved artwork is actually visible edge-to-edge on the physical phone. The browser clipboard acceptance recorded above remains PASS; this runtime message alone is not treated as proof of a physical copy-button click.
