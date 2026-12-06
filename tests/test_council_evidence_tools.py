@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from council_evidence_tools import (
     build_council_evidence_matrix,
+    build_cross_round_comparison,
     build_dispatch_preflight,
     build_operational_evidence_cockpit,
     build_safe_decision_record,
