@@ -12,7 +12,7 @@ The separate workflow `.github/workflows/controlled-account-acceptance.yml` alre
 2. Record the live application Production SHA and resolve the latest commit touching `cloudflare/ai-council-cloudflare-canary` separately. Map each active Cloudflare serving version to the latest Worker-source commit's official Cloudflare Workers Builds check. A Streamlit-only/UI-only commit must not falsely make an unchanged Worker source appear stale.
 3. Replace the legacy billable-usage GET query with Cloudflare's documented read-only Billable Usage v2 POST query, using two fixed metrics over the same bounded 30-day UTC window:
    - `Metric=usage` for metered quantities, including quantities covered by free-tier allowances.
-   - `Metric=cost` for rated cost records when Cloudflare's underlying usage source supports cost data.
+   - `Metric=cost` for rated cost records without `Granularity`, preserving native rated breakdowns and currencies. Cloudflare documents that `DAILY` cost granularity sums only USD-held cost and can understate a total when other credit types are present.
 4. Expand Workers AI adaptive Analytics from a single UTC date to a 31-calendar-day date range. This remains an Analytics estimate, not a billing meter.
 5. Store only allowlisted aggregate totals, product families, units, currency totals and status flags. No invoice IDs/URLs, billing addresses, payment details, account IDs/names, raw result rows, API tokens or secrets are emitted.
 
