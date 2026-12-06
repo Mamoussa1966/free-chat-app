@@ -34,6 +34,11 @@ import requests
 from conversation_repository import AccountIdentity, OwnedConversationSnapshot
 from supabase_auth import SupabaseAuthClient
 from supabase_conversation_repository import SupabaseConversationRepository, _checksum
+from scripts.test_auth_refresh_live import (
+    TEST_TURNSTILE_SITE_KEY,
+    ensure_playwright_browser,
+    obtain_turnstile_token,
+)
 
 
 def required(name: str) -> str:
@@ -92,6 +97,16 @@ def assert_live(condition: bool, message: str) -> None:
     print(f"PASS — {message}")
 
 
+def sign_in_with_test_captcha(auth: SupabaseAuthClient, email: str, password: str):
+    """Sign in with a fresh, in-memory Turnstile token for the pinned Test project."""
+    captcha_token = obtain_turnstile_token(TEST_TURNSTILE_SITE_KEY)
+    assert_live(
+        isinstance(captcha_token, str) and bool(captcha_token),
+        "a fresh one-use Test Turnstile token was acquired",
+    )
+    return auth.sign_in(email, password, captcha_token=captcha_token)
+
+
 def main() -> int:
     project_url = required("SUPABASE_URL")
     publishable_key = required("SUPABASE_PUBLISHABLE_KEY")
@@ -105,8 +120,12 @@ def main() -> int:
     # The separate signup phase creates these disposable accounts first. This
     # phase deliberately performs password login and refresh only, so it can be
     # rerun after email confirmation without attempting to register duplicates.
-    session_a = auth.sign_in(email_a, password_a)
-    session_b = auth.sign_in(email_b, password_b)
+    # Test CAPTCHA remains enabled: reuse the already verified, pinned Turnstile
+    # browser probe and acquire a fresh one-use token for each account.
+    ensure_playwright_browser()
+    print("AUTH_POSTGREST_BROWSER_RUNTIME=PASS; pinned Playwright Chromium ready")
+    session_a = sign_in_with_test_captcha(auth, email_a, password_a)
+    session_b = sign_in_with_test_captcha(auth, email_b, password_b)
     assert_live(session_a.user_id != session_b.user_id, "Auth returns two distinct verified user identities")
 
     session_a = auth.refresh_session(session_a.refresh_token)
