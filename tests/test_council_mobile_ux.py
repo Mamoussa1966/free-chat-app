@@ -205,15 +205,25 @@ def test_runtime_diagnostics_payload_contains_every_displayed_identity_line():
         assert fragment in payload
     assert payload.count("\n") == 4
 
-def test_council_brand_artwork_is_sticky_and_keeps_its_full_width_layout():
+def test_council_brand_artwork_is_fixed_without_scroll_motion_or_cropping():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)' in source
-    assert "display: contents !important;" in source
+    wrapper = 'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
+    assert wrapper in source
+    assert "display: block !important;" in source
+    assert wrapper + "::before" in source
+    assert "aspect-ratio: 3 / 2;" in source
     brand_start = source.index(".st-key-council-brand {")
     image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
     brand_css = source[brand_start:image_start]
-    assert "position: sticky;" in brand_css
-    assert "top: 0;" in brand_css
+    assert "position: fixed !important;" in brand_css
+    assert "top: 0 !important;" in brand_css
+    assert "left: 0 !important;" in brand_css
+    assert "right: 0 !important;" in brand_css
+    assert "width: 100vw !important;" in brand_css
     assert "z-index: 1000;" in brand_css
     assert "background: var(--background-color, #fff);" in brand_css
+    assert "position: sticky;" not in brand_css
+    image_css_start = source.index('.st-key-council-brand [data-testid="stImage"] img')
+    image_css = source[image_css_start:source.index("}", image_css_start)]
+    assert "object-fit: contain;" in image_css
     assert 'st.image(council_logo_path, width="stretch")' in source
