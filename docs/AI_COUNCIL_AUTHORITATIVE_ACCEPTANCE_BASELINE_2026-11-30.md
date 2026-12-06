@@ -8963,3 +8963,29 @@ The owner-approved image uploaded in PR #165 is now the actual production brand 
 Disposition: source merge and automated artwork/mobile acceptance PASS. Hosted Streamlit process activation/current process SHA and physical-handset confirmation remain **AWAITING OWNER OBSERVATION**; previous runtime SHA `df4e7e5a5a1fd43f95833800e53f8b09dd771152` is historical and must not be reused. Current expected runtime SHA is `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`.
 
 Owner release decision **PUBLIC BETA — GO** remains unchanged. Production Persistence CLOSED/PASS, G9 CLOSED/PASS with its recorded Cloudflare caveats, and Auth Refresh PASS remain unchanged. Strict $0/provider restrictions remain in force; no paid provider call, production DB/Auth/RLS setting change, secrets/permissions/billing change, or Cloudflare Worker source/configuration/traffic mutation was performed by this PR.
+
+
+---
+
+## 2026-12-06 — owner-attested hosted Streamlit runtime identity after PR #166
+
+Detailed continuation: [PR #166 runtime observation and visual follow-up](https://github.com/Mamoussa1966/free-chat-app/blob/afd86c691f6696a27099cb9078bc1943ca7e5947/evidence/continuation/20261206-pr166-fullwidth-approved-artwork-closeout.md).
+
+Owner-supplied runtime diagnostic received 2026-12-06 at 16:23:34 AST (13:23:34 UTC):
+- Runtime checkout SHA: `2e8f07214fcfea72a4ff1df8035fa0bf13cce022`; source: `git_rev_parse_HEAD`; reference branch: `gitops-v0.4-final`.
+- Streamlit process start: `2026-12-06 16:23:34 AST / 13:23:34 UTC`; PID `286`; process metadata source: `linux_procfs`.
+- HOTFIX123 Release Identity Gate: `PASS`; frozen Provider: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match: `True`.
+- V26.3 reports `Authoritative Conversation Persistence · Message→Request→Round Chain`; HOTFIX145 Core Preserved.
+- Read-only GitHub comparison of `gitops-v0.4-final` against this SHA returned `identical` (0 ahead / 0 behind); PR #166 is CLOSED / MERGED at this SHA. All six exact-merge push workflows remain SUCCESS.
+- Classification: current hosted Streamlit runtime identity is `PASS — OWNER-ATTESTED` after PR #166. This is not an assistant-observed process inspection.
+- The supplied message contains the complete five-line diagnostic categories. The message does not explicitly state whether it was copied using the physical handset copy control, so do not claim a new handset clipboard interaction from this report alone.
+- The report does not explicitly confirm that the approved artwork is visually edge-to-edge on the physical handset; that narrow visual confirmation remains pending.
+- No CI was rerun and no Production source, DB, Auth/RLS, Cloudflare, Worker, billing, permission, secret, provider, or deployment state was changed. Strict $0 remains in force.
+
+- The live GitHub comparison independently returned `identical` for Production ref `gitops-v0.4-final` and the reported runtime SHA, with `ahead_by=0` and `behind_by=0`. PR #166 is CLOSED / MERGED at that exact SHA. The six exact-merge push workflows are already SUCCESS; none was rerun.
+- Disposition: the post-PR166 hosted runtime SHA/process identity is now **PASS — OWNER-ATTESTED**. This supersedes the earlier AWAITING OWNER OBSERVATION status for runtime identity only.
+- The supplied diagnostic message includes all five expected runtime diagnostic categories, but it does not explicitly attribute the text to a physical copy-button action. The automated browser clipboard acceptance remains PASS; no new physical handset clipboard claim is made from this report alone.
+- The owner has not explicitly reported whether the approved image appears edge-to-edge on the physical handset. Keep that narrow visual observation pending; do not ask again for the runtime SHA or process metadata.
+- Current-HEAD Cloudflare active-traffic/source mapping, billing/billable usage and Workers AI evidence remain **UNVERIFIED** under the previously recorded caveats. Do not infer zero usage from missing rows or HTTP 403. G9 remains CLOSED — PASS with residuals; do not reopen it.
+- Production Persistence CLOSED — PASS, Auth Refresh PASS, selected Bridge targets PASS on their recorded SHA, the two historical non-target Requests NOT_PROVEN, and owner release decision **PUBLIC BETA — GO** remain unchanged.
+- Strict $0 preserved. No test rerun, Production merge/deploy, DB/Auth/RLS/Worker/Cloudflare/billing/permission/secret/provider mutation or paid operation occurred.
