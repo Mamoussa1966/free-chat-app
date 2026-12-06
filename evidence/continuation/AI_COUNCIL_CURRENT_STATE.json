@@ -1,16 +1,16 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.9",
+  "snapshot_version": "2026-12-06.10",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "87fbdc9e6a7b53a0815da028874a6283299905fc",
+    "baseline_blob_sha_before_this_snapshot": "36a57349ece056e7cd6a662fbedcb9d924aa3030",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7458704968,
-    "precedence": "The authoritative Baseline now includes the PR #167 Production merge addendum (blob 87fbdc9e6a7b53a0815da028874a6283299905fc), followed by newest actual Issue #79 comment 7458704968. Re-read live Production refs and exact-run evidence before acting.",
+    "latest_issue_comment_before_this_snapshot": 7458963809,
+    "precedence": "The latest authoritative Baseline includes the PR #167 owner-attested hosted runtime PASS addendum (blob 36a57349ece056e7cd6a662fbedcb9d924aa3030), followed by newest actual Issue #79 comment 7458963809. This Current State snapshot records the exact runtime details and current Cloudflare evidence boundary.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true
   },
@@ -184,7 +184,7 @@
         "hotfix145": "Core Preserved",
         "owner_attested": true,
         "github_production_ref_match": true,
-        "latest_issue_comment": null,
+        "latest_issue_comment": 7458963809,
         "evidence_file": "evidence/continuation/20261206-pr167-hosted-runtime-owner-attestation.md",
         "provenance": "Owner supplied live runtime diagnostic; exact SHA independently matches the freshly fetched GitHub Production branch ref. Assistant did not independently inspect the hosted process table."
       },
