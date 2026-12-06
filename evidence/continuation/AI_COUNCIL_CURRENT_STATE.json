@@ -1,27 +1,27 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.22",
-  "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
+  "snapshot_version": "2026-12-06.23",
+  "purpose": "Compact current operational index after PR #173 Production merge and owner-attested live Streamlit runtime SHA match.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "666301e9ba6952c0632138f6d6bac7593a723ec5",
+    "baseline_blob_sha_before_this_snapshot": "3826aa93bea3fb3befd85ce7d4d1cad8636c74ba",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7461834601,
-    "precedence": "Authoritative Baseline now includes PR #170 squash merge and exact Production SHA d242274c74dd6ebeb2664215a100ded3491238be. Latest Issue #79 checkpoint is 7461834601. PR #170 final head 3d828b12dabf21eed950abc45689aaa982ea3b97 passed exact-head AI Council CI, Mobile (including Auth), Voice, and isolated Supabase RLS; merged to protected Production branch. Post-merge Production checks on d242274c74dd6ebeb2664215a100ded3491238be passed AI Council CI, Mobile, Voice and HOTFIX164.15/.16/.17. Controlled Account Acceptance is PARTIAL_UNVERIFIED, not proof of zero billing. Hosted Streamlit live process SHA/start time/PID remains NOT_INDEPENDENTLY_VERIFIED. Preserve PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS. Strict $0.",
+    "latest_issue_comment_before_this_snapshot": 7463525199,
+    "precedence": "Authoritative Baseline now records PR #173 merged to protected Production at 1fdd527496cbe191a03c5078e17acfacd692de6d, and the owner-supplied current Streamlit Runtime display (SHA=1fdd527496cbe191a03c5078e17acfacd692de6d, PID 292, linux_procfs start 2026-12-06 19:33:45 UTC) exactly matches the independently re-read GitHub Production ref. PR #173 feature and merge-SHA checks passed. Controlled Account report #47692048918 remains PARTIAL_UNVERIFIED; Production Status Report #47692170105 is WARN because of historical repository-wide failures although current SHA CI is PASS and 92/92 last-30-day AI Council CI runs passed. Preserve PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS. Strict $0.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
-      "evidence_branch_commit_before_final_snapshot_flag": "ffea21c73b32b59a29aad6e08fd869c986e0af81",
-      "baseline_blob_sha": "666301e9ba6952c0632138f6d6bac7593a723ec5",
-      "current_state_blob_sha_before_final_snapshot_flag": "2556b94e09566132f150dcf9dcbc7459099e2106",
-      "pr170_note_blob_sha": "9a8522b82bf47b506e68f57fe87c8074cd49bcf1",
-      "production_head": "d242274c74dd6ebeb2664215a100ded3491238be",
-      "issue_79_latest_comment_id": 7461834601,
-      "checks": "GitHub re-read verified Baseline addendum, Current State snapshot, PR #170 evidence note, Issue #79 comment, and Production branch HEAD.",
-      "current_state_blob_sha_before_final_issue_comment_update": "866c21635c354d3cf8c2d64696ff8c7c5a6cd54f"
+      "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
+      "baseline_blob_sha": "3826aa93bea3fb3befd85ce7d4d1cad8636c74ba",
+      "protocol_blob_sha": "84b2777a9ef52e2da0d219734040f9ad224b3c97",
+      "runtime_note_commit": "12fa15f4c4aea732eeb4f2dd4a647080739614ac",
+      "protocol_update_commit": "e5aa3d9eba46478251a51bd142ad714a65c5fd1c",
+      "production_head": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+      "issue_79_latest_comment_id": 7463525199,
+      "checks": "GitHub re-read confirmed protected Production branch SHA, PR #173 merge state, exact-head checks, Controlled Account artifact/report classification, Production Status Report, latest Baseline, runtime evidence note and refreshed continuity protocol."
     }
   },
   "owner_release_decision": {
@@ -32,75 +32,68 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "d242274c74dd6ebeb2664215a100ded3491238be",
+    "head": "1fdd527496cbe191a03c5078e17acfacd692de6d",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 170,
+    "latest_merged_pr": 173,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "d242274c74dd6ebeb2664215a100ded3491238be",
+    "merge_commit": "1fdd527496cbe191a03c5078e17acfacd692de6d",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-06T17:37:40Z",
+    "merged_at_utc": "2026-12-06T19:32:11Z",
     "commit_scope": [
       "main.py",
       "tests/browser/test_mobile_acceptance.py",
-      "tests/test_council_mobile_ux.py",
-      "tests/test_zero_cost_ui_status.py"
+      "tests/test_council_mobile_ux.py"
     ],
-    "summary": "Owner-authorized PR #170 merged. Production source adds zero-gap Council logo/content layout and a local-only zero-cost dispatch preflight; final feature-head tests and exact-Production post-merge checks passed. The preflight reports local dispatch allowlist eligibility only and does not independently attest provider billing. Hosted Streamlit live process SHA/start time/PID remains NOT_INDEPENDENTLY_VERIFIED.",
-    "evidence": "evidence/continuation/20261206-pr170-merge-logo-zero-gap-zero-cost-preflight.md",
-    "owner_authorization": "User explicitly authorized merge and publishing of PR #170 on 2026-12-06 in the current conversation."
+    "summary": "Owner-authorized PR #173 merged to protected Production. Restored full-width status frame, full-size two-line Arabic status, moved operational evidence cockpit to collapsed Sidebar and retained nested full JSON. Exact PR head and merge-SHA application checks passed. Current hosted Streamlit runtime display is owner-attested at the same SHA.",
+    "evidence": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md",
+    "owner_authorization": "User explicitly authorized PR #173 merge and deployment on 2026-12-06."
   },
   "exact_head_checks": {
-    "head": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
-    "result": "ALL_EXACT_PRODUCTION_PUSH_WORKFLOWS_SUCCESS",
+    "head": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+    "result": "ALL_REQUIRED_EXACT_MERGE_CHECKS_SUCCESS",
     "runs": [
       {
         "name": "AI Council CI",
-        "run_id": 47675350484,
-        "conclusion": "success",
-        "tests": "1229 passed, 3 skipped",
-        "artifact_id": 15998112494,
-        "artifact_sha256": "3ffc1f95a7e82b8a5fb453dab2d85e6f5fc4d84e56377fe156d2deb99e8df9c2",
-        "frozen_provider_identity": "PASS",
-        "production_core_gate": "PASS"
+        "run_id": 47692048810,
+        "conclusion": "success"
       },
       {
         "name": "Mobile UI acceptance browser smoke",
-        "run_id": 47675350594,
-        "conclusion": "success",
-        "phone_browser_test": "1 passed",
-        "logo_zero_motion": "PASS_EXACT_NUMERIC_EQUALITY",
-        "viewport": "390x844"
+        "run_id": 47692048816,
+        "conclusion": "success"
       },
       {
         "name": "Voice virtual-microphone browser smoke",
-        "run_id": 47675350593,
+        "run_id": 47692048815,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.15 Regression and Final Closure Gate",
-        "run_id": 47675350515,
+        "run_id": 47692048812,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
-        "run_id": 47675350566,
+        "run_id": 47692048823,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
-        "run_id": 47675350571,
+        "run_id": 47692048871,
         "conclusion": "success"
       },
       {
         "name": "AI Council Controlled Account Acceptance (read-only)",
-        "run_id": 47675350535,
+        "run_id": 47692048918,
         "conclusion": "success",
         "report_status": "PARTIAL_UNVERIFIED",
-        "artifact_id": 15998321992,
-        "artifact_sha256": "090e420673e2b8d6700a72c70137529cbe39aff43fcac55e2c1d45f24193c457"
+        "artifact_id": 16004918857
       }
     ],
-    "repeat_policy": "Do not repeat these successful workflows absent relevant source/configuration changes or a concrete regression."
+    "mobile_viewport": "390x844",
+    "supabase_preview": "success",
+    "cloudflare_workers_builds": "success_build_only_not_deployment",
+    "repeat_policy": "Do not rerun successful exact-head checks absent relevant source/configuration changes or concrete regression."
   },
   "gate_matrix": {
     "production_persistence": {
@@ -188,8 +181,8 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "SOURCE_MERGED_POST_MERGE_CI_AND_MOBILE_ZERO_MOTION_PASS; LIVE_PROCESS_ATTESTATION_NOT_VERIFIED_ON_THIS_SHA",
-      "current_head": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
+      "status": "PR173_MERGED_POSTMERGE_CI_PASS; LIVE_RUNTIME_PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+      "current_head": "1fdd527496cbe191a03c5078e17acfacd692de6d",
       "previous_owner_runtime_observation": {
         "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
         "process_started_at_ast": "2026-12-06 14:28:42 AST",
@@ -227,13 +220,13 @@
         ]
       },
       "hosted_runtime": {
-        "status": "PASS_OWNER_ATTESTED_AFTER_PR167",
-        "runtime_checkout_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+        "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+        "runtime_checkout_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
         "source": "git_rev_parse_HEAD",
         "reference_branch": "gitops-v0.4-final",
-        "process_started_at_ast": "2026-12-06 17:20:18 AST",
-        "process_started_at_utc": "2026-12-06 14:20:18 UTC",
-        "pid": 290,
+        "process_started_at_ast": "2026-12-06 22:33:45 AST",
+        "process_started_at_utc": "2026-12-06 19:33:45 UTC",
+        "pid": 292,
         "process_metadata_source": "linux_procfs",
         "hotfix123_release_identity_gate": "PASS",
         "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
@@ -242,12 +235,12 @@
         "hotfix145": "Core Preserved",
         "owner_attested": true,
         "github_production_ref_match": true,
-        "latest_issue_comment": 7458963809,
-        "evidence_file": "evidence/continuation/20261206-pr167-hosted-runtime-owner-attestation.md",
-        "provenance": "Owner supplied live runtime diagnostic; exact SHA independently matches the freshly fetched GitHub Production branch ref. Assistant did not independently inspect the hosted process table."
+        "provenance": "Owner supplied current live Runtime diagnostic; exact SHA matches independently fetched protected Production branch ref. Assistant did not directly inspect hosted procfs/process table.",
+        "continuity_scope": "Point-in-time attestation at stated process start; not a guarantee of process continuity after future host restart.",
+        "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
       },
-      "conclusion": "PR #167 Production source merge, six exact-merge push workflows and hosted Streamlit runtime SHA/process identity are PASS. Runtime process metadata is owner-attested and exact SHA matches the live production ref. Physical handset image appearance and physical clipboard-action provenance are separate and not inferred.",
-      "repeat_policy": "Do not repeat exact-head tests or ask again for runtime SHA/process details. Keep the physical handset visual observation separate if it is ever needed.",
+      "conclusion": "PR #173 Production source merge and exact merge-SHA CI/mobile/voice/HOTFIX164.15-17/isolated PR RLS checks are PASS. Current Streamlit runtime SHA and displayed HOTFIX123/V26.3/HOTFIX145 identity are PASS_OWNER_ATTESTED and exactly match independently fetched Production HEAD. Account/Cloudflare evidence remains PARTIAL_UNVERIFIED; no zero-cost or Worker-deployment inference.",
+      "repeat_policy": "Do not request the owner again for runtime SHA, process start or PID on this same Production SHA; re-attest only after a later Production source change/restart when materially needed.",
       "physical_handset_visual_observation": {
         "status": "AWAITING_OWNER_CONFIRMATION",
         "required_delta": "Confirm whether the approved artwork appears edge-to-edge on the physical handset.",
@@ -259,15 +252,35 @@
         "previous_attestation_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
         "reason": "Private Streamlit app page was inaccessible to the external read-only page reader during this session; no process metadata was independently observed for the new merge SHA.",
         "repeat_guard": "Do not request screenshots or repeat previously supplied process metadata. Keep the older owner attestation bound only to its original SHA."
+      },
+      "hosted_runtime_after_pr173": {
+        "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+        "runtime_checkout_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+        "source": "git_rev_parse_HEAD",
+        "reference_branch": "gitops-v0.4-final",
+        "process_started_at_ast": "2026-12-06 22:33:45 AST",
+        "process_started_at_utc": "2026-12-06 19:33:45 UTC",
+        "pid": 292,
+        "process_metadata_source": "linux_procfs",
+        "hotfix123_release_identity_gate": "PASS",
+        "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+        "runtime_match": true,
+        "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+        "hotfix145": "Core Preserved",
+        "owner_attested": true,
+        "github_production_ref_match": true,
+        "provenance": "Owner supplied current live Runtime diagnostic; exact SHA matches independently fetched protected Production branch ref. Assistant did not directly inspect hosted procfs/process table.",
+        "continuity_scope": "Point-in-time attestation at stated process start; not a guarantee of process continuity after future host restart.",
+        "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
       }
     },
     "cloudflare_current_head_account_snapshot": {
       "status": "PARTIAL_UNVERIFIED_CURRENT_HEAD",
-      "last_snapshot_run": 47664067495,
-      "last_snapshot_artifact_id": 15992878670,
-      "last_snapshot_artifact_sha256": "ae6dbb91d291e30f181ec190c82b5b481cc0818e20eef951add94cdd442d64fb",
-      "last_snapshot_sha": "09b627b28654d9fa4dc53be747535afb5d0bebcc",
-      "report_generated_at_utc": "2026-12-06T14:59:06.972941Z",
+      "last_snapshot_run": 47692048918,
+      "last_snapshot_artifact_id": 16004918857,
+      "last_snapshot_artifact_sha256": "1f9c07a782fb34bef04e356386e4c18d958c62f017fd8fa4d88ec9643e540f72",
+      "last_snapshot_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+      "report_generated_at_utc": "2026-12-06T19:32:24Z",
       "report_overall_status": "PARTIAL_UNVERIFIED",
       "positive_findings": [
         "Worker deployments endpoint HTTP 200; latest deployment metadata returned",
@@ -308,7 +321,17 @@
       },
       "pending_fix_pr": null,
       "latest_fix_pr_head": "74473b6651fae0f61a9539eef6fdb963310b38eb",
-      "issue79_comment_id": 7459516644
+      "issue79_comment_id": 7459516644,
+      "latest_post_pr173_report": {
+        "run_id": 47692048918,
+        "report_head_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+        "report_status": "PARTIAL_UNVERIFIED",
+        "report_sha256": "0950a78c672fecadb1f9cd48174f3e34dd3626fd2a770029ab61b8768ee3e929",
+        "artifact_id": 16004918857,
+        "artifact_sha256": "1f9c07a782fb34bef04e356386e4c18d958c62f017fd8fa4d88ec9643e540f72",
+        "report_is_read_only": true,
+        "interpretation": "Workflow execution SUCCESS; report content PARTIAL_UNVERIFIED. Not zero usage/cost proof. No Worker deployment, traffic/configuration, billing, secret, permission or database mutation."
+      }
     }
   },
   "user_action_ledger": [
@@ -439,6 +462,28 @@
       "streamlit_runtime_after_merge": "NOT_INDEPENDENTLY_VERIFIED",
       "next_delta": "Only a new owner-supplied live Streamlit runtime diagnostic bound to the merge SHA would prove the hosted process identity; do not request prior runtime data again.",
       "do_not_repeat_until": "New source/configuration change or concrete regression."
+    },
+    {
+      "key": "runtime_owner_attestation_1fdd527",
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH",
+      "requested_once": false,
+      "completed_on": "2026-12-06",
+      "do_not_request_again": true,
+      "result": "Owner-supplied live Streamlit diagnostic at 2026-12-06 22:33:45 AST / 19:33:45 UTC reports checkout SHA 1fdd527496cbe191a03c5078e17acfacd692de6d via git_rev_parse_HEAD on gitops-v0.4-final, PID 292 via linux_procfs, HOTFIX123 Gate PASS, frozen Provider V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE, Runtime Match=True, V26.3 Message→Request→Round and HOTFIX145 Core Preserved. Exact SHA independently matches GitHub protected Production branch.",
+      "provenance": "OWNER_ATTESTED_RUNTIME_DISPLAY; assistant independently fetched GitHub Production branch but did not inspect hosted process table.",
+      "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
+    },
+    {
+      "key": "pr173_merge_and_current_production_acceptance_1fdd527",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-06",
+      "do_not_request_again": true,
+      "pr": 173,
+      "feature_head": "d036ee8690ffc6fc545425ca5f011dcce294d238",
+      "merge_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+      "result": "Full-width status frame restored, main status arranged in two normal-size lines, operational evidence moved to collapsed Sidebar with nested JSON. Exact feature-head and Production merge-SHA CI, Mobile, Voice and RLS checks passed.",
+      "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
     }
   ],
   "zero_cost_and_safety": {
@@ -474,7 +519,24 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "PR #170 is CLOSED / MERGED. Production gitops-v0.4-final is d242274c74dd6ebeb2664215a100ded3491238be. The Council logo/content vertical gap is removed and the local-only zero-cost preflight is in the Sidebar; it counts existing dispatch-allowlist eligibility without provider/network calls and is not billing-plan proof. Exact feature-head AI Council CI, Mobile (including Supabase Auth), Voice and isolated RLS all passed; exact Production merge-SHA AI Council CI, Mobile, Voice and HOTFIX164.15/.16/.17 all passed. Controlled Account report remains PARTIAL_UNVERIFIED. Hosted Streamlit live process identity remains NOT_INDEPENDENTLY_VERIFIED; no Cloudflare Worker deployment occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO; strict $0.",
+  "current_user_visible_summary": {
+    "recorded_on": "2026-12-06",
+    "production_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+    "latest_pr": 173,
+    "pr_state": "CLOSED_MERGED",
+    "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+    "runtime_pid": 292,
+    "runtime_started_at_ast": "2026-12-06 22:33:45 AST",
+    "hotfix123": "PASS",
+    "runtime_match": true,
+    "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+    "hotfix145": "Core Preserved",
+    "owner_release_decision": "PUBLIC BETA — GO",
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "cloudflare_account_evidence": "PARTIAL_UNVERIFIED",
+    "production_status_report": "WARN_HISTORICAL_REPOSITORY_WORKFLOW_FAILURES; CURRENT_COMMIT_CI_PASS",
+    "strict_zero_dollar": true
+  },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -706,7 +768,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7461834601,
+  "latest_issue_79_comment_id": 7463525199,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -715,7 +777,8 @@
     "next_run_time": "2026-12-07T09:00:00+03:00",
     "prompt_updated_on": "2026-12-06",
     "owner_confirmed_closures_included": true,
-    "report_only": true
+    "report_only": true,
+    "prompt_refresh": "Updated after PR #173 merge and current Runtime owner attestation; old stale SHA/runtime instructions replaced."
   },
   "pr_169": {
     "status": "CLOSED_MERGED_POST_MERGE_CHECKS_SUCCESS",
@@ -1036,5 +1099,38 @@
       }
     ],
     "repeat_policy": "Do not rerun these successful workflows absent relevant changes or concrete regression."
+  },
+  "production_status_report": {
+    "run_id": 47692170105,
+    "report_head_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+    "workflow_conclusion": "success",
+    "report_status": "WARN",
+    "current_commit_ci_status": "PASS",
+    "last_30_day_ai_council_ci_runs": 92,
+    "last_30_day_ai_council_ci_failures": 0,
+    "repository_workflows_seen_last_30_days": 1000,
+    "repository_workflow_failures_last_30_days": 88,
+    "provider_api_calls": 0,
+    "repository_mutations": 0,
+    "artifact_id": 16005631303,
+    "artifact_sha256": "9b9ebd888383b322172ec79850fcdb698c7d51f06ab86d2e559f457ffc926054",
+    "interpretation": "WARN is caused by historical repository-wide workflow failures, not current exact-head AI Council CI failure."
+  },
+  "pr_173": {
+    "state": "CLOSED_MERGED",
+    "draft": false,
+    "owner_authorized": true,
+    "feature_head": "d036ee8690ffc6fc545425ca5f011dcce294d238",
+    "merge_commit": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+    "merged_at_utc": "2026-12-06T19:32:11Z",
+    "scope": [
+      "Restore full-width bordered status frame",
+      "Render complete full-size Arabic status in two intentional lines",
+      "Move operational evidence cockpit to collapsed Sidebar section",
+      "Retain complete JSON in nested collapsed details"
+    ],
+    "premerge_checks": "AI Council CI, Mobile/Auth, Voice, isolated Supabase RLS and push CI all SUCCESS",
+    "postmerge_checks": "AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17, Supabase Preview and Workers Builds success; Controlled Account report remains PARTIAL_UNVERIFIED",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/173"
   }
 }
