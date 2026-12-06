@@ -38,12 +38,34 @@ _SECRET_PATTERNS = (
 )
 
 
+def _strip_url_query_strings(value: str) -> tuple[str, bool]:
+    changed = False
+
+    def clean(match: re.Match) -> str:
+        nonlocal changed
+        raw = match.group(0)
+        candidate = raw.rstrip(".,;:!?")
+        suffix = raw[len(candidate):]
+        try:
+            parts = urlsplit(candidate)
+            if parts.scheme.lower() in {"http", "https"} and parts.hostname and (parts.query or parts.fragment):
+                changed = True
+                return urlunsplit((parts.scheme.lower(), parts.netloc, parts.path or "/", "", "")) + suffix
+        except (TypeError, ValueError):
+            pass
+        return raw
+
+    return re.sub(r"https?://[^\\s<>\\])}]+", clean, value, flags=re.IGNORECASE), changed
+
+
 def redact_sensitive_text(value: Any, *, limit: int = 3000) -> tuple[str, bool]:
     text = str(value or "")
     changed = False
     for pattern in _SECRET_PATTERNS:
         text, count = pattern.subn("[REDACTED]", text)
         changed = changed or bool(count)
+    text, urls_changed = _strip_url_query_strings(text)
+    changed = changed or urls_changed
     text = text[:max(0, int(limit))]
     return text, changed
 
