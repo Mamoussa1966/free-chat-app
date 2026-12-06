@@ -8888,3 +8888,22 @@ Daily reconciliation record: [AI Council daily progress reconciliation](../evide
 ## 2026-12-06 — linked current-HEAD Cloudflare/runtime caveat after PR #163
 
 The post-PR #163 reconciliation is appended to [runtime and Cloudflare revalidation](../evidence/continuation/20261206-v26.3-runtime-cloudflare-revalidation.md). Production is now `2784666b540ba8c929cc63a640602e52e54fbbca`; the older Cloudflare account snapshot remains tied to `56d17132a15305ed9a6af592c0e5d23458f162fb`, and the older hosted runtime attestation predates PR #163. Do not use either as proof of current-HEAD Cloudflare billing/Workers AI/active traffic or live Streamlit process identity. This preserves G9 CLOSED — PASS and PUBLIC BETA — GO while retaining the specific UNVERIFIED technical evidence. No Cloudflare or Production change occurred.
+
+
+---
+
+## 2026-12-06 — permanent continuity control and anti-repeat protocol
+
+This addendum introduces a compact operational state index and mandatory session-start protocol to prevent stale historical statuses, repeated user requests and redundant tests.
+
+- Current-state index: [AI_COUNCIL_CURRENT_STATE.json](../evidence/continuation/AI_COUNCIL_CURRENT_STATE.json).
+- Continuity protocol: [AI_COUNCIL_CONTINUITY_PROTOCOL.md](../evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md).
+- Snapshot was derived after re-reading this Baseline (blob before this addendum `44e10f046c592d74c5e13a8ccee9f744561fc73a`), newest Issue #79 comment `7456216539`, live Production ref and exact-HEAD Actions runs.
+- Snapshot binds to Production `gitops-v0.4-final` SHA `2784666b540ba8c929cc63a640602e52e54fbbca`; PR #163 is CLOSED/MERGED; all six exact-HEAD post-merge workflows are SUCCESS.
+- Explicit accepted gates: Production Persistence CLOSED/PASS (owner-attested existing-record cross-session readback); G9 CLOSED/PASS with recorded Cloudflare residual caveats; Auth Refresh PASS. Owner release decision remains PUBLIC BETA — GO.
+- HOTFIX164.30 independent closure PASS is bound to `698d911f51faa8496490047f7f7a8040348e6fe9` (run `47634360927`), not a new closure on `2784666...`. The two report-16 selected Bridge targets remain PASS on their own SHA; two separate historical non-target requests remain NOT_PROVEN.
+- Only current-SHA items not evidenced are the post-PR163 hosted Streamlit runtime/copy-button observation and current-HEAD Cloudflare account/billable-usage/Workers AI detail. Their exact user instructions were already sent once in the preceding conversation; the state ledger marks them AWAITING_OWNER_RESULT. Future sessions must not resend the detailed steps; only inspect new artifacts or ask for the result/status if the owner resumes.
+- Root cause addressed: the Daily Progress automation contained obsolete instructions asserting Persistence UNKNOWN/canary required, followed by a later corrective override. The automation prompt has now been replaced in full with a clean, non-contradictory startup and anti-repeat procedure. Its existing daily schedule and Asia/Riyadh timezone are preserved.
+- Mandatory future preflight: Baseline → newest Issue #79 comment → current-state JSON/protocol → live Production SHA → exact-HEAD runs/artifacts → relevant PR/reviews → user-action ledger and recent conversation. PASS/CLOSED items stay closed absent changed relevant source or concrete contradictory evidence. A changed SHA invalidates only evidence bound to affected source/scope, not unrelated gates.
+- Recordkeeping remains append-only for historical evidence; the JSON is a compact operational index and never overrides the Baseline. The daily automation is report-only and must not mutate GitHub or Production.
+- Strict $0 and all existing safety restrictions remain unchanged. No Production source/DB/Auth/RLS/Cloudflare/Worker/billing/permission/secret/provider changes, merge, deployment, workflow dispatch/rerun or paid action occurred in this continuity update.
