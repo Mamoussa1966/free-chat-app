@@ -8323,3 +8323,35 @@ Reviewed Production source at commit `b77fe7933004d3ac4534a67c49464f1e080d53fa`:
 - Accordingly, `source_bundle_complete=true` means all files declared by that HOTFIX164.30 attestation were hashed; it does not directly provide SHA-256 values for the two omitted V26.3 runtime modules.
 - A fresh report with Production HEAD and a post-commit process start will materially strengthen deployment/process identity. For module-level V26.3 proof, additionally require read-only SHA-256 values for `conversation_persistence_v26.py` and `conversation_runtime.py` from the same deployed checkout (or a future explicitly versioned attestation that includes both). Compare them to the exact Production commit contents.
 - Until the process chronology and these two module hashes are established, keep the V26.3 production-loaded module identity **UNKNOWN**. Do not infer it from the application version label, CI success, or a partial source bundle.
+
+
+---
+
+## HOTFIX164.30 fresh deployed evidence — report 2026-12-06
+
+### 1. Fresh runtime/process identity — PASS
+- New owner-exported report: `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json` on evidence-only branch `evidence/hotfix16430/20261206-063214z-report-14`.
+- Report generation: `2026-12-06T06:32:14Z`.
+- Deployment attestation: observed Production SHA `b77fe7933004d3ac4534a67c49464f1e080d53fa`, source `git_rev_parse_HEAD`.
+- Linux procfs process start: `2026-12-06T06:30:24.158Z`, PID `290`, process start status PASS. This is 9h 48m 13.158s after Production commit creation at `2026-12-05T20:42:11Z`. The previous pre-commit process-start timing inconsistency is resolved for the newly attested process instance.
+- The report was only 7m 02s old at evidence-branch commit and within the independent gate's 30-minute deployment-attestation freshness window.
+- `source_bundle_complete=true`; `missing_source_files=[]`; all nine files declared by the current HOTFIX164.30 attestor carry valid SHA-256 values. This attestation still does not enumerate `conversation_persistence_v26.py` or `conversation_runtime.py`; retain that specific V26.3 module-hash scope qualification.
+
+### 2. Read-only two-target Bridge result — application report checks PASS
+- Global canonical counters: 16 Messages / 16 Requests / 16 Rounds; all corresponding counters equal 16; canonical history hash stable; 16 unique Request IDs; Round ordinals 1 through 16 present; 31 persisted execution-start events reconcile exactly with the runtime event counter.
+- Selected target count exactly 2; explicit targets are `025b74c0d0e044ac9a54cb56d4bd85f8` (Round 1) and `947c8cd69e0c4349892423af4751a426` (Round 2).
+- `strict_live_bridge_proof.status=PASS`; both target rows report PASS, no failure reasons, no missing evidence, distinct Bridge hashes, canonical Request/Round bindings, attested HTTP prepared-body SHA-256 and byte counts, HTTP 200, exact nine-phase sequence, and all prompt/HTTP leakage checks NO.
+- Application report states `read_only=true`, `provider_api_calls_made=0`, `provider_execution=0`, `cascade_execution=0`, no new Bridge/Request/Round, state unchanged, no raw payload or secrets exported.
+- Report's global status intentionally remains `NOT_PROVEN` because two **non-target historical** Requests (`58f1dba1a5164b8caa12eb00be111b4c`, ordinal 3; `6758325c035a492680030ed83a6368a7`, ordinal 4) have zero recorded execution events and exactly two missing artifacts: `CASCADE_SUMMARIES` and `EXECUTED_MODELS`. Their message/request/round identity chain is PASS, and the four reported blockers reconstruct exactly from those two rows. This matches the documented scoped-closure rule; it does not represent a failure of either selected target.
+
+### 3. Evidence branch and independent workflow — IN PROGRESS
+- Production branch was rechecked at `b77fe7933004d3ac4534a67c49464f1e080d53fa`.
+- Evidence branch `evidence/hotfix16430/20261206-063214z-report-14` was created directly from that exact Production commit.
+- Its only diff is a replacement of `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`; one commit, no source/config/secret changes.
+- Evidence commit: `4c7f1c425f5c7d3facbb7c1449ff6b4bec5f2216`.
+- Uploaded source file SHA-256: `0bfbcae7c014f82ff6fd3ef415525b947d9de742fbd5d2b601b096a3ab786b10`; GitHub stores the parsed JSON report on the evidence branch.
+- Dedicated deployed-commit closure workflow run: `47618988046`, currently IN_PROGRESS. Evidence-branch validation, production-head resolution, report-save, and checkout of the exact deployed commit completed SUCCESS. Dependency installation is in progress; full regression, package build, source-bundle independent check, and final PASS assertion have not completed.
+- A normal AI Council CI run `47618988061` was also queued by the branch push; no conclusion is available yet.
+- No production branch mutation, runtime change/restart, provider API request, live database write, secret change, billing change, Cloudflare operation, merge or deployment occurred.
+
+**Current disposition:** fresh deployed process chronology PASS; runtime checkout matches current Production HEAD; application-side two-target Bridge evidence PASS; global historical audit remains NOT_PROVEN only for the two identified non-target Requests; independent deployed-commit closure remains IN_PROGRESS until workflow `47618988046` and its final gate output complete.
