@@ -1,16 +1,16 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.16",
+  "snapshot_version": "2026-12-06.17",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "8fb490a9bba609593bc996218cca0892614c69fd",
+    "baseline_blob_sha_before_this_snapshot": "e5a69ed6ddb79abb889b225a17de7e7d77e21eee",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7459516644,
-    "precedence": "The latest authoritative Baseline contains the PR #168 merge and exact-Production Cloudflare report addendum (blob 8fb490a9bba609593bc996218cca0892614c69fd), followed by latest Issue #79 comment 7459516644. Current State snapshot 2026-12-06.14 records the merged Production SHA and PARTIAL_UNVERIFIED Cloudflare report.",
+    "latest_issue_comment_before_this_snapshot": 7459715139,
+    "precedence": "Authoritative Baseline includes the PR #169 Sidebar + fixed-logo UX addendum, followed by Issue #79 owner-closure comment 7459715139. Current State snapshot 2026-12-06.17 records PR #169 draft review and latest exact-head CI state; Production remains unchanged.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true
   },
@@ -338,6 +338,19 @@
       "result": "PR #168 merged under explicit owner authorization. Exact Production account workflow succeeded and generated a sanitized report on the merge SHA. Report status is PARTIAL_UNVERIFIED: Worker health/observability/settings/Analytics positive; Billable Usage v2 usage and cost each HTTP 403; billing profile and unpaid invoices HTTP 404; active Worker version/source mapping mismatch; runtime attestation absent. Exact Production CI passed 1229 tests, 3 skipped; release validator passed, publish job skipped by explicit gate.",
       "next_required_delta": "Owner verify existing Cloudflare read-only token has Billing Read and securely update the existing GitHub Environment secret if needed; investigate official active Worker version/build mapping; provide current Streamlit runtime SHA/start-time attestation. Do not change Worker deployment, Billing Edit, or secrets without explicit authorization.",
       "do_not_repeat_until": "Owner supplies Billing Read scope correction, Worker build mapping evidence, or runtime attestation; do not rerun successful CI absent a concrete change."
+    },
+    {
+      "key": "pr169_sidebar_audits_and_zero_motion_logo",
+      "status": "OPEN_DRAFT_EXACT_HEAD_CI_IN_PROGRESS",
+      "requested_once": true,
+      "completed_on": "2026-12-06",
+      "pr": 169,
+      "production_head": "09b627b28654d9fa4dc53be747535afb5d0bebcc",
+      "pr_head": "5184473ad6b55b3f5a0f284b48e8ed0ad780c590",
+      "result": "All three audit panels and the full A/B/C audit are moved into the mobile Sidebar. Council artwork is fixed to the viewport with a reserved layout spacer and tests for <=0.5px scroll displacement. No production deployment or mutation.",
+      "current_checks": "Exact-head AI Council CI, mobile browser, Supabase RLS and voice runs are in progress.",
+      "next_required_delta": "Wait for exact-head checks to finish, inspect the phone viewport result and review the draft; merge/deploy requires separate explicit owner authorization.",
+      "do_not_repeat_until": "A terminal CI result, material code change, or explicit owner request."
     }
   ],
   "zero_cost_and_safety": {
@@ -373,7 +386,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "Production HEAD 09b627b28654d9fa4dc53be747535afb5d0bebcc (PR #168 merged); exact-Production push workflows passed. The owner subsequently confirmed Billing Read, active Worker version/build mapping, and post-update Streamlit Runtime Attestation are CLOSED; do not reopen or ask again. PR #168 PARTIAL_UNVERIFIED remains historical point-in-time output. G9 remains CLOSED / PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO; strict $0. No production or account changes were made.",
+  "current_user_visible_summary": "Production remains at 09b627b28654d9fa4dc53be747535afb5d0bebcc. PR #169 is Draft / unmerged and proposes moving all three technical audit panels plus A/B/C into the Sidebar, and fixing the Council logo with position:fixed, a 3:2 reserved spacer and object-fit:contain; exact-head CI is in progress. Previous phone viewport run confirmed logo scroll geometry but failed only in the sidebar-close test helper, now updated. No production change or deployment occurred. Owner decision PUBLIC BETA — GO and G9 CLOSED / PASS WITH RECORDED RESIDUALS remain unchanged. Strict $0.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -615,5 +628,66 @@
     "prompt_updated_on": "2026-12-06",
     "owner_confirmed_closures_included": true,
     "report_only": true
+  },
+  "pr_169": {
+    "status": "OPEN_DRAFT_NOT_MERGED",
+    "title": "ux: move the three technical audit panels into the sidebar",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/169",
+    "base_branch": "gitops-v0.4-final",
+    "base_sha": "09b627b28654d9fa4dc53be747535afb5d0bebcc",
+    "head_branch": "ux/move-technical-audits-sidebar-20261206",
+    "head_sha": "5184473ad6b55b3f5a0f284b48e8ed0ad780c590",
+    "mergeable": true,
+    "reviews": 0,
+    "unresolved_review_threads": 0,
+    "scope": [
+      "Move full HOTFIX118, Conversation Runtime / Provenance, and V23 audit panels into the Sidebar under 🧪 التدقيقات الفنية; all collapsed by default.",
+      "Keep V23 Run / Copy / Print / Download full-width and stacked for mobile.",
+      "Move A/B/C Multi-Request Lifecycle Audit action and report inside V23.",
+      "Fix Council brand artwork at top/left/right viewport zero using position:fixed; reserve a 3:2 in-flow spacer and use object-fit:contain.",
+      "Phone browser assertion checks no logo position/size movement beyond 0.5px during scroll."
+    ],
+    "exact_head_workflows": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47668583619,
+        "status": "in_progress"
+      },
+      {
+        "name": "Mobile UI acceptance browser smoke",
+        "run_id": 47668583689,
+        "status": "in_progress"
+      },
+      {
+        "name": "Supabase RLS database tests",
+        "run_id": 47668583724,
+        "status": "in_progress"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 47668583639,
+        "status": "in_progress"
+      }
+    ],
+    "previous_head_superseded_runs": {
+      "head": "1d74bd0531f1c12f2b4ca0f2288f2d7d20a47c79",
+      "ai_council_ci": {
+        "run_id": 47668325702,
+        "result": "SUCCESS"
+      },
+      "mobile_ui": {
+        "run_id": 47668325671,
+        "result": "FAILURE_SIDEBAR_CLOSE_HELPER_ONLY; logo scroll geometry assertions passed before the failure"
+      },
+      "voice": {
+        "run_id": 47668325733,
+        "result": "SUCCESS"
+      },
+      "rls": {
+        "run_id": 47668325750,
+        "result": "IN_PROGRESS_AT_LAST_READ"
+      }
+    },
+    "release_or_deploy_authorized": false
   }
 }
