@@ -130,14 +130,15 @@ def _close_sidebar(page) -> None:
     if sidebar.get_attribute("data-collapsed") != "false":
         return
 
-    # On a phone the open sidebar is a drawer. Click its visible backdrop;
-    # the top-left control changes position/ownership while the drawer is open.
+    # Streamlit's mobile drawer exposes its collapse chevron at the top-right.
+    # Use the drawer's measured box so this still works when it is shifted below
+    # the fixed brand artwork.
     bounds = sidebar.bounding_box()
-    viewport = page.viewport_size
-    if bounds and viewport and bounds["x"] + bounds["width"] < viewport["width"] - 8:
-        x = min(viewport["width"] - 4, bounds["x"] + bounds["width"] + 6)
-        y = min(viewport["height"] - 12, max(80, bounds["y"] + bounds["height"] * 0.65))
-        page.mouse.click(x, y)
+    if bounds:
+        page.mouse.click(
+            bounds["x"] + bounds["width"] - 36,
+            bounds["y"] + 30,
+        )
     else:
         page.keyboard.press("Escape")
 
@@ -223,21 +224,26 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     const style = window.getComputedStyle(element);
                     return {
                         top: rect.top,
+                        imageTop: imageRect.top,
+                        imageBottom: imageRect.bottom,
                         left: imageRect.left,
                         right: imageRect.right,
                         position: style.position,
                         zIndex: Number(style.zIndex),
                         imageWidth: imageRect.width,
                         imageHeight: imageRect.height,
-                        spacerHeight: spacer.getBoundingClientRect().height
+                        spacerHeight: spacer.getBoundingClientRect().height,
+                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height
                     };
                 }"""
             )
             assert initial_brand_metrics["position"] == "fixed", initial_brand_metrics
-            assert abs(initial_brand_metrics["top"]) <= 0.5, initial_brand_metrics
+            assert abs(initial_brand_metrics["top"] - initial_brand_metrics["headerHeight"]) <= 1, initial_brand_metrics
+            assert abs(initial_brand_metrics["imageTop"] - initial_brand_metrics["headerHeight"]) <= 1, initial_brand_metrics
+            assert initial_brand_metrics["imageBottom"] > initial_brand_metrics["imageTop"], initial_brand_metrics
             assert abs(initial_brand_metrics["left"]) <= 1, initial_brand_metrics
             assert abs(initial_brand_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, initial_brand_metrics
-            assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
+            assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["headerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
             scroll_metrics = page.evaluate(
                 """() => {
                     const brandElement = document.querySelector(".st-key-council-brand");
@@ -269,13 +275,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     const image = element.querySelector("img").getBoundingClientRect();
                     return {
                         top: rect.top,
+                        imageTop: image.top,
+                        imageBottom: image.bottom,
                         left: image.left,
                         right: image.right,
                         position: window.getComputedStyle(element).position,
                         zIndex: Number(window.getComputedStyle(element).zIndex),
                         imageWidth: image.width,
                         imageHeight: image.height,
-                        viewportWidth: window.innerWidth
+                        viewportWidth: window.innerWidth,
+                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height
                     };
                 }"""
             )
@@ -283,6 +292,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert abs(fixed_brand_metrics["top"] - initial_brand_metrics["top"]) <= 0.5, {
                 **fixed_brand_metrics, "initial": initial_brand_metrics, "scroll": scroll_metrics
             }
+            assert abs(fixed_brand_metrics["imageTop"] - initial_brand_metrics["imageTop"]) <= 0.5, fixed_brand_metrics
+            assert abs(fixed_brand_metrics["imageBottom"] - initial_brand_metrics["imageBottom"]) <= 0.5, fixed_brand_metrics
             assert abs(fixed_brand_metrics["left"] - initial_brand_metrics["left"]) <= 0.5, fixed_brand_metrics
             assert abs(fixed_brand_metrics["right"] - initial_brand_metrics["right"]) <= 0.5, fixed_brand_metrics
             assert fixed_brand_metrics["zIndex"] >= 1000, fixed_brand_metrics
@@ -295,6 +306,12 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             _open_sidebar(page)
 
             sidebar = page.locator('[data-testid="stSidebar"]')
+            sidebar_bounds = sidebar.bounding_box()
+            logo_bounds = brand_mark.bounding_box()
+            assert sidebar_bounds and logo_bounds
+            assert sidebar_bounds["y"] >= logo_bounds["y"] + logo_bounds["height"] - 1, {
+                "sidebar": sidebar_bounds, "logo": logo_bounds
+            }
             sidebar_text = sidebar.inner_text()
             for expected in (
                 "🧪 التدقيقات الفنية",
