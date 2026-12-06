@@ -9247,3 +9247,54 @@ Read-only continuation record: [post-PR #169 PR inventory and next ideas](../evi
 - Proposed next work: (1) evidence-first Council agreement/dissent synthesis, (2) fail-closed zero-cost preflight, (3) operational evidence-freshness cockpit, and (4) secret-safe decision-record export. The recommended next slice is a read-only review of Gemini Free-tier attestation against current Production code, followed only if needed by a test-only exact-head proposal. This does not authorize Gemini enablement or provider calls.
 - Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Strict $0 preserved.
 
+
+
+---
+
+## 2026-12-06 — PR #170 merged: zero-gap logo/content + local-only zero-cost preflight
+
+Owner explicitly authorized merging and publishing PR #170. That authorization was executed after all required checks passed on the exact feature head.
+
+### Production promotion
+- PR [#170](https://github.com/Mamoussa1966/free-chat-app/pull/170) is CLOSED / MERGED.
+- Feature branch: `feat/zero-cost-preflight-logo-gap-phase1-20261206`.
+- Final feature head: `3d828b12dabf21eed950abc45689aaa982ea3b97`.
+- Squash merge commit: `d242274c74dd6ebeb2664215a100ded3491238be`.
+- Merged at `2026-12-06T17:37:40Z`.
+- Production branch `gitops-v0.4-final` was re-read after merge and points exactly to `d242274c74dd6ebeb2664215a100ded3491238be`.
+
+### Implemented scope
+1. **Logo/content zero gap:** the main content top padding is zero; the vertical block containing `.st-key-council-brand` is targeted with `gap:0` and `row-gap:0`; the wrapper immediately after the logo spacer and first heading have zero top margin/padding. The existing fixed full-width contained artwork and strict zero-vertical-motion assertions remain.
+2. **Local-only zero-cost preflight:** Sidebar counts seats eligible under the existing `get_model_candidates_for_dispatch` dispatch allowlist vs seats blocked/not eligible. The widget makes no network request, provider API call, inference, or billing probe. It is a local dispatch-readiness view only and does not independently prove a vendor's external billing tier, metered usage, or invoice amount. Existing dispatch-time zero-cost policy remains authoritative.
+3. **Acceptance-test correction:** the phone browser test now finds the first visible semantic content after the logo spacer, including Streamlit element-container siblings. This fixes the earlier diagnostic defect where it skipped those siblings and measured a later layout wrapper.
+
+### Exact feature-head checks
+All required PR checks passed on `3d828b12dabf21eed950abc45689aaa982ea3b97`:
+- AI Council CI [#47679972298](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47679972298): SUCCESS.
+- Mobile UI [#47679972391](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47679972391): SUCCESS; real 390×844 phone browser test `1 passed in 8.46s`; logo-to-first-visible-content assertion passed within 1 CSS px.
+- Voice smoke [#47679972112](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47679972112): SUCCESS.
+- Supabase Auth browser login/encrypted restore/account switching: SUCCESS, nested in Mobile run #47679972391.
+- Isolated Supabase RLS/two-account isolation [#47679972097](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47679972097): SUCCESS; local stack startup, migrations, PostgreSQL RLS tests, and stack shutdown. No Production DB writes.
+- Push-triggered AI Council CI [#47679968494](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47679968494): SUCCESS.
+- Dependabot Python Compatibility was SKIPPED as expected.
+
+### Exact Production merge-SHA checks
+All completed successfully on exact Production merge SHA `d242274c74dd6ebeb2664215a100ded3491238be`:
+- AI Council CI [#47680263148](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47680263148): SUCCESS; release identity, regression/package, ZIP, and checksum sidecar steps passed.
+- Mobile UI [#47680263137](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47680263137): SUCCESS; real 390×844 phone test `1 passed in 8.99s`.
+- Voice smoke [#47680263070](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47680263070): SUCCESS.
+- HOTFIX164.15 [#47680263049](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47680263049): SUCCESS.
+- HOTFIX164.16 [#47680263073](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47680263073): SUCCESS.
+- HOTFIX164.17 [#47680263187](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47680263187): SUCCESS.
+- Controlled Account Acceptance [#47680263060](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47680263060): workflow SUCCESS, but report classification is `PARTIAL_UNVERIFIED`. Report SHA-256 `12bc25e0400ac911d4993cc740ca0b44c034d5288536e6196763ae42c4568fb3`; artifact #16000741982, archive SHA-256 `7d49cd6e8719e40006ed4dda4e5a2c40a46404bb0a49fde13a4675ea90a92347`. Preserve its Cloudflare billable-usage/cost and live-runtime residuals; successful workflow execution does not turn an unverified report into PASS or establish zero billing.
+
+### Safety and deployment boundary
+- Strict $0 preserved. No provider API inference/calls, paid operation, secret or permission change, billing mutation, provider-setting change, Cloudflare Worker source/deployment/config/traffic change, or Production Supabase DB/Auth/RLS write occurred.
+- The Production GitHub source is promoted and exact-SHA post-merge checks pass. The private hosted Streamlit process SHA/start time/PID has **not** been independently attested after this merge. Do not claim the live Streamlit process is proven to run this SHA until its existing runtime diagnostic is exported from the host and matches the Production HEAD.
+- No Cloudflare Worker deployment is implied by this Streamlit source merge.
+- Owner release decision remains **PUBLIC BETA — GO**. G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Do not rewrite either due to Controlled Account report `PARTIAL_UNVERIFIED`.
+
+### Scope limitation
+This closes PR #170's first implementation slice only. Council agreement/dissent matrix, operational evidence cockpit, and decision-record export remain future work; they are not represented as delivered by PR #170.
+
+Durable continuation note: [PR #170 merge and zero-gap acceptance](../evidence/continuation/20261206-pr170-merge-logo-zero-gap-zero-cost-preflight.md). Issue #79 checkpoint: [comment #7461803030](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7461803030). Evidence-only note commit: `6a7fb562a09fe70290e4726f4dc3d9c876ea2c11`.
