@@ -4902,8 +4902,7 @@ def _render_main_room_shell() -> None:
             content: "";
             display: block;
             width: 100%;
-            padding-top: var(--council-header-clearance);
-            aspect-ratio: 3 / 2;
+            height: calc(var(--council-header-clearance) + 66.6667vw);
         }
         .st-key-council-brand {
             position: fixed !important;
