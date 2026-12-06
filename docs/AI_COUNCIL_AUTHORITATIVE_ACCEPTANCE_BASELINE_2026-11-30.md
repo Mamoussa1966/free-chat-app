@@ -9134,3 +9134,20 @@ Evidence note: [evidence/continuation/20261206-owner-confirmed-closure-correctio
 - Latest Issue #79 owner-closure correction: comment [#7459715139](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7459715139).
 - Current State index advanced to snapshot `2026-12-06.16`, including the closure correction and daily task reference.
 - Existing `AI Council Daily Progress` task remains enabled, read-only, and scheduled daily at the flexible 09:00 Asia/Riyadh target; its prompt was refreshed to preserve the three owner-confirmed closures, G9 closure, and PUBLIC BETA — GO decision. Next scheduled run: 2026-12-07 09:00 Asia/Riyadh.
+
+---
+
+## 2026-12-06 — PR #169: technical audits in Sidebar and zero-motion brand artwork (Draft)
+
+Detailed implementation is in [PR #169](https://github.com/Mamoussa1966/free-chat-app/pull/169).
+
+- PR #169 is OPEN / DRAFT, base `gitops-v0.4-final` at Production SHA `09b627b28654d9fa4dc53be747535afb5d0bebcc`; current review head `5184473ad6b55b3f5a0f284b48e8ed0ad780c590`. It is not merged.
+- Moves all three complete technical audit panels from the main conversation area into the Sidebar group `🧪 التدقيقات الفنية`, each collapsed by default: HOTFIX118 authoritative historical audit, Conversation Runtime / Provenance, and V23 Security / Context / Platform Audit.
+- V23 Run / Copy / Print / Download actions are stacked at full width for mobile. The A/B/C Multi-Request Lifecycle action and report are included inside the V23 expander, not left as a separate main-room section.
+- Replaces the brand artwork's `position: sticky` with `position: fixed` at viewport top/left/right zero. An in-flow 3:2 spacer preserves the layout beneath the fixed image; image width remains 100vw and `object-fit: contain` preserves the complete artwork.
+- Automated phone acceptance checks image position/edges/size before and after scrolling, allowing at most 0.5px movement, and checks that the image is not clipped. The source-level test requires fixed positioning and the spacer.
+- AI Council CI on earlier PR head `1d74bd0531f1c12f2b4ca0f2288f2d7d20a47c79` passed after updating the two legacy V23 four-column assertions. The mobile browser run on that same earlier head reached the post-scroll logo checks successfully and then failed only while closing the mobile Sidebar; its close helper was replaced with a drawer-backdrop click and Escape fallback.
+- Latest PR head `5184473ad6b55b3f5a0f284b48e8ed0ad780c590` has fresh exact-head runs in progress: AI Council CI #47668583619, Mobile UI acceptance #47668583689, Supabase RLS #47668583724, and Voice virtual-microphone smoke #47668583639. Do not claim these new runs passed until terminal results are fetched.
+- No Production branch, hosted app, Worker, provider route, API credential, secret, permission, billing, Auth/RLS/database or Cloudflare configuration was changed. No provider inference or paid operation occurred. Strict $0 preserved.
+
+Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED / PASS WITH RECORDED RESIDUALS**. This UX PR does not reopen either item and does not authorize merge or deployment.
