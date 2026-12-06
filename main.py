@@ -5021,6 +5021,35 @@ def _render_main_room_shell() -> None:
                 max-height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
             }
         }
+        /* Compact provider-readiness metrics: keep the same information with a
+           fraction of the default Streamlit metric typography and spacing. */
+        .st-key-council-status-compact [data-testid="stMetric"] {
+            gap: 0 !important;
+            padding: 0.05rem 0.1rem !important;
+        }
+        .st-key-council-status-compact [data-testid="stMetricLabel"],
+        .st-key-council-status-compact [data-testid="stMetricLabel"] * {
+            font-size: 0.55rem !important;
+            line-height: 1.1 !important;
+        }
+        .st-key-council-status-compact [data-testid="stMetricValue"],
+        .st-key-council-status-compact [data-testid="stMetricValue"] * {
+            font-size: 0.68rem !important;
+            line-height: 1.05 !important;
+            font-weight: 600 !important;
+        }
+        .st-key-council-status-compact [data-testid="stHorizontalBlock"] {
+            gap: 0.15rem !important;
+        }
+        .st-key-council-status-compact [data-testid="stCaptionContainer"],
+        .st-key-council-status-compact [data-testid="stCaptionContainer"] * {
+            font-size: 0.5rem !important;
+            line-height: 1.15 !important;
+        }
+        .st-key-council-status-compact [data-testid="stCaptionContainer"] {
+            margin-top: 0.05rem !important;
+            padding-top: 0 !important;
+        }
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
         }
@@ -6934,7 +6963,7 @@ def run_app() -> None:
         1 for result in last_round_results
         if isinstance(result, dict) and str(result.get("status") or "").upper() == "SUCCESS"
     )
-    with st.container(border=True):
+    with st.container(border=True, key="council-status-compact"):
         status_cols = st.columns(3)
         with status_cols[0]:
             st.metric("وكلاء مهيؤون للإرسال المجاني", f"{eligible_provider_count}/{len(get_seats())}")

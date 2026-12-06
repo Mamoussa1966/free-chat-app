@@ -255,3 +255,18 @@ def test_operational_evidence_and_safe_decision_features_are_wired_without_provi
     assert "build_safe_decision_record(chat, latest_request_id)" in source
     assert "build_dispatch_preflight(preflight_rows)" in source
     assert "firstVisibleContentTop" not in source
+
+
+def test_provider_readiness_status_panel_uses_compact_scoped_metrics():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'with st.container(border=True, key="council-status-compact"):' in source
+    css_start = source.index('.st-key-council-status-compact [data-testid="stMetricLabel"]')
+    css_end = source.index('[data-testid="stCodeBlock"]', css_start)
+    compact_css = source[css_start:css_end]
+    assert "font-size: 0.55rem !important;" in compact_css
+    assert "font-size: 0.68rem !important;" in compact_css
+    assert "font-size: 0.5rem !important;" in compact_css
+    assert 'st.metric("وكلاء مهيؤون للإرسال المجاني"' in source
+    assert 'st.metric("رسائل المحادثة"' in source
+    assert 'st.metric("نجاح آخر جولة"' in source
+    assert "ولا يعني اختبار اتصال حيًا أو توافر حصة لحظيًا." in source
