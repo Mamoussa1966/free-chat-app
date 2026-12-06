@@ -82,3 +82,16 @@ def test_github_json_array_is_opted_in_only_for_worker_source_history() -> None:
     assert "def get_json(url, token, agent, *, allow_list=False):" in workflow
     assert "allow_list=True" in workflow
     assert "or (allow_list and isinstance(value, list))" in workflow
+
+
+def test_billable_cost_query_preserves_native_currency_breakdown() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+    cost_block = workflow.split('cost_payload = {', 1)[1].split('}', 1)[0]
+    assert '"Metric": "cost"' in cost_block
+    assert '"TimePeriod": usage_time_period' in cost_block
+    assert '"Granularity"' not in cost_block
