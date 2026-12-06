@@ -55,7 +55,7 @@ def _strip_url_query_strings(value: str) -> tuple[str, bool]:
             pass
         return raw
 
-    return re.sub(r"https?://[^\s<>\])}]+", clean, value, flags=re.IGNORECASE), changed
+    return re.sub(r"https?://[^\\s<>\\])}]+", clean, value, flags=re.IGNORECASE), changed
 
 
 def redact_sensitive_text(value: Any, *, limit: int = 3000) -> tuple[str, bool]:
@@ -345,8 +345,7 @@ def build_operational_evidence_cockpit(
             "age_hours": round(age_hours, 2) if age_hours is not None else None,
             "freshness": "STALE" if evidence_stale else "WITHIN_24H",
             "source_binding": "EXACT_SHA" if source_match else "NOT_BOUND_TO_CURRENT_RUNTIME",
-            "classification": ACCOUNT_REPORT["classification"],
-            "freshness_status": "STALE" if evidence_stale else "WITHIN_24H",
+            "classification": "STALE_PARTIAL_UNVERIFIED" if evidence_stale else ACCOUNT_REPORT["classification"],
             "zero_cost_proven": False,
         },
         "owner_decisions": {

@@ -106,3 +106,9 @@ def test_safe_decision_record_redacts_secrets_and_hashes_allowlisted_export_only
     assert record["provider_results"][0]["provider"] == "Gemini"
     assert record["round_order"][0]["round"] == 1
     assert "credentials" in record["excluded_fields"]
+
+
+def test_release_manifest_requires_new_runtime_evidence_module():
+    import build_release
+
+    assert "council_evidence_tools.py" in build_release.REQUIRED
