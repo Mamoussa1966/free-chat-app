@@ -9231,3 +9231,19 @@ This section supersedes the preceding PR #169 Draft/Open/Unmerged and no-merge-a
 - No production Cloudflare Worker source/deployment/traffic change, Supabase Production DB/Auth/RLS write, provider inference, API credential/secret/permission change, billing mutation, or paid operation occurred. Strict $0 preserved.
 - G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
 - Owner release decision remains `PUBLIC BETA — GO`.
+
+
+---
+
+## 2026-12-06 — Post-PR #169 repository and open-PR inventory review
+
+Read-only continuation record: [post-PR #169 PR inventory and next ideas](../evidence/continuation/20261206-post-pr169-pr-inventory-and-next-ideas.md). Latest Issue #79 checkpoint: [comment #7461336694](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7461336694).
+
+- Production branch `gitops-v0.4-final` was re-read at `3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7`; PR #169 remains CLOSED / MERGED at this SHA.
+- Exact-Production post-merge checks remain successful: AI Council CI #47675350484, Mobile #47675350594, Voice #47675350593, HOTFIX164.15 #47675350515, HOTFIX164.16 #47675350566, and HOTFIX164.17 #47675350571. The read-only Production Status Report #47675430051 also completed SUCCESS against this exact SHA (artifact #15998132507; SHA-256 `46f06c40b9dc6be3105b9ab5985f72a5dd3fa01d2e949a7982dfda5a8e3af473`). No successful test was rerun.
+- Latest exact-SHA Controlled Account Acceptance remains `PARTIAL_UNVERIFIED` on `3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7` (run #47675350535; artifact #15998321992). Preserve its HTTP 403/404 and Worker serving-version mapping findings as unverified technical evidence; do not infer zero billing and do not reopen owner-confirmed closure states or G9.
+- Fresh open-PR triage against `3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7`: #157 is Draft, 6 ahead / 11 behind with no reviews/threads; #143 is non-Draft but mergeable=false, 7 ahead / 22 behind, and migration `20261202091508` is already recorded as applied/read back in Production; #135 is Draft, 7 ahead / 27 behind and superseded by current Production logic; #154/#155 are superseded by merged #156; #136 is obsolete documentation and says not to merge. #159 remains closed/unmerged and is not a safe automatic reuse candidate. No reviewed open PR is ready for Production merge; no PR was modified.
+- Production persistence remains `CLOSED_PASS` within its owner-attested existing-record/cross-session scope. Do not repeat it or run a Production canary that creates/deletes rows.
+- Proposed next work: (1) evidence-first Council agreement/dissent synthesis, (2) fail-closed zero-cost preflight, (3) operational evidence-freshness cockpit, and (4) secret-safe decision-record export. The recommended next slice is a read-only review of Gemini Free-tier attestation against current Production code, followed only if needed by a test-only exact-head proposal. This does not authorize Gemini enablement or provider calls.
+- Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Strict $0 preserved.
+

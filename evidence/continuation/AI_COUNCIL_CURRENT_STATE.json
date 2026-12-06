@@ -1,16 +1,16 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.20",
+  "snapshot_version": "2026-12-06.21",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "ad49b919eea965a146dfdb38af9fecab4e3e6c70",
+    "baseline_blob_sha_before_this_snapshot": "1c79300c7b693b1996aeb6dc627a9c4b2ce8cfe6",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7461094920,
-    "precedence": "Authoritative Baseline now includes the owner-authorized PR #169 squash merge, exact-zero mobile acceptance, and post-merge checks. Latest Issue #79 comment before this snapshot is 7461094920. Current State 2026-12-06.20 records Production SHA 3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7. The private Streamlit live process has not been re-attested on this new SHA; do not claim that process-level proof.",
+    "latest_issue_comment_before_this_snapshot": 7461336694,
+    "precedence": "Authoritative Baseline includes PR #169 merge and now the post-merge PR inventory review. Latest Issue #79 comment before this snapshot is 7461336694. Production remains 3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7. No open PR reviewed is eligible for a safe Production merge; PR #157 is Draft and 6 ahead/11 behind, #143 is unmergeable with its migration already applied in Production, #135 is superseded, #154/#155 are superseded by merged #156, #136 is obsolete documentation, and #159 is closed/unmerged and unsuitable for reuse. Current Cloudflare report remains PARTIAL_UNVERIFIED. Preserve Production persistence CLOSED_PASS, G9 CLOSED with residuals, and owner decision PUBLIC BETA — GO.",
     "snapshot_verified_after_protocol_write": false,
     "automation_prompt_replaced_in_full": true
   },
@@ -683,7 +683,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7461094920,
+  "latest_issue_79_comment_id": 7461336694,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -793,5 +793,74 @@
     ],
     "interpretation": "Preserve the report as PARTIAL_UNVERIFIED. Empty or unavailable billable rows do not establish zero usage/cost or a Free plan. This new report does not authorize Worker deployment, token/scope changes, billing writes, or reopening owner-confirmed closure states.",
     "repeat_policy": "Do not rerun absent a relevant evidence/input change. Keep report classification distinct from owner release decision and G9 status."
+  },
+  "post_pr169_review": {
+    "reviewed_at_date": "2026-12-06",
+    "production_head": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
+    "production_branch_verified": true,
+    "production_status_report": {
+      "run_id": 47675430051,
+      "conclusion": "success",
+      "head_sha": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
+      "artifact_id": 15998132507,
+      "artifact_sha256": "46f06c40b9dc6be3105b9ab5985f72a5dd3fa01d2e949a7982dfda5a8e3af473"
+    },
+    "pr_inventory": {
+      "135": {
+        "state": "OPEN_DRAFT",
+        "ahead_by": 7,
+        "behind_by": 27,
+        "disposition": "SUPERSEDED_BY_CURRENT_PRODUCTION"
+      },
+      "136": {
+        "state": "OPEN_NON_DRAFT",
+        "ahead_by": 2,
+        "behind_by": 27,
+        "disposition": "OBSOLETE_DOC_NO_MERGE"
+      },
+      "143": {
+        "state": "OPEN_NON_DRAFT",
+        "mergeable": false,
+        "ahead_by": 7,
+        "behind_by": 22,
+        "reviews": 0,
+        "inline_threads": 0,
+        "migration_version": "20261202091508",
+        "disposition": "ALREADY_APPLIED_IN_PRODUCTION_DO_NOT_REAPPLY"
+      },
+      "154": {
+        "state": "OPEN_DRAFT",
+        "ahead_by": 3,
+        "behind_by": 12,
+        "disposition": "SUPERSEDED_BY_MERGED_PR156"
+      },
+      "155": {
+        "state": "OPEN_DRAFT",
+        "ahead_by": 3,
+        "behind_by": 12,
+        "disposition": "SUPERSEDED_BY_MERGED_PR156"
+      },
+      "157": {
+        "state": "OPEN_DRAFT",
+        "ahead_by": 6,
+        "behind_by": 11,
+        "reviews": 0,
+        "inline_threads": 0,
+        "disposition": "REVIEW_ONLY_STALE_NO_MERGE"
+      },
+      "159": {
+        "state": "CLOSED_UNMERGED",
+        "disposition": "NOT_SAFE_TO_REUSE_AUTOMATICALLY"
+      }
+    },
+    "no_reviewed_open_pr_ready_for_production_merge": true,
+    "no_pr_mutated": true,
+    "next_recommended_slice": "Read-only exact-head review of Gemini Free-tier attestation, followed by a test-only proposal only if the current Production source has a real gap.",
+    "ideas": [
+      "Evidence-first agreement/dissent synthesis",
+      "Fail-closed zero-cost preflight",
+      "Operational evidence freshness cockpit",
+      "Secret-safe decision-record export"
+    ]
   }
 }
