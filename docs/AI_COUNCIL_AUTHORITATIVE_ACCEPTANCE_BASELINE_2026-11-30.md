@@ -8631,3 +8631,18 @@ Detailed result: [PR #162 Turnstile harness record](../evidence/continuation/202
 - Dependabot compatibility #630 / run `47628448839`: SKIPPED by the existing workflow condition.
 
 PR #162 remains OPEN / DRAFT / UNMERGED at exact head `3a4d58aecaab277bb1a110c2886f0dc39ec94365`; no reviews or inline threads are recorded. Production `gitops-v0.4-final` still equals `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`. Production durable authenticated distinct-session persistence remains UNKNOWN. No merge, promotion dispatch, production deployment, configuration/secret change, or paid action occurred.
+
+
+### PR #162 final exact-head check set — all required PASS — 2026-12-06
+
+Full record: [PR #162 Turnstile harness and controlled promotion boundary](../evidence/continuation/20261206-v26.3-pr162-turnstile-harness.md).
+
+On PR #162 exact head `3a4d58aecaab277bb1a110c2886f0dc39ec94365`:
+- Supabase Auth live acceptance #112 / run `47628448884`, job `146015189670`: SUCCESS. Both Test identities obtained fresh Turnstile tokens, signed in and refreshed; owner A save/readback passed; owner B read/list/delete/PATCH/DELETE isolation passed; original row was unchanged; temporary row cleanup passed; terminal `LIVE_AUTH_POSTGREST_RLS=PASS`.
+- AI Council CI #2699 / run `47628448916`, job `146015189851`: SUCCESS. Full regression suite passed twice (`1215 passed, 3 skipped` each run); release build and ZIP verification/upload succeeded.
+- Supabase RLS #476 / run `47628448920`, job `146015189818`: SUCCESS. Isolated local Supabase stack started, all versioned migrations applied, `supabase/tests/council_conversations_rls.test.sql` returned OK, `All tests successful`, Result PASS, and stack teardown succeeded.
+- Dependabot Python Compatibility #630 / run `47628448839`: SKIPPED by workflow condition, not a failure.
+
+No checks are pending or failed on the PR. PR #162 nevertheless remains OPEN / DRAFT / UNMERGED. The established controlled Production Promotion workflow requires the owner to personally review the exact diff, mark the PR Ready, and manually dispatch as Mamoussa1966 with PR `162`, expected head `3a4d58aecaab277bb1a110c2886f0dc39ec94365`, confirmation `PROMOTE 3a4d58aecaab`, and owner attestation `OWNER-SELF-REVIEW 3a4d58aecaab277bb1a110c2886f0dc39ec94365`. The protected Production environment latch must already pass and must not be changed. The connected GitHub action surface has no workflow_dispatch call; no direct merge bypass or assistant-generated owner attestation was used.
+
+Production `gitops-v0.4-final` is still IDENTICAL to `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`. There has been no Production merge or deployment. Test PASS does not close Production durable authenticated Message→Request→Round save/readback, which remains UNKNOWN pending an isolated Production canary and its separate authorization. G9 CLOSED — PASS, Auth Refresh PASS, report (16), loaded-module fingerprints, selected Bridge targets, and previous HOTFIX164.30 closure PASS remain preserved. Strict $0 maintained.
