@@ -4889,19 +4889,31 @@ def _render_main_room_shell() -> None:
             opacity: 1 !important;
         }
         div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand) {
-            display: contents !important;
+            display: block !important;
+            position: relative !important;
+            width: 100vw !important;
+            max-width: 100vw !important;
+            margin-left: calc(50% - 50vw) !important;
+        }
+        div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
+            content: "";
+            display: block;
+            width: 100%;
+            aspect-ratio: 3 / 2;
         }
         .st-key-council-brand {
-            width: 100%;
-            max-width: 100%;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100vw !important;
+            max-width: 100vw !important;
             box-sizing: border-box;
-            margin: 0;
+            margin: 0 !important;
             padding: 0;
             border: 0;
             border-radius: 0;
             background: var(--background-color, #fff);
-            position: sticky;
-            top: 0;
             z-index: 1000;
             isolation: isolate;
         }
@@ -4917,14 +4929,6 @@ def _render_main_room_shell() -> None:
             object-fit: contain;
             opacity: 1 !important;
             filter: none !important;
-        }
-        @media (max-width: 768px) {
-            .st-key-council-brand {
-                width: calc(100% + 2rem) !important;
-                max-width: none !important;
-                margin-left: -1rem !important;
-                margin-right: -1rem !important;
-            }
         }
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
@@ -6587,6 +6591,15 @@ def _render_technical_audit_sidebar(
             else:
                 st.info("اضغط Run full V23 platform audit لإنتاج تقرير runtime فعلي؛ لا يتم عرض NOT_RUN كأنه PASS.")
 
+        if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
+            chat = _active_chat()
+            st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
+        regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
+        if regression_report:
+            st.subheader("A/B/C — Independent Request Lifecycle Audit")
+            _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
+            st.json(regression_report)
+
 def run_app() -> None:
     # Supabase Auth is opt-in until the real Auth/PostgREST acceptance gate passes.
     auth_gate = ensure_supabase_auth(st)
@@ -7314,14 +7327,7 @@ def run_app() -> None:
         _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
         st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
 
-    if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
-        chat = _active_chat()
-        st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
-    regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
-    if regression_report:
-        st.subheader("A/B/C — Independent Request Lifecycle Audit")
-        _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
-        st.json(regression_report)
+
 
 if __name__ == "__main__":
     run_app()
