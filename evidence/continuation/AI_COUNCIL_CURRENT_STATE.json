@@ -1,17 +1,17 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.17",
+  "snapshot_version": "2026-12-06.18",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "e5a69ed6ddb79abb889b225a17de7e7d77e21eee",
+    "baseline_blob_sha_before_this_snapshot": "fa3a45e4617b8af8e2483b9aa04fea9af82f99de",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7459715139,
-    "precedence": "Authoritative Baseline includes the PR #169 Sidebar + fixed-logo UX addendum, followed by Issue #79 owner-closure comment 7459715139. Current State snapshot 2026-12-06.17 records PR #169 draft review and latest exact-head CI state; Production remains unchanged.",
-    "snapshot_verified_after_protocol_write": true,
+    "latest_issue_comment_before_this_snapshot": 7460108266,
+    "precedence": "Authoritative Baseline includes the PR #169 exact-head phone viewport UX acceptance addendum; newest Issue #79 comment before this snapshot is 7460108266. This Current State snapshot 2026-12-06.18 records PR #169 head ef62335... and exact-head CI/mobile/voice/Auth outcomes; Production remains at 09b627b...",
+    "snapshot_verified_after_protocol_write": false,
     "automation_prompt_replaced_in_full": true
   },
   "owner_release_decision": {
@@ -341,16 +341,17 @@
     },
     {
       "key": "pr169_sidebar_audits_and_zero_motion_logo",
-      "status": "OPEN_DRAFT_EXACT_HEAD_CI_IN_PROGRESS",
+      "status": "DRAFT_MOBILE_ACCEPTANCE_PASS_CI_PASS_RLS_IN_PROGRESS",
       "requested_once": true,
       "completed_on": "2026-12-06",
       "pr": 169,
       "production_head": "09b627b28654d9fa4dc53be747535afb5d0bebcc",
-      "pr_head": "5184473ad6b55b3f5a0f284b48e8ed0ad780c590",
-      "result": "All three audit panels and the full A/B/C audit are moved into the mobile Sidebar. Council artwork is fixed to the viewport with a reserved layout spacer and tests for <=0.5px scroll displacement. No production deployment or mutation.",
-      "current_checks": "Exact-head AI Council CI, mobile browser, Supabase RLS and voice runs are in progress.",
-      "next_required_delta": "Wait for exact-head checks to finish, inspect the phone viewport result and review the draft; merge/deploy requires separate explicit owner authorization.",
-      "do_not_repeat_until": "A terminal CI result, material code change, or explicit owner request."
+      "pr_head": "ef62335bae7d063248043e749ac28674a1beae5e",
+      "result": "All three audit panels and the full A/B/C audit are in the mobile Sidebar; V23 actions are stacked. The Council logo is fixed below the Streamlit header with a spacer for the complete image, and the mobile browser test passed its header, spacer, zero-scroll-motion, no-cropping, drawer-below-logo and accessible-close assertions. AI Council CI 1,229 passed / 3 skipped; voice and Auth browser checks passed.",
+      "open_evidence": "Supabase RLS isolated local-stack workflow #47669502321 is still in progress; do not claim PASS until it completes.",
+      "scope_limit": "Automated viewport proof at 390x844, not a fresh owner-observed physical handset run.",
+      "next_required_delta": "Wait for isolated RLS workflow terminal status, then retain PR as Draft pending owner review and explicit merge/deploy authorization.",
+      "do_not_repeat_until": "A new exact-head run or owner-directed change."
     }
   ],
   "zero_cost_and_safety": {
@@ -386,7 +387,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "Production remains at 09b627b28654d9fa4dc53be747535afb5d0bebcc. PR #169 is Draft / unmerged and proposes moving all three technical audit panels plus A/B/C into the Sidebar, and fixing the Council logo with position:fixed, a 3:2 reserved spacer and object-fit:contain; exact-head CI is in progress. Previous phone viewport run confirmed logo scroll geometry but failed only in the sidebar-close test helper, now updated. No production change or deployment occurred. Owner decision PUBLIC BETA — GO and G9 CLOSED / PASS WITH RECORDED RESIDUALS remain unchanged. Strict $0.",
+  "current_user_visible_summary": "Production remains at 09b627b28654d9fa4dc53be747535afb5d0bebcc. PR #169 remains OPEN / DRAFT / unmerged at head ef62335bae7d063248043e749ac28674a1beae5e. Exact-head AI Council CI passed (1,229 passed / 3 skipped), mobile phone browser acceptance passed including logo fixed/header/spacer/zero-scroll-motion/no-crop/sidebar-below-logo/accessible-close checks, Voice and Supabase Auth browser checks passed. Isolated Supabase RLS workflow is still running at local stack startup. No Production change/deployment, provider call, paid operation, secret, permission, billing, Worker, or production DB/Auth/RLS mutation. G9 CLOSED / PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO; $0.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -618,7 +619,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7459715139,
+  "latest_issue_79_comment_id": 7460108266,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -636,58 +637,62 @@
     "base_branch": "gitops-v0.4-final",
     "base_sha": "09b627b28654d9fa4dc53be747535afb5d0bebcc",
     "head_branch": "ux/move-technical-audits-sidebar-20261206",
-    "head_sha": "5184473ad6b55b3f5a0f284b48e8ed0ad780c590",
+    "head_sha": "ef62335bae7d063248043e749ac28674a1beae5e",
     "mergeable": true,
     "reviews": 0,
     "unresolved_review_threads": 0,
     "scope": [
-      "Move full HOTFIX118, Conversation Runtime / Provenance, and V23 audit panels into the Sidebar under 🧪 التدقيقات الفنية; all collapsed by default.",
-      "Keep V23 Run / Copy / Print / Download full-width and stacked for mobile.",
-      "Move A/B/C Multi-Request Lifecycle Audit action and report inside V23.",
-      "Fix Council brand artwork at top/left/right viewport zero using position:fixed; reserve a 3:2 in-flow spacer and use object-fit:contain.",
-      "Phone browser assertion checks no logo position/size movement beyond 0.5px during scroll."
+      "Move the complete HOTFIX118, Conversation Runtime / Provenance and V23 Security / Context / Platform audit panels into Sidebar group 🧪 التدقيقات الفنية, all collapsed by default.",
+      "Keep V23 Run / Copy / Print / Download stacked vertically and full-width for mobile.",
+      "Include A/B/C Multi-Request Lifecycle Audit action and report inside V23.",
+      "Pin Council artwork below the Streamlit top header using fixed positioning and a layout spacer whose height equals header clearance plus full image height.",
+      "Start the mobile Sidebar drawer below the full logo; use object-fit:contain and no horizontal clipping."
     ],
-    "exact_head_workflows": [
-      {
-        "name": "AI Council CI",
-        "run_id": 47668583619,
-        "status": "in_progress"
-      },
-      {
-        "name": "Mobile UI acceptance browser smoke",
-        "run_id": 47668583689,
-        "status": "in_progress"
-      },
-      {
-        "name": "Supabase RLS database tests",
-        "run_id": 47668583724,
-        "status": "in_progress"
-      },
-      {
-        "name": "Voice virtual-microphone browser smoke",
-        "run_id": 47668583639,
-        "status": "in_progress"
-      }
-    ],
-    "previous_head_superseded_runs": {
-      "head": "1d74bd0531f1c12f2b4ca0f2288f2d7d20a47c79",
+    "exact_head_checks": {
+      "head": "ef62335bae7d063248043e749ac28674a1beae5e",
       "ai_council_ci": {
-        "run_id": 47668325702,
-        "result": "SUCCESS"
+        "run_id": 47669502423,
+        "conclusion": "success",
+        "tests": "1229 passed, 3 skipped",
+        "artifact_id": 15996640059,
+        "artifact_sha256": "1b19860694604ce3787ba033d5b48d966e1b5f0ccfd83b2122e3d849766d8e9f",
+        "hotfix16430_identity": "PASS",
+        "production_core_gate": "PASS"
       },
       "mobile_ui": {
-        "run_id": 47668325671,
-        "result": "FAILURE_SIDEBAR_CLOSE_HELPER_ONLY; logo scroll geometry assertions passed before the failure"
+        "run_id": 47669502319,
+        "conclusion": "success",
+        "phone_browser_test": "1 passed",
+        "coverage": [
+          "Header clearance equals fixed logo top offset.",
+          "Layout spacer equals header height plus image height.",
+          "Logo position and bounds stable within 0.5 CSS px across scroll.",
+          "Full-width contained image is visible without cropping.",
+          "Sidebar drawer starts below the full image.",
+          "Three audit panels are in the Sidebar and collapsed by default.",
+          "Accessible Sidebar collapse button closes the drawer."
+        ]
       },
-      "voice": {
-        "run_id": 47668325733,
-        "result": "SUCCESS"
+      "voice_microphone": {
+        "run_id": 47669502386,
+        "conclusion": "success"
       },
-      "rls": {
-        "run_id": 47668325750,
-        "result": "IN_PROGRESS_AT_LAST_READ"
+      "supabase_auth_browser": {
+        "workflow_run_id": 47669502319,
+        "job_conclusion": "success"
+      },
+      "supabase_rls": {
+        "run_id": 47669502321,
+        "status": "in_progress",
+        "current_step": "Start isolated local Supabase stack",
+        "production_data_mutation": false
+      },
+      "dependabot": {
+        "run_id": 47669502450,
+        "conclusion": "skipped"
       }
     },
+    "physical_handset_confirmation": "NOT_RETESTED_IN_THIS_PR; the verified visual geometry is automated 390x844 browser acceptance only.",
     "release_or_deploy_authorized": false
   }
 }
