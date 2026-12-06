@@ -4896,7 +4896,11 @@ def _render_main_room_shell() -> None:
             padding: 0;
             border: 0;
             border-radius: 0;
-            background: transparent;
+            background: var(--background-color, #fff);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            isolation: isolate;
         }
         .st-key-council-brand [data-testid="stImage"] {
             width: 100% !important;
