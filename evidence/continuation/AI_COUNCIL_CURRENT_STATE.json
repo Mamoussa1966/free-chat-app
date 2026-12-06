@@ -1,16 +1,16 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.18",
+  "snapshot_version": "2026-12-06.19",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "fa3a45e4617b8af8e2483b9aa04fea9af82f99de",
+    "baseline_blob_sha_before_this_snapshot": "ad49b919eea965a146dfdb38af9fecab4e3e6c70",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7460108266,
-    "precedence": "Authoritative Baseline includes the PR #169 exact-head phone viewport UX acceptance addendum; newest Issue #79 comment before this snapshot is 7460108266. This Current State snapshot 2026-12-06.18 records PR #169 head ef62335... and exact-head CI/mobile/voice/Auth outcomes; Production remains at 09b627b...",
+    "latest_issue_comment_before_this_snapshot": 7460276813,
+    "precedence": "Authoritative Baseline includes the PR #169 completed exact-head CI/mobile/Auth/RLS/voice acceptance addendum. Latest Issue #79 comment before this snapshot is 7460276813. Current State snapshot 2026-12-06.19 records PR #169 final verification; Production remains unchanged.",
     "snapshot_verified_after_protocol_write": false,
     "automation_prompt_replaced_in_full": true
   },
@@ -341,17 +341,17 @@
     },
     {
       "key": "pr169_sidebar_audits_and_zero_motion_logo",
-      "status": "DRAFT_MOBILE_ACCEPTANCE_PASS_CI_PASS_RLS_IN_PROGRESS",
+      "status": "DRAFT_ALL_EXACT_HEAD_CHECKS_SUCCESS_NOT_MERGED",
       "requested_once": true,
       "completed_on": "2026-12-06",
       "pr": 169,
       "production_head": "09b627b28654d9fa4dc53be747535afb5d0bebcc",
       "pr_head": "ef62335bae7d063248043e749ac28674a1beae5e",
-      "result": "All three audit panels and the full A/B/C audit are in the mobile Sidebar; V23 actions are stacked. The Council logo is fixed below the Streamlit header with a spacer for the complete image, and the mobile browser test passed its header, spacer, zero-scroll-motion, no-cropping, drawer-below-logo and accessible-close assertions. AI Council CI 1,229 passed / 3 skipped; voice and Auth browser checks passed.",
-      "open_evidence": "Supabase RLS isolated local-stack workflow #47669502321 is still in progress; do not claim PASS until it completes.",
+      "result": "All three audit panels and the complete A/B/C audit are in the mobile Sidebar. The fixed Council artwork is below the Streamlit header with a full header+image spacer; phone viewport acceptance passed fixed geometry/scroll movement <=0.5 CSS px, no crop, Sidebar below logo, collapsed panels and accessible drawer close. AI Council CI passed 1,229 tests (3 skipped); Voice, Supabase Auth browser and isolated local Supabase RLS tests passed.",
+      "open_evidence": "None in the recorded exact-head PR workflow set; physical handset appearance is not retested and is distinct from automated 390x844 browser evidence.",
       "scope_limit": "Automated viewport proof at 390x844, not a fresh owner-observed physical handset run.",
-      "next_required_delta": "Wait for isolated RLS workflow terminal status, then retain PR as Draft pending owner review and explicit merge/deploy authorization.",
-      "do_not_repeat_until": "A new exact-head run or owner-directed change."
+      "next_required_delta": "Owner review of Draft PR #169; merge/deploy only after separate explicit authorization. Do not request physical handset evidence unless the owner wants that additional separate check.",
+      "do_not_repeat_until": "New source commit or owner-directed change."
     }
   ],
   "zero_cost_and_safety": {
@@ -387,7 +387,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "Production remains at 09b627b28654d9fa4dc53be747535afb5d0bebcc. PR #169 remains OPEN / DRAFT / unmerged at head ef62335bae7d063248043e749ac28674a1beae5e. Exact-head AI Council CI passed (1,229 passed / 3 skipped), mobile phone browser acceptance passed including logo fixed/header/spacer/zero-scroll-motion/no-crop/sidebar-below-logo/accessible-close checks, Voice and Supabase Auth browser checks passed. Isolated Supabase RLS workflow is still running at local stack startup. No Production change/deployment, provider call, paid operation, secret, permission, billing, Worker, or production DB/Auth/RLS mutation. G9 CLOSED / PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO; $0.",
+  "current_user_visible_summary": "Production remains at 09b627b28654d9fa4dc53be747535afb5d0bebcc. PR #169 remains OPEN / DRAFT / unmerged at head ef62335bae7d063248043e749ac28674a1beae5e. Exact-head AI Council CI passed (1,229 passed / 3 skipped), mobile phone browser acceptance passed including zero-scroll-motion logo geometry, full image, Sidebar below logo and accessible drawer close, Supabase Auth browser acceptance passed, isolated local Supabase RLS tests passed, and Voice virtual-microphone smoke passed. No Production source/deployment or account mutation occurred. Automated phone viewport proof is not a new physical handset observation. G9 CLOSED / PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO; strict $0.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -619,7 +619,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7460108266,
+  "latest_issue_79_comment_id": 7460276813,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -631,7 +631,7 @@
     "report_only": true
   },
   "pr_169": {
-    "status": "OPEN_DRAFT_NOT_MERGED",
+    "status": "OPEN_DRAFT_ALL_EXACT_HEAD_CHECKS_SUCCESS_NOT_MERGED",
     "title": "ux: move the three technical audit panels into the sidebar",
     "url": "https://github.com/Mamoussa1966/free-chat-app/pull/169",
     "base_branch": "gitops-v0.4-final",
@@ -671,7 +671,9 @@
           "Sidebar drawer starts below the full image.",
           "Three audit panels are in the Sidebar and collapsed by default.",
           "Accessible Sidebar collapse button closes the drawer."
-        ]
+        ],
+        "sidebar_close": "success",
+        "logo_geometry": "PASS: header and image bounds, spacer sum, <=0.5 CSS px scroll movement, full width/contained image, drawer below artwork"
       },
       "voice_microphone": {
         "run_id": 47669502386,
@@ -683,16 +685,20 @@
       },
       "supabase_rls": {
         "run_id": 47669502321,
-        "status": "in_progress",
-        "current_step": "Start isolated local Supabase stack",
-        "production_data_mutation": false
+        "conclusion": "success",
+        "local_stack_start": "success",
+        "versioned_migrations": "success",
+        "postgres_rls_tests": "success",
+        "local_stack_stop": "success",
+        "scope": "isolated local Supabase stack only; no Production DB mutation"
       },
       "dependabot": {
         "run_id": 47669502450,
         "conclusion": "skipped"
-      }
+      },
+      "all_required_checks": "SUCCESS"
     },
-    "physical_handset_confirmation": "NOT_RETESTED_IN_THIS_PR; the verified visual geometry is automated 390x844 browser acceptance only.",
+    "physical_handset_confirmation": "NOT_RETESTED_IN_THIS_PR; proof is automated 390x844 browser acceptance.",
     "release_or_deploy_authorized": false
   }
 }
