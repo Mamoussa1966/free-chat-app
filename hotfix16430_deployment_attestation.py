@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 
 SCHEMA = "hotfix164.30-deployment-source-attestation/v1"
@@ -25,7 +26,114 @@ SOURCE_FILES = (
     "HOTFIX164.30_RELEASE_MANIFEST.json",
     ".github/workflows/hotfix164-30-deployment-commit-closure.yml",
 )
+
+# V26.3 persistence acceptance adds direct fingerprints for the two modules
+# imported by main.py. They remain outside the frozen HOTFIX164.30 nine-file
+# source-bundle contract so the existing deployed-closure manifest is unchanged.
+V26_3_MODULE_FILES = {
+    "conversation_persistence_v26": "conversation_persistence_v26.py",
+    "conversation_runtime": "conversation_runtime.py",
+}
+_AUTH_ENABLED_VALUES = {"1", "true", "yes", "on"}
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
+
+
+def compute_v26_3_module_fingerprints(
+    root: Path | str | None = None,
+    loaded_modules=None,
+) -> dict:
+    """Hash the source files belonging to the imported V26.3 runtime modules.
+
+    A module is PASS only when it is already present in the running interpreter,
+    its __file__ resolves to the expected file inside this exact deployment
+    checkout, and that source file can be hashed. No module is imported here.
+    """
+    base = Path(root).resolve() if root is not None else Path(__file__).resolve().parent
+    modules = sys.modules if loaded_modules is None else loaded_modules
+    fingerprints: dict[str, dict] = {}
+
+    for module_name, relative_path in V26_3_MODULE_FILES.items():
+        row = {
+            "module_loaded": False,
+            "module_origin_matches_deployment_checkout": False,
+            "source_path": relative_path,
+            "source_file_sha256": "NOT_PROVEN",
+            "status": "NOT_PROVEN",
+        }
+        try:
+            module = modules.get(module_name)
+        except Exception:
+            module = None
+        if module is None:
+            fingerprints[module_name] = row
+            continue
+
+        row["module_loaded"] = True
+        raw_origin = getattr(module, "__file__", None)
+        if not raw_origin:
+            fingerprints[module_name] = row
+            continue
+        try:
+            candidate = Path(str(raw_origin))
+            expected_candidate = base / relative_path
+            if candidate.is_symlink() or expected_candidate.is_symlink():
+                fingerprints[module_name] = row
+                continue
+            origin = candidate.resolve(strict=True)
+            expected = expected_candidate.resolve(strict=True)
+            if origin != expected or not origin.is_file():
+                fingerprints[module_name] = row
+                continue
+            row["module_origin_matches_deployment_checkout"] = True
+            row["source_file_sha256"] = _sha256(origin)
+            row["status"] = "PASS"
+        except (OSError, RuntimeError, TypeError, ValueError):
+            pass
+        fingerprints[module_name] = row
+
+    overall = (
+        "PASS"
+        if all(item.get("status") == "PASS" for item in fingerprints.values())
+        and len(fingerprints) == len(V26_3_MODULE_FILES)
+        else "NOT_PROVEN"
+    )
+    return {
+        "schema": "v26.3-loaded-module-source-fingerprints/v1",
+        "status": overall,
+        "modules": fingerprints,
+    }
+
+
+def get_supabase_auth_enabled_setting_status(
+    secret_store=None,
+    environment=None,
+) -> str:
+    """Return only a sanitized status for SUPABASE_AUTH_ENABLED, never its value."""
+    lookup_failed = False
+    if secret_store is None and environment is None:
+        try:
+            import streamlit as streamlit_module
+            secret_store = streamlit_module.secrets
+        except Exception:
+            lookup_failed = True
+
+    raw_value = None
+    if secret_store is not None:
+        try:
+            raw_value = secret_store.get("SUPABASE_AUTH_ENABLED", None)
+        except Exception:
+            lookup_failed = True
+
+    if raw_value is None or not str(raw_value).strip():
+        env = os.environ if environment is None else environment
+        try:
+            raw_value = env.get("SUPABASE_AUTH_ENABLED", None)
+        except Exception:
+            return "UNKNOWN"
+
+    if raw_value is None or not str(raw_value).strip():
+        return "UNKNOWN" if lookup_failed else "UNSET"
+    return "ENABLED" if str(raw_value).strip().lower() in _AUTH_ENABLED_VALUES else "DISABLED"
 
 
 def _sha256(path: Path) -> str:
@@ -120,10 +228,16 @@ def _linux_process_started_at_utc(
         return None
 
 
-def build_runtime_deployment_attestation(root: Path | str | None = None) -> dict:
+def build_runtime_deployment_attestation(
+    root: Path | str | None = None,
+    *,
+    loaded_modules=None,
+) -> dict:
     """Create a fresh, redacted attestation of this running source tree."""
     base = Path(root).resolve() if root is not None else Path(__file__).resolve().parent
     result = compute_source_bundle(base)
+    v26_3_fingerprints = compute_v26_3_module_fingerprints(base, loaded_modules)
+    auth_enabled_status = get_supabase_auth_enabled_setting_status()
     commit, commit_source = _commit_from_git(base)
     try:
         from providers import CURRENT_HOTFIX_RELEASE_VERSION, VERSION
@@ -160,6 +274,9 @@ def build_runtime_deployment_attestation(root: Path | str | None = None) -> dict
         "source_file_sha256": result["source_file_sha256"],
         "source_bundle_complete": complete,
         "missing_source_files": result["missing_source_files"],
+        "v26_3_loaded_module_fingerprint_status": v26_3_fingerprints["status"],
+        "v26_3_loaded_module_fingerprints": v26_3_fingerprints["modules"],
+        "supabase_auth_enabled_setting_status": auth_enabled_status,
         "commit_binding_status": "SOURCE_BUNDLE_READY" if complete else "NOT_PROVEN",
         "read_only": True,
         "provider_api_calls_made": 0,
