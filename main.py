@@ -4875,14 +4875,14 @@ def _build_runtime_diagnostics_payload(
 
 
 def _render_main_room_shell() -> None:
-    """HOTFIX163.1 UI boundary: keep the primary room headings in the main pane.
+    """Render the approved Council brand with native Streamlit media elements.
 
-    This is presentation-only. It does not inspect prompt text, allocate lifecycle
-    identities, execute diagnostics, or mutate canonical conversation state.
+    Streamlit's HTML sanitizer removes inline SVG elements from st.html. The
+    approved mark is therefore passed to st.image as SVG source, which Streamlit
+    serves as an image instead of sanitizing it as inline page markup.
     """
     st.html(
         """<style>
-        /* Keep the Council headings visible while reclaiming unused top whitespace. */
         .block-container {
             padding-top: 0.9rem !important;
             padding-bottom: 1.5rem !important;
@@ -4893,80 +4893,54 @@ def _render_main_room_shell() -> None:
             visibility: visible !important;
             opacity: 1 !important;
         }
-        .council-brand {
-            display: flex !important;
-            align-items: center;
-            gap: 0.85rem;
+        .st-key-council-brand {
             width: 100%;
-            min-height: 84px;
             box-sizing: border-box;
-            margin: 0 0 0.55rem 0;
-            padding: 0.6rem 0.85rem;
             border: 1px solid rgba(128, 145, 170, 0.42);
             border-radius: 15px;
             background: linear-gradient(110deg, rgba(38, 83, 130, 0.16), rgba(108, 78, 154, 0.12));
-            visibility: visible !important;
-            opacity: 1 !important;
         }
-        .council-brand-mark {
-            display: block !important;
-            width: 68px !important;
-            height: 68px !important;
-            min-width: 68px;
-            flex: 0 0 68px;
-            visibility: visible !important;
-            opacity: 1 !important;
+        .st-key-council-brand [data-testid="stImage"] img {
+            display: block;
+            width: 68px;
+            height: 68px;
+            object-fit: contain;
         }
-        .council-brand-copy {
-            min-width: 0;
-        }
-        .council-brand-name {
-            margin: 0;
-            font-size: 1.24rem;
-            line-height: 1.2;
-            font-weight: 780;
-            letter-spacing: 0.015em;
-        }
-        .council-brand-ar {
-            margin: 0.12rem 0 0 0;
-            font-size: 1rem;
-            line-height: 1.35;
-            font-weight: 720;
-        }
-        .council-brand-tagline {
-            margin: 0.16rem 0 0 0;
-            font-size: 0.78rem;
-            opacity: 0.76;
+        .st-key-council-brand [data-testid="stMarkdownContainer"] p {
+            margin-top: 0.12rem;
+            margin-bottom: 0.12rem;
         }
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
         }
-        </style>
-
-        <div class="council-brand" data-testid="council-brand" role="img" aria-label="AI Council — مجلس العقول">
-          <svg class="council-brand-mark" data-testid="council-brand-mark" width="68" height="68" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <defs>
-              <linearGradient id="councilMarkGradient" x1="8" y1="7" x2="64" y2="65" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#35D8FF"/>
-                <stop offset="1" stop-color="#9367F5"/>
-              </linearGradient>
-            </defs>
-            <rect x="2.5" y="2.5" width="67" height="67" rx="21" fill="url(#councilMarkGradient)" fill-opacity=".10" stroke="url(#councilMarkGradient)" stroke-opacity=".8" stroke-width="1.8"/>
-            <path d="M25 25c-5-7 1-15 8-13 2-6 12-6 14 1 7-1 11 7 6 13 4 6-1 13-8 12H31c-7 1-11-6-6-13Z" stroke="url(#councilMarkGradient)" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M36 14v24M27 23l9 5 10-6M28 34l8-6 9 7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="27" cy="23" r="2" fill="#35D8FF"/><circle cx="46" cy="22" r="2" fill="#A879FF"/><circle cx="36" cy="28" r="2.2" fill="#FFFFFF"/>
-            <path d="M12 47c7-8 41-8 48 0M15 48c5 8 37 8 42 0" stroke="url(#councilMarkGradient)" stroke-width="2.8" stroke-linecap="round"/>
-            <circle cx="13" cy="43" r="4" fill="#35D8FF"/><circle cx="59" cy="43" r="4" fill="#A879FF"/><circle cx="36" cy="54" r="4" fill="#35D8FF"/>
-            <path d="M17 44l9-4m29 4-9-4M36 50v-7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-          <div class="council-brand-copy">
-            <p class="council-brand-name">AI Council</p>
-            <p class="council-brand-ar">مجلس العقول</p>
-            <p class="council-brand-tagline">عقول متعددة، قرار أذكى.</p>
-          </div>
-        </div>""",
+        </style>""",
         width="stretch",
     )
+
+    council_logo_svg = """<svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="councilMarkGradient" x1="8" y1="7" x2="64" y2="65" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#35D8FF"/>
+          <stop offset="1" stop-color="#9367F5"/>
+        </linearGradient>
+      </defs>
+      <rect x="2.5" y="2.5" width="67" height="67" rx="21" fill="url(#councilMarkGradient)" fill-opacity=".10" stroke="url(#councilMarkGradient)" stroke-opacity=".8" stroke-width="1.8"/>
+      <path d="M25 25c-5-7 1-15 8-13 2-6 12-6 14 1 7-1 11 7 6 13 4 6-1 13-8 12H31c-7 1-11-6-6-13Z" stroke="url(#councilMarkGradient)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M36 14v24M27 23l9 5 10-6M28 34l8-6 9 7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="27" cy="23" r="2" fill="#35D8FF"/><circle cx="46" cy="22" r="2" fill="#A879FF"/><circle cx="36" cy="28" r="2.2" fill="#FFFFFF"/>
+      <path d="M12 47c7-8 41-8 48 0M15 48c5 8 37 8 42 0" stroke="url(#councilMarkGradient)" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="13" cy="43" r="4" fill="#35D8FF"/><circle cx="59" cy="43" r="4" fill="#A879FF"/><circle cx="36" cy="54" r="4" fill="#35D8FF"/>
+      <path d="M17 44l9-4m29 4-9-4M36 50v-7" stroke="url(#councilMarkGradient)" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>"""
+
+    with st.container(border=True, key="council-brand"):
+        logo_col, wordmark_col = st.columns([1.1, 5.0], gap="small")
+        with logo_col:
+            st.image(council_logo_svg, width=68)
+        with wordmark_col:
+            st.markdown("**AI Council**")
+            st.markdown("**مجلس العقول**")
+            st.caption("عقول متعددة، قرار أذكى.")
 
 
 def _active_chat_without_initialization() -> dict:
