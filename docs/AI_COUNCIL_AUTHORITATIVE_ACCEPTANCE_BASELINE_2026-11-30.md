@@ -9298,3 +9298,25 @@ All completed successfully on exact Production merge SHA `d242274c74dd6ebeb26642
 This closes PR #170's first implementation slice only. Council agreement/dissent matrix, operational evidence cockpit, and decision-record export remain future work; they are not represented as delivered by PR #170.
 
 Durable continuation note: [PR #170 merge and zero-gap acceptance](../evidence/continuation/20261206-pr170-merge-logo-zero-gap-zero-cost-preflight.md). Issue #79 checkpoint: [comment #7461803030](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7461803030). Evidence-only note commit: `6a7fb562a09fe70290e4726f4dc3d9c876ea2c11`.
+
+
+---
+
+## 2026-12-06 — PR #171 unified Phase 1 implementation and exact-head acceptance (OPEN / UNMERGED)
+
+This section records the single-PR implementation package and its completed exact-head checks. It does not supersede or alter PR #170's Production status.
+
+- Production base remains `d242274c74dd6ebeb2664215a100ded3491238be` on protected `gitops-v0.4-final`.
+- PR [#171](https://github.com/Mamoussa1966/free-chat-app/pull/171), feature head `7d28983ae85ec0a791508fa4cb59f425b2427816`, is OPEN / UNMERGED. No review submissions or inline review threads were recorded at the final review.
+- Exact-head AI Council CI [#47684719136](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47684719136): SUCCESS; 1,237 passed / 3 skipped; release candidate ZIP, extraction round-trip and SHA-256 sidecar passed. Candidate SHA-256 `8f84a07f4a438a70eb1f3328f5a36227d97d1d1be010f1c277316e5e1007e6d9`.
+- Exact-head Mobile UI [#47684719121](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47684719121): SUCCESS; phone viewport test 1 passed in 10.54s. The strict condition `firstVisibleContentTop == spacerBottom` and computed `rowGap == 0px` both passed. Auth browser login/encrypted restore/account-switching subjob also passed.
+- Exact-head Voice smoke [#47684719100](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47684719100): SUCCESS.
+- Exact-head isolated Supabase RLS [#47684719093](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47684719093): SUCCESS; isolated local stack, migrations, PostgreSQL RLS tests and shutdown all passed.
+- The PR contains five functional areas: strict zero-gap acceptance; evidence-first text/source matrix with semantic confidence left NOT_COMPUTED; local-only selected-seat preflight; exact-SHA operational evidence cockpit; and secret-safe decision-record export with SHA-256. The new helper module is included in release REQUIRED/compile validation.
+- No provider API/inference calls, Cloudflare API probes, paid operation, Worker change/deployment, Production Supabase write, Auth/RLS change, secret/permission change or billing mutation occurred. Existing dispatch-time Free-tier gates remain authoritative.
+- Controlled Account evidence remains `PARTIAL_UNVERIFIED`; evidence freshness is separate and does not change source classification or establish zero usage/cost.
+- Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+- No Production merge, hosted Streamlit rollout or Cloudflare Worker deployment is claimed. PR #171 remains unmerged pending separate explicit owner authorization.
+- Durable note: `evidence/continuation/20261206-pr171-phase1-zero-gap-evidence-cockpit.md`.
+- Issue #79 checkpoint: [comment #7462460425](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7462460425).
+
