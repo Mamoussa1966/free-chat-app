@@ -8404,3 +8404,22 @@ Reviewed Production source at commit `b77fe7933004d3ac4534a67c49464f1e080d53fa`:
 - Strict $0/no paid-provider policy maintained. Preserve G9 CLOSED — PASS and Auth Refresh PASS.
 
 **Final disposition:** HOTFIX164.30 deployed-commit-bound targeted live closure = **PASS** at exact Production SHA `b77fe7933004d3ac4534a67c49464f1e080d53fa`; evidence branch remains isolated; Production unchanged.
+
+
+---
+
+## V26.3 continuation checkpoint — anti-duplication and daily reporting — 2026-12-06
+
+Continuation record: [evidence/continuation/20261206-v26.3-persistence-acceptance-plan.md](evidence/continuation/20261206-v26.3-persistence-acceptance-plan.md), evidence commit `3ba61d0a3ec4641f6f4e439d24d2e16fba64d595`.
+
+Fresh read-only checks confirm Production `gitops-v0.4-final` remains exactly `b77fe7933004d3ac4534a67c49464f1e080d53fa`; comparison is `identical`. Existing push CI #47618984783 is SUCCESS; no tests were rerun. The already accepted HOTFIX164.30 process-start chronology remains PASS and is not to be repeated.
+
+Expected source-side SHA-256 values at the exact Production commit:
+- `conversation_persistence_v26.py`: `e6b68cb5e43b4c48aa7adf593d33a5e2cfc9f0ec6165326465a7c6a8a504ad60`.
+- `conversation_runtime.py`: `5842c252b700234d584d97e10ee75bd7f4cd6766a7333f68f32577724b5ead2f`.
+
+These expected hashes are now known, but the current deployed attestor omits both files, so loaded-module hash comparison remains UNKNOWN / NOT_PROVEN. Live `SUPABASE_AUTH_ENABLED` remains UNKNOWN because no runtime secret/environment values were read; live authenticated durable save/restore remains UNKNOWN because no live distinct-session proof exists. Do not infer either from CI or source defaults.
+
+G9 CLOSED — PASS, Auth Refresh PASS, and HOTFIX164.30 closure PASS remain accepted and must not be reopened or rerun absent new contradictory evidence or a changed relevant SHA. Strict $0 preserved; no production change, DB/Auth write, secret read, provider call, merge, deployment, or workflow rerun occurred.
+
+Daily read-only progress reporting is enabled through the existing automation `AI Council Daily Progress` (Asia/Riyadh, next run 2026-12-07 09:00). It reports deltas and unresolved V26.3 items only and must not mutate GitHub or production automatically.
