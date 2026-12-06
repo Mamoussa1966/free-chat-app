@@ -464,3 +464,177 @@ def build_safe_decision_record(chat: Any, request_id: str, *, now: datetime | No
 def serialize_safe_decision_record(record: Any) -> str:
     safe_record = record if isinstance(record, dict) else {}
     return json.dumps(safe_record, ensure_ascii=False, indent=2, sort_keys=True)
+
+
+def build_cross_round_comparison(results: Any, *, max_statements_per_provider: int = 24) -> dict:
+    """Compare a provider's exact normalized statements across its recorded rounds.
+
+    This is a lexical evidence aid only. It does not infer semantic stability,
+    factual correctness, agreement, or contradiction and performs no I/O.
+    """
+    rows = results if isinstance(results, list) else []
+    observations: dict[tuple[str, str, int], dict[str, Any]] = {}
+    provider_labels: dict[tuple[str, str], tuple[str, str]] = {}
+    for row in rows:
+        if not isinstance(row, dict) or str(row.get("status") or "").upper() != "SUCCESS":
+            continue
+        provider = str(row.get("name") or row.get("seat") or "Provider").strip() or "Provider"
+        seat = str(row.get("seat") or "").strip()
+        try:
+            round_no = int(row.get("round") or 0)
+        except (TypeError, ValueError):
+            continue
+        if round_no <= 0:
+            continue
+        identity = (provider.casefold(), seat.casefold())
+        provider_labels.setdefault(identity, (provider, seat))
+        bucket = observations.setdefault((identity[0], identity[1], round_no), {
+            "provider": provider, "seat": seat, "round": round_no, "statements": {},
+        })
+        content, _ = redact_sensitive_text(row.get("content"), limit=12000)
+        for statement in _split_statements(content)[:max(1, int(max_statements_per_provider))]:
+            normalized = _normalize_statement(statement)
+            if not normalized:
+                continue
+            citation_urls = _safe_citation_urls(statement)
+            existing = bucket["statements"].get(normalized)
+            if existing is None:
+                bucket["statements"][normalized] = {"text": statement, "citations": citation_urls}
+            else:
+                for url in citation_urls:
+                    if url not in existing["citations"]:
+                        existing["citations"].append(url)
+
+    by_provider: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for (provider_key, seat_key, _round_no), observation in observations.items():
+        by_provider.setdefault((provider_key, seat_key), []).append(observation)
+
+    comparisons = []
+    summaries = []
+    for identity, provider_observations in sorted(by_provider.items(), key=lambda item: item[0]):
+        provider_observations.sort(key=lambda item: item["round"])
+        provider, seat = provider_labels[identity]
+        for observation in provider_observations:
+            summaries.append({
+                "provider": provider,
+                "seat": seat,
+                "round": observation["round"],
+                "unique_normalized_statements": len(observation["statements"]),
+            })
+        for previous, current in zip(provider_observations, provider_observations[1:]):
+            previous_map = previous["statements"]
+            current_map = current["statements"]
+            previous_keys = set(previous_map)
+            current_keys = set(current_map)
+            shared_keys = previous_keys & current_keys
+            current_only_keys = current_keys - previous_keys
+            previous_only_keys = previous_keys - current_keys
+            union_count = len(previous_keys | current_keys)
+            overlap = round((len(shared_keys) / union_count) * 100, 1) if union_count else 0.0
+            comparisons.append({
+                "provider": provider,
+                "seat": seat,
+                "previous_round": previous["round"],
+                "current_round": current["round"],
+                "round_gap": current["round"] - previous["round"],
+                "shared_count": len(shared_keys),
+                "current_only_count": len(current_only_keys),
+                "previous_only_count": len(previous_only_keys),
+                "overlap_percent": overlap,
+                "shared_statements": [previous_map[key] for key in sorted(shared_keys)][:24],
+                "current_only_statements": [current_map[key] for key in sorted(current_only_keys)][:24],
+                "previous_only_statements": [previous_map[key] for key in sorted(previous_only_keys)][:24],
+                "interpretation": "EXACT_NORMALIZED_TEXT_OVERLAP_ONLY",
+                "semantic_stability": "NOT_COMPUTED",
+            })
+    return {
+        "schema": "council-cross-round-comparison/v1",
+        "status": "READY" if comparisons else "INSUFFICIENT_ROUNDS",
+        "round_summaries": summaries[:120],
+        "comparisons": comparisons[:60],
+        "compared_provider_count": len({(item["provider"], item["seat"]) for item in comparisons}),
+        "semantic_comparison": "NOT_COMPUTED",
+        "interpretation": "EXACT_NORMALIZED_TEXT_OVERLAP_ONLY",
+        "provider_api_calls": 0,
+        "network_requests": 0,
+        "billing_probes": 0,
+        "new_request_records": 0,
+        "new_round_records": 0,
+        "method_limit": (
+            "تقارن الأداة العبارات المتطابقة نصيًا بعد تطبيع بسيط فقط، وبين الجولات المتاحة لكل مقعد. "
+            "لا تستنتج ثبات المعنى أو صحة المعلومة أو الاتفاق أو التناقض."
+        ),
+    }
+
+
+def build_request_history_index(chat: Any, *, max_entries: int = 50) -> list[dict[str, Any]]:
+    """Create a read-only, redacted index of existing Request records in one chat."""
+    live = chat if isinstance(chat, dict) else {}
+    canonical = live.get("conversation_record") if isinstance(live.get("conversation_record"), dict) else {}
+    sources = (
+        live.get("request_records") if isinstance(live.get("request_records"), list) else [],
+        canonical.get("requests") if isinstance(canonical.get("requests"), list) else [],
+    )
+    selected: dict[str, dict[str, Any]] = {}
+    insertion_order: list[str] = []
+    for source in sources:
+        for raw in source:
+            if not isinstance(raw, dict):
+                continue
+            request_id = str(raw.get("request_id") or "").strip()
+            if not request_id:
+                continue
+            results = raw.get("results") if isinstance(raw.get("results"), list) else []
+            score = (100000 if isinstance(raw.get("results"), list) else 0) + len(results) * 100
+            score += sum(1 for key in ("created_at", "state", "canonical_request_ordinal", "rounds_executed") if raw.get(key) not in (None, "", [], {}))
+            previous = selected.get(request_id)
+            if previous is None:
+                insertion_order.append(request_id)
+                selected[request_id] = {"score": score, "record": dict(raw)}
+            elif score > previous["score"]:
+                merged = dict(previous["record"])
+                merged.update(raw)
+                selected[request_id] = {"score": score, "record": merged}
+            else:
+                merged = dict(raw)
+                merged.update(previous["record"])
+                selected[request_id] = {"score": previous["score"], "record": merged}
+
+    entries = []
+    for position, request_id in enumerate(insertion_order, start=1):
+        record = selected[request_id]["record"]
+        raw_results = record.get("results") if isinstance(record.get("results"), list) else []
+        valid_results = [item for item in raw_results if isinstance(item, dict)]
+        successful = [item for item in valid_results if str(item.get("status") or "").upper() == "SUCCESS"]
+        providers = sorted({str(item.get("name") or item.get("seat") or "Provider").strip() for item in valid_results if str(item.get("name") or item.get("seat") or "").strip()})
+        rounds = sorted({
+            int(item.get("round") or 0) for item in valid_results
+            if str(item.get("round") or "").strip() and str(item.get("round") or "").lstrip("+-").isdigit() and int(item.get("round") or 0) > 0
+        })
+        messages = _request_messages(live, request_id)
+        prompt_source = str((messages[0] if messages else {}).get("content") or "")
+        safe_prompt, _ = redact_sensitive_text(prompt_source, limit=12000)
+        excerpt = re.sub(r"\s+", " ", safe_prompt).strip()[:140]
+        if not excerpt:
+            excerpt = "نص الطلب غير متاح في السجل"
+        raw_ordinal = record.get("canonical_request_ordinal")
+        try:
+            ordinal = int(raw_ordinal) if raw_ordinal is not None else position
+        except (TypeError, ValueError):
+            ordinal = position
+        entries.append({
+            "request_id": request_id,
+            "ordinal": max(1, ordinal),
+            "request_reference_sha256": hashlib.sha256(request_id.encode("utf-8")).hexdigest()[:16],
+            "created_at": str(record.get("created_at") or ""),
+            "state": str(record.get("state") or "RECORDED").upper(),
+            "prompt_excerpt": excerpt,
+            "result_count": len(valid_results),
+            "success_count": len(successful),
+            "rounds": rounds,
+            "providers": providers[:20],
+            "available_for_export": True,
+            "results": valid_results,
+        })
+    entries.sort(key=lambda item: (item["ordinal"], item["created_at"]))
+    return entries[-max(1, int(max_entries)):]

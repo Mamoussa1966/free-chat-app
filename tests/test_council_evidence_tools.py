@@ -112,3 +112,71 @@ def test_release_manifest_requires_new_runtime_evidence_module():
     import build_release
 
     assert "council_evidence_tools.py" in build_release.REQUIRED
+
+
+
+def test_cross_round_comparison_keeps_each_round_separate_and_counts_exact_overlap():
+    rows = [
+        {"status": "SUCCESS", "name": "Gemini", "seat": "gemini", "round": 1,
+         "content": "The reactor temperature is 80 C. Catalyst conversion reached 90 percent. "},
+        {"status": "SUCCESS", "name": "Gemini", "seat": "gemini", "round": 2,
+         "content": "The reactor temperature is 80 C. Pressure increased during the test."},
+        {"status": "SUCCESS", "name": "Cloudflare", "seat": "cloudflare", "round": 2,
+         "content": "An independent result from another seat."},
+    ]
+    report = build_cross_round_comparison(rows)
+    assert report["status"] == "READY"
+    assert len(report["comparisons"]) == 1
+    comparison = report["comparisons"][0]
+    assert (comparison["previous_round"], comparison["current_round"]) == (1, 2)
+    assert comparison["shared_count"] == 1
+    assert comparison["current_only_count"] == 1
+    assert comparison["previous_only_count"] == 1
+    assert comparison["overlap_percent"] == 33.3
+    assert comparison["semantic_stability"] == "NOT_COMPUTED"
+    assert report["provider_api_calls"] == report["network_requests"] == 0
+    assert report["billing_probes"] == report["new_request_records"] == report["new_round_records"] == 0
+
+
+def test_cross_round_comparison_fails_closed_when_only_one_round_exists():
+    report = build_cross_round_comparison([
+        {"status": "SUCCESS", "name": "Gemini", "seat": "gemini", "round": 1,
+         "content": "Only one round is available for comparison."},
+    ])
+    assert report["status"] == "INSUFFICIENT_ROUNDS"
+    assert report["comparisons"] == []
+    assert report["semantic_comparison"] == "NOT_COMPUTED"
+
+
+def test_request_history_index_is_read_only_deduplicated_and_secret_redacted():
+    from copy import deepcopy
+    from council_evidence_tools import build_request_history_index
+
+    chat = {
+        "messages": [
+            {"role": "user", "request_id": "request-one", "content": "Review the batch API_KEY=not-a-secret."},
+            {"role": "user", "request_id": "request-two", "content": "Compare the second run."},
+        ],
+        "request_records": [
+            {"request_id": "request-one", "canonical_request_ordinal": 1, "state": "COMPLETED",
+             "created_at": "2026-12-06T10:00:00Z", "results": [
+                {"status": "SUCCESS", "name": "Gemini", "seat": "gemini", "round": 1, "content": "Result."},
+                {"status": "SUCCESS", "name": "Gemini", "seat": "gemini", "round": 2, "content": "Result again."},
+             ]},
+            {"request_id": "request-two", "canonical_request_ordinal": 2, "state": "FAILED", "results": []},
+        ],
+        "conversation_record": {"messages": [], "requests": [
+            {"request_id": "request-one", "canonical_request_ordinal": 1, "state": "COMPLETED"}
+        ], "rounds": []},
+    }
+    before = deepcopy(chat)
+    index = build_request_history_index(chat)
+    assert len(index) == 2
+    first = index[0]
+    assert first["request_id"] == "request-one"
+    assert first["result_count"] == 2
+    assert first["success_count"] == 2
+    assert first["rounds"] == [1, 2]
+    assert first["request_reference_sha256"]
+    assert "not-a-secret" not in first["prompt_excerpt"]
+    assert chat == before

@@ -273,3 +273,14 @@ def test_provider_readiness_status_frame_uses_full_width_and_two_line_summary():
     assert "with st.sidebar:" in cockpit
     assert 'with st.expander("🛰️ الأدلة التشغيلية والإصدار", expanded=False):' in cockpit
     assert 'with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):' in cockpit
+
+
+
+def test_phase2_history_and_cross_round_ui_are_read_only_and_selectable():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "build_cross_round_comparison(selected_history_entry.get(\"results\") or [])" in source
+    assert "build_request_history_index(chat)" in source
+    assert "st.selectbox(" in source
+    assert "selected_history_request_id" in source
+    assert "build_safe_decision_record(chat, str(selected_history_request_id))" in source
+    assert "council_history_safe_record_" in source
