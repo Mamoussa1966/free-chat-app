@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+
+def test_controlled_account_acceptance_runs_on_owner_production_push() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+
+    assert "push:" in workflow
+    assert "      - gitops-v0.4-final" in workflow
+    assert "github.event_name == 'push'" in workflow
+    assert "github.actor == 'Mamoussa1966'" in workflow
+    assert "environment: acceptance-readonly" in workflow
+
+
+def test_worker_source_attestation_is_scoped_to_worker_directory_not_app_head() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+
+    assert 'worker_source_path = "cloudflare/ai-council-cloudflare-canary"' in workflow
+    assert '"/commits?path=" + worker_source_path' in workflow
+    assert '"/commits/" + target_worker_source_sha + "/check-runs?per_page=100"' in workflow
+    assert "expected_commit=target_worker_source_sha" in workflow
+    assert 'report["cloudflare"]["target_production_sha"] = target_production_sha' in workflow
+
+
+def test_billable_usage_v2_uses_only_fixed_read_only_query_metrics() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+
+    assert workflow.count('post_json(\n                  root + "/billable/usage"') == 2
+    assert '"Metric": "usage"' in workflow
+    assert '"Metric": "cost"' in workflow
+    assert '"Granularity": "DAILY"' in workflow
+    assert '"TimePeriod": usage_time_period' in workflow
+    assert '"cloudflare_billable_usage_post_is_read_only": True' in workflow
+    assert 'usage_url = root + "/billable/usage?from="' not in workflow
+    assert "graphql_mutations_used" in workflow
