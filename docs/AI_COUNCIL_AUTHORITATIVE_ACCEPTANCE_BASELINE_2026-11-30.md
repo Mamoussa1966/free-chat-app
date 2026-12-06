@@ -8785,3 +8785,16 @@ Detailed record: [report (16), runtime and Cloudflare post-merge reconciliation]
 ### Release and cost-policy status
 - Preserve owner release decision **PUBLIC BETA — GO** as recorded on 2026-12-05. Keep the technical evidence status distinct: current runtime identity/source bundle and targeted HOTFIX164.30 closure now PASS for exact Production SHA `698d911...`; aggregate historical non-target Request diagnostics remain NOT_PROVEN as specified above; PR #163 UI enhancement remains draft/review-only.
 - G9 CLOSED — PASS and Auth Refresh PASS remain unchanged. Strict $0. No paid API, provider inference, secret access, DB writes, account setting changes, permission changes, Cloudflare configuration/traffic/billing changes, Production merge or deployment occurred during this work.
+
+
+---
+
+## Report 17 — successor record to immutable HOTFIX164.30 report 16 (2026-12-06)
+
+- Created `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE_17.json` on evidence branch `evidence/hotfix16430/20261206-093307Z-698d911-report16`, commit `bb667a45fbce7ce1d8c8c3dd62d38c83e64c097f`.
+- Report 17 preserves all report-16 JSON fields and adds a structured `follow_up_record`; original report 16 was not overwritten or mutated.
+- The source report-16 runtime attestation remains generated at `2026-12-06T09:33:07Z`, process PID 293, runtime Production SHA `698d911f51faa8496490047f7f7a8040348e6fe9`, complete source bundle, V26.3 fingerprints PASS, read-only, zero provider calls and no secrets exported.
+- Adds the post-report-16 deployed-commit closure workflow result (run `47634360927`, SUCCESS), PR #163 copy-button implementation and exact-head successful CI/smoke/RLS checks, plus explicit status that PR #163 remains OPEN/DRAFT and the copy button is not yet deployed.
+- Keeps aggregate historical status `NOT_PROVEN` for the two non-target historical Requests and their missing artifacts. Does not rerun successful targets or fabricate missing evidence.
+- Production HEAD remains `698d911...`; no merge, deployment, provider calls, paid operations, DB writes, Auth/RLS, Cloudflare, billing, permission, or secret changes were made.
+- Owner release decision remains **PUBLIC BETA — GO**. G9 CLOSED — PASS and Auth Refresh PASS remain unchanged.
