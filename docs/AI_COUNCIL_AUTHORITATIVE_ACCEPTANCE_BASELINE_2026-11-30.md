@@ -8619,3 +8619,15 @@ PR creation automatically triggered these runs; none were manually dispatched or
 - Production durable authenticated distinct-session Message→Request→Round save/readback remains UNKNOWN.
 - G9 CLOSED — PASS and Auth Refresh PASS remain unchanged. Strict $0 preserved.
 - No Production merge, promotion dispatch, application deployment, DB/Auth/RLS mutation, secrets change, provider API call, Cloudflare mutation, paid action, or workflow rerun occurred.
+
+
+### PR #162 — exact-head Auth live acceptance and complete AI Council CI PASS — 2026-12-06
+
+Detailed result: [PR #162 Turnstile harness record](../evidence/continuation/20261206-v26.3-pr162-turnstile-harness.md).
+
+- Supabase Auth live acceptance #112 / run `47628448884`, job `146015189670`: SUCCESS. Pinned Test project/key/identity validation passed; Playwright/Chromium obtained two fresh transient Test Turnstile tokens; two distinct users signed in and refreshed; owner-A PostgREST save/readback passed; owner-B read/list/delete/PATCH/DELETE were isolated; owner-A original canonical row stayed unchanged; temporary Test row cleanup passed. Final `LIVE_AUTH_POSTGREST_RLS=PASS`.
+- AI Council CI #2699 / run `47628448916`, job `146015189851`: SUCCESS. Complete regression suite passed twice, each with `1215 passed, 3 skipped`; release package build and ZIP verification succeeded. The new unit-test module was included.
+- Supabase RLS #476 / run `47628448920`, job `146015189818`: IN_PROGRESS at this checkpoint. Checkout, pinned CLI and local stack startup passed; migrations and final SQL RLS tests had not completed.
+- Dependabot compatibility #630 / run `47628448839`: SKIPPED by the existing workflow condition.
+
+PR #162 remains OPEN / DRAFT / UNMERGED at exact head `3a4d58aecaab277bb1a110c2886f0dc39ec94365`; no reviews or inline threads are recorded. Production `gitops-v0.4-final` still equals `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`. Production durable authenticated distinct-session persistence remains UNKNOWN. No merge, promotion dispatch, production deployment, configuration/secret change, or paid action occurred.
