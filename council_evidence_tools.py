@@ -55,7 +55,7 @@ def _strip_url_query_strings(value: str) -> tuple[str, bool]:
             pass
         return raw
 
-    return re.sub(r"https?://[^\\s<>\\])}]+", clean, value, flags=re.IGNORECASE), changed
+    return re.sub(r"https?://[^\s<>\])}]+", clean, value, flags=re.IGNORECASE), changed
 
 
 def redact_sensitive_text(value: Any, *, limit: int = 3000) -> tuple[str, bool]:
