@@ -195,16 +195,28 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             initial_brand_metrics = brand.evaluate(
                 """element => {
                     const rect = element.getBoundingClientRect();
+                    const imageRect = element.querySelector("img").getBoundingClientRect();
+                    const spacer = document.querySelector(
+                        'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
+                    );
                     const style = window.getComputedStyle(element);
                     return {
                         top: rect.top,
+                        left: imageRect.left,
+                        right: imageRect.right,
                         position: style.position,
                         zIndex: Number(style.zIndex),
-                        imageWidth: element.querySelector("img").getBoundingClientRect().width
+                        imageWidth: imageRect.width,
+                        imageHeight: imageRect.height,
+                        spacerHeight: spacer.getBoundingClientRect().height
                     };
                 }"""
             )
-            assert initial_brand_metrics["position"] == "sticky", initial_brand_metrics
+            assert initial_brand_metrics["position"] == "fixed", initial_brand_metrics
+            assert abs(initial_brand_metrics["top"]) <= 0.5, initial_brand_metrics
+            assert abs(initial_brand_metrics["left"]) <= 1, initial_brand_metrics
+            assert abs(initial_brand_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, initial_brand_metrics
+            assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
             scroll_metrics = page.evaluate(
                 """() => {
                     const brandElement = document.querySelector(".st-key-council-brand");
@@ -230,24 +242,33 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert scroll_metrics["scrollTop"] > 0, scroll_metrics
-            sticky_brand_metrics = brand.evaluate(
+            fixed_brand_metrics = brand.evaluate(
                 """element => {
                     const rect = element.getBoundingClientRect();
                     const image = element.querySelector("img").getBoundingClientRect();
                     return {
                         top: rect.top,
+                        left: image.left,
+                        right: image.right,
                         position: window.getComputedStyle(element).position,
                         zIndex: Number(window.getComputedStyle(element).zIndex),
                         imageWidth: image.width,
-                        imageHeight: image.height
+                        imageHeight: image.height,
+                        viewportWidth: window.innerWidth
                     };
                 }"""
             )
-            assert sticky_brand_metrics["position"] == "sticky", sticky_brand_metrics
-            assert abs(sticky_brand_metrics["top"]) <= 2, {**sticky_brand_metrics, "scroll": scroll_metrics}
-            assert sticky_brand_metrics["zIndex"] >= 1000, sticky_brand_metrics
-            assert abs(sticky_brand_metrics["imageWidth"] - initial_brand_metrics["imageWidth"]) <= 1, sticky_brand_metrics
-            assert abs(sticky_brand_metrics["imageHeight"] - artwork_metrics["renderedHeight"]) <= 1, sticky_brand_metrics
+            assert fixed_brand_metrics["position"] == "fixed", fixed_brand_metrics
+            assert abs(fixed_brand_metrics["top"] - initial_brand_metrics["top"]) <= 0.5, {
+                **fixed_brand_metrics, "initial": initial_brand_metrics, "scroll": scroll_metrics
+            }
+            assert abs(fixed_brand_metrics["left"] - initial_brand_metrics["left"]) <= 0.5, fixed_brand_metrics
+            assert abs(fixed_brand_metrics["right"] - initial_brand_metrics["right"]) <= 0.5, fixed_brand_metrics
+            assert fixed_brand_metrics["zIndex"] >= 1000, fixed_brand_metrics
+            assert abs(fixed_brand_metrics["imageWidth"] - initial_brand_metrics["imageWidth"]) <= 0.5, fixed_brand_metrics
+            assert abs(fixed_brand_metrics["imageHeight"] - initial_brand_metrics["imageHeight"]) <= 0.5, fixed_brand_metrics
+            assert fixed_brand_metrics["imageWidth"] >= fixed_brand_metrics["viewportWidth"] - 2, fixed_brand_metrics
+            assert fixed_brand_metrics["imageHeight"] >= 220, fixed_brand_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
             _open_sidebar(page)
