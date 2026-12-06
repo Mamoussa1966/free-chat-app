@@ -212,6 +212,11 @@ def test_council_brand_artwork_is_fixed_without_scroll_motion_or_cropping():
     assert "display: block !important;" in source
     assert wrapper + "::before" in source
     assert "aspect-ratio: 3 / 2;" in source
+    assert "--council-header-clearance: 3.75rem;" in source
+    assert "padding-top: var(--council-header-clearance);" in source
+    assert "top: var(--council-header-clearance) !important;" in source
+    assert "top: calc(var(--council-header-clearance) + 66.6667vw) !important;" in source
+    assert "height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;" in source
     brand_start = source.index(".st-key-council-brand {")
     image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
     brand_css = source[brand_start:image_start]
