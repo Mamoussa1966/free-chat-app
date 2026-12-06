@@ -8646,3 +8646,45 @@ On PR #162 exact head `3a4d58aecaab277bb1a110c2886f0dc39ec94365`:
 No checks are pending or failed on the PR. PR #162 nevertheless remains OPEN / DRAFT / UNMERGED. The established controlled Production Promotion workflow requires the owner to personally review the exact diff, mark the PR Ready, and manually dispatch as Mamoussa1966 with PR `162`, expected head `3a4d58aecaab277bb1a110c2886f0dc39ec94365`, confirmation `PROMOTE 3a4d58aecaab`, and owner attestation `OWNER-SELF-REVIEW 3a4d58aecaab277bb1a110c2886f0dc39ec94365`. The protected Production environment latch must already pass and must not be changed. The connected GitHub action surface has no workflow_dispatch call; no direct merge bypass or assistant-generated owner attestation was used.
 
 Production `gitops-v0.4-final` is still IDENTICAL to `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`. There has been no Production merge or deployment. Test PASS does not close Production durable authenticated Message→Request→Round save/readback, which remains UNKNOWN pending an isolated Production canary and its separate authorization. G9 CLOSED — PASS, Auth Refresh PASS, report (16), loaded-module fingerprints, selected Bridge targets, and previous HOTFIX164.30 closure PASS remain preserved. Strict $0 maintained.
+
+
+---
+
+## 2026-12-06 — PR #162 merged; exact Production HEAD and post-merge CI PASS; protected promotion preflight failed
+
+Detailed record: [PR #162 post-merge reconciliation](../evidence/continuation/20261206-v26.3-pr162-turnstile-harness.md). Current continuation plan: [V26.3 persistence acceptance plan](../evidence/continuation/20261206-v26.3-persistence-acceptance-plan.md).
+
+### Merge confirmation
+- PR #162 CLOSED / MERGED at `2026-12-06T08:45:50Z`.
+- Merge commit: `698d911f51faa8496490047f7f7a8040348e6fe9`.
+- Direct GitHub compare confirms Production `gitops-v0.4-final` is IDENTICAL to that exact SHA (ahead 0 / behind 0).
+- Merged file scope remains exactly two test-only files: `scripts/test_supabase_auth_postgrest_live.py` and `tests/test_supabase_auth_postgrest_live.py`.
+
+### Post-merge automatic push checks
+All four completed successfully on merge commit `698d911f51faa8496490047f7f7a8040348e6fe9`:
+- AI Council CI #2709 / run `47629554895`, job `146018685529`: SUCCESS.
+- HOTFIX164.15 #255 / run `47629555003`, job `146018685915`: SUCCESS.
+- HOTFIX164.16 #238 / run `47629555002`, job `146018686183`: SUCCESS.
+- HOTFIX164.17 #234 / run `47629555063`, job `146018686076`: SUCCESS.
+- HOTFIX164.15's separate `Publish only after explicit final-closure evidence` job was SKIPPED by the push-event condition. No GitHub Release publication is claimed.
+
+### Controlled promotion workflow outcome — FAILURE
+- Controlled Production Promotion run #1 / `47629859619`: FAILURE.
+- Preflight job `146019667561` failed at its first gate with `PROMOTION_BLOCKED: PR must be open and ready for review`.
+- At dispatch time, PR #162 was already CLOSED / MERGED; accordingly the workflow's merge/post-merge job `146019692255` was SKIPPED. The controlled workflow did not perform the merge and did not produce a successful promotion attestation.
+- Do not describe that workflow as PASS. Do not rerun it against the closed PR, bypass it, revert or create another merge.
+
+### Hosted deployment status
+- Production source SHA is verified as `698d911f51faa8496490047f7f7a8040348e6fe9`.
+- The merged change is test-harness-only; no runtime application code or Cloudflare Worker source/configuration changed. No Worker deployment was performed or required.
+- Streamlit live runtime SHA remains UNVERIFIED; the accessible read-only web fetch did not expose the app or `/_stcore/health` response. Production branch HEAD plus CI success is not a runtime deployment attestation.
+- Existing Cloudflare active-traffic evidence is not re-attested by this PR.
+
+### Gate preservation
+- Test Auth/PostgREST behavior: PASS on dedicated Test project.
+- Production source merge and post-merge push CI: PASS.
+- Controlled Production Promotion workflow: FAILURE (PR was already closed/merged).
+- Streamlit runtime identity: UNVERIFIED.
+- Production authenticated distinct-session durable Message→Request→Round persistence: UNKNOWN; Test PASS is not Production proof.
+- G9 CLOSED — PASS, Auth Refresh PASS, report (16), loaded-module fingerprints, selected Bridge evidence, and previous HOTFIX164.30 historical closure PASS remain unchanged.
+- Strict $0 preserved. No secret/DB/Auth/RLS/Cloudflare/billing/permission/provider modification, Worker deployment, or paid action occurred during this reconciliation.
