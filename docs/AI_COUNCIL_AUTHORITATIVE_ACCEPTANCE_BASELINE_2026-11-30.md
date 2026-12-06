@@ -9370,3 +9370,13 @@ This entry supersedes the incorrect interpretation in the PR #171 checkpoint tha
 - PR #173 remains Draft / OPEN / UNMERGED. No production merge, hosted rollout, Worker deployment, provider API call, Cloudflare API call, database write, paid operation, secret/permission/billing mutation, or production configuration change occurred. Strict $0 remains binding.
 - Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. This source change does not prove the hosted Streamlit process SHA; obtain a fresh owner-visible runtime attestation after any later promotion.
 - Durable note: [PR #173 status frame restoration and sidebar evidence relocation](../evidence/continuation/20261206-pr173-status-frame-and-sidebar-evidence.md).
+
+
+### PR #173 follow-up — mobile assertion calibration (2026-12-06)
+
+- The first mobile run [#47690225697](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690225697) failed because the test incorrectly required the status frame to equal 98% of the full viewport. The observed frame was 358px / 390px = 91.79%, consistent with the normal 16px Streamlit page gutters on both sides. This was an overly strict test assertion, not evidence that the application frame remained at 80%.
+- The assertion was corrected to require at least 90% of viewport width, which distinguishes the normal full-width layout from the former 80% frame. No application code changed in this correction.
+- Updated exact candidate head: `60a5e6a602e0c7429a881560092e46eac72993d1`.
+- New exact-head runs: AI Council CI [#47690448898](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448898), Mobile UI [#47690448895](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448895), Voice [#47690448920](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448920), Supabase RLS [#47690448987](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448987). Still in progress at this checkpoint. Dependabot [#47690448961](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448961) skipped by configured condition.
+- PR #173 remains Draft / OPEN / UNMERGED. No Production change or deployment. Strict $0 preserved.
+- Updated durable note: [PR #173 status frame restoration and sidebar evidence relocation](../evidence/continuation/20261206-pr173-status-frame-and-sidebar-evidence.md), note follow-up commit `ac3caed5d6f08010b0269ca7a8d5a892a839b1ba`.
