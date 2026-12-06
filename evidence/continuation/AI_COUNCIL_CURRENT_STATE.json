@@ -1,16 +1,16 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.4",
+  "snapshot_version": "2026-12-06.5",
   "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "92376dd9edbed137b573ad48d70fc685de81bc32",
+    "baseline_blob_sha_before_this_snapshot": "0ab3d296738f7cb91b3f02e6b474674e9dc095d1",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7458008636,
-    "precedence": "The Baseline governs, then the newest actual Issue #79 comment; this snapshot is derived after Issue #79 comment 7457050557. Re-read live Production refs and exact-run evidence before acting. Older historical snapshots never override a later explicit superseding addendum.",
+    "latest_issue_comment_before_this_snapshot": 7458196887,
+    "precedence": "The Baseline governs, then the newest actual Issue #79 comment 7458196887; this snapshot was derived after that post-PR166 runtime attestation. Re-read live Production refs and exact-run evidence before acting. Older historical snapshots never override a later explicit superseding addendum.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true
   },
@@ -228,16 +228,17 @@
     },
     {
       "key": "approved_fullwidth_logo_pr166",
-      "status": "MERGED_PRODUCTION_SOURCE_AND_AUTOMATED_MOBILE_ACCEPTANCE_PASS_AWAITING_HOSTED_RUNTIME_OWNER_OBSERVATION",
+      "status": "RUNTIME_IDENTITY_OWNER_ATTESTED_PASS; PHYSICAL_ARTWORK_DISPLAY_CONFIRMATION_PENDING",
       "requested_once": true,
       "completed_on": "2026-12-06",
       "pr": 166,
       "pr_head": "627425f14553fcb30000442c4bd7532930524e05",
       "production_head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
       "expected_runtime_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
-      "result": "Exact owner-approved 1536×1024 PNG renders through native Streamlit st.image at mobile viewport width without crop, fading or filter. Final PR-head tests and all six exact-merge push workflows passed. Hosted runtime confirmation remains pending.",
-      "no_repeat_until": "owner supplies fresh hosted runtime report for the new SHA or explicitly asks to resume",
-      "do_not_request_again_before_then": true
+      "result": "Hosted Streamlit runtime SHA 2e8f07214fcfea72a4ff1df8035fa0bf13cce022, process start 16:23:34 AST / 13:23:34 UTC, PID 286, linux_procfs, HOTFIX123 PASS and Runtime Match=True are owner-attested and match live Production HEAD exactly. All six exact-merge workflows and automated image acceptance remain PASS. Physical edge-to-edge appearance on handset is not yet stated; physical clipboard-button source is not explicitly confirmed.",
+      "no_repeat_until": "Owner supplies the physical artwork visual result or explicitly asks to resume that narrow check.",
+      "do_not_request_again_before_then": true,
+      "next_required_delta": "Only owner visual confirmation that the approved artwork appears edge-to-edge on the physical handset; do not request runtime SHA/process details again."
     }
   ],
   "zero_cost_and_safety": {
@@ -273,7 +274,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "Production gitops-v0.4-final HEAD 2e8f07214fcfea72a4ff1df8035fa0bf13cce022; PR #166 merged. The uploaded ai_council_brand.png (1536×1024) now renders edge-to-edge on mobile with no crop/fade/filter. Final PR-head checks and all six exact-merge push workflows SUCCESS. Hosted Streamlit runtime SHA/physical handset observation awaits owner confirmation; expected SHA is 2e8f07214fcfea72a4ff1df8035fa0bf13cce022. Production Persistence CLOSED/PASS; G9 CLOSED/PASS with Cloudflare residual caveats; Auth Refresh PASS; owner release decision PUBLIC BETA — GO remains unchanged. The existing Cloudflare integration reported a canary build/version, but traffic and billing remain UNVERIFIED. Strict $0 maintained.",
+  "current_user_visible_summary": "Production gitops-v0.4-final HEAD 2e8f07214fcfea72a4ff1df8035fa0bf13cce022; PR #166 merged. Owner supplied a fresh hosted Streamlit runtime report at the exact current Production SHA: PASS — OWNER-ATTESTED (process started 2026-12-06 16:23:34 AST, PID 286; HOTFIX123 PASS, Runtime Match=True). All six exact-merge workflows SUCCESS and automated mobile image acceptance PASS. The only remaining PR #166 owner-side handset item is explicit visual confirmation that the approved artwork appears edge-to-edge. Physical clipboard-button use is not inferred from the pasted report. Production Persistence CLOSED/PASS; G9 CLOSED/PASS with Cloudflare residual caveats; Auth Refresh PASS; owner release decision PUBLIC BETA — GO remains unchanged. Current-HEAD Cloudflare traffic/billing/Workers AI evidence remains UNVERIFIED. Strict $0 maintained.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -410,6 +411,38 @@
       "build_id": "a8bf2a36-10fd-42dd-b2ae-8e9ffc935f17",
       "version_id": "117d6b4e-c7b5-4414-977c-0f970098caf2",
       "note": "Automatically reported by the existing GitHub integration after merge. This is not proof of current traffic, billing, billable usage or Workers AI usage; PR #166 did not edit Worker source/config or routing."
-    }
+    },
+    "hosted_runtime_observation": {
+      "status": "PASS_OWNER_ATTESTED_RUNTIME_IDENTITY_MATCH",
+      "runtime_checkout_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+      "source": "git_rev_parse_HEAD",
+      "reference_branch": "gitops-v0.4-final",
+      "process_started_at_ast": "2026-12-06 16:23:34 AST",
+      "process_started_at_utc": "2026-12-06 13:23:34 UTC",
+      "pid": 286,
+      "process_metadata_source": "linux_procfs",
+      "hotfix123_release_identity_gate": "PASS",
+      "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+      "runtime_match": true,
+      "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+      "hotfix145": "Core Preserved",
+      "owner_attested": true,
+      "github_production_ref_comparison": "IDENTICAL_0_AHEAD_0_BEHIND",
+      "pr166_merge_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+      "exact_merge_push_workflows": "ALL_SIX_SUCCESS",
+      "provenance_note": "Owner-supplied runtime report; assistant did not independently inspect the hosted process."
+    },
+    "physical_handset_visual_observation": {
+      "status": "AWAITING_OWNER_CONFIRMATION",
+      "required_delta": "Confirm whether the approved artwork is visible edge-to-edge on the physical handset.",
+      "do_not_request_runtime_sha_or_process_metadata_again": true
+    },
+    "clipboard_observation": {
+      "automated_browser_acceptance": "PASS — exact final PR-head test reads and asserts the complete five-line payload.",
+      "owner_message_contains_all_five_diagnostic_categories": true,
+      "owner_explicitly_attributed_message_to_physical_copy_button": false,
+      "disposition": "Do not claim a new physical handset copy-button interaction from the runtime message alone."
+    },
+    "conclusion": "Current hosted Streamlit runtime SHA/process identity is PASS — OWNER-ATTESTED and matches the live Production ref. PR #166 source merge, exact PR-head checks, all six exact-merge push workflows and automated artwork/clipboard browser acceptance remain PASS. Only physical handset visual confirmation of edge-to-edge artwork remains pending; physical clipboard-button provenance is not asserted."
   }
 }
