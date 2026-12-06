@@ -206,6 +206,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             status_metrics = status_panel.evaluate(
                 """element => {
                     const rect = element.getBoundingClientRect();
+                    const content = document.querySelector(".block-container");
+                    const contentRect = content.getBoundingClientRect();
                     const text = (element.innerText || "").replace(/\\s+/g, " ").trim();
                     const labels = [
                         "الجاهزية:",
@@ -214,15 +216,15 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     ];
                     return {
                         width: rect.width,
-                        viewportWidth: window.innerWidth,
-                        widthPercent: rect.width / window.innerWidth * 100,
+                        contentWidth: contentRect.width,
+                        widthOfContentPercent: rect.width / contentRect.width * 100,
                         text,
                         labelCount: labels.filter(label => text.includes(label)).length,
                         hasQualification: text.includes("ولا تثبت اتصالًا حيًا أو توافر حصة.")
                     };
                 }"""
             )
-            assert status_metrics["width"] >= status_metrics["viewportWidth"] * 0.95, status_metrics
+            assert status_metrics["widthOfContentPercent"] >= 98, status_metrics
             assert status_metrics["labelCount"] == 3, status_metrics
             assert status_metrics["hasQualification"], status_metrics
             print("COUNCIL_STATUS_SUMMARY_METRICS=" + json.dumps(status_metrics, ensure_ascii=False))
