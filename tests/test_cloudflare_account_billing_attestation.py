@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from cloudflare_account_billing_attestation import (
+    summarize_billable_usage_v2,
     summarize_billing_credits,
     summarize_billing_profile,
     summarize_spend_policies,
@@ -393,3 +394,99 @@ def test_workers_ai_analytics_errors_and_malformed_rows_fail_closed() -> None:
         }]}}
     }, utc_date="2026-12-02")
     assert malformed["status"] == "PARTIAL_UNVERIFIED"
+
+
+def test_billable_usage_v2_summarizes_metered_rows_and_workers_ai_without_pii() -> None:
+    result = summarize_billable_usage_v2({
+        "success": True,
+        "result": [
+            {
+                "x_ProductFamilyName": "Workers AI",
+                "x_BillableMetricName": "Workers AI Neurons",
+                "ConsumedQuantity": 12500,
+                "ConsumedUnit": "Neurons",
+                "BillingAccountName": "private account name",
+                "BillingAccountId": "private-account-id",
+                "invoice_id": "private-invoice",
+            },
+            {
+                "x_ProductFamilyName": "Workers",
+                "x_BillableMetricName": "Workers Standard Requests",
+                "ConsumedQuantity": 900,
+                "ConsumedUnit": "Requests",
+            },
+        ],
+    }, metric="usage")
+    assert result["status"] == "PASS_READ_USAGE_ROWS"
+    assert result["record_count"] == 2
+    assert result["product_families"] == ["Workers", "Workers AI"]
+    assert result["workers_ai_usage_status"] == "PASS_READ"
+    assert result["workers_ai_record_count"] == 1
+    assert result["workers_ai_consumed_quantity_by_unit"]["Neurons"]["consumed_quantity_total"] == 12500
+    assert result["billing_account_identifiers_exported"] is False
+    serialized = repr(result)
+    for private_value in ("private account name", "private-account-id", "private-invoice"):
+        assert private_value not in serialized
+
+
+def test_billable_usage_v2_summarizes_zero_and_nonzero_cost_by_currency() -> None:
+    result = summarize_billable_usage_v2({
+        "success": True,
+        "result": [
+            {
+                "x_ProductFamilyName": "Workers AI",
+                "x_BillableMetricName": "Workers AI Neurons",
+                "BillingCurrency": "USD",
+                "BilledCost": 0,
+                "EffectiveCost": 0,
+            },
+            {
+                "x_ProductFamilyName": "Workers",
+                "x_BillableMetricName": "Workers Requests",
+                "BillingCurrency": "USD",
+                "BilledCost": 0.25,
+                "EffectiveCost": 0.20,
+            },
+        ],
+    }, metric="cost")
+    assert result["status"] == "PASS_READ_COST_ROWS"
+    assert result["record_count"] == 2
+    assert result["billed_cost_by_currency"] == {"USD": 0.25}
+    assert result["effective_cost_by_currency"] == {"USD": 0.20}
+    assert result["workers_ai_cost_status"] == "PASS_READ_COST_ROWS"
+    assert result["workers_ai_billed_cost_by_currency"] == {"USD": 0.0}
+    assert result["invoice_identifiers_or_urls_exported"] is False
+
+
+def test_billable_usage_v2_empty_results_are_not_zero_usage_or_cost() -> None:
+    empty = {"success": True, "result": []}
+    usage = summarize_billable_usage_v2(empty, metric="usage")
+    cost = summarize_billable_usage_v2(empty, metric="cost")
+    assert usage["status"] == "NO_ROWS_RETURNED_NOT_ZERO_USAGE"
+    assert usage["record_count"] == 0
+    assert cost["status"] == "NO_ROWS_RETURNED_NOT_ZERO_COST"
+    assert "not proof of zero usage, zero cost" in cost["interpretation"]
+
+
+def test_billable_usage_v2_errors_and_invalid_rows_fail_closed() -> None:
+    errored = summarize_billable_usage_v2({
+        "success": True,
+        "errors": [{"message": "private vendor diagnostic"}],
+        "result": [],
+    }, metric="usage")
+    assert errored["status"] == "UNVERIFIED_BILLABLE_USAGE_V2_ERRORS"
+    assert "private vendor diagnostic" not in repr(errored)
+
+    malformed = summarize_billable_usage_v2({
+        "success": True,
+        "result": [
+            {"x_ProductFamilyName": "Workers", "ConsumedQuantity": "unknown", "ConsumedUnit": "Requests"}
+        ],
+    }, metric="usage")
+    assert malformed["status"] == "PARTIAL_UNVERIFIED"
+    assert malformed["invalid_record_count"] == 1
+
+
+def test_billable_usage_v2_invalid_metric_and_missing_payload_fail_closed() -> None:
+    assert summarize_billable_usage_v2({"success": True, "result": []}, metric="invoice")["status"] == "UNVERIFIED_INVALID_METRIC"
+    assert summarize_billable_usage_v2(None, metric="usage")["status"] == "UNVERIFIED_BILLABLE_USAGE_V2_RESPONSE"

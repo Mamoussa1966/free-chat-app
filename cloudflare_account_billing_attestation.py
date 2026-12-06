@@ -534,3 +534,210 @@ def summarize_workers_ai_usage_analytics(payload: Any, *, utc_date: str) -> dict
         "model_ids_exported": False,
         "request_sources_exported": False,
     }
+
+
+def summarize_billable_usage_v2(payload: Any, *, metric: str) -> dict[str, Any]:
+    """Project Cloudflare's read-only Billable Usage v2 response into safe aggregates.
+
+    The v2 POST endpoint supports both metered quantities and rated costs. It
+    includes metered usage covered by free allowances. Empty cost results can
+    mean that the account's data source does not provide cost rows; empty
+    results are therefore never treated as proof of zero usage or zero cost.
+    """
+    normalized_metric = str(metric or "").strip().lower()
+    if normalized_metric not in {"usage", "cost"}:
+        return {"status": "UNVERIFIED_INVALID_METRIC", "metric": "not_returned"}
+    if not isinstance(payload, dict) or payload.get("success") is not True:
+        return {
+            "status": "UNVERIFIED_BILLABLE_USAGE_V2_RESPONSE",
+            "metric": normalized_metric,
+        }
+    errors = payload.get("errors")
+    if isinstance(errors, list) and errors:
+        return {
+            "status": "UNVERIFIED_BILLABLE_USAGE_V2_ERRORS",
+            "metric": normalized_metric,
+            "api_error_count": len(errors),
+            "raw_api_errors_exported": False,
+        }
+    rows = payload.get("result")
+    if not isinstance(rows, list):
+        return {
+            "status": "UNVERIFIED_BILLABLE_USAGE_V2_RESULT_SHAPE",
+            "metric": normalized_metric,
+        }
+    if not rows:
+        return {
+            "status": (
+                "NO_ROWS_RETURNED_NOT_ZERO_USAGE"
+                if normalized_metric == "usage"
+                else "NO_ROWS_RETURNED_NOT_ZERO_COST"
+            ),
+            "metric": normalized_metric,
+            "record_count": 0,
+            "billing_account_identifiers_exported": False,
+            "invoice_identifiers_or_urls_exported": False,
+            "raw_rows_exported": False,
+            "interpretation": (
+                "No rows were returned. This is not proof of zero usage, zero cost, "
+                "a Free account plan, or the absence of charges."
+            ),
+        }
+
+    invalid_rows = 0
+    workers_ai_rows = 0
+    if normalized_metric == "usage":
+        usage_totals: dict[tuple[str, str], dict[str, float | int]] = {}
+        workers_ai_totals: dict[str, dict[str, float | int]] = {}
+        for row in rows:
+            if not isinstance(row, dict):
+                invalid_rows += 1
+                continue
+            family = _short_string(row.get("x_ProductFamilyName"), 64)
+            metric_name = _short_string(row.get("x_BillableMetricName"), 80)
+            unit = _short_string(row.get("ConsumedUnit"), 32)
+            quantity = _finite_number(row.get("ConsumedQuantity"))
+            if (
+                family == "not_returned"
+                or unit == "not_returned"
+                or quantity is None
+                or quantity < 0
+            ):
+                invalid_rows += 1
+                continue
+            key = (family, unit)
+            aggregate = usage_totals.setdefault(
+                key, {"record_count": 0, "consumed_quantity_total": 0.0}
+            )
+            aggregate["record_count"] += 1
+            aggregate["consumed_quantity_total"] += quantity
+
+            is_workers_ai = (
+                "workers ai" in family.lower()
+                or "workers ai" in metric_name.lower()
+            )
+            if is_workers_ai:
+                workers_ai_rows += 1
+                ai_aggregate = workers_ai_totals.setdefault(
+                    unit, {"record_count": 0, "consumed_quantity_total": 0.0}
+                )
+                ai_aggregate["record_count"] += 1
+                ai_aggregate["consumed_quantity_total"] += quantity
+
+        valid_count = sum(int(value["record_count"]) for value in usage_totals.values())
+        status = (
+            "PASS_READ_USAGE_ROWS"
+            if invalid_rows == 0 and valid_count == len(rows)
+            else "PARTIAL_UNVERIFIED"
+        )
+        return {
+            "status": status,
+            "metric": "usage",
+            "record_count": len(rows),
+            "valid_record_count": valid_count,
+            "invalid_record_count": invalid_rows,
+            "product_families": sorted({family for family, _ in usage_totals}),
+            "usage_by_product_family_and_unit": [
+                {
+                    "product_family": family,
+                    "consumed_unit": unit,
+                    "record_count": int(values["record_count"]),
+                    "consumed_quantity_total": round(float(values["consumed_quantity_total"]), 8),
+                }
+                for (family, unit), values in sorted(usage_totals.items())
+            ],
+            "workers_ai_usage_status": (
+                "PASS_READ" if workers_ai_rows
+                else "NO_WORKERS_AI_RECORDS_IN_RETURNED_ROWS_NOT_ZERO_USAGE"
+            ),
+            "workers_ai_record_count": workers_ai_rows,
+            "workers_ai_consumed_quantity_by_unit": {
+                unit: {
+                    "record_count": int(values["record_count"]),
+                    "consumed_quantity_total": round(float(values["consumed_quantity_total"]), 8),
+                }
+                for unit, values in sorted(workers_ai_totals.items())
+            },
+            "billing_account_identifiers_exported": False,
+            "invoice_identifiers_or_urls_exported": False,
+            "raw_rows_exported": False,
+            "interpretation": (
+                "Returned metered quantities include usage that may be covered by free-tier allowances; "
+                "these quantities are not a bill or an account-plan classification."
+            ),
+        }
+
+    billed_by_currency: dict[str, float] = {}
+    effective_by_currency: dict[str, float] = {}
+    workers_ai_billed_by_currency: dict[str, float] = {}
+    workers_ai_effective_by_currency: dict[str, float] = {}
+    effective_missing_count = 0
+    workers_ai_record_count = 0
+    valid_count = 0
+    for row in rows:
+        if not isinstance(row, dict):
+            invalid_rows += 1
+            continue
+        family = _short_string(row.get("x_ProductFamilyName"), 64)
+        metric_name = _short_string(row.get("x_BillableMetricName"), 80)
+        currency = row.get("BillingCurrency")
+        currency = currency.upper() if isinstance(currency, str) and len(currency) == 3 and currency.isalpha() else "not_returned"
+        billed = _finite_number(row.get("BilledCost"))
+        effective = _finite_number(row.get("EffectiveCost"))
+        if family == "not_returned" or currency == "not_returned" or billed is None:
+            invalid_rows += 1
+            continue
+        valid_count += 1
+        billed_by_currency[currency] = billed_by_currency.get(currency, 0.0) + billed
+        if effective is None:
+            effective_missing_count += 1
+        else:
+            effective_by_currency[currency] = effective_by_currency.get(currency, 0.0) + effective
+        is_workers_ai = (
+            "workers ai" in family.lower()
+            or "workers ai" in metric_name.lower()
+        )
+        if is_workers_ai:
+            workers_ai_record_count += 1
+            workers_ai_billed_by_currency[currency] = workers_ai_billed_by_currency.get(currency, 0.0) + billed
+            if effective is not None:
+                workers_ai_effective_by_currency[currency] = workers_ai_effective_by_currency.get(currency, 0.0) + effective
+
+    return {
+        "status": (
+            "PASS_READ_COST_ROWS"
+            if invalid_rows == 0 and valid_count == len(rows)
+            else "PARTIAL_UNVERIFIED"
+        ),
+        "metric": "cost",
+        "record_count": len(rows),
+        "valid_record_count": valid_count,
+        "invalid_record_count": invalid_rows,
+        "billed_cost_by_currency": {
+            currency: round(value, 8) for currency, value in sorted(billed_by_currency.items())
+        },
+        "effective_cost_by_currency": {
+            currency: round(value, 8) for currency, value in sorted(effective_by_currency.items())
+        },
+        "effective_cost_missing_record_count": effective_missing_count,
+        "workers_ai_cost_status": (
+            "PASS_READ_COST_ROWS" if workers_ai_record_count
+            else "NO_WORKERS_AI_COST_ROWS_NOT_ZERO_CHARGES"
+        ),
+        "workers_ai_record_count": workers_ai_record_count,
+        "workers_ai_billed_cost_by_currency": {
+            currency: round(value, 8) for currency, value in sorted(workers_ai_billed_by_currency.items())
+        },
+        "workers_ai_effective_cost_by_currency": {
+            currency: round(value, 8) for currency, value in sorted(workers_ai_effective_by_currency.items())
+        },
+        "billing_account_identifiers_exported": False,
+        "invoice_identifiers_or_urls_exported": False,
+        "billing_addresses_or_payment_details_exported": False,
+        "raw_rows_exported": False,
+        "interpretation": (
+            "Cost fields are reported only for cost rows returned by Cloudflare. The v2 cost metric "
+            "may return no rows when the underlying data source does not support cost; an empty result "
+            "is not proof of zero cost or absence of charges."
+        ),
+    }

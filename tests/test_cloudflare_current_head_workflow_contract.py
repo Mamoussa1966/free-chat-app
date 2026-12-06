@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+
+def test_controlled_account_acceptance_runs_on_owner_production_push() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+
+    assert "push:" in workflow
+    assert "      - gitops-v0.4-final" in workflow
+    assert "github.event_name == 'push'" in workflow
+    assert "github.actor == 'Mamoussa1966'" in workflow
+    assert "environment: acceptance-readonly" in workflow
+
+
+def test_worker_source_attestation_is_scoped_to_worker_directory_not_app_head() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+
+    assert 'worker_source_path = "cloudflare/ai-council-cloudflare-canary"' in workflow
+    assert '"/commits?path=" + worker_source_path' in workflow
+    assert '"/commits/" + target_worker_source_sha + "/check-runs?per_page=100"' in workflow
+    assert "expected_commit=target_worker_source_sha" in workflow
+    assert 'report["cloudflare"]["target_production_sha"] = target_production_sha' in workflow
+
+
+def test_billable_usage_v2_uses_only_fixed_read_only_query_metrics() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+
+    assert workflow.count('post_json(\n                  root + "/billable/usage"') == 2
+    assert '"Metric": "usage"' in workflow
+    assert '"Metric": "cost"' in workflow
+    assert '"Granularity": "DAILY"' in workflow
+    assert '"TimePeriod": usage_time_period' in workflow
+    assert '"cloudflare_billable_usage_post_is_read_only": True' in workflow
+    assert 'usage_url = root + "/billable/usage?from="' not in workflow
+    assert "graphql_mutations_used" in workflow
+
+
+def test_controlled_account_inline_readonly_report_script_is_valid_python() -> None:
+    import ast
+    import textwrap
+
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+    step = workflow.split(
+        "- name: Read allowlisted account settings and create a sanitized report",
+        1,
+    )[1]
+    heredoc = "          python - <<'PY'\n"
+    assert heredoc in step
+    source = step.split(heredoc, 1)[1].split("\n          PY\n", 1)[0]
+    ast.parse(textwrap.dedent(source))
+
+
+def test_github_json_array_is_opted_in_only_for_worker_source_history() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+
+    assert "def get_json(url, token, agent, *, allow_list=False):" in workflow
+    assert "allow_list=True" in workflow
+    assert "or (allow_list and isinstance(value, list))" in workflow
+
+
+def test_billable_cost_query_preserves_native_currency_breakdown() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+    cost_block = workflow.split('cost_payload = {', 1)[1].split('}', 1)[0]
+    assert '"Metric": "cost"' in cost_block
+    assert '"TimePeriod": usage_time_period' in cost_block
+    assert '"Granularity"' not in cost_block
