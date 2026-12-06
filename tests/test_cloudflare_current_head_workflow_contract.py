@@ -69,3 +69,16 @@ def test_controlled_account_inline_readonly_report_script_is_valid_python() -> N
     assert heredoc in step
     source = step.split(heredoc, 1)[1].split("\n          PY\n", 1)[0]
     ast.parse(textwrap.dedent(source))
+
+
+def test_github_json_array_is_opted_in_only_for_worker_source_history() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+
+    assert "def get_json(url, token, agent, *, allow_list=False):" in workflow
+    assert "allow_list=True" in workflow
+    assert "or (allow_list and isinstance(value, list))" in workflow
