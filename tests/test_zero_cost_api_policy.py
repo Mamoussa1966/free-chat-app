@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from unittest.mock import patch
 
 import providers
@@ -15,6 +16,17 @@ def _setting(values):
                 return values[name]
         return None
     return read
+
+
+def _confirmed_gemini_settings(api_key, project_id="ai-council-test-1"):
+    return {
+        "GEMINI_API_ZERO_COST_CONFIRMED": "true",
+        "GEMINI_PROJECT_ID": project_id,
+        "GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID": project_id,
+        "GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256": hashlib.sha256(
+            api_key.encode("utf-8")
+        ).hexdigest(),
+    }
 
 
 def test_gemini_dispatch_requires_explicit_free_tier_confirmation(monkeypatch):
@@ -36,7 +48,7 @@ def test_gemini_dispatch_filters_only_officially_listed_free_models(monkeypatch)
             "gemini-3.5-flash,gemini-2.5-flash,gemini-2.0-flash,"
             "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
         ),
-        "GEMINI_API_ZERO_COST_CONFIRMED": "true",
+        **_confirmed_gemini_settings("fake-gemini-key"),
     }
     monkeypatch.setattr(providers, "_setting", _setting(values))
 
@@ -123,7 +135,7 @@ def test_voice_transcription_is_blocked_until_free_tier_is_confirmed(monkeypatch
 def test_voice_transcription_rejects_unapproved_model_ids_without_network(monkeypatch):
     values = {
         "GEMINI_API_KEY": "fake-gemini-key",
-        "GEMINI_API_ZERO_COST_CONFIRMED": "true",
+        **_confirmed_gemini_settings("fake-gemini-key"),
         "GEMINI_TRANSCRIBE_MODEL": "gemini-2.0-flash",
     }
     monkeypatch.setattr(providers, "_setting", _setting(values))
@@ -143,3 +155,66 @@ def test_voice_transcription_rejects_unapproved_model_ids_without_network(monkey
     assert result["status"] == "FAILED"
     assert "transcriber_model_not_configured" in result["error"]
     assert result["attempted_models"] == []
+
+def test_gemini_project_switch_invalidates_previous_confirmation(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "fake-gemini-key",
+        "GEMINI_FREE_MODELS": "gemini-3.8-flash",
+        **_confirmed_gemini_settings("fake-gemini-key"),
+    }
+    values["GEMINI_PROJECT_ID"] = "different-project-123"
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+
+    assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == ()
+    assert providers.gemini_free_tier_is_confirmed() is False
+
+
+def test_gemini_key_rotation_invalidates_previous_confirmation(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "rotated-fake-key",
+        "GEMINI_FREE_MODELS": "gemini-3.8-flash",
+        **_confirmed_gemini_settings("fake-gemini-key"),
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+
+    assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == ()
+    assert providers.gemini_free_tier_is_confirmed() is False
+
+
+def test_gemini_missing_project_binding_fails_closed(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "fake-gemini-key",
+        "GEMINI_FREE_MODELS": "gemini-3.8-flash",
+        "GEMINI_API_ZERO_COST_CONFIRMED": "true",
+        "GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256": hashlib.sha256(
+            b"fake-gemini-key"
+        ).hexdigest(),
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+
+    assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == ()
+    assert providers.gemini_free_tier_is_confirmed() is False
+
+
+def test_voice_transcription_rejects_a_key_that_differs_from_bound_key(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "fake-gemini-key",
+        **_confirmed_gemini_settings("fake-gemini-key"),
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+    monkeypatch.setattr(
+        providers.requests,
+        "post",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            AssertionError("unbound voice key must not reach the network")
+        ),
+    )
+
+    result = providers.transcribe_audio_gemini(
+        b"audio-bytes", "audio/wav", "different-fake-key", ("gemini-3.8-flash",)
+    )
+
+    assert result["status"] == "FAILED"
+    assert "zero_cost_policy_blocked" in result["error"]
+    assert result["attempted_models"] == []
+
