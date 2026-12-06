@@ -8545,3 +8545,41 @@ Detailed record: `evidence/continuation/20261206-v26.3-current-streamlit-runtime
 - No workflow was dispatched and no live Auth or database call occurred in this review. Strict $0 maintained.
 - Production distinct-session durable Message→Request→Round save/readback remains UNKNOWN. A Test-project PASS cannot close the Production gate. Production proof requires an isolated canary design that cannot touch existing customer data and separate explicit owner authorization for that exact scope.
 
+
+
+---
+
+## 2026-12-06 — dedicated Test Auth/PostgREST runs #110 and #111 — CAPTCHA root cause confirmed
+
+This addendum supersedes the earlier status in this Baseline and the V26.3 plan that the owner-authorized Test workflow had not yet started. The workflow subsequently ran twice; do not dispatch or rerun it again without a relevant harness correction.
+
+Durable diagnostic: [Test Auth/PostgREST runs #110 and #111 diagnosis](../evidence/continuation/20261206-v26.3-auth-postgrest-run111-diagnosis.md). Updated plan: [V26.3 persistence acceptance plan](../evidence/continuation/20261206-v26.3-persistence-acceptance-plan.md).
+
+### Exact workflow results
+- Run #110 [47627289269](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47627289269), job 146011552831: FAILURE.
+- Run #111 [47627336610](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47627336610), job 146011697169: FAILURE.
+- Both runs checked out gitops-v0.4-final at exact SHA ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e.
+- Both passed checkout, required-secret presence, exact Test project/key/account fingerprint pinning, and HTTP dependency setup. Signup was skipped as expected for auth-postgrest. The Auth/PostgREST live step failed with sanitized SupabaseAuthError; no workflow artifacts were created.
+
+### Direct Supabase Test log proof
+Read-only unified Auth logs were queried for project pidcepvwsezdrlhxqksg during 2026-12-06T08:19:30Z through 2026-12-06T08:21:30Z. Exactly two matching rows were present:
+- 2026-12-06T08:19:46Z: password-grant POST, HTTP 400, error_code=captcha_failed, request ID 01a24a70-0751-7248-b52a-823a69b7837e (Run #110).
+- 2026-12-06T08:20:16Z: password-grant POST, HTTP 400, error_code=captcha_failed, request ID 01a24a70-7ce6-7de0-9fd2-5c8dc8f78217 (Run #111).
+
+### Confirmed cause and operation boundary
+- scripts/test_supabase_auth_postgrest_live.py invokes auth.sign_in(email_a, password_a) with no captcha_token; the second account call is also tokenless.
+- supabase_auth.py::_captcha_security_metadata(None) returns an empty object, so the request has no gotrue_meta_security.captcha_token. The enforced Test CAPTCHA rejects the first password-grant login with HTTP 400 captcha_failed.
+- The script stops at the first session_a = auth.sign_in(...) line. It never attempts account B login, session refresh, constructs PostgREST repositories, creates the randomized temporary conversation row, or reaches cleanup. These runs did not write a PostgREST row.
+- This is a CAPTCHA-token integration gap in the Test harness, not evidence of an invalid password and not an RLS denial.
+
+### Safe corrective path
+- Existing Production source scripts/test_auth_refresh_live.py already implements Test-only token acquisition using Cloudflare's documented public Turnstile test sitekey 1x00000000000000000000AA, pinned Playwright/Chromium, transient token handling, and auth.sign_in(..., captcha_token=...). Its corresponding prior exact-head test evidence is retained above.
+- Proposed harness correction: reuse that proven mechanism in scripts/test_supabase_auth_postgrest_live.py, acquire a fresh one-use token for each account, and pass it to each sign-in. Keep Test CAPTCHA enabled. Do not disable CAPTCHA, alter Supabase/Cloudflare settings or secrets, put tokens/passwords into workflow inputs/logs, or use service-role credentials.
+- No source edit, PR, or further workflow run was made in this diagnosis. Any validation after a harness change must remain Test-only and should be one justified run, not repeated blind dispatches.
+
+### Acceptance impact and invariants
+- Test Auth/PostgREST acceptance remains FAIL / NOT_ACCEPTED pending the CAPTCHA-aware harness correction and a successful Test-only run.
+- Production authenticated distinct-session durable Message→Request→Round save/readback remains UNKNOWN. Test evidence cannot close the Production gate.
+- Production gitops-v0.4-final remains IDENTICAL to ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e.
+- G9 CLOSED — PASS, Auth Refresh PASS, report (16), V26.3 loaded-module fingerprints, strict live Bridge proof for the two selected target Requests, and prior HOTFIX164.30 historical closure PASS remain unchanged.
+- Strict $0 preserved. No Test/Production database write, Auth/RLS setting change, secret read/export/change, Cloudflare setting change, provider API call, merge, deployment, paid action, or workflow rerun occurred during the diagnosis.
