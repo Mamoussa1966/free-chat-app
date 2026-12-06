@@ -129,14 +129,35 @@ def _close_sidebar(page) -> None:
     sidebar.wait_for(state="attached", timeout=10_000)
     if sidebar.get_attribute("data-collapsed") != "false":
         return
-    page.mouse.click(30, 30)
-    page.wait_for_function(
-        """() => {
-            const element = document.querySelector('[data-testid="stSidebar"]');
-            return !!element && element.getAttribute("data-collapsed") === "true";
-        }""",
-        timeout=10_000,
-    )
+
+    # On a phone the open sidebar is a drawer. Click its visible backdrop;
+    # the top-left control changes position/ownership while the drawer is open.
+    bounds = sidebar.bounding_box()
+    viewport = page.viewport_size
+    if bounds and viewport and bounds["x"] + bounds["width"] < viewport["width"] - 8:
+        x = min(viewport["width"] - 4, bounds["x"] + bounds["width"] + 6)
+        y = min(viewport["height"] - 12, max(80, bounds["y"] + bounds["height"] * 0.65))
+        page.mouse.click(x, y)
+    else:
+        page.keyboard.press("Escape")
+
+    try:
+        page.wait_for_function(
+            """() => {
+                const element = document.querySelector('[data-testid="stSidebar"]');
+                return !!element && element.getAttribute("data-collapsed") === "true";
+            }""",
+            timeout=3_000,
+        )
+    except Exception:
+        page.keyboard.press("Escape")
+        page.wait_for_function(
+            """() => {
+                const element = document.querySelector('[data-testid="stSidebar"]');
+                return !!element && element.getAttribute("data-collapsed") === "true";
+            }""",
+            timeout=10_000,
+        )
 
 
 def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app):
