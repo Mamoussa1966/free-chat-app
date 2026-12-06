@@ -4909,34 +4909,32 @@ def _render_operational_evidence_cockpit(
     runtime_attestation: dict,
     release_identity: dict,
 ) -> None:
-    """Show exact-SHA CI, process identity and separate Cloudflare residuals."""
+    """Render detailed operational evidence in the sidebar, away from the chat room."""
     report = build_operational_evidence_cockpit(
         runtime_commit,
         runtime_commit_proven,
         runtime_attestation,
         release_identity,
     )
-    with st.expander("🛰️ لوحة حداثة الأدلة التشغيلية", expanded=False):
-        runtime_state = "MATCH" if report["runtime"]["matches_evidence_baseline"] else "NOT_BOUND"
-        ci_state = report["production_ci"]["status"]
-        cloudflare_state = report["cloudflare_account_evidence"]["classification"]
-        cols = st.columns(3)
-        with cols[0]:
-            st.metric("Runtime", runtime_state)
+    with st.sidebar:
+        with st.expander("🛰️ الأدلة التشغيلية والإصدار", expanded=False):
+            runtime_state = "MATCH" if report["runtime"]["matches_evidence_baseline"] else "NOT_BOUND"
+            ci_state = report["production_ci"]["status"]
+            cloudflare_state = report["cloudflare_account_evidence"]["classification"]
+            st.markdown(f"**Runtime:** {runtime_state}")
             st.caption(report["runtime"]["sha"])
-        with cols[1]:
-            st.metric("Production CI", ci_state)
+            st.markdown(f"**Production CI:** {ci_state}")
             st.caption("Exact SHA-bound recorded runs")
-        with cols[2]:
-            st.metric("Cloudflare account", cloudflare_state)
-            st.caption(f"Evidence age: {report['cloudflare_account_evidence']['age_hours']} h")
-        st.markdown(f"**قرار الإصدار المعلن من المالك:** {report['owner_decisions']['public_beta']}")
-        st.markdown(f"**حالة G9:** {report['owner_decisions']['g9']}")
-        st.caption(
-            "قرار الإصدار وحالة G9 منفصلان عن التقرير التقني. PARTIAL_UNVERIFIED لا يثبت "
-            "صفر استخدام أو صفر تكلفة؛ ولوحة الأدلة لا تنفذ أي اتصال خارجي."
-        )
-        st.json(report)
+            st.markdown(f"**Cloudflare account:** {cloudflare_state}")
+            st.caption(f"عمر الدليل: {report['cloudflare_account_evidence']['age_hours']} ساعة")
+            st.markdown(f"**قرار الإصدار المعلن من المالك:** {report['owner_decisions']['public_beta']}")
+            st.markdown(f"**حالة G9:** {report['owner_decisions']['g9']}")
+            st.caption(
+                "قرار الإصدار وحالة G9 منفصلان عن التقرير التقني. PARTIAL_UNVERIFIED لا يثبت "
+                "صفر استخدام أو صفر تكلفة؛ ولوحة الأدلة لا تنفذ أي اتصال خارجي."
+            )
+            with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):
+                st.json(report)
 
 
 def _render_main_room_shell() -> None:
@@ -5020,33 +5018,6 @@ def _render_main_room_shell() -> None:
                 height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
                 max-height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
             }
-        }
-        /* Shrink the status frame itself; leave all typography at Streamlit defaults. */
-        .st-key-council-status-frame {
-            width: 80% !important;
-            max-width: 42rem !important;
-            margin: 0 auto !important;
-            box-sizing: border-box !important;
-        }
-        .st-key-council-status-frame [data-testid="stVerticalBlockBorderWrapper"] {
-            padding: 0.15rem 0.3rem !important;
-            box-sizing: border-box !important;
-        }
-        .st-key-council-status-frame [data-testid="stVerticalBlock"] {
-            gap: 0.25rem !important;
-            row-gap: 0.25rem !important;
-        }
-        .st-key-council-status-frame [data-testid="stHorizontalBlock"] {
-            gap: 0.25rem !important;
-        }
-        .st-key-council-status-frame [data-testid="stMetric"] {
-            gap: 0.15rem !important;
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-        .st-key-council-status-frame [data-testid="stCaptionContainer"] {
-            margin: 0 !important;
-            padding: 0 !important;
         }
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
@@ -6961,19 +6932,19 @@ def run_app() -> None:
         1 for result in last_round_results
         if isinstance(result, dict) and str(result.get("status") or "").upper() == "SUCCESS"
     )
+    round_value = (
+        f"{successful_round_results}/{len(last_round_results)}"
+        if last_round_results else "لم تبدأ"
+    )
     with st.container(border=True, key="council-status-frame"):
-        status_cols = st.columns(3)
-        with status_cols[0]:
-            st.metric("وكلاء مهيؤون للإرسال المجاني", f"{eligible_provider_count}/{len(get_seats())}")
-        with status_cols[1]:
-            st.metric("رسائل المحادثة", len(chat.get("messages") or []))
-        with status_cols[2]:
-            round_value = (
-                f"{successful_round_results}/{len(last_round_results)}"
-                if last_round_results else "لم تبدأ"
-            )
-            st.metric("نجاح آخر جولة", round_value)
-        st.caption("عدد الوكلاء المهيئين يعكس الاعتماد وقائمة النماذج وسياسة المجانية فقط؛ ولا يعني اختبار اتصال حيًا أو توافر حصة لحظيًا.")
+        st.markdown(
+            f"**الجاهزية:** {eligible_provider_count}/{len(get_seats())}  ·  "
+            f"**الرسائل:** {len(chat.get('messages') or [])}  ·  "
+            f"**نجاح آخر جولة:** {round_value}"
+        )
+        st.caption(
+            "الجاهزية تعكس الاعتماد وسياسة المجانية؛ ولا تثبت اتصالًا حيًا أو توافر حصة."
+        )
     st.markdown("**تنبيه الخصوصية:** لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية. في Gemini Free Tier قد تُستخدم البيانات لتحسين منتجات Google وفق شروط الطبقة المجانية؛ راجع سياسة المزود قبل إرسال أي محتوى خاص.")
 
     # Explicit per-message provider selection. Empty selection means user-only
