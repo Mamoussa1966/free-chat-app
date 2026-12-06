@@ -140,23 +140,23 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
         page = context.new_page()
         try:
             page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
-            brand = page.locator(".council-brand")
+            brand = page.locator(".st-key-council-brand")
             brand.wait_for(state="visible", timeout=45_000)
+            assert "AI Council" in brand.inner_text()
             assert "مجلس العقول" in brand.inner_text()
-            brand_mark = brand.locator("svg.council-brand-mark")
+            assert "عقول متعددة، قرار أذكى." in brand.inner_text()
+            brand_mark = brand.locator("img").first
             brand_mark.wait_for(state="visible", timeout=10_000)
             mark_box = brand_mark.bounding_box()
             assert mark_box and mark_box["width"] >= 60 and mark_box["height"] >= 60, mark_box
-            mark_visibility = brand_mark.evaluate(
-                """element => {
-                    const style = window.getComputedStyle(element);
-                    return style.display !== "none"
-                        && style.visibility !== "hidden"
-                        && Number(style.opacity) > 0
-                        && element.querySelectorAll("path").length >= 2;
-                }"""
+            mark_is_loaded = brand_mark.evaluate(
+                """element => element.complete
+                    && element.naturalWidth >= 60
+                    && element.naturalHeight >= 60
+                    && window.getComputedStyle(element).visibility !== "hidden"
+                    && Number(window.getComputedStyle(element).opacity) > 0"""
             )
-            assert mark_visibility, "Approved AI Council SVG mark is not visibly rendered."
+            assert mark_is_loaded, "Approved AI Council logo image is missing or not decoded."
             _open_sidebar(page)
 
             sidebar = page.locator('[data-testid="stSidebar"]')
