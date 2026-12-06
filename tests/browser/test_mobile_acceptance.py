@@ -290,9 +290,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["headerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
             assert initial_brand_metrics["firstVisibleContentTop"] is not None, initial_brand_metrics
             print("COUNCIL_LOGO_LAYOUT_TRACE=" + json.dumps(initial_brand_metrics, ensure_ascii=False, indent=2))
-            assert abs(
-                initial_brand_metrics["firstVisibleContentTop"] - initial_brand_metrics["spacerBottom"]
-            ) <= 1, initial_brand_metrics
+            # Strict zero-gap acceptance: the first visible semantic content
+            # must begin at the exact spacer bottom; no 1px waiver is permitted.
+            assert initial_brand_metrics["parentGap"] == "0px", initial_brand_metrics
+            assert (
+                initial_brand_metrics["firstVisibleContentTop"]
+                == initial_brand_metrics["spacerBottom"]
+            ), initial_brand_metrics
             scroll_metrics = page.evaluate(
                 """() => {
                     const brandElement = document.querySelector(".st-key-council-brand");

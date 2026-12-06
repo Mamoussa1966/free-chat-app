@@ -246,3 +246,12 @@ def test_council_logo_has_zero_gap_before_main_content():
     assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
     assert "margin-top: 0 !important;" in css
     assert "st-key-council-brand" in css
+
+
+def test_operational_evidence_and_safe_decision_features_are_wired_without_provider_calls():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "build_council_evidence_matrix(st.session_state.last_results)" in source
+    assert "build_operational_evidence_cockpit(" in source
+    assert "build_safe_decision_record(chat, latest_request_id)" in source
+    assert "build_dispatch_preflight(preflight_rows)" in source
+    assert "firstVisibleContentTop" not in source
