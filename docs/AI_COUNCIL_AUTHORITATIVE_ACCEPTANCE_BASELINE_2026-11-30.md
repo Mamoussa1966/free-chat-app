@@ -8257,3 +8257,53 @@ All six push-triggered workflows completed SUCCESS on merge SHA `b77fe7933004d3a
 - Preserve **G9 CLOSED — PASS**, **Auth Refresh PASS**, and previously accepted Cloudflare evidence unchanged.
 
 **Final PR #160 disposition:** MERGED; Production HEAD exactly equals `b77fe7933004d3ac4534a67c49464f1e080d53fa`; all six post-merge workflows SUCCESS; live Streamlit runtime SHA attestation remains the sole deployment-identity confirmation outstanding.
+
+
+---
+
+## V26.3 / Runtime checkout and process-generation verification — 2026-12-06
+
+### 1. Production checkout identity — PASS
+- Production branch: `gitops-v0.4-final`.
+- GitHub branch HEAD: `b77fe7933004d3ac4534a67c49464f1e080d53fa`.
+- Owner-supplied Streamlit diagnostic reports `Runtime checkout commit = b77fe7933004d3ac4534a67c49464f1e080d53fa`, source `git_rev_parse_HEAD`.
+- GitHub compare result for Production branch versus this SHA: `identical`, `ahead_by=0`, `behind_by=0`, `total_commits=0`.
+- Therefore the checkout SHA reported by the diagnostic matches the current Production HEAD exactly.
+- Owner-supplied release diagnostic also reports `HOTFIX123 Release Identity Gate: PASS`, `Runtime Match=True`, and frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`. These values are recorded as reported diagnostic output, not as independent proof of process-loaded source bytes.
+
+### 2. Process-start chronology — UNKNOWN / TIME INCONSISTENCY
+- Owner-supplied `linux_procfs` diagnostic reports Streamlit PID `290` started at `2026-12-05 21:22:14 AST` / `2026-12-05 18:22:14 UTC`.
+- GitHub reports Production commit `b77fe7933004d3ac4534a67c49464f1e080d53fa` was authored/committed at `undefined`; PR #160 was merged at `2026-12-05T20:42:12Z`.
+- The reported process start precedes creation of the reported commit by 2 hours, 19 minutes and 57 seconds.
+- This timing does not prove the process is stale: the checkout could have been updated while the process remained alive, or an independent clock/diagnostic discrepancy could exist. It does mean `git_rev_parse_HEAD` alone cannot establish which source bytes the already-running Python process loaded at process start.
+- Classification: checkout SHA comparison = PASS; process-generation / loaded-module identity = UNKNOWN pending a post-merge process restart attestation or an equally strong source-loaded runtime fingerprint. Do not relabel this as an application failure and do not claim full live Runtime Match closure yet.
+
+### 3. V26.3 canonical lifecycle implementation — SOURCE REVIEW PASS
+Reviewed Production source at commit `b77fe7933004d3ac4534a67c49464f1e080d53fa`:
+- `conversation_store.py`: one canonical `ConversationRecord`; atomic `canonical_create_lifecycle`; exact Message→Request→Round validation; unique Round IDs; deterministic `history_hash`; rollback of the in-memory record on failed atomic lifecycle creation.
+- `conversation_persistence_v26.py`: `persist_identity` writes through that canonical store; `snapshot_chat_identity` carries forward application-owned historical Message/Request/Round identities; `hydrate_chat_identity` restores the same canonical identities and the audit reads that store.
+- `main.py`: the orchestrator converges the lifecycle before provider dispatch; `assert_canonical_lifecycle_ready` is called before provider execution. A durable Round-start checkpoint is required before provider dispatch when durable Auth storage is enabled; completion checkpoint is required before the next Round.
+- `V26.3.13_RELEASE_NOTES.md` records the latest lifecycle/index-rebuild correction: Request 1 → Round A → commit → rerun/narrow → Request 2 → Round B → commit → hydrate → rebuild indexes → authoritative audit. It requires two messages, two requests, two distinct Round records, correct mappings and no previous-request re-execution.
+- HOTFIX145 runtime remains in the production source path and its dedicated regression module is part of the complete CI test suite.
+
+### 4. Exact Production SHA CI evidence — PASS; no rerun performed
+- Post-merge CI run: `47566954531`, exact head SHA `b77fe7933004d3ac4534a67c49464f1e080d53fa`, workflow conclusion SUCCESS.
+- Job `CI / regression-and-package` completed all steps successfully, including the isolated release build and full regression suite.
+- Job log reports `1209 passed, 3 skipped` on the sandboxed source copy and again `1209 passed, 3 skipped` on the extracted release ZIP.
+- The exact-head suite includes `tests/test_v26_3_persistence.py`, the V26.3.1/.2/.3/.4/.7/.8/.9/.10/.11/.12/.13 regression modules, `tests/test_durable_round_checkpoints.py`, and `tests/test_hotfix145_conversation_runtime.py`.
+- The tests cover two-message/two-request/two-round history, rerun hydration, narrow-ledger reconstruction, exact mapping, Round identity uniqueness, dispatch blocked when a canonical Round is absent, and failure of a required checkpoint blocking provider dispatch.
+- No previously successful tests were rerun for this review; these are existing exact-head CI results.
+
+### 5. Important boundary: live Supabase durability — UNKNOWN
+- `get_supabase_config` enables the Auth/storage integration only when the runtime setting `SUPABASE_AUTH_ENABLED` is explicitly true (with the corresponding project URL and publishable key present).
+- `_durable_round_checkpoint` returns to the existing session-only behavior when that setting is disabled. When enabled, the checkpoint must be saved through an authenticated, owner-bound `SupabaseConversationRepository`; the save path records an explicit confirmation only after the repository write succeeds.
+- `_supabase_load_saved_chats` reads owner-visible snapshots through that same authenticated repository and hydrates the canonical records.
+- The repository adapter and CI tests cover the contract with fake HTTP/RLS test doubles and local Supabase tests. The dedicated durable-checkpoint tests explicitly substitute an in-memory acknowledgement recorder and synthetic provider results; they do not contact the live production Supabase project.
+- Runtime Streamlit secrets and environment values were not read. No secret was exposed or changed. No live production save/load was attempted.
+- Therefore source-level durable-write guard and local regression coverage = PASS; actual production value of `SUPABASE_AUTH_ENABLED`, a confirmed live owner-scoped write, and a new-session live restore = UNKNOWN. Do not claim live Supabase durability as PASS from CI alone.
+
+### 6. Cost, scope and disposition
+- No provider inference/API call, paid tool, billing action, credential use, production DB write, Auth/RLS change, Cloudflare action, merge or deployment was performed during this verification.
+- Production branch, production files, secrets and runtime configuration were not modified.
+- Results: Production HEAD comparison PASS; checkout SHA comparison PASS; HOTFIX123 diagnostic reported PASS; V26.3 implementation and exact-head regression coverage PASS; process-generation identity UNKNOWN due chronology; live production Supabase save/restore UNKNOWN.
+- Required next evidence: (a) a read-only process-start/runtime fingerprint generated after the Production commit time, establishing that the running application loaded the same source; and (b) if live durable storage is to be accepted, a controlled owner-authorized production confirmation showing a persisted Message→Request→Round snapshot and a successful read/restore in a separate authenticated session, without exposing secrets or issuing any model-provider request.
