@@ -257,19 +257,18 @@ def test_operational_evidence_and_safe_decision_features_are_wired_without_provi
     assert "firstVisibleContentTop" not in source
 
 
-def test_provider_readiness_status_frame_shrinks_container_without_shrinking_text():
+def test_provider_readiness_status_frame_uses_full_width_and_two_line_summary():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert 'with st.container(border=True, key="council-status-frame"):' in source
-    css_start = source.index('.st-key-council-status-frame {')
-    css_end = source.index('[data-testid="stCodeBlock"]', css_start)
-    frame_css = source[css_start:css_end]
-    assert "width: 80% !important;" in frame_css
-    assert "max-width: 42rem !important;" in frame_css
-    assert "margin: 0 auto !important;" in frame_css
-    assert "padding: 0.15rem 0.3rem !important;" in frame_css
-    assert "font-size" not in frame_css
-    assert "font-weight" not in frame_css
-    assert 'st.metric("وكلاء مهيؤون للإرسال المجاني"' in source
-    assert 'st.metric("رسائل المحادثة"' in source
-    assert 'st.metric("نجاح آخر جولة"' in source
-    assert "ولا يعني اختبار اتصال حيًا أو توافر حصة لحظيًا." in source
+    assert ".st-key-council-status-frame {" not in source
+    assert "width: 80% !important;" not in source
+    assert 'st.markdown(\n            f"**الجاهزية:**' in source
+    assert '**الرسائل:**' in source
+    assert '**نجاح آخر جولة:**' in source
+    assert "ولا تثبت اتصالًا حيًا أو توافر حصة." in source
+    cockpit_start = source.index("def _render_operational_evidence_cockpit(")
+    cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
+    cockpit = source[cockpit_start:cockpit_end]
+    assert "with st.sidebar:" in cockpit
+    assert 'with st.expander("🛰️ الأدلة التشغيلية والإصدار", expanded=False):' in cockpit
+    assert 'with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):' in cockpit
