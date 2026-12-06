@@ -8907,3 +8907,20 @@ This addendum introduces a compact operational state index and mandatory session
 - Mandatory future preflight: Baseline → newest Issue #79 comment → current-state JSON/protocol → live Production SHA → exact-HEAD runs/artifacts → relevant PR/reviews → user-action ledger and recent conversation. PASS/CLOSED items stay closed absent changed relevant source or concrete contradictory evidence. A changed SHA invalidates only evidence bound to affected source/scope, not unrelated gates.
 - Recordkeeping remains append-only for historical evidence; the JSON is a compact operational index and never overrides the Baseline. The daily automation is report-only and must not mutate GitHub or Production.
 - Strict $0 and all existing safety restrictions remain unchanged. No Production source/DB/Auth/RLS/Cloudflare/Worker/billing/permission/secret/provider changes, merge, deployment, workflow dispatch/rerun or paid action occurred in this continuity update.
+
+
+---
+
+## 2026-12-06 — owner-attested current-HEAD Streamlit runtime identity and SHA-copy behavior
+
+Evidence scope: Production runtime identity and the copy control introduced by PR #163.
+
+- Owner supplied the live Streamlit runtime checkout SHA `2784666b540ba8c929cc63a640602e52e54fbbca`, source `git_rev_parse_HEAD`, reference branch `gitops-v0.4-final`, process start `2026-12-06 14:28:42 AST / 11:28:42 UTC`, PID `292`, and process metadata source `linux_procfs`.
+- The reported runtime SHA matches the live GitHub Production branch ref exactly. The owner also supplied HOTFIX123 Release Identity Gate `PASS`, `Runtime Match=True`, and the V26.3 persistence/HOTFIX145 status line.
+- Owner confirmed the adjacent copy button copies the Runtime checkout commit SHA only. The PR #163 Production source was inspected: it sets `runtimeSha = runtime_commit`, calls `navigator.clipboard.writeText(runtimeSha)`, and labels the control `نسخ معرّف النسخة`. Therefore the observed SHA-only clipboard payload matches the implemented feature; subsequent process/branch/HOTFIX diagnostic lines are not part of its current copy payload.
+- Disposition: hosted runtime SHA and the handset SHA-copy interaction are **PASS — OWNER-ATTESTED, SHA-ONLY SCOPE** on Production HEAD `2784666b540ba8c929cc63a640602e52e54fbbca`. This is not an assistant-witnessed clipboard inspection or independent browser/network trace.
+- Copying the complete runtime diagnostic block is a separate feature requirement not present in PR #163's implementation or acceptance test. No source change, PR, merge, deployment or test was initiated for that broader behavior.
+- The current-HEAD Cloudflare read-only account/active Worker/billing/billable-usage/Workers AI evidence remains **UNVERIFIED**. Its detailed owner instructions were already sent once and remain pending; do not repeat them.
+- Production Persistence CLOSED/PASS, G9 CLOSED/PASS with recorded residuals, Auth Refresh PASS, and owner release decision **PUBLIC BETA — GO** remain unchanged. Six existing exact-HEAD push workflows remain SUCCESS; none was rerun.
+- Strict $0 preserved. No Production source/DB/Auth/RLS/Cloudflare/Worker/billing/permission/secret/provider change, workflow dispatch/rerun, merge, deployment or paid action occurred.
+- Current operational snapshot: [AI_COUNCIL_CURRENT_STATE.json](../evidence/continuation/AI_COUNCIL_CURRENT_STATE.json), version `2026-12-06.2`, state commit `bdc80b7fbae2968007c5b12aa806d019c4ccdfbc`.
