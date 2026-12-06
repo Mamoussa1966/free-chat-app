@@ -33,16 +33,22 @@ def test_hotfix156_section_actions_have_copy_print_download():
     assert TEXT.count("_render_section_actions(") >= 10
 
 
-def test_hotfix156_v23_action_bar_has_four_actions_in_one_block():
-    assert "action_run, action_copy, action_print, action_download" in TEXT
-    assert "v23_full_audit_print_disabled_156" in TEXT
-    assert "v23_full_audit_download_151_3" in TEXT
-    start = TEXT.index('with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):')
-    block = TEXT[start:TEXT.index('if __name__ == "__main__":')]
+def test_hotfix156_v23_actions_are_stacked_in_sidebar_and_complete():
+    helper_start = TEXT.index("def _render_technical_audit_sidebar(")
+    run_start = TEXT.index("def run_app() -> None:", helper_start)
+    helper = TEXT[helper_start:run_start]
+    start = helper.index('with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):')
+    block = helper[start:]
+    assert "with st.sidebar:" in helper
+    assert 'if st.button("▶️ Run full V23 platform audit", key="v23_platform_audit_actionbar", use_container_width=True):' in block
+    assert "v23_full_audit_print_disabled_156" in block
+    assert "v23_full_audit_download_151_3" in block
     assert "Run full V23 platform audit" in block
     assert "Copy Full V23 Audit Report" in block
     assert "Print" in block
     assert "Download Full V23 Audit JSON" in block
+    assert "Run A/B/C Multi-Request Lifecycle Audit" in block
+    assert "st.columns([1.15, 1.15, 1.15, 1.15])" not in block
 
 
 def test_hotfix156_preserves_free_only_provider_contract():

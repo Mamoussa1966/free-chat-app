@@ -124,6 +124,28 @@ def _open_sidebar(page) -> None:
     assert sidebar.locator("button").count() > 0, "Sidebar opened without interactive controls"
 
 
+def _close_sidebar(page) -> None:
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    sidebar.wait_for(state="attached", timeout=10_000)
+    if sidebar.get_attribute("data-collapsed") != "false":
+        return
+
+    # Reuse Streamlit's accessible collapse control rather than guessing
+    # pointer coordinates; the sidebar is positioned below the fixed artwork.
+    sidebar.hover()
+    collapse_button = page.get_by_test_id("stSidebarCollapseButton").get_by_role(
+        "button", name="Collapse sidebar"
+    )
+    collapse_button.click()
+    page.wait_for_function(
+        """() => {
+            const element = document.querySelector('[data-testid="stSidebar"]');
+            return !!element && element.getAttribute("data-collapsed") === "true";
+        }""",
+        timeout=10_000,
+    )
+
+
 def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app):
     from playwright.sync_api import sync_playwright
 
@@ -180,16 +202,33 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             initial_brand_metrics = brand.evaluate(
                 """element => {
                     const rect = element.getBoundingClientRect();
+                    const imageRect = element.querySelector("img").getBoundingClientRect();
+                    const spacer = document.querySelector(
+                        'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
+                    );
                     const style = window.getComputedStyle(element);
                     return {
                         top: rect.top,
+                        imageTop: imageRect.top,
+                        imageBottom: imageRect.bottom,
+                        left: imageRect.left,
+                        right: imageRect.right,
                         position: style.position,
                         zIndex: Number(style.zIndex),
-                        imageWidth: element.querySelector("img").getBoundingClientRect().width
+                        imageWidth: imageRect.width,
+                        imageHeight: imageRect.height,
+                        spacerHeight: spacer.getBoundingClientRect().height,
+                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height
                     };
                 }"""
             )
-            assert initial_brand_metrics["position"] == "sticky", initial_brand_metrics
+            assert initial_brand_metrics["position"] == "fixed", initial_brand_metrics
+            assert abs(initial_brand_metrics["top"] - initial_brand_metrics["headerHeight"]) <= 1, initial_brand_metrics
+            assert abs(initial_brand_metrics["imageTop"] - initial_brand_metrics["headerHeight"]) <= 1, initial_brand_metrics
+            assert initial_brand_metrics["imageBottom"] > initial_brand_metrics["imageTop"], initial_brand_metrics
+            assert abs(initial_brand_metrics["left"]) <= 1, initial_brand_metrics
+            assert abs(initial_brand_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, initial_brand_metrics
+            assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["headerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
             scroll_metrics = page.evaluate(
                 """() => {
                     const brandElement = document.querySelector(".st-key-council-brand");
@@ -215,31 +254,55 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert scroll_metrics["scrollTop"] > 0, scroll_metrics
-            sticky_brand_metrics = brand.evaluate(
+            fixed_brand_metrics = brand.evaluate(
                 """element => {
                     const rect = element.getBoundingClientRect();
                     const image = element.querySelector("img").getBoundingClientRect();
                     return {
                         top: rect.top,
+                        imageTop: image.top,
+                        imageBottom: image.bottom,
+                        left: image.left,
+                        right: image.right,
                         position: window.getComputedStyle(element).position,
                         zIndex: Number(window.getComputedStyle(element).zIndex),
                         imageWidth: image.width,
-                        imageHeight: image.height
+                        imageHeight: image.height,
+                        viewportWidth: window.innerWidth,
+                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height
                     };
                 }"""
             )
-            assert sticky_brand_metrics["position"] == "sticky", sticky_brand_metrics
-            assert abs(sticky_brand_metrics["top"]) <= 2, {**sticky_brand_metrics, "scroll": scroll_metrics}
-            assert sticky_brand_metrics["zIndex"] >= 1000, sticky_brand_metrics
-            assert abs(sticky_brand_metrics["imageWidth"] - initial_brand_metrics["imageWidth"]) <= 1, sticky_brand_metrics
-            assert abs(sticky_brand_metrics["imageHeight"] - artwork_metrics["renderedHeight"]) <= 1, sticky_brand_metrics
+            assert fixed_brand_metrics["position"] == "fixed", fixed_brand_metrics
+            # Zero-motion contract: the fixed brand wrapper and both image
+            # edges must remain at exactly the same CSS-pixel coordinates.
+            # No sub-pixel tolerance is permitted for vertical logo movement.
+            assert fixed_brand_metrics["top"] == initial_brand_metrics["top"], {
+                **fixed_brand_metrics, "initial": initial_brand_metrics, "scroll": scroll_metrics
+            }
+            assert fixed_brand_metrics["imageTop"] == initial_brand_metrics["imageTop"], fixed_brand_metrics
+            assert fixed_brand_metrics["imageBottom"] == initial_brand_metrics["imageBottom"], fixed_brand_metrics
+            assert abs(fixed_brand_metrics["left"] - initial_brand_metrics["left"]) <= 0.5, fixed_brand_metrics
+            assert abs(fixed_brand_metrics["right"] - initial_brand_metrics["right"]) <= 0.5, fixed_brand_metrics
+            assert fixed_brand_metrics["zIndex"] >= 1000, fixed_brand_metrics
+            assert abs(fixed_brand_metrics["imageWidth"] - initial_brand_metrics["imageWidth"]) <= 0.5, fixed_brand_metrics
+            assert abs(fixed_brand_metrics["imageHeight"] - initial_brand_metrics["imageHeight"]) <= 0.5, fixed_brand_metrics
+            assert fixed_brand_metrics["imageWidth"] >= fixed_brand_metrics["viewportWidth"] - 2, fixed_brand_metrics
+            assert fixed_brand_metrics["imageHeight"] >= 220, fixed_brand_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
             _open_sidebar(page)
 
             sidebar = page.locator('[data-testid="stSidebar"]')
+            sidebar_bounds = sidebar.bounding_box()
+            logo_bounds = brand_mark.bounding_box()
+            assert sidebar_bounds and logo_bounds
+            assert sidebar_bounds["y"] >= logo_bounds["y"] + logo_bounds["height"] - 1, {
+                "sidebar": sidebar_bounds, "logo": logo_bounds
+            }
             sidebar_text = sidebar.inner_text()
             for expected in (
+                "🧪 التدقيقات الفنية",
                 "📚 سجل المحادثات",
                 "🗑️ مسح المحادثة الحالية",
                 "🧹 مسح جميع المحادثات",
@@ -362,12 +425,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # The technical audit headings remain present in the phone UI.
             # Their default collapsed state is separately asserted by
             # tests/test_council_mobile_ux.py against expanded=False in source.
+            _open_sidebar(page)
             for audit_heading in (
                 "HOTFIX118 — Authoritative Historical Conversation Audit",
                 "Conversation Runtime / Provenance",
                 "V23 Security / Context / Platform Audit",
             ):
-                expander = page.locator('[data-testid="stExpander"]').filter(
+                expander = sidebar.locator('[data-testid="stExpander"]').filter(
                     has_text=audit_heading
                 ).first
                 expander.wait_for(state="attached", timeout=15_000)
@@ -376,6 +440,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 assert details.evaluate("(element) => element.open") is False, (
                     f"Technical audit unexpectedly starts expanded: {audit_heading}"
                 )
+
+            _close_sidebar(page)
 
             # Streamlit's built-in max_chars counter is client-side and live
             # even within a form. The server-side over-limit check remains a

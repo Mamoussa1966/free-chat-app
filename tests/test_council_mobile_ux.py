@@ -75,10 +75,20 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     assert "الرسالة تتجاوز الحد المسموح 20,000 حرف." in source
 
 
-def test_default_conversation_view_collapses_heavy_technical_audits():
+def test_default_conversation_view_collapses_heavy_technical_audits_in_sidebar():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'with st.expander("🧭 HOTFIX118 — Authoritative Historical Conversation Audit", expanded=False):' in source
-    assert 'with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):' in source
+    helper_start = source.index("def _render_technical_audit_sidebar(")
+    run_start = source.index("def run_app() -> None:", helper_start)
+    sidebar_helper = source[helper_start:run_start]
+    assert "with st.sidebar:" in sidebar_helper
+    for expander in (
+        'with st.expander("🧭 HOTFIX118 — Authoritative Historical Conversation Audit", expanded=False):',
+        'with st.expander("🧭 Conversation Runtime / Provenance", expanded=False):',
+        'with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):',
+    ):
+        assert expander in sidebar_helper
+        assert expander not in source[run_start:]
+    assert "_render_technical_audit_sidebar(credentials, model_candidates, runtime_audit, v25_audit)" in source[run_start:]
 
 
 def test_council_header_explains_which_free_api_plans_are_eligible():
@@ -195,15 +205,29 @@ def test_runtime_diagnostics_payload_contains_every_displayed_identity_line():
         assert fragment in payload
     assert payload.count("\n") == 4
 
-def test_council_brand_artwork_is_sticky_and_keeps_its_full_width_layout():
+def test_council_brand_artwork_is_fixed_without_scroll_motion_or_cropping():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)' in source
-    assert "display: contents !important;" in source
+    wrapper = 'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
+    assert wrapper in source
+    assert "display: block !important;" in source
+    assert wrapper + "::before" in source
+    assert "height: calc(var(--council-header-clearance) + 66.6667vw);" in source
+    assert "--council-header-clearance: 3.75rem;" in source
+    assert "top: var(--council-header-clearance) !important;" in source
+    assert "top: calc(var(--council-header-clearance) + 66.6667vw) !important;" in source
+    assert "height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;" in source
     brand_start = source.index(".st-key-council-brand {")
     image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
     brand_css = source[brand_start:image_start]
-    assert "position: sticky;" in brand_css
-    assert "top: 0;" in brand_css
+    assert "position: fixed !important;" in brand_css
+    assert "top: var(--council-header-clearance) !important;" in brand_css
+    assert "left: 0 !important;" in brand_css
+    assert "right: 0 !important;" in brand_css
+    assert "width: 100vw !important;" in brand_css
     assert "z-index: 1000;" in brand_css
     assert "background: var(--background-color, #fff);" in brand_css
+    assert "position: sticky;" not in brand_css
+    image_css_start = source.index('.st-key-council-brand [data-testid="stImage"] img')
+    image_css = source[image_css_start:source.index("}", image_css_start)]
+    assert "object-fit: contain;" in image_css
     assert 'st.image(council_logo_path, width="stretch")' in source
