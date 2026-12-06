@@ -147,3 +147,17 @@ def test_runtime_details_are_collapsed_while_release_privacy_and_zero_cost_statu
     assert "**تنبيه الخصوصية:** لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية." in source
     assert source.index("**العقد:**") < source.index("**تنبيه الخصوصية:**")
     assert source.index("**تنبيه الخصوصية:**") < source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
+
+def test_runtime_commit_has_compact_adjacent_copy_button():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    expander = 'with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):'
+    expander_start = source.index(expander)
+    timeline_start = source.index("_render_conversation_timeline(chat)", expander_start)
+    details = source[expander_start:timeline_start]
+
+    assert "st.columns([1.8, 8.2], gap=\"small\")" in details
+    assert "st.components.v1.html(copy_control, height=42, scrolling=False)" in details
+    assert "navigator.clipboard.writeText(runtimeSha)" in details
+    assert "document.execCommand('copy')" in details
+    assert "نسخ معرّف النسخة" in details
+    assert "st.code(runtime_commit, language=None)" in details
