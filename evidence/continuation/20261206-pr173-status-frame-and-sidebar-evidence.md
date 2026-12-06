@@ -9,7 +9,7 @@ The owner rejected PR #172's 80%-width status frame as visually poor and request
 - PR: https://github.com/Mamoussa1966/free-chat-app/pull/173
 - Branch: `ux/status-summary-and-evidence-sidebar-20261206`
 - Base Production SHA: `901dfb99ab1a6d646673c13ef27ee673533e9267`
-- Current candidate head: `ebf05d74d0d44643f23103df4f0060d7d23bf842`
+- Current candidate head: `60a5e6a602e0c7429a881560092e46eac72993d1`
 - Restored the status container to normal full-width Streamlit layout by removing the 80% width, 42rem cap, centering and frame-specific spacing overrides.
 - Replaced three stacked metric widgets with a single readable summary line containing readiness, conversation message count and latest-round success, followed by one short qualification line. Font sizes remain at Streamlit defaults.
 - Moved the operational evidence cockpit into a collapsed sidebar section. Retained Runtime, exact-SHA Production CI, Cloudflare classification and evidence age, owner PUBLIC BETA decision, G9 state and the safety qualification. Moved the full JSON report into a nested collapsed expander.
@@ -22,7 +22,7 @@ Required exact-head runs were still in progress when this checkpoint was written
 - Voice browser smoke #47690225782
 - Supabase RLS #47690225749
 - Dependabot #47690225778 was skipped by its configured condition.
-An earlier push-triggered AI Council CI run #47690221458 was also in progress. Do not treat pending/in-progress checks as PASS. Recheck exact head `ebf05d74d0d44643f23103df4f0060d7d23bf842` before any disposition.
+An earlier push-triggered AI Council CI run #47690221458 was also in progress. Do not treat pending/in-progress checks as PASS. Recheck exact head `60a5e6a602e0c7429a881560092e46eac72993d1` before any disposition.
 
 ## Safety and deployment boundary
 - PR #173 remains Draft / OPEN / UNMERGED. No production merge or hosted Streamlit rollout is claimed.
@@ -30,3 +30,10 @@ An earlier push-triggered AI Council CI run #47690221458 was also in progress. D
 - Strict $0 remains binding.
 - Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
 - This UI source change does not establish the current hosted Streamlit runtime SHA. A fresh owner-visible runtime attestation is still required after any later promotion.
+
+## Follow-up — mobile width assertion calibration
+
+- First mobile run [#47690225697](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690225697) failed only because the new assertion incorrectly compared the full-width status frame to the viewport's full 390px width. The measured frame was 358px (91.79%), reflecting the normal 16px page gutters on both sides; the failure did not indicate an 80%-width frame.
+- The browser assertion was corrected to require at least 90% of viewport width, which distinguishes the normal full-width content area (~91.8%) from the former 80% frame (~73%). No application code changed in this correction.
+- Updated candidate head: `60a5e6a602e0c7429a881560092e46eac72993d1`.
+- Exact-head reruns were started: AI Council CI [#47690448898](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448898), Mobile UI [#47690448895](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448895), Voice [#47690448920](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448920), and Supabase RLS [#47690448987](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448987). They were still in progress at this update. Dependabot [#47690448961](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47690448961) was skipped by condition.
