@@ -8355,3 +8355,52 @@ Reviewed Production source at commit `b77fe7933004d3ac4534a67c49464f1e080d53fa`:
 - No production branch mutation, runtime change/restart, provider API request, live database write, secret change, billing change, Cloudflare operation, merge or deployment occurred.
 
 **Current disposition:** fresh deployed process chronology PASS; runtime checkout matches current Production HEAD; application-side two-target Bridge evidence PASS; global historical audit remains NOT_PROVEN only for the two identified non-target Requests; independent deployed-commit closure remains IN_PROGRESS until workflow `47618988046` and its final gate output complete.
+
+
+---
+
+## HOTFIX164.30 deployed-commit closure — FINAL PASS — 2026-12-06
+
+### 1. Independent closure result
+- Dedicated workflow: [HOTFIX164.30 Deployed Commit-Bound Live Closure](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47618988046).
+- Final workflow status: **SUCCESS**, run attempt 2.
+- Job `Regression, package identity, runtime commit and source-bundle gate`: SUCCESS.
+- The literal final output was `HOTFIX164.30_DEPLOYED_COMMIT_FINAL_CLOSURE=PASS`.
+- Independent result: `HOTFIX164.30-independent-closure-result/v1`; `status=PASS`; `live_final_closure_proven=true`; `errors=[]`.
+- `targeted_scope_status=PASS`; `historical_scope_status=PASS`; `target_request_count=2`.
+- Verified deployed commit, observed runtime commit, and expected current Production HEAD all equal `b77fe7933004d3ac4534a67c49464f1e080d53fa`.
+- Commit binding method: `EXACT_GIT_COMMIT_AND_SOURCE_BUNDLE`.
+- Deployment source bundle SHA-256: `773dabda189f6d72f866dabb12d2f72738ce77bde8c4f2a3bcd51c5cc0c8be51`.
+- Evidence normalized SHA-256: `c43a32aff42518d1cb8ce0edd1d0de99cd8536432e139a9611139fe2f344dcdd`.
+- Release archive SHA-256: `168c19f80e4a9d448a8559052d3ced588f7708f11e1e4a43092f3883c51ea662`; detached checksum file matches the archive bytes.
+- Verified release manifest marks `live_final_closure_proven=true`, with zero independent gate errors.
+
+### 2. Exact checks completed — all SUCCESS
+- Evidence branch validation PASS: branch is directly based on current Production SHA and changes only `evidence/HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`.
+- Independently resolved current Production branch head; checked out the exact commit reported by the app; frozen provider core and HOTFIX164.30 release identity PASS.
+- Complete offline regression suite: `1209 passed, 3 skipped`.
+- `build_release.py` completed: production core harness PASS, source-copy test suite PASS, ZIP construction/checksum PASS, and extracted ZIP test suite PASS.
+- Independent Bridge/deployment verifier PASS; report target and historical scopes PASS; source bundle and file hash map matched the exact checked-out source.
+- Rechecked Production HEAD after closure: `PRODUCTION_HEAD_STABLE_THROUGH_CLOSURE=PASS`; Production remained `b77fe7933004d3ac4534a67c49464f1e080d53fa`.
+- Verified candidate artifact successfully published: `HOTFIX164.30-deployed-commit-closure-verified-candidate`, artifact ID `15975126444`; diagnostic artifact ID `15974523495`.
+- General AI Council CI run `47618988061` also completed SUCCESS.
+
+### 3. First-attempt test flake and resolution
+- Workflow attempt 1 stopped inside the release builder's second isolated test suite at `tests/test_supabase_mfa.py::test_totp_enrollment_challenge_and_verify_use_fixed_user_auth_routes`; 1208 passed, 1 failed, 3 skipped in that second suite.
+- Source review identified a test-only nondeterminism: helper `_jwt()` sets `exp=int(time.time())+3600`; the test generated one token in `_client()` and generated a second token at the final Authorization-header assertion. Crossing a one-second boundary changes the JWT and can fail the comparison even though the client correctly used its original token. This test uses a fake HTTP session; it is not a live Auth call or a production MFA failure.
+- No code or production test file was modified. Only the single failed GitHub Actions job was re-run. Attempt 2 completed all steps SUCCESS, including repeated full and packaged ZIP test suites. Record this as a flaky-test diagnosis; avoid changing the production MFA implementation for this result.
+
+### 4. Scoped interpretation and remaining qualifications
+- Two selected existing Requests passed strict-live Bridge proof: `025b74c0d0e044ac9a54cb56d4bd85f8` (Round 1) and `947c8cd69e0c4349892423af4751a426` (Round 2). Both have canonical bindings, independent distinct Bridge hashes, HTTP 200, nine-phase sequence, response matching, and no prompt/HTTP leakage.
+- The application-exported global report remains `status=NOT_PROVEN` for two non-target historical Requests `58f1dba1a5164b8caa12eb00be111b4c` and `6758325c035a492680030ed83a6368a7`: their execution evidence is absent for `CASCADE_SUMMARIES` and `EXECUTED_MODELS`. Their canonical identity chains and counters are valid, and the independent verifier reconstructed exactly those non-target blockers. The independent contract explicitly permits these precisely scoped non-target incomplete rows, hence `historical_scope_status=PASS` and final targeted deployed closure PASS. Do not claim the two historical executions themselves were retrospectively proven.
+- The deployed HOTFIX164.30 source attestor hashes its declared nine-file list, but does not declare `conversation_persistence_v26.py` or `conversation_runtime.py`. Keep this module-specific hash coverage qualification for any separate claim that requires direct SHA-256 proof of those two loaded modules; it does not invalidate the defined HOTFIX164.30 independent closure, which passed its exact published manifest contract.
+- Live Supabase durable-save/restore status remains separately UNKNOWN unless account-level `SUPABASE_AUTH_ENABLED` and a distinct-session owner-scoped save/read proof are obtained. No secrets were read.
+
+### 5. Artifact and safety disposition
+- Verified candidate artifact contains: `HOTFIX164.30_FULL_RELEASE_CANDIDATE.zip`, its matching `.sha256`, `HOTFIX164.30_INDEPENDENT_CLOSURE_RESULT.json`, and `HOTFIX164.30_VERIFIED_RELEASE_MANIFEST.json`.
+- Candidate archive SHA-256: `168c19f80e4a9d448a8559052d3ced588f7708f11e1e4a43092f3883c51ea662`.
+- This is a verified release candidate artifact, not a production deployment. No release archive was uploaded to Production and no application deployment/restart was requested by this closure workflow.
+- Production HEAD stayed unchanged; no provider API inference was called by the audit or independent gate; no secrets, billing, Auth/RLS, database, Cloudflare Worker, permissions, or production settings were changed.
+- Strict $0/no paid-provider policy maintained. Preserve G9 CLOSED — PASS and Auth Refresh PASS.
+
+**Final disposition:** HOTFIX164.30 deployed-commit-bound targeted live closure = **PASS** at exact Production SHA `b77fe7933004d3ac4534a67c49464f1e080d53fa`; evidence branch remains isolated; Production unchanged.
