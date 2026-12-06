@@ -8742,3 +8742,19 @@ Keep the display and future records explicit:
 2. Technical evidence for the latest Production HEAD: **PARTIAL / UNVERIFIED** for current Streamlit runtime identity and Production durable persistence, with the precise evidence above.
 
 Do not reopen G9, Auth Refresh, report (16)'s two selected Bridge proofs, or the prior HOTFIX164.30 historical closure. Do not claim the unresolved technical items are PASS. Do not deploy, merge, change Production, Auth/RLS, Cloudflare, billing, traffic, secrets, permissions, or call paid/provider APIs as part of this status correction. Strict $0 remains mandatory.
+
+
+---
+
+## 2026-12-06 — report (16) reconciliation and current-SHA Cloudflare build evidence
+
+Detailed record: [report (16), runtime and Cloudflare post-merge reconciliation](../evidence/continuation/20261206-report16-runtime-cloudflare-postmerge-reconciliation.md). Evidence note commit: `715f4efefd991fd681eb13f95db8f26eecfae6b2`.
+
+- The already supplied HOTFIX164.30 report (16) was recovered from the Library; no repeat upload is required. It binds the Streamlit process to `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`, reports complete source bundle, read-only mode, zero provider API calls, no secrets export, V26.3 module fingerprints PASS, and strict-live Bridge PASS for the two selected Requests `025b74c0d0e044ac9a54cb56d4bd85f8` and `947c8cd69e0c4349892423af4751a426`.
+- Both selected target Requests remain PASS. The aggregate report `NOT_PROVEN` is attributable only to the two separate non-target historical Requests `58f1dba1a5164b8caa12eb00be111b4c` and `6758325c035a492680030ed83a6368a7`, missing historical cascade summaries/executed-model artifacts. Preserve these historical records as NOT_PROVEN; do not repeat the successful target proofs.
+- Direct GitHub read reconfirms Production `gitops-v0.4-final` at `698d911f51faa8496490047f7f7a8040348e6fe9`. PR #162 changed only the Test Auth/PostgREST harness and its unit test. Four automatic post-merge CI workflows passed: AI Council CI #2709 (`47629554895`), HOTFIX164.15 #255 (`47629555003`), HOTFIX164.16 #238 (`47629555002`), HOTFIX164.17 #234 (`47629555063`).
+- New Cloudflare signal: Workers Builds check `146018786911` SUCCESS on exact current Production SHA `698d911...`, reporting Build ID `6bc91054-c9da-470d-b1eb-a85ebf027dce` and Worker Version ID `333bcac3-ee6e-4873-92c5-6e21f533f0a5`. This proves a successful build/version associated with current source, not active-version traffic allocation, live health, billing or Workers AI usage.
+- Controlled Production Promotion run `47629859619` remains FAILURE at preflight because PR #162 was already closed/merged; merge job SKIPPED. Do not rerun or bypass it.
+- The latest account-read report remains run #26 / `47541684730`, bound to older SHA `56d17132a15305ed9a6af592c0e5d23458f162fb`, `PARTIAL_UNVERIFIED`; billing-profile/unpaid-invoice reads were HTTP 404, billable usage HTTP 403, and no Workers AI analytics rows must not be interpreted as zero use.
+- Current Streamlit process SHA/source bundle on `698d911...` remains UNVERIFIED; report (16) is accepted for its exact reported SHA and is not being requested again. Production distinct-session durable Message→Request→Round persistence remains UNKNOWN; existing shared live script creates a temporary row and is unsafe for potentially data-bearing Production. A non-destructive canary design and separate exact-scope owner authorization remain required.
+- Owner release decision remains `PUBLIC BETA — GO`; technical evidence remains PARTIAL / UNVERIFIED for the exact items above. G9 CLOSED — PASS and Auth Refresh PASS remain preserved. Strict $0. This reconciliation made no DB/Auth/RLS/Cloudflare/billing/traffic/permission changes, no secret access, no provider call, no workflow dispatch/rerun, and no Production merge/deployment action.
