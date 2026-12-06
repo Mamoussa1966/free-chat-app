@@ -6412,6 +6412,181 @@ def _pending_voice_recording_for_send(
     }
 
 
+
+def _render_technical_audit_sidebar(
+    credentials: dict,
+    model_candidates: dict,
+    runtime_audit: dict,
+    v25_audit: dict,
+) -> None:
+    """Render the three full technical audit panels in the mobile-friendly sidebar."""
+    with st.sidebar:
+        st.divider()
+        st.subheader("🧪 التدقيقات الفنية")
+        with st.expander("🧭 HOTFIX118 — Authoritative Historical Conversation Audit", expanded=False):
+            # HOTFIX155: dedicated Copy + Print controls for the complete HOTFIX118
+            # authoritative audit payload. These controls are presentation-only and
+            # never mutate canonical persistence, counters, provider execution, or audit truth.
+            hotfix118_export_text = json.dumps(v25_audit, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+            _render_section_actions(
+                "HOTFIX118 — Authoritative Historical Conversation Audit",
+                hotfix118_export_text,
+                "hotfix118_authoritative_audit",
+                "HOTFIX118_Authoritative_Historical_Conversation_Audit.json",
+            )
+            st.json(v25_audit)
+            st.caption("مصدر الحقيقة: Application-Owned Runtime Records فقط؛ Agent prose غير مستخدم للهوية أو العدادات. HOTFIX155: النسخ والطباعة يستخدمان نفس payload الكامل المعروض.")
+        with st.expander("🧭 Conversation Runtime / Provenance", expanded=False):
+            st.json(runtime_audit)
+            syn = st.session_state.get("last_synthesis") or {}
+            if syn:
+                st.caption(f"Synthesis source: {syn.get('successful_providers', [])} · provenance={syn.get('provenance_count', 0)}")
+            _render_section_actions("Conversation Runtime / Provenance", runtime_audit, "conversation_runtime_provenance", "Conversation_Runtime_Provenance.json")
+        with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):
+            # HOTFIX151.4: the expander label IS the single V23 audit heading.
+            # Keep this as the single V23 heading. Controls are stacked vertically
+            # for comfortable use in the narrow sidebar on phone screens.
+            if st.button("▶️ Run full V23 platform audit", key="v23_platform_audit_actionbar", use_container_width=True):
+                chat = _active_chat()
+                # HOTFIX152: Canonical Audit Preflight is mandatory. Full Audit
+                # must consume the same canonical runtime history that survived
+                # Streamlit reruns, never the narrowed current-request projection.
+                preflight = canonical_audit_preflight(chat, st.session_state)
+                st.session_state.last_v23_canonical_audit_preflight = preflight
+                latest = chat.get("request_records", [])[-1] if chat.get("request_records") else {}
+                continuation_snapshot = st.session_state.get("last_continuation_audit") or {}
+                rid = str(continuation_snapshot.get("requested_request_id") or latest.get("request_id") or "")
+                _shared_context(chat, max_chars=30_000)
+                st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
+                st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
+                code, report = run_production_core_tests()
+                st.session_state.last_production_core_report = report
+                st.session_state.last_production_core_code = code
+                st.session_state.last_v23_platform_audit = build_v23_platform_audit(
+                    chat, rid, st.session_state.get("platform_context_meta"),
+                    st.session_state.get("last_health_snapshot"),
+                    st.session_state.get("last_security_audit"),
+                    st.session_state.get("last_production_core_report"),
+                )
+                st.session_state.last_v23_platform_audit["canonical_audit_preflight"] = preflight
+                # HOTFIX146: fresh, observational final-closure report. This
+                # layer never mutates canonical persistence or provider execution.
+                st.session_state.last_v23_final_closure_audit = build_v23_final_closure_audit(
+                    chat,
+                    st.session_state.get("last_security_audit"),
+                    st.session_state.get("last_v23_platform_audit"),
+                    st.session_state.get("last_results"),
+                )
+                st.rerun()
+
+            report = st.session_state.get("last_v23_platform_audit") or {}
+            closure = st.session_state.get("last_v23_final_closure_audit") or {}
+            security = st.session_state.get("last_security_audit") or {}
+            health = st.session_state.get("last_health_snapshot") or []
+            production_core_report = st.session_state.get("last_production_core_report") or {}
+            production_core_code = st.session_state.get("last_production_core_code")
+
+            # Build the complete application-owned export once from the payload.
+            # Copy and Download both consume this exact serialized payload; neither
+            # reads or copies the visible st.json/st.code widget.
+            audit_export = build_v23_audit_export(
+                platform_audit=report,
+                final_closure_audit=closure,
+                security_audit=security,
+                health_snapshot=health,
+                production_core_report=production_core_report,
+                production_core_code=production_core_code,
+            )
+            audit_export_text = serialize_v23_audit_export(audit_export)
+
+            if report:
+                # Serialize the COMPLETE PAYLOAD directly for the browser.
+                # The visible report is irrelevant to the clipboard operation.
+                copy_payload = json.dumps(audit_export, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+                copy_html = f"""
+                <div style="font-family:sans-serif;width:100%;">
+                  <button id="copy-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">📋 Copy Full V23 Audit Report</button>
+                  <div id="copy-v23-status" style="font-size:11px;margin-top:3px;text-align:center;min-height:14px;"></div>
+                </div>
+                <script>
+                (() => {{
+                  const payload = {json.dumps(copy_payload, ensure_ascii=False)};
+                  const button = document.getElementById('copy-v23-full');
+                  const status = document.getElementById('copy-v23-status');
+                  const ok = () => {{ status.textContent = '✓ Full report copied'; }};
+                  const fail = () => {{ status.textContent = 'Copy blocked — use Download Full V23 Audit JSON'; }};
+                  button.addEventListener('click', async () => {{
+                    try {{
+                      if (navigator.clipboard && window.isSecureContext) {{
+                        await navigator.clipboard.writeText(payload);
+                        ok(); return;
+                      }}
+                    }} catch (e) {{}}
+                    try {{
+                      const ta = document.createElement('textarea');
+                      ta.value = payload;
+                      ta.setAttribute('readonly', '');
+                      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+                      document.body.appendChild(ta);
+                      ta.focus(); ta.select();
+                      const copied = document.execCommand('copy');
+                      document.body.removeChild(ta);
+                      if (copied) {{ ok(); return; }}
+                    }} catch (e) {{}}
+                    fail();
+                  }});
+                }})();
+                </script>
+                """
+                st.iframe(copy_html, height=58)
+            else:
+                st.button("📋 Copy Full V23 Audit Report", disabled=True, use_container_width=True, key="v23_full_audit_copy_disabled_151_3")
+
+            if report:
+                print_payload = html.escape(audit_export_text)
+                print_html = f"""
+                <div style="font-family:sans-serif;width:100%;">
+                  <button id="print-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">🖨️ Print</button>
+                </div>
+                <script>
+                (() => {{
+                  const button=document.getElementById('print-v23-full');
+                  button.addEventListener('click',()=>{{
+                    const report={json.dumps(print_payload, ensure_ascii=False)};
+                    const w=window.open('', '_blank');
+                    if(!w){{window.print();return;}}
+                    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>V23 Full Platform Audit</title><style>body{{font-family:monospace;white-space:pre-wrap;word-break:break-word;margin:18px;font-size:12px;line-height:1.5}}@media print{{body{{margin:10mm}}}}</style></head><body>'+report+'</body></html>');
+                    w.document.close();w.focus();setTimeout(()=>w.print(),250);
+                  }});
+                }})();
+                </script>
+                """
+                st.iframe(print_html, height=58)
+            else:
+                st.button("🖨️ Print", disabled=True, use_container_width=True, key="v23_full_audit_print_disabled_156")
+
+            st.download_button(
+                "💾 Download Full V23 Audit JSON",
+                data=audit_export_text if report else "",
+                file_name="V23_FULL_PLATFORM_AUDIT.json",
+                mime="application/json",
+                key="v23_full_audit_download_151_3",
+                use_container_width=True,
+                disabled=not bool(report),
+            )
+
+            st.caption("أزرار التدقيق مرتبة عموديًا داخل الشريط الجانبي لتناسب شاشة الهاتف؛ Copy وDownload يستخدمان Full Audit Export payload الكامل نفسه.")
+
+            if report:
+                st.json(report)
+                if closure:
+                    st.subheader("HOTFIX146 — V23 Final Closure Audit")
+                    _render_section_actions("HOTFIX146 — V23 Final Closure Audit", closure, "hotfix146_final_closure", "HOTFIX146_V23_Final_Closure.json")
+                    st.json(closure)
+                st.code(audit_export_text, language="json")
+            else:
+                st.info("اضغط Run full V23 platform audit لإنتاج تقرير runtime فعلي؛ لا يتم عرض NOT_RUN كأنه PASS.")
+
 def run_app() -> None:
     # Supabase Auth is opt-in until the real Auth/PostgREST acceptance gate passes.
     auth_gate = ensure_supabase_auth(st)
@@ -7117,25 +7292,7 @@ def run_app() -> None:
     runtime_audit = conversation_audit(chat)
     v25_audit = authoritative_audit(chat, st.session_state)
     v25_audit["v26_3_persistence"] = persistence_audit(chat, st.session_state)
-    with st.expander("🧭 HOTFIX118 — Authoritative Historical Conversation Audit", expanded=False):
-        # HOTFIX155: dedicated Copy + Print controls for the complete HOTFIX118
-        # authoritative audit payload. These controls are presentation-only and
-        # never mutate canonical persistence, counters, provider execution, or audit truth.
-        hotfix118_export_text = json.dumps(v25_audit, ensure_ascii=False, indent=2, sort_keys=True, default=str)
-        _render_section_actions(
-            "HOTFIX118 — Authoritative Historical Conversation Audit",
-            hotfix118_export_text,
-            "hotfix118_authoritative_audit",
-            "HOTFIX118_Authoritative_Historical_Conversation_Audit.json",
-        )
-        st.json(v25_audit)
-        st.caption("مصدر الحقيقة: Application-Owned Runtime Records فقط؛ Agent prose غير مستخدم للهوية أو العدادات. HOTFIX155: النسخ والطباعة يستخدمان نفس payload الكامل المعروض.")
-    with st.expander("🧭 Conversation Runtime / Provenance", expanded=False):
-        st.json(runtime_audit)
-        syn = st.session_state.get("last_synthesis") or {}
-        if syn:
-            st.caption(f"Synthesis source: {syn.get('successful_providers', [])} · provenance={syn.get('provenance_count', 0)}")
-        _render_section_actions("Conversation Runtime / Provenance", runtime_audit, "conversation_runtime_provenance", "Conversation_Runtime_Provenance.json")
+    _render_technical_audit_sidebar(credentials, model_candidates, runtime_audit, v25_audit)
 
     if st.session_state.last_diagnostics:
         st.divider()
@@ -7157,159 +7314,7 @@ def run_app() -> None:
         _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
         st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
 
-    with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):
-        # HOTFIX151.4: the expander label IS the single V23 audit heading.
-        # Do not render a second inner subheader; doing so produced two
-        # visually identical audit headings, one above the action bar and
-        # one beside it. The three controls remain one adjacent action bar.
-        action_run, action_copy, action_print, action_download = st.columns([1.15, 1.15, 1.15, 1.15])
-
-        with action_run:
-            if st.button("▶️ Run full V23 platform audit", key="v23_platform_audit_actionbar", use_container_width=True):
-                chat = _active_chat()
-                # HOTFIX152: Canonical Audit Preflight is mandatory. Full Audit
-                # must consume the same canonical runtime history that survived
-                # Streamlit reruns, never the narrowed current-request projection.
-                preflight = canonical_audit_preflight(chat, st.session_state)
-                st.session_state.last_v23_canonical_audit_preflight = preflight
-                latest = chat.get("request_records", [])[-1] if chat.get("request_records") else {}
-                continuation_snapshot = st.session_state.get("last_continuation_audit") or {}
-                rid = str(continuation_snapshot.get("requested_request_id") or latest.get("request_id") or "")
-                _shared_context(chat, max_chars=30_000)
-                st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
-                st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
-                code, report = run_production_core_tests()
-                st.session_state.last_production_core_report = report
-                st.session_state.last_production_core_code = code
-                st.session_state.last_v23_platform_audit = build_v23_platform_audit(
-                    chat, rid, st.session_state.get("platform_context_meta"),
-                    st.session_state.get("last_health_snapshot"),
-                    st.session_state.get("last_security_audit"),
-                    st.session_state.get("last_production_core_report"),
-                )
-                st.session_state.last_v23_platform_audit["canonical_audit_preflight"] = preflight
-                # HOTFIX146: fresh, observational final-closure report. This
-                # layer never mutates canonical persistence or provider execution.
-                st.session_state.last_v23_final_closure_audit = build_v23_final_closure_audit(
-                    chat,
-                    st.session_state.get("last_security_audit"),
-                    st.session_state.get("last_v23_platform_audit"),
-                    st.session_state.get("last_results"),
-                )
-                st.rerun()
-
-        report = st.session_state.get("last_v23_platform_audit") or {}
-        closure = st.session_state.get("last_v23_final_closure_audit") or {}
-        security = st.session_state.get("last_security_audit") or {}
-        health = st.session_state.get("last_health_snapshot") or []
-        production_core_report = st.session_state.get("last_production_core_report") or {}
-        production_core_code = st.session_state.get("last_production_core_code")
-
-        # Build the complete application-owned export once from the payload.
-        # Copy and Download both consume this exact serialized payload; neither
-        # reads or copies the visible st.json/st.code widget.
-        audit_export = build_v23_audit_export(
-            platform_audit=report,
-            final_closure_audit=closure,
-            security_audit=security,
-            health_snapshot=health,
-            production_core_report=production_core_report,
-            production_core_code=production_core_code,
-        )
-        audit_export_text = serialize_v23_audit_export(audit_export)
-
-        with action_copy:
-            if report:
-                # Serialize the COMPLETE PAYLOAD directly for the browser.
-                # The visible report is irrelevant to the clipboard operation.
-                copy_payload = json.dumps(audit_export, ensure_ascii=False, indent=2, sort_keys=True, default=str)
-                copy_html = f"""
-                <div style="font-family:sans-serif;width:100%;">
-                  <button id="copy-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">📋 Copy Full V23 Audit Report</button>
-                  <div id="copy-v23-status" style="font-size:11px;margin-top:3px;text-align:center;min-height:14px;"></div>
-                </div>
-                <script>
-                (() => {{
-                  const payload = {json.dumps(copy_payload, ensure_ascii=False)};
-                  const button = document.getElementById('copy-v23-full');
-                  const status = document.getElementById('copy-v23-status');
-                  const ok = () => {{ status.textContent = '✓ Full report copied'; }};
-                  const fail = () => {{ status.textContent = 'Copy blocked — use Download Full V23 Audit JSON'; }};
-                  button.addEventListener('click', async () => {{
-                    try {{
-                      if (navigator.clipboard && window.isSecureContext) {{
-                        await navigator.clipboard.writeText(payload);
-                        ok(); return;
-                      }}
-                    }} catch (e) {{}}
-                    try {{
-                      const ta = document.createElement('textarea');
-                      ta.value = payload;
-                      ta.setAttribute('readonly', '');
-                      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
-                      document.body.appendChild(ta);
-                      ta.focus(); ta.select();
-                      const copied = document.execCommand('copy');
-                      document.body.removeChild(ta);
-                      if (copied) {{ ok(); return; }}
-                    }} catch (e) {{}}
-                    fail();
-                  }});
-                }})();
-                </script>
-                """
-                st.iframe(copy_html, height=58)
-            else:
-                st.button("📋 Copy Full V23 Audit Report", disabled=True, use_container_width=True, key="v23_full_audit_copy_disabled_151_3")
-
-        with action_print:
-            if report:
-                print_payload = html.escape(audit_export_text)
-                print_html = f"""
-                <div style="font-family:sans-serif;width:100%;">
-                  <button id="print-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">🖨️ Print</button>
-                </div>
-                <script>
-                (() => {{
-                  const button=document.getElementById('print-v23-full');
-                  button.addEventListener('click',()=>{{
-                    const report={json.dumps(print_payload, ensure_ascii=False)};
-                    const w=window.open('', '_blank');
-                    if(!w){{window.print();return;}}
-                    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>V23 Full Platform Audit</title><style>body{{font-family:monospace;white-space:pre-wrap;word-break:break-word;margin:18px;font-size:12px;line-height:1.5}}@media print{{body{{margin:10mm}}}}</style></head><body>'+report+'</body></html>');
-                    w.document.close();w.focus();setTimeout(()=>w.print(),250);
-                  }});
-                }})();
-                </script>
-                """
-                st.iframe(print_html, height=58)
-            else:
-                st.button("🖨️ Print", disabled=True, use_container_width=True, key="v23_full_audit_print_disabled_156")
-
-        with action_download:
-            st.download_button(
-                "💾 Download Full V23 Audit JSON",
-                data=audit_export_text if report else "",
-                file_name="V23_FULL_PLATFORM_AUDIT.json",
-                mime="application/json",
-                key="v23_full_audit_download_151_3",
-                use_container_width=True,
-                disabled=not bool(report),
-            )
-
-        st.caption("HOTFIX151.3: الأزرار الثلاثة في Action Bar واحد متجاور؛ Copy وDownload يستخدمان Full Audit Export payload الكامل نفسه، وليس الجزء الظاهر من التقرير.")
-
-        if report:
-            st.json(report)
-            if closure:
-                st.subheader("HOTFIX146 — V23 Final Closure Audit")
-                _render_section_actions("HOTFIX146 — V23 Final Closure Audit", closure, "hotfix146_final_closure", "HOTFIX146_V23_Final_Closure.json")
-                st.json(closure)
-            st.code(audit_export_text, language="json")
-        else:
-            st.info("اضغط Run full V23 platform audit لإنتاج تقرير runtime فعلي؛ لا يتم عرض NOT_RUN كأنه PASS.")
-
-        if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
+    if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
             chat = _active_chat()
             st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
         regression_report = st.session_state.get("last_v23_multi_request_regression") or {}

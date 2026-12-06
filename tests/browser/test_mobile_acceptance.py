@@ -124,6 +124,21 @@ def _open_sidebar(page) -> None:
     assert sidebar.locator("button").count() > 0, "Sidebar opened without interactive controls"
 
 
+def _close_sidebar(page) -> None:
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    sidebar.wait_for(state="attached", timeout=10_000)
+    if sidebar.get_attribute("data-collapsed") != "false":
+        return
+    page.mouse.click(30, 30)
+    page.wait_for_function(
+        """() => {
+            const element = document.querySelector('[data-testid="stSidebar"]');
+            return !!element && element.getAttribute("data-collapsed") === "true";
+        }""",
+        timeout=10_000,
+    )
+
+
 def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app):
     from playwright.sync_api import sync_playwright
 
@@ -240,6 +255,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             sidebar = page.locator('[data-testid="stSidebar"]')
             sidebar_text = sidebar.inner_text()
             for expected in (
+                "🧪 التدقيقات الفنية",
                 "📚 سجل المحادثات",
                 "🗑️ مسح المحادثة الحالية",
                 "🧹 مسح جميع المحادثات",
@@ -362,12 +378,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # The technical audit headings remain present in the phone UI.
             # Their default collapsed state is separately asserted by
             # tests/test_council_mobile_ux.py against expanded=False in source.
+            _open_sidebar(page)
             for audit_heading in (
                 "HOTFIX118 — Authoritative Historical Conversation Audit",
                 "Conversation Runtime / Provenance",
                 "V23 Security / Context / Platform Audit",
             ):
-                expander = page.locator('[data-testid="stExpander"]').filter(
+                expander = sidebar.locator('[data-testid="stExpander"]').filter(
                     has_text=audit_heading
                 ).first
                 expander.wait_for(state="attached", timeout=15_000)
@@ -376,6 +393,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 assert details.evaluate("(element) => element.open") is False, (
                     f"Technical audit unexpectedly starts expanded: {audit_heading}"
                 )
+
+            _close_sidebar(page)
 
             # Streamlit's built-in max_chars counter is client-side and live
             # even within a form. The server-side over-limit check remains a

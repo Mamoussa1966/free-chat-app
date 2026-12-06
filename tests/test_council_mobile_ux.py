@@ -75,10 +75,20 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     assert "الرسالة تتجاوز الحد المسموح 20,000 حرف." in source
 
 
-def test_default_conversation_view_collapses_heavy_technical_audits():
+def test_default_conversation_view_collapses_heavy_technical_audits_in_sidebar():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'with st.expander("🧭 HOTFIX118 — Authoritative Historical Conversation Audit", expanded=False):' in source
-    assert 'with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):' in source
+    helper_start = source.index("def _render_technical_audit_sidebar(")
+    run_start = source.index("def run_app() -> None:", helper_start)
+    sidebar_helper = source[helper_start:run_start]
+    assert "with st.sidebar:" in sidebar_helper
+    for expander in (
+        'with st.expander("🧭 HOTFIX118 — Authoritative Historical Conversation Audit", expanded=False):',
+        'with st.expander("🧭 Conversation Runtime / Provenance", expanded=False):',
+        'with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):',
+    ):
+        assert expander in sidebar_helper
+        assert expander not in source[run_start:]
+    assert "_render_technical_audit_sidebar(credentials, model_candidates, runtime_audit, v25_audit)" in source[run_start:]
 
 
 def test_council_header_explains_which_free_api_plans_are_eligible():
