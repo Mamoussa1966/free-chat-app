@@ -8467,3 +8467,25 @@ The four post-merge workflows started automatically from the existing Production
 - G9 CLOSED — PASS, Auth Refresh PASS, HOTFIX164.30 closure PASS remain unchanged. PR #159 remains untouched.
 - The existing daily read-only `AI Council Daily Progress` automation was updated to this V26.3 state; daily Asia/Riyadh schedule preserved, next run `2026-12-07T09:00:00+03:00`. It records only daily report history and must not mutate GitHub or Production.
 
+
+
+---
+
+## V26.3 runtime identity observation — current Streamlit process — 2026-12-06
+
+Owner-supplied live Runtime output confirms:
+- `Runtime checkout commit` = `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`, source `git_rev_parse_HEAD`, reference branch `gitops-v0.4-final`.
+- `Runtime Match=True`; HOTFIX123 Release Identity Gate = PASS; frozen provider identity matches `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- Current Streamlit process started at `2026-12-06 07:51:51 UTC` (`10:51:51 AST)), PID `290`, source `linux_procfs`.
+- This process start is 9m45s after PR #161 merge at `07:42:06 UTC`.
+- GitHub Production HEAD was independently confirmed to be the same exact SHA.
+
+Accordingly, Production promotion and current Streamlit runtime checkout identity are PASS based on the supplied live runtime display plus GitHub HEAD. This is not evidence of loaded-module fingerprints or live persistence.
+
+The previously uploaded `HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE (15).json` was generated at `07:48:45 UTC`, 3m06s before this process started. It is not a report from PID 290. The PR #161 fields `v26_3_loaded_module_fingerprint_status`, `v26_3_loaded_module_fingerprints`, and `supabase_auth_enabled_setting_status` remain UNKNOWN / NOT_PROVEN pending the complete report exported by the current process.
+
+Durable record: [current Streamlit runtime identity confirmation](evidence/continuation/20261206-v26.3-current-streamlit-runtime-identity.md).
+
+The existing read-only path is the sidebar **HOTFIX164.30 — Deployed Commit Closure Gate** followed by download of `HOTFIX164.30_DEPLOYMENT_BRIDGE_EVIDENCE.json`. Do not press **Repair Bridge Projection**. Live distinct-session authenticated Supabase durable save/readback remains UNKNOWN.
+
+G9 CLOSED — PASS, Auth Refresh PASS, and HOTFIX164.30 deployed-commit closure PASS remain preserved. Post-merge runs #47624152110, #47624152093, #47624152115, and #47624152099 are all SUCCESS. Strict $0 maintained; no Production mutation, provider call, test rerun, DB/Auth operation, secret, billing, Cloudflare, or permission change occurred.
