@@ -1,0 +1,198 @@
+{
+  "schema": "ai-council-current-operational-state/v1",
+  "snapshot_date": "2026-12-06",
+  "snapshot_version": "2026-12-06.1",
+  "purpose": "Single compact operational snapshot to prevent stale-state resurrection, repeated user requests, redundant tests, and confusion between owner release decision and technical evidence.",
+  "authority": {
+    "repository": "Mamoussa1966/free-chat-app",
+    "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
+    "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
+    "baseline_blob_sha_before_this_snapshot": "44e10f046c592d74c5e13a8ccee9f744561fc73a",
+    "latest_issue_number": 79,
+    "latest_issue_comment_before_this_snapshot": 7456216539,
+    "precedence": "The Baseline governs. Then latest actual Issue #79 comment. This compact state is the current operational index derived from those records. Production refs and exact-run evidence must be re-read. Older historical snapshots never override a later explicit superseding addendum."
+  },
+  "owner_release_decision": {
+    "status": "PUBLIC BETA — GO",
+    "authorized_on": "2026-12-05",
+    "owner_revoked": false,
+    "rule": "Never replace this owner decision with NO-GO because technical evidence is partial or unverified. Report owner decision and technical evidence separately."
+  },
+  "production": {
+    "branch": "gitops-v0.4-final",
+    "head": "2784666b540ba8c929cc63a640602e52e54fbbca",
+    "head_verified_from_github_branch_ref": true,
+    "latest_merged_pr": 163,
+    "latest_pr_state": "CLOSED_MERGED",
+    "merge_commit": "2784666b540ba8c929cc63a640602e52e54fbbca",
+    "commit_scope": [
+      "main.py",
+      "tests/test_council_mobile_ux.py"
+    ],
+    "summary": "PR #163 adds an Arabic runtime SHA copy button with Clipboard API and fallback plus focused mobile UI test. Production source is merged; physical hosted-runtime activation and owner handset interaction are not yet evidenced on this SHA."
+  },
+  "exact_head_checks": {
+    "head": "2784666b540ba8c929cc63a640602e52e54fbbca",
+    "result": "ALL_SIX_SUCCESS",
+    "runs": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47637960252,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.15 Regression and Final Closure Gate",
+        "run_id": 47637960420,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
+        "run_id": 47637960131,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
+        "run_id": 47637960140,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 47637960086,
+        "conclusion": "success"
+      },
+      {
+        "name": "Mobile UI acceptance browser smoke",
+        "run_id": 47637960057,
+        "conclusion": "success"
+      }
+    ],
+    "repeat_policy": "Do not rerun successful runs for a newer timestamp. Re-run only if the tested source/input changed or a concrete regression is evidenced."
+  },
+  "gate_matrix": {
+    "production_persistence": {
+      "status": "CLOSED_PASS",
+      "scope": "Existing Production saved records; owner-attested independent-session readback combined with prior aggregate read-only DB linkage and owner-scoped RLS evidence.",
+      "owner_result": {
+        "session_1": "PASS",
+        "independent_session_2": "PASS",
+        "same_messages_transcript": "PASS",
+        "message_sent": false,
+        "delete_or_update": false
+      },
+      "provenance": "OWNER_ATTESTED; assistant did not witness browser sessions or capture network trace.",
+      "scope_limit": "Does not prove the full save lifecycle of a newly created conversation or an independently captured browser/network trace.",
+      "evidence": "evidence/continuation/20261206-production-persistence-owner-observed-cross-session-readback.md",
+      "repeat_policy": "Never ask for this check again or run any canary. Do not dispatch shared scripts that create/delete temporary Production rows."
+    },
+    "g9": {
+      "status": "CLOSED_PASS_WITH_RECORDED_RESIDUALS",
+      "release_gate_reopened": false,
+      "residuals": "The latest available Cloudflare account snapshot is historical and bound to Production SHA 56d17132a15305ed9a6af592c0e5d23458f162fb, not current HEAD. Billable-usage HTTP 403 and no Workers AI Analytics rows are UNVERIFIED, not zero. Zero subscription/billing-history rows alone do not prove no charge.",
+      "repeat_policy": "Do not reopen G9 or label it failed solely because current-HEAD Cloudflare details remain unverified. Preserve both the accepted gate and the exact residual caveats."
+    },
+    "auth_refresh": {
+      "status": "PASS",
+      "repeat_policy": "Do not repeat absent a relevant source/config change or concrete regression."
+    },
+    "hotfix16430": {
+      "prior_exact_sha_closure": {
+        "status": "PASS",
+        "sha": "698d911f51faa8496490047f7f7a8040348e6fe9",
+        "workflow_run": 47634360927
+      },
+      "older_accepted_closure": {
+        "status": "PASS",
+        "sha": "b77fe7933004d3ac4534a67c49464f1e080d53fa"
+      },
+      "current_head_status": "NOT_REVALIDATED_AFTER_PR163",
+      "current_head": "2784666b540ba8c929cc63a640602e52e54fbbca",
+      "rule": "Do not claim the 698d911 or b77fe closure is a fresh closure on 2784666. Do not repeat successful target proofs just for timestamps."
+    },
+    "selected_bridge_targets": {
+      "status": "PASS_ON_698D911",
+      "report": "HOTFIX164.30 report (16), generated 2026-12-06T09:33:07Z",
+      "target_requests": [
+        "025b74c0d0e044ac9a54cb56d4bd85f8",
+        "947c8cd69e0c4349892423af4751a426"
+      ],
+      "repeat_policy": "Do not rerun these successful targets absent changed relevant evidence."
+    },
+    "historical_non_target_requests": {
+      "status": "NOT_PROVEN",
+      "request_count": 2,
+      "reason": "Historical CASCADE_SUMMARIES and EXECUTED_MODELS artifacts are absent; execution_started_count=0 and Bridge NOT_REQUESTED.",
+      "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
+    },
+    "current_streamlit_runtime_and_copy_button": {
+      "status": "UNVERIFIED_ON_CURRENT_HEAD",
+      "current_head": "2784666b540ba8c929cc63a640602e52e54fbbca",
+      "last_report16_sha": "698d911f51faa8496490047f7f7a8040348e6fe9",
+      "reason": "Report 16 predates PR #163 merge and cannot prove the post-PR163 hosted process SHA or physical handset clipboard behavior.",
+      "verification_needed": "One owner-observed confirmation of runtime checkout SHA on current HEAD and successful use of the adjacent copy button. If the app still reports an older SHA, capture only that actual value and stop; do not repeat HOTFIX164.30/Bridge work.",
+      "repeat_guard": "This request was already made in the immediately preceding assistant message. Do not repeat the same detailed instructions. Wait for the owner's result or ask only whether that one previously requested check was completed."
+    },
+    "cloudflare_current_head_account_snapshot": {
+      "status": "UNVERIFIED_ON_CURRENT_HEAD",
+      "last_snapshot_run": 47541684730,
+      "last_snapshot_sha": "56d17132a15305ed9a6af592c0e5d23458f162fb",
+      "required_scope": "Read-only active Worker version/source mapping, health, billing/account summary and available Workers AI/billable-usage data, all tied to current Production ref.",
+      "repeat_guard": "The controlled read-only workflow request was already made in the immediately preceding assistant message. Do not repeat its manual steps. First check for a new exact-current-head run/artifact. If absent, ask only whether the previously requested one-time workflow was run."
+    }
+  },
+  "user_action_ledger": [
+    {
+      "key": "runtime_sha_copy_button_2784666",
+      "status": "AWAITING_OWNER_RESULT",
+      "requested_once": true,
+      "requested_in_turn": "immediately preceding assistant turn",
+      "no_repeat_until": "owner responds or explicitly asks to resume"
+    },
+    {
+      "key": "cloudflare_readonly_current_head_2784666",
+      "status": "AWAITING_OWNER_RESULT",
+      "requested_once": true,
+      "requested_in_turn": "immediately preceding assistant turn",
+      "no_repeat_until": "owner responds or explicitly asks to resume"
+    },
+    {
+      "key": "production_persistence_cross_session",
+      "status": "COMPLETED_OWNER_ATTESTED",
+      "requested_once": false,
+      "do_not_request_again": true
+    }
+  ],
+  "zero_cost_and_safety": {
+    "hard_budget": "$0",
+    "prohibited": [
+      "paid APIs/providers",
+      "provider inference/API calls without exact authorization",
+      "Workers AI inference",
+      "secret/token/password/cookie disclosure",
+      "Production DB writes",
+      "Auth/RLS changes",
+      "Cloudflare Worker/config/traffic/billing changes",
+      "permission changes",
+      "unapproved workflow dispatch/rerun",
+      "unapproved merge/deploy",
+      "unnecessary synthetic canaries"
+    ],
+    "rule": "Read-only by default. Explicitly scoped owner authorization is required for any protected mutation. Never infer zero usage/cost from missing data, HTTP 403/404, or empty analytics."
+  },
+  "anti_repeat_protocol": {
+    "required_before_any_user_request": [
+      "Read latest authoritative Baseline.",
+      "Read newest actual Issue #79 comment.",
+      "Read this current-state JSON.",
+      "Re-read Production branch HEAD.",
+      "Check existing exact-HEAD workflow runs and artifacts.",
+      "Check open PRs/reviews only when relevant to the requested work.",
+      "Inspect user_action_ledger and prior conversation turns for an already-issued request."
+    ],
+    "evidence_selection": "Use the newest explicit superseding status that matches the relevant SHA and evidence scope. Historical paragraphs remain audit history and must not be treated as current state when superseded by a later addendum.",
+    "revalidation": "A changed Production SHA invalidates only SHA-bound evidence whose source/scope changed; it does not reopen unrelated accepted gates.",
+    "user_communication": "Never repeat a detailed instruction set. If a prior user action is pending, ask only for its result/status. Ask for a new action only if no existing artifact/tool can obtain it and explain the exact reason.",
+    "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
+    "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
+  },
+  "current_user_visible_summary": "Persistence CLOSED/PASS; G9 CLOSED/PASS with stated residual caveats; Auth Refresh PASS; owner decision PUBLIC BETA — GO; Production HEAD 2784666b540ba8c929cc63a640602e52e54fbbca; six exact-HEAD workflows SUCCESS. Only post-PR163 Streamlit runtime/copy-button observation and current-HEAD Cloudflare read-only account evidence remain unverified. Their detailed user instructions have already been requested once; do not repeat them."
+}
