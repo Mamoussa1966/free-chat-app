@@ -8273,7 +8273,7 @@ All six push-triggered workflows completed SUCCESS on merge SHA `b77fe7933004d3a
 
 ### 2. Process-start chronology — UNKNOWN / TIME INCONSISTENCY
 - Owner-supplied `linux_procfs` diagnostic reports Streamlit PID `290` started at `2026-12-05 21:22:14 AST` / `2026-12-05 18:22:14 UTC`.
-- GitHub reports Production commit `b77fe7933004d3ac4534a67c49464f1e080d53fa` was authored/committed at `undefined`; PR #160 was merged at `2026-12-05T20:42:12Z`.
+- GitHub reports Production commit `b77fe7933004d3ac4534a67c49464f1e080d53fa` was authored/committed at `2026-12-05T20:42:11Z`; PR #160 was merged at `2026-12-05T20:42:12Z`.
 - The reported process start precedes creation of the reported commit by 2 hours, 19 minutes and 57 seconds.
 - This timing does not prove the process is stale: the checkout could have been updated while the process remained alive, or an independent clock/diagnostic discrepancy could exist. It does mean `git_rev_parse_HEAD` alone cannot establish which source bytes the already-running Python process loaded at process start.
 - Classification: checkout SHA comparison = PASS; process-generation / loaded-module identity = UNKNOWN pending a post-merge process restart attestation or an equally strong source-loaded runtime fingerprint. Do not relabel this as an application failure and do not claim full live Runtime Match closure yet.
