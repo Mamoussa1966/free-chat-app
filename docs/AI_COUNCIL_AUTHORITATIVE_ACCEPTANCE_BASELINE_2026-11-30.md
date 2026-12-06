@@ -9438,3 +9438,21 @@ Exact candidate head: `60a5e6a602e0c7429a881560092e46eac72993d1`.
 - No current host-side Streamlit process attestation was produced by the report. Live process SHA/start time/PID remains unverified, so GitHub Production source promotion and successful automated checks must not be described as proof that the currently serving Streamlit process has loaded `1fdd527496cbe191a03c5078e17acfacd692de6d`.
 - Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Strict $0 and no-production-mutation boundaries remain preserved.
 
+---
+
+## 2026-12-06 — PR #173 live Streamlit runtime owner attestation
+
+This addendum supersedes the prior PR #173 merge/status-report statements that hosted Streamlit process SHA/start time/PID was not yet attested.
+
+- Owner supplied the current live Runtime display at process start `2026-12-06 22:33:45 AST` / `2026-12-06 19:33:45 UTC`, PID `292`, metadata source `linux_procfs`.
+- Displayed runtime checkout: `1fdd527496cbe191a03c5078e17acfacd692de6d`; source `git_rev_parse_HEAD`; reference branch `gitops-v0.4-final`.
+- Displayed HOTFIX123 Release Identity Gate: `PASS`; Frozen Provider: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match: `True`.
+- Displayed V26.3 identity: `Authoritative Conversation Persistence · Message→Request→Round Chain`; HOTFIX145: `Core Preserved`.
+- GitHub protected Production branch was independently re-read at exact SHA `1fdd527496cbe191a03c5078e17acfacd692de6d`; PR #173 is CLOSED / MERGED at that exact SHA, merged `2026-12-06T19:32:11Z`.
+- Reconciliation: owner-displayed runtime SHA exactly matches independently read Production HEAD. The `19:33:45 UTC` process-start time is 1 minute 34 seconds after merge.
+- Classification: hosted Streamlit checkout identity = `PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`; HOTFIX123 gate = `PASS_OWNER_ATTESTED`; Runtime Match = `TRUE_OWNER_ATTESTED`.
+- Provenance boundary: the runtime values and procfs/PID are owner-supplied; the assistant did not directly inspect the hosted process table or `/proc`. Preserve this as owner-attested, not assistant-observed. It is a point-in-time observation at the supplied process start, not a guarantee of continuity after a later restart.
+- Continuation evidence file: [PR #173 live Runtime owner attestation](../evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md), evidence commit `12fa15f4c4aea732eeb4f2dd4a647080739614ac`.
+- This runtime attestation does not upgrade Cloudflare account/billing evidence: Controlled Account run #47692048918 remains `PARTIAL_UNVERIFIED`; it does not prove zero usage/cost. Workers Builds is not a Worker deployment.
+- Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`. Strict $0 and no-production-mutation boundaries remain preserved. No provider call, Cloudflare mutation, Worker deployment, Production database write, secret/permission/billing mutation or test rerun occurred for this attestation.
+
