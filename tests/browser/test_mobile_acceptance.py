@@ -142,21 +142,39 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
             brand = page.locator(".st-key-council-brand")
             brand.wait_for(state="visible", timeout=45_000)
-            assert "AI Council" in brand.inner_text()
-            assert "مجلس العقول" in brand.inner_text()
-            assert "عقول متعددة، قرار أذكى." in brand.inner_text()
             brand_mark = brand.locator("img").first
             brand_mark.wait_for(state="visible", timeout=10_000)
             mark_box = brand_mark.bounding_box()
-            assert mark_box and mark_box["width"] >= 60 and mark_box["height"] >= 60, mark_box
-            mark_is_loaded = brand_mark.evaluate(
-                """element => element.complete
-                    && element.naturalWidth >= 60
-                    && element.naturalHeight >= 60
-                    && window.getComputedStyle(element).visibility !== "hidden"
-                    && Number(window.getComputedStyle(element).opacity) > 0"""
+            assert mark_box, "Approved full-width Council artwork has no visible box."
+            artwork_metrics = brand_mark.evaluate(
+                """element => {
+                    const rect = element.getBoundingClientRect();
+                    const style = window.getComputedStyle(element);
+                    return {
+                        complete: element.complete,
+                        naturalWidth: element.naturalWidth,
+                        naturalHeight: element.naturalHeight,
+                        renderedWidth: rect.width,
+                        renderedHeight: rect.height,
+                        left: rect.left,
+                        right: rect.right,
+                        viewportWidth: window.innerWidth,
+                        opacity: Number(style.opacity),
+                        filter: style.filter,
+                        aspectRatio: rect.width / rect.height
+                    };
+                }"""
             )
-            assert mark_is_loaded, "Approved AI Council logo image is missing or not decoded."
+            assert artwork_metrics["complete"], artwork_metrics
+            assert artwork_metrics["naturalWidth"] >= 1400, artwork_metrics
+            assert artwork_metrics["naturalHeight"] >= 900, artwork_metrics
+            assert artwork_metrics["renderedWidth"] >= artwork_metrics["viewportWidth"] - 4, artwork_metrics
+            assert abs(artwork_metrics["left"]) <= 4, artwork_metrics
+            assert abs(artwork_metrics["right"] - artwork_metrics["viewportWidth"]) <= 4, artwork_metrics
+            assert 1.40 <= artwork_metrics["aspectRatio"] <= 1.60, artwork_metrics
+            assert artwork_metrics["opacity"] >= 0.99, artwork_metrics
+            assert artwork_metrics["filter"] == "none", artwork_metrics
+            assert artwork_metrics["renderedHeight"] >= 220, artwork_metrics
             _open_sidebar(page)
 
             sidebar = page.locator('[data-testid="stSidebar"]')
