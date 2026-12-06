@@ -8924,3 +8924,21 @@ Evidence scope: Production runtime identity and the copy control introduced by P
 - Production Persistence CLOSED/PASS, G9 CLOSED/PASS with recorded residuals, Auth Refresh PASS, and owner release decision **PUBLIC BETA — GO** remain unchanged. Six existing exact-HEAD push workflows remain SUCCESS; none was rerun.
 - Strict $0 preserved. No Production source/DB/Auth/RLS/Cloudflare/Worker/billing/permission/secret/provider change, workflow dispatch/rerun, merge, deployment or paid action occurred.
 - Current operational snapshot: [AI_COUNCIL_CURRENT_STATE.json](../evidence/continuation/AI_COUNCIL_CURRENT_STATE.json), version `2026-12-06.2`, state commit `bdc80b7fbae2968007c5b12aa806d019c4ccdfbc`.
+
+
+---
+
+## 2026-12-06 — PR #164 merged: approved brand rendering and full runtime diagnostic copy
+
+Detailed closeout: [PR #164 brand and full runtime-copy Production closeout](../evidence/continuation/20261206-pr164-brand-runtime-copy-production-closeout.md).
+
+- PR #164 was owner-authorized for merge and deployment. It was Squash-merged into `gitops-v0.4-final` at `df4e7e5a5a1fd43f95833800e53f8b09dd771152`; the live GitHub Production branch ref was re-read and matched this SHA exactly.
+- Four files only changed: `main.py`, `tests/test_council_mobile_ux.py`, `tests/browser/test_mobile_acceptance.py`, and `tests/browser/test_supabase_auth_ui.py`.
+- The approved `مجلس العقول — AI Council` wordmark and tagline `عقول متعددة، قرار أذكى.` remain unchanged. The neural/council mark is now delivered through native Streamlit `st.image` rather than inline SVG in sanitized `st.html`. The initial mobile screenshot had exposed the true cause (text present, SVG absent); the corrected final-head mobile test confirms the image is actually decoded and visible.
+- Runtime clipboard now contains the complete five-line diagnostic: checkout SHA; source/branch; process start/AST+UTC/PID/procfs; HOTFIX123 gate/frozen Provider/Runtime Match; V26.3 Message→Request→Round and HOTFIX145 status. Clipboard API has a textarea/execCommand fallback. Exact clipboard content is read back and asserted by the mobile browser test.
+- The isolated Auth browser test now follows the native Streamlit brand-container selector. The prior failure was a stale locator after a successful sign-in (logout button present), not an Auth rejection. Final PR-head Auth UI acceptance passed.
+- Exact final PR-head `20bf12c65fdc3faa618d1152be28af3ede535a1e`: AI Council CI #47646516094 SUCCESS (1,217 passed, 3 skipped); Mobile UI #47646515988 SUCCESS (phone + Auth UI); Supabase RLS #47646516104 SUCCESS; Auth refresh #47646515989 SUCCESS; Voice #47646516012 SUCCESS; push CI #47646512031 SUCCESS.
+- Exact merge SHA `df4e7e5a5a1fd43f95833800e53f8b09dd771152`: all six push workflows passed — AI Council CI #47646669992, Mobile UI #47646669958, Voice #47646669962, HOTFIX164.16 #47646669974, HOTFIX164.15 #47646670046, and HOTFIX164.17 #47646669979. The push-triggered Mobile UI Auth subjob was skipped by the workflow's normal event condition; Auth UI itself passed on the exact PR head. HOTFIX164.15/.16/.17 passed their respective regression/release/Bridge checks; no new dedicated HOTFIX164.30 closure on `df4e7e5...` is claimed.
+- GitHub Production source promotion and automated validation are PASS. The Streamlit app page and `/_stcore/health` were inaccessible to the external read-only fetch path, so hosted process activation, a post-merge process SHA, and physical-handset clipboard behavior remain **AWAITING OWNER RUNTIME OBSERVATION**. The older runtime attestation at `2784666...` is historical and is not reused for the new SHA.
+- Preserve **PUBLIC BETA — GO** as the owner decision, with Persistence CLOSED/PASS, G9 CLOSED/PASS plus its Cloudflare caveats, Auth Refresh PASS, and current-HEAD Cloudflare usage/active-traffic details still UNVERIFIED. Strict $0: no inference/provider API, DB/Auth/RLS setting, Worker/Cloudflare, secret, permission, billing or customer-data change was made.
+
