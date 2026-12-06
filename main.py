@@ -7315,13 +7315,13 @@ def run_app() -> None:
         st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
 
     if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
-            chat = _active_chat()
-            st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
-        regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
-        if regression_report:
-            st.subheader("A/B/C — Independent Request Lifecycle Audit")
-            _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
-            st.json(regression_report)
+        chat = _active_chat()
+        st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
+    regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
+    if regression_report:
+        st.subheader("A/B/C — Independent Request Lifecycle Audit")
+        _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
+        st.json(regression_report)
 
 if __name__ == "__main__":
     run_app()
