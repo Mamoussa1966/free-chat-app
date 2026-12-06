@@ -72,30 +72,42 @@ Never use a generic "send screenshots / rerun all tests / export the report agai
 - Do not create a Production canary for Persistence; the accepted existing-record cross-session criterion is already CLOSED/PASS.
 - A CI run only proves the exact source/test scope it executed. Do not infer live Streamlit process activation or Cloudflare account billing from ordinary CI.
 
-## 6. Current accepted state — quick index
+## 6. Current accepted state — quick index (superseding checkpoint 2026-12-06)
 
-This section is a quick index only; fetch the JSON and current GitHub refs before acting.
+Re-read live GitHub refs and latest records before any action. The latest governing checkpoint is:
 
 | Item | Current disposition |
 |---|---|
 | Owner release decision | PUBLIC BETA — GO |
-| Production | `gitops-v0.4-final` at `2784666b540ba8c929cc63a640602e52e54fbbca` |
-| PR #163 | CLOSED / MERGED |
-| Six exact-HEAD post-merge workflows | SUCCESS |
-| Production Persistence (existing records) | CLOSED / PASS; owner-attested cross-session readback |
-| G9 | CLOSED / PASS with exact recorded Cloudflare residual caveats |
-| Auth Refresh | PASS |
-| HOTFIX164.30 independent closure | PASS at `698d911...` run `47634360927`; not yet rebound to post-PR163 SHA |
-| Two selected strict-live Bridge requests | PASS at report (16) SHA `698d911...` |
-| Two separate historical non-target Requests | NOT_PROVEN; do not backfill or rerun |
-| Hosted Streamlit runtime and copy-button on `2784666...` | UNVERIFIED |
-| Current-HEAD Cloudflare account/billable usage/Workers AI details | UNVERIFIED; old snapshot is not current-HEAD proof |
+| Production | Protected `gitops-v0.4-final` at `1fdd527496cbe191a03c5078e17acfacd692de6d` |
+| PR #173 | CLOSED / MERGED; squash merge at the exact current Production SHA |
+| Main status UI | Full-width bordered frame restored; complete Arabic summary on two intentional normal-size lines |
+| Operational evidence | In one collapsed Sidebar section; complete JSON in nested collapsed details |
+| PR #173 exact-head checks | AI Council CI, mobile/Auth, Voice and isolated local RLS all SUCCESS |
+| PR #173 Production merge checks | AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17, Supabase Preview and Workers Builds all SUCCESS |
+| HOTFIX123 runtime identity | PASS, owner-attested on current Production SHA |
+| Hosted Streamlit process | PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH at process start 2026-12-06 19:33:45 UTC / 22:33:45 AST, PID 292, linux_procfs; source git_rev_parse_HEAD; Runtime Match=True |
+| V26.3 / HOTFIX145 | Authoritative Conversation Persistence · Message→Request→Round Chain; Core Preserved |
+| Production AI Council CI | PASS on current SHA; last-30-day AI Council CI 92 runs / 0 failures |
+| Production Status Report | Workflow SUCCESS, report WARN due 88 historical failures in repository-wide 1,000-run last-30-day window; do not confuse this aggregate with current-SHA CI |
+| Controlled Account / Cloudflare | PARTIAL_UNVERIFIED on current merge SHA; not proof of zero usage/cost or Free plan |
+| Cloudflare Worker | Workers Builds check SUCCESS for existing source only; no Worker deployment or traffic/configuration change |
+| G9 | CLOSED — PASS WITH RECORDED RESIDUALS; preserve the owner disposition |
+| Production persistence | CLOSED_PASS in its already accepted owner-attested scope |
+| Historical non-target Bridge Requests | Two separate NOT_PROVEN records; never fabricate or rerun |
+| Strict cost / safety | $0 only; no unauthorized provider calls or production/account mutations |
 
-## 7. Current user-action ledger
+The new current Streamlit observation is owner-supplied. Its SHA matches the separately re-read GitHub Production branch SHA. The timestamp/PID are owner-attested procfs values; the assistant did not independently inspect the hosted process table. Treat this as point-in-time owner attestation at process start, not a promise of continuity after future restarts. Details: `evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md`.
 
-As of this snapshot, the detailed instructions for the post-PR163 runtime/copy-button observation and the current-HEAD read-only Cloudflare account run were already sent once in the immediately preceding conversation turn. They are awaiting the owner's result. **Do not repeat the instructions.** If the owner returns to the closure task, ask only whether each previously requested action was completed and process the result.
+The Controlled Account run #47692048918 completed, but its internal report remains PARTIAL_UNVERIFIED (report SHA-256 `0950a78c672fecadb1f9cd48174f3e34dd3626fd2a770029ab61b8768ee3e929`; artifact #16004918857). The Production Status Report #47692170105 completed with WARN; exact current commit CI PASS and 92/92 AI Council CI success. These account and historical aggregate qualifications do not revoke PUBLIC BETA — GO or reopen G9.
 
-Production Persistence is already owner-attested CLOSED/PASS; never request that test again.
+## 7. Current user-action ledger — superseding checkpoint 2026-12-06
+
+- `pr173_merge_and_postmerge_checks_1fdd527`: COMPLETED. PR #173 was owner-authorized, merged and verified against protected Production HEAD. Do not request another merge authorization or rerun successful tests absent relevant source/configuration change or concrete regression.
+- `runtime_owner_attestation_1fdd527`: COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH. Current runtime display reports SHA `1fdd527496cbe191a03c5078e17acfacd692de6d`, process start 22:33:45 AST / 19:33:45 UTC, PID 292, linux_procfs, HOTFIX123 PASS, frozen Provider V22.1..., Runtime Match=True, V26.3 persistence chain and HOTFIX145 Core Preserved. Do not ask again for this SHA/process metadata.
+- `cloudflare_current_head_report_1fdd527`: WORKFLOW_SUCCESS_REPORT_PARTIAL_UNVERIFIED. Keep its read-only finding separate. No zero-cost claim, no Worker deployment, no billing or permission changes. No repeated account query just for a newer timestamp.
+- No pending owner action is recorded for PR #173 or its runtime identity. Only a genuinely new source SHA, a concrete regression, or an explicit owner-directed task can justify a new narrow validation request.
+- The enabled `AI Council Daily Progress` automation remains report-only and active on its existing daily Asia/Riyadh schedule. It must read the Baseline, newest Issue #79 comment, this protocol, Current State JSON, live Production ref, exact-SHA workflow/artifact evidence and relevant PR reviews in that order. Do not request data already supplied or repeat successful tests.
 
 ## 8. Strict safety and cost boundary
 
