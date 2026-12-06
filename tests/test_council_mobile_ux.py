@@ -257,15 +257,18 @@ def test_operational_evidence_and_safe_decision_features_are_wired_without_provi
     assert "firstVisibleContentTop" not in source
 
 
-def test_provider_readiness_status_panel_uses_compact_scoped_metrics():
+def test_provider_readiness_status_frame_shrinks_container_without_shrinking_text():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'with st.container(border=True, key="council-status-compact"):' in source
-    css_start = source.index('.st-key-council-status-compact [data-testid="stMetricLabel"]')
+    assert 'with st.container(border=True, key="council-status-frame"):' in source
+    css_start = source.index('.st-key-council-status-frame {')
     css_end = source.index('[data-testid="stCodeBlock"]', css_start)
-    compact_css = source[css_start:css_end]
-    assert "font-size: 0.55rem !important;" in compact_css
-    assert "font-size: 0.68rem !important;" in compact_css
-    assert "font-size: 0.5rem !important;" in compact_css
+    frame_css = source[css_start:css_end]
+    assert "width: 80% !important;" in frame_css
+    assert "max-width: 42rem !important;" in frame_css
+    assert "margin: 0 auto !important;" in frame_css
+    assert "padding: 0.15rem 0.3rem !important;" in frame_css
+    assert "font-size" not in frame_css
+    assert "font-weight" not in frame_css
     assert 'st.metric("وكلاء مهيؤون للإرسال المجاني"' in source
     assert 'st.metric("رسائل المحادثة"' in source
     assert 'st.metric("نجاح آخر جولة"' in source

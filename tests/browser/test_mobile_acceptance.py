@@ -199,17 +199,43 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert artwork_metrics["filter"] == "none", artwork_metrics
             assert artwork_metrics["renderedHeight"] >= 220, artwork_metrics
 
-            # The three provider-readiness metrics retain their information but
-            # render at the explicitly compact mobile typography.
-            status_panel = page.locator(".st-key-council-status-compact")
+            # Reduce the enclosing frame width and internal padding only.
+            # Metric labels, values and caption keep their default font sizes.
+            status_panel = page.locator(".st-key-council-status-frame")
             status_panel.wait_for(state="visible", timeout=30_000)
             status_metrics = status_panel.evaluate(
                 """element => {
+                    const rect = element.getBoundingClientRect();
+                    const style = window.getComputedStyle(element);
                     const sizes = selector => Array.from(
                         element.querySelectorAll(selector),
                         node => Number.parseFloat(window.getComputedStyle(node).fontSize)
                     );
+                    const padding = selector => {
+                        const node = element.querySelector(selector);
+                        if (!node) return null;
+                        const css = window.getComputedStyle(node);
+                        return {
+                            top: Number.parseFloat(css.paddingTop),
+                            right: Number.parseFloat(css.paddingRight),
+                            bottom: Number.parseFloat(css.paddingBottom),
+                            left: Number.parseFloat(css.paddingLeft)
+                        };
+                    };
                     return {
+                        width: rect.width,
+                        height: rect.height,
+                        left: rect.left,
+                        right: rect.right,
+                        viewportWidth: window.innerWidth,
+                        frameWidthPercent: rect.width / window.innerWidth * 100,
+                        outerPadding: {
+                            top: Number.parseFloat(style.paddingTop),
+                            right: Number.parseFloat(style.paddingRight),
+                            bottom: Number.parseFloat(style.paddingBottom),
+                            left: Number.parseFloat(style.paddingLeft)
+                        },
+                        borderWrapperPadding: padding('[data-testid="stVerticalBlockBorderWrapper"]'),
                         metricCount: element.querySelectorAll('[data-testid="stMetric"]').length,
                         labelFontSizes: sizes('[data-testid="stMetricLabel"]'),
                         valueFontSizes: sizes('[data-testid="stMetricValue"]'),
@@ -218,10 +244,15 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert status_metrics["metricCount"] == 3, status_metrics
-            assert status_metrics["labelFontSizes"] and max(status_metrics["labelFontSizes"]) <= 9.5, status_metrics
-            assert status_metrics["valueFontSizes"] and max(status_metrics["valueFontSizes"]) <= 11.5, status_metrics
-            assert status_metrics["captionFontSizes"] and max(status_metrics["captionFontSizes"]) <= 8.5, status_metrics
-            print("COUNCIL_STATUS_COMPACT_METRICS=" + json.dumps(status_metrics, ensure_ascii=False))
+            assert status_metrics["width"] <= status_metrics["viewportWidth"] * 0.81, status_metrics
+            assert status_metrics["width"] >= status_metrics["viewportWidth"] * 0.65, status_metrics
+            assert abs(
+                status_metrics["left"] - (status_metrics["viewportWidth"] - status_metrics["width"]) / 2
+            ) <= 2, status_metrics
+            assert status_metrics["labelFontSizes"] and min(status_metrics["labelFontSizes"]) >= 12, status_metrics
+            assert status_metrics["valueFontSizes"] and min(status_metrics["valueFontSizes"]) >= 16, status_metrics
+            assert status_metrics["captionFontSizes"] and min(status_metrics["captionFontSizes"]) >= 12, status_metrics
+            print("COUNCIL_STATUS_FRAME_METRICS=" + json.dumps(status_metrics, ensure_ascii=False))
 
             # The approved artwork stays pinned while the document content scrolls beneath it.
             initial_brand_metrics = brand.evaluate(
