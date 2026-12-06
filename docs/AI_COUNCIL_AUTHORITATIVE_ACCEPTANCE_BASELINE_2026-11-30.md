@@ -9151,3 +9151,20 @@ Detailed implementation is in [PR #169](https://github.com/Mamoussa1966/free-cha
 - No Production branch, hosted app, Worker, provider route, API credential, secret, permission, billing, Auth/RLS/database or Cloudflare configuration was changed. No provider inference or paid operation occurred. Strict $0 preserved.
 
 Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED / PASS WITH RECORDED RESIDUALS**. This UX PR does not reopen either item and does not authorize merge or deployment.
+
+---
+
+## 2026-12-06 — PR #169 exact-head UX acceptance: phone viewport PASS
+
+PR: [#169 — move the three technical audit panels into the Sidebar and pin Council artwork](https://github.com/Mamoussa1966/free-chat-app/pull/169).
+
+- State remains OPEN / DRAFT / NOT MERGED. Base Production SHA `09b627b28654d9fa4dc53be747535afb5d0bebcc`; latest PR head `ef62335bae7d063248043e749ac28674a1beae5e`.
+- The three complete audit panels (HOTFIX118 authoritative history, Conversation Runtime / Provenance, and V23 Security / Context / Platform Audit) are rendered in the Sidebar group `🧪 التدقيقات الفنية`, collapsed by default. V23 retains Run / Copy / Print / Download as full-width vertical controls; its A/B/C Multi-Request Lifecycle Audit action/report is inside the V23 panel.
+- Council logo positioning: `position: fixed`, top offset equals measured/reserved Streamlit header clearance, full viewport width, `object-fit: contain`; a dedicated in-flow spacer reserves the sum of header height and image height. On mobile, the Sidebar drawer begins below the complete logo so it cannot cover the artwork.
+- Exact-head **Mobile UI acceptance — SUCCESS**, run [#47669502319](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47669502319). The real Streamlit app was exercised at the 390×844 phone viewport. Its one browser test passed, including: image top matches header bottom; spacer equals header + image height; image bounds remain stable within 0.5 CSS px before/after vertical scrolling; full image width is visible; sidebar begins below the image; all three panels are inside the sidebar and collapsed; Streamlit's accessible collapse button closes the drawer.
+- Exact-head **AI Council CI — SUCCESS**, run [#47669502423](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47669502423): 1,229 passed, 3 skipped; full pytest suite PASS; frozen Provider / HOTFIX164.30 release identity PASS; Production Core Gate PASS; artifact #15996640059 SHA-256 `1b19860694604ce3787ba033d5b48d966e1b5f0ccfd83b2122e3d849766d8e9f`.
+- Exact-head **Voice virtual-microphone smoke — SUCCESS**, run [#47669502386](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47669502386). The Supabase Auth login / encrypted restore / account-switching browser job nested in run #47669502319 also completed SUCCESS.
+- Exact-head **Supabase RLS / two-account isolation** run [#47669502321](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47669502321) remains IN_PROGRESS at local isolated Supabase stack startup. Do not claim RLS PASS until terminal completion. This workflow does not modify Production database rows.
+- Scope boundary: this is automated browser proof at the 390×844 viewport, not a new owner-observed physical handset session. No Production branch update, deployment, hosted-app mutation, Cloudflare/Worker change, Supabase Production/Auth/RLS write, secret/permission/billing change, provider inference or paid operation occurred. Strict $0 preserved.
+
+Owner release decision remains **PUBLIC BETA — GO** and G9 remains **CLOSED / PASS WITH RECORDED RESIDUALS**. PR #169 does not reopen either state and is not authorized for merge/deployment by this addendum.
