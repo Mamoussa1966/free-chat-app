@@ -6,6 +6,7 @@ state; provider APIs and persistent storage are unavailable.
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import socket
@@ -277,6 +278,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert abs(initial_brand_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, initial_brand_metrics
             assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["headerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
             assert initial_brand_metrics["nextContentTop"] is not None, initial_brand_metrics
+            print("COUNCIL_LOGO_LAYOUT_TRACE=" + json.dumps(initial_brand_metrics, ensure_ascii=False, indent=2))
             assert abs(
                 initial_brand_metrics["nextContentTop"] - initial_brand_metrics["spacerBottom"]
             ) <= 1, initial_brand_metrics
