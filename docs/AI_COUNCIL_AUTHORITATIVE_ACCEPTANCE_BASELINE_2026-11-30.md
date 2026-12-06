@@ -8688,3 +8688,29 @@ All four completed successfully on merge commit `698d911f51faa8496490047f7f7a804
 - Production authenticated distinct-session durable Message→Request→Round persistence: UNKNOWN; Test PASS is not Production proof.
 - G9 CLOSED — PASS, Auth Refresh PASS, report (16), loaded-module fingerprints, selected Bridge evidence, and previous HOTFIX164.30 historical closure PASS remain unchanged.
 - Strict $0 preserved. No secret/DB/Auth/RLS/Cloudflare/billing/permission/provider modification, Worker deployment, or paid action occurred during this reconciliation.
+
+
+---
+
+## 2026-12-06 — current-HEAD runtime gap and latest Cloudflare account snapshot
+
+Detailed evidence and exact artifact provenance: [V26.3 runtime and Cloudflare revalidation](../evidence/continuation/20261206-v26.3-runtime-cloudflare-revalidation.md). Updated persistence plan: [V26.3 persistence acceptance plan](../evidence/continuation/20261206-v26.3-persistence-acceptance-plan.md).
+
+### Exact current source state
+- Production `gitops-v0.4-final` was re-read at `698d911f51faa8496490047f7f7a8040348e6fe9`; PR #162 is CLOSED / MERGED at that exact SHA.
+- The four automatic push workflows on the merge commit remain SUCCESS: AI Council CI #2709 (`47629554895`), HOTFIX164.15 #255 (`47629555003`), HOTFIX164.16 #238 (`47629555002`), HOTFIX164.17 #234 (`47629555063`). The explicit final-evidence publication job was SKIPPED; no Release publication is claimed.
+- Controlled Production Promotion run #1 (`47629859619`) remains FAILURE: its preflight rejected the already-closed PR with `PROMOTION_BLOCKED: PR must be open and ready for review`; the merge job was SKIPPED. No successful controlled-promotion attestation exists; do not retry against the closed PR or bypass the workflow.
+
+### Latest available read-only Cloudflare/Supabase snapshot — not current SHA
+- Latest scheduled controlled account acceptance discovered: run #26 / `47541684730`, SUCCESS, report time `2026-12-05T16:23:06Z`, artifact `15942290275` (artifact SHA-256 `b93b7e334d05fbb1dac4d3a778e0185b43be088a14bbea4c84364cedb5219c9f`).
+- Its checkout/source SHA is `56d17132a15305ed9a6af592c0e5d23458f162fb`, **not** current Production HEAD `698d911...`. Report overall status is `PARTIAL_UNVERIFIED`; do not present it as a current-HEAD Cloudflare attestation.
+- Cloudflare report summary: deployment API PASS; one serving version at 100% reported traffic; Cloudflare Workers Builds source mapping PASS to `56d171...`; Worker health HTTP 200/PASS; Worker settings and Observability reads PASS, with Observability explicitly disabled. The account snapshot found zero subscription records and zero billing-history records, but these are not proof of zero cost. Billing profile and unpaid invoice endpoints returned 404 and remain UNVERIFIED; billable usage returned 403, so Workers AI billable usage remains UNVERIFIED. Workers AI adaptive Analytics returned no rows, explicitly not interpreted as zero usage. General Workers Analytics returned one adaptive row (requests 1, errors 0, subrequests 0), not a billing meter or completeness guarantee.
+- Supabase config summary on that same historical SHA: Auth HTTP 200/PASS, CAPTCHA enabled, signup not disabled, password minimum at least 12 but below 14, leaked-password protection disabled, TOTP enrollment/verification enabled; PostgREST HTTP 200/PASS, with `public` exposed and `private_cloudflare` not exposed. No settings were changed.
+- The account report records only GET plus a fixed query-only GraphQL POST; no GraphQL mutation, provider inference, DB write, Auth/RLS write, Worker deployment/settings write, or persisted raw logs/secrets.
+
+### Current runtime and persistence gates
+- The committed HOTFIX164.30 root evidence JSON remains historical: generated `2026-11-10T05:15:29Z`, observed SHA `a8011cd7b8747840ea3039af13dbc16e3ceb933b`. It is invalid for current Production SHA `698d911...` and must not be reused.
+- Streamlit app and `/_stcore/health` remain inaccessible through the available read-only fetch path. Current hosted Streamlit process SHA/start time, source bundle and loaded-module attestation remain UNVERIFIED on current Production HEAD.
+- The required next artifact is a fresh read-only export from the currently serving app's **HOTFIX164.30 — Deployed Commit Closure Gate**, selecting two existing canonical Requests with prior strict-live Bridge evidence. Do not run projection repair, create any Message/Request/Round/Bridge, send a new message, or invoke a provider. Save only the fresh report JSON on a dedicated `evidence/hotfix16430/<run-id>` branch; its push triggers the existing deployed-commit closure workflow. Current SHA must equal `698d911...`.
+- Production authenticated distinct-session durable Message→Request→Round save/readback remains UNKNOWN. The shared Test script creates a temporary row and is unsafe for potentially data-bearing Production; require a specifically designed non-destructive canary and separate exact-scope owner authorization.
+- G9 CLOSED — PASS and Auth Refresh PASS remain unchanged. Public Beta remains NO-GO / BLOCKED. Strict $0 maintained; no new workflow dispatch/rerun, account setting change, secret change, Production DB write, provider call, Worker deploy, billing or permissions mutation occurred.
