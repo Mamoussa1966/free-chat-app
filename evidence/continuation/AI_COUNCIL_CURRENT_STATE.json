@@ -9,8 +9,8 @@
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "72ececff225c274c8ad3713b6c812e3785d88ed8",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7456706562,
-    "precedence": "The Baseline governs. Then latest actual Issue #79 comment. This compact state is the current operational index derived from those records. Production refs and exact-run evidence must be re-read. Older historical snapshots never override a later explicit superseding addendum.",
+    "latest_issue_comment_before_this_snapshot": 7457050557,
+    "precedence": "The Baseline governs, then the newest actual Issue #79 comment; this snapshot is derived after Issue #79 comment 7457050557. Re-read live Production refs and exact-run evidence before acting. Older historical snapshots never override a later explicit superseding addendum.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true
   },
@@ -33,7 +33,9 @@
       "tests/browser/test_mobile_acceptance.py",
       "tests/browser/test_supabase_auth_ui.py"
     ],
-    "summary": "PR #164 restores the owner-approved Council SVG mark through Streamlit's native image component and replaces SHA-only copy with the full five-line runtime diagnostic payload. Production source HEAD matches the PR #164 Squash merge. All six exact-merge push workflows passed; hosted Streamlit runtime activation is awaiting owner observation."
+    "summary": "PR #164 restores the owner-approved Council SVG mark through Streamlit's native image component and replaces SHA-only copy with the full five-line runtime diagnostic payload. Production source HEAD matches the PR #164 Squash merge. All six exact-merge push workflows passed; hosted Streamlit runtime activation is awaiting owner observation.",
+    "evidence": "evidence/continuation/20261206-pr164-brand-runtime-copy-production-closeout.md",
+    "owner_authorization": "Owner explicitly authorized PR #164 implementation, merge and deployment in this conversation."
   },
   "exact_head_checks": {
     "head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
@@ -171,7 +173,8 @@
         "status": "AWAITING_OWNER_OBSERVATION",
         "reason": "The Streamlit app page and /_stcore/health were inaccessible through the available external read-only fetch surface.",
         "required_confirmation": "After the hosted app reloads, owner confirms the runtime diagnostic reports the Production SHA df4e7e5a5a1fd43f95833800e53f8b09dd771152 and tests the full-copy control on handset.",
-        "do_not_reuse_previous_pid_or_sha_as_current": true
+        "do_not_reuse_previous_pid_or_sha_as_current": true,
+        "latest_issue_comment": 7457050557
       },
       "conclusion": "Source promotion and automated browser clipboard/logo acceptance PASS. Do not claim an independently witnessed hosted process restart, current runtime SHA or physical-handset clipboard verification until the owner reports it.",
       "repeat_policy": "Do not repeat exact-head tests. Ask only for the fresh hosted runtime observation if the owner returns to this deployment verification."
@@ -254,7 +257,7 @@
     "output": "Report completed items, open items, evidence provenance, and the single smallest next action. Keep owner release decision separate from technical readiness.",
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
-  "current_user_visible_summary": "Production gitops-v0.4-final HEAD df4e7e5a5a1fd43f95833800e53f8b09dd771152; PR #164 Squash-merged. All six exact-merge push workflows SUCCESS; PR-head CI 1,217 passed / 3 skipped, mobile logo/full clipboard and isolated Auth UI PASS, RLS PASS, Auth refresh PASS, Voice PASS. Approved Council logo now uses native Streamlit image rendering and full runtime diagnostics are copied as five complete lines. Hosted Streamlit process SHA and physical-handset behavior after auto-deploy remain awaiting owner observation. Production Persistence CLOSED/PASS; G9 CLOSED/PASS with Cloudflare residual caveats; Auth Refresh PASS; owner release decision PUBLIC BETA — GO. Current-head Cloudflare usage/active-traffic details remain UNVERIFIED. Strict $0 preserved.",
+  "current_user_visible_summary": "Production gitops-v0.4-final HEAD df4e7e5a5a1fd43f95833800e53f8b09dd771152; PR #164 Squash-merged. All six exact-merge push workflows SUCCESS; PR-head CI 1,217 passed / 3 skipped, mobile logo/full clipboard and isolated Auth UI PASS, RLS PASS, Auth refresh PASS, Voice PASS. Approved Council logo now uses native Streamlit image rendering and full runtime diagnostics are copied as five complete lines. Hosted Streamlit process SHA and physical-handset behavior after auto-deploy remain awaiting owner observation. Production Persistence CLOSED/PASS; G9 CLOSED/PASS with Cloudflare residual caveats; Auth Refresh PASS; owner release decision PUBLIC BETA — GO. Current-head Cloudflare usage/active-traffic details remain UNVERIFIED. Strict $0 preserved. Issue #79 comment 7457050557 and the authoritative Baseline/closeout record this state.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
