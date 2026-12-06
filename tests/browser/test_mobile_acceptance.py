@@ -175,6 +175,66 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert artwork_metrics["opacity"] >= 0.99, artwork_metrics
             assert artwork_metrics["filter"] == "none", artwork_metrics
             assert artwork_metrics["renderedHeight"] >= 220, artwork_metrics
+
+            # The approved artwork stays pinned while the document content scrolls beneath it.
+            initial_brand_metrics = brand.evaluate(
+                """element => {
+                    const rect = element.getBoundingClientRect();
+                    const style = window.getComputedStyle(element);
+                    return {
+                        top: rect.top,
+                        position: style.position,
+                        zIndex: Number(style.zIndex),
+                        imageWidth: element.querySelector("img").getBoundingClientRect().width
+                    };
+                }"""
+            )
+            assert initial_brand_metrics["position"] == "sticky", initial_brand_metrics
+            scroll_metrics = page.evaluate(
+                """() => {
+                    const brandElement = document.querySelector(".st-key-council-brand");
+                    let ancestor = brandElement.parentElement;
+                    while (ancestor && ancestor !== document.body) {
+                        const style = window.getComputedStyle(ancestor);
+                        if (/(auto|scroll)/.test(style.overflowY)
+                            && ancestor.scrollHeight > ancestor.clientHeight + 1) {
+                            break;
+                        }
+                        ancestor = ancestor.parentElement;
+                    }
+                    const scroller = ancestor && ancestor !== document.body
+                        ? ancestor
+                        : document.scrollingElement;
+                    const target = Math.min(600, scroller.scrollHeight - scroller.clientHeight);
+                    scroller.scrollTop = target;
+                    return {
+                        scrollTop: scroller.scrollTop,
+                        maxScroll: scroller.scrollHeight - scroller.clientHeight,
+                        scrollContainer: scroller.getAttribute("data-testid") || scroller.tagName
+                    };
+                }"""
+            )
+            assert scroll_metrics["scrollTop"] > 0, scroll_metrics
+            sticky_brand_metrics = brand.evaluate(
+                """element => {
+                    const rect = element.getBoundingClientRect();
+                    const image = element.querySelector("img").getBoundingClientRect();
+                    return {
+                        top: rect.top,
+                        position: window.getComputedStyle(element).position,
+                        zIndex: Number(window.getComputedStyle(element).zIndex),
+                        imageWidth: image.width,
+                        imageHeight: image.height
+                    };
+                }"""
+            )
+            assert sticky_brand_metrics["position"] == "sticky", sticky_brand_metrics
+            assert abs(sticky_brand_metrics["top"]) <= 2, {**sticky_brand_metrics, "scroll": scroll_metrics}
+            assert sticky_brand_metrics["zIndex"] >= 1000, sticky_brand_metrics
+            assert abs(sticky_brand_metrics["imageWidth"] - initial_brand_metrics["imageWidth"]) <= 1, sticky_brand_metrics
+            assert abs(sticky_brand_metrics["imageHeight"] - artwork_metrics["renderedHeight"]) <= 1, sticky_brand_metrics
+            page.evaluate("() => window.scrollTo(0, 0)")
+            page.wait_for_function("window.scrollY === 0", timeout=10_000)
             _open_sidebar(page)
 
             sidebar = page.locator('[data-testid="stSidebar"]')
