@@ -49,3 +49,23 @@ def test_billable_usage_v2_uses_only_fixed_read_only_query_metrics() -> None:
     assert '"cloudflare_billable_usage_post_is_read_only": True' in workflow
     assert 'usage_url = root + "/billable/usage?from="' not in workflow
     assert "graphql_mutations_used" in workflow
+
+
+def test_controlled_account_inline_readonly_report_script_is_valid_python() -> None:
+    import ast
+    import textwrap
+
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+    step = workflow.split(
+        "- name: Read allowlisted account settings and create a sanitized report",
+        1,
+    )[1]
+    heredoc = "          python - <<'PY'\n"
+    assert heredoc in step
+    source = step.split(heredoc, 1)[1].split("\n          PY\n", 1)[0]
+    ast.parse(textwrap.dedent(source))
