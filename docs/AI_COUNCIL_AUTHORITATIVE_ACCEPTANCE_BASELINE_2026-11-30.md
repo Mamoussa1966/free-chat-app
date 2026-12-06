@@ -8850,3 +8850,19 @@ Evidence: [Production persistence zero-write verification plan](../evidence/cont
 - The previous append-only canary proposal is superseded as the preferred path under the owner's zero-risk condition. It remains disallowed under this conditional approval unless the owner later changes the condition after reviewing its residual risk.
 - Production HEAD remains `2784666b540ba8c929cc63a640602e52e54fbbca`; no Production source merge/deploy, DB/Auth/RLS/secret/workflow-variable/permission/Cloudflare/billing/provider change, provider call or paid operation occurred. G9 CLOSED — PASS and Auth Refresh PASS remain preserved. Owner release decision **PUBLIC BETA — GO** remains unchanged.
 
+
+
+---
+
+## 2026-12-06 — Production Persistence CLOSED / PASS after owner-observed independent-session readback
+
+Evidence: [Production Persistence — owner-observed cross-session readback](../evidence/continuation/20261206-production-persistence-owner-observed-cross-session-readback.md).
+
+- Owner explicitly reported: first session PASS; independent second session PASS; same messages/transcript PASS; no message sent; no deletion or modification performed.
+- This is recorded as **owner-attested read-only cross-session readback PASS**. The assistant did not access or independently witness the owner's browser sessions; no screenshot, transcript content, account identifier, cookie or token was collected.
+- Combined with the existing read-only Production database findings (two existing rows; 34 canonical Messages, 17 Requests and 17 Rounds; zero broken expected parent links; all Requests/Rounds COMPLETED; RLS owner-scoped; authenticated saved-history GET/list/load path), the requested Production persistence acceptance criterion for existing saved records is now **PASS / CLOSED**.
+- Scope is specifically existing Production data and the owner-observed independent-session readback. This does not claim a new canary insert, a newly created conversation's complete save lifecycle, or an independently captured browser/network trace.
+- The earlier entries stating distinct-session verification was NOT YET RUN / PARTIAL are historical snapshots and are superseded by this later owner-attested result. The prior recommendation to use a synthetic canary is no longer needed and remains unexecuted.
+- No Production DB row was inserted/updated/deleted; no message was sent; no Auth/RLS/secret/permission/Worker/billing/provider setting changed; no workflow dispatch, deployment, provider call or paid operation occurred. Production HEAD remains `2784666b540ba8c929cc63a640602e52e54fbbca`.
+- G9 CLOSED — PASS and Auth Refresh PASS remain unchanged. Owner release decision **PUBLIC BETA — GO** remains unchanged.
+
