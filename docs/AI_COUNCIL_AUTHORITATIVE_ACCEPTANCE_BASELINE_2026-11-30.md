@@ -8523,7 +8523,7 @@ Detailed record: `evidence/continuation/20261206-v26.3-current-streamlit-runtime
 - PR #161 is closed/merged; only `hotfix16430_deployment_attestation.py` and `tests/test_hotfix16430_deployment_attestation.py` changed. The PR's retrieved review and inline-review-thread collections were empty; do not claim independent human review.
 - Exact Production push workflow runs are all SUCCESS: AI Council CI #47624152110; HOTFIX164.15 #47624152093; HOTFIX164.16 #47624152115; HOTFIX164.17 #47624152099. No tests/workflows were repeated.
 - Owner-supplied current-process HOTFIX164.30 report (16) confirms current runtime checkout `ef1233dcb3350b2c53d1a7dfc164ebb4e19edb4e`, complete source bundle and loaded-module fingerprint status PASS:
-  - `conversation_persistence_v26`: `e6b68cb5e43b4c48aa7adf593d33a5e2cfc9f0ec6165326465a7c6c8a8a504ad60` (source SHA-256; module origin matches checkout).
+  - `conversation_persistence_v26`: `e6b68cb5e43b4c48aa7adf593d33a5e2cfc9f0ec6165326465a7c6a8a504ad60` (source SHA-256; module origin matches checkout).
   - `conversation_runtime`: `5842c252b700234d584d97e10ee75bd7f4cd6766a7333f68f32577724b5ead2f` (source SHA-256; module origin matches checkout).
   - Sanitized `supabase_auth_enabled_setting_status=ENABLED`; no raw setting or secret value exposed.
 - Strict live Bridge proof PASS remains limited to the two explicit target Requests `025b74c0d0e044ac9a54cb56d4bd85f8` and `947c8cd69e0c4349892423af4751a426`. Both satisfy canonical bindings, required artifacts, ordered nine-phase completion, terminal COMMITTED, HTTP 200 and read/match PASS.
