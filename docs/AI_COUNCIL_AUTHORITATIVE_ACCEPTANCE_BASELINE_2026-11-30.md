@@ -9105,3 +9105,26 @@ Detailed evidence and remediation record: [PR #168 merge and first current-Produ
 
 - Final post-comment Current State snapshot version `2026-12-06.14`; state commit `e088f2770db0feadb27b5f64cc90ecd2ca849481`; Current State blob `408f7ebf570c3d5be6d7644bc4ea2f9b178a12f7`.
 - Latest Issue #79 comment recording the merge and exact-Production Cloudflare result: `7459516644`.
+
+
+---
+
+## 2026-12-06 — Owner-confirmed closure correction (post-PR #168)
+
+A later explicit owner correction confirms that the following three follow-up items are **CLOSED** and must not be reopened or requested again:
+
+1. Existing Cloudflare read-only token **Billing Read** scope.
+2. Active Cloudflare Worker serving-version to official build/source mapping.
+3. Streamlit hosted Runtime Attestation after the Production update.
+
+Provenance: explicit owner statement in the 2026-12-06 conversation; recorded without exposing token values, secrets, or sensitive account data. Preserve this as owner-confirmed closure status and do not repeat setup instructions, request screenshots, re-request runtime SHA/process metadata, or reopen these items.
+
+The PR #168 Controlled Account Acceptance report (run #47664067495, artifact #15992878670, generated 2026-12-06T14:59:06.972941Z on Production SHA `09b627b28654d9fa4dc53be747535afb5d0bebcc`) remains a historical point-in-time report with its original `PARTIAL_UNVERIFIED` classification. Its then-current evidence gaps are not a current action list and do not override the owner's later closure confirmation.
+
+Production branch `gitops-v0.4-final` was independently re-read at `09b627b28654d9fa4dc53be747535afb5d0bebcc`; PR #168 is CLOSED / MERGED. Exact-Production push runs #47664067495, #47664067437, #47664067414, #47664067464 and #47664067432 are SUCCESS. No workflow was rerun.
+
+G9 remains **CLOSED / PASS WITH RECORDED RESIDUALS**; do not reopen it. Owner release decision remains **PUBLIC BETA — GO** (2026-12-05). Strict $0 remains mandatory. No Production, Worker, Cloudflare, billing, secret, permission, Auth/RLS/database, provider, or deployment change was performed.
+
+Evidence note: [evidence/continuation/20261206-owner-confirmed-closure-correction.md](../continuation/20261206-owner-confirmed-closure-correction.md ). Current State snapshot: `2026-12-06.15` (see `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json`).
+
+**Next step:** no manual action remains for these three closed items; the existing daily task is limited to read-only review of genuinely new deltas, without reopening accepted gates.
