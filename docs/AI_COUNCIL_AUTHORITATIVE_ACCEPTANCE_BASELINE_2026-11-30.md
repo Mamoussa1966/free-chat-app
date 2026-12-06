@@ -8866,3 +8866,20 @@ Evidence: [Production Persistence — owner-observed cross-session readback](../
 - No Production DB row was inserted/updated/deleted; no message was sent; no Auth/RLS/secret/permission/Worker/billing/provider setting changed; no workflow dispatch, deployment, provider call or paid operation occurred. Production HEAD remains `2784666b540ba8c929cc63a640602e52e54fbbca`.
 - G9 CLOSED — PASS and Auth Refresh PASS remain unchanged. Owner release decision **PUBLIC BETA — GO** remains unchanged.
 
+
+
+---
+
+## 2026-12-06 — daily records reconciliation: Production Persistence CLOSED / PASS; stale plan corrected
+
+Daily reconciliation record: [AI Council daily progress reconciliation](../evidence/continuation/20261206-daily-progress-reconciliation-production-persistence-closed.md).
+
+- Source review order completed: this authoritative Baseline (pre-update blob `f1258ddb60173281f101d1126fb410a2a5247e2b`), latest Issue #79 comment before this update (`7456116220`), current Production branch, PR #163 state and exact-commit CI.
+- Production `gitops-v0.4-final` remains at `2784666b540ba8c929cc63a640602e52e54fbbca`; PR #163 is CLOSED / MERGED at that exact SHA.
+- Exact Production push workflows all SUCCESS: AI Council CI `47637960252`; HOTFIX164.15 `47637960420`; HOTFIX164.16 `47637960131`; HOTFIX164.17 `47637960140`; Mobile UI `47637960057`; Voice `47637960086`. No check was rerun.
+- Production Persistence for existing saved records is **PASS / CLOSED** based on the owner-attested read-only two-session result (session 1 PASS, independent session 2 PASS, transcript/message match PASS; no send/delete/update) combined with previously recorded DB linkage and owner-scoped RLS evidence. This is not an assistant-witnessed browser test or independent network trace and does not claim new-conversation lifecycle proof.
+- The stale UNKNOWN/PARTIAL/NOT YET RUN statements and synthetic-canary recommendation in earlier V26.3 plans and daily closeout are superseded by this later acceptance. Historical entries remain intact; no canary was created, no DB row was mutated, and no temporary-row Production workflow was dispatched.
+- Corrective lesson: when a later accepted evidence item closes a gate, append a superseding disposition to the Baseline, continuation plan, daily closeout and Issue #79; do not leave the daily action list requesting a proof that was already completed. Preserve provenance and scope limits.
+- Owner release decision **PUBLIC BETA — GO** is unchanged and distinct from technical evidence readiness. G9 CLOSED — PASS and Auth Refresh PASS remain unchanged. The previous HOTFIX164.30 independent closure remains PASS only at recorded SHA `b77fe7933004d3ac4534a67c49464f1e080d53fa`; no new independent closure on `2784666b540ba8c929cc63a640602e52e54fbbca` is claimed.
+- Separate unresolved/UNVERIFIED evidence remains: (1) live Streamlit process SHA after PR #163 and physical handset verification of its SHA copy control; (2) Cloudflare current-HEAD active traffic/source mapping, billable usage and Workers AI usage. The latest account snapshot is bound to old SHA `56d17132a15305ed9a6af592c0e5d23458f162fb`; HTTP 403 for billable usage and zero returned Workers AI analytics rows are not proof of zero usage. Do not fold these gaps into Persistence or infer full technical readiness.
+- Strict $0 maintained. No Production/DB/Auth/RLS/Cloudflare/Worker/billing/permission/secret/provider change, workflow dispatch/rerun, merge, deployment or paid action occurred in this record update.
