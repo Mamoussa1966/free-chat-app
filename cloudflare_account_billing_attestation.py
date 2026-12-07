@@ -759,7 +759,7 @@ def summarize_billable_usage_v1_info(payload: Any) -> dict[str, Any]:
             "cancelled_subscription_count": "not_returned",
             "subscription_identifiers_exported": False,
             "subscription_timestamps_exported": False,
-            "interpretation": "Coverage is a billable-usage dataset eligibility flag, not a Free/Paid account plan classification.",
+            "interpretation": "Coverage is a billable-usage dataset eligibility flag; it does not identify the Free/Paid account plan or classify the Workers plan.",
         }
     valid = [item for item in subscriptions if isinstance(item, dict)]
     invalid_count = len(subscriptions) - len(valid)
@@ -779,7 +779,7 @@ def summarize_billable_usage_v1_info(payload: Any) -> dict[str, Any]:
         "subscription_timestamps_exported": False,
         "interpretation": (
             "covered indicates availability/coverage for the V1 billable-usage dataset. "
-            "It does not identify the account's Workers Free/Paid plan or establish zero charges."
+            "It does not identify the Free/Paid account plan, including Workers plan entitlement, or establish zero charges."
         ),
     }
 
