@@ -285,3 +285,18 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Issue #79 newest checkpoint: comment #7481231552.
 - Do not repeat Phase 6 CI, Production checks, Cloudflare read-only workflow or RLS checks absent relevant source/configuration change or reproducible regression. No current-SHA Runtime attestation exists yet; the previous PID/process details are bound only to `0adccfcd8a321ef0ace7748c83f29140eb346b99`.
 - Preserve owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS`. Do not reopen closed gates or resurface unrelated historical work.
+
+
+## 2026-12-07 — PR #181 merged and Production acceptance synchronized
+
+- Owner explicitly authorized PR #181 merge/deployment. PR #181 was squash-merged at `97fd89597e84516fd8ef5b271b4c95a5b0b7b04f` on 2026-12-07T12:37:47Z; exact protected Production ref was independently read back at the same SHA.
+- Change: expose Phase 6 directly in the Sidebar with exact saved claim/source matching and explicit-click fail-closed source retrieval; add a compact 54×27 px complete-JSON copy control in `تفاصيل لقطة ما قبل الإرسال`.
+- Exact PR head `656532d5833dd39ef14a53e616b9ea330da0d7ab`: AI Council CI 1,258 passed / 3 skipped; phone viewport, Auth browser, Voice browser and isolated RLS checks passed.
+- Exact Production merge SHA: AI Council CI 1,258 passed / 3 skipped; HOTFIX164.15/.16/.17, phone browser, Voice and Supabase Preview succeeded. HOTFIX164.15 Publish remains skipped by its existing explicit final-closure gate.
+- Controlled Account read-only workflow #47822053603 succeeded, but its internal classification is `PARTIAL_UNVERIFIED`; billable usage/cost HTTP 403, billing profile/unpaid invoices HTTP 404, and Worker source mapping remains mismatched. Do not infer zero cost or Free plan; do not reopen G9.
+- Automatic Cloudflare Workers Build #045c2916-83ca-4b16-ae76-783b1f6ba1ae created Version ID `f30a73a9-286a-4388-9b3b-1df98b5692fd`. PR #181 changed no Worker source/config; active source/traffic mapping remains independently unverified. No manual Worker deploy or account/billing/secret/permission change occurred.
+- Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+- The previous owner Runtime diagnostic was for pre-merge SHA `40dda1eb81737858565bb498a15612d22de784c0`; do not reuse it for new SHA `97fd89597e84516fd8ef5b271b4c95a5b0b7b04f`. A fresh in-app Runtime diagnostic on the new SHA is the only remaining acceptance delta for hosted Streamlit process identity.
+- Independent result: `evidence/continuation/20261207-pr181-merge-production-acceptance.md`, SHA-256 `ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0`.
+- Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7482358480.
+- Anti-repeat: do not rerun successful exact-head/Production checks or the Controlled Account workflow absent relevant source/input change or concrete regression.
