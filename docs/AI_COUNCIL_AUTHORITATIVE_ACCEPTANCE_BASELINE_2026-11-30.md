@@ -9880,3 +9880,32 @@ Production:
 - Matching latest Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7482358480.
 - Current State snapshot updated to `2026-12-07.19`; continuity protocol updated with this exact checkpoint.
 - Anti-repeat: do not rerun successful PR/Production acceptance, RLS or the Controlled Account workflow absent relevant source/input change or concrete regression. The only next Runtime delta is the owner's current in-app diagnostic for the new Production SHA; do not ask for pre-merge PID/process details again.
+
+
+## Superseding checkpoint — PR #181 live Streamlit Runtime owner-attested on exact Production SHA (2026-12-07)
+
+### Exact-SHA hosted Runtime — PASS
+- Owner confirms the Phase 6 control is now visible directly in the Sidebar.
+- Expected PR #181 Production squash-merge SHA: `97fd89597e84516fd8ef5b271b4c95a5b0b7b04f`.
+- Fresh owner-supplied Streamlit `git_rev_parse_HEAD`: `97fd89597e84516fd8ef5b271b4c95a5b0b7b04f`; reference branch `gitops-v0.4-final`.
+- Process start: `2026-12-07 15:47:45 AST` / `2026-12-07 12:47:45 UTC`; PID `289`; process metadata source `linux_procfs`.
+- HOTFIX123 Release Identity Gate: `PASS`; Frozen Provider: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match: `True`.
+- V26.3 Authoritative Conversation Persistence · Message→Request→Round Chain; HOTFIX145 Core Preserved.
+- Classification: **`PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`** for this point-in-time hosted process.
+- Provenance: runtime SHA and process metadata were supplied by the owner. The assistant did not directly inspect hosted `/proc` or the process table. The GitHub PR merge commit was independently fetched; the Production branch comparison confirms it is one commit ahead of the prior Production SHA with the PR #181 file delta.
+
+### Zero-cost dispatch preflight — no selection and no calls
+- Supplied preflight schema: `zero-cost-dispatch-preflight/v1`; captured `2026-12-07T12:48:02.675034+00:00`.
+- `readiness=NO_PROVIDER_SELECTED`; selected provider keys = `[]`; blocked selected provider keys = `[]`.
+- `network_requests=0`; `provider_api_calls=0`; `billing_probes=0`.
+- `execution_authority=EXISTING_DISPATCH_TIME_POLICY_ONLY`; `external_billing_plan=NOT_VERIFIED_BY_LOCAL_PREFLIGHT`.
+- Local preflight eligible seats: Gemini (seat 2; candidate models as in the supplied report) and Cloudflare Workers AI (seat 8; candidate `@cf/zai-org/glm-4.7-flash`). This is local allowlist eligibility only, not proof of an external Free plan, billing status, metered usage or zero cost.
+- ChatGPT/OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the configured permanently-free-API guard. No provider was selected and no API call occurred.
+
+### Scope and closure boundary
+- This closes the only remaining PR #181 hosted Streamlit Runtime identity delta for exact SHA `97fd895...`; do not request another Runtime diagnostic for this SHA absent a later Production commit or concrete regression.
+- The Cloudflare Controlled Account report remains `PARTIAL_UNVERIFIED`; Workers AI billing/plan and zero external cost remain unverified. Active Worker source-to-traffic mapping remains unresolved. This owner Runtime diagnostic does not clear those independent residuals.
+- No Production source, Worker, traffic, DB/Auth/RLS, account, billing, secret, permission or token-scope mutation occurred.
+- Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+- Independent report: `evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md`; SHA-256 `2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51`.
+- Matching Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7482658019.
