@@ -9517,3 +9517,60 @@ This addendum supersedes the PR #174 Runtime status that was previously recorded
 - Anti-repeat: do not ask the owner again for this SHA, process start, PID or procfs metadata. Revalidate only if Production advances to a newer SHA or a concrete Runtime regression is reported.
 
 Matching owner continuation recorded in [Issue #79 comment #7477835264](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7477835264). Continuity protocol update commit: `6d7e2e743416b69bfa31fb79a4ce651baf35ee80`.
+
+
+---
+
+## 2026-12-07 — Phase 3 PR #177 integrated Request evidence dossier — merged and exact Production checks passed
+
+- PR [#177 — Phase 3 integrated Request evidence dossier](https://github.com/Mamoussa1966/free-chat-app/pull/177) was created, reviewed against the exact tested head, and squash-merged under the owner's explicit authorization.
+- Production base: `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`.
+- Final tested feature head: `735ebdae1af8b008348cf6b80d9d3e886b9697b7`. A prior test-only assertion formatting mismatch on initial head `1c7b07c...` was corrected; the final tested head is fully green.
+- Squash merge / Production SHA: `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c`; merged `2026-12-07T09:53:57Z`.
+- Protected Production branch `gitops-v0.4-final` was independently re-read and points exactly to the merge SHA. PR #177 is CLOSED / MERGED.
+
+### Phase 3 deliverable
+
+- Adds one read-only integrated evidence dossier for one explicitly selected existing Request.
+- Joins the Phase 1 redacted decision record and cross-provider exact-normalized-text evidence matrix with Phase 2 Request history and cross-round comparison.
+- Includes request summary, response/source coverage counts, sanitized source index, and a human-review queue for provider-unique and round-only statements.
+- Unique or round-only statements remain review candidates, never proven contradictions.
+- Human adjudication is not fabricated: `decision=NOT_RECORDED`, `automatic_verdict=false`; semantic assessment remains `NOT_COMPUTED`, factual verification `NOT_PERFORMED`, and source verification `NOT_PERFORMED_NO_EXTERNAL_LOOKUP`.
+- Unknown Request selection fails closed as `REQUEST_NOT_FOUND`; no fallback to any other Request.
+- Prompt/response redaction, removal of citation URL query strings/fragments, exclusion of the raw Request ID, and a deterministic SHA-256 integrity digest are implemented.
+- UI adds a collapsed mobile-friendly Phase 3 dossier section, two rows of two summary metrics, a bounded human-review display and JSON download.
+
+### Exact feature-head acceptance
+
+Final feature head `735ebdae1af8b008348cf6b80d9d3e886b9697b7`:
+- AI Council CI / release package #47794081689: SUCCESS — `1,245 passed / 3 skipped`; ZIP/SHA-256 and release round-trip validation passed. Candidate ZIP SHA-256: `76f7a42419ecdd306feba97c48cdbd1013252bb4ceb667cf9e849fb60e68ef5e`; artifact #16048232851.
+- AI Council CI push #47794070271: SUCCESS; release round-trip/checksum validation and artifact upload passed.
+- Mobile UI acceptance #47794081481: SUCCESS; phone viewport and nested Supabase Auth login/encrypted restore/account-switching jobs both SUCCESS.
+- Voice virtual-microphone #47794081683: SUCCESS.
+- Isolated local Supabase RLS/two-account tests #47794081939: SUCCESS; local Supabase started, versioned migrations applied, PostgreSQL RLS tests passed, local stack stopped successfully.
+- Supabase Preview and Dependabot Python Compatibility were SKIPPED by their configured conditions.
+
+### Exact Production merge-SHA checks
+
+On Production SHA `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c`, all listed post-merge workflows completed SUCCESS:
+- AI Council CI #47794647093.
+- Mobile UI phone-viewport smoke #47794646951 (phone viewport SUCCESS; nested Auth job SKIPPED on the push event; the PR-head Auth acceptance above is PASS).
+- Voice #47794647122.
+- HOTFIX164.15 #47794647025.
+- HOTFIX164.16 #47794646969.
+- HOTFIX164.17 #47794647038.
+- The HOTFIX164.15 publish-after-final-closure step was SKIPPED by its configured gate. This is not evidence of an additional Worker deployment or release publication.
+
+### Scope and safety
+
+- The merge changes only `council_evidence_tools.py`, `main.py`, `tests/test_council_evidence_tools.py`, and `tests/test_council_mobile_ux.py`; no deletions.
+- All evidence functions operate on existing application-owned Request/Message/Round records and do not allocate or modify lifecycle records.
+- No provider/API inference, external network lookup, billing probe, Production database/Auth/RLS write, secret/permission/billing mutation or paid operation occurred.
+- No Cloudflare Worker source file was changed and no Worker deployment is claimed.
+- Frozen provider identity, VERSION.txt, HOTFIX145 and V26.3 persistence contracts are preserved.
+- Strict $0 and the owner's separate `PUBLIC BETA — GO` decision remain unchanged.
+- The owner-supplied Runtime attestation for `dec7320...` is not reused for the new Production SHA `083bd6b...`. No fresh live Streamlit process attestation for this new SHA was supplied in this continuation; do not claim direct observation of the hosted process or assert that the host has visibly loaded this SHA until a new owner-visible Runtime diagnostic confirms it.
+
+Evidence note: [PR #177 Phase 3 acceptance and merge](../evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md), note commit `12d54a73b0eea027da2e0e3d709f8cb2c30dbaef`. Current State update commit: `e8505c9770de363612fb2df0d71b99a10852422b`.
+
+Anti-repeat: `phase3_pr177_merge_083bd6b` and all listed exact feature-head/Production checks are COMPLETED. Do not recreate PR #177 or repeat its successful tests absent relevant source/configuration change or concrete regression.
