@@ -1,32 +1,35 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.2",
-  "purpose": "Compact current operational index after PR #174 Phase 2 Production merge and exact-SHA acceptance.",
+  "snapshot_version": "2026-12-07.3",
+  "purpose": "Compact current operational state after PR #174 live Streamlit Runtime owner attestation.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "32b2849e9d4a0e9e75e24ff6df1cad80d6e52e55",
+    "baseline_blob_sha_before_this_snapshot": "865fbd055c9d1bbc4351607d292267ee9567c069",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7477483399,
-    "precedence": "Baseline and latest Issue #79 comment record PR #174 Phase 2 merged to protected Production at dec7320db7fb4422a5f7a98d74bc1a39fe510f26. Exact feature-head and Production post-merge CI/mobile/voice/HOTFIX164.15-.17/isolated RLS checks passed. Previous Runtime owner attestation is bound to 1fdd527... and is stale for current Production SHA. Controlled Account report remains PARTIAL_UNVERIFIED unless its own internal report proves otherwise. Owner PUBLIC BETA — GO, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and strict $0 remain unchanged.",
+    "precedence": "PR #174 is merged at the protected Production SHA dec7320db7fb4422a5f7a98d74bc1a39fe510f26. Owner-supplied live Streamlit Runtime diagnostic at 2026-12-07 12:23:57 AST / 09:23:57 UTC, PID 292, linux_procfs, reports the same SHA; HOTFIX123 Gate PASS, Runtime Match=True, V26.3 persistence chain preserved and HOTFIX145 Core Preserved. GitHub Production ref was independently re-read and matches exactly. This runtime delta is CLOSED as PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH. No other gate or owner release decision is changed.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "baseline_update_commit": "aafea53f8afc9abeca168a6b88c6fe65b69935e8",
-      "continuity_protocol_update_commit": "e63f6a7110edf35f54320a207426353edd177593",
-      "issue_79_latest_comment_id": 7477483399,
       "production_head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
-      "production_branch_compare": "IDENTICAL_AHEAD_0_BEHIND_0",
+      "production_branch_compare": "LIVE_BRANCH_REF_EXACT_SHA_MATCH",
       "phase2_pr": 174,
-      "phase2_feature_head": "ada04e0e9f7c528282cabea4ce8590bc402fe55",
       "phase2_merge_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
-      "checks": "PR #174 exact feature-head CI/mobile/Auth/voice/isolated RLS and exact Production post-merge CI/mobile/voice/HOTFIX164.15/.16/.17 succeeded; baseline, protocol and Issue #79 updated.",
-      "current_state_update_commit": "b6bfb4e5dab3ded183e5b2825e4440330ab37b91",
-      "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-      "daily_automation_prompt": "UPDATED_IN_PLACE_AFTER_PHASE2"
+      "runtime_attestation": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+      "runtime_process_started_at_ast": "2026-12-07 12:23:57 AST",
+      "runtime_process_started_at_utc": "2026-12-07 09:23:57 UTC",
+      "runtime_pid": 292,
+      "runtime_metadata_source": "linux_procfs",
+      "hotfix123_release_identity_gate": "PASS",
+      "runtime_match": true,
+      "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+      "hotfix145": "Core Preserved",
+      "runtime_evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md",
+      "issue_79_latest_comment_id": 7477483399
     }
   },
   "owner_release_decision": {
@@ -177,7 +180,7 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "PR174_MERGED_POSTMERGE_CI_PASS; NEW_SHA_RUNTIME_ATTESTATION_PENDING",
+      "status": "PR174_MERGED_POSTMERGE_CI_PASS; RUNTIME_PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
       "current_head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
       "previous_owner_runtime_observation": {
         "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
@@ -235,8 +238,8 @@
         "continuity_scope": "Point-in-time attestation at stated process start; not a guarantee of process continuity after future host restart.",
         "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
       },
-      "conclusion": "PR #173 Production source merge and exact merge-SHA CI/mobile/voice/HOTFIX164.15-17/isolated PR RLS checks are PASS. Current Streamlit runtime SHA and displayed HOTFIX123/V26.3/HOTFIX145 identity are PASS_OWNER_ATTESTED and exactly match independently fetched Production HEAD. Account/Cloudflare evidence remains PARTIAL_UNVERIFIED; no zero-cost or Worker-deployment inference.",
-      "repeat_policy": "Do not ask for old PID/start details again. Only the current app Runtime diagnostic for dec7320... can close the new-SHA runtime identity delta.",
+      "conclusion": "PR #174 is merged at Production SHA dec7320db7fb4422a5f7a98d74bc1a39fe510f26. The current owner-supplied live Streamlit runtime reports the same SHA and HOTFIX123 PASS / Runtime Match=True, V26.3 persistence chain and HOTFIX145 Core Preserved. GitHub Production ref independently matches. Runtime identity is PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH.",
+      "repeat_policy": "Runtime identity for PR #174 SHA dec7320db7fb4422a5f7a98d74bc1a39fe510f26 is completed. Do not ask again for this SHA, process start time, PID or procfs metadata. Revalidate only after a newer Production SHA or concrete runtime regression.",
       "physical_handset_visual_observation": {
         "status": "AWAITING_OWNER_CONFIRMATION",
         "required_delta": "Confirm whether the approved artwork appears edge-to-edge on the physical handset.",
@@ -270,10 +273,24 @@
         "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
       },
       "hosted_runtime_after_pr174": {
-        "status": "NOT_YET_OWNER_ATTESTED",
-        "target_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
-        "previous_attestation_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
-        "reason": "The existing owner attestation and PID/start metadata predate PR #174 and cannot prove the new serving runtime SHA."
+        "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+        "runtime_checkout_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+        "source": "git_rev_parse_HEAD",
+        "reference_branch": "gitops-v0.4-final",
+        "process_started_at_ast": "2026-12-07 12:23:57 AST",
+        "process_started_at_utc": "2026-12-07 09:23:57 UTC",
+        "pid": 292,
+        "process_metadata_source": "linux_procfs",
+        "hotfix123_release_identity_gate": "PASS",
+        "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+        "runtime_match": true,
+        "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+        "hotfix145": "Core Preserved",
+        "owner_attested": true,
+        "github_production_ref_match": true,
+        "provenance": "Owner supplied live Runtime diagnostic; assistant independently fetched protected Production branch ref and confirmed exact SHA equality. Assistant did not directly inspect hosted procfs/process table.",
+        "continuity_scope": "Point-in-time owner attestation at stated process start; not a guarantee of process continuity after a future host restart.",
+        "evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md"
       }
     },
     "cloudflare_current_head_account_snapshot": {
@@ -504,8 +521,18 @@
     },
     {
       "key": "runtime_owner_attestation_dec7320",
-      "status": "AWAITING_NEW_SHA_ATTESTATION",
-      "note": "Old owner attestation belongs to 1fdd527... only; do not reuse as proof for dec7320..."
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH",
+      "note": "Old owner attestation belongs to 1fdd527... only; do not reuse as proof for dec7320...",
+      "completed_on": "2026-12-07",
+      "requested_once": false,
+      "do_not_request_again": true,
+      "result": "Owner-supplied live Runtime diagnostic reports dec7320db7fb4422a5f7a98d74bc1a39fe510f26 at git_rev_parse_HEAD / gitops-v0.4-final, process start 2026-12-07 12:23:57 AST / 09:23:57 UTC, PID 292 via linux_procfs, HOTFIX123 PASS, frozen Provider V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE, Runtime Match=True, V26.3 Message→Request→Round chain and HOTFIX145 Core Preserved. Exact SHA independently matches GitHub protected Production branch.",
+      "provenance": "OWNER_ATTESTED_RUNTIME_DISPLAY; assistant independently re-read GitHub Production branch ref and confirmed exact SHA, but did not inspect hosted process table.",
+      "evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md",
+      "runtime_checkout_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+      "process_started_at_ast": "2026-12-07 12:23:57 AST",
+      "process_started_at_utc": "2026-12-07 09:23:57 UTC",
+      "pid": 292
     }
   ],
   "zero_cost_and_safety": {
@@ -542,22 +569,21 @@
     "record_updates": "Append a new event only when new evidence changes status. Update this state snapshot and Issue #79 together, and add a concise Baseline superseding addendum. Do not create duplicate daily reports or append another correction without a state change."
   },
   "current_user_visible_summary": {
-    "recorded_on": "2026-12-06",
-    "production_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
-    "latest_pr": 173,
+    "recorded_on": "2026-12-07",
+    "production_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+    "latest_pr": 174,
     "pr_state": "CLOSED_MERGED",
     "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
     "runtime_pid": 292,
-    "runtime_started_at_ast": "2026-12-06 22:33:45 AST",
+    "runtime_started_at_ast": "2026-12-07 12:23:57 AST",
+    "runtime_started_at_utc": "2026-12-07 09:23:57 UTC",
     "hotfix123": "PASS",
     "runtime_match": true,
+    "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
     "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
     "hotfix145": "Core Preserved",
     "owner_release_decision": "PUBLIC BETA — GO",
-    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
-    "cloudflare_account_evidence": "PARTIAL_UNVERIFIED",
-    "production_status_report": "WARN_HISTORICAL_REPOSITORY_WORKFLOW_FAILURES; CURRENT_COMMIT_CI_PASS",
-    "strict_zero_dollar": true
+    "runtime_evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md"
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -790,18 +816,18 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7463697563,
+  "latest_issue_79_comment_id": 7477483399,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
     "status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
     "schedule": "DAILY — Asia/Riyadh",
     "next_run_time": "2026-12-07T09:00:00+03:00",
-    "prompt_updated_on": "2026-12-06",
+    "prompt_updated_on": "2026-12-07",
     "owner_confirmed_closures_included": true,
     "report_only": true,
-    "prompt_refresh": "Updated after PR #173 merge and current Runtime owner attestation; old stale SHA/runtime instructions replaced.",
-    "last_instruction_refresh": "Updated after current PR #173 Runtime owner attestation; report-only and no-repeat rules retained.",
+    "prompt_refresh": "Updated after PR #174 live Runtime owner attestation; retain anti-repeat rules and report only genuinely new deltas.",
+    "last_instruction_refresh": "Updated in place after PR #174 live Runtime owner attestation; do not ask for or report the old SHA/process identity as current.",
     "prompt_updated_after_phase2": true
   },
   "pr_169": {
@@ -1236,8 +1262,9 @@
       }
     ],
     "safety": "No provider/API calls, network requests, billing probes, DB/Auth/RLS writes, Cloudflare/Worker changes, secrets/permissions/billing mutations or paid operations.",
-    "runtime": "Previous owner attestation 1fdd527... predates Phase 2. Runtime identity for dec7320... is NOT_YET_OWNER_ATTESTED.",
+    "runtime": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH on dec7320db7fb4422a5f7a98d74bc1a39fe510f26; owner-supplied process start 2026-12-07 12:23:57 AST / 09:23:57 UTC, PID 292, linux_procfs; HOTFIX123 PASS, Runtime Match=True, V26.3 persistence chain and HOTFIX145 Core Preserved; GitHub Production branch independently matches.",
     "worker_deployment": "NOT_PERFORMED; build checks do not imply Worker deployment.",
-    "repeat_policy": "Do not recreate PR #174 or rerun its successful exact-head/post-merge checks absent a concrete regression or relevant source/configuration change."
+    "repeat_policy": "Do not recreate PR #174 or rerun its successful exact-head/post-merge checks absent a concrete regression or relevant source/configuration change.",
+    "runtime_evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md"
   }
 }
