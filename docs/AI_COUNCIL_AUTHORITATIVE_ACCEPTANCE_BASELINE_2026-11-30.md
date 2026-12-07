@@ -10036,3 +10036,25 @@ Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/iss
 - Evidence commit: `8707a3a4695f7749611034afd02f3946b55f500a`.
 - Matching Issue #79 checkpoint is recorded after this Baseline update.
 - Anti-repeat: do not rerun passing tests/workflows or repeat Cloudflare dashboard steps. The only user-side delta, if exact hosted runtime verification is needed, is one fresh Runtime diagnostic for SHA `6cc041c...`; no provider inference or chat submission is needed.
+
+
+---
+
+## 2026-12-07 — Owner Runtime attestation and Sidebar relocation PR #184
+
+The owner supplied a fresh in-app Runtime diagnostic for exact Production SHA `6cc041c9264be7620d17e89e9f91bd4f7a18399f`: source `git_rev_parse_HEAD`, reference branch `gitops-v0.4-final`; Streamlit process start `2026-12-07 18:17:36 AST` / `15:17:36 UTC`; PID `288`; source `linux_procfs`; HOTFIX123 Release Identity Gate `PASS`; frozen provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match `True`; V26.3 Message→Request→Round persistence chain and HOTFIX145 Core Preserved.
+
+**Disposition:** `PASS — OWNER-ATTESTED EXACT PRODUCTION SHA MATCH`. This supersedes the previous statement that no owner Runtime diagnostic had been supplied for `6cc041c...`. The process details and output are owner-provided evidence; they are not represented as an independent process inspection. No chat message or provider inference was needed.
+
+### PR #184 — move complete advanced Runtime details into Sidebar
+
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/184
+- Base Production: `6cc041c9264be7620d17e89e9f91bd4f7a18399f`.
+- Corrected candidate head: `c9b59b62c79a06135cd79bbaa6107a3f79a22225`; branch `ux/sidebar-runtime-details-20261207`.
+- Only `main.py`, `tests/test_council_mobile_ux.py`, and `tests/browser/test_mobile_acceptance.py` change.
+- The full expander (Runtime SHA/source/branch, full-copy control, process start/PID/procfs, HOTFIX123/frozen provider/Runtime Match, and V26.3/HOTFIX145) is moved into the existing Sidebar operational-evidence helper, collapsed by default; its former main-room copy is removed. The compact main-room release, strict $0, and privacy status remain visible.
+- First candidate `2a9c6f1...` AI Council CI push #47854671196 and PR #47854786191 passed, but Mobile UI run #47854786071 failed on a real NameError because the new helper did not receive `runtime_commit_source`. Artifact #16075217222 confirmed the failure.
+- Follow-up commits `f22e3a98097cc94ca88a85e113c4e1c7be44bd77` and `c9b59b62c79a06135cd79bbaa6107a3f79a22225` correct the parameter pass-through and add a source regression assertion. Corrected-head AI Council CI #47855673266 and Mobile UI browser #47855673087 were in progress at checkpoint creation; neither is counted as passed until exact-head completion is read.
+- PR #184 is OPEN / DRAFT / UNMERGED / UNDEPLOYED. The user's earlier authorization was scoped to PR #157; it does not authorize merging/deploying this separate PR. Production remains unchanged at `6cc041c...`.
+
+No provider/dispatch/API, credentials/secrets, Auth/Supabase/RLS, Cloudflare/Worker/account/billing/traffic, permissions, or Production configuration was changed. Strict $0 remains. Owner decision **PUBLIC BETA — GO** and G9 **CLOSED — PASS WITH RECORDED RESIDUALS** remain unchanged. Existing billing and Cloudflare evidence limitations remain unchanged. Independent evidence: `evidence/continuation/20261207-runtime-owner-attestation-and-pr184-sidebar-move.md` (creation commit `0d234214fcca0930ed053882dc87c3b4714db562`).
