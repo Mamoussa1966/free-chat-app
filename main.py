@@ -30,6 +30,7 @@ from council_evidence_tools import (
     build_request_evidence_dossier,
     serialize_safe_decision_record,
 )
+from council_source_verification import verify_source_claim
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -7628,6 +7629,74 @@ def run_app() -> None:
                             )
                             if traceability.get("integrity_sha256"):
                                 st.code(traceability["integrity_sha256"], language=None)
+
+                        # Phase 6 performs one bounded public-HTTPS read only after an explicit click.
+                        phase6_pairs = {}
+                        phase6_claims = {
+                            str(item.get("claim_reference") or ""): item
+                            for item in automated.get("claim_classifications", [])
+                            if item.get("claim_reference") and item.get("statement_excerpt")
+                        }
+                        for source_item in traceability.get("sources", []):
+                            if source_item.get("status") != "HTTPS_URL_SYNTAX_VALID_ONLY" or not source_item.get("url"):
+                                continue
+                            for claim_ref in source_item.get("claim_references", []):
+                                if claim_ref in phase6_claims:
+                                    pair_key = f"{claim_ref}|{source_item.get('source_reference') or source_item.get('url')}"
+                                    phase6_pairs[pair_key] = (phase6_claims[claim_ref], source_item)
+                        with st.expander("🧪 فحص محتوى المصدر والادعاء — المرحلة السادسة", expanded=False):
+                            st.caption(
+                                "لا يحدث اتصال خارجي تلقائيًا. اختر ارتباطًا ثم اضغط زر الفحص لإجراء قراءة HTTPS واحدة "
+                                "محدودة للمصدر العام؛ لا تُستخدم نماذج أو واجهات مزوّدين أو مفاتيح أو تحويلات تلقائية."
+                            )
+                            if phase6_pairs:
+                                phase6_options = list(phase6_pairs)
+                                phase6_selected = st.selectbox(
+                                    "الادعاء والمصدر المرتبطان",
+                                    options=phase6_options,
+                                    format_func=lambda key: (
+                                        f"{phase6_pairs[key][0].get('statement_excerpt', '')[:90]} — "
+                                        f"{phase6_pairs[key][1].get('host', 'source')}"
+                                    ),
+                                    key=f"council_phase6_pair_{history_chat_key}_{selected_history_entry['ordinal']}",
+                                )
+                                phase6_claim, phase6_source = phase6_pairs[phase6_selected]
+                                phase6_report_key = f"council_phase6_report_{history_chat_key}_{selected_history_entry['ordinal']}_{hashlib.sha256(phase6_selected.encode()).hexdigest()[:12]}"
+                                if st.button(
+                                    "فحص محتوى المصدر المحدد",
+                                    key=f"council_phase6_run_{history_chat_key}_{selected_history_entry['ordinal']}",
+                                    use_container_width=True,
+                                ):
+                                    with st.spinner("قراءة المصدر العام وتحليل مقتطفه..."):
+                                        st.session_state[phase6_report_key] = verify_source_claim(
+                                            phase6_claim["statement_excerpt"], phase6_source["url"]
+                                        )
+                                phase6_report = st.session_state.get(phase6_report_key)
+                                if isinstance(phase6_report, dict):
+                                    st.markdown(
+                                        f"**حالة جلب المصدر:** {phase6_report.get('status', 'UNKNOWN')} · "
+                                        f"**نتيجة الفحص:** {phase6_report.get('assessment', {}).get('classification', 'NOT_AVAILABLE')}"
+                                    )
+                                    st.caption(
+                                        f"التحقق الواقعي النهائي: {phase6_report.get('factual_verification', 'NOT_PROVEN')} · "
+                                        f"طلبات الشبكة: {phase6_report.get('network_requests', 0)} · "
+                                        f"استدعاءات المزوّدين: {phase6_report.get('provider_api_calls', 0)}"
+                                    )
+                                    st.json(phase6_report)
+                                    st.download_button(
+                                        "⬇️ تصدير نتيجة فحص المرحلة السادسة",
+                                        data=serialize_safe_decision_record(phase6_report),
+                                        file_name=f"AI_Council_Phase6_Source_Check_{selected_history_entry['ordinal']:03d}.json",
+                                        mime="application/json",
+                                        key=f"council_phase6_export_{history_chat_key}_{selected_history_entry['ordinal']}",
+                                        use_container_width=True,
+                                    )
+                            else:
+                                st.info("لا يوجد ارتباط محفوظ بين ادعاء ومصدر HTTPS صالح بنيويًا لهذا الطلب.")
+                            st.caption(
+                                "SUPPORTING_TEXT_CANDIDATE تعني تطابقًا لفظيًا أوليًا فقط؛ لا تثبت صحة الادعاء. "
+                                "NO_DIRECT_SUPPORT_FOUND لا تعني أن الادعاء خاطئ. لا يصدر النظام حكمًا واقعيًا نهائيًا."
+                            )
 
                         st.download_button(
                             "⬇️ تصدير ملف الأدلة والتقييم الآلي للطلب المحدد",
