@@ -1471,7 +1471,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         text = _chat_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
-            raise ProviderError("Cloudflare provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
+            raise ProviderError("Cloudflare provider model identity mismatch", error_class="execution_identity_mismatch")
 
     elif seat.kind == "deepseek_chat":
         # DeepSeek official OpenAI-compatible Chat Completions API.
@@ -1510,13 +1510,13 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             raise ProviderError(message, error_class="API_ERROR")
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not _deepseek_model_identity_matches(model, provider_reported_model):
-            raise ProviderError("DeepSeek provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
+            raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
         text = _chat_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model:
-            raise ProviderError("DeepSeek response did not attest model identity", error_class="gemini_execution_identity_mismatch")
+            raise ProviderError("DeepSeek response did not attest model identity", error_class="execution_identity_mismatch")
         if not _deepseek_model_identity_matches(model, provider_reported_model):
-            raise ProviderError("DeepSeek provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
+            raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
         return {"text": text, "provider_reported_model": provider_reported_model}
 
     elif seat.kind == "chat_completions":
@@ -1532,7 +1532,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "messages": [{"role": "user", "content": content}], "max_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
-            raise ProviderError("DeepSeek provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
+            raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
         text = _chat_text(data)
     else:
         raise ProviderError("unsupported provider contract", error_class="configuration")
@@ -1729,7 +1729,7 @@ def _validate_provider_output_schema(seat: Seat, result: dict, expected_model: s
     if missing:
         raise ProviderError("provider output schema missing required fields", error_class="invalid_response")
     if str(result.get("seat") or "") != seat.key:
-        raise ProviderError("provider output seat identity mismatch", error_class="gemini_execution_identity_mismatch")
+        raise ProviderError("provider output seat identity mismatch", error_class="execution_identity_mismatch")
     if str(result.get("status") or "") != "SUCCESS":
         raise ProviderError("provider output status is not SUCCESS", error_class="invalid_response")
     content = result.get("content")
@@ -1738,9 +1738,9 @@ def _validate_provider_output_schema(seat: Seat, result: dict, expected_model: s
     if len(content) > MAX_RESPONSE_CHARS:
         raise ProviderError("provider output exceeds safety limit", error_class="response_too_large")
     if str(result.get("model") or "").strip() != str(expected_model or "").strip():
-        raise ProviderError("provider output model mismatch", error_class="gemini_execution_identity_mismatch")
+        raise ProviderError("provider output model mismatch", error_class="execution_identity_mismatch")
     if str(result.get("executed_model") or "").strip() != str(expected_model or "").strip():
-        raise ProviderError("provider output executed model mismatch", error_class="gemini_execution_identity_mismatch")
+        raise ProviderError("provider output executed model mismatch", error_class="execution_identity_mismatch")
     try:
         int(result.get("round"))
     except (TypeError, ValueError):
@@ -1924,7 +1924,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 # The live Gemini HTTP adapter always returns a dict with Google modelVersion.
                 content = str(raw_response or "").strip()
                 if seat.key == "deepseek":
-                    raise ProviderError("DeepSeek provider response identity is unavailable", error_class="gemini_execution_identity_mismatch")
+                    raise ProviderError("DeepSeek provider response identity is unavailable", error_class="execution_identity_mismatch")
                 provider_reported_model = executed_model
                 provider_model_version = executed_model if seat.key == "gemini" else ""
             for trace in attempt_diagnostics:
@@ -1946,7 +1946,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             result["successful_attempt_latency"] = attempt_latency
             result["effective_timeout"] = effective_timeout
             if result.get("model") != result.get("executed_model") or result.get("executed_model") != executed_model:
-                raise ProviderError("model execution identity mismatch", error_class="gemini_execution_identity_mismatch")
+                raise ProviderError("model execution identity mismatch", error_class="execution_identity_mismatch")
             # Current release: when the official provider returns a model identity,
             # require it to match the requested candidate. This prevents the UI
             # from ever labeling a response with a model that the provider did
@@ -1972,7 +1972,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 ):
                 raise ProviderError("DeepSeek provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
             if result.get("attempted_models") and result["attempted_models"][-1] != executed_model:
-                raise ProviderError("cascade execution identity mismatch", error_class="gemini_execution_identity_mismatch")
+                raise ProviderError("cascade execution identity mismatch", error_class="execution_identity_mismatch")
             # Provider Output -> Schema Validation is the mandatory handoff gate.
             _validate_provider_output_schema(seat, result, executed_model)
             # Current production contract: success is trusted only after the
@@ -2185,6 +2185,6 @@ def transcribe_audio_gemini(audio_bytes: bytes, mime_type: str, credential: Opti
             }
         except ProviderError as exc:
             last_error = exc
-            if exc.error_class in {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch"} or _canonical_error_classification(exc.error_class) == "AUTHENTICATION_ERROR" or index == len(candidates) - 1:
+            if exc.error_class in {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch", "gemini_execution_identity_mismatch"} or _canonical_error_classification(exc.error_class) == "AUTHENTICATION_ERROR" or index == len(candidates) - 1:
                 break
     return {"status": "FAILED", "text": "", "error": _diagnostic(last_error, key), "model": attempted[-1] if attempted else "", "latency": round(time.perf_counter() - started, 3), "attempted_models": attempted}
