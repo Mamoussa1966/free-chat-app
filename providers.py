@@ -862,7 +862,8 @@ def _canonical_error_classification(error_class: str) -> str:
         "configuration": "API_ERROR",
         "not_configured": "AUTHENTICATION_ERROR",
         "deadline_exceeded": "TIMEOUT",
-        "execution_identity_mismatch": "EXECUTION_IDENTITY_MISMATCH",
+        "execution_identity_mismatch": "API_ERROR",
+        "gemini_execution_identity_mismatch": "EXECUTION_IDENTITY_MISMATCH",
         "response_too_large": "API_ERROR",
         "provider_error": "API_ERROR",
         "api_error": "API_ERROR",
@@ -1363,15 +1364,15 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 parts.append({"text": f"Attached binary file not extracted: {att['name']}"})
         data = _post(seat.endpoint.format(model=model), {"x-goog-api-key": key, "Content-Type": "application/json"}, {"contents": [{"role": "user", "parts": parts}], "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS}}, timeout, deadline, 0)
         if not isinstance(data, dict):
-            raise ProviderError("Gemini response envelope is invalid", 200, "execution_identity_mismatch")
+            raise ProviderError("Gemini response envelope is invalid", 200, "gemini_execution_identity_mismatch")
         text = _gemini_text(data)
         # Only Google output-only modelVersion is accepted as provider identity.
         # Never substitute the requested path model when the response omits it.
         provider_reported_model = str(data.get("modelVersion") or "").strip()
         if not provider_reported_model:
-            raise ProviderError("Gemini response omitted modelVersion", 200, "execution_identity_mismatch")
+            raise ProviderError("Gemini response omitted modelVersion", 200, "gemini_execution_identity_mismatch")
         if not _gemini_model_identity_matches(model, provider_reported_model):
-            raise ProviderError("Gemini modelVersion did not match requested model", 200, "execution_identity_mismatch")
+            raise ProviderError("Gemini modelVersion did not match requested model", 200, "gemini_execution_identity_mismatch")
         response_id = str(data.get("responseId") or "").strip()
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", response_id):
             response_id = ""
@@ -1470,7 +1471,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         text = _chat_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
-            raise ProviderError("Cloudflare provider model identity mismatch", error_class="execution_identity_mismatch")
+            raise ProviderError("Cloudflare provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
 
     elif seat.kind == "deepseek_chat":
         # DeepSeek official OpenAI-compatible Chat Completions API.
@@ -1509,13 +1510,13 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             raise ProviderError(message, error_class="API_ERROR")
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not _deepseek_model_identity_matches(model, provider_reported_model):
-            raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
+            raise ProviderError("DeepSeek provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
         text = _chat_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model:
-            raise ProviderError("DeepSeek response did not attest model identity", error_class="execution_identity_mismatch")
+            raise ProviderError("DeepSeek response did not attest model identity", error_class="gemini_execution_identity_mismatch")
         if not _deepseek_model_identity_matches(model, provider_reported_model):
-            raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
+            raise ProviderError("DeepSeek provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
         return {"text": text, "provider_reported_model": provider_reported_model}
 
     elif seat.kind == "chat_completions":
@@ -1531,7 +1532,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "messages": [{"role": "user", "content": content}], "max_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
-            raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
+            raise ProviderError("DeepSeek provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
         text = _chat_text(data)
     else:
         raise ProviderError("unsupported provider contract", error_class="configuration")
@@ -1728,7 +1729,7 @@ def _validate_provider_output_schema(seat: Seat, result: dict, expected_model: s
     if missing:
         raise ProviderError("provider output schema missing required fields", error_class="invalid_response")
     if str(result.get("seat") or "") != seat.key:
-        raise ProviderError("provider output seat identity mismatch", error_class="execution_identity_mismatch")
+        raise ProviderError("provider output seat identity mismatch", error_class="gemini_execution_identity_mismatch")
     if str(result.get("status") or "") != "SUCCESS":
         raise ProviderError("provider output status is not SUCCESS", error_class="invalid_response")
     content = result.get("content")
@@ -1737,9 +1738,9 @@ def _validate_provider_output_schema(seat: Seat, result: dict, expected_model: s
     if len(content) > MAX_RESPONSE_CHARS:
         raise ProviderError("provider output exceeds safety limit", error_class="response_too_large")
     if str(result.get("model") or "").strip() != str(expected_model or "").strip():
-        raise ProviderError("provider output model mismatch", error_class="execution_identity_mismatch")
+        raise ProviderError("provider output model mismatch", error_class="gemini_execution_identity_mismatch")
     if str(result.get("executed_model") or "").strip() != str(expected_model or "").strip():
-        raise ProviderError("provider output executed model mismatch", error_class="execution_identity_mismatch")
+        raise ProviderError("provider output executed model mismatch", error_class="gemini_execution_identity_mismatch")
     try:
         int(result.get("round"))
     except (TypeError, ValueError):
@@ -1814,11 +1815,11 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
     # explicit at the cascade boundary. Execution identity mismatches remain
     # terminal because they indicate that the provider did not execute the
     # requested model identity.
-    terminal = {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch"}
+    terminal = {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch", "gemini_execution_identity_mismatch"}
 
     def _cascade_decision(exc: ProviderError, classification: str, index: int) -> tuple[str, str]:
         has_next = index < len(candidates) - 1
-        if exc.error_class == "execution_identity_mismatch":
+        if exc.error_class in {"execution_identity_mismatch", "gemini_execution_identity_mismatch"}:
             return ("CASCADE_STOP", "EXECUTION_IDENTITY_MISMATCH")
         if exc.error_class in terminal:
             return ("CASCADE_STOP", str(exc.error_class).upper())
@@ -1923,7 +1924,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 # The live Gemini HTTP adapter always returns a dict with Google modelVersion.
                 content = str(raw_response or "").strip()
                 if seat.key == "deepseek":
-                    raise ProviderError("DeepSeek provider response identity is unavailable", error_class="execution_identity_mismatch")
+                    raise ProviderError("DeepSeek provider response identity is unavailable", error_class="gemini_execution_identity_mismatch")
                 provider_reported_model = executed_model
                 provider_model_version = executed_model if seat.key == "gemini" else ""
             for trace in attempt_diagnostics:
@@ -1945,7 +1946,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             result["successful_attempt_latency"] = attempt_latency
             result["effective_timeout"] = effective_timeout
             if result.get("model") != result.get("executed_model") or result.get("executed_model") != executed_model:
-                raise ProviderError("model execution identity mismatch", error_class="execution_identity_mismatch")
+                raise ProviderError("model execution identity mismatch", error_class="gemini_execution_identity_mismatch")
             # Current release: when the official provider returns a model identity,
             # require it to match the requested candidate. This prevents the UI
             # from ever labeling a response with a model that the provider did
@@ -1969,9 +1970,9 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             if seat.key == "deepseek" and not _deepseek_model_identity_matches(
                     executed_model, result.get("provider_reported_model")
                 ):
-                raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
+                raise ProviderError("DeepSeek provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
             if result.get("attempted_models") and result["attempted_models"][-1] != executed_model:
-                raise ProviderError("cascade execution identity mismatch", error_class="execution_identity_mismatch")
+                raise ProviderError("cascade execution identity mismatch", error_class="gemini_execution_identity_mismatch")
             # Provider Output -> Schema Validation is the mandatory handoff gate.
             _validate_provider_output_schema(seat, result, executed_model)
             # Current production contract: success is trusted only after the
@@ -2168,10 +2169,10 @@ def transcribe_audio_gemini(audio_bytes: bytes, mime_type: str, credential: Opti
         try:
             data = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", {"x-goog-api-key": key, "Content-Type": "application/json"}, {"contents": [{"role": "user", "parts": [{"text": "Transcribe the attached audio exactly as spoken. Return only the transcription. Preserve Arabic, English, numbers, and names. Do not summarize."}, {"inlineData": {"mimeType": mime, "data": encoded}}]}]}, _configured_provider_timeout_seconds())
             if not isinstance(data, dict):
-                raise ProviderError("Gemini transcription response envelope is invalid", 200, "execution_identity_mismatch")
+                raise ProviderError("Gemini transcription response envelope is invalid", 200, "gemini_execution_identity_mismatch")
             provider_model_version = str(data.get("modelVersion") or "").strip()
             if not _gemini_model_identity_matches(model, provider_model_version):
-                raise ProviderError("Gemini transcription modelVersion is missing or mismatched", 200, "execution_identity_mismatch")
+                raise ProviderError("Gemini transcription modelVersion is missing or mismatched", 200, "gemini_execution_identity_mismatch")
             text = _gemini_text(data)
             if not text:
                 raise ProviderError("Gemini returned no transcription text", error_class="empty_response")
