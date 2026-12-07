@@ -532,3 +532,43 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Live Gemini inference is still NOT RUN pending inspection of this fresh preflight. Owner PUBLIC BETA — GO; G9 CLOSED — PASS WITH RECORDED RESIDUALS; strict $0 preserved.
 - Issue #79 checkpoint #7495417184.
 
+
+
+---
+
+## 2026-12-07 — PR #191 production Cloudflare dispatch hard hold and Gemini continuation boundary
+
+### Controlling Production identity
+- Production `gitops-v0.4-final` is now `d55d0464a8cbcf85c315680dcc3efce34cdd8913`, from squash-merged PR #191.
+- Previous PID 293 Runtime attestation belongs to previous Production SHA `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`; it is historical for the new head. Require a fresh owner Runtime diagnostic on `d55d046...` before claiming hosted runtime match.
+
+### PR #191 — Cloudflare source-level hard hold
+- Merged PR #191: https://github.com/Mamoussa1966/free-chat-app/pull/191
+- Merge SHA `d55d0464a8cbcf85c315680dcc3efce34cdd8913`; feature head `e9730653a211d318678cd80f7950d35ad6042480`.
+- Added `CLOUDFLARE_WORKERS_AI_RELEASE_HOLD = True`. Local token/model/owner attestation configuration cannot make Cloudflare Workers AI eligible while this hold is true.
+- The Cloudflare adapter and model allowlist remain in code, but dispatch candidates are empty and diagnostics stop before `call_seat`. The policy test covers both local ineligibility and no provider diagnostic call.
+- Exact feature-head required CI and push CI both passed. Exact Production post-merge CI #47917885001 passed **1,279 tests / 3 skipped** and release ZIP/SHA-256 checks; Supabase Preview, Cloudflare Workers Builds, HOTFIX164.15/16/17 and read-only account workflow completed successfully. H164.15's final publication sub-job remains skipped by its existing gate.
+- No Cloudflare request/inference, secret, billing, Worker settings/deploy/traffic, Supabase Auth/RLS/database or permission write was made by this PR.
+
+### Latest exact-Production account read
+- Controlled Account run #47917884938 on `d55d046...` completed SUCCESS; its internal account report is still **PARTIAL_UNVERIFIED**, not an account-level billing PASS.
+- Active Worker mapping is PASS for the canary: one active version, 100% traffic, successful source/build correlation to exact Production and Worker health HTTP 200.
+- Cloudflare `usage_model=standard` is not an account plan. Observability is explicitly disabled. Subscriptions and billing history returned zero records but this does not prove Free/no liability; credits had no record; billing profile and unpaid-invoice detail returned 404.
+- Billable Usage V2 and Cost V2 returned HTTP 403 / code 1171; V1 coverage is false; Workers AI billable usage and cost remain UNVERIFIED. Adaptive analytics estimate: 10 inference calls / 181.7674 Neurons in the 31-day window; it is not a billing meter and is not attributed to this PR.
+- Account-wide Workers Free / zero-dollar entitlement is not independently verified. Keep the source-level hold. Do not repeat these reads absent new evidence/access or a specific regression.
+
+### Gemini — what is complete and what remains
+- Exact AI Studio project visual Free-tier/no-billing evidence remains accepted for project ID `gen-lang-client-0662159229`; no additional screenshots are needed.
+- The API-key value exposed in chat remains compromised. Revoke it in AI Studio; never reuse it. Create a replacement key in the exact project and verify Key Type `AUTH`.
+- The assistant did not create/revoke/test/hash/store/transmit the replacement key and did not write Streamlit Secrets. This assistant session cannot operate the authenticated Google AI Studio or Streamlit Community Cloud settings. Keep all credentials private.
+- In Streamlit Community Cloud app Settings → Secrets, the owner must set the replacement key and the exact project/fingerprint attestations. Required fields: `GEMINI_API_ZERO_COST_CONFIRMED=true`; `GEMINI_PROJECT_ID=gen-lang-client-0662159229`; `GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID=gen-lang-client-0662159229`; `GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256=<offline SHA-256 of the replacement active key>`; `GEMINI_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE`; `GEMINI_API_ZERO_COST_CONFIRMED_KEY_TYPE=AUTH`; and `GEMINI_FREE_MODELS=gemini-3.1-flash-lite`. Never paste the key into chat, GitHub, or repository files.
+- After saving Secrets and refreshing/restarting the Streamlit app, supply a fresh Runtime diagnostic on `d55d046...` and fresh local Dispatch Preflight JSON. Gemini live smoke remains NOT RUN until preflight explicitly shows Gemini eligible with exactly `gemini-3.1-flash-lite` as the sole candidate.
+- Only then run one generic, non-sensitive Gemini-only prompt, one round, no attachments and no Bridge: `Reply with exactly GEMINI_OK and nothing else.` Verify Google modelVersion/responseId/usage metadata and canonical Message→Request→Round linkage plus owner-scoped Supabase save/readback. No other provider is selected or called; no canary production rows are created.
+- The live Shared Context Bridge remains deferred because its strict proof requires two independent eligible providers, while all providers other than Gemini remain blocked under the permanent-free policy.
+
+### Decisions that must stay separate
+- Owner release decision remains **PUBLIC BETA — GO**.
+- G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
+- Technical dispatch status: Cloudflare hard-blocked; Gemini pending secure key rotation/configuration and current Runtime/preflight; live Gemini inference NOT RUN.
+- Strict $0, no paid tools/provider calls, no secret disclosure and read-only account evidence remain mandatory.
+- Next checkpoint must append to the authoritative acceptance Baseline, Current State JSON and this Continuity Protocol, then record a new Issue #79 comment. Do not rewrite the distinct owner release decision.
