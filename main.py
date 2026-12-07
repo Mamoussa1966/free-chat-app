@@ -5107,6 +5107,7 @@ def _build_runtime_diagnostics_payload(
 
 def _render_operational_evidence_cockpit(
     runtime_commit: str,
+    runtime_commit_source: str,
     runtime_commit_proven: bool,
     runtime_attestation: dict,
     release_identity: dict,
@@ -7092,6 +7093,7 @@ def run_app() -> None:
         st.warning("هوية التشغيل غير مثبتة؛ افتح «معلومات الإصدار والتشغيل» لمعرفة التفاصيل.")
     _render_operational_evidence_cockpit(
         runtime_commit,
+        runtime_commit_source,
         runtime_commit_proven,
         st.session_state.get("_hotfix16430_runtime_attestation", {}),
         release_identity,
