@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import main
@@ -186,7 +187,9 @@ def test_compact_copy_control_embeds_the_complete_payload_safely():
     assert "54px" in html and "27px" in html
     assert "navigator.clipboard.writeText(payload)" in html
     assert "document.execCommand('copy')" in html
-    assert payload.replace("</", "<\\/") in html
+    encoded_literal = html.split("const payload = ", 1)[1].split(";const button", 1)[0]
+    assert "<\\/script>" in encoded_literal
+    assert json.loads(encoded_literal) == payload
 
 
 def test_phase6_sidebar_button_is_visible_and_fail_closed_without_a_valid_pair():
