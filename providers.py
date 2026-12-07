@@ -1214,6 +1214,13 @@ def _provider_attachments(attachments: Optional[list[dict]]) -> list[dict]:
     return safe
 
 
+def _gemini_model_identity_matches(requested: str, reported: str) -> bool:
+    """Match a stable Gemini model ID to Google's output-only concrete revision."""
+    req = str(requested or "").strip().lower()
+    rep = str(reported or "").strip().lower()
+    return bool(req and rep and (rep == req or rep.startswith(req + "-")))
+
+
 def _deepseek_model_identity_matches(requested: str, reported: str) -> bool:
     """Accept canonical DeepSeek IDs and their documented deployed-version aliases.
 
@@ -1363,12 +1370,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         provider_reported_model = str(data.get("modelVersion") or "").strip()
         if not provider_reported_model:
             raise ProviderError("Gemini response omitted modelVersion", 200, "execution_identity_mismatch")
-        reported_lower = provider_reported_model.lower()
-        requested_lower = model.lower()
-        if not (
-            reported_lower == requested_lower
-            or reported_lower.startswith(requested_lower + "-")
-        ):
+        if not _gemini_model_identity_matches(model, provider_reported_model):
             raise ProviderError("Gemini modelVersion did not match requested model", 200, "execution_identity_mismatch")
         response_id = str(data.get("responseId") or "").strip()
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", response_id):
@@ -1954,11 +1956,9 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     _deepseek_model_identity_matches(executed_model, provider_reported)
                     if seat.key == "deepseek"
                     else (
-                        provider_reported.lower() == executed_model.lower()
-                        or (
-                            seat.key == "gemini"
-                            and provider_reported.lower().startswith(executed_model.lower() + "-")
-                        )
+                        _gemini_model_identity_matches(executed_model, provider_reported)
+                        if seat.key == "gemini"
+                        else provider_reported.lower() == executed_model.lower()
                     )
                 )
                 if not identity_ok:
@@ -1978,7 +1978,11 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             # provider-attested model and cascade identity are validated.
             ProviderExecutionContract.validate_success(
                 result, seat.key,
-                identity_matcher=_deepseek_model_identity_matches if seat.key == "deepseek" else None,
+                identity_matcher=(
+                    _deepseek_model_identity_matches if seat.key == "deepseek"
+                    else _gemini_model_identity_matches if seat.key == "gemini"
+                    else None
+                ),
             )
             result["cascade_position"] = attempted.index(executed_model) + 1
             result["executed_cascade_position"] = result["cascade_position"]
