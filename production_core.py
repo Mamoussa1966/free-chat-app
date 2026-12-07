@@ -356,10 +356,6 @@ class ProviderExecutionContract:
         # Some official APIs do not echo the model in their response. In that
         # case the requested, explicitly selected model remains the execution
         # identity; when the provider does echo a model it must match exactly.
-        if str(seat_key).strip().lower() == "gemini":
-            model_version = str(result.get("provider_model_version") or "").strip()
-            if not model_version or model_version != provider_reported:
-                raise ValueError("Gemini response modelVersion attestation is missing")
         if provider_reported:
             matches = identity_matcher(executed, provider_reported) if identity_matcher else provider_reported.lower() == executed.lower()
             if not matches:
