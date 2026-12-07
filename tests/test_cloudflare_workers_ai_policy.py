@@ -151,7 +151,28 @@ def test_cloudflare_allowlist_contains_only_the_verified_free_model(monkeypatch)
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
 
-    assert providers.get_model_candidates_for_dispatch(seat) == (MODEL,)
+    # The adapter/model allowlist is retained for a future reviewed release,
+    # but local owner flags do not prove the external account billing plan.
+    assert MODEL in providers.CLOUDFLARE_WORKERS_AI_MODEL_ALLOWLIST
+    assert providers.get_model_candidates_for_dispatch(seat) == ()
+    assert "لم يُثبت بصورة مستقلة" in providers.provider_zero_cost_policy_block_reason(seat)
+
+
+def test_cloudflare_diagnostic_is_blocked_before_any_provider_call_under_release_hold(monkeypatch):
+    values = _configured_values()
+    monkeypatch.setattr(providers, "_setting", _settings(values))
+    seat = _cloudflare_seat()
+
+    with patch(
+        "providers.call_seat",
+        side_effect=AssertionError("Cloudflare diagnostic must not call the provider"),
+    ) as call:
+        result = providers.diagnostic_seat(seat, TOKEN, (MODEL,))
+
+    assert call.call_count == 0
+    assert result["status"] == "NO_FREE_MODEL_CONFIGURED"
+    assert result["dispatch_reason"] == "ZERO_COST_API_POLICY_BLOCKED"
+    assert result["attempted_models"] == []
 
 
 def test_cloudflare_dispatch_requires_the_api_token(monkeypatch):
