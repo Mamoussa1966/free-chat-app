@@ -17,6 +17,7 @@ import ssl
 from urllib.parse import urlsplit, urlunsplit
 
 from urllib3 import HTTPSConnectionPool
+from urllib3.exceptions import HTTPError
 from urllib3.util import Timeout
 
 MAX_SOURCE_BYTES = 384 * 1024
@@ -244,6 +245,7 @@ def verify_source_claim(claim, url, *, fetched_at=None):
             "factual_verification": "NOT_PROVEN_REQUIRES_DOMAIN_AND_CONTEXT_REVIEW",
             "semantic_assessment": "NOT_COMPUTED_NO_MODEL",
             "redirects_followed": False,
+            "dns_resolution_performed": True,
             "raw_source_body_exported": False,
             "network_requests": 1, "provider_api_calls": 0, "billing_probes": 0,
             "limitations": [
@@ -254,7 +256,7 @@ def verify_source_claim(claim, url, *, fetched_at=None):
             ],
         }
         return _seal(payload)
-    except (ValueError, OSError, ssl.SSLError, TimeoutError) as exc:
+    except (ValueError, OSError, ssl.SSLError, TimeoutError, HTTPError) as exc:
         code = str(exc)[:120] or "SOURCE_FETCH_FAILED"
         return _seal({
             "schema": "ai-council-phase6-source-content-check/v1",
