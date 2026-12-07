@@ -293,4 +293,7 @@ def test_phase3_integrated_evidence_dossier_is_selectable_and_read_only():
     assert "AI_Council_Evidence_Dossier_" in source
     assert "evidence_dossier['semantic_assessment']" in source
     assert "evidence_dossier['source_verification']" in source
+    assert "automated_assessment" in source
+    assert "council_phase4_automated_evidence_" in source
+    assert "حالة المراجعة البشرية" not in source
     assert "council_phase3_dossier_" in source
