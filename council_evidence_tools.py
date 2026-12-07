@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import re
+
+from council_auto_adjudication import build_automated_evidence_assessment
 from urllib.parse import urlsplit, urlunsplit
 from typing import Any
 
@@ -652,12 +654,7 @@ def build_request_evidence_dossier(
     *,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Build one read-only evidence dossier from one existing Request.
-
-    The dossier joins the Phase 1 evidence matrix and safe decision record with
-    the Phase 2 request history and cross-round comparison. It deliberately
-    makes no semantic, factual, or automatic decision claims and performs no I/O.
-    """
+    """Build a read-only Phase 3 dossier plus Phase 4 automatic evidence classification."""
     live = chat if isinstance(chat, dict) else {}
     rid = str(request_id or "").strip()
     reference_sha = hashlib.sha256(rid.encode("utf-8")).hexdigest()[:24] if rid else ""
@@ -667,15 +664,28 @@ def build_request_evidence_dossier(
     )
     if selected is None:
         return _seal_evidence_dossier({
-            "schema": "ai-council-integrated-evidence-dossier/v1",
+            "schema": "ai-council-integrated-evidence-dossier/v2",
             "status": "REQUEST_NOT_FOUND",
             "authoritative_source": "EXISTING_APPLICATION_OWNED_REQUEST_RECORDS_ONLY",
             "request_reference_sha256": reference_sha,
             "decision_readiness": "NOT_AVAILABLE",
-            "human_review": {
-                "status": "NOT_AVAILABLE",
-                "decision": "NOT_RECORDED",
-                "automatic_verdict": False,
+            "automated_assessment": {
+                "schema": "ai-council-automated-evidence-assessment/v1",
+                "status": "NOT_RUN_REQUEST_NOT_FOUND",
+                "automation_completed": False,
+                "automatic_evidence_classification": True,
+                "manual_review_required": False,
+                "human_review_queue_count": 0,
+                "claim_classifications": [],
+                "safety": {
+                    "provider_api_calls": 0,
+                    "network_requests": 0,
+                    "billing_probes": 0,
+                    "database_writes": 0,
+                    "new_message_records": 0,
+                    "new_request_records": 0,
+                    "new_round_records": 0,
+                },
             },
             "safety": {
                 "provider_api_calls": 0,
@@ -707,8 +717,7 @@ def build_request_evidence_dossier(
         except (TypeError, ValueError):
             round_no = 0
         for url in response.get("citations", []):
-            safe_urls = _safe_citation_urls(url)
-            for safe_url in safe_urls:
+            for safe_url in _safe_citation_urls(url):
                 key = (safe_url, provider, seat, round_no)
                 if key in source_seen:
                     continue
@@ -720,86 +729,19 @@ def build_request_evidence_dossier(
                     "round": round_no,
                 })
     source_index.sort(key=lambda item: (item["provider"], item["seat"], item["round"], item["url"]))
-
-    review_queue: list[dict[str, Any]] = []
-    review_seen: set[str] = set()
-
-    def add_review_item(
-        kind: str,
-        provider: Any,
-        seat: Any,
-        round_no: Any,
-        statement: Any,
-        citations: Any = None,
-        round_context: Any = None,
-    ) -> None:
-        safe_statement, _ = redact_sensitive_text(statement, limit=900)
-        safe_statement = safe_statement.strip()
-        if not safe_statement:
-            return
-        provider_label = str(provider or "Provider")[:100]
-        seat_label = str(seat or "")[:80]
-        try:
-            normalized_round = int(round_no or 0)
-        except (TypeError, ValueError):
-            normalized_round = 0
-        safe_citations = _safe_citation_urls(citations or [])[:10]
-        signature = "\x1f".join((kind, provider_label, seat_label, str(normalized_round), safe_statement))
-        item_id = hashlib.sha256(signature.encode("utf-8")).hexdigest()[:16]
-        if item_id in review_seen:
-            return
-        review_seen.add(item_id)
-        item = {
-            "item_reference": item_id,
-            "kind": kind,
-            "provider": provider_label,
-            "seat": seat_label,
-            "round": normalized_round,
-            "statement": safe_statement,
-            "citations": safe_citations,
-        }
-        if isinstance(round_context, dict):
-            item["round_context"] = {
-                "previous_round": round_context.get("previous_round"),
-                "current_round": round_context.get("current_round"),
-            }
-        review_queue.append(item)
-
-    for item in evidence_matrix.get("unique_statements_for_review", []):
-        add_review_item(
-            "UNMATCHED_PROVIDER_TEXT_REQUIRES_HUMAN_REVIEW",
-            item.get("provider"), item.get("seat"), item.get("round"),
-            item.get("text"), item.get("citations"),
-        )
-    for comparison in cross_round.get("comparisons", []):
-        round_context = {
-            "previous_round": comparison.get("previous_round"),
-            "current_round": comparison.get("current_round"),
-        }
-        for item in comparison.get("current_only_statements", []):
-            add_review_item(
-                "ROUND_ONLY_TEXT_REQUIRES_HUMAN_REVIEW",
-                comparison.get("provider"), comparison.get("seat"),
-                comparison.get("current_round"), item.get("text"),
-                item.get("citations"), round_context,
-            )
-        for item in comparison.get("previous_only_statements", []):
-            add_review_item(
-                "ROUND_ONLY_TEXT_REQUIRES_HUMAN_REVIEW",
-                comparison.get("provider"), comparison.get("seat"),
-                comparison.get("previous_round"), item.get("text"),
-                item.get("citations"), round_context,
-            )
-
     provider_results = decision_record.get("provider_results", [])
     successful_count = sum(1 for row in provider_results if row.get("status") == "SUCCESS")
     source_coverage = evidence_matrix.get("source_coverage", {})
-    review_queue = review_queue[:120]
-    decision_readiness = "HUMAN_REVIEW_REQUIRED" if successful_count else "INSUFFICIENT_EVIDENCE"
-    human_review_status = "PENDING" if successful_count else "INSUFFICIENT_EVIDENCE"
+    automated_assessment = build_automated_evidence_assessment(
+        evidence_matrix=evidence_matrix,
+        cross_round_comparison=cross_round,
+        provider_results=provider_results,
+        source_index=source_index,
+    )
+    automated_summary = automated_assessment.get("summary", {})
 
     payload = {
-        "schema": "ai-council-integrated-evidence-dossier/v1",
+        "schema": "ai-council-integrated-evidence-dossier/v2",
         "status": "READY" if successful_count else "INSUFFICIENT_SUCCESSFUL_RESPONSES",
         "generated_at": (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(),
         "authoritative_source": "EXISTING_APPLICATION_OWNED_REQUEST_RECORDS_ONLY",
@@ -817,33 +759,27 @@ def build_request_evidence_dossier(
             "shared_exact_text_candidate_count": len(evidence_matrix.get("shared_text_candidates", [])),
             "unique_statement_candidate_count": len(evidence_matrix.get("unique_statements_for_review", [])),
             "cross_round_comparison_count": len(cross_round.get("comparisons", [])),
-            "human_review_item_count": len(review_queue),
+            "automated_classification_count": automated_summary.get("claim_classification_count", 0),
+            "exact_text_corroboration_count": automated_summary.get("exact_text_corroboration_count", 0),
+            "single_provider_only_count": automated_summary.get("single_provider_only_count", 0),
+            "cross_round_variation_count": automated_summary.get("cross_round_variation_count", 0),
             "source_url_count": len(source_index),
             "responses_with_url_citations": source_coverage.get("responses_with_url_citations", 0),
             "responses_total_for_source_coverage": source_coverage.get("responses_total", 0),
             "source_coverage_percent": source_coverage.get("coverage_percent", 0.0),
         },
-        "decision_readiness": decision_readiness,
-        "human_review": {
-            "status": human_review_status,
-            "decision": "NOT_RECORDED",
-            "automatic_verdict": False,
-            "available_adjudications": [
-                "ACCEPT_AS_SUPPORTED",
-                "REJECT_AS_UNSUPPORTED",
-                "NEEDS_MORE_EVIDENCE",
-                "DEFER",
-            ],
-            "instruction": "يراجع الإنسان نص الادعاء ومصدره وسياقه؛ لا تُعامل العبارات الفريدة كتناقضات مثبتة.",
-        },
-        "semantic_assessment": "NOT_COMPUTED",
-        "factual_verification": "NOT_PERFORMED",
-        "source_verification": "NOT_PERFORMED_NO_EXTERNAL_LOOKUP",
+        "decision_readiness": (
+            "AUTOMATED_EVIDENCE_CLASSIFICATION_COMPLETE"
+            if successful_count else "INSUFFICIENT_EVIDENCE"
+        ),
+        "automated_assessment": automated_assessment,
+        "semantic_assessment": automated_assessment.get("semantic_assessment", "NOT_COMPUTED"),
+        "factual_verification": automated_assessment.get("factual_verification", "NOT_PROVEN"),
+        "source_verification": automated_assessment.get("source_verification", "NOT_PERFORMED"),
         "decision_record": decision_record,
         "evidence_matrix": evidence_matrix,
         "cross_round_comparison": cross_round,
         "source_index": source_index[:160],
-        "review_queue": review_queue,
         "safety": {
             "provider_api_calls": 0,
             "network_requests": 0,
@@ -854,11 +790,11 @@ def build_request_evidence_dossier(
             "new_round_records": 0,
         },
         "limitations": [
-            "مرشحات الاتفاق تعتمد على تطابق نصي بعد التطبيع فقط، ولا تثبت اتفاقًا دلاليًا أو صحة الوقائع.",
-            "العبارات غير المتكررة واختلافات الجولات إشارات للمراجعة وليست تناقضات مثبتة.",
-            "فهرس المصادر يجمع الروابط الموجودة في الإجابات فقط؛ لم تُفتح الروابط أو تُتحقق خارجيًا.",
-            "قرار القبول أو الرفض أو كفاية الأدلة غير مسجل؛ الحسم النهائي يتطلب مراجعة بشرية.",
-            "بصمة SHA-256 تكشف تغير الملف بعد إنشائه ولا تثبت صحة الادعاءات أو أصالة المصدر.",
+            "المرحلة الرابعة تصنف أنماط الأدلة آليًا بقواعد حتمية دون مراجعة بشرية أو استدعاء نموذج.",
+            "التطابق النصي بين مزودين يثبت تكرار الصياغة بعد التطبيع فقط، ولا يثبت صحة المعلومة أو الاتفاق الدلالي.",
+            "النص المنفرد أو المتغير بين الجولات لا يُصنف تلقائيًا على أنه خطأ أو تناقض.",
+            "وجود رابط مرجعي لا يعني أن الصفحة فُتحت أو تم التحقق من محتواها.",
+            "التحقق الدلالي والواقعي المستقل يتطلب محركًا أو مصادر خارجية غير مستخدمة في هذا المسار الصفري التكلفة.",
         ],
     }
     return _seal_evidence_dossier(payload)

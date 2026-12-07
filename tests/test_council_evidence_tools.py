@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import hashlib
 import json
 
 from council_evidence_tools import (
@@ -255,20 +256,23 @@ def test_phase3_integrated_request_dossier_is_read_only_redacted_and_human_revie
     )
     serialized = json.dumps(report, ensure_ascii=False, sort_keys=True)
 
-    assert report["schema"] == "ai-council-integrated-evidence-dossier/v1"
+    assert report["schema"] == "ai-council-integrated-evidence-dossier/v2"
     assert report["status"] == "READY"
-    assert report["decision_readiness"] == "HUMAN_REVIEW_REQUIRED"
-    assert report["human_review"]["status"] == "PENDING"
-    assert report["human_review"]["decision"] == "NOT_RECORDED"
-    assert report["human_review"]["automatic_verdict"] is False
-    assert report["semantic_assessment"] == "NOT_COMPUTED"
-    assert report["factual_verification"] == "NOT_PERFORMED"
-    assert report["source_verification"] == "NOT_PERFORMED_NO_EXTERNAL_LOOKUP"
+    assert report["decision_readiness"] == "AUTOMATED_EVIDENCE_CLASSIFICATION_COMPLETE"
+    assert report["automated_assessment"]["status"] == "COMPLETED"
+    assert report["automated_assessment"]["automatic_evidence_classification"] is True
+    assert report["automated_assessment"]["manual_review_required"] is False
+    assert report["automated_assessment"]["human_review_queue_count"] == 0
+    assert report["semantic_assessment"] == "NOT_COMPUTED_NO_SEMANTIC_MODEL"
+    assert report["factual_verification"] == "NOT_PROVEN_NO_EXTERNAL_FACT_CHECK"
+    assert report["source_verification"] == "URL_PRESENCE_ONLY_NO_NETWORK_FETCH"
     assert report["evidence_summary"]["successful_response_count"] == 3
     assert report["evidence_summary"]["shared_exact_text_candidate_count"] >= 1
     assert report["evidence_summary"]["cross_round_comparison_count"] == 1
     assert report["evidence_summary"]["source_url_count"] >= 1
-    assert report["review_queue"]
+    assert report["automated_assessment"]["claim_classifications"]
+    assert "review_queue" not in report
+    assert "human_review" not in report
     assert "request-phase3" not in serialized
     assert "private-prompt-secret" not in serialized
     assert "private-session-secret" not in serialized
@@ -295,6 +299,76 @@ def test_phase3_integrated_request_dossier_fails_closed_for_unknown_request():
     report = build_request_evidence_dossier(chat, "missing-request")
     assert report["status"] == "REQUEST_NOT_FOUND"
     assert report["decision_readiness"] == "NOT_AVAILABLE"
-    assert report["human_review"]["status"] == "NOT_AVAILABLE"
+    assert report["automated_assessment"]["status"] == "NOT_RUN_REQUEST_NOT_FOUND"
+    assert report["automated_assessment"]["manual_review_required"] is False
     assert "Do not export this" not in json.dumps(report)
     assert report["safety"]["new_request_records"] == 0
+
+def test_phase4_automated_assessment_classifies_evidence_without_inference_or_io():
+    from council_auto_adjudication import build_automated_evidence_assessment
+
+    report = build_automated_evidence_assessment(
+        evidence_matrix={
+            "shared_text_candidates": [{
+                "text": "The validated process operates at 25 degrees.",
+                "providers": [
+                    {"provider": "ChatGPT", "seat": "1", "round": 1},
+                    {"provider": "Gemini", "seat": "2", "round": 1},
+                ],
+                "citations": ["https://example.org/reference"],
+            }],
+            "unique_statements_for_review": [{
+                "text": "The second provider supplied a distinct observation.",
+                "provider": "Claude",
+                "seat": "3",
+                "round": 1,
+                "citations": [],
+            }],
+        },
+        cross_round_comparison={
+            "comparisons": [{
+                "provider": "ChatGPT",
+                "seat": "1",
+                "previous_round": 1,
+                "current_round": 2,
+                "current_only_statements": [{"text": "A later-round observation."}],
+                "previous_only_statements": [{"text": "An earlier-round observation."}],
+            }],
+        },
+        provider_results=[
+            {"status": "SUCCESS", "provider": "ChatGPT"},
+            {"status": "SUCCESS", "provider": "Gemini"},
+        ],
+        source_index=[{"url": "https://example.org/reference"}],
+    )
+
+    assert report["status"] == "COMPLETED"
+    assert report["method"] == "DETERMINISTIC_ZERO_COST_RULE_ENGINE"
+    assert report["automatic_evidence_classification"] is True
+    assert report["manual_review_required"] is False
+    assert report["human_review_queue_count"] == 0
+    assert report["overall_classification"] == "EXACT_TEXT_CORROBORATION_PRESENT"
+    classes = {row["classification"] for row in report["claim_classifications"]}
+    assert "MULTI_PROVIDER_EXACT_TEXT_MATCH" in classes
+    assert "SINGLE_PROVIDER_ONLY_NOT_CORROBORATED" in classes
+    assert "ROUND_VARIATION_NOT_SEMANTIC_CONTRADICTION" in classes
+    assert all(row["citation_status"] in {"URL_PRESENT_NOT_VERIFIED", "NO_CITATION_URL_CAPTURED"}
+               for row in report["claim_classifications"])
+    assert report["semantic_assessment"] == "NOT_COMPUTED_NO_SEMANTIC_MODEL"
+    assert report["factual_verification"] == "NOT_PROVEN_NO_EXTERNAL_FACT_CHECK"
+    assert all(value == 0 for value in report["safety"].values())
+    integrity_input = {key: value for key, value in report.items() if key != "integrity_sha256"}
+    canonical = json.dumps(integrity_input, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assert report["integrity_sha256"] == hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def test_phase4_automated_assessment_fails_closed_without_successful_responses():
+    from council_auto_adjudication import build_automated_evidence_assessment
+
+    report = build_automated_evidence_assessment(
+        evidence_matrix={}, cross_round_comparison={}, provider_results=[], source_index=[]
+    )
+    assert report["status"] == "INSUFFICIENT_EVIDENCE"
+    assert report["automation_completed"] is False
+    assert report["manual_review_required"] is False
+    assert report["claim_classifications"] == []
