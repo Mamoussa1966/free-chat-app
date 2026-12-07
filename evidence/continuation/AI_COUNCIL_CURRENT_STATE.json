@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.34",
-  "purpose": "PR #189 merged to the authoritative acceptance branch at 48adaaa95612a1918244992a56b8a7d64f2cdce2. Exact PR-head and exact post-merge AI Council CI both SUCCESS; artifact 16100481255 SHA-256 62ea94a184fbdf29cbaf50d5272dbf2fbc9aa74b67a27be2da929098daf0ad17. The paired owner screenshots are accepted as Google AI Studio Free-tier/no-billing visual evidence for project gen-lang-client-0662159229. Production remains unchanged at 3e1ac52f1bc0467e8c20abe9bc8009bfa489be45.",
+  "snapshot_version": "2026-12-07.35",
+  "purpose": "Current hosted Streamlit Runtime is now owner-attested to exact Production SHA 3e1ac52f1bc0467e8c20abe9bc8009bfa489be45 (process started 2026-12-07 23:30:56 AST / 20:30:56 UTC, PID 293). HOTFIX123 Release Identity PASS, Frozen Provider V22.1..., V26.3 Message→Request→Round and HOTFIX145 preserved. Google AI Studio Free-tier paired screenshots accepted. Remaining immediate Gemini gate: current local Dispatch Preflight JSON from sidebar; no inference has been run.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "d8c4cef32c89e72933ad1078a4da41589624d33e",
+    "baseline_blob_sha_before_this_snapshot": "e8ee690c55dbd188d7670a48f1e3b1b93a0a5ed0",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7495015386,
+    "latest_issue_comment_before_this_snapshot": 7495306277,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -20,7 +20,7 @@
       "baseline_update_commit": "384697e0b779e9d5e39e038f9d56ea84e85c4451",
       "protocol_update_commit": "6d7f685b96b82157c737c229438b30dcbe79c027",
       "report_create_commit": "904ec5f3afd13173e361c8c47f4f02213c1e4f92",
-      "latest_issue_79_comment_id": 7495015386,
+      "latest_issue_79_comment_id": 7495306277,
       "exact_production_runs": {
         "ai_council_ci": {
           "run_id": 47881319305,
@@ -129,7 +129,7 @@
         "raw_credential_used": false,
         "actual_gemini_inference": false
       },
-      "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7495015386",
+      "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7495306277",
       "pr189": {
         "number": 189,
         "state": "CLOSED_MERGED",
@@ -155,6 +155,36 @@
           "evidence/continuation/20261207-google-ai-studio-free-tier-owner-evidence.md"
         ],
         "production_change": false
+      },
+      "runtime_attestation": {
+        "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+        "sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
+        "process_started_at_ast": "2026-12-07 23:30:56 AST",
+        "process_started_at_utc": "2026-12-07 20:30:56 UTC",
+        "pid": 293,
+        "source": "git_rev_parse_HEAD",
+        "runtime_match": true
+      },
+      "latest_cloudflare_report": {
+        "production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
+        "run_id": 47895864278,
+        "workflow_conclusion": "success",
+        "internal_report_status": "PARTIAL_UNVERIFIED",
+        "account_wide_zero_dollar": "NOT_INDEPENDENTLY_VERIFIED"
+      },
+      "open_dependency_prs": {
+        "pr175": {
+          "state": "OPEN",
+          "review_count": 0,
+          "review_thread_count": 0,
+          "merge_ready": false
+        },
+        "pr176": {
+          "state": "OPEN",
+          "review_count": 0,
+          "review_thread_count": 0,
+          "merge_ready": false
+        }
       }
     },
     "latest_issue_79_comment_before_this_snapshot": 7479498025,
@@ -164,7 +194,7 @@
     "daily_automation_updated_at": "2026-12-07T10:47:34.602242Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "a5df0903fb96bd9d4662ea0829250836fa6a726d",
-    "latest_issue_79_comment_id": 7495015386,
+    "latest_issue_79_comment_id": 7495306277,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2"
   },
   "owner_release_decision": {
@@ -3281,7 +3311,7 @@
     "repeat_policy": "Do not reuse old PID 294 or earlier process start. Request only one fresh full diagnostic for this new SHA; no screenshots or chat submission are required."
   },
   "gemini_live_execution_after_pr188": {
-    "status": "BLOCKED_PENDING_CURRENT_RUNTIME_AND_LOCAL_PREFLIGHT",
+    "status": "BLOCKED_PENDING_CURRENT_LOCAL_DISPATCH_PREFLIGHT",
     "actual_provider_inference": "NOT_RUN",
     "project_id": "gen-lang-client-0662159229",
     "exact_ai_studio_project_billing_tier": "PASS_OWNER_SUPPLIED_PAIRED_SCREENSHOTS_ACCEPTED",
@@ -3292,8 +3322,8 @@
     "credential_handling": "A key value was exposed in chat; raw value omitted from logs; assistant did not use, test, hash, store, transmit, or configure it. Treat as compromised; recommended revocation/replacement. Never use the chat-disclosed value.",
     "streamlit_secrets_write": "NOT_AVAILABLE_TO_ASSISTANT; NO SECRET WRITE PERFORMED",
     "current_production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
-    "runtime_diagnostic": "NOT_SUPPLIED_FOR_PR188_PRODUCTION_SHA",
-    "local_dispatch_preflight": "NOT_SUPPLIED_FOR_PR188_PRODUCTION_SHA",
+    "runtime_diagnostic": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+    "local_dispatch_preflight": "PENDING_OWNER_SUPPLIED_CURRENT_SIDEBAR_SNAPSHOT",
     "first_test_model": "gemini-3.1-flash-lite",
     "first_test_protocol": {
       "selected_provider_keys": [
@@ -3306,7 +3336,19 @@
     },
     "no_provider_fallback": "Production code fails closed for missing/mismatched configuration and Google modelVersion mismatch.",
     "privacy": "Use generic non-sensitive content only; Google Free Tier content may be used to improve products.",
-    "next_step": "One fresh in-app Runtime diagnostic and local preflight for current Production SHA; do not request further billing screenshots or repeat accepted CI."
+    "next_step": "Owner copies and pastes the current JSON from the sidebar local Dispatch Preflight expander; no image needed. Inspect Gemini eligible/candidate_models/block_reason/readiness before the one-round smoke test.",
+    "runtime_production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
+    "runtime_process_started_at_ast": "2026-12-07 23:30:56 AST",
+    "runtime_pid": 293,
+    "preflight_location": "Sidebar: بوابة منع التكلفة الصفرية → تفاصيل لقطة ما قبل الإرسال; adjacent copy control",
+    "preflight_contract": {
+      "builder": "build_dispatch_preflight",
+      "provider_api_calls": 0,
+      "network_requests": 0,
+      "billing_probes": 0,
+      "external_billing_plan": "NOT_VERIFIED_BY_LOCAL_PREFLIGHT",
+      "interpretation": "Local allowlist/configuration snapshot only; does not send a provider request or billing probe."
+    }
   },
   "latest_post_pr188_cloudflare": {
     "production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
@@ -3354,5 +3396,25 @@
       "production_unchanged": true,
       "production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45"
     }
+  },
+  "runtime_owner_attestation_after_pr188": {
+    "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+    "production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
+    "runtime_checkout_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
+    "source": "git_rev_parse_HEAD",
+    "reference_branch": "gitops-v0.4-final",
+    "runtime_match": true,
+    "process_started_at_ast": "2026-12-07 23:30:56 AST",
+    "process_started_at_utc": "2026-12-07 20:30:56 UTC",
+    "process_id": 293,
+    "process_metadata_source": "linux_procfs",
+    "hotfix123_release_identity_gate": "PASS",
+    "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+    "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+    "hotfix145": "Core Preserved",
+    "provenance": "Owner-supplied full in-app Runtime diagnostic; GitHub Production branch independently verified at the same SHA. Assistant did not independently inspect remote process table or /proc.",
+    "classification": "PASS — OWNER-ATTESTED EXACT PRODUCTION SHA MATCH",
+    "point_in_time_only": true,
+    "repeat_policy": "Do not request or repeat this diagnostic for the same process/SHA. Re-attest only after host restart or Production SHA advances."
   }
 }
