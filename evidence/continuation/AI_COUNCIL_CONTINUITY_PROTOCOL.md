@@ -351,3 +351,16 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Independent result: `evidence/continuation/20261207-pr157-gemini-project-key-binding-production-acceptance.md`; file blob `08a55ec571bf714aea45991305847aab6113e914`. Current State snapshot `2026-12-07.23`, update commit `5d0bfc5a79759b263e05086dc9ebb83fe99846d4`.
 - **Next narrow delta:** current hosted Streamlit Runtime diagnostic for exact SHA `6cc041c...` is not yet owner-attested. Do not reuse prior PID/process data. If required, one fresh in-app Runtime diagnostic is sufficient; no chat submission, provider inference, key disclosure, or repeated tests are needed.
 - Anti-repeat: do not repeat any successful PR/Production tests, Controlled Account reads, or dashboard observations absent a material source/input change or concrete regression. Preserve strict $0 and all mutation boundaries.
+
+
+---
+
+## 2026-12-07 — Owner Runtime pass; PR #184 advanced Sidebar UI
+
+- A fresh owner-supplied in-app Runtime report exactly matches Production `6cc041c9264be7620d17e89e9f91bd4f7a18399f`, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`. Owner-reported process started `2026-12-07 18:17:36 AST / 15:17:36 UTC`, PID 288, source `linux_procfs`; HOTFIX123 Gate PASS, frozen provider identity `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`, Runtime Match True, V26.3 Message→Request→Round and HOTFIX145 preserved. Classify `PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`; do not reuse this PID for any future process.
+- The former requirement for another Runtime read on SHA `6cc041c...` is closed. No user recheck, conversation submission or provider call is needed for this same SHA.
+- PR #184 moves the complete advanced Runtime expander and copy control into the Sidebar; main-room compact release/privacy/$0 status remains. PR #184 remains DRAFT/unmerged/undeployed at corrected head `c9b59b62c79a06135cd79bbaa6107a3f79a22225`, based on exact Production SHA `6cc041c...`.
+- First exact-head mobile test run #47854786071 exposed `NameError: runtime_commit_source is not defined`; the screenshot artifact #16075217222 confirmed it. Correction commits `f22e3a98097cc94ca88a85e113c4e1c7be44bd77` and `c9b59b62c79a06135cd79bbaa6107a3f79a22225` explicitly pass the parameter and add a static guard. Re-check the corrected-head AI CI #47855673266 and Mobile UI #47855673087 before declaring PR checks closed.
+- The current user authorization for merge/deploy of PR #157 is not transferable to PR #184. Keep PR #184 review-only until explicit owner authorization. Do not change Production.
+- No provider, secret, billing, permission, Auth, Supabase/RLS, Cloudflare/Worker, account, traffic, or external configuration change occurred. Strict $0. PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
+- Independent evidence: `evidence/continuation/20261207-runtime-owner-attestation-and-pr184-sidebar-move.md`; current-state snapshot `2026-12-07.24`.
