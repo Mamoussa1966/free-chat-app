@@ -1238,32 +1238,42 @@
   },
   "cloudflare_current_head_account_snapshot": {
     "status": "PARTIAL_UNVERIFIED_CURRENT_HEAD",
-    "last_snapshot_run": 47680263060,
-    "last_snapshot_artifact_id": 16000741982,
-    "last_snapshot_artifact_sha256": "7d49cd6e8719e40006ed4dda4e5a2c40a46404bb0a49fde13a4675ea90a92347",
-    "report_sha256": "12bc25e0400ac911d4993cc740ca0b44c034d5288536e6196763ae42c4568fb3",
-    "last_snapshot_sha": "d242274c74dd6ebeb2664215a100ded3491238be",
-    "report_status": "PARTIAL_UNVERIFIED",
+    "last_snapshot_run": 47822053603,
+    "last_snapshot_artifact_id": 16061370942,
+    "last_snapshot_artifact_sha256": "1e09ba2ebabe4297496a1375c9059aa4561b9e95f5925a9d83c70cfec0d9bbba",
+    "report_sha256": "ae0b3e53d75c0b775e31fd9036f07ad50b5fbc78e6bcc0b969d71be2a98fcafc",
+    "last_snapshot_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
+    "report_generated_at_utc": "2026-12-07T12:38:02Z",
+    "report_overall_status": "PARTIAL_UNVERIFIED",
     "report_is_read_only": true,
-    "findings": [
-      "Current read-only controlled account report #47680263060 is bound to exact Production merge SHA d242274c74dd6ebeb2664215a100ded3491238be and classifies PARTIAL_UNVERIFIED.",
-      "Cloudflare Billable Usage v2 usage/cost remains incomplete or unverified; denied/empty responses are not proof of zero usage/cost or a Free plan.",
-      "Workers AI Analytics is an estimate source only, not a billing meter.",
-      "Streamlit live process SHA and start time require a fresh runtime attestation from the private hosted application."
+    "positive_findings": [
+      "Supabase Auth and PostgREST reads HTTP 200 / PASS.",
+      "Cloudflare Worker deployments and Worker health reads HTTP 200 / PASS.",
+      "Cloudflare script settings and Observability settings read PASS; all required Observability fields were present.",
+      "Workers AI adaptive Analytics returned estimate-only rows; it is not a billing meter.",
+      "Automatic Cloudflare Workers Builds check succeeded; Build ID 045c2916-83ca-4b16-ae76-783b1f6ba1ae, Version ID f30a73a9-286a-4388-9b3b-1df98b5692fd."
     ],
-    "interpretation": "Preserve PARTIAL_UNVERIFIED. Do not infer zero usage/cost or a Free plan from missing/denied billable data. No Worker deployment, token/scope change, billing write, secret/permission change, or Production DB/Auth/RLS write was authorized or performed.",
-    "repeat_policy": "Do not rerun absent a relevant evidence/input change. Keep report classification distinct from owner release decision and G9 status.",
-    "latest_post_pr178_report": {
-      "run_id": 47802284801,
-      "production_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
-      "workflow_conclusion": "success",
+    "unresolved_findings": [
+      "Cloudflare Billable Usage v2 Metric=usage HTTP 403.",
+      "Cloudflare Billable Usage v2 Metric=cost HTTP 403.",
+      "Cloudflare billing profile HTTP 404.",
+      "Cloudflare unpaid invoices HTTP 404.",
+      "Subscriptions and billing history returned zero rows; this does not prove no charges or a Free plan.",
+      "Workers AI metered usage/cost remain UNVERIFIED; adaptive Analytics is not a billing meter.",
+      "One active serving Worker version has 100 percent reported traffic, but it is not mapped to an exact successful build of the latest Production Worker-source commit: MISMATCH_ACTIVE_VERSION_NOT_BUILT_FROM_CURRENT_PRODUCTION_SHA.",
+      "Streamlit live process SHA/start time require a fresh owner-supplied in-app Runtime attestation."
+    ],
+    "interpretation": "Workflow SUCCESS is separate from the report's PARTIAL_UNVERIFIED classification. Do not infer zero Cloudflare usage/cost or a Free plan. Do not reopen G9. No manual Worker deployment, traffic mutation, token scope, billing, secret, permission or Production DB/Auth/RLS mutation was performed.",
+    "latest_post_pr181_report": {
+      "run_id": 47822053603,
+      "report_head_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
       "report_status": "PARTIAL_UNVERIFIED",
-      "report_sha256": "7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623",
-      "artifact_id": 16051597025,
-      "artifact_sha256": "3076e9ace9eea1a6e4bf9b36c173fce6fd95fb197f928b837dc6e3530089430f",
-      "interpretation": "No inference of zero Workers AI usage/cost or Free plan from missing/inaccessible analytics/Billable Usage responses.",
-      "repeat_policy": "Do not rerun without relevant authorized evidence/input change."
-    }
+      "report_sha256": "ae0b3e53d75c0b775e31fd9036f07ad50b5fbc78e6bcc0b969d71be2a98fcafc",
+      "artifact_id": 16061370942,
+      "artifact_sha256": "1e09ba2ebabe4297496a1375c9059aa4561b9e95f5925a9d83c70cfec0d9bbba",
+      "report_is_read_only": true
+    },
+    "repeat_guard": "Do not rerun the successful Controlled Account read-only workflow absent a relevant evidence/input change or concrete regression. Do not alter Worker, billing, token, secret, permission or account configuration without separate explicit authorization."
   },
   "post_pr169_review": {
     "reviewed_at_date": "2026-12-06",
