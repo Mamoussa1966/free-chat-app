@@ -191,3 +191,21 @@ Anti-repeat ledger: `phase2_pr174_merge_dec7320` = COMPLETED; `phase2_exact_head
 - Owner release decision remains `PUBLIC BETA — GO`; G9 status remains as previously owner-closed with its recorded residuals. Neither is changed by this engineering PR.
 
 Anti-repeat ledger: `phase4_pr178_merge_13f0224` = COMPLETED; feature-head and Production exact-SHA checks above = COMPLETED. Do not recreate PR #178, reopen Phase 1–3, or rerun successful checks absent relevant source/configuration change or concrete regression. Only a fresh owner-supplied Runtime diagnostic can attest the currently served Streamlit process for the new SHA. Read-only Cloudflare evidence must remain PARTIAL_UNVERIFIED unless new authoritative data changes its classification.
+
+---
+
+## Superseding checkpoint — PR #178 live Runtime exact-SHA attestation and Cloudflare residual classification (2026-12-07)
+
+- Protected Production `gitops-v0.4-final` remains at `13f0224110b6e61a347ed976484897bc1d6488e5`; PR #178 remains CLOSED / MERGED.
+- Owner supplied the current Streamlit Runtime diagnostic for exact checkout SHA `13f0224110b6e61a347ed976484897bc1d6488e5`: source `git_rev_parse_HEAD`, branch `gitops-v0.4-final`, process start `2026-12-07 13:53:25 AST / 10:53:25 UTC`, PID 292, metadata source `linux_procfs`; HOTFIX123 PASS, frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`, Runtime Match=True, V26.3 authoritative Message→Request→Round chain, HOTFIX145 Core Preserved.
+- The GitHub protected Production ref was independently re-read and matches the owner-supplied SHA exactly. Classification: **`PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`**. Process/PID/procfs values remain owner-supplied, not assistant-observed; this is point-in-time attestation.
+- Do not ask again for the same Runtime SHA, process start, PID or procfs values. Revalidate only after Production advances or a concrete Runtime regression.
+- The latest read-only Cloudflare Controlled Account result remains **`PARTIAL_UNVERIFIED`**, not PASS. Run #47802284801 execution succeeded, but its internal report SHA is `7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623`, artifact #16051597025. Billable Usage v2 usage/cost each returned HTTP 403; billing profile and unpaid-invoice reads returned HTTP 404; subscriptions/history returned zero rows; credits returned `has_record=false`; Workers AI Analytics returned estimates rather than a billing meter; active Worker version/source mapping remains `MISMATCH_ACTIVE_VERSION_NOT_BUILT_FROM_CURRENT_PRODUCTION_SHA`.
+- The report also returns Worker-level `usage_model=standard`. This is not an account-plan field in the report, but Cloudflare documents Standard usage model access for Workers Paid users and a USD 5/month minimum on Workers Paid; Enterprise accounts have contractual billing. Therefore treat it as a billing-risk signal, not as proof of an invoice or as a definitive account-plan classification. Do not claim zero cost or a Free plan.
+- Cloudflare documents a separate Alpha v1 `GET /billable-usage/info` endpoint with `covered` and subscription metadata, but that endpoint was not queried in run #47802284801. Do not infer a result from it.
+- Correct status boundary: Runtime identity = PASS; Cloudflare report = PARTIAL_UNVERIFIED evidence residual. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO remains unchanged. This does not reopen the release gate.
+- No token or permission scope change, billing/profile/subscription change, Worker setting/deployment/traffic mutation, secret change, Production DB/Auth/RLS write, provider inference, or paid operation occurred. No successful workflow/test was rerun.
+
+Independent inspection note: `evidence/continuation/20261207-pr178-runtime-and-cloudflare-clarification.md`; SHA-256 `cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28`. Current State snapshot `2026-12-07.13`, update commit `50aeec7228e2f297cf494572f0829cdcc5237057`.
+
+Anti-repeat: Current-SHA Runtime attestation is COMPLETED. Cloudflare `PARTIAL_UNVERIFIED` is explicitly retained as an evidence residual, not a pending release gate. Do not infer zero cost; do not repeat successful checks or mutate account/Worker/Billing/secrets/permissions without specific evidence-based owner authorization.
