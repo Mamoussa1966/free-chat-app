@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.5",
-  "purpose": "Compact current operational state after PR #174 live Streamlit Runtime owner attestation.",
+  "snapshot_version": "2026-12-07.6",
+  "purpose": "Current operational state after Phase 3 PR #177 integrated evidence dossier merged to protected Production and exact-head acceptance.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
@@ -10,33 +10,24 @@
     "baseline_blob_sha_before_this_snapshot": "40e9f663b77ad14928ef85f7b662960f7444a648",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7477835264,
-    "precedence": "PR #174 is merged at the protected Production SHA dec7320db7fb4422a5f7a98d74bc1a39fe510f26. Owner-supplied live Streamlit Runtime diagnostic at 2026-12-07 12:23:57 AST / 09:23:57 UTC, PID 292, linux_procfs, reports the same SHA; HOTFIX123 Gate PASS, Runtime Match=True, V26.3 persistence chain preserved and HOTFIX145 Core Preserved. GitHub Production ref was independently re-read and matches exactly. This runtime delta is CLOSED as PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH. No other gate or owner release decision is changed.",
+    "precedence": "Phase 3 PR #177 is CLOSED / MERGED at protected Production SHA 083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c. Exact feature head 735ebdae1af8b008348cf6b80d9d3e886b9697b7 passed 1,245 tests/3 skipped, Mobile/Auth, Voice and isolated local RLS. Exact Production merge-SHA CI, Mobile phone viewport, Voice, HOTFIX164.15/.16/.17 all succeeded. Phase 3 is complete as a read-only integrated Request evidence dossier with mandatory human review and no semantic/factual/source inference. The prior live Runtime attestation is tied to dec7320... and is not reused for 083bd6b... . Strict $0 and owner PUBLIC BETA — GO remain unchanged.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "baseline_update_commit": "6daa62a3946f54aab282d7d91d9d7bb26b928291",
-      "continuity_protocol_update_commit": "6d7e2e743416b69bfa31fb79a4ce651baf35ee80",
-      "issue_79_latest_comment_id": 7477835264,
-      "production_head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
-      "production_branch_compare": "LIVE_BRANCH_REF_EXACT_SHA_MATCH",
-      "phase2_pr": 174,
-      "phase2_feature_head": "ada04e0e9f7c528282cabea4ce8590bc402fe55b",
-      "phase2_merge_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
-      "runtime_attestation": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-      "runtime_process_started_at_ast": "2026-12-07 12:23:57 AST",
-      "runtime_process_started_at_utc": "2026-12-07 09:23:57 UTC",
-      "runtime_pid": 292,
-      "runtime_metadata_source": "linux_procfs",
-      "hotfix123_release_identity_gate": "PASS",
-      "runtime_match": true,
-      "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
-      "hotfix145": "Core Preserved",
-      "runtime_evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md",
-      "current_state_prior_update_commit": "df0d0714650f89abb4af98280072055732981647",
-      "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-      "daily_automation_prompt": "UPDATED_IN_PLACE_AFTER_PR174_RUNTIME_ATTESTATION",
-      "current_state_update_commit": "9b1b78d1117b9194dc399c4bb2aa8155e817433a"
+      "baseline_update_pending": true,
+      "issue_79_update_pending": true,
+      "production_head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "production_branch_compare": "LIVE_PROTECTED_BRANCH_EXACT_MERGE_SHA",
+      "phase3_pr": 177,
+      "phase3_feature_head": "735ebdae1af8b008348cf6b80d9d3e886b9697b7",
+      "phase3_merge_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "pr_state": "CLOSED_MERGED",
+      "exact_feature_head_tests": "AI Council CI 1,245 passed/3 skipped; Mobile/Auth, Voice, isolated RLS all success.",
+      "exact_production_tests": "AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17 all success.",
+      "evidence_note": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
+      "evidence_note_commit": "12d54a73b0eea027da2e0e3d709f8cb2c30dbaef",
+      "current_state_update_commit_pending": true
     }
   },
   "owner_release_decision": {
@@ -47,59 +38,59 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+    "head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 174,
+    "latest_merged_pr": 177,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+    "merge_commit": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-06T20:36:59Z",
+    "merged_at_utc": "2026-12-07T09:53:57Z",
     "commit_scope": [
       "council_evidence_tools.py",
       "main.py",
       "tests/test_council_evidence_tools.py",
       "tests/test_council_mobile_ux.py"
     ],
-    "summary": "Owner-authorized Phase 2 PR #174 merged to protected Production. Adds read-only deduplicated request history, exact-normalized-text cross-round comparison per provider/seat, and selected-request safe decision export. No lifecycle allocation, provider/network/billing call, DB/Auth/RLS mutation, or Worker deployment.",
-    "evidence": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md",
-    "owner_authorization": "User explicitly authorized Phase 2 PR creation, merge and deployment in the 2026-12-07 continuation."
+    "summary": "Phase 3 PR #177 adds a read-only integrated dossier for one selected existing Request, joining the safe decision export, cross-provider lexical evidence matrix, cross-round comparison, sanitized source index and human-review queue. No automatic verdict, semantic/factual inference, provider/network/billing call, lifecycle write, Production DB/Auth/RLS mutation or Worker source change.",
+    "evidence": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
+    "owner_authorization": "User explicitly authorized Phase 3 PR creation, merge and promotion in the 2026-12-07 continuation."
   },
   "exact_head_checks": {
-    "head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
-    "result": "ALL_REQUIRED_PHASE2_PRODUCTION_POSTMERGE_CHECKS_SUCCESS",
+    "head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+    "result": "ALL_REQUIRED_PHASE3_PRODUCTION_POSTMERGE_CHECKS_SUCCESS",
     "runs": [
       {
         "name": "AI Council CI",
-        "run_id": 47698744034,
+        "run_id": 47794647093,
         "conclusion": "success"
       },
       {
         "name": "Mobile UI acceptance browser smoke",
-        "run_id": 47698744007,
+        "run_id": 47794646951,
         "conclusion": "success"
       },
       {
         "name": "Voice virtual-microphone browser smoke",
-        "run_id": 47698744116,
+        "run_id": 47794647122,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.15 Regression and Final Closure Gate",
-        "run_id": 47698743987,
+        "run_id": 47794647025,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
-        "run_id": 47698744145,
+        "run_id": 47794646969,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
-        "run_id": 47698744033,
+        "run_id": 47794647038,
         "conclusion": "success"
       }
     ],
-    "repeat_policy": "Do not rerun successful exact-head checks absent relevant source/configuration changes or concrete regression."
+    "repeat_policy": "Do not rerun successful exact feature-head or Production merge-SHA checks absent a relevant source/configuration change or concrete regression."
   },
   "gate_matrix": {
     "production_persistence": {
@@ -187,8 +178,8 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "PR174_MERGED_POSTMERGE_CI_PASS; RUNTIME_PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-      "current_head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+      "status": "PR177_MERGED_PRODUCTION_CHECKS_PASS; NEW_PRODUCTION_SHA_RUNTIME_ATTESTATION_NOT_YET_SUPPLIED",
+      "current_head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
       "previous_owner_runtime_observation": {
         "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
         "process_started_at_ast": "2026-12-06 14:28:42 AST",
@@ -298,6 +289,13 @@
         "provenance": "Owner supplied live Runtime diagnostic; assistant independently fetched protected Production branch ref and confirmed exact SHA equality. Assistant did not directly inspect hosted procfs/process table.",
         "continuity_scope": "Point-in-time owner attestation at stated process start; not a guarantee of process continuity after a future host restart.",
         "evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md"
+      },
+      "hosted_runtime_after_pr177": {
+        "status": "NOT_YET_OWNER_ATTESTED",
+        "target_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+        "previous_owner_attestation_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+        "reason": "PR #177 advanced Production to 083bd6b... and all exact feature/Production checks passed. The last owner-supplied Runtime attestation belongs to dec7320... and is not reused for the new Production SHA. No direct host process read or current-SHA owner diagnostic was supplied in this continuation.",
+        "next_delta": "One current Streamlit Runtime diagnostic for 083bd6b... is needed only to confirm hosted process activation; it is not a merge or CI blocker."
       }
     },
     "cloudflare_current_head_account_snapshot": {
@@ -358,6 +356,82 @@
         "report_is_read_only": true,
         "interpretation": "Workflow execution SUCCESS; report content PARTIAL_UNVERIFIED. Not zero usage/cost proof. No Worker deployment, traffic/configuration, billing, secret, permission or database mutation."
       }
+    },
+    "phase3_integrated_evidence_dossier": {
+      "status": "CLOSED_PASS",
+      "pr": 177,
+      "feature_head": "735ebdae1af8b008348cf6b80d9d3e886b9697b7",
+      "production_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "evidence_file": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
+      "scope": [
+        "One read-only dossier for one explicitly selected existing Request.",
+        "Joins Phase 1 safe decision record and cross-provider exact-normalized-text evidence matrix with Phase 2 Request history and cross-round comparison.",
+        "Includes response/source coverage summary, sanitized source index, and human-review queue.",
+        "Unknown Request fails closed; no fallback to another Request.",
+        "Redacts prompt/response secrets and URL query strings/fragments; excludes raw Request ID; includes SHA-256 integrity digest.",
+        "Human adjudication remains NOT_RECORDED; automatic_verdict=false; semantic assessment NOT_COMPUTED; factual verification NOT_PERFORMED; external source verification NOT_PERFORMED_NO_EXTERNAL_LOOKUP."
+      ],
+      "feature_head_checks": {
+        "ai_council_ci": {
+          "run_id": 47794081689,
+          "conclusion": "success",
+          "tests": "1245 passed / 3 skipped"
+        },
+        "ai_council_ci_push": {
+          "run_id": 47794070271,
+          "conclusion": "success",
+          "release_zip_sha256": "3106c42c0ddf141f78f2d80fb0c1faa4b73fe693cd3794dc1b4706537f3ae8b8",
+          "artifact_id": 16048711706
+        },
+        "mobile_auth": {
+          "run_id": 47794081481,
+          "conclusion": "success",
+          "phone_viewport": "PASS",
+          "auth_browser": "PASS"
+        },
+        "voice": {
+          "run_id": 47794081683,
+          "conclusion": "success"
+        },
+        "isolated_rls": {
+          "run_id": 47794081939,
+          "conclusion": "success"
+        }
+      },
+      "production_postmerge_checks": [
+        {
+          "name": "AI Council CI",
+          "run_id": 47794647093,
+          "conclusion": "success"
+        },
+        {
+          "name": "Mobile UI phone viewport",
+          "run_id": 47794646951,
+          "conclusion": "success"
+        },
+        {
+          "name": "Voice",
+          "run_id": 47794647122,
+          "conclusion": "success"
+        },
+        {
+          "name": "HOTFIX164.15",
+          "run_id": 47794647025,
+          "conclusion": "success"
+        },
+        {
+          "name": "HOTFIX164.16",
+          "run_id": 47794646969,
+          "conclusion": "success"
+        },
+        {
+          "name": "HOTFIX164.17",
+          "run_id": 47794647038,
+          "conclusion": "success"
+        }
+      ],
+      "scope_limit": "No semantic agreement/contradiction, factual correctness, or external source verification claim. The owner must review the evidence and record an explicit adjudication.",
+      "safety": "No provider/API calls, network requests, billing probes, database/Auth/RLS writes, lifecycle record allocation, secrets/permissions/billing mutations, paid operations or Worker source change."
     }
   },
   "user_action_ledger": [
@@ -540,6 +614,28 @@
       "process_started_at_ast": "2026-12-07 12:23:57 AST",
       "process_started_at_utc": "2026-12-07 09:23:57 UTC",
       "pid": 292
+    },
+    {
+      "key": "phase3_pr177_merge_083bd6b",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "do_not_request_again": true,
+      "pr": 177,
+      "feature_head": "735ebdae1af8b008348cf6b80d9d3e886b9697b7",
+      "merge_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "result": "Phase 3 integrated Request evidence dossier implemented, tested, squash-merged and verified on protected Production. Feature-head CI 1,245 passed/3 skipped; Mobile/Auth, Voice and isolated local RLS passed. Exact Production merge-SHA CI, Mobile phone viewport, Voice, HOTFIX164.15/.16/.17 all succeeded. No provider calls, lifecycle writes, Production DB/Auth/RLS changes, secret/billing/perms changes, paid operations or Worker deployment.",
+      "evidence_file": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
+      "repeat_policy": "Do not recreate PR #177 or repeat the successful exact-head/post-merge checks absent relevant source/configuration changes or concrete regression."
+    },
+    {
+      "key": "runtime_owner_attestation_083bd6b",
+      "status": "NOT_YET_OWNER_ATTESTED",
+      "requested_once": false,
+      "do_not_request_again": false,
+      "target_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "previous_attestation_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+      "result": "Source promotion and exact Production checks are complete. The existing owner Runtime attestation belongs to dec7320... and is stale for 083bd6b... . No new live Streamlit process attestation has been supplied; do not claim hosted app process identity for this SHA."
     }
   ],
   "zero_cost_and_safety": {
@@ -577,20 +673,17 @@
   },
   "current_user_visible_summary": {
     "recorded_on": "2026-12-07",
-    "production_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
-    "latest_pr": 174,
+    "production_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+    "latest_pr": 177,
     "pr_state": "CLOSED_MERGED",
-    "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-    "runtime_pid": 292,
-    "runtime_started_at_ast": "2026-12-07 12:23:57 AST",
-    "runtime_started_at_utc": "2026-12-07 09:23:57 UTC",
-    "hotfix123": "PASS",
-    "runtime_match": true,
-    "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
-    "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
-    "hotfix145": "Core Preserved",
+    "phase3_status": "MERGED_AND_EXACT_HEAD_POSTMERGE_CHECKS_PASS",
+    "phase3_feature_head": "735ebdae1af8b008348cf6b80d9d3e886b9697b7",
+    "phase3_tests": "1245 passed / 3 skipped",
+    "phase3_postmerge": "CI, Mobile, Voice, HOTFIX164.15/.16/.17 SUCCESS",
     "owner_release_decision": "PUBLIC BETA — GO",
-    "runtime_evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md"
+    "strict_zero_dollar": true,
+    "evidence_file": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
+    "hosted_streamlit_runtime_sha": "NOT_YET_OWNER_ATTESTED_FOR_083BD6B"
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -833,8 +926,8 @@
     "prompt_updated_on": "2026-12-07",
     "owner_confirmed_closures_included": true,
     "report_only": true,
-    "prompt_refresh": "Updated in place after PR #174 live Runtime owner attestation; daily reports are delta-only and do not surface unrelated historical/closed topics as open actions.",
-    "last_instruction_refresh": "Updated 2026-12-07 after PR #174 Runtime attestation; the exact SHA/process fields are completed and must not be requested again.",
+    "prompt_refresh": "Updated after Phase 3 PR #177 merge at 083bd6b... and exact feature/Production checks. Do not repeat completed checks or surface completed Phase 3 as pending.",
+    "last_instruction_refresh": "Updated after PR #177 merge and exact Production checks; current runtime for new SHA is unverified, prior attestation dec7320... must not be reused.",
     "prompt_updated_after_phase2": true
   },
   "pr_169": {
@@ -1273,5 +1366,83 @@
     "worker_deployment": "NOT_PERFORMED; build checks do not imply Worker deployment.",
     "repeat_policy": "Do not recreate PR #174 or rerun its successful exact-head/post-merge checks absent a concrete regression or relevant source/configuration change.",
     "runtime_evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md"
+  },
+  "phase3": {
+    "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+    "pr": 177,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/177",
+    "feature_branch": "feat/phase3-integrated-evidence-dossier-20261207",
+    "initial_feature_commit": "1b123f7fd6061bfb78ce6182ff5e7f62134e760b",
+    "test_only_fix_commit": "735ebdae1af8b008348cf6b80d9d3e886b9697b7",
+    "feature_head": "735ebdae1af8b008348cf6b80d9d3e886b9697b7",
+    "merge_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+    "merged_at_utc": "2026-12-07T09:53:57Z",
+    "deliverables": [
+      "Read-only integrated dossier for one selected existing Request joining safe decision export, Phase 1 cross-provider lexical evidence and Phase 2 cross-round comparison/Request history.",
+      "Sanitized source index and bounded review queue for provider-unique and round-only statements; these remain human-review candidates, not proven contradictions.",
+      "No automatic adjudication; semantic/factual/external source verification remains not computed or not performed.",
+      "Fail-closed unknown Request handling; redaction, raw Request ID exclusion, SHA-256 integrity and mobile-friendly UI."
+    ],
+    "feature_head_checks": {
+      "ai_council_ci": {
+        "run_id": 47794081689,
+        "conclusion": "success",
+        "tests": "1245 passed / 3 skipped"
+      },
+      "ai_council_ci_push": {
+        "run_id": 47794070271,
+        "conclusion": "success",
+        "release_candidate_sha256": "3106c42c0ddf141f78f2d80fb0c1faa4b73fe693cd3794dc1b4706537f3ae8b8",
+        "artifact_id": 16048711706
+      },
+      "mobile_auth": {
+        "run_id": 47794081481,
+        "conclusion": "success"
+      },
+      "voice": {
+        "run_id": 47794081683,
+        "conclusion": "success"
+      },
+      "isolated_rls": {
+        "run_id": 47794081939,
+        "conclusion": "success"
+      }
+    },
+    "production_postmerge_checks": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47794647093,
+        "conclusion": "success"
+      },
+      {
+        "name": "Mobile UI acceptance browser smoke",
+        "run_id": 47794646951,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 47794647122,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.15",
+        "run_id": 47794647025,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.16",
+        "run_id": 47794646969,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.17",
+        "run_id": 47794647038,
+        "conclusion": "success"
+      }
+    ],
+    "runtime": "Current hosted Streamlit process attestation for 083bd6b... not supplied; do not reuse prior dec7320... owner attestation.",
+    "worker_deployment": "No Worker source file changed; no Worker deployment claimed.",
+    "safety": "No provider/API calls, network requests, billing probes, DB/Auth/RLS writes, secrets/permissions/billing mutations or paid operations. Isolated local RLS tests only.",
+    "repeat_policy": "Do not recreate PR #177 or rerun successful exact feature/Production checks absent relevant source/configuration change or concrete regression."
   }
 }
