@@ -9665,3 +9665,38 @@ Anti-repeat: Runtime identity for SHA `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c`
 - Anti-repeat: PR #178 and all listed exact-head checks are COMPLETED. Do not recreate the PR or repeat successful tests unless a relevant source/configuration change or concrete regression occurs.
 
 Evidence note: [PR #178 Phase 4 automated evidence assessment](../evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md), report SHA-256 `c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe`. Matching Issue #79 checkpoint: [comment #7479498025](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7479498025).
+
+---
+
+## 2026-12-07 — Current Production Runtime attested; Cloudflare PARTIAL_UNVERIFIED residual explicitly classified
+
+### Runtime — exact Production SHA match
+
+- Owner supplied the current live Streamlit Runtime diagnostic for checkout SHA `13f0224110b6e61a347ed976484897bc1d6488e5`.
+- Source: `git_rev_parse_HEAD`; reference branch: `gitops-v0.4-final`.
+- Process start: `2026-12-07 13:53:25 AST` / `2026-12-07 10:53:25 UTC`; PID `292`; metadata source `linux_procfs`.
+- HOTFIX123 Release Identity Gate: PASS; Frozen Provider: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match: True; V26.3 authoritative Message→Request→Round chain; HOTFIX145 Core Preserved.
+- Protected GitHub Production branch was re-read and its current HEAD matches the supplied Runtime checkout SHA exactly.
+- Classification: **`PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`**.
+- Provenance: Runtime/process metadata are owner-supplied; GitHub Production ref equality was independently checked. The assistant did not directly inspect the hosted process table or `/proc`. This is point-in-time attestation at the process start stated above.
+- Anti-repeat: do not ask again for this SHA, start time, PID or procfs metadata. Revalidate only after Production advances or a concrete Runtime regression.
+
+### Cloudflare Controlled Account — retain PARTIAL_UNVERIFIED; do not infer zero cost
+
+- Exact Production-head read-only workflow #47802284801 executed successfully, but the report content remains **`PARTIAL_UNVERIFIED`**, not PASS.
+- Report SHA-256: `7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623`; artifact #16051597025; artifact digest `sha256:3076e9ace9eea1a6e4bf9b36c173fce6fd95fb197f928b837dc6e3530089430f`.
+- Billable Usage v2 usage and cost queries both returned HTTP 403. Billing profile and unpaid-invoice reads returned HTTP 404. Subscription and billing-history reads returned HTTP 200 with zero records; credits returned `has_record=false`; spend-policy read returned zero policies. None of these missing/empty/denied results proves zero cost, no paid subscription, or a Free account plan.
+- Workers AI adaptive Analytics returned an estimate (181.7674 neurons and 10 estimated inferences in the 31-day window); it is not a billing meter.
+- The Worker endpoint returned `usage_model=standard`. This is a Worker-level setting, not an account-plan response in the report. Cloudflare's current pricing documentation states that Workers Paid users have access to the Standard usage model and the Workers Paid plan has a minimum USD 5/month account charge; Enterprise accounts follow their contract. Treat the observed Standard setting as a **billing-risk signal**, not as proof of a current invoice or a definitive plan classification. Do not claim $0 from this report.
+- The report also returns one active serving Worker version at 100% traffic but does not map that version to the successful official Workers Builds check for the latest Worker-source commit: `MISMATCH_ACTIVE_VERSION_NOT_BUILT_FROM_CURRENT_PRODUCTION_SHA`. No Worker deployment or settings change is authorized by this evidence.
+- Cloudflare documents a separate Alpha v1 `GET /billable-usage/info` endpoint returning a `covered` flag and subscription metadata. That endpoint was not queried by this inspected report; no result is inferred. The v2 query remains Alpha/Restricted. References: [Cloudflare Usage API](https://developers.cloudflare.com/api/resources/billing/subresources/usage/), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [Billable Usage dashboard](https://developers.cloudflare.com/billing/manage/billable-usage/), and [API token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/).
+- Classification: **`CLOSED_AS_CORRECTLY_CLASSIFIED_EVIDENCE_RESIDUAL — PARTIAL_UNVERIFIED`**. This does not reopen G9 or alter the owner's separate `PUBLIC BETA — GO` decision. It also does not establish zero cost.
+
+### Boundaries and independent evidence
+
+- No token was read or changed; no permission/scope, billing profile, subscription, Worker setting, deployment, traffic, secret, database, Auth or RLS mutation occurred.
+- No workflow was re-run, no provider inference or paid operation was initiated, and no Worker deployment is claimed.
+- Independent inspection note: [Runtime and Cloudflare clarification](../evidence/continuation/20261207-pr178-runtime-and-cloudflare-clarification.md), SHA-256 `cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28`.
+- Matching Issue #79 checkpoint: [comment #7479498025](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7479498025) is superseded by the newest follow-up comment for this clarification.
+
+Anti-repeat: current-SHA Runtime is completed. The Cloudflare report remains an evidence residual, not a reopened release gate. Do not rerun successful tests or alter token scopes, billing, Worker configuration/deployment or account settings without a specifically authorized, evidence-based scope.
