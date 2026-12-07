@@ -1147,7 +1147,7 @@
     "strict_zero_dollar": true,
     "no_provider_inference": true,
     "no_billing_or_secret_write": true,
-    "next_owner_action": "Revoke the chat-exposed Gemini key in Google AI Studio; create a replacement for project gen-lang-client-0662159229 with Key Type AUTH, store it only in Streamlit Community Cloud Secrets with the exact project/key fingerprint bindings, refresh the app, then provide the current Runtime diagnostic and local preflight."
+    "next_owner_action": "Create a replacement AUTH key for project gen-lang-client-0662159229, store it with exact project/fingerprint bindings in Streamlit Community Cloud Secrets, verify Gemini eligibility/runtime on d55d046..., then disable/delete the exposed old key. Never paste either key into chat."
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -3535,7 +3535,7 @@
     "project_id": "gen-lang-client-0662159229",
     "project_free_tier_visual_evidence": "PASS_OWNER_SUPPLIED_PAIRED_SCREENSHOTS_ACCEPTED",
     "key_type_auth": "NOT_VERIFIED_FROM_ACCEPTED_SCREENSHOTS",
-    "old_chat_exposed_key": "COMPROMISED_DO_NOT_USE; revoke in AI Studio",
+    "old_chat_exposed_key": "COMPROMISED_DO_NOT_USE; disable/delete only after replacement key is active in the app",
     "replacement_key": "NOT_CREATED_OR_CONFIGURED_BY_ASSISTANT",
     "streamlit_secret_write": "NOT_AVAILABLE_TO_ASSISTANT; NOT_PERFORMED",
     "required_binding_fields": [
@@ -3556,6 +3556,13 @@
       "prompt": "Reply with exactly GEMINI_OK and nothing else."
     },
     "actual_provider_inference": "NOT_RUN",
-    "do_not_reuse_old_key": true
+    "do_not_reuse_old_key": true,
+    "key_rotation_sequence": [
+      "Create replacement in exact project and verify Key Type AUTH.",
+      "Store replacement and exact project/key SHA-256 bindings in Streamlit Secrets.",
+      "Refresh app and verify Runtime + Gemini-only local eligibility; test replacement.",
+      "After confirming replacement is active, disable/delete exposed old key. Never reuse it."
+    ],
+    "official_key_guidance": "https://ai.google.dev/gemini-api/docs/api-key; Google recommends proving replacement is active before disabling/deleting compromised key. New AI Studio keys are Authentication keys since 2026-05-28; verify the type."
   }
 }
