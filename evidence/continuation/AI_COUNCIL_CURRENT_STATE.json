@@ -1,33 +1,37 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.6",
+  "snapshot_version": "2026-12-07.7",
   "purpose": "Current operational state after Phase 3 PR #177 integrated evidence dossier merged to protected Production and exact-head acceptance.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "40e9f663b77ad14928ef85f7b662960f7444a648",
+    "baseline_blob_sha_before_this_snapshot": "c1d143f777a46ceb271a39bd95c76ac29f6cedaf",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7477835264,
+    "latest_issue_comment_before_this_snapshot": 7321004899,
     "precedence": "Phase 3 PR #177 is CLOSED / MERGED at protected Production SHA 083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c. Exact feature head 735ebdae1af8b008348cf6b80d9d3e886b9697b7 passed 1,245 tests/3 skipped, Mobile/Auth, Voice and isolated local RLS. Exact Production merge-SHA CI, Mobile phone viewport, Voice, HOTFIX164.15/.16/.17 all succeeded. Phase 3 is complete as a read-only integrated Request evidence dossier with mandatory human review and no semantic/factual/source inference. The prior live Runtime attestation is tied to dec7320... and is not reused for 083bd6b... . Strict $0 and owner PUBLIC BETA — GO remain unchanged.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "baseline_update_pending": true,
-      "issue_79_update_pending": true,
+      "latest_issue_79_comment_id": 7321004899,
+      "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7321004899",
+      "evidence_note_commit": "12d54a73b0eea027da2e0e3d709f8cb2c30dbaef",
+      "baseline_update_commit": "bb7de6cfbe1e2b87a9f577e2c1099eff62a8a5f9",
+      "continuity_protocol_update_commit": "f96c0cad44865d526bd14cc4fc2246fc171919aa",
+      "automation_id": "6b13ea528fa081918aa532e69c381463",
+      "automation_updated_at": "2026-12-07T09:57:35.351196Z",
+      "automation_schedule_preserved": "DAILY Asia/Riyadh",
       "production_head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
-      "production_branch_compare": "LIVE_PROTECTED_BRANCH_EXACT_MERGE_SHA",
+      "production_branch_compare": "PROTECTED_BRANCH_EXACT_PR177_MERGE_SHA",
       "phase3_pr": 177,
       "phase3_feature_head": "735ebdae1af8b008348cf6b80d9d3e886b9697b7",
       "phase3_merge_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
-      "pr_state": "CLOSED_MERGED",
-      "exact_feature_head_tests": "AI Council CI 1,245 passed/3 skipped; Mobile/Auth, Voice, isolated RLS all success.",
-      "exact_production_tests": "AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17 all success.",
-      "evidence_note": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
-      "evidence_note_commit": "12d54a73b0eea027da2e0e3d709f8cb2c30dbaef",
-      "current_state_update_commit_pending": true
+      "exact_feature_checks": "AI Council CI 1,245 passed/3 skipped; Mobile/Auth, Voice, isolated RLS SUCCESS.",
+      "exact_production_checks": "AI Council CI, Mobile phone viewport, Voice, HOTFIX164.15/.16/.17 all SUCCESS.",
+      "phase3_evidence_file": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
+      "production_runtime_attestation": "NOT_YET_OWNER_ATTESTED_FOR_083BD6B"
     }
   },
   "owner_release_decision": {
@@ -916,7 +920,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7477835264,
+  "latest_issue_79_comment_id": 7321004899,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
