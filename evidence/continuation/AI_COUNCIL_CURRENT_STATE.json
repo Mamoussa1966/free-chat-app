@@ -1,30 +1,29 @@
 {
   "schema": "ai-council-current-operational-state/v1",
-  "snapshot_date": "2026-12-06",
-  "snapshot_version": "2026-12-06.24",
-  "purpose": "Compact current operational index after PR #173 Production merge and owner-attested live Streamlit runtime SHA match.",
+  "snapshot_date": "2026-12-07",
+  "snapshot_version": "2026-12-07.1",
+  "purpose": "Compact current operational index after PR #174 Phase 2 Production merge and exact-SHA acceptance.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "32b2849e9d4a0e9e75e24ff6df1cad80d6e52e55",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7463697563,
-    "precedence": "Baseline and Issue #79 record PR #173 merged to protected Production at 1fdd527496cbe191a03c5078e17acfacd692de6d and the owner-supplied Streamlit runtime SHA/PID/start time matching Production. Latest Issue #79 comment is 7463697563. Controlled Account report remains PARTIAL_UNVERIFIED; Production Status Report is WARN although exact current-SHA CI passed. Owner PUBLIC BETA — GO, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and strict $0 remain unchanged.",
+    "latest_issue_comment_before_this_snapshot": 7477483399,
+    "precedence": "Baseline and latest Issue #79 comment record PR #174 Phase 2 merged to protected Production at dec7320db7fb4422a5f7a98d74bc1a39fe510f26. Exact feature-head and Production post-merge CI/mobile/voice/HOTFIX164.15-.17/isolated RLS checks passed. Previous Runtime owner attestation is bound to 1fdd527... and is stale for current Production SHA. Controlled Account report remains PARTIAL_UNVERIFIED unless its own internal report proves otherwise. Owner PUBLIC BETA — GO, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and strict $0 remain unchanged.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "baseline_blob_sha": "32b2849e9d4a0e9e75e24ff6df1cad80d6e52e55",
-      "baseline_update_commit": "70af81f6be0b44673831db7b28205554aac46110",
-      "continuity_protocol_blob_sha": "84b2777a9ef52e2da0d219734040f9ad224b3c97",
-      "current_state_previous_commit": "364109c2f29885c38dd89effa837e9a4eeebbf10",
-      "runtime_evidence_commit": "12fa15f4c4aea732eeb4f2dd4a647080739614ac",
-      "issue_79_latest_comment_id": 7463697563,
-      "production_head": "1fdd527496cbe191a03c5078e17acfacd692de6d",
-      "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-      "daily_automation_status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
-      "checks": "Latest Baseline, latest Issue #79 comment, Current State, continuity protocol and protected Production branch were re-read and reconciled."
+      "baseline_update_commit": "aafea53f8afc9abeca168a6b88c6fe65b69935e8",
+      "continuity_protocol_update_commit": "e63f6a7110edf35f54320a207426353edd177593",
+      "issue_79_latest_comment_id": 7477483399,
+      "production_head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+      "production_branch_compare": "IDENTICAL_AHEAD_0_BEHIND_0",
+      "phase2_pr": 174,
+      "phase2_feature_head": "ada04e0e9f7c528282cabea4ce8590bc402fe55",
+      "phase2_merge_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+      "checks": "PR #174 exact feature-head CI/mobile/Auth/voice/isolated RLS and exact Production post-merge CI/mobile/voice/HOTFIX164.15/.16/.17 succeeded; baseline, protocol and Issue #79 updated."
     }
   },
   "owner_release_decision": {
@@ -35,67 +34,58 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+    "head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 173,
+    "latest_merged_pr": 174,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+    "merge_commit": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-06T19:32:11Z",
+    "merged_at_utc": "2026-12-06T20:36:59Z",
     "commit_scope": [
+      "council_evidence_tools.py",
       "main.py",
-      "tests/browser/test_mobile_acceptance.py",
+      "tests/test_council_evidence_tools.py",
       "tests/test_council_mobile_ux.py"
     ],
-    "summary": "Owner-authorized PR #173 merged to protected Production. Restored full-width status frame, full-size two-line Arabic status, moved operational evidence cockpit to collapsed Sidebar and retained nested full JSON. Exact PR head and merge-SHA application checks passed. Current hosted Streamlit runtime display is owner-attested at the same SHA.",
+    "summary": "Owner-authorized Phase 2 PR #174 merged to protected Production. Adds read-only deduplicated request history, exact-normalized-text cross-round comparison per provider/seat, and selected-request safe decision export. No lifecycle allocation, provider/network/billing call, DB/Auth/RLS mutation, or Worker deployment.",
     "evidence": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md",
-    "owner_authorization": "User explicitly authorized PR #173 merge and deployment on 2026-12-06."
+    "owner_authorization": "User explicitly authorized Phase 2 PR creation, merge and deployment in the 2026-12-07 continuation."
   },
   "exact_head_checks": {
-    "head": "1fdd527496cbe191a03c5078e17acfacd692de6d",
-    "result": "ALL_REQUIRED_EXACT_MERGE_CHECKS_SUCCESS",
+    "head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+    "result": "ALL_REQUIRED_PHASE2_PRODUCTION_POSTMERGE_CHECKS_SUCCESS",
     "runs": [
       {
         "name": "AI Council CI",
-        "run_id": 47692048810,
+        "run_id": 47698744034,
         "conclusion": "success"
       },
       {
         "name": "Mobile UI acceptance browser smoke",
-        "run_id": 47692048816,
+        "run_id": 47698744007,
         "conclusion": "success"
       },
       {
         "name": "Voice virtual-microphone browser smoke",
-        "run_id": 47692048815,
+        "run_id": 47698744116,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.15 Regression and Final Closure Gate",
-        "run_id": 47692048812,
+        "run_id": 47698743987,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
-        "run_id": 47692048823,
+        "run_id": 47698744145,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
-        "run_id": 47692048871,
+        "run_id": 47698744033,
         "conclusion": "success"
-      },
-      {
-        "name": "AI Council Controlled Account Acceptance (read-only)",
-        "run_id": 47692048918,
-        "conclusion": "success",
-        "report_status": "PARTIAL_UNVERIFIED",
-        "artifact_id": 16004918857
       }
     ],
-    "mobile_viewport": "390x844",
-    "supabase_preview": "success",
-    "cloudflare_workers_builds": "success_build_only_not_deployment",
     "repeat_policy": "Do not rerun successful exact-head checks absent relevant source/configuration changes or concrete regression."
   },
   "gate_matrix": {
@@ -487,6 +477,26 @@
       "merge_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
       "result": "Full-width status frame restored, main status arranged in two normal-size lines, operational evidence moved to collapsed Sidebar with nested JSON. Exact feature-head and Production merge-SHA CI, Mobile, Voice and RLS checks passed.",
       "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
+    },
+    {
+      "key": "phase2_pr174_merge_dec7320",
+      "status": "COMPLETED",
+      "note": "PR #174 owner-authorized and merged; protected Production branch identical to merge SHA."
+    },
+    {
+      "key": "phase2_exact_head_checks_ada04e0",
+      "status": "COMPLETED",
+      "note": "Exact feature-head CI 1,242 passed/3 skipped; Mobile/Auth, Voice and isolated RLS SUCCESS."
+    },
+    {
+      "key": "phase2_postmerge_checks_dec7320",
+      "status": "COMPLETED",
+      "note": "Exact Production SHA AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17 SUCCESS."
+    },
+    {
+      "key": "runtime_owner_attestation_dec7320",
+      "status": "AWAITING_NEW_SHA_ATTESTATION",
+      "note": "Old owner attestation belongs to 1fdd527... only; do not reuse as proof for dec7320..."
     }
   ],
   "zero_cost_and_safety": {
@@ -1136,5 +1146,88 @@
     "premerge_checks": "AI Council CI, Mobile/Auth, Voice, isolated Supabase RLS and push CI all SUCCESS",
     "postmerge_checks": "AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17, Supabase Preview and Workers Builds success; Controlled Account report remains PARTIAL_UNVERIFIED",
     "url": "https://github.com/Mamoussa1966/free-chat-app/pull/173"
+  },
+  "phase2": {
+    "status": "MERGED_PRODUCTION_EXACT_HEAD_CHECKS_PASS",
+    "pr": 174,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/174",
+    "feature_branch": "feat/phase2-cross-round-history-20261206",
+    "feature_head": "ada04e0e9f7c528282cabea4ce8590bc402fe55b",
+    "merge_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+    "merged_at_utc": "2026-12-06T20:36:59Z",
+    "deliverables": [
+      "Read-only cross-round exact normalized text comparison per provider/seat; shared/current-only/previous-only statements and lexical overlap percentage; semantic claims NOT_COMPUTED.",
+      "Read-only deduplicated existing Request history with redacted prompt excerpts, state/provider/round summary and SHA-256 reference fingerprint; raw Request IDs not rendered.",
+      "Selected-existing-Request safe decision-record export with Phase 1 redaction allowlist."
+    ],
+    "feature_head_checks": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47698383719,
+        "conclusion": "success",
+        "tests": "1242 passed / 3 skipped"
+      },
+      {
+        "name": "AI Council CI push",
+        "run_id": 47698378194,
+        "conclusion": "success"
+      },
+      {
+        "name": "Mobile/Auth browser",
+        "run_id": 47698383688,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice",
+        "run_id": 47698383840,
+        "conclusion": "success"
+      },
+      {
+        "name": "Isolated Supabase RLS",
+        "run_id": 47698383744,
+        "conclusion": "success"
+      }
+    ],
+    "production_postmerge_checks": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47698744034,
+        "conclusion": "success"
+      },
+      {
+        "name": "Mobile phone viewport",
+        "run_id": 47698744007,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice",
+        "run_id": 47698744116,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.15",
+        "run_id": 47698743987,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.16",
+        "run_id": 47698744145,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.17",
+        "run_id": 47698744033,
+        "conclusion": "success"
+      },
+      {
+        "name": "Controlled Account read-only",
+        "run_id": 47698743978,
+        "conclusion": "workflow_success_report_classification_not_inferred"
+      }
+    ],
+    "safety": "No provider/API calls, network requests, billing probes, DB/Auth/RLS writes, Cloudflare/Worker changes, secrets/permissions/billing mutations or paid operations.",
+    "runtime": "Previous owner attestation 1fdd527... predates Phase 2. Runtime identity for dec7320... is NOT_YET_OWNER_ATTESTED.",
+    "worker_deployment": "NOT_PERFORMED; build checks do not imply Worker deployment.",
+    "repeat_policy": "Do not recreate PR #174 or rerun its successful exact-head/post-merge checks absent a concrete regression or relevant source/configuration change."
   }
 }
