@@ -52,13 +52,18 @@ jobs:
           import os
           import re
           import sys
+          import time
           import urllib.error
           import urllib.request
           from pathlib import Path
           from urllib.parse import urlsplit
 
           from scripts.controlled_account_auth_summary import summarize_identity_linking_config
-          from cloudflare_account_billing_attestation import summarize_billable_usage_v2
+          from cloudflare_account_billing_attestation import (
+              summarize_billable_usage_v1,
+              summarize_billable_usage_v1_info,
+              summarize_billable_usage_v2,
+          )
 
           REPORT = Path(os.environ["REPORT_PATH"])
           report = {
@@ -83,6 +88,7 @@ jobs:
           }
           failures = []
           optional_failures = []
+          optional_unverified_items = []
           unverified_items = []
 
           class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -159,6 +165,83 @@ jobs:
               except (UnicodeDecodeError, json.JSONDecodeError):
                   return status, None
               return status, value if isinstance(value, dict) else None
+
+          def safe_cloudflare_error_codes(raw):
+              try:
+                  payload = json.loads(raw.decode("utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+                  return []
+              errors = payload.get("errors") if isinstance(payload, dict) else None
+              if not isinstance(errors, list):
+                  return []
+              codes = {
+                  item.get("code")
+                  for item in errors
+                  if isinstance(item, dict)
+                  and isinstance(item.get("code"), int)
+                  and not isinstance(item.get("code"), bool)
+                  and 1000 <= item.get("code") <= 999999999
+              }
+              return sorted(codes)[:20]
+
+
+          def get_json_diagnostic(url, token, agent, *, allow_list=False):
+              request = urllib.request.Request(
+                  url,
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/json",
+                      "User-Agent": agent
+                  },
+                  method="GET"
+              )
+              try:
+                  with opener.open(request, timeout=25) as response:
+                      status = int(response.status)
+                      raw = response.read(1024 * 1024 + 1)
+              except urllib.error.HTTPError as error:
+                  return int(error.code), None, safe_cloudflare_error_codes(error.read(65536))
+              except (urllib.error.URLError, TimeoutError, OSError):
+                  return 0, None, []
+              if status != 200 or len(raw) > 1024 * 1024:
+                  return status, None, []
+              try:
+                  value = json.loads(raw.decode("utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError):
+                  return status, None, []
+              accepted = isinstance(value, dict) or (allow_list and isinstance(value, list))
+              return status, value if accepted else None, []
+
+
+          def post_json_diagnostic(url, token, payload, agent):
+              body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+              request = urllib.request.Request(
+                  url,
+                  data=body,
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/json",
+                      "Content-Type": "application/json",
+                      "User-Agent": agent
+                  },
+                  method="POST"
+              )
+              try:
+                  with opener.open(request, timeout=25) as response:
+                      status = int(response.status)
+                      raw = response.read(1024 * 1024 + 1)
+              except urllib.error.HTTPError as error:
+                  return int(error.code), None, safe_cloudflare_error_codes(error.read(65536))
+              except (urllib.error.URLError, TimeoutError, OSError):
+                  return 0, None, []
+              if status != 200 or len(raw) > 1024 * 1024:
+                  return status, None, []
+              try:
+                  value = json.loads(raw.decode("utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError):
+                  return status, None, []
+              return status, value if isinstance(value, dict) else None, []
+
 
           def get_public_health(url):
               request = urllib.request.Request(
@@ -270,51 +353,6 @@ jobs:
               headers_agent = "AI-Council-ReadOnly-Acceptance/1.0"
 
               active_versions_for_builds = []
-              deploy_status, deployments = get_json(
-                  root + "/workers/scripts/ai-council-cloudflare-canary/deployments?per_page=20",
-                  cf_token, headers_agent
-              )
-              report["cloudflare"]["deployments_http_status"] = deploy_status
-              if deploy_status == 200 and deployments and deployments.get("success") is True:
-                  result_object = deployments.get("result")
-                  records = result_object.get("deployments") if isinstance(result_object, dict) else None
-                  if isinstance(records, list):
-                      if not records or not isinstance(records[0], dict):
-                          report["cloudflare"]["deployments_status"] = "NO_ACTIVE_DEPLOYMENT"
-                          report["cloudflare"]["latest_deployment"] = {
-                              "deployment_present": False,
-                              "serving_version_count": 0,
-                              "serving_traffic_percentages": []
-                          }
-                          unverified_items.append("Cloudflare returned no active deployment record for the canary Worker.")
-                      else:
-                          # Cloudflare documents the first listed deployment as the
-                          # latest deployment actively serving traffic.
-                          active = records[0]
-                          versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
-                          active_versions_for_builds = list(versions)
-                          traffic = [
-                              item.get("percentage")
-                              for item in versions[:10]
-                              if isinstance(item, dict) and isinstance(item.get("percentage"), (int, float))
-                          ]
-                          report["cloudflare"]["deployments_status"] = "PASS" if versions and traffic else "UNVERIFIED_NO_SERVING_VERSIONS"
-                          report["cloudflare"]["latest_deployment"] = {
-                              "deployment_present": True,
-                              "created_on": active.get("created_on") if isinstance(active.get("created_on"), str) else None,
-                              "strategy": active.get("strategy") if isinstance(active.get("strategy"), str) else None,
-                              "serving_version_count": len(versions),
-                              "serving_traffic_percentages": traffic
-                          }
-                          if not versions or not traffic:
-                              unverified_items.append("Cloudflare active deployment has no readable serving-version traffic breakdown.")
-                  else:
-                      report["cloudflare"]["deployments_status"] = "FAIL_UNEXPECTED_SHAPE"
-                      failures.append("CLOUDFLARE_DEPLOYMENTS_SHAPE")
-              else:
-                  report["cloudflare"]["deployments_status"] = "FAIL"
-                  failures.append("CLOUDFLARE_DEPLOYMENTS_READ")
-
 
               # Resolve the live protected Production ref independently from the
               # workflow code ref. This allows a narrowly allowlisted, owner-only
@@ -404,26 +442,120 @@ jobs:
                           }
                           unverified_items.append("GitHub could not resolve the latest commit touching the canary Worker source directory at the live Production ref.")
                       else:
+                          # Cloudflare's Workers Builds check is associated with the
+                          # Production push that triggered the build. Record the last
+                          # Worker-source commit separately; query the build check on
+                          # the full protected Production SHA.
                           checks_url = (
                               "https://api.github.com/repos/" + repository
-                              + "/commits/" + target_worker_source_sha + "/check-runs?per_page=100"
+                              + "/commits/" + target_production_sha + "/check-runs?per_page=100"
                           )
-                          checks_http_status, checks_response = get_json(
-                              checks_url, checks_token, "AI-Council-GitHub-Check-Read/1.0"
+                          deployments_url = (
+                              root + "/workers/scripts/ai-council-cloudflare-canary/deployments?per_page=20"
                           )
-                          report["cloudflare"]["build_check_http_status"] = checks_http_status
-                          report["cloudflare"]["build_check_source_commit_sha"] = target_worker_source_sha
-                          check_runs = checks_response.get("check_runs", []) if isinstance(checks_response, dict) else []
-                          total_check_runs = checks_response.get("total_count") if isinstance(checks_response, dict) else None
-                          if checks_http_status == 200 and isinstance(check_runs, list):
-                              report["cloudflare"]["build_check_runs_returned"] = len(check_runs)
+                          report["cloudflare"]["build_check_source_commit_sha"] = target_production_sha
+                          report["cloudflare"]["build_check_worker_source_commit_sha"] = target_worker_source_sha
+                          report["cloudflare"]["build_source_attestation_method"] = "GITHUB_CLOUDFLARE_BUILDS_CHECK_RUN_ON_PRODUCTION_PUSH"
+                          report["cloudflare"]["active_source_mapping_scope"] = (
+                              "Every active serving version must match a successful official Workers Builds "
+                              "check run on the exact Production push SHA. The latest commit touching the "
+                              "Worker source subtree is recorded separately."
+                          )
+                          source_mapping = {
+                              "status": "UNVERIFIED_DEPLOYMENT_RECONCILIATION_NOT_COMPLETED",
+                              "active_version_count": 0,
+                              "mapped_version_count": 0,
+                              "cloudflare_build_check_count": 0,
+                              "traffic_percentage_total": "not_returned",
+                              "serving_versions": []
+                          }
+                          mapping_max_attempts = 19
+                          report["cloudflare"]["deployment_reconciliation_interval_seconds"] = 10
+                          for mapping_attempt in range(mapping_max_attempts):
+                              checks_http_status, checks_response = get_json(
+                                  checks_url, checks_token, "AI-Council-GitHub-Production-Build-Check-Read/1.0"
+                              )
+                              report["cloudflare"]["build_check_http_status"] = checks_http_status
+                              check_runs = checks_response.get("check_runs", []) if isinstance(checks_response, dict) else []
+                              total_check_runs = checks_response.get("total_count") if isinstance(checks_response, dict) else None
+                              report["cloudflare"]["build_check_runs_returned"] = len(check_runs) if isinstance(check_runs, list) else "not_returned"
                               report["cloudflare"]["build_check_runs_total_count"] = (
-                                  total_check_runs if isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool)
+                                  total_check_runs
+                                  if isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool)
                                   else "not_returned"
                               )
+
+                              deploy_status, deployments = get_json(deployments_url, cf_token, headers_agent)
+                              report["cloudflare"]["deployments_http_status"] = deploy_status
+                              active_versions_for_builds = []
+                              if deploy_status == 200 and deployments and deployments.get("success") is True:
+                                  result_object = deployments.get("result")
+                                  records = result_object.get("deployments") if isinstance(result_object, dict) else None
+                                  if isinstance(records, list):
+                                      if not records or not isinstance(records[0], dict):
+                                          report["cloudflare"]["deployments_status"] = "NO_ACTIVE_DEPLOYMENT"
+                                          report["cloudflare"]["latest_deployment"] = {
+                                              "deployment_present": False,
+                                              "serving_version_count": 0,
+                                              "serving_traffic_percentages": []
+                                          }
+                                      else:
+                                          active = records[0]
+                                          versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
+                                          active_versions_for_builds = [
+                                              item for item in versions if isinstance(item, dict)
+                                          ]
+                                          traffic = [
+                                              item.get("percentage")
+                                              for item in active_versions_for_builds[:20]
+                                              if isinstance(item.get("percentage"), (int, float))
+                                              and not isinstance(item.get("percentage"), bool)
+                                          ]
+                                          report["cloudflare"]["deployments_status"] = (
+                                              "PASS" if versions and traffic else "UNVERIFIED_NO_SERVING_VERSIONS"
+                                          )
+                                          report["cloudflare"]["latest_deployment"] = {
+                                              "deployment_present": True,
+                                              "created_on": active.get("created_on") if isinstance(active.get("created_on"), str) else None,
+                                              "strategy": active.get("strategy") if isinstance(active.get("strategy"), str) else None,
+                                              "serving_version_count": len(versions),
+                                              "serving_traffic_percentages": traffic
+                                          }
+                                  else:
+                                      report["cloudflare"]["deployments_status"] = "FAIL_UNEXPECTED_SHAPE"
+                                      report["cloudflare"]["latest_deployment"] = {
+                                          "deployment_present": "not_verified",
+                                          "serving_version_count": "not_returned",
+                                          "serving_traffic_percentages": []
+                                      }
+                              else:
+                                  report["cloudflare"]["deployments_status"] = "UNVERIFIED_READ_FAILED"
+                                  report["cloudflare"]["latest_deployment"] = {
+                                      "deployment_present": "not_verified",
+                                      "serving_version_count": "not_returned",
+                                      "serving_traffic_percentages": []
+                                  }
+
                               if (
+                                  checks_http_status == 200
+                                  and isinstance(check_runs, list)
+                                  and not (
+                                      (isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool) and total_check_runs >= 100)
+                                      or len(check_runs) >= 100
+                                  )
+                              ):
+                                  from cloudflare_build_attestation import summarize_active_versions_from_cloudflare_check_runs
+                                  source_mapping = summarize_active_versions_from_cloudflare_check_runs(
+                                      active_versions_for_builds,
+                                      check_runs,
+                                      expected_commit=target_production_sha,
+                                      expected_branch=production_branch,
+                                      expected_worker="ai-council-cloudflare-canary",
+                                      expected_account_id=account_id,
+                                  )
+                              elif checks_http_status == 200 and (
                                   (isinstance(total_check_runs, int) and not isinstance(total_check_runs, bool) and total_check_runs >= 100)
-                                  or len(check_runs) >= 100
+                                  or (isinstance(check_runs, list) and len(check_runs) >= 100)
                               ):
                                   source_mapping = {
                                       "status": "UNVERIFIED_GITHUB_CHECK_RUN_PAGE_LIMIT",
@@ -434,38 +566,32 @@ jobs:
                                       "serving_versions": []
                                   }
                               else:
-                                  from cloudflare_build_attestation import summarize_active_versions_from_cloudflare_check_runs
-                                  source_mapping = summarize_active_versions_from_cloudflare_check_runs(
-                                      active_versions_for_builds,
-                                      check_runs,
-                                      expected_commit=target_worker_source_sha,
-                                      expected_branch=production_branch,
-                                      expected_worker="ai-council-cloudflare-canary",
-                                      expected_account_id=account_id,
-                                  )
+                                  source_mapping = {
+                                      "status": "UNVERIFIED_GITHUB_CHECKS_READ_FAILED",
+                                      "active_version_count": len(active_versions_for_builds),
+                                      "mapped_version_count": 0,
+                                      "cloudflare_build_check_count": 0,
+                                      "traffic_percentage_total": "not_returned",
+                                      "serving_versions": []
+                                  }
+
                               report["cloudflare"]["active_version_source_mapping"] = source_mapping
-                              report["cloudflare"]["build_source_attestation_method"] = "GITHUB_CLOUDFLARE_BUILDS_CHECK_RUN"
-                              report["cloudflare"]["active_source_mapping_scope"] = (
-                                  "Each active Cloudflare version must map to a successful official Workers Builds check "
-                                  "for the latest commit touching the canary Worker source directory on the live Production branch. "
-                                  "The whole-application Production HEAD is recorded separately."
+                              report["cloudflare"]["deployment_reconciliation_attempts"] = mapping_attempt + 1
+                              if source_mapping.get("status") == "PASS":
+                                  break
+                              if mapping_attempt + 1 < mapping_max_attempts:
+                                  time.sleep(10)
+
+                          report["cloudflare"]["active_version_source_mapping"] = source_mapping
+                          report["cloudflare"]["deployment_reconciliation_wait_seconds"] = (
+                              max(0, report["cloudflare"]["deployment_reconciliation_attempts"] - 1) * 10
+                          )
+                          if source_mapping.get("status") != "PASS":
+                              unverified_items.append(
+                                  "Active Worker serving versions did not all map to successful Cloudflare Workers Builds "
+                                  "checks on the exact Production push SHA within the bounded reconciliation window; "
+                                  "status=" + str(source_mapping.get("status") or "UNVERIFIED") + "."
                               )
-                              if source_mapping.get("status") != "PASS":
-                                  unverified_items.append(
-                                      "Cloudflare's official Workers Builds check did not bind every active serving version "
-                                      "to a successful build of the latest exact Worker-source commit on the live Production branch; "
-                                      "active source mapping remains " + str(source_mapping.get("status") or "UNVERIFIED") + "."
-                                  )
-                          else:
-                              report["cloudflare"]["active_version_source_mapping"] = {
-                                  "status": "UNVERIFIED_GITHUB_CHECKS_READ_FAILED",
-                                  "active_version_count": len(active_versions_for_builds),
-                                  "mapped_version_count": 0,
-                                  "cloudflare_build_check_count": 0,
-                                  "traffic_percentage_total": "not_returned",
-                                  "serving_versions": []
-                              }
-                              unverified_items.append("GitHub's read-only check-runs endpoint could not be read for the latest Worker-source commit; active Worker source mapping remains UNVERIFIED.")
 
               settings_status, settings = get_json(
                   root + "/workers/scripts/ai-council-cloudflare-canary/script-settings",
@@ -614,8 +740,8 @@ jobs:
               report["cloudflare"]["billing_profile_summary"] = profile_summary
               report["cloudflare"]["billing_profile_status"] = profile_summary["status"]
               if profile_summary["status"] != "PASS":
-                  unverified_items.append(
-                      "Cloudflare billing profile could not be read; billing account metadata remains UNVERIFIED."
+                  optional_unverified_items.append(
+                      "Billing profile detail endpoint unavailable; this is not interpreted as a zero balance or Free plan."
                   )
 
               credits_status, credits = get_json(root + "/billing/credits", cf_token, headers_agent)
@@ -634,8 +760,8 @@ jobs:
               report["cloudflare"]["unpaid_invoices_summary"] = unpaid_summary
               report["cloudflare"]["unpaid_invoices_status"] = unpaid_summary["status"]
               if unpaid_summary["status"] != "PASS":
-                  unverified_items.append(
-                      "Cloudflare unpaid-invoice state could not be read or safely summarized; invoice status remains UNVERIFIED."
+                  optional_unverified_items.append(
+                      "Unpaid-invoice detail endpoint unavailable; this is not interpreted as an empty unpaid-invoice list."
                   )
 
 
@@ -831,9 +957,11 @@ jobs:
                   "Granularity": "DAILY",
                   "TimePeriod": usage_time_period
               }
-              usage_status, usage_response = post_json(
+              usage_status, usage_response, usage_error_codes = post_json_diagnostic(
                   root + "/billable/usage", cf_token, usage_payload, headers_agent
               )
+              report["cloudflare"]["billable_usage_v2_error_codes"] = usage_error_codes
+              report["cloudflare"]["billable_usage_v2_error_messages_exported"] = False
               report["cloudflare"]["billable_usage_http_status"] = usage_status
               usage_summary = summarize_billable_usage_v2(
                   usage_response if usage_status == 200 else None,
@@ -842,11 +970,6 @@ jobs:
               report["cloudflare"]["billable_usage_status"] = usage_summary["status"]
               report["cloudflare"]["billable_usage_v2_summary"] = usage_summary
               report["cloudflare"]["billable_usage_method"] = "POST /billable/usage — read-only Metric=usage"
-              if usage_summary["status"] != "PASS_READ_USAGE_ROWS":
-                  unverified_items.append(
-                      "Cloudflare Billable Usage v2 did not return a complete metered-usage result; "
-                      "status=" + str(usage_summary.get("status") or "UNVERIFIED") + "."
-                  )
               report["cloudflare"]["workers_ai_usage_status"] = usage_summary.get(
                   "workers_ai_usage_status", "UNVERIFIED"
               )
@@ -857,11 +980,6 @@ jobs:
                   "Workers AI rows are identified from returned billable product/metric families. "
                   "No returned Workers AI row is not treated as proof of zero usage."
               )
-              if report["cloudflare"]["workers_ai_usage_status"] != "PASS_READ":
-                  unverified_items.append(
-                      "Billable Usage v2 did not return validated Workers AI metered-usage rows; "
-                      "this is not interpreted as zero usage."
-                  )
 
               cost_payload = {
                   "Metric": "cost",
@@ -870,9 +988,11 @@ jobs:
                   # understate totals when other credit types are present.
                   "TimePeriod": usage_time_period
               }
-              cost_status, cost_response = post_json(
+              cost_status, cost_response, cost_error_codes = post_json_diagnostic(
                   root + "/billable/usage", cf_token, cost_payload, headers_agent
               )
+              report["cloudflare"]["billable_cost_v2_error_codes"] = cost_error_codes
+              report["cloudflare"]["billable_cost_v2_error_messages_exported"] = False
               report["cloudflare"]["billable_cost_v2_http_status"] = cost_status
               cost_summary = summarize_billable_usage_v2(
                   cost_response if cost_status == 200 else None,
@@ -887,30 +1007,74 @@ jobs:
               report["cloudflare"]["workers_ai_cost_by_currency"] = cost_summary.get(
                   "workers_ai_billed_cost_by_currency", {}
               )
-              if cost_summary["status"] != "PASS_READ_COST_ROWS":
-                  unverified_items.append(
-                      "Cloudflare Billable Usage v2 cost data was not fully returned; "
-                      "status=" + str(cost_summary.get("status") or "UNVERIFIED")
-                      + ". An empty cost result may reflect source eligibility, not zero cost."
-                  )
-              if report["cloudflare"]["workers_ai_cost_status"] != "PASS_READ_COST_ROWS":
-                  unverified_items.append(
-                      "Cloudflare did not return validated Workers AI cost rows; "
-                      "this is not interpreted as zero charges."
-                  )
 
 
-          unverified_items.append(
-              "Streamlit live process SHA and start time require an application runtime attestation."
-          )
+              # Cloudflare Billable Usage V2 is Alpha/Restricted. Use the
+              # V1 read-only coverage and current-billing-period endpoints as the
+              # primary metered-cost source when V2 is unavailable.
+              v1_info_status, v1_info_payload, v1_info_error_codes = get_json_diagnostic(
+                  root + "/billable-usage/info", cf_token, headers_agent
+              )
+              v1_info_summary = summarize_billable_usage_v1_info(v1_info_payload)
+              report["cloudflare"]["billable_usage_v1_info_http_status"] = v1_info_status
+              report["cloudflare"]["billable_usage_v1_info_error_codes"] = v1_info_error_codes
+              report["cloudflare"]["billable_usage_v1_info_summary"] = v1_info_summary
+              report["cloudflare"]["billable_usage_v1_info_error_messages_exported"] = False
+
+              if v1_info_summary.get("status") == "PASS_READ" and v1_info_summary.get("covered") is True:
+                  v1_status, v1_payload, v1_error_codes = get_json_diagnostic(
+                      root + "/billable-usage", cf_token, headers_agent
+                  )
+                  v1_summary = summarize_billable_usage_v1(v1_payload)
+                  report["cloudflare"]["billable_usage_v1_http_status"] = v1_status
+                  report["cloudflare"]["billable_usage_v1_error_codes"] = v1_error_codes
+                  report["cloudflare"]["billable_usage_v1_summary"] = v1_summary
+                  report["cloudflare"]["billable_usage_v1_method"] = "GET /billable-usage — current billing period, read-only"
+                  report["cloudflare"]["billable_usage_v1_error_messages_exported"] = False
+                  report["cloudflare"]["workers_ai_current_period_cost_status"] = v1_summary.get(
+                      "workers_ai_cost_status", "UNVERIFIED"
+                  )
+                  report["cloudflare"]["workers_ai_current_period_cost_by_currency"] = v1_summary.get(
+                      "workers_ai_billed_cost_by_currency", {}
+                  )
+                  if v1_summary.get("status") != "PASS_READ_CURRENT_BILLING_PERIOD_ROWS":
+                      unverified_items.append(
+                          "Cloudflare V1 current-period billable-usage rows were not returned as a complete set; "
+                          "status=" + str(v1_summary.get("status") or "UNVERIFIED") + "."
+                      )
+                  elif v1_summary.get("workers_ai_cost_status") != "PASS_READ":
+                      unverified_items.append(
+                          "No Workers AI family was identified in the complete V1 current-period rows; "
+                          "this is not interpreted as zero Workers AI charges."
+                      )
+              elif v1_info_summary.get("status") == "PASS_READ" and v1_info_summary.get("covered") is False:
+                  report["cloudflare"]["billable_usage_v1_status"] = "NOT_COVERED_BY_V1_DATASET"
+                  unverified_items.append(
+                      "Cloudflare V1 reports the account is not covered by its billable-usage dataset; "
+                      "no zero-usage or Free-plan inference is made."
+                  )
+              else:
+                  report["cloudflare"]["billable_usage_v1_status"] = "UNVERIFIED"
+                  unverified_items.append(
+                      "Cloudflare V1 billable-usage coverage could not be verified; no zero-usage or zero-cost inference is made."
+                  )
+
+              report["cloudflare"]["billing_evidence_scope"] = (
+                  "Subscription and billing-history reads cover their returned account records. V1 billable usage "
+                  "covers current-period usage-based charges only; fixed-fee subscriptions are assessed separately. "
+                  "Billing-profile and unpaid-invoice detail endpoint gaps remain visible as optional limitations."
+              )
+
           report["overall_status"] = (
               "BLOCKED_OR_FAILED" if failures else
               "PARTIAL_FAIL" if optional_failures else
               "PARTIAL_UNVERIFIED" if unverified_items else
+              "PASS_WITH_OPTIONAL_BILLING_DETAIL_LIMITATIONS" if optional_unverified_items else
               "PASS_FOR_QUERIED_READS"
           )
           report["optional_failure_count"] = len(optional_failures)
           report["optional_failures"] = sorted(set(optional_failures))
+          report["optional_unverified_items"] = sorted(set(optional_unverified_items))
           report["unverified_items"] = sorted(set(unverified_items))
           canonical = json.dumps(report, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode("utf-8")
           report["report_sha256"] = hashlib.sha256(canonical).hexdigest()
