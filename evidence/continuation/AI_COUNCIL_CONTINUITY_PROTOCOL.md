@@ -150,7 +150,7 @@ Anti-repeat ledger: `phase2_pr174_merge_dec7320` = COMPLETED; `phase2_exact_head
 - HOTFIX123 Release Identity Gate PASS; frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match=True; V26.3 Authoritative Conversation Persistence · Message→Request→Round Chain; HOTFIX145 Core Preserved.
 - GitHub Production branch ref was independently re-read and matches the owner-displayed Runtime SHA exactly.
 - Classification: `PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`. Process metadata remains owner-attested; assistant did not directly inspect hosted `/proc`. This is point-in-time evidence.
-- Evidence note: `evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md`. Baseline and Issue #79 contain matching continuation records.
+- Evidence note: `evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md`. Baseline addendum commit `a9f2e23e7c17d77dfe383ed031abeec06ba5f3ca`; Issue #79 comment `7477835264`.
 - User-action ledger: `runtime_owner_attestation_dec7320` = COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH. Do not request or repeat the same fields for this SHA.
 - No Production mutation, deployment, provider/API call, database/Auth/RLS write, secret/permission/billing change, paid operation or test rerun was performed for this record.
 - Reporting discipline: do not surface unrelated historical or already-closed subjects as open actions. Do not repeat or reopen any completed gate unless the owner requests its review or new authoritative evidence changes its status.
