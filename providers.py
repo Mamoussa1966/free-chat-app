@@ -71,6 +71,12 @@ CLOUDFLARE_WORKERS_FREE_CONFIRMATION_SETTING = "CLOUDFLARE_WORKERS_FREE_PLAN_CON
 CLOUDFLARE_ACCOUNT_ID_SETTING = "CLOUDFLARE_ACCOUNT_ID"
 CLOUDFLARE_WORKERS_FREE_CONFIRMED_ACCOUNT_SETTING = "CLOUDFLARE_WORKERS_FREE_CONFIRMED_ACCOUNT_ID"
 
+# Production release hold: no independent account-level Workers Free/$0 evidence
+# is currently available. Local flags and account-ID matching are owner attestations,
+# not proof of Cloudflare billing entitlement. This constant must remain True until
+# an authoritative account-level Free-plan evidence review is accepted.
+CLOUDFLARE_WORKERS_AI_RELEASE_HOLD = True
+
 
 
 
@@ -623,6 +629,12 @@ def provider_zero_cost_policy_block_reason(seat: Seat) -> str:
                 "موقوف احترازيًا: يلزم تأكيد Workers Free لهذا الحساب تحديدًا؛ "
                 "يجب أن يطابق CLOUDFLARE_WORKERS_FREE_CONFIRMED_ACCOUNT_ID قيمة "
                 "CLOUDFLARE_ACCOUNT_ID، مع تأكيد أن الحساب ليس Workers Paid."
+            )
+        if CLOUDFLARE_WORKERS_AI_RELEASE_HOLD:
+            return (
+                "موقوف احترازيًا: لم يُثبت بصورة مستقلة أن حساب Cloudflare نفسه "
+                "على خطة Workers Free وبلا فوترة مدفوعة؛ الإقرارات والإعدادات المحلية "
+                "لا تثبت خطة الحساب. لن يُرسل أي طلب حتى قبول دليل حساب موثوق."
             )
     return ""
 
