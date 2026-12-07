@@ -72,42 +72,38 @@ Never use a generic "send screenshots / rerun all tests / export the report agai
 - Do not create a Production canary for Persistence; the accepted existing-record cross-session criterion is already CLOSED/PASS.
 - A CI run only proves the exact source/test scope it executed. Do not infer live Streamlit process activation or Cloudflare account billing from ordinary CI.
 
-## 6. Current accepted state — quick index (superseding checkpoint 2026-12-06)
+## 6. Current accepted state — superseding checkpoint 2026-12-07
 
-Re-read live GitHub refs and latest records before any action. The latest governing checkpoint is:
+Re-read live GitHub refs and newest records before any action. Current checkpoint:
 
 | Item | Current disposition |
 |---|---|
 | Owner release decision | PUBLIC BETA — GO |
-| Production | Protected `gitops-v0.4-final` at `dec7320db7fb4422a5f7a98d74bc1a39fe510f26` |
-| PR #174 | CLOSED / MERGED; Phase 2 squash merge at the exact current Production SHA |
-| Main status UI | Full-width bordered frame restored; complete Arabic summary on two intentional normal-size lines |
-| Operational evidence | In one collapsed Sidebar section; complete JSON in nested collapsed details |
-| PR #173 exact-head checks | AI Council CI, mobile/Auth, Voice and isolated local RLS all SUCCESS |
-| PR #173 Production merge checks | AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17, Supabase Preview and Workers Builds all SUCCESS |
-| HOTFIX123 runtime identity | PASS, owner-attested on current Production SHA |
-| Hosted Streamlit process | PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH on `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`; process start 2026-12-07 09:23:57 UTC / 12:23:57 AST, PID 292, linux_procfs; source git_rev_parse_HEAD; Runtime Match=True |
-| V26.3 / HOTFIX145 | Authoritative Conversation Persistence · Message→Request→Round Chain; Core Preserved |
-| Production AI Council CI | PASS on current SHA; last-30-day AI Council CI 92 runs / 0 failures |
-| Production Status Report | Workflow SUCCESS, report WARN due 88 historical failures in repository-wide 1,000-run last-30-day window; do not confuse this aggregate with current-SHA CI |
-| Controlled Account / Cloudflare | PARTIAL_UNVERIFIED on current merge SHA; not proof of zero usage/cost or Free plan |
-| Cloudflare Worker | Workers Builds check SUCCESS for existing source only; no Worker deployment or traffic/configuration change |
-| G9 | CLOSED — PASS WITH RECORDED RESIDUALS; preserve the owner disposition |
-| Production persistence | CLOSED_PASS in its already accepted owner-attested scope |
-| Historical non-target Bridge Requests | Two separate NOT_PROVEN records; never fabricate or rerun |
-| Strict cost / safety | $0 only; no unauthorized provider calls or production/account mutations |
+| Production | Protected `gitops-v0.4-final` at `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c` |
+| Latest PR | #177 CLOSED / MERGED; Phase 3 squash merge at exact Production SHA |
+| Phase 1 | COMPLETED |
+| Phase 2 | COMPLETED; PR #174 is historical accepted implementation |
+| Phase 3 | COMPLETED; PR #177 integrated Request evidence dossier merged and post-merge checks passed |
+| Phase 3 feature-head tests | CI 1,245 passed / 3 skipped; Mobile/Auth, Voice, isolated local RLS SUCCESS |
+| Phase 3 Production merge checks | AI Council CI, Mobile phone viewport, Voice, HOTFIX164.15/.16/.17 all SUCCESS |
+| Phase 3 evidence | `evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md` |
+| Phase 3 decision semantics | Human review required; decision NOT_RECORDED; semantic/factual/external source verification NOT_COMPUTED / NOT_PERFORMED |
+| Production code promotion | PASS — protected branch ref exactly matches PR #177 squash merge |
+| Hosted Streamlit process on new SHA | NOT_YET_OWNER_ATTESTED; prior owner runtime attestation belongs only to `dec7320...` and must not be reused for `083bd6b...` |
+| V26.3 / HOTFIX145 | Existing Message→Request→Round persistence chain and Core Preserved contracts remain unchanged by Phase 3 |
+| Strict cost / safety | $0 only; no provider/network/billing/database/secret/permission mutations or paid operations |
 
-The latest Streamlit observation is owner-supplied and reports SHA `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`, process start 2026-12-07 12:23:57 AST / 09:23:57 UTC, PID 292, linux_procfs. The SHA matches the separately re-read GitHub Production branch exactly. The timestamp/PID are owner-attested procfs values; the assistant did not independently inspect the hosted process table. Treat this as point-in-time owner attestation at process start, not a promise of continuity after future restarts. Details: `evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md`.
+The Phase 3 dossier is a read-only projection over one explicitly selected existing Request. It joins the redacted decision record, cross-provider exact-normalized-text evidence, Request history, cross-round comparison, sanitized source index, review queue and SHA-256 integrity digest. It does not infer semantic agreement, contradiction, factual correctness or source validity. Unknown Request IDs fail closed. No lifecycle records are allocated or modified.
 
-Historical account/report qualifications remain in their own recorded scope and do not change the owner-approved closure state. Do not volunteer, re-open, or reframe unrelated gates in routine updates; mention them only when the owner specifically asks about them or a new authoritative record explicitly changes their disposition.
+The Production merge is confirmed by a live protected-branch read. This does not itself attest that the currently serving Streamlit process has loaded the new SHA. The last Runtime owner attestation was for `dec7320...`; do not reuse its PID/time to claim `083bd6b...`. If direct live-host activation is specifically required, only a fresh owner-visible Runtime diagnostic for `083bd6b...` can close that separate proof. Do not request screenshots or repeat old values.
 
-## 7. Current user-action ledger — superseding checkpoint 2026-12-06
+Do not proactively surface unrelated historical gate descriptions or residuals in routine progress reports. Keep the owner's release decision separate from technical evidence; never reopen a closed gate based only on a stale report or old snapshot.
 
-- `pr173_merge_and_postmerge_checks_1fdd527`: COMPLETED. PR #173 was owner-authorized, merged and verified against protected Production HEAD. Do not request another merge authorization or rerun successful tests absent relevant source/configuration change or concrete regression.
-- `runtime_owner_attestation_1fdd527`: COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH. Current runtime display reports SHA `1fdd527496cbe191a03c5078e17acfacd692de6d`, process start 22:33:45 AST / 19:33:45 UTC, PID 292, linux_procfs, HOTFIX123 PASS, frozen Provider V22.1..., Runtime Match=True, V26.3 persistence chain and HOTFIX145 Core Preserved. Do not ask again for this SHA/process metadata.
-- `cloudflare_current_head_report_1fdd527`: WORKFLOW_SUCCESS_REPORT_PARTIAL_UNVERIFIED. Keep its read-only finding separate. No zero-cost claim, no Worker deployment, no billing or permission changes. No repeated account query just for a newer timestamp.
-- The PR #174 Runtime identity delta is now COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH on `dec7320...`. Do not request the same SHA, process start, PID or procfs fields again. Only a newer Production SHA, concrete Runtime regression, or explicit owner-directed task can justify a new narrow validation request.
-- The enabled `AI Council Daily Progress` automation remains report-only and active on its existing daily Asia/Riyadh schedule. It must read the Baseline, newest Issue #79 comment, this protocol, Current State JSON, live Production ref, exact-SHA workflow/artifact evidence and relevant PR reviews in that order. Do not request data already supplied or repeat successful tests.
+## 7. Current user-action ledger — superseding checkpoint 2026-12-07
+
+- `phase3_pr177_merge_083bd6b`: COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS. PR #177 merged at `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c`; protected Production branch matches exactly. Feature head `735ebdae...`: CI 1,245 passed / 3 skipped; Mobile/Auth, Voice and isolated RLS PASS. Exact Production post-merge CI, Mobile, Voice and HOTFIX164.15/.16/.17 PASS. Do not recreate the PR or repeat successful checks absent relevant change/regression.
+- `runtime_owner_attestation_083bd6b`: NOT_YET_OWNER_ATTESTED. This is not a blocker to the code merge or automated acceptance. Only request a fresh diagnostic if the owner asks to confirm the hosted Streamlit process has loaded the new SHA. Do not request old PID/start fields or reuse the prior `dec7320...` attestation.
+- Existing daily automation `AI Council Daily Progress` remains enabled, report-only, DAILY / Asia-Riyadh. It must consume the current Baseline, latest Issue #79 comment, Current State JSON, protocol, live Production ref and relevant exact-SHA evidence in that order. Do not repeat completed work.
 
 ## 8. Strict safety and cost boundary
 
@@ -154,3 +150,14 @@ Anti-repeat ledger: `phase2_pr174_merge_dec7320` = COMPLETED; `phase2_exact_head
 - User-action ledger: `runtime_owner_attestation_dec7320` = COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH. Do not request or repeat the same fields for this SHA.
 - No Production mutation, deployment, provider/API call, database/Auth/RLS write, secret/permission/billing change, paid operation or test rerun was performed for this record.
 - Reporting discipline: do not surface unrelated historical or already-closed subjects as open actions. Do not repeat or reopen any completed gate unless the owner requests its review or new authoritative evidence changes its status.
+
+
+## Superseding checkpoint — Phase 3 PR #177 merged and verified (2026-12-07)
+
+- Protected Production `gitops-v0.4-final` now points to `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c`; PR #177 CLOSED / MERGED at this exact SHA.
+- Final tested feature head `735ebdae1af8b008348cf6b80d9d3e886b9697b7`; feature-head CI 1,245 passed / 3 skipped; Mobile/Auth, Voice and isolated RLS all SUCCESS.
+- Exact Production merge-SHA AI Council CI, Mobile phone viewport, Voice, HOTFIX164.15/.16/.17 all SUCCESS.
+- Evidence: `evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md`; Baseline and Issue #79 have matching records.
+- Anti-repeat: Phase 3 merge and all exact-head/post-merge checks are COMPLETED. Do not recreate PR #177 or rerun these checks absent relevant source/configuration change or concrete regression.
+- No Worker code change or Worker deployment is claimed. Strict $0 and no Production account/data mutation boundaries preserved.
+- The previous owner Runtime attestation is bound only to `dec7320...`; current hosted process attestation for `083bd6b...` has not yet been supplied. Never relabel it PASS without the exact current Runtime diagnostic.
