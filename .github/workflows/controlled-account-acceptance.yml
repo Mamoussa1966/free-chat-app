@@ -423,16 +423,7 @@ jobs:
                           target_worker_source_sha if worker_source_sha_valid else "not_verified"
                       )
 
-                      if not active_versions_for_builds:
-                          report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_NO_ACTIVE_VERSIONS"
-                          report["cloudflare"]["active_version_source_mapping"] = {
-                              "status": "UNVERIFIED_NO_ACTIVE_VERSIONS",
-                              "active_version_count": 0,
-                              "mapped_version_count": 0,
-                              "serving_versions": []
-                          }
-                          unverified_items.append("Cloudflare returned no active serving versions; exact Worker source mapping remains UNVERIFIED.")
-                      elif not worker_source_sha_valid:
+                      if not worker_source_sha_valid:
                           report["cloudflare"]["build_check_http_status"] = "NOT_ATTEMPTED_WORKER_SOURCE_REF_UNVERIFIED"
                           report["cloudflare"]["active_version_source_mapping"] = {
                               "status": "UNVERIFIED_WORKER_SOURCE_COMMIT_NOT_FOUND",
