@@ -96,7 +96,7 @@ def _inspect_source_url(value: Any) -> dict[str, str]:
         ):
             status = "NON_PUBLIC_HOST_SUFFIX"
         elif not re.fullmatch(
-            r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+",
+            r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+",
             host,
         ):
             status = "INVALID_HOSTNAME"
