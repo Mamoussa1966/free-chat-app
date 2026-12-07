@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.13",
+  "snapshot_version": "2026-12-07.14",
   "purpose": "Current operational state after Phase 4 PR #178 Production merge, exact Runtime owner attestation, and Cloudflare evidence clarification.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -9,8 +9,8 @@
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "539c99b1d63d082b5dd922b2fbf877f09cd44fdb",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7479498025,
-    "precedence": "Production remains 13f0224110b6e61a347ed976484897bc1d6488e5. Live Streamlit Runtime is now PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH on that exact SHA, based on the owner's 2026-12-07 13:53:25 AST diagnostic reconciled to GitHub's protected Production ref. Cloudflare Controlled Account report remains PARTIAL_UNVERIFIED and is not evidence of zero cost; Worker usage_model=standard is a billing-risk signal, not a definitive account-plan classification. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO remains unchanged. No Cloudflare, billing, token, Worker or Production mutation occurred.",
+    "latest_issue_comment_before_this_snapshot": 7479992695,
+    "precedence": "Production remains 13f0224110b6e61a347ed976484897bc1d6488e5. Owner's live Runtime diagnostic now matches that exact SHA and is PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH. Cloudflare Controlled Account remains PARTIAL_UNVERIFIED, is not evidence of zero cost, and is correctly classified as a residual; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS and PUBLIC BETA — GO remains unchanged. No Cloudflare/Billing/Worker or other Production mutation occurred.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
@@ -24,7 +24,7 @@
       "phase4_evidence_file": "evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md",
       "phase4_evidence_file_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
       "phase4_evidence_file_blob_sha": "9a15d8f5a780b85a1ef32d0cfa932916cb84b008",
-      "issue_79_comment_id": 7479498025,
+      "issue_79_comment_id": 7479992695,
       "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
       "cloudflare_status": "PARTIAL_UNVERIFIED",
       "controlled_account_run_id": 47802284801,
@@ -44,7 +44,10 @@
       "runtime_cloudflare_evidence_sha256": "cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28",
       "runtime_cloudflare_evidence_blob_sha": "0d29598f61d2bb048db84395880dc2f4227fa3a7",
       "baseline_previous_blob_sha": "208f257a4b50d5d0a01ebc57c2230a7259b524f0",
-      "report_date": "2026-12-07"
+      "report_date": "2026-12-07",
+      "latest_issue_79_comment_id": 7479992695,
+      "continuity_protocol_blob_sha": "fc4db5b78e426bdd41ba2eb792c87a59747b41ab",
+      "state_snapshot_before_this_update": "2026-12-07.13"
     },
     "latest_issue_79_comment_before_this_snapshot": 7479498025,
     "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
@@ -810,7 +813,7 @@
     "evidence_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
     "hosted_streamlit_runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
     "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED",
-    "cloudflare_interpretation": "No zero-cost proof; Worker usage_model=standard is a billing-risk signal; G9 remains CLOSED with recorded residuals."
+    "cloudflare_interpretation": "Correctly retained as a residual; no zero-cost proof. Worker usage_model=standard is a billing-risk signal, not definitive account-plan proof."
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -1043,7 +1046,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7479498025,
+  "latest_issue_79_comment_id": 7479992695,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
