@@ -364,3 +364,19 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - The current user authorization for merge/deploy of PR #157 is not transferable to PR #184. Keep PR #184 review-only until explicit owner authorization. Do not change Production.
 - No provider, secret, billing, permission, Auth, Supabase/RLS, Cloudflare/Worker, account, traffic, or external configuration change occurred. Strict $0. PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
 - Independent evidence: `evidence/continuation/20261207-runtime-owner-attestation-and-pr184-sidebar-move.md`; current-state snapshot `2026-12-07.24`.
+
+
+---
+
+## Superseding checkpoint — PR #184 merged to exact Production SHA (2026-12-07)
+
+- The user explicitly authorized squash merge and Production release of PR #184, followed by merge of PR #185 to pin this evidence update into the authoritative Baseline.
+- PR #184 closed/merged at `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`; Production `gitops-v0.4-final` was independently re-read at the same SHA. Parent is prior Production SHA `6cc041c9264be7620d17e89e9f91bd4f7a18399f`.
+- Corrected feature head `c9b59b62c79a06135cd79bbaa6107a3f79a22225` passed exact-head AI Council CI, Mobile UI/Auth, Voice, Supabase RLS and push CI. Initial candidate mobile failure and its correction remain documented.
+- Exact Production merge-SHA AI Council CI #47858742389, Mobile UI #47858742361, Voice #47858742393, HOTFIX164.15 #47858742380, HOTFIX164.16 #47858742602 and HOTFIX164.17 #47858742883 all completed SUCCESS. HOTFIX164.15 optional publish remained SKIPPED.
+- Exact-SHA Controlled Account workflow #47858742608 completed SUCCESS with internal report PARTIAL_UNVERIFIED (artifact #16075364227; report SHA-256 `fa4fe273ea40aafb8399586f26dbf84b7bf53a679169c4a58f6c4ccec2d5fb63`). Worker mapping is PASS (1 active / 1 mapped / 100% traffic, exact Production SHA); health and Observability settings reads PASS. V2 usage/cost HTTP 403/code 1171; V1 dataset coverage false; billing profile and unpaid-invoice detail HTTP 404. Do not infer account-wide zero cost or Free entitlement. Preserve previous owner-attested UI observations without repeating them.
+- Supabase Auth reads PASS; CAPTCHA enabled; signup remains enabled and leaked-password protection remains disabled.
+- GitHub Production merge and exact-SHA CI are verified. Hosted Streamlit Runtime SHA is not owner-attested on the new commit; previous PID 288 attestation remains bound only to `6cc041c...`. Do not reuse or claim new runtime match. External page reader could not inspect the private Streamlit app.
+- No provider inference/API, secret, Auth/RLS/DB, Worker deploy/config/traffic, account/billing/scope/permission, or paid-operation mutation occurred. Strict $0 remains policy; actual account-wide $0 is not independently verified.
+- Matching Issue #79 checkpoint: #7487671430. PR #185 is the designated PR to pin this record into the authoritative Baseline.
+- Owner decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
