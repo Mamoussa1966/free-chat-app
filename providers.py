@@ -571,15 +571,17 @@ def gemini_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
     # Once project/key binding is used, require the complete tuple AND the
     # stored active key. Never downgrade a partial or unconfigured binding.
     if (
-        not configured_credential
-        or not GEMINI_PROJECT_ID_PATTERN.fullmatch(project_id)
+        not GEMINI_PROJECT_ID_PATTERN.fullmatch(project_id)
         or not GEMINI_PROJECT_ID_PATTERN.fullmatch(confirmed_project_id)
         or project_id != confirmed_project_id
         or not re.fullmatch(r"[0-9a-f]{64}", expected_fingerprint)
     ):
         return False
 
-    actual_fingerprint = hashlib.sha256(configured_credential.encode("utf-8")).hexdigest()
+    # For text dispatch active_credential comes from the current Secret. For
+    # voice dispatch it is the credential supplied by the caller (and checked
+    # above against any configured Secret). Bind the exact credential in use.
+    actual_fingerprint = hashlib.sha256(active_credential.encode("utf-8")).hexdigest()
     return hmac.compare_digest(expected_fingerprint, actual_fingerprint)
 
 
