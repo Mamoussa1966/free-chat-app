@@ -7546,11 +7546,11 @@ def run_app() -> None:
                 )
                 st.code(decision_record["integrity_sha256"], language=None)
 
-                # Phase 3 dossier + Phase 4 automatic evidence classification.
+                # Phase 3 dossier + Phase 4 classification + Phase 5 source traceability.
                 evidence_dossier = build_request_evidence_dossier(
                     chat, str(selected_history_request_id)
                 )
-                with st.expander("🧭 ملف الأدلة المتكامل — المرحلة الثالثة والتقييم الآلي — المرحلة الرابعة", expanded=False):
+                with st.expander("🧭 ملف الأدلة المتكامل — المراحل الثالثة والرابعة والخامسة", expanded=False):
                     if evidence_dossier["status"] == "READY":
                         st.caption(
                             "تُحلل الأدلة تلقائيًا بقواعد حتمية على السجل الموجود، دون طابور مراجعة بشرية "
@@ -7592,6 +7592,43 @@ def run_app() -> None:
                                             if claim["rounds"] else "غير محددة"
                                         ) + " · حالة الرابط: " + claim["citation_status"]
                                     )
+                        traceability = evidence_dossier.get("source_traceability", {})
+                        with st.expander("🔎 سجل تتبّع المصادر — المرحلة الخامسة", expanded=False):
+                            trace_summary = traceability.get("summary", {})
+                            trace_cols = st.columns(3)
+                            trace_cols[0].metric("مصادر فريدة", trace_summary.get("unique_source_count", 0))
+                            trace_cols[1].metric("نطاقات", trace_summary.get("unique_host_count", 0))
+                            trace_cols[2].metric("روابط HTTPS سليمة البنية", trace_summary.get("https_url_syntax_valid_count", 0))
+                            st.caption(
+                                f"الحالة: {traceability.get('status', 'NOT_AVAILABLE')} · "
+                                f"إسنادات المزوّدين: {trace_summary.get('provider_attribution_count', 0)} · "
+                                f"ادعاءات ذات روابط: {trace_summary.get('claims_with_citation_urls', 0)}"
+                            )
+                            for source in traceability.get("sources", [])[:40]:
+                                host = source.get("host") or "نطاق غير محدد"
+                                status = source.get("status") or "NOT_CLASSIFIED"
+                                if status == "HTTPS_URL_SYNTAX_VALID_ONLY" and source.get("url"):
+                                    st.link_button(f"فتح المصدر المرجعي — {host}", source["url"])
+                                else:
+                                    st.text(f"{host} — {status}")
+                                attributions = source.get("provider_attributions", [])
+                                attribution_text = "، ".join(
+                                    f"{item.get('provider') or 'مزود'} / {item.get('seat') or 'مقعد'} / R{item.get('round') or 0}"
+                                    for item in attributions[:8]
+                                )
+                                claim_refs = source.get("claim_references", [])
+                                st.caption(
+                                    f"إسناد المصدر: {attribution_text or 'غير مرتبط بمزوّد محدد'} · "
+                                    f"مراجع الادعاءات: {', '.join(claim_refs[:6]) or 'لا توجد'} · "
+                                    f"الحالة: {status}"
+                                )
+                            st.caption(
+                                "هذا فحص محلي لبنية URL وإسناده فقط. لم يحدث DNS أو فتح صفحات أو HTTP أو "
+                                "استدعاء مزوّد أو فوترة؛ المحتوى وصحة الادعاءات غير متحقق منهما."
+                            )
+                            if traceability.get("integrity_sha256"):
+                                st.code(traceability["integrity_sha256"], language=None)
+
                         st.download_button(
                             "⬇️ تصدير ملف الأدلة والتقييم الآلي للطلب المحدد",
                             data=serialize_safe_decision_record(evidence_dossier),
@@ -7601,8 +7638,8 @@ def run_app() -> None:
                             use_container_width=True,
                         )
                         st.caption(
-                            "تصنيف التطابق يصف تكرار النص فقط ولا يثبت صحة الوقائع. الروابط لم تُفتح؛ "
-                            "لم يحدث استدعاء مزوّد أو طلب شبكة أو كتابة في قاعدة البيانات."
+                            "تصنيف التطابق يصف تكرار النص فقط ولا يثبت صحة الوقائع. سجل المرحلة الخامسة "
+                            "يفحص بنية الرابط وإسناده محليًا؛ لم تُفتح الصفحات أو تُنفذ طلبات شبكة."
                         )
                         st.code(evidence_dossier["integrity_sha256"], language=None)
                     else:
