@@ -10282,3 +10282,23 @@ OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free API
 - No provider inference, billing probe, Secret read/write, Worker deployment/setting/traffic change, account/billing/token/scope/permission mutation, or Auth/Supabase/RLS/database write was made by this PR or evidence review.
 - Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Cloudflare account-wide $0/Free remains **NOT INDEPENDENTLY VERIFIED**.
 - Independent continuation: `evidence/continuation/20261207-pr188-gemini-engine-acceptance-and-next-live-step.md`.
+
+
+---
+
+## 2026-12-07 — Google AI Studio Free-tier evidence accepted from the owner's two mobile screenshots
+
+- The owner supplied two original Android Chrome screenshots captured at approximately 22:43 and 22:46 AST. They are two horizontal positions of the same narrow, horizontally scrollable Projects table.
+- The first-row left-side capture identifies project display name `gen-lang-client-0861114680`, Project ID `gen-lang-client-0662159229`, and `1 key`.
+- The corresponding first row in the horizontally shifted billing view shows Created `Nov 7, 2026`, Monthly Spend `-`, Billing Tier `Free tier`, and the action `Set up billing`.
+- Accept the owner's cross-capture first-row association. The project Free-tier visual evidence is **PASS — OWNER-SUPPLIED VISUAL EVIDENCE ACCEPTED**. The owner explicitly attests that the project has no billing configured. Do not ask for further screenshots or repeat the billing check.
+- Interpret `Monthly Spend: -` as no monthly spend value displayed, not as an independent account-wide invoice audit. The visible `Set up billing` action and `Free tier` label support the owner's no-billing configuration statement.
+- The Projects view shows one key associated with this project, but does not display the key's Key Type. Key Type `AUTH` remains unverified by the supplied screenshots.
+- The owner later pasted the key value in chat. The raw value is intentionally omitted from every record. Treat it as exposed; the assistant did not test, hash, store, transmit, configure, or use it. Do not dispatch with that value. The safe recommendation is to revoke it and use a replacement stored only in Streamlit Secrets. No key was created or revoked by this work.
+- This accepted screenshot evidence closes the AI Studio Free-tier visual-evidence item. It does not itself complete PR #188's separate active-key SHA-256, Key Type AUTH, Streamlit Secrets, current Production Runtime, and current-SHA local preflight requirements.
+- Exact Production remains `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`; exact-merge CI/HOTFIX/Voice/Mobile checks for PR #188 remain successful. Do not repeat those checks.
+- No live Gemini inference, provider API call, billing probe, Production write/deploy, Streamlit Secret write, database/Auth/RLS operation, Cloudflare Worker/account/billing/permission mutation, or paid operation occurred.
+- Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
+- Detailed evidence record: `evidence/continuation/20261207-google-ai-studio-free-tier-owner-evidence.md`.
+- Matching Issue #79 checkpoint is recorded after the evidence PR is merged.
+
