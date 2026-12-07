@@ -9994,6 +9994,8 @@ No Production source/ref, Worker, traffic, Cloudflare account, billing, token sc
 
 ## 2026-12-07 — PR #157 Gemini project/key binding merged to Production
 
+Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7486188731.
+
 ### Merge and exact Production state
 - PR #157: https://github.com/Mamoussa1966/free-chat-app/pull/157 — squash-merged with explicit owner authorization at `2026-12-07T14:57:11Z`.
 - Previous Production HEAD: `b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5`.
