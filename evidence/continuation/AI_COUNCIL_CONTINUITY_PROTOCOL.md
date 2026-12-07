@@ -437,3 +437,13 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Cloudflare $0/Free remains NOT INDEPENDENTLY VERIFIED; preserve prior owner-attested dashboard observations and avoid repeat reads. No account/Worker/billing/scope/permission changes.
 - Owner decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain distinct from technical evidence. No source PR is currently established as safe/merge-ready. Continue only from the exact Runtime diagnostic or a newly demonstrated application defect.
 - Evidence note: `evidence/continuation/20261207-post-gemini-release-review-and-next-gate.md`.
+
+
+## 2026-12-07 — PR #133 hosted Runtime owner attestation PASS
+
+- Owner supplied a current in-app Runtime diagnostic for Production `1e05566382c54d7fbd7800e3573ba61d23901768`: `git_rev_parse_HEAD`, branch `gitops-v0.4-final`, Runtime Match=True; HOTFIX123 PASS, frozen Provider identity, V26.3 Message→Request→Round and HOTFIX145 Core Preserved.
+- Process started `2026-12-07 21:15:26 AST / 18:15:26 UTC`; PID 294; source `linux_procfs`. GitHub protected Production ref independently matches exact SHA. Classify OWNER-ATTESTED EXACT SHA MATCH; process metadata itself is owner-supplied, not independently inspected remotely.
+- This closes the current post-PR #133 Runtime delta. Do not request another report for the same process/SHA. Re-attest only after a host restart or Production SHA advances. Do not reuse PID 294.
+- No message submission, provider inference, network/billing probe, secrets or account/Production/Worker/Auth/RLS/billing/permission mutation occurred. Do not repeat successful Production CI/HOTFIX checks.
+- Cloudflare account-wide Free/$0 remains NOT INDEPENDENTLY VERIFIED; owner PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
+- Evidence note: `evidence/continuation/20261207-pr133-hosted-runtime-owner-attestation.md`.
