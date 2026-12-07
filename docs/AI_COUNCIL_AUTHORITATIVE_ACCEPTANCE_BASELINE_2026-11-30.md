@@ -9612,3 +9612,56 @@ This addendum supersedes the previous PR #177 Runtime status of `NOT_YET_OWNER_A
 - Strict $0 and the owner's separate `PUBLIC BETA — GO` decision remain unchanged.
 
 Anti-repeat: Runtime identity for SHA `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c` is completed. Do not request the same SHA, process start, PID or procfs fields again. Revalidate only after Production advances or a concrete Runtime regression is reported.
+
+---
+
+## 2026-12-07 — Phase 4 automated evidence assessment — PR #178 merged and exact Production checks passed
+
+- PR [#178 — automate Phase 4 evidence assessment without human review](https://github.com/Mamoussa1966/free-chat-app/pull/178) is CLOSED / MERGED by squash.
+- Production base before merge: `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c`.
+- Final tested feature head: `9853e1509de223c659f4ca9c8905edca97a17bc8`.
+- Squash merge / protected Production HEAD: `13f0224110b6e61a347ed976484897bc1d6488e5`; merged at `2026-12-07T10:39:14Z`.
+- The protected branch ref was independently re-read after merge and matches the merge SHA exactly.
+- Changed files: `build_release.py`, `council_auto_adjudication.py`, `council_evidence_tools.py`, `main.py`, `tests/test_council_evidence_tools.py`, `tests/test_council_mobile_ux.py`.
+
+### Delivered Phase 4 behavior
+
+- Replaces Phase 3's human-review queue and manual verdict step with deterministic automated classification over the already-existing selected Request dossier.
+- Automatically classifies exact normalized-text recurrence across providers, provider-unique text not exactly corroborated, cross-round text variation, and citation URL presence from the sanitized source index.
+- Dossier schema upgraded to `ai-council-integrated-evidence-dossier/v2`; it includes the SHA-256-sealed `ai-council-automated-evidence-assessment/v1` object and exposes automatic classification counts/labels and JSON export in the UI.
+- No human-review queue is emitted or displayed. Unknown Request selection remains fail-closed and does not substitute another Request.
+- These are evidence-pattern classifications, not semantic/factual verdicts. Exact text recurrence does not prove semantic agreement/truth; a unique statement is not declared false; round-only text is not declared a contradiction; URL presence is not source verification.
+
+### Exact feature-head acceptance — `9853e1509de223c659f4ca9c8905edca97a17bc8`
+
+- AI Council CI / release package, PR run [#47801799332](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47801799332): SUCCESS — `1,247 passed / 3 skipped`; release candidate, detached SHA-256 and archive integrity passed; artifact `16050518856`.
+- AI Council CI push [#47801788771](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47801788771): SUCCESS.
+- Mobile/Auth browser acceptance [#47801799121](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47801799121): SUCCESS; phone viewport and nested Auth login/encrypted restore/account-switching both SUCCESS.
+- Voice [#47801799189](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47801799189): SUCCESS.
+- Isolated local Supabase RLS/two-account tests [#47801799142](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47801799142): SUCCESS; local stack startup, migrations, RLS tests and teardown all passed.
+- Dependabot Python Compatibility was SKIPPED by its configured condition.
+- A first test attempt on an earlier feature head exposed one missing `hashlib` import in the new test; that test-only issue was fixed and all acceptance results above apply to the final head.
+
+### Exact Production merge-SHA acceptance — `13f0224110b6e61a347ed976484897bc1d6488e5`
+
+- AI Council CI [#47802284397](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47802284397): SUCCESS — `1,247 passed / 3 skipped`; release ZIP/checksum/round-trip and artifact upload passed; artifact `16051542362`.
+- Mobile phone-viewport [#47802284600](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47802284600): SUCCESS. Nested Auth job was SKIPPED on this push event; PR-head nested Auth acceptance is SUCCESS as recorded above.
+- Voice [#47802284480](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47802284480): SUCCESS, 2 passed.
+- HOTFIX164.15 [#47802284579](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47802284579): SUCCESS; production-core/version contract PASS, `1,247 passed / 3 skipped`. Publish-after-final-closure was SKIPPED; this is not Worker deployment evidence.
+- HOTFIX164.16 [#47802284841](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47802284841): SUCCESS; production-core/scope guards PASS, `1,247 passed / 3 skipped`.
+- HOTFIX164.17 [#47802284719](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47802284719): SUCCESS; production-core/scope guards PASS, `1,247 passed / 3 skipped`.
+
+### Separate current Cloudflare / Runtime evidence
+
+- Read-only Controlled Account workflow [#47802284801](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47802284801) completed execution SUCCESS, but its report's internal evidence classification is **`PARTIAL_UNVERIFIED`**, not PASS. Report SHA-256: `7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623`; artifact `16051597025`, artifact digest `sha256:3076e9ace9eea1a6e4bf9b36c173fce6fd95fb197f928b837dc6e3530089430f`. Missing/inaccessible Workers AI analytics and Billable Usage do not prove zero usage or zero cost.
+- No Cloudflare Worker source file changed; no Worker deployment is claimed. HOTFIX164.15 publish-after-final-closure was SKIPPED.
+- The existing owner-attested Streamlit Runtime record is bound to the prior SHA `083bd6b...` only. A new exact-SHA live Streamlit process attestation for `13f0224110b6e61a347ed976484897bc1d6488e5` has not been supplied. Do not reuse the prior Runtime evidence for the new Production SHA.
+
+### Scope and anti-repeat
+
+- Phase 4 uses standard-library deterministic processing only; provider/API calls 0, external network requests 0, billing probes 0, DB writes 0, new Message/Request/Round records 0. No Production DB/Auth/RLS, secrets, permissions, billing, Cloudflare Worker or account settings were modified; no paid operation occurred.
+- The release source is merged to protected Production. This is not proof that a running hosted Streamlit process has already loaded the new SHA.
+- Strict $0 and the owner's separate `PUBLIC BETA — GO` decision remain unchanged. Do not reopen Phases 1–3 or any other CLOSED/PASS gate.
+- Anti-repeat: PR #178 and all listed exact-head checks are COMPLETED. Do not recreate the PR or repeat successful tests unless a relevant source/configuration change or concrete regression occurs.
+
+Evidence note: [PR #178 Phase 4 automated evidence assessment](../evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md), report SHA-256 `c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe`. Matching Issue #79 checkpoint: [comment #7479498025](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7479498025).
