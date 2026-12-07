@@ -10112,3 +10112,26 @@ The following post-merge workflows were each verified as completed SUCCESS again
 - Strict $0 remains in force as policy; actual account-wide charges / Free entitlement remain **NOT INDEPENDENTLY VERIFIED**.
 - Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7487671430.
 - PR #185 is the designated review path to pin this superseding record into the protected authoritative evidence branch.
+
+
+---
+
+## Superseding checkpoint — hosted Streamlit Runtime owner-attested on exact PR #184 Production SHA (2026-12-07)
+
+### Exact Runtime SHA — PASS
+- The owner supplied a fresh in-app Runtime diagnostic for Production SHA `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`.
+- Runtime source: `git_rev_parse_HEAD`; reference branch `gitops-v0.4-final`; Runtime Match `True`.
+- Current Streamlit process start: `2026-12-07 19:01:52 AST` / `2026-12-07 16:01:52 UTC`; PID `293`; process metadata source `linux_procfs`.
+- HOTFIX123 Release Identity Gate: `PASS`; frozen provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- V26.3 Authoritative Conversation Persistence · Message→Request→Round Chain; HOTFIX145 Core Preserved.
+- GitHub's protected Production branch ref was independently re-read and equals `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`, matching the owner-supplied Runtime checkout SHA exactly.
+- Classification: **PASS — OWNER-ATTESTED EXACT PRODUCTION SHA MATCH**. Runtime/process metadata came from the owner; the assistant did not independently inspect the hosted process table or remote `/proc`.
+- This supersedes the immediately preceding statement that the hosted Runtime was not yet attested on `e4e4d9b...`. The Runtime identity delta for this SHA is now CLOSED. PID 293 is point-in-time evidence and must not be reused after a host restart or Production commit.
+
+### Safety and remaining residuals
+- No conversation was submitted and no provider API/inference call, database/Auth/RLS write, Worker deployment/configuration/traffic mutation, secret/credential, billing/account/scope/permission change, or paid operation was performed.
+- Existing exact Production CI/browser/HOTFIX checks were not repeated.
+- Cloudflare Controlled Account report remains `PARTIAL_UNVERIFIED`: Billable Usage V2 usage/cost 403 code 1171, V1 coverage false, billing-profile and unpaid-invoice details 404. These do not establish account-wide $0 or a Free plan. Previously owner-attested dashboard observations remain accepted; do not ask the owner to repeat them.
+- Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Strict $0 remains the operating policy; actual account-wide zero charges are not independently verified.
+- Independent Runtime evidence: `evidence/continuation/20261207-pr184-hosted-runtime-owner-attestation.md`.
+- Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7488003635.
