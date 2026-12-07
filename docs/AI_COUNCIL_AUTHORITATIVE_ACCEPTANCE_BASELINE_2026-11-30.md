@@ -10200,3 +10200,18 @@ The following post-merge workflows were each verified as completed SUCCESS again
 - Independent owner-supplied result file: `evidence/continuation/20261207-gemini-live-preflight-restored.md`.
 - Matching Issue #79 evidence checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7491007888.
 - Anti-repeat: do not repeat successful exact-Production tests, provider calls, or account dashboard reads. The preflight is already captured and must not be repeated absent a concrete regression.
+
+
+---
+
+## 2026-12-07 — Post-Gemini Production review and next Runtime gate
+
+- Current `gitops-v0.4-final` HEAD re-read directly from GitHub: `1e05566382c54d7fbd7800e3573ba61d23901768`; PR #133 is the latest Production merge.
+- Exact-SHA push workflows already SUCCESS: AI Council CI #47881319305, HOTFIX164.15 #47881319304, HOTFIX164.16 #47881319331 and HOTFIX164.17 #47881319143. Controlled Account workflow #47881319395 succeeded, but its internal report remains PARTIAL_UNVERIFIED. No passing check was repeated.
+- The owner-supplied preflight confirms Gemini seat 2 locally eligible with four approved models and zero network/provider/billing calls. It is not a provider response, quota proof, or external Google Free-tier/billing verification.
+- The preflight does not include Runtime checkout SHA. Prior PID 293 / Runtime attestation belongs only to `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`; do not reuse it for current SHA. The next narrow delta is one fresh full Sidebar Runtime diagnostic for `1e05566382c54d7fbd7800e3573ba61d23901768`, without sending a chat message or provider request.
+- PR #175 and #176 are stale-base dependency PRs (base `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`), have no reviews/threads, and required AI Council CI plus Dependabot Compatibility failed. Logs prove package installation and frozen release identity succeeded, but the protected release builder rejects `requirements.txt` as an unauthorized baseline modification. Neither PR is merge-ready; do not bypass or weaken the release guard. Any new dependency proposal needs a dedicated governance design, current Production base, a current package patch and all exact-head checks.
+- Active ruleset #25483477 was re-read: linear history, squash-only, CI context `CI / regression-and-package`, review-thread resolution, no deletion/non-fast-forward; approval count remains zero and code-owner approval disabled. No ruleset change was made.
+- Current exact-Production Cloudflare report remains PARTIAL_UNVERIFIED (V2 usage/cost 403 code 1171, V1 coverage false, billing detail 404); this does not prove zero cost or Free entitlement. Do not repeat existing dashboard observations/report absent new access/evidence.
+- No new safe Production source change was identified. Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Strict $0, no-provider-call, no-secret and no account/Worker/Auth/RLS/billing mutation constraints remain.
+- Detailed continuation note: `evidence/continuation/20261207-post-gemini-release-review-and-next-gate.md`.
