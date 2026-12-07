@@ -77,13 +77,13 @@ The source-level hold remains active. Do not remove it until account-level Worke
 
 The owner's paired Google AI Studio screenshots remain accepted as Free Tier/no billing evidence for exact project ID `gen-lang-client-0662159229`; no further screenshots are requested.
 
-The key that was previously exposed in chat is treated as compromised. It must be revoked in AI Studio and never reused. The assistant did not use, test, hash, store, transmit or configure it. A replacement key must be created for the same project and its Key Type must be verified as `AUTH`. The assistant does not have access to the authenticated AI Studio or Streamlit Community Cloud secrets settings, so no replacement key or Streamlit Secret write was performed.
+The key previously exposed in chat is treated as compromised and must never be reused. Follow Google's official leaked-key sequence: create a replacement key in the exact project, update the deployed app and verify it is active, then disable/delete the exposed key. Do not delete the old key before the replacement is confirmed active, because this may interrupt the app. Since 2026-05-28, new keys created in AI Studio are automatically Authentication keys; still confirm the replacement's Key Type is `AUTH`. Official guidance: https://ai.google.dev/gemini-api/docs/api-key. The assistant did not create, test, hash, store, transmit or configure a key and did not write Streamlit Secrets.
 
 Owner-only next operations:
 
-1. Revoke the chat-exposed key in AI Studio.
-2. Create a replacement key under project `gen-lang-client-0662159229`; confirm the key's Type is `AUTH`.
-3. In Streamlit Community Cloud → app Settings → Secrets, update the replacement key and these bindings:
+1. Create a replacement key under project `gen-lang-client-0662159229`; new keys created in AI Studio are Authentication keys by default since 2026-05-28, but confirm the replacement's Key Type is `AUTH`.
+2. In Streamlit Community Cloud → app Settings → Secrets, update the replacement key and these bindings:
+3. After confirming the app uses the replacement key, disable/delete the exposed old key in Google Cloud Console. Never reuse it; Google recommends proving the replacement is active before disabling the old key to avoid interruption.
    - `GEMINI_API_ZERO_COST_CONFIRMED=true`
    - `GEMINI_PROJECT_ID=gen-lang-client-0662159229`
    - `GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID=gen-lang-client-0662159229`
