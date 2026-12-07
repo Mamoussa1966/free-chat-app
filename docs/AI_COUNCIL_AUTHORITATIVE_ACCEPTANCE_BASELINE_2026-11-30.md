@@ -10409,4 +10409,4 @@ OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free API
 - Owner release decision remains **PUBLIC BETA — GO**. G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. This technical hold is an explicit provider-dispatch safety state and does not overwrite the owner's separate release decision.
 - Do not repeat the exact-head regression/HOTFIX/Worker account reads just completed unless source/configuration changes or a concrete regression appears.
 - Durable continuation report: `evidence/continuation/20261207-pr191-cloudflare-account-free-hard-hold.md`.
-- Next Issue #79 checkpoint is to be recorded after this evidence-only PR is merged.
+- Issue #79 checkpoint recorded after the evidence-only PR merge: comment #7496213824 (2026-12-07).

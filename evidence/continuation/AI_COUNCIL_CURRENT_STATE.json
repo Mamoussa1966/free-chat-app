@@ -1147,7 +1147,8 @@
     "strict_zero_dollar": true,
     "no_provider_inference": true,
     "no_billing_or_secret_write": true,
-    "next_owner_action": "Create a replacement AUTH key for project gen-lang-client-0662159229, store it with exact project/fingerprint bindings in Streamlit Community Cloud Secrets, verify Gemini eligibility/runtime on d55d046..., then disable/delete the exposed old key. Never paste either key into chat."
+    "next_owner_action": "Create a replacement AUTH key for project gen-lang-client-0662159229, store it with exact project/fingerprint bindings in Streamlit Community Cloud Secrets, verify Gemini eligibility/runtime on d55d046..., then disable/delete the exposed old key. Never paste either key into chat.",
+    "latest_issue_79_comment_id": 7496213824
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -1380,7 +1381,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7491007888,
+  "latest_issue_79_comment_id": 7496213824,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3564,5 +3565,11 @@
       "After confirming replacement is active, disable/delete exposed old key. Never reuse it."
     ],
     "official_key_guidance": "https://ai.google.dev/gemini-api/docs/api-key; Google recommends proving replacement is active before disabling/deleting compromised key. New AI Studio keys are Authentication keys since 2026-05-28; verify the type."
+  },
+  "latest_issue_79_checkpoint": {
+    "id": 7496213824,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7496213824",
+    "recorded_at": "2026-12-07",
+    "summary": "PR191 Cloudflare source hard hold and PR192 evidence merge; owner release decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged."
   }
 }
