@@ -5,6 +5,7 @@ import os
 import re
 import json
 import hashlib
+import hmac
 import threading
 import time
 from dataclasses import dataclass
@@ -46,6 +47,10 @@ GEMINI_ZERO_COST_MODEL_ALLOWLIST = frozenset({
     "gemini-3.1-flash-lite",
 })
 GEMINI_FREE_TIER_CONFIRMATION_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED"
+GEMINI_PROJECT_ID_SETTING = "GEMINI_PROJECT_ID"
+GEMINI_CONFIRMED_PROJECT_ID_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID"
+GEMINI_CONFIRMED_KEY_SHA256_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256"
+GEMINI_PROJECT_ID_PATTERN = re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
 
 # Cloudflare Workers AI: only the non-frontier model explicitly documented as
 # available on Workers Free is enabled. The 10,000-Neuron daily allocation is
@@ -514,10 +519,42 @@ def get_model_candidates(seat: Seat) -> Tuple[str, ...]:
     return _parse_models(_setting(seat.model_env) or "")
 
 
-def gemini_free_tier_is_confirmed() -> bool:
-    """True only after the operator explicitly confirms Google AI Studio Free Tier."""
+def gemini_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
+    """Require Free-tier attestation to match the exact project and API key in use.
+
+    This binding invalidates stale confirmation after a project switch or key
+    rotation. It is an operator attestation, not a Google billing-state API.
+    """
     value = str(_setting((GEMINI_FREE_TIER_CONFIRMATION_SETTING,)) or "").strip().lower()
-    return value in {"1", "true", "yes", "on"}
+    if value not in {"1", "true", "yes", "on"}:
+        return False
+
+    project_id = str(_setting((GEMINI_PROJECT_ID_SETTING,)) or "").strip()
+    confirmed_project_id = str(
+        _setting((GEMINI_CONFIRMED_PROJECT_ID_SETTING,)) or ""
+    ).strip()
+    if (
+        not GEMINI_PROJECT_ID_PATTERN.fullmatch(project_id)
+        or not GEMINI_PROJECT_ID_PATTERN.fullmatch(confirmed_project_id)
+        or project_id != confirmed_project_id
+    ):
+        return False
+
+    credential = (
+        str(api_key).strip()
+        if api_key is not None
+        else str(_setting(("GEMINI_API_KEY", "GOOGLE_API_KEY")) or "").strip()
+    )
+    if not credential:
+        return False
+
+    expected_fingerprint = str(
+        _setting((GEMINI_CONFIRMED_KEY_SHA256_SETTING,)) or ""
+    ).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_fingerprint):
+        return False
+    actual_fingerprint = hashlib.sha256(credential.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(expected_fingerprint, actual_fingerprint)
 
 
 def cloudflare_workers_free_plan_is_confirmed() -> bool:
@@ -2012,8 +2049,8 @@ def transcribe_audio_gemini(audio_bytes: bytes, mime_type: str, credential: Opti
     mime = str(mime_type or "").split(";", 1)[0].strip().lower()
     if not re.fullmatch(r"audio/[a-z0-9!#$&^_.+\\-]+", mime):
         return {"status": "FAILED", "text": "", "error": "class=invalid_audio_mime; Audio MIME type is not supported.", "model": "", "latency": 0, "attempted_models": []}
-    if not gemini_free_tier_is_confirmed():
-        return {"status": "FAILED", "text": "", "error": "class=zero_cost_policy_blocked; Confirm that the Google AI Studio project uses the Free Tier before voice transcription.", "model": "", "latency": 0, "attempted_models": []}
+    if not gemini_free_tier_is_confirmed(api_key=key):
+        return {"status": "FAILED", "text": "", "error": "class=zero_cost_policy_blocked; Confirm that the current Google AI Studio Free Tier project and API key are bound before voice transcription.", "model": "", "latency": 0, "attempted_models": []}
     configured_transcription_models = _parse_models(_setting(("GEMINI_TRANSCRIBE_MODEL",)) or "")
     candidates = tuple(
         model for model in configured_transcription_models
