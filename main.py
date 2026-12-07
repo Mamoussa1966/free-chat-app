@@ -7546,54 +7546,67 @@ def run_app() -> None:
                 )
                 st.code(decision_record["integrity_sha256"], language=None)
 
-                # Phase 3: one read-only dossier joins the existing Request export,
-                # cross-provider evidence matrix and cross-round comparison.
+                # Phase 3 dossier + Phase 4 automatic evidence classification.
                 evidence_dossier = build_request_evidence_dossier(
                     chat, str(selected_history_request_id)
                 )
-                with st.expander("🧭 ملف الأدلة المتكامل — المرحلة الثالثة", expanded=False):
+                with st.expander("🧭 ملف الأدلة المتكامل — المرحلة الثالثة والتقييم الآلي — المرحلة الرابعة", expanded=False):
                     if evidence_dossier["status"] == "READY":
                         st.caption(
-                            "حزمة أدلة واحدة للطلب المحدد: إجابات منقحة، مرشحات التطابق النصي، "
-                            "مقارنة الجولات، وفهرس المصادر. لا يوجد حكم آلي على المعنى أو صحة الوقائع."
+                            "تُحلل الأدلة تلقائيًا بقواعد حتمية على السجل الموجود، دون طابور مراجعة بشرية "
+                            "أو استدعاء نماذج أو خدمات خارجية."
                         )
                         summary = evidence_dossier["evidence_summary"]
                         summary_cols = st.columns(2)
                         summary_cols[0].metric("إجابات ناجحة", summary["successful_response_count"])
-                        summary_cols[1].metric("مرشحات تطابق نصي", summary["shared_exact_text_candidate_count"])
-                        review_cols = st.columns(2)
-                        review_cols[0].metric("عناصر للمراجعة", summary["human_review_item_count"])
-                        review_cols[1].metric("مصادر مرجعية", summary["source_url_count"])
-                        st.markdown("**حالة المراجعة البشرية:** لم يُسجل قرار — يلزم فحص الادعاءات والمصادر.")
-                        st.caption(
-                            f"التقييم الدلالي: {evidence_dossier['semantic_assessment']} · "
-                            f"التحقق الخارجي من المصادر: {evidence_dossier['source_verification']}"
+                        summary_cols[1].metric("تصنيفات آلية", summary["automated_classification_count"])
+                        result_cols = st.columns(2)
+                        result_cols[0].metric("تطابق نصي بين مزودين", summary["exact_text_corroboration_count"])
+                        result_cols[1].metric("عبارات من مصدر واحد", summary["single_provider_only_count"])
+                        variation_cols = st.columns(2)
+                        variation_cols[0].metric("اختلافات بين الجولات", summary["cross_round_variation_count"])
+                        variation_cols[1].metric("روابط مرجعية", summary["source_url_count"])
+                        automated = evidence_dossier["automated_assessment"]
+                        st.markdown(
+                            f"**حالة الأتمتة:** {automated['status']} · "
+                            f"**التصنيف الإجمالي:** {automated['overall_classification']}"
                         )
-                        if evidence_dossier["review_queue"]:
-                            with st.expander("عبارات ومواضع تحتاج مراجعة", expanded=False):
-                                for review_item in evidence_dossier["review_queue"][:12]:
+                        st.caption(
+                            f"المنهج: {automated['method']} · "
+                            f"التقييم الدلالي: {evidence_dossier['semantic_assessment']} · "
+                            f"التحقق الواقعي: {evidence_dossier['factual_verification']} · "
+                            f"التحقق من المصادر: {evidence_dossier['source_verification']}"
+                        )
+                        if automated["claim_classifications"]:
+                            with st.expander("نتائج التصنيف الآلي للعبارات", expanded=False):
+                                for claim in automated["claim_classifications"][:24]:
                                     st.markdown(
-                                        f"**{review_item['kind']} · {review_item['provider']} · "
-                                        f"{review_item['seat']} · Round {review_item['round']}**"
+                                        f"**{claim['classification']} · "
+                                        f"{claim['provider_count']} مزوّد · "
+                                        f"{claim['citation_url_count']} رابط مرجعي**"
                                     )
-                                    st.text(review_item["statement"])
-                                    if review_item["citations"]:
-                                        for citation in review_item["citations"]:
-                                            st.markdown(f"- {citation}")
+                                    st.text(claim["statement_excerpt"])
+                                    st.caption(
+                                        "الجولات: " + (
+                                            ", ".join(str(value) for value in claim["rounds"])
+                                            if claim["rounds"] else "غير محددة"
+                                        ) + " · حالة الرابط: " + claim["citation_status"]
+                                    )
                         st.download_button(
-                            "⬇️ تصدير ملف الأدلة المتكامل للطلب المحدد",
+                            "⬇️ تصدير ملف الأدلة والتقييم الآلي للطلب المحدد",
                             data=serialize_safe_decision_record(evidence_dossier),
-                            file_name=f"AI_Council_Evidence_Dossier_{selected_history_entry['ordinal']:03d}.json",
+                            file_name=f"AI_Council_Automated_Evidence_{selected_history_entry['ordinal']:03d}.json",
                             mime="application/json",
-                            key=f"council_phase3_dossier_{history_chat_key}_{selected_history_entry['ordinal']}",
+                            key=f"council_phase4_automated_evidence_{history_chat_key}_{selected_history_entry['ordinal']}",
                             use_container_width=True,
                         )
                         st.caption(
-                            "التصدير قراءة فقط من Request قائم؛ لا ينشئ سجلات جديدة ولا يستدعي مزودي الخدمة أو الشبكة."
+                            "تصنيف التطابق يصف تكرار النص فقط ولا يثبت صحة الوقائع. الروابط لم تُفتح؛ "
+                            "لم يحدث استدعاء مزوّد أو طلب شبكة أو كتابة في قاعدة البيانات."
                         )
                         st.code(evidence_dossier["integrity_sha256"], language=None)
                     else:
-                        st.info("لا يتوفر سجل Request قائم مطابق؛ أُوقف إنشاء ملف الأدلة دون استخدام أي سجل بديل.")
+                        st.info("لا يتوفر سجل Request قائم مطابق؛ أُوقف التقييم الآلي دون استخدام أي سجل بديل.")
     _render_production_core_validation()
     harness_report = st.session_state.get("last_hotfix141_harness") or []
     if harness_report:
