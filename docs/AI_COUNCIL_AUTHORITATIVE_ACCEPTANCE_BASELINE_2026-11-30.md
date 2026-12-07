@@ -10135,3 +10135,33 @@ The following post-merge workflows were each verified as completed SUCCESS again
 - Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Strict $0 remains the operating policy; actual account-wide zero charges are not independently verified.
 - Independent Runtime evidence: `evidence/continuation/20261207-pr184-hosted-runtime-owner-attestation.md`.
 - Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7488003635.
+
+
+---
+
+## 2026-12-07 — PR #186 merged; authoritative Runtime attestation pinned
+
+### Merge and evidence state
+- Owner authorization to merge/publish PR #186 was given explicitly in the current conversation.
+- PR #186 is **CLOSED / MERGED by squash** into the authoritative evidence branch, not Production.
+- PR head: `77513cee6eb76ae5506bed34452765ffeea0d719`; base SHA before merge: `5195cdea2bd5a146821a69a603a18d164a0c5764`.
+- Squash merge SHA: `3baa26f37e74f7b8099f4095a5c150816d035a29`.
+- Four files were merged: this Baseline, Current State `2026-12-07.27`, Continuity Protocol, and `evidence/continuation/20261207-pr184-hosted-runtime-owner-attestation.md`.
+- PR-head Push CI #47862316935 and post-merge Push CI #47864197031 both completed **SUCCESS**.
+- Issue #79 merge checkpoint: [comment #7488366433](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7488366433).
+
+### Runtime acceptance retained
+- The owner-attested Streamlit Runtime remains an exact match to Production SHA `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`: `git_rev_parse_HEAD`, branch `gitops-v0.4-final`, Runtime Match=True; HOTFIX123 PASS; frozen Provider identity; V26.3 Message→Request→Round and HOTFIX145 preserved.
+- Process start `2026-12-07 19:01:52 AST / 16:01:52 UTC`, PID 293 and `linux_procfs` source remain **owner-supplied** process evidence; no direct remote process inspection is claimed. Point-in-time only; re-attest after a host restart or Production SHA change.
+
+### Production-release request — correct scope
+- The owner subsequently requested that appropriate changes also be released to Production and that work continue through closure.
+- PR #186 is evidence-only: its four files update the authoritative acceptance record, state index, continuity protocol and Runtime attestation note. It contains **no application source, migration, Worker, Auth, provider or runtime behavior change** and targets the evidence branch.
+- Therefore PR #186 was **not** copied or retargeted to `gitops-v0.4-final`. Promoting documentation-only evidence to the application branch would create an unrelated Production source change/redeploy risk without changing application behavior, and could invalidate the point-in-time Runtime/process attestation.
+- This is not a refusal of the owner's Production-release request: any actual application change selected for release must be based on current Production, pass the relevant exact-head and post-merge gates, and preserve the strict $0 policy. No suitable new application-source PR was established by PR #186.
+
+### Unchanged decision and residuals
+- Production `gitops-v0.4-final` remains exactly `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`; PR #186 did not deploy or alter the hosted application.
+- Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
+- Exact Cloudflare account-wide $0 / Free entitlement remains **NOT INDEPENDENTLY VERIFIED**. The latest exact-Production Controlled Account report remains `PARTIAL_UNVERIFIED`; preserve the owner's previously reported Free/no-invoice/no-visible-usage UI observations without repetition. No billing scope, token, account, plan or Worker setting was changed.
+- No provider/API inference, paid operation, chat submission, Production/Auth/RLS/DB mutation, secret, permission, Cloudflare Worker deploy/settings/traffic change, or billing mutation occurred.

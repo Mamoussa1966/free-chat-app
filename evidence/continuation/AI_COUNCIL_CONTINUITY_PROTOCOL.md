@@ -395,3 +395,16 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Cloudflare account-wide billing remains PARTIAL_UNVERIFIED / NOT independently verified as $0. Preserve the accepted owner dashboard evidence and do not repeat it.
 - Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
 - Independent note: `evidence/continuation/20261207-pr184-hosted-runtime-owner-attestation.md`; Issue #79 comment #7488003635.
+
+
+---
+
+## 2026-12-07 — Owner Production-release request and PR #186 evidence closure
+
+- The owner authorized merging/publishing PR #186 and then requested that applicable changes also be deployed to Production, continuing work through closure.
+- PR #186 is CLOSED / MERGED at `3baa26f37e74f7b8099f4095a5c150816d035a29` on the authoritative acceptance branch. Its PR-head and post-merge Push CI checks (#47862316935 and #47864197031) both passed.
+- PR #186 is evidence-only and contains no application source or runtime behavior change. Do not copy/retarget evidence-only files to the protected `gitops-v0.4-final` branch merely to create a Production commit. That would cause unrelated source/deployment churn and invalidate current point-in-time Runtime identity evidence without an app fix.
+- Interpret the owner's Production-release request as authorization to release a relevant, tested application change through the protected Production PR path. It does not waive exact-head CI, safety checks, the $0 policy, or the requirement to avoid unrelated, stale, conflicting, or already-superseded PRs.
+- Existing exact Production Runtime remains owner-attested at `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`; process details are point-in-time owner evidence. Re-attest after a new Production SHA or host restart.
+- G9 remains CLOSED / PASS WITH RECORDED RESIDUALS; account-wide Cloudflare $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED. Preserve accepted owner UI observations and do not repeat them. No Billing Read scope, token, plan, account, Worker setting, traffic, or billing change is authorized by this release request.
+- Latest Issue #79 checkpoint at the time of this state update: #7488366433.
