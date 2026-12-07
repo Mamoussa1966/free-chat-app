@@ -255,7 +255,7 @@ def test_phase3_integrated_request_dossier_is_read_only_redacted_and_human_revie
     )
     serialized = json.dumps(report, ensure_ascii=False, sort_keys=True)
 
-    assert report["schema"] == "ai-council-integrated-evidence-dossier/v1"
+    assert report["schema"] == "ai-council-integrated-evidence-dossier/v2"
     assert report["status"] == "READY"
     assert report["decision_readiness"] == "AUTOMATED_EVIDENCE_CLASSIFICATION_COMPLETE"
     assert report["automated_assessment"]["status"] == "COMPLETED"
