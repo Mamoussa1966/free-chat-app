@@ -9793,3 +9793,35 @@ The enabled daily report automation instructions were replaced with a dynamic, d
 - PR #179 Phase 5 and all exact-head acceptance checks remain complete; do not rerun them due solely to the new Runtime attestation.
 - Production source remains unchanged by this update. This is evidence/instructions-only documentation on the evidence branch.
 - The daily automation remains enabled, report-only, and on its existing DAILY / Asia-Riyadh schedule. Its instructions now read authoritative state dynamically instead of embedding stale phase/SHA snapshots.
+
+
+## Superseding checkpoint — Phase 6 source-content verification merged (2026-12-07)
+
+- PR #180: https://github.com/Mamoussa1966/free-chat-app/pull/180 — merged by squash.
+- Feature branch `feat/phase6-source-content-verification-20261207`; feature head `a5fe4de80651f00ce56246c248ed716788866726`.
+- Protected Production `gitops-v0.4-final` exact merge/HEAD: `40dda1eb81737858565bb498a15612d22de784c0`; independently re-read after merge.
+- Implementation: new `council_source_verification.py`, explicit click-to-fetch UI in `main.py`, and `tests/test_council_source_verification.py`. One bounded public HTTPS GET per explicit click; validated DNS addresses and pinned IP connection; TLS hostname verification; rejects redirects, non-HTTPS, credentials, query/fragment, IP literals, private DNS answers, nonstandard ports and unsupported content types; bounded timeout/body size; raw and extracted content SHA-256.
+- Evidence labels: `SUPPORTING_TEXT_CANDIDATE`, `NO_DIRECT_SUPPORT_FOUND`, `INSUFFICIENT_EVIDENCE`. This is lexical screening only, not semantic reasoning or a factual truth oracle. Semantic = `NOT_COMPUTED_NO_MODEL`; factual verification = `NOT_PROVEN_REQUIRES_DOMAIN_AND_CONTEXT_REVIEW`. No live app-session fetch of a real source/claim was part of CI.
+- No provider/model API calls, paid services, billing probes, secrets, DB/Auth/RLS writes, or Message/Request/Round mutations.
+
+### Phase 6 exact-head acceptance
+PR checks:
+- AI Council CI #47813879346 SUCCESS, 1,254 passed / 3 skipped; ZIP SHA-256 `106df6a88eb19bc0a6459d7f443554d95a4476d4aa3d068e7790f06abb436fd9`; artifact #16056312781, digest `sha256:ed67e0851f3b851271818d7f7594eb424f53b6bb0d2b0522c89948a5958baa59`.
+- Mobile/Auth #47813879221 SUCCESS; Voice #47813879440 SUCCESS; isolated local RLS #47813879342 SUCCESS.
+
+Production:
+- AI Council CI #47814173258 SUCCESS, 1,254 passed / 3 skipped; ZIP SHA-256 `5f4e894eaff580701f1366648d3372aec822144a62c64232e0ef144814c17fd7`; artifact #16057666354, digest `sha256:8caa555699ae04f3948a4891493dff8ce948a72b0a070a23faead416ee895122`.
+- HOTFIX164.16 #47814173158 SUCCESS, 1,254 passed / 3 skipped; artifact #16056623113.
+- HOTFIX164.17 #47814173257 SUCCESS, 1,254 passed / 3 skipped; artifact #16057595586.
+- HOTFIX164.15 #47814173222 SUCCESS, 1,254 passed / 3 skipped; existing publish gate SKIPPED.
+- Mobile #47814173276 SUCCESS; Auth job skipped on push by existing condition (PR-head Auth passed); Voice #47814173174 SUCCESS.
+- Supabase Preview #146612280136 SUCCESS; no migration files changed.
+- Cloudflare Workers Builds #146613091541 SUCCESS; automatic Build ID `5c826398-139c-4a1c-9277-144b6ddcdbdb`. Worker source/config files were not changed; active traffic and post-build health were not independently verified.
+- Automatically triggered read-only Controlled Account workflow #47814173148: workflow SUCCESS, internal report remains `PARTIAL_UNVERIFIED`, report SHA-256 `aeb83d657bb6acffac7dd40574bdc6e9c8250774f368984a4c8564891ee3678a`, artifact #16056228609 (digest `sha256:ddf4d2d57910248bd6b793f2c5b952503d6011a32afedae730c3f6147d9dd1ed`). Does not prove zero cost/Free plan and does not reopen G9.
+
+### Independent result and current decision
+- Independent report: `evidence/continuation/20261207-pr180-phase6-source-content-verification.md`; SHA-256 `bfe3ba13bee4af01d5795873102943c587c443780f20642cb41b27d6b6ea7155`; bound to inspected Production SHA `40dda1eb81737858565bb498a15612d22de784c0`.
+- Matching Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7481231552.
+- Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+- Last owner-attested Runtime diagnostic is for prior SHA `0adccfcd8a321ef0ace7748c83f29140eb346b99`; no Runtime attestation is claimed for new SHA `40dda1eb81737858565bb498a15612d22de784c0`. Do not reuse prior PID/process data.
+- No manual Worker, traffic, billing, account, token, secret, permission or Production DB/Auth/RLS mutation occurred.
