@@ -462,6 +462,37 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
                 exact=False,
             ).wait_for(state="visible", timeout=15_000)
+            # Phase 6 is exposed directly in the Sidebar, but remains fail-closed
+            # for this empty chat: no saved Request means no source fetch is possible.
+            sidebar = page.locator('[data-testid="stSidebar"]')
+            assert sidebar.get_by_text("🧪 المرحلة السادسة — فحص محتوى المصدر", exact=True).is_visible()
+            phase6_button = sidebar.get_by_role("button", name="فحص محتوى المصدر المحدد")
+            assert phase6_button.is_visible()
+            assert phase6_button.is_disabled()
+
+            # The pre-send snapshot copy control is deliberately compact and copies
+            # the complete serialized JSON, not only the visible summary.
+            preflight_group = sidebar.locator('[data-testid="stExpander"]').filter(
+                has_text="تفاصيل لقطة ما قبل الإرسال"
+            ).first
+            preflight_details = preflight_group.locator("details")
+            assert preflight_details.count() == 1
+            assert preflight_details.evaluate("(element) => element.open") is False
+            preflight_details.locator("summary").click()
+            preflight_copy_frame = preflight_group.frame_locator("iframe")
+            preflight_copy_button = preflight_copy_frame.get_by_role(
+                "button", name="نسخ لقطة ما قبل الإرسال"
+            )
+            preflight_copy_button.wait_for(state="visible", timeout=10_000)
+            preflight_copy_button.click()
+            preflight_copy_frame.get_by_text("✓ تم نسخ اللقطة", exact=True).wait_for(
+                state="visible", timeout=10_000
+            )
+            copied_preflight = json.loads(page.evaluate("navigator.clipboard.readText()"))
+            assert isinstance(copied_preflight.get("eligible_seats"), list)
+            assert isinstance(copied_preflight.get("blocked_seats"), list)
+            preflight_details.locator("summary").click()
+
             # The sidebar was expanded earlier to validate its controls.
             # Its mobile collapse chevron sits at the right edge of the drawer.
             sidebar = page.locator('[data-testid="stSidebar"]')
