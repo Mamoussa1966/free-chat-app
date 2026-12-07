@@ -35,7 +35,8 @@
       "runtime_evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md",
       "current_state_prior_update_commit": "8cd2d4ba5aa85b63c007d6927f8a2f19dcb8385a",
       "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-      "daily_automation_prompt": "UPDATED_IN_PLACE_AFTER_PR174_RUNTIME_ATTESTATION"
+      "daily_automation_prompt": "UPDATED_IN_PLACE_AFTER_PR174_RUNTIME_ATTESTATION",
+      "current_state_update_commit": "9b1b78d1117b9194dc399c4bb2aa8155e817433a"
     }
   },
   "owner_release_decision": {
