@@ -520,40 +520,68 @@ def get_model_candidates(seat: Seat) -> Tuple[str, ...]:
 
 
 def gemini_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
-    """Require Free-tier attestation to match the exact project and API key in use.
+    """Require explicit Free-tier confirmation and the active configured Gemini key.
 
-    This binding invalidates stale confirmation after a project switch or key
-    rotation. It is an operator attestation, not a Google billing-state API.
+    Backward compatibility: an existing deployment that has only the original
+    GEMINI_API_ZERO_COST_CONFIRMED flag remains valid. If any project/key binding
+    field is configured, all three binding values must be complete and match.
+    This prevents partially configured or stale stronger attestations from
+    silently falling back to legacy mode. The flag is still an operator
+    attestation, not a Google billing-state API.
     """
     value = str(_setting((GEMINI_FREE_TIER_CONFIRMATION_SETTING,)) or "").strip().lower()
     if value not in {"1", "true", "yes", "on"}:
+        return False
+
+    configured_credential = str(
+        _setting(("GEMINI_API_KEY", "GOOGLE_API_KEY")) or ""
+    ).strip()
+    if api_key is None:
+        active_credential = configured_credential
+    else:
+        supplied_credential = str(api_key).strip()
+        if not supplied_credential:
+            return False
+        if configured_credential and not hmac.compare_digest(
+            supplied_credential, configured_credential
+        ):
+            return False
+        # The voice entry point historically receives the captured credential
+        # directly. Preserve that contract when no setting lookup is available;
+        # whenever a configured key exists, the supplied key must match it.
+        active_credential = configured_credential or supplied_credential
+
+    if not active_credential:
         return False
 
     project_id = str(_setting((GEMINI_PROJECT_ID_SETTING,)) or "").strip()
     confirmed_project_id = str(
         _setting((GEMINI_CONFIRMED_PROJECT_ID_SETTING,)) or ""
     ).strip()
+    expected_fingerprint = str(
+        _setting((GEMINI_CONFIRMED_KEY_SHA256_SETTING,)) or ""
+    ).strip().lower()
+
+    # Preserve the original production configuration when none of the newer
+    # binding fields exists. The explicit Free-tier flag and active credential
+    # remain mandatory; voice uses the credential passed by the application.
+    if not any((project_id, confirmed_project_id, expected_fingerprint)):
+        return True
+
+    # Once project/key binding is used, require the complete tuple AND the
+    # stored active key. Never downgrade a partial or unconfigured binding.
     if (
         not GEMINI_PROJECT_ID_PATTERN.fullmatch(project_id)
         or not GEMINI_PROJECT_ID_PATTERN.fullmatch(confirmed_project_id)
         or project_id != confirmed_project_id
+        or not re.fullmatch(r"[0-9a-f]{64}", expected_fingerprint)
     ):
         return False
 
-    credential = (
-        str(api_key).strip()
-        if api_key is not None
-        else str(_setting(("GEMINI_API_KEY", "GOOGLE_API_KEY")) or "").strip()
-    )
-    if not credential:
-        return False
-
-    expected_fingerprint = str(
-        _setting((GEMINI_CONFIRMED_KEY_SHA256_SETTING,)) or ""
-    ).strip().lower()
-    if not re.fullmatch(r"[0-9a-f]{64}", expected_fingerprint):
-        return False
-    actual_fingerprint = hashlib.sha256(credential.encode("utf-8")).hexdigest()
+    # For text dispatch active_credential comes from the current Secret. For
+    # voice dispatch it is the credential supplied by the caller (and checked
+    # above against any configured Secret). Bind the exact credential in use.
+    actual_fingerprint = hashlib.sha256(active_credential.encode("utf-8")).hexdigest()
     return hmac.compare_digest(expected_fingerprint, actual_fingerprint)
 
 
