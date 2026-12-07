@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.11",
+  "snapshot_version": "2026-12-07.12",
   "purpose": "Current operational state after Phase 3 PR #177 integrated evidence dossier merged to protected Production and exact-head acceptance.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -29,9 +29,18 @@
       "cloudflare_status": "PARTIAL_UNVERIFIED",
       "controlled_account_run_id": 47802284801,
       "controlled_account_report_sha256": "7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623",
-      "prior_runtime_sha_not_reusable": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c"
+      "prior_runtime_sha_not_reusable": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
+      "continuity_protocol_update_commit": "f7d9ac68cf6aea78e416f8410c95e2167b6a9035",
+      "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
+      "daily_automation_updated_at": "2026-12-07T10:47:34.602242Z"
     },
-    "latest_issue_79_comment_before_this_snapshot": 7479498025
+    "latest_issue_79_comment_before_this_snapshot": 7479498025,
+    "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
+    "continuity_protocol_update_commit": "f7d9ac68cf6aea78e416f8410c95e2167b6a9035",
+    "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
+    "daily_automation_updated_at": "2026-12-07T10:47:34.602242Z",
+    "daily_automation_id": "6b13ea528fa081918aa532e69c381463"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -1005,12 +1014,12 @@
     "automation_id": "6b13ea528fa081918aa532e69c381463",
     "status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
     "schedule": "DAILY — Asia/Riyadh",
-    "next_run_time": "2026-12-07T09:00:00+03:00",
+    "next_run_time": "2026-12-08T09:00:00+03:00",
     "prompt_updated_on": "2026-12-07",
     "owner_confirmed_closures_included": true,
     "report_only": true,
-    "prompt_refresh": "Updated after Phase 3 PR #177 merge at 083bd6b... and exact feature/Production checks. Do not repeat completed checks or surface completed Phase 3 as pending.",
-    "last_instruction_refresh": "Updated after exact-Production-SHA Streamlit Runtime owner attestation for 083bd6b, recorded in Baseline, Issue #79, Current State and Continuity Protocol; daily report-only schedule preserved.",
+    "prompt_refresh": "Updated after PR #178 Phase 4 merge at 13f0224110b6e61a347ed976484897bc1d6488e5. Daily report now understands automatic deterministic evidence classification, the no-human-review flow, exact-head feature/Production acceptance, the separate PARTIAL_UNVERIFIED Controlled Account report, and the unverified new live Runtime SHA. Schedule remains enabled DAILY / Asia-Riyadh; report-only.",
+    "last_instruction_refresh": "2026-12-07T10:47:34.602242Z — Phase 4 PR #178 checkpoint and anti-repeat policy refreshed; schedule unchanged.",
     "prompt_updated_after_phase2": true
   },
   "pr_169": {
