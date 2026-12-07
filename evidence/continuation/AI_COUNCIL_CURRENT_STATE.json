@@ -1,53 +1,38 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.14",
+  "snapshot_version": "2026-12-07.15",
   "purpose": "Current operational state after Phase 4 PR #178 Production merge, exact Runtime owner attestation, and Cloudflare evidence clarification.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "539c99b1d63d082b5dd922b2fbf877f09cd44fdb",
+    "baseline_blob_sha_before_this_snapshot": "cb6f0150aa119c9bc35bf3a92f2d6c9b53abdbe1",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7479992695,
-    "precedence": "Production remains 13f0224110b6e61a347ed976484897bc1d6488e5. Owner's live Runtime diagnostic now matches that exact SHA and is PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH. Cloudflare Controlled Account remains PARTIAL_UNVERIFIED, is not evidence of zero cost, and is correctly classified as a residual; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS and PUBLIC BETA — GO remains unchanged. No Cloudflare/Billing/Worker or other Production mutation occurred.",
+    "latest_issue_comment_before_this_snapshot": 7480462458,
+    "precedence": "Production source is Phase 5 at exact merge SHA 0adccfcd8a321ef0ace7748c83f29140eb346b99. Phase 5 tests pass. Owner PUBLIC BETA — GO remains unchanged. G9 remains CLOSED with residuals. Cloudflare billing report remains PARTIAL_UNVERIFIED. Workers Builds automatically generated a version on Production push, but active traffic/health is unverified. New hosted Streamlit runtime SHA attestation is pending.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "baseline_blob_sha": "539c99b1d63d082b5dd922b2fbf877f09cd44fdb",
-      "production_head": "13f0224110b6e61a347ed976484897bc1d6488e5",
-      "production_branch_compare": "PROTECTED_BRANCH_EXACT_PR178_MERGE_SHA",
-      "phase4_pr": 178,
-      "phase4_feature_head": "9853e1509de223c659f4ca9c8905edca97a17bc8",
-      "phase4_merge_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
-      "phase4_evidence_file": "evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md",
-      "phase4_evidence_file_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
-      "phase4_evidence_file_blob_sha": "9a15d8f5a780b85a1ef32d0cfa932916cb84b008",
-      "issue_79_comment_id": 7479992695,
-      "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+      "baseline_blob_sha": "cb6f0150aa119c9bc35bf3a92f2d6c9b53abdbe1",
+      "continuity_protocol_blob_sha": "2e3bf7476c0086a42bebd518eb0c87fb61a0443b",
+      "production_head": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+      "production_branch_compare": "PROTECTED_BRANCH_EXACT_PR179_MERGE_SHA",
+      "pr": 179,
+      "feature_head": "e445675bca37d86f9baee0c956c64876ea4dd5a0",
+      "merge_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+      "latest_issue_comment_id": 7480462458,
+      "phase5_evidence_file": "evidence/continuation/20261207-pr179-phase5-source-traceability.md",
+      "phase5_evidence_file_blob_sha": "8acdfe13d90a621686b5a9572db0029b9da0e190",
       "cloudflare_status": "PARTIAL_UNVERIFIED",
-      "controlled_account_run_id": 47802284801,
-      "controlled_account_report_sha256": "7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623",
-      "prior_runtime_sha_not_reusable": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
-      "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
-      "continuity_protocol_update_commit": "f7d9ac68cf6aea78e416f8410c95e2167b6a9035",
-      "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
-      "daily_automation_updated_at": "2026-12-07T10:47:34.602242Z",
-      "runtime_checkout_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
-      "runtime_process_started_at_ast": "2026-12-07 13:53:25 AST",
-      "runtime_process_started_at_utc": "2026-12-07 10:53:25 UTC",
-      "runtime_pid": 292,
-      "runtime_metadata_source": "linux_procfs",
-      "runtime_provenance": "Owner-supplied process diagnostic reconciled to independently fetched protected Production ref; assistant did not directly inspect hosted process table or /proc.",
-      "runtime_cloudflare_evidence_file": "evidence/continuation/20261207-pr178-runtime-and-cloudflare-clarification.md",
-      "runtime_cloudflare_evidence_sha256": "cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28",
-      "runtime_cloudflare_evidence_blob_sha": "0d29598f61d2bb048db84395880dc2f4227fa3a7",
-      "baseline_previous_blob_sha": "208f257a4b50d5d0a01ebc57c2230a7259b524f0",
-      "report_date": "2026-12-07",
-      "latest_issue_79_comment_id": 7479992695,
-      "continuity_protocol_blob_sha": "fc4db5b78e426bdd41ba2eb792c87a59747b41ab",
-      "state_snapshot_before_this_update": "2026-12-07.13"
+      "controlled_account_run_id": 47808827243,
+      "controlled_account_report_sha256": "f6d01413f04b0ba2ec88ae6b8afc4f72df997750086804e798bc487377d5aed8",
+      "worker_build_check_run": 146594040164,
+      "worker_build_id": "1daa3c03-1973-4c36-be4e-f65d2d856b0e",
+      "worker_version_id": "88dfc9c6-00f0-4b5b-8380-bf07f75e58eb",
+      "runtime_status": "NOT_ATTESTED_AFTER_PR179_MERGE",
+      "runtime_checkout_sha_required": "0adccfcd8a321ef0ace7748c83f29140eb346b99"
     },
     "latest_issue_79_comment_before_this_snapshot": 7479498025,
     "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
@@ -64,70 +49,125 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "13f0224110b6e61a347ed976484897bc1d6488e5",
+    "head": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 178,
+    "latest_merged_pr": 179,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "13f0224110b6e61a347ed976484897bc1d6488e5",
+    "merge_commit": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-07T10:39:14Z",
+    "merged_at_utc": "2026-12-07T11:18:45Z",
     "commit_scope": [
       "build_release.py",
       "council_auto_adjudication.py",
       "council_evidence_tools.py",
       "main.py",
-      "tests/test_council_evidence_tools.py",
-      "tests/test_council_mobile_ux.py"
+      "tests/test_council_evidence_tools.py"
     ],
-    "summary": "Phase 4 replaces Phase 3's human-review queue with deterministic automatic evidence-pattern classification over one explicitly selected existing Request dossier. It adds SHA-256-sealed classifications and UI export; no semantic/factual truth verdict is claimed.",
-    "evidence": "evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md",
+    "summary": "Phase 5 offline source-to-claim/provider/seat/round traceability merged and exact-head Production checks passed; semantic/factual source verification remains explicitly unperformed.",
+    "evidence": "evidence/continuation/20261207-pr179-phase5-source-traceability.md",
     "evidence_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
-    "owner_authorization": "User explicitly authorized creation, merge and promotion of the Phase 4 PR in the 2026-12-07 continuation."
+    "owner_authorization": "User explicitly authorized creation, merge and promotion of Phase 5 PR #179 in this conversation."
   },
   "exact_head_checks": {
-    "head": "13f0224110b6e61a347ed976484897bc1d6488e5",
-    "result": "ALL_REQUIRED_PHASE4_PRODUCTION_POSTMERGE_CHECKS_SUCCESS",
-    "runs": [
+    "head": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+    "result": "PHASE5_PRODUCTION_POSTMERGE_CHECKS_SUCCESS_WITH_CLOUDFLARE_AND_RUNTIME_RESIDUALS",
+    "feature_head": "e445675bca37d86f9baee0c956c64876ea4dd5a0",
+    "feature_head_runs": [
       {
         "name": "AI Council CI",
-        "run_id": 47802284397,
+        "run_id": 47808330789,
+        "conclusion": "success",
+        "tests": "1248 passed / 3 skipped"
+      },
+      {
+        "name": "AI Council CI push",
+        "run_id": 47808361446,
+        "conclusion": "success",
+        "tests": "1248 passed / 3 skipped"
+      },
+      {
+        "name": "Mobile phone viewport",
+        "run_id": 47808361302,
+        "job_id": 146592047360,
         "conclusion": "success"
       },
       {
-        "name": "Mobile UI acceptance browser smoke",
-        "run_id": 47802284600,
+        "name": "Supabase Auth UI",
+        "run_id": 47808361302,
+        "job_id": 146592047817,
         "conclusion": "success"
       },
       {
-        "name": "Voice virtual-microphone browser smoke",
-        "run_id": 47802284480,
+        "name": "Voice virtual microphone",
+        "run_id": 47808361330,
         "conclusion": "success"
+      },
+      {
+        "name": "Isolated local Supabase RLS",
+        "run_id": 47808361390,
+        "conclusion": "success"
+      }
+    ],
+    "production_postmerge_runs": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47808827316,
+        "conclusion": "success",
+        "tests": "1248 passed / 3 skipped",
+        "candidate_zip_sha256": "359d3b25b7dd3872e93053db13621b959401163ad836c8df50dfa36ef23c8e14"
+      },
+      {
+        "name": "Full regression / Production Core / ZIP roundtrip",
+        "run_id": 47808827371,
+        "conclusion": "success",
+        "tests": "1248 passed / 3 skipped",
+        "candidate_zip_sha256": "560f5cc3a5c80717c5b52ac4d5a4c79889f0a0e31128cb44912f075eca4ac9a5"
       },
       {
         "name": "HOTFIX164.15",
-        "run_id": 47802284579,
-        "conclusion": "success"
+        "run_id": 47808827286,
+        "conclusion": "success",
+        "publish_after_closure": "skipped"
       },
       {
         "name": "HOTFIX164.16",
-        "run_id": 47802284841,
+        "run_id": 47808827365,
         "conclusion": "success"
       },
       {
         "name": "HOTFIX164.17",
-        "run_id": 47802284719,
+        "run_id": 47808827371,
         "conclusion": "success"
+      },
+      {
+        "name": "Mobile UI phone viewport",
+        "run_id": 47808827344,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice virtual microphone",
+        "run_id": 47808827241,
+        "conclusion": "success"
+      },
+      {
+        "name": "Controlled account read-only",
+        "run_id": 47808827243,
+        "conclusion": "workflow_success_report_classification_PARTIAL_UNVERIFIED"
+      },
+      {
+        "name": "Supabase Preview",
+        "check_run_id": 146594002308,
+        "conclusion": "success"
+      },
+      {
+        "name": "Cloudflare Workers Builds",
+        "check_run_id": 146594040164,
+        "conclusion": "success",
+        "build_id": "1daa3c03-1973-4c36-be4e-f65d2d856b0e",
+        "worker_version_id": "88dfc9c6-00f0-4b5b-8380-bf07f75e58eb"
       }
     ],
-    "feature_head": "9853e1509de223c659f4ca9c8905edca97a17bc8",
-    "feature_runs": {
-      "ai_council_ci": 47801799332,
-      "push_ci": 47801788771,
-      "mobile_auth": 47801799121,
-      "voice": 47801799189,
-      "isolated_rls": 47801799142
-    },
-    "repeat_policy": "Do not rerun successful exact-head checks absent a relevant source/configuration change or concrete regression."
+    "repeat_policy": "Do not rerun successful Phase 5 feature or Production exact-head checks absent relevant source change or concrete regression."
   },
   "gate_matrix": {
     "production_persistence": {
@@ -181,11 +221,11 @@
         ]
       },
       "latest_cloudflare_residual": {
-        "production_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+        "production_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
         "report_status": "PARTIAL_UNVERIFIED",
-        "run_id": 47802284801,
-        "report_sha256": "7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623",
-        "note": "The owner restated the expected classification. Do not report PASS or zero cost. This does not reopen G9 or change PUBLIC BETA — GO."
+        "run_id": 47808827243,
+        "report_sha256": "f6d01413f04b0ba2ec88ae6b8afc4f72df997750086804e798bc487377d5aed8",
+        "note": "Workflow success is distinct from report classification; do not infer zero Cloudflare usage/cost or a Free plan. No effect on G9 closure or owner PUBLIC BETA — GO."
       }
     },
     "auth_refresh": {
@@ -800,20 +840,21 @@
   },
   "current_user_visible_summary": {
     "recorded_on": "2026-12-07",
-    "production_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
-    "latest_pr": 178,
+    "production_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+    "latest_pr": 179,
     "pr_state": "CLOSED_MERGED",
-    "phase4_status": "MERGED_AND_EXACT_HEAD_POSTMERGE_CHECKS_PASS",
-    "phase4_feature_head": "9853e1509de223c659f4ca9c8905edca97a17bc8",
-    "phase4_tests": "1247 passed / 3 skipped",
-    "phase4_postmerge": "AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17 SUCCESS",
+    "phase5_status": "MERGED_PRODUCTION_EXACT_HEAD_CHECKS_PASS",
+    "phase5_feature_head": "e445675bca37d86f9baee0c956c64876ea4dd5a0",
+    "phase5_tests": "1248 passed / 3 skipped",
+    "phase5_postmerge": "CI, Production Core, ZIP, Mobile, Voice and HOTFIX164.15/.16/.17 SUCCESS; H164.15 publish skipped",
     "owner_release_decision": "PUBLIC BETA — GO",
     "strict_zero_dollar": true,
-    "evidence_file": "evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md",
-    "evidence_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
-    "hosted_streamlit_runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "hosted_streamlit_runtime_status": "NOT_ATTESTED_AFTER_PR179_MERGE",
     "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED",
-    "cloudflare_interpretation": "Correctly retained as a residual; no zero-cost proof. Worker usage_model=standard is a billing-risk signal, not definitive account-plan proof."
+    "cloudflare_workers_build": "Automatic integration build issued version 88dfc9c6-00f0-4b5b-8380-bf07f75e58eb; source/config unchanged; active traffic/health unverified.",
+    "evidence_file": "evidence/continuation/20261207-pr179-phase5-source-traceability.md",
+    "evidence_note_blob_sha": "8acdfe13d90a621686b5a9572db0029b9da0e190"
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -1046,7 +1087,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7479992695,
+  "latest_issue_79_comment_id": 7480462458,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -1776,5 +1817,62 @@
     "evidence_file": "evidence/continuation/20261207-pr178-runtime-and-cloudflare-clarification.md",
     "evidence_sha256": "cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28",
     "evidence_blob_sha": "0d29598f61d2bb048db84395880dc2f4227fa3a7"
-  }
+  },
+  "phase5": {
+    "status": "MERGED_PRODUCTION_EXACT_HEAD_CHECKS_PASS",
+    "pr": 179,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/179",
+    "feature_branch": "feat/phase5-source-traceability-20261207",
+    "feature_head": "e445675bca37d86f9baee0c956c64876ea4dd5a0",
+    "merge_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+    "merged_at_utc": "2026-12-07T11:18:45Z",
+    "deliverables": [
+      "Deterministic offline URL syntax/risk classification and source deduplication.",
+      "SHA-256 source references mapped to available claim references and provider/seat/round attribution.",
+      "Integrated Phase 5 register in selected-Request evidence dossier, integrity seal, UI and regression tests.",
+      "Explicit limits: no DNS, HTTP, TLS, page-content verification, semantic review or factual fact-checking."
+    ],
+    "feature_tests": "1248 passed / 3 skipped; Mobile/Auth/Voice/RLS exact-head checks passed.",
+    "production_tests": "1248 passed / 3 skipped; CI, Production Core, ZIP round-trip, Mobile, Voice, HOTFIX164.15/.16/.17 all successful; H164.15 publish step skipped.",
+    "artifacts": {
+      "feature_candidate_sha256": "1d81f7b54cf053de753616b5838f9b7cde08270d8dbcddb0807cf86ae611880c",
+      "production_ci_candidate_sha256": "359d3b25b7dd3872e93053db13621b959401163ad836c8df50dfa36ef23c8e14",
+      "production_core_candidate_sha256": "560f5cc3a5c80717c5b52ac4d5a4c79889f0a0e31128cb44912f075eca4ac9a5"
+    },
+    "cloudflare_controlled_account": {
+      "workflow_run_id": 47808827243,
+      "workflow_conclusion": "success",
+      "report_status": "PARTIAL_UNVERIFIED",
+      "report_sha256": "f6d01413f04b0ba2ec88ae6b8afc4f72df997750086804e798bc487377d5aed8",
+      "artifact_id": 16055096941,
+      "artifact_digest": "sha256:6ba409ebc20f6b5ae628ff7a8bd46e67d274efc9803384cb576da6c8155d957d",
+      "interpretation": "Not proof of zero usage/cost or a Free plan; G9 remains closed with residuals."
+    },
+    "worker_build": {
+      "check_run_id": 146594040164,
+      "status": "SUCCESS_AUTOMATIC_INTEGRATION_BUILD_AND_VERSION_ISSUED",
+      "build_id": "1daa3c03-1973-4c36-be4e-f65d2d856b0e",
+      "version_id": "88dfc9c6-00f0-4b5b-8380-bf07f75e58eb",
+      "source_unchanged": true,
+      "source_blob_sha": "688a4856ef404fb7c50a6ae61289bf9008bb3f56",
+      "wrangler_blob_sha": "17c8771a9a507aecb4e19c7bc1b13345d701ae6b",
+      "package_blob_sha": "809b40a823c1a824fd6c8260fbd85ab0b27bf0ac",
+      "readme_blob_sha": "c91c6c9094e5534cc03960e92ab66afe7b2d3a08",
+      "active_traffic_and_health": "NOT_INDEPENDENTLY_VERIFIED",
+      "note": "Cloudflare native Workers Builds integration automatically ran on Production push and generated a new Worker version; no Worker source/config or manual traffic/settings change was made."
+    },
+    "runtime_status": "NOT_ATTESTED_AFTER_PR179_MERGE",
+    "prior_runtime_sha_not_reusable": "13f0224110b6e61a347ed976484897bc1d6488e5",
+    "required_new_runtime_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+    "evidence_file": "evidence/continuation/20261207-pr179-phase5-source-traceability.md",
+    "evidence_note_blob_sha": "8acdfe13d90a621686b5a9572db0029b9da0e190"
+  },
+  "hosted_runtime_after_pr179": {
+    "status": "NOT_ATTESTED_AFTER_PR179_MERGE",
+    "target_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+    "previous_owner_attestation_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+    "rule": "Do not reuse Phase 4 owner runtime diagnostic for this new merge SHA; require a fresh owner-supplied diagnostic only for exact SHA 0adccfcd8a321ef0ace7748c83f29140eb346b99."
+  },
+  "baseline_update_commit": "36c3f83fd9fd4307a86958b09a7531f9fffea589",
+  "continuity_protocol_update_commit": "2e75dbfe557944baa26f47108a6137fe356d6a55"
 }
