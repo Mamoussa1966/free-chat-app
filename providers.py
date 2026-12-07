@@ -2167,12 +2167,23 @@ def transcribe_audio_gemini(audio_bytes: bytes, mime_type: str, credential: Opti
         attempted.append(model)
         try:
             data = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", {"x-goog-api-key": key, "Content-Type": "application/json"}, {"contents": [{"role": "user", "parts": [{"text": "Transcribe the attached audio exactly as spoken. Return only the transcription. Preserve Arabic, English, numbers, and names. Do not summarize."}, {"inlineData": {"mimeType": mime, "data": encoded}}]}]}, _configured_provider_timeout_seconds())
+            if not isinstance(data, dict):
+                raise ProviderError("Gemini transcription response envelope is invalid", 200, "execution_identity_mismatch")
+            provider_model_version = str(data.get("modelVersion") or "").strip()
+            if not _gemini_model_identity_matches(model, provider_model_version):
+                raise ProviderError("Gemini transcription modelVersion is missing or mismatched", 200, "execution_identity_mismatch")
             text = _gemini_text(data)
             if not text:
                 raise ProviderError("Gemini returned no transcription text", error_class="empty_response")
-            return {"status": "SUCCESS", "text": text, "error": None, "model": model, "latency": round(time.perf_counter() - started, 3), "attempted_models": attempted}
+            return {
+                "status": "SUCCESS", "text": text, "error": None,
+                "model": model, "provider_model_version": provider_model_version,
+                "provider_response_id": str(data.get("responseId") or ""),
+                "latency": round(time.perf_counter() - started, 3),
+                "attempted_models": attempted,
+            }
         except ProviderError as exc:
             last_error = exc
-            if exc.error_class in {"not_configured", "configuration", "deadline_exceeded"} or _canonical_error_classification(exc.error_class) == "AUTHENTICATION_ERROR" or index == len(candidates) - 1:
+            if exc.error_class in {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch"} or _canonical_error_classification(exc.error_class) == "AUTHENTICATION_ERROR" or index == len(candidates) - 1:
                 break
     return {"status": "FAILED", "text": "", "error": _diagnostic(last_error, key), "model": attempted[-1] if attempted else "", "latency": round(time.perf_counter() - started, 3), "attempted_models": attempted}
