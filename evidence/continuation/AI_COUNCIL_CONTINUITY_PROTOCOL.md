@@ -231,3 +231,42 @@ Anti-repeat: Current-SHA Runtime attestation is COMPLETED. Cloudflare `PARTIAL_U
 - Previous owner Streamlit Runtime attestation applies only to SHA `13f0224110b6e61a347ed976484897bc1d6488e5`; new Production SHA is not yet owner-attested.
 - Continue strict $0/no paid provider API/no secret, permission, billing, Production DB/Auth/RLS or manual Worker change. Do not rerun passing checks without relevant source change/regression.
 - Full evidence: `evidence/continuation/20261207-pr179-phase5-source-traceability.md`.
+
+
+## Superseding checkpoint — Phase 5 exact-SHA Runtime PASS and future follow-up discipline (2026-12-07)
+
+### Current live Runtime
+- Production branch `gitops-v0.4-final` and owner-supplied `git_rev_parse_HEAD` both report `0adccfcd8a321ef0ace7748c83f29140eb346b99`; the protected GitHub ref was independently fetched and matches exactly.
+- Owner Runtime diagnostic: process start `2026-12-07 14:26:01 AST / 11:26:01 UTC`, PID `289`, metadata `linux_procfs`, HOTFIX123 PASS, frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`, Runtime Match=True, V26.3 Message→Request→Round authoritative chain, HOTFIX145 Core Preserved.
+- Classification: **`PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`** for this SHA.
+- The process diagnostics remain owner-supplied; GitHub source/branch equality is independently verified. Assistant did not inspect hosted `/proc`. This is point-in-time evidence.
+- Independent file: `evidence/continuation/20261207-pr179-live-runtime-owner-attestation.md`; SHA-256 `81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b`.
+- Do not request or repeat this Runtime diagnostic for this exact SHA. A later Production SHA requires only a new diagnostic for that new SHA.
+
+### Mandatory continuity startup order
+1. Read this Continuity Protocol and `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json` first. Resolve the newest user request, latest state, user-action ledger, completed items and `do_not_request_again` flags before deciding what work is wanted.
+2. Read the newest authoritative Acceptance Baseline from the evidence branch.
+3. Read all Issue #79 comments and identify the newest actual comment.
+4. Re-read the protected Production branch SHA.
+5. Reuse existing exact-SHA CI, workflow and Cloudflare evidence; inspect only a relevant delta.
+6. Inspect PR/review threads only when relevant to the actual user request.
+7. Do not infer a task from an old roadmap or stale automation prompt. The user's latest explicit request controls the task.
+
+### Non-negotiable future behavior
+- Never reopen a gate recorded CLOSED/PASS unless new authoritative evidence demonstrates a concrete regression or the owner explicitly asks to review that gate.
+- Never request information already provided for the same SHA, scope or user-action key.
+- Never repeat successful tests/workflows absent a relevant source/configuration change, a concrete reproducible regression, or explicit owner request.
+- Never present unrelated historical topics, PRs, old risks, or completed actions as current pending work.
+- Never change Production, merge/close/reopen PRs, deploy, dispatch/rerun a workflow, or change database/Auth/RLS, Worker/traffic, billing, secrets, permissions or account settings without specific owner authorization for that exact operation.
+- Report only material deltas since the latest synchronized state. Do not retell the project's history.
+- Keep the owner release decision separate from technical evidence; preserve `PUBLIC BETA — GO` unless the owner explicitly revokes it. G9 remains closed with its recorded residuals.
+
+### Three-layer evidence retention
+1. Personal continuity: carry forward important decisions/results in available conversation or Memory context when supported. Never claim that a manual Memory write occurred when no explicit memory-write capability is available.
+2. Permanent GitHub records: for each material owner-authorized checkpoint, synchronize the authoritative Baseline, Current State JSON and one matching newest Issue #79 comment. Preserve exact commit/PR/workflow/artifact identifiers, hashes, status and provenance.
+3. Independent result artifact: keep the original inspection result as a separate file, bind it to the exact inspected Production commit, compute and record the file SHA-256, and link it from the Baseline and Issue #79.
+
+Do not create duplicate report files or daily history entries when no material state changed. The daily automation remains report-only; it must not write GitHub or Production. Interactive updates are performed only when supported by a new user request and applicable authorization.
+
+### Current residual interpretation
+Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer Free plan or zero cost. The Workers Builds automatic version creation recorded after PR #179 is separate from verified active traffic/health. Neither residual reopens G9 or changes the owner decision. Do not run another report or modify Worker, billing, token or permissions merely to clear a residual.
