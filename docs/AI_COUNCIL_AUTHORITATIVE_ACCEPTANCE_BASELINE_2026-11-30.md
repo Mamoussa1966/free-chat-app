@@ -9707,3 +9707,43 @@ Anti-repeat: current-SHA Runtime is completed. The Cloudflare report remains an 
 - Current State snapshot `2026-12-07.14`; update commit `da910a361d345fdf2c8fae2f76532f753b3b7bd5`.
 - Continuity Protocol's matching Runtime/Cloudflare checkpoint remains recorded in `evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md`; newest update is linked from this evidence branch.
 - Status remains split and must not be conflated: Runtime = `PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`; Controlled Account content = `PARTIAL_UNVERIFIED`; G9 remains CLOSED with recorded residuals; owner `PUBLIC BETA — GO` remains unchanged.
+
+
+## Phase 5 — Offline source-to-claim traceability — 2026-12-07
+
+PR [#179](https://github.com/Mamoussa1966/free-chat-app/pull/179) merged by squash at `0adccfcd8a321ef0ace7748c83f29140eb346b99`; protected Production branch `gitops-v0.4-final` was re-read and matches the merge SHA exactly. Feature head was `e445675bca37d86f9baee0c956c64876ea4dd5a0`.
+
+Phase 5 adds deterministic local URL syntax/risk inspection and an SHA-256-sealed source-to-claim register to the existing Phase 3/4 dossier. It maps sanitized URLs to claim references and available provider/seat/round attribution, and displays the register in a collapsed UI panel. It deliberately does **not** fetch URLs, resolve DNS, verify TLS/domain reputation/page contents, perform semantic review, or fact-check claims. `HTTPS_URL_SYNTAX_VALID_ONLY` is syntax-only, not source trust or factual truth.
+
+Files changed: `council_auto_adjudication.py`, `council_evidence_tools.py`, `main.py`, `tests/test_council_evidence_tools.py`, `build_release.py`. No Supabase migration/Auth/RLS source, secrets, settings, access scopes, billing configuration or Worker source/config were changed.
+
+### Phase 5 exact-head acceptance
+Feature head `e445675bca37d86f9baee0c956c64876ea4dd5a0`:
+- AI Council CI #47808330789 and #47808361446: SUCCESS, 1,248 passed / 3 skipped.
+- Mobile viewport #47808361302: SUCCESS.
+- Supabase Auth UI #47808361302: SUCCESS.
+- Voice #47808361330: SUCCESS.
+- Isolated local RLS #47808361390: SUCCESS; local stack, migrations, RLS tests and teardown all completed.
+- Feature candidate ZIP SHA-256: `1d81f7b54cf053de753616b5838f9b7cde08270d8dbcddb0807cf86ae611880c`.
+
+### Production exact-merge acceptance
+Production SHA `0adccfcd8a321ef0ace7748c83f29140eb346b99`:
+- AI Council CI #47808827316: SUCCESS, 1,248 passed / 3 skipped; candidate ZIP SHA-256 `359d3b25b7dd3872e93053db13621b959401163ad836c8df50dfa36ef23c8e14`.
+- Full regression/Production Core/ZIP round-trip #47808827371: SUCCESS, 1,248 passed / 3 skipped; candidate ZIP SHA-256 `560f5cc3a5c80717c5b52ac4d5a4c79889f0a0e31128cb44912f075eca4ac9a5`.
+- HOTFIX164.15 #47808827286: SUCCESS; publish step skipped by existing final-closure gate.
+- HOTFIX164.16 #47808827365: SUCCESS.
+- HOTFIX164.17 #47808827371: SUCCESS.
+- Mobile #47808827344: SUCCESS; Voice #47808827241: SUCCESS.
+- Supabase Preview #146594002308: SUCCESS; no migration files changed.
+- RLS and Auth UI were already successful on the exact feature PR head; Auth UI is skipped on the post-merge push by its existing condition.
+- Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+
+### Cloudflare integration side effect and residuals
+The native Cloudflare Workers and Pages GitHub integration automatically triggered on the Production push. Workers Builds check #146594040164 succeeded for `ai-council-cloudflare-canary`, Build ID `1daa3c03-1973-4c36-be4e-f65d2d856b0e`, Version ID `88dfc9c6-00f0-4b5b-8380-bf07f75e58eb`. The Worker README says the configured Production-branch integration runs its deploy command after build. Thus a new version was automatically produced by the integration although no Worker files were part of PR #179. The Worker source, wrangler config, package and README blobs were byte-identical before/after merge. No manual Worker settings, token, traffic routing or deploy command was changed. Active traffic allocation and post-deploy health were not independently verified.
+
+The read-only Controlled Account workflow #47808827243 completed successfully, but its internal report is `PARTIAL_UNVERIFIED`, report SHA-256 `f6d01413f04b0ba2ec88ae6b8afc4f72df997750086804e798bc487377d5aed8`, artifact #16055096941 (digest `sha256:6ba409ebc20f6b5ae628ff7a8bd46e67d274efc9803384cb576da6c8155d957d`). A successful workflow is not a billing PASS and does not prove zero usage/cost or a Free plan. G9 is not reopened.
+
+### Runtime and safety boundary
+The previous owner-attested Streamlit runtime diagnostic was bound to SHA `13f0224110b6e61a347ed976484897bc1d6488e5`; it cannot be reused for the new Production SHA. Current hosted Runtime status is `NOT_ATTESTED_AFTER_PR179_MERGE`. A new owner-supplied diagnostic is required only to close the live Runtime identity check for the new SHA.
+
+Phase 5 code path performed zero provider calls, HTTP requests, DNS resolution, billing probes, database writes, or Message/Request/Round creation. No paid APIs/providers, secrets, permissions, billing settings, Production DB/Auth/RLS settings, Worker source/config, or manual Cloudflare traffic changes were made. The Cloudflare GitHub integration's automatic Worker version creation is recorded separately above. Full report: `evidence/continuation/20261207-pr179-phase5-source-traceability.md`.
