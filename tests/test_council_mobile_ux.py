@@ -284,3 +284,13 @@ def test_phase2_history_and_cross_round_ui_are_read_only_and_selectable():
     assert "selected_history_request_id" in source
     assert "build_safe_decision_record(chat, str(selected_history_request_id))" in source
     assert "council_history_safe_record_" in source
+
+
+def test_phase3_integrated_evidence_dossier_is_selectable_and_read_only():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "build_request_evidence_dossier(" in source
+    assert "chat, str(selected_history_request_id)" in source
+    assert "AI_Council_Evidence_Dossier_" in source
+    assert "evidence_dossier['semantic_assessment']" in source
+    assert "evidence_dossier['source_verification']" in source
+    assert "council_phase3_dossier_" in source

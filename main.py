@@ -27,6 +27,7 @@ from council_evidence_tools import (
     build_dispatch_preflight,
     build_operational_evidence_cockpit,
     build_safe_decision_record,
+    build_request_evidence_dossier,
     serialize_safe_decision_record,
 )
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
@@ -7544,6 +7545,55 @@ def run_app() -> None:
                     "ومعرّفات Bridge الخام وأجسام HTTP الخام."
                 )
                 st.code(decision_record["integrity_sha256"], language=None)
+
+                # Phase 3: one read-only dossier joins the existing Request export,
+                # cross-provider evidence matrix and cross-round comparison.
+                evidence_dossier = build_request_evidence_dossier(
+                    chat, str(selected_history_request_id)
+                )
+                with st.expander("🧭 ملف الأدلة المتكامل — المرحلة الثالثة", expanded=False):
+                    if evidence_dossier["status"] == "READY":
+                        st.caption(
+                            "حزمة أدلة واحدة للطلب المحدد: إجابات منقحة، مرشحات التطابق النصي، "
+                            "مقارنة الجولات، وفهرس المصادر. لا يوجد حكم آلي على المعنى أو صحة الوقائع."
+                        )
+                        summary = evidence_dossier["evidence_summary"]
+                        summary_cols = st.columns(2)
+                        summary_cols[0].metric("إجابات ناجحة", summary["successful_response_count"])
+                        summary_cols[1].metric("مرشحات تطابق نصي", summary["shared_exact_text_candidate_count"])
+                        review_cols = st.columns(2)
+                        review_cols[0].metric("عناصر للمراجعة", summary["human_review_item_count"])
+                        review_cols[1].metric("مصادر مرجعية", summary["source_url_count"])
+                        st.markdown("**حالة المراجعة البشرية:** لم يُسجل قرار — يلزم فحص الادعاءات والمصادر.")
+                        st.caption(
+                            f"التقييم الدلالي: {evidence_dossier['semantic_assessment']} · "
+                            f"التحقق الخارجي من المصادر: {evidence_dossier['source_verification']}"
+                        )
+                        if evidence_dossier["review_queue"]:
+                            with st.expander("عبارات ومواضع تحتاج مراجعة", expanded=False):
+                                for review_item in evidence_dossier["review_queue"][:12]:
+                                    st.markdown(
+                                        f"**{review_item['kind']} · {review_item['provider']} · "
+                                        f"{review_item['seat']} · Round {review_item['round']}**"
+                                    )
+                                    st.text(review_item["statement"])
+                                    if review_item["citations"]:
+                                        for citation in review_item["citations"]:
+                                            st.markdown(f"- {citation}")
+                        st.download_button(
+                            "⬇️ تصدير ملف الأدلة المتكامل للطلب المحدد",
+                            data=serialize_safe_decision_record(evidence_dossier),
+                            file_name=f"AI_Council_Evidence_Dossier_{selected_history_entry['ordinal']:03d}.json",
+                            mime="application/json",
+                            key=f"council_phase3_dossier_{history_chat_key}_{selected_history_entry['ordinal']}",
+                            use_container_width=True,
+                        )
+                        st.caption(
+                            "التصدير قراءة فقط من Request قائم؛ لا ينشئ سجلات جديدة ولا يستدعي مزودي الخدمة أو الشبكة."
+                        )
+                        st.code(evidence_dossier["integrity_sha256"], language=None)
+                    else:
+                        st.info("لا يتوفر سجل Request قائم مطابق؛ أُوقف إنشاء ملف الأدلة دون استخدام أي سجل بديل.")
     _render_production_core_validation()
     harness_report = st.session_state.get("last_hotfix141_harness") or []
     if harness_report:
