@@ -7558,11 +7558,12 @@ def run_app() -> None:
                             "مقارنة الجولات، وفهرس المصادر. لا يوجد حكم آلي على المعنى أو صحة الوقائع."
                         )
                         summary = evidence_dossier["evidence_summary"]
-                        summary_cols = st.columns(4)
+                        summary_cols = st.columns(2)
                         summary_cols[0].metric("إجابات ناجحة", summary["successful_response_count"])
                         summary_cols[1].metric("مرشحات تطابق نصي", summary["shared_exact_text_candidate_count"])
-                        summary_cols[2].metric("عناصر للمراجعة", summary["human_review_item_count"])
-                        summary_cols[3].metric("مصادر مرجعية", summary["source_url_count"])
+                        review_cols = st.columns(2)
+                        review_cols[0].metric("عناصر للمراجعة", summary["human_review_item_count"])
+                        review_cols[1].metric("مصادر مرجعية", summary["source_url_count"])
                         st.markdown("**حالة المراجعة البشرية:** لم يُسجل قرار — يلزم فحص الادعاءات والمصادر.")
                         st.caption(
                             f"التقييم الدلالي: {evidence_dossier['semantic_assessment']} · "
