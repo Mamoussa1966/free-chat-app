@@ -408,3 +408,19 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Existing exact Production Runtime remains owner-attested at `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`; process details are point-in-time owner evidence. Re-attest after a new Production SHA or host restart.
 - G9 remains CLOSED / PASS WITH RECORDED RESIDUALS; account-wide Cloudflare $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED. Preserve accepted owner UI observations and do not repeat them. No Billing Read scope, token, plan, account, Worker setting, traffic, or billing change is authorized by this release request.
 - Latest Issue #79 checkpoint at the time of this state update: #7488366433.
+
+
+---
+
+## 2026-12-07 — Gemini restoration and owner-supplied live preflight
+
+- PR #133 restored compatibility with the original explicit Gemini Free-tier flag and the existing configured API key; it merged to Production at `1e05566382c54d7fbd7800e3573ba61d23901768`.
+- Optional project/key binding remains all-or-none and fail-closed if any binding field is present. The active configured key and the explicit allowlisted model set remain required.
+- Owner supplied a live app `zero-cost-dispatch-preflight/v1` captured at `2026-12-07T17:46:54.932375+00:00`: Gemini seat 2 is `eligible=true`, no block reason, and four approved candidates are listed.
+- The same output has no selected provider and reports zero network requests, zero provider API calls, and zero billing probes. Do not perform a provider inference merely to confirm this preflight.
+- This confirms local eligibility only. It does not prove Google's billing tier, remaining quota, actual provider response, or external zero cost.
+- The JSON does not contain Runtime checkout SHA. Do not claim exact hosted process/Production SHA match from this artifact; previous Runtime PID/SHA evidence remains bound to the prior Production commit.
+- Exact-Production AI Council CI, HOTFIX164.15/.16/.17 checks are already SUCCESS on `1e05566382c54d7fbd7800e3573ba61d23901768`; do not rerun them absent a relevant code change or reproducible regression.
+- The latest Controlled Account read-only workflow remains internally `PARTIAL_UNVERIFIED`; do not infer Cloudflare account-wide $0 or Free entitlement.
+- Matching Issue #79 comment #7491007888; independent owner-supplied result: `evidence/continuation/20261207-gemini-live-preflight-restored.md`.
+- Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`. Preserve strict $0 and no-secret/no-paid-call boundaries.

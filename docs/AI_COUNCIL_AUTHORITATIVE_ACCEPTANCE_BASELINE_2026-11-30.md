@@ -10165,3 +10165,38 @@ The following post-merge workflows were each verified as completed SUCCESS again
 - Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
 - Exact Cloudflare account-wide $0 / Free entitlement remains **NOT INDEPENDENTLY VERIFIED**. The latest exact-Production Controlled Account report remains `PARTIAL_UNVERIFIED`; preserve the owner's previously reported Free/no-invoice/no-visible-usage UI observations without repetition. No billing scope, token, account, plan or Worker setting was changed.
 - No provider/API inference, paid operation, chat submission, Production/Auth/RLS/DB mutation, secret, permission, Cloudflare Worker deploy/settings/traffic change, or billing mutation occurred.
+
+
+---
+
+## 2026-12-07 — Gemini restored; owner-supplied live preflight confirms eligibility after PR #133
+
+### Production repair
+- PR #133 (https://github.com/Mamoussa1966/free-chat-app/pull/133) is CLOSED / MERGED by squash to `gitops-v0.4-final` at exact Production SHA `1e05566382c54d7fbd7800e3573ba61d23901768`, merged at `2026-12-07T17:39:01Z`.
+- Previous Production SHA: `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`.
+- Root cause: PR #157 had changed the original explicit `GEMINI_API_ZERO_COST_CONFIRMED=true` attestation into a requirement for three additional settings (current project ID, matching confirmed project ID, and active API-key SHA-256). An existing deployment retaining the original flag and current key could therefore be blocked despite having worked previously.
+- PR #133 restores compatibility with the original explicit Free-tier flag, current configured `GEMINI_API_KEY` / `GOOGLE_API_KEY`, and approved Gemini model allowlist. The stronger project/key binding remains enforced as an all-or-none tuple whenever any of its fields is configured; partial/mismatched binding still fails closed. Voice credential checks remain.
+- Four-file scope only: `providers.py`, `tests/test_zero_cost_api_policy.py`, `README.md`, and `.streamlit/secrets.toml.example`. No production Secret or provider credential was read or changed; no new key was created.
+
+### Exact-head and post-merge verification
+- PR-head AI Council CI #47881025476 (push) and #47881037272 (pull_request): SUCCESS, 1,273 passed / 3 skipped; package ZIP and SHA-256 sidecar validation passed.
+- Exact-Production AI Council CI #47881319305: SUCCESS, 1,273 passed / 3 skipped; ZIP/SHA-256 validation passed; artifact #16088715330, digest `sha256:44ba8377e1bb7df05e368a1fba1200cb6f015f013680fb97eda688a536f82d71`.
+- HOTFIX164.15 #47881319304, HOTFIX164.16 #47881319331, and HOTFIX164.17 #47881319143: SUCCESS on exact Production SHA.
+- Read-only Controlled Account Acceptance #47881319395: workflow SUCCESS; its internal report remains `PARTIAL_UNVERIFIED`, report SHA-256 `f3fe8f2bab2f4afee3be4e30b48b80163e5455454221fd4709a350ec4379db78`, artifact #16086523518. Do not infer account-wide $0 / Free entitlement from this workflow success or missing/unsupported billing data.
+
+### Owner-supplied live preflight — Gemini local eligibility PASS
+- The owner supplied the live app's exact `zero-cost-dispatch-preflight/v1` output, captured at `2026-12-07T17:46:54.932375+00:00`.
+- Gemini seat 2: `eligible=true`, `block_reason=""`; candidates are exactly `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, and `gemini-3.1-flash-lite`.
+- Preflight readiness is `NO_PROVIDER_SELECTED`; selected provider keys are empty; `network_requests=0`, `provider_api_calls=0`, and `billing_probes=0`.
+- Cloudflare Workers AI seat 8 is also locally eligible. OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free-API guard.
+- This is direct owner-supplied evidence that the live application's local Gemini dispatch gate admits the existing seat and approved models. It is not a Gemini inference/provider-response test, proof of quota, or verification of Google's external billing plan. `external_billing_plan=NOT_VERIFIED_BY_LOCAL_PREFLIGHT`.
+
+### Hosted Runtime and remaining evidence boundary
+- The supplied JSON does not include `git_rev_parse_HEAD` or a Runtime checkout SHA. Therefore the hosted process-to-Production-SHA identity after PR #133 remains **NOT ATTESTED by this payload**.
+- Prior owner-attested Runtime SHA `e4e4d9b74d54416f30a4634b7a52ebb99c408c73` is historical and must not be reused as exact runtime proof for the new Production SHA.
+- Cloudflare account-wide Free/$0 entitlement remains **NOT INDEPENDENTLY VERIFIED**; G9 remains CLOSED and is not reopened by this residual.
+- Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
+- No provider inference/API call, secret read/write, key creation/rotation, paid operation, billing/account/scope/permission mutation, Worker deployment/settings/traffic change, or Auth/Supabase/RLS/database write occurred.
+- Independent owner-supplied result file: `evidence/continuation/20261207-gemini-live-preflight-restored.md`.
+- Matching Issue #79 evidence checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7491007888.
+- Anti-repeat: do not repeat successful exact-Production tests, provider calls, or account dashboard reads. The preflight is already captured and must not be repeated absent a concrete regression.

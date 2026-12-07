@@ -1,40 +1,42 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.28",
-  "purpose": "Current operational state after PR #186 was squash-merged into the authoritative evidence branch, its PR-head and post-merge CI passed, the Runtime attestation was pinned, and the owner's Production-release request was scoped to actual application changes only.",
+  "snapshot_version": "2026-12-07.29",
+  "purpose": "Current operational state after Gemini PR #133 restored backwards compatibility for the existing explicit Free-tier confirmation and key, all exact-Production post-merge checks passed, and the owner supplied a live zero-cost preflight confirming Gemini seat 2 eligibility without provider dispatch.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "274ee27af463fbe7ff3e39f4cc751824693da5e1",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7488366433,
-    "precedence": "PR #186 is CLOSED / MERGED on the authoritative evidence branch at 3baa26f37e74f7b8099f4095a5c150816d035a29; it records the owner-attested Runtime PASS on Production e4e4d9b74d54416f30a4634b7a52ebb99c408c73. PR #186 changed evidence files only. Production gitops-v0.4-final remains e4e4d9b74d54416f30a4634b7a52ebb99c408c73 and was not changed or redeployed by PR #186. Owner release decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED.",
+    "latest_issue_comment_before_this_snapshot": 7491007888,
+    "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "acceptance_branch_head_before_this_snapshot_commit": "3baa26f37e74f7b8099f4095a5c150816d035a29",
-      "production_head": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
-      "production_branch_compare": "IDENTICAL_TO_CURRENT_RUNTIME_CHECKOUT_SHA",
-      "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-      "runtime_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
-      "runtime_process_started_at_ast": "2026-12-07 19:01:52 AST",
-      "runtime_process_started_at_utc": "2026-12-07 16:01:52 UTC",
-      "runtime_process_pid": 293,
-      "runtime_process_source": "linux_procfs",
-      "runtime_process_provenance": "owner-supplied; not independently inspected remotely",
-      "pr184_state": "CLOSED_MERGED_PRODUCTION",
-      "pr185_state": "CLOSED_MERGED_EVIDENCE",
-      "pr186_state": "CLOSED_MERGED_SQUASH_EVIDENCE",
-      "pr186_head": "77513cee6eb76ae5506bed34452765ffeea0d719",
-      "pr186_merge_sha": "3baa26f37e74f7b8099f4095a5c150816d035a29",
-      "pr186_pr_head_push_ci": "47862316935_SUCCESS",
-      "pr186_post_merge_push_ci": "47864197031_SUCCESS",
-      "latest_issue_comment_id_before_this_snapshot": 7488366433,
-      "baseline_blob_sha": "274ee27af463fbe7ff3e39f4cc751824693da5e1",
-      "continuity_protocol_blob_sha": "4c66fd2f42d2338c1ef2304ff058835650740c05"
+      "acceptance_branch_head_before_this_snapshot_commit": "e25011bfa2e44330ac5d2f165fdd44fbfe849168",
+      "production_head": "1e05566382c54d7fbd7800e3573ba61d23901768",
+      "production_branch_verified_from_github_ref": true,
+      "production_previous_head": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
+      "pr133_state": "CLOSED_MERGED_PRODUCTION",
+      "pr133_head": "5bd8c67f419bbeb06d297353a467532397ed489d",
+      "pr133_merge_sha": "1e05566382c54d7fbd7800e3573ba61d23901768",
+      "pr133_merged_at_utc": "2026-12-07T17:39:01Z",
+      "production_ai_council_ci_run": 47881319305,
+      "production_hotfix16415_run": 47881319304,
+      "production_hotfix16416_run": 47881319331,
+      "production_hotfix16417_run": 47881319143,
+      "production_controlled_account_run": 47881319395,
+      "production_status_report_run": 47881543601,
+      "production_ai_council_ci_result": "SUCCESS — 1273 passed / 3 skipped",
+      "controlled_account_report_status": "PARTIAL_UNVERIFIED",
+      "latest_owner_preflight_timestamp": "2026-12-07T17:46:54.932375+00:00",
+      "latest_issue_79_comment_id": 7491007888,
+      "previous_production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
+      "runtime_sha_after_pr133": "NOT_INCLUDED_IN_OWNER_PREFLIGHT; NOT_ATTESTED",
+      "baseline_blob_sha_before_this_snapshot": "274ee27af463fbe7ff3e39f4cc751824693da5e1",
+      "continuity_protocol_blob_sha_before_this_snapshot": "4c66fd2f42d2338c1ef2304ff058835650740c05"
     },
     "latest_issue_79_comment_before_this_snapshot": 7479498025,
     "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
@@ -52,124 +54,88 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
+    "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 184,
+    "latest_merged_pr": 133,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
+    "merge_commit": "1e05566382c54d7fbd7800e3573ba61d23901768",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-07T15:49:14Z",
+    "merged_at_utc": "2026-12-07T17:39:01Z",
     "commit_scope": [
-      "main.py",
-      "tests/test_council_mobile_ux.py",
-      "tests/browser/test_mobile_acceptance.py"
+      "providers.py",
+      "tests/test_zero_cost_api_policy.py",
+      "README.md",
+      ".streamlit/secrets.toml.example"
     ],
-    "summary": "PR #184 moves the full advanced Runtime diagnostics and full-copy control into the Sidebar, collapsed by default; compact main-room release/privacy/strict-$0 status remains visible.",
-    "owner_authorization": "User explicitly authorized PR #184 squash merge and Production release on 2026-12-07 in the current conversation; PR #185 was authorized to pin the refreshed acceptance evidence.",
-    "evidence": "evidence/continuation/20261207-runtime-owner-attestation-and-pr184-sidebar-move.md",
+    "summary": "PR #133 restores backwards compatibility with the original explicit Gemini Free-tier attestation for the existing configured GEMINI_API_KEY/GOOGLE_API_KEY and existing approved model allowlist. Optional project/key binding remains fully fail-closed if any binding field is configured.",
+    "owner_authorization": "Owner explicitly authorized the Gemini restoration, including repository changes, merge and Production release, in the 2026-12-07 conversation.",
+    "evidence": "evidence/continuation/20261207-gemini-live-preflight-restored.md",
     "evidence_sha256": "08a55ec571bf714aea45991305847aab6113e914",
-    "previous_head": "6cc041c9264be7620d17e89e9f91bd4f7a18399f"
+    "previous_head": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73"
   },
   "exact_head_checks": {
-    "head": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
-    "result": "PHASE5_PRODUCTION_POSTMERGE_CHECKS_SUCCESS_WITH_CLOUDFLARE_AND_RUNTIME_RESIDUALS",
-    "feature_head": "e445675bca37d86f9baee0c956c64876ea4dd5a0",
-    "feature_head_runs": [
-      {
-        "name": "AI Council CI",
-        "run_id": 47808330789,
-        "conclusion": "success",
-        "tests": "1248 passed / 3 skipped"
-      },
+    "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
+    "result": "PR133_AND_POSTMERGE_PRODUCTION_CHECKS_SUCCESS; LIVE_PREFLIGHT_GEMINI_ELIGIBILITY_OWNER_CONFIRMED; HOSTED_RUNTIME_SHA_NOT_INCLUDED",
+    "pr133_head": "5bd8c67f419bbeb06d297353a467532397ed489d",
+    "pr133_head_runs": [
       {
         "name": "AI Council CI push",
-        "run_id": 47808361446,
+        "run_id": 47881025476,
         "conclusion": "success",
-        "tests": "1248 passed / 3 skipped"
+        "tests": "1273 passed / 3 skipped",
+        "zip_sha256_verified": true
       },
       {
-        "name": "Mobile phone viewport",
-        "run_id": 47808361302,
-        "job_id": 146592047360,
-        "conclusion": "success"
-      },
-      {
-        "name": "Supabase Auth UI",
-        "run_id": 47808361302,
-        "job_id": 146592047817,
-        "conclusion": "success"
-      },
-      {
-        "name": "Voice virtual microphone",
-        "run_id": 47808361330,
-        "conclusion": "success"
-      },
-      {
-        "name": "Isolated local Supabase RLS",
-        "run_id": 47808361390,
-        "conclusion": "success"
+        "name": "AI Council CI pull_request",
+        "run_id": 47881037272,
+        "conclusion": "success",
+        "tests": "1273 passed / 3 skipped",
+        "zip_sha256_verified": true
       }
     ],
     "production_postmerge_runs": [
       {
         "name": "AI Council CI",
-        "run_id": 47808827316,
+        "run_id": 47881319305,
         "conclusion": "success",
-        "tests": "1248 passed / 3 skipped",
-        "candidate_zip_sha256": "359d3b25b7dd3872e93053db13621b959401163ad836c8df50dfa36ef23c8e14"
+        "tests": "1273 passed / 3 skipped",
+        "artifact_id": 16088715330,
+        "artifact_digest": "sha256:44ba8377e1bb7df05e368a1fba1200cb6f015f013680fb97eda688a536f82d71"
       },
       {
-        "name": "Full regression / Production Core / ZIP roundtrip",
-        "run_id": 47808827371,
+        "name": "HOTFIX164.15 Regression and Final Closure Gate",
+        "run_id": 47881319304,
         "conclusion": "success",
-        "tests": "1248 passed / 3 skipped",
-        "candidate_zip_sha256": "560f5cc3a5c80717c5b52ac4d5a4c79889f0a0e31128cb44912f075eca4ac9a5"
+        "artifact_id": 16086034203,
+        "artifact_digest": "sha256:b173d4d84949dd02bb79a02de7e1d9496916d85063504b8efbd76755be8eb56e"
       },
       {
-        "name": "HOTFIX164.15",
-        "run_id": 47808827286,
-        "conclusion": "success",
-        "publish_after_closure": "skipped"
-      },
-      {
-        "name": "HOTFIX164.16",
-        "run_id": 47808827365,
+        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
+        "run_id": 47881319331,
         "conclusion": "success"
       },
       {
-        "name": "HOTFIX164.17",
-        "run_id": 47808827371,
+        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
+        "run_id": 47881319143,
         "conclusion": "success"
       },
       {
-        "name": "Mobile UI phone viewport",
-        "run_id": 47808827344,
+        "name": "Controlled Account Acceptance read-only",
+        "run_id": 47881319395,
+        "conclusion": "workflow_success_report_classification_PARTIAL_UNVERIFIED",
+        "artifact_id": 16086523518,
+        "artifact_digest": "sha256:0fe1ed1a6bc44024b3177285bac46a49baf9fa5562123a211775eaa07baa35e4",
+        "report_sha256": "f3fe8f2bab2f4afee3be4e30b48b80163e5455454221fd4709a350ec4379db78"
+      },
+      {
+        "name": "AI Council Production Status Report",
+        "run_id": 47881543601,
         "conclusion": "success"
-      },
-      {
-        "name": "Voice virtual microphone",
-        "run_id": 47808827241,
-        "conclusion": "success"
-      },
-      {
-        "name": "Controlled account read-only",
-        "run_id": 47808827243,
-        "conclusion": "workflow_success_report_classification_PARTIAL_UNVERIFIED"
-      },
-      {
-        "name": "Supabase Preview",
-        "check_run_id": 146594002308,
-        "conclusion": "success"
-      },
-      {
-        "name": "Cloudflare Workers Builds",
-        "check_run_id": 146594040164,
-        "conclusion": "success",
-        "build_id": "1daa3c03-1973-4c36-be4e-f65d2d856b0e",
-        "worker_version_id": "88dfc9c6-00f0-4b5b-8380-bf07f75e58eb"
       }
     ],
-    "repeat_policy": "Do not rerun successful Phase 5 feature or Production exact-head checks absent relevant source change or concrete regression."
+    "frozen_identity": "PASS",
+    "release_candidate_zip_sha256": "44ba8377e1bb7df05e368a1fba1200cb6f015f013680fb97eda688a536f82d71",
+    "repeat_policy": "Do not rerun successful Production tests or read-only Cloudflare/Supabase checks absent a relevant source/input change or concrete regression. User-supplied preflight is evidence only and causes no dispatch."
   },
   "gate_matrix": {
     "production_persistence": {
@@ -272,15 +238,15 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-      "current_head": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "status": "NOT_ATTESTED_ON_NEW_PRODUCTION_SHA",
+      "current_head": "1e05566382c54d7fbd7800e3573ba61d23901768",
       "previous_owner_runtime_observation": {
-        "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
-        "process_started_at_ast": "2026-12-06 14:28:42 AST",
-        "process_started_at_utc": "2026-12-06 11:28:42 UTC",
-        "pid": 292,
+        "runtime_checkout_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
+        "process_started_at_ast": "2026-12-07 19:01:52 AST",
+        "process_started_at_utc": "2026-12-07 16:01:52 UTC",
+        "pid": 293,
         "process_metadata_source": "linux_procfs",
-        "provenance": "OWNER_ATTESTED_ON_PREVIOUS_HEAD_ONLY"
+        "provenance": "OWNER_ATTESTED_ON_PREVIOUS_PRODUCTION_HEAD_ONLY"
       },
       "brand": {
         "approved_name": "مجلس العقول — AI Council",
@@ -404,7 +370,8 @@
       "next_required_delta": "A live Streamlit diagnostic on 13f0224110b6e61a347ed976484897bc1d6488e5 is the only evidence that can attest the current hosted process; do not reuse the prior 083bd6b attestation.",
       "provenance": "Owner supplied current Runtime diagnostic; GitHub Production branch ref independently matches. Assistant did not inspect hosted procfs.",
       "evidence_file": "evidence/continuation/20261207-pr178-runtime-and-cloudflare-clarification.md",
-      "evidence_sha256": "cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28"
+      "evidence_sha256": "cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28",
+      "note": "The owner-supplied Gemini preflight confirms the new local dispatch eligibility but does not contain the Runtime checkout SHA. Do not carry forward the previous process attestation to the new Production SHA."
     },
     "cloudflare_current_head_account_snapshot": {
       "status": "PARTIAL_UNVERIFIED_CURRENT_HEAD",
@@ -546,6 +513,14 @@
         "production_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
         "note": "Phase 3 remains completed. Current dossier output performs Phase 4 automatic classification; human review queue and manual verdict step are removed."
       }
+    },
+    "gemini_dispatch_eligibility_after_pr133": {
+      "status": "PASS_OWNER_SUPPLIED_LIVE_PREFLIGHT_LOCAL_ELIGIBILITY",
+      "production_source_sha": "1e05566382c54d7fbd7800e3573ba61d23901768",
+      "issue_comment_id": 7491007888,
+      "exact_runtime_sha_match": "NOT_ATTESTED_BY_THIS_JSON",
+      "provider_inference": "NOT_PERFORMED",
+      "billing_status": "NOT_VERIFIED_BY_LOCAL_PREFLIGHT"
     }
   },
   "user_action_ledger": [
@@ -1241,7 +1216,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7488366433,
+  "latest_issue_79_comment_id": 7491007888,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2822,7 +2797,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7488366433,
+  "latest_issue_comment_id": 7491007888,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -2872,5 +2847,91 @@
       "no speculative or superseded PR merges",
       "no secrets, permissions, account, billing, Worker, Auth/RLS/DB changes without separate applicable safe scope"
     ]
+  },
+  "pr133": {
+    "status": "CLOSED_MERGED_PRODUCTION",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/133",
+    "head": "5bd8c67f419bbeb06d297353a467532397ed489d",
+    "merge_sha": "1e05566382c54d7fbd7800e3573ba61d23901768",
+    "merged_at_utc": "2026-12-07T17:39:01Z",
+    "changed_files": [
+      "providers.py",
+      "tests/test_zero_cost_api_policy.py",
+      "README.md",
+      ".streamlit/secrets.toml.example"
+    ],
+    "scope": "Restore original explicit Free-tier flag + current configured Gemini key compatibility. If optional project/key binding fields are used, all three fields must remain complete and matching. Voice credential validation is retained.",
+    "exact_head_ci": "SUCCESS — 1273 passed / 3 skipped",
+    "postmerge_ci": "SUCCESS — 1273 passed / 3 skipped",
+    "no_provider_inference": true,
+    "no_secret_read_or_change": true,
+    "new_key_created": false,
+    "paid_operation": false
+  },
+  "gemini_live_preflight_after_pr133": {
+    "status": "PASS_OWNER_SUPPLIED_LIVE_PREFLIGHT_GEMINI_ELIGIBLE",
+    "captured_at": "2026-12-07T17:46:54.932375+00:00",
+    "source": "Owner-supplied JSON copied from live Production application UI in this conversation.",
+    "schema": "zero-cost-dispatch-preflight/v1",
+    "gemini": {
+      "seat": 2,
+      "key": "gemini",
+      "name": "Gemini",
+      "eligible": true,
+      "block_reason": "",
+      "candidate_models": [
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite"
+      ]
+    },
+    "other_eligible_seat": {
+      "seat": 8,
+      "key": "cloudflare_workers_ai",
+      "candidate_models": [
+        "@cf/zai-org/glm-4.7-flash"
+      ]
+    },
+    "readiness": "NO_PROVIDER_SELECTED",
+    "selected_provider_keys": [],
+    "blocked_selected_provider_keys": [],
+    "network_requests": 0,
+    "provider_api_calls": 0,
+    "billing_probes": 0,
+    "external_billing_plan": "NOT_VERIFIED_BY_LOCAL_PREFLIGHT",
+    "permanently_blocked_seats": [
+      "openai",
+      "claude",
+      "grok",
+      "kimi",
+      "deepseek"
+    ],
+    "inference_or_provider_response_tested": false,
+    "runtime_checkout_sha_in_payload": false,
+    "interpretation": "Confirms restored local Gemini eligibility in the owner-supplied live app preflight. Does not prove actual provider response, quota remaining, external Free Tier/billing status, or exact hosted Runtime SHA."
+  },
+  "hosted_runtime_after_pr133": {
+    "status": "NOT_ATTESTED_ON_NEW_PRODUCTION_SHA",
+    "production_sha": "1e05566382c54d7fbd7800e3573ba61d23901768",
+    "owner_supplied_live_preflight": true,
+    "preflight_timestamp": "2026-12-07T17:46:54.932375+00:00",
+    "preflight_result": "Gemini seat 2 eligible; four approved candidates; zero network/provider calls.",
+    "runtime_checkout_sha": "NOT_INCLUDED_IN_PREFLIGHT",
+    "prior_owner_runtime_attestation_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
+    "rule": "Do not reuse the prior SHA/PID as exact Runtime proof after PR #133. Request another Runtime diagnostic only if exact process-to-source binding is needed; the already supplied preflight is sufficient to confirm Gemini local eligibility."
+  },
+  "latest_post_pr133_cloudflare": {
+    "production_sha": "1e05566382c54d7fbd7800e3573ba61d23901768",
+    "run_id": 47881319395,
+    "artifact_id": 16086523518,
+    "artifact_sha256": "0fe1ed1a6bc44024b3177285bac46a49baf9fa5562123a211775eaa07baa35e4",
+    "report_sha256": "f3fe8f2bab2f4afee3be4e30b48b80163e5455454221fd4709a350ec4379db78",
+    "report_status": "PARTIAL_UNVERIFIED",
+    "report_workflow_conclusion": "success",
+    "account_wide_zero_dollar": "NOT_INDEPENDENTLY_VERIFIED",
+    "no_billing_or_account_mutation": true,
+    "no_worker_deployment_or_settings_mutation": true,
+    "note": "Workflow success is not a PASS of the report's internal billing/Free-plan classification. No zero-cost inference is made."
   }
 }
