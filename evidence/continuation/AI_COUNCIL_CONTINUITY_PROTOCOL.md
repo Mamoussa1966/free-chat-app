@@ -498,3 +498,22 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Current-SHA hosted Runtime and local dispatch preflight remain outstanding; live Gemini inference remains NOT RUN.
 - Issue #79 final checkpoint: #7495015386. Owner release decision PUBLIC BETA — GO; G9 CLOSED — PASS WITH RECORDED RESIDUALS; strict $0 remains.
 
+
+
+---
+
+## 2026-12-07 — Current Production Runtime attestation PASS; local preflight becomes next gate
+
+- Owner supplied the exact current Runtime diagnostic for Production SHA `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`: source `git_rev_parse_HEAD`; branch `gitops-v0.4-final`; Runtime Match=True.
+- Process started `2026-12-07 23:30:56 AST / 20:30:56 UTC`; PID `293`; metadata source `linux_procfs`.
+- HOTFIX123 Release Identity Gate PASS; Frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; V26.3 Message→Request→Round and HOTFIX145 Core Preserved.
+- GitHub Production HEAD independently matches. Mark **PASS — OWNER-ATTESTED EXACT PRODUCTION SHA MATCH**. Process metadata is owner-supplied. Do not repeat for the same process/SHA unless host restart or Production change.
+- The Gemini next gate is now only the current local Dispatch Preflight snapshot. In the app sidebar, expand **بوابة منع التكلفة الصفرية** → **تفاصيل لقطة ما قبل الإرسال**, use its adjacent Copy control and paste the JSON. No screenshot is required.
+- `build_dispatch_preflight` is local-only: `provider_api_calls=0`, `network_requests=0`, `billing_probes=0`; it explicitly reports `external_billing_plan=NOT_VERIFIED_BY_LOCAL_PREFLIGHT`. It does not send a Gemini request or billing probe.
+- Review Gemini `eligible`, `candidate_models`, `block_reason`, and `readiness`. Keep live smoke deferred until local Gemini eligibility is established and exactly `gemini-3.1-flash-lite` is the sole initial candidate.
+- Exact Production PR #188 checks are already successful; do not rerun them. Cloudflare Controlled Account run #47895864278 is workflow-success / report `PARTIAL_UNVERIFIED`; no account-wide $0 inference and no repeated billing/account reads.
+- PR #175/#176 dependency proposals remain unrelated, stale-base, with no review or review threads; do not merge or alter dependencies in this Runtime-only task.
+- No provider inference, billing probe, secret/config write, database/Auth/RLS/Worker/permission operation, Production change/deploy or paid action occurred.
+- Owner decision PUBLIC BETA — GO; G9 CLOSED — PASS WITH RECORDED RESIDUALS; strict $0 preserved.
+- Runtime evidence note: `evidence/continuation/20261207-pr188-runtime-owner-attestation-current-sha.md`.
+
