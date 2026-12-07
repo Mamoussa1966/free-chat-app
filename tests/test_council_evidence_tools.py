@@ -181,3 +181,119 @@ def test_request_history_index_is_read_only_deduplicated_and_secret_redacted():
     assert first["request_reference_sha256"]
     assert "not-a-secret" not in first["prompt_excerpt"]
     assert chat == before
+
+
+def test_phase3_integrated_request_dossier_is_read_only_redacted_and_human_reviewed():
+    from copy import deepcopy
+    import hashlib
+    import json
+    from council_evidence_tools import build_request_evidence_dossier
+
+    chat = {
+        "messages": [
+            {
+                "role": "user",
+                "request_id": "request-phase3",
+                "content": "Compare the catalyst results API_KEY=private-prompt-secret.",
+            }
+        ],
+        "request_records": [
+            {
+                "request_id": "request-phase3",
+                "canonical_request_ordinal": 4,
+                "state": "COMPLETED",
+                "created_at": "2026-12-07T08:00:00Z",
+                "results": [
+                    {
+                        "status": "SUCCESS",
+                        "name": "Gemini",
+                        "seat": "gemini",
+                        "round": 1,
+                        "executed_model": "gemini-free",
+                        "content": (
+                            "The batch temperature remained 80 C. An isolated catalyst observation "
+                            "needs review. Bearer private-session-secret "
+                            "https://example.com/report?access_token=private-url-secret"
+                        ),
+                    },
+                    {
+                        "status": "SUCCESS",
+                        "name": "Gemini",
+                        "seat": "gemini",
+                        "round": 2,
+                        "executed_model": "gemini-free",
+                        "content": (
+                            "The batch temperature remained 80 C. Pressure changed during the second round."
+                        ),
+                    },
+                    {
+                        "status": "SUCCESS",
+                        "name": "Claude",
+                        "seat": "claude",
+                        "round": 1,
+                        "executed_model": "claude-free",
+                        "content": (
+                            "The batch temperature remained 80 C. A separate observation requires source review. "
+                            "See https://example.org/measurements?session=private-query-secret"
+                        ),
+                    },
+                ],
+            }
+        ],
+        "conversation_record": {
+            "messages": [],
+            "requests": [{"request_id": "request-phase3", "canonical_request_ordinal": 4, "state": "COMPLETED"}],
+            "rounds": [],
+        },
+    }
+    before = deepcopy(chat)
+    report = build_request_evidence_dossier(
+        chat,
+        "request-phase3",
+        now=datetime(2026, 12, 7, 9, 0, tzinfo=timezone.utc),
+    )
+    serialized = json.dumps(report, ensure_ascii=False, sort_keys=True)
+
+    assert report["schema"] == "ai-council-integrated-evidence-dossier/v1"
+    assert report["status"] == "READY"
+    assert report["decision_readiness"] == "HUMAN_REVIEW_REQUIRED"
+    assert report["human_review"]["status"] == "PENDING"
+    assert report["human_review"]["decision"] == "NOT_RECORDED"
+    assert report["human_review"]["automatic_verdict"] is False
+    assert report["semantic_assessment"] == "NOT_COMPUTED"
+    assert report["factual_verification"] == "NOT_PERFORMED"
+    assert report["source_verification"] == "NOT_PERFORMED_NO_EXTERNAL_LOOKUP"
+    assert report["evidence_summary"]["successful_response_count"] == 3
+    assert report["evidence_summary"]["shared_exact_text_candidate_count"] >= 1
+    assert report["evidence_summary"]["cross_round_comparison_count"] == 1
+    assert report["evidence_summary"]["source_url_count"] >= 1
+    assert report["review_queue"]
+    assert "request-phase3" not in serialized
+    assert "private-prompt-secret" not in serialized
+    assert "private-session-secret" not in serialized
+    assert "private-url-secret" not in serialized
+    assert "private-query-secret" not in serialized
+    assert "access_token" not in serialized
+    assert all(report["safety"][key] == 0 for key in (
+        "provider_api_calls", "network_requests", "billing_probes",
+        "database_writes", "new_message_records", "new_request_records", "new_round_records",
+    ))
+    integrity_input = {key: value for key, value in report.items() if key != "integrity_sha256"}
+    canonical = json.dumps(integrity_input, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assert report["integrity_sha256"] == hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    assert chat == before
+
+
+def test_phase3_integrated_request_dossier_fails_closed_for_unknown_request():
+    from council_evidence_tools import build_request_evidence_dossier
+
+    chat = {
+        "messages": [{"role": "user", "request_id": "existing", "content": "Do not export this."}],
+        "request_records": [{"request_id": "existing", "state": "COMPLETED", "results": []}],
+    }
+    report = build_request_evidence_dossier(chat, "missing-request")
+    assert report["status"] == "REQUEST_NOT_FOUND"
+    assert report["decision_readiness"] == "NOT_AVAILABLE"
+    assert report["human_review"]["status"] == "NOT_AVAILABLE"
+    assert "Do not export this" not in json.dumps(report)
+    assert report["safety"]["new_request_records"] == 0

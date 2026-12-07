@@ -638,3 +638,227 @@ def build_request_history_index(chat: Any, *, max_entries: int = 50) -> list[dic
         })
     entries.sort(key=lambda item: (item["ordinal"], item["created_at"]))
     return entries[-max(1, int(max_entries)):]
+
+
+def _seal_evidence_dossier(payload: dict[str, Any]) -> dict[str, Any]:
+    """Attach a deterministic SHA-256 integrity digest to an allowlisted dossier."""
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return {**payload, "integrity_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest()}
+
+
+def build_request_evidence_dossier(
+    chat: Any,
+    request_id: str,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Build one read-only evidence dossier from one existing Request.
+
+    The dossier joins the Phase 1 evidence matrix and safe decision record with
+    the Phase 2 request history and cross-round comparison. It deliberately
+    makes no semantic, factual, or automatic decision claims and performs no I/O.
+    """
+    live = chat if isinstance(chat, dict) else {}
+    rid = str(request_id or "").strip()
+    reference_sha = hashlib.sha256(rid.encode("utf-8")).hexdigest()[:24] if rid else ""
+    selected = next(
+        (entry for entry in build_request_history_index(live) if str(entry.get("request_id") or "") == rid),
+        None,
+    )
+    if selected is None:
+        return _seal_evidence_dossier({
+            "schema": "ai-council-integrated-evidence-dossier/v1",
+            "status": "REQUEST_NOT_FOUND",
+            "authoritative_source": "EXISTING_APPLICATION_OWNED_REQUEST_RECORDS_ONLY",
+            "request_reference_sha256": reference_sha,
+            "decision_readiness": "NOT_AVAILABLE",
+            "human_review": {
+                "status": "NOT_AVAILABLE",
+                "decision": "NOT_RECORDED",
+                "automatic_verdict": False,
+            },
+            "safety": {
+                "provider_api_calls": 0,
+                "network_requests": 0,
+                "billing_probes": 0,
+                "database_writes": 0,
+                "new_message_records": 0,
+                "new_request_records": 0,
+                "new_round_records": 0,
+            },
+            "limitations": [
+                "لم يُعثر على Request قائم مطابق؛ لم يُستخدم أي طلب بديل.",
+                "لم تُنفذ أي عملية قراءة خارجية أو تغيير في السجل.",
+            ],
+        })
+
+    results = selected.get("results") if isinstance(selected.get("results"), list) else []
+    decision_record = build_safe_decision_record(live, rid, now=now)
+    evidence_matrix = build_council_evidence_matrix(results)
+    cross_round = build_cross_round_comparison(results)
+
+    source_index: list[dict[str, Any]] = []
+    source_seen: set[tuple[str, str, str, int]] = set()
+    for response in decision_record.get("provider_results", []):
+        provider = str(response.get("provider") or "")
+        seat = str(response.get("seat") or "")
+        try:
+            round_no = int(response.get("round") or 0)
+        except (TypeError, ValueError):
+            round_no = 0
+        for url in response.get("citations", []):
+            safe_urls = _safe_citation_urls(url)
+            for safe_url in safe_urls:
+                key = (safe_url, provider, seat, round_no)
+                if key in source_seen:
+                    continue
+                source_seen.add(key)
+                source_index.append({
+                    "url": safe_url,
+                    "provider": provider,
+                    "seat": seat,
+                    "round": round_no,
+                })
+    source_index.sort(key=lambda item: (item["provider"], item["seat"], item["round"], item["url"]))
+
+    review_queue: list[dict[str, Any]] = []
+    review_seen: set[str] = set()
+
+    def add_review_item(
+        kind: str,
+        provider: Any,
+        seat: Any,
+        round_no: Any,
+        statement: Any,
+        citations: Any = None,
+        round_context: Any = None,
+    ) -> None:
+        safe_statement, _ = redact_sensitive_text(statement, limit=900)
+        safe_statement = safe_statement.strip()
+        if not safe_statement:
+            return
+        provider_label = str(provider or "Provider")[:100]
+        seat_label = str(seat or "")[:80]
+        try:
+            normalized_round = int(round_no or 0)
+        except (TypeError, ValueError):
+            normalized_round = 0
+        safe_citations = _safe_citation_urls(citations or [])[:10]
+        signature = "\x1f".join((kind, provider_label, seat_label, str(normalized_round), safe_statement))
+        item_id = hashlib.sha256(signature.encode("utf-8")).hexdigest()[:16]
+        if item_id in review_seen:
+            return
+        review_seen.add(item_id)
+        item = {
+            "item_reference": item_id,
+            "kind": kind,
+            "provider": provider_label,
+            "seat": seat_label,
+            "round": normalized_round,
+            "statement": safe_statement,
+            "citations": safe_citations,
+        }
+        if isinstance(round_context, dict):
+            item["round_context"] = {
+                "previous_round": round_context.get("previous_round"),
+                "current_round": round_context.get("current_round"),
+            }
+        review_queue.append(item)
+
+    for item in evidence_matrix.get("unique_statements_for_review", []):
+        add_review_item(
+            "UNMATCHED_PROVIDER_TEXT_REQUIRES_HUMAN_REVIEW",
+            item.get("provider"), item.get("seat"), item.get("round"),
+            item.get("text"), item.get("citations"),
+        )
+    for comparison in cross_round.get("comparisons", []):
+        round_context = {
+            "previous_round": comparison.get("previous_round"),
+            "current_round": comparison.get("current_round"),
+        }
+        for item in comparison.get("current_only_statements", []):
+            add_review_item(
+                "ROUND_ONLY_TEXT_REQUIRES_HUMAN_REVIEW",
+                comparison.get("provider"), comparison.get("seat"),
+                comparison.get("current_round"), item.get("text"),
+                item.get("citations"), round_context,
+            )
+        for item in comparison.get("previous_only_statements", []):
+            add_review_item(
+                "ROUND_ONLY_TEXT_REQUIRES_HUMAN_REVIEW",
+                comparison.get("provider"), comparison.get("seat"),
+                comparison.get("previous_round"), item.get("text"),
+                item.get("citations"), round_context,
+            )
+
+    provider_results = decision_record.get("provider_results", [])
+    successful_count = sum(1 for row in provider_results if row.get("status") == "SUCCESS")
+    source_coverage = evidence_matrix.get("source_coverage", {})
+    review_queue = review_queue[:120]
+    decision_readiness = "HUMAN_REVIEW_REQUIRED" if successful_count else "INSUFFICIENT_EVIDENCE"
+    human_review_status = "PENDING" if successful_count else "INSUFFICIENT_EVIDENCE"
+
+    payload = {
+        "schema": "ai-council-integrated-evidence-dossier/v1",
+        "status": "READY" if successful_count else "INSUFFICIENT_SUCCESSFUL_RESPONSES",
+        "generated_at": (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(),
+        "authoritative_source": "EXISTING_APPLICATION_OWNED_REQUEST_RECORDS_ONLY",
+        "request_reference_sha256": reference_sha or decision_record.get("request_reference_sha256", ""),
+        "request_summary": {
+            "ordinal": selected.get("ordinal"),
+            "state": selected.get("state"),
+            "created_at": selected.get("created_at"),
+            "rounds": list(selected.get("rounds") or []),
+        },
+        "evidence_summary": {
+            "response_count": len(provider_results),
+            "successful_response_count": successful_count,
+            "non_successful_response_count": len(provider_results) - successful_count,
+            "shared_exact_text_candidate_count": len(evidence_matrix.get("shared_text_candidates", [])),
+            "unique_statement_candidate_count": len(evidence_matrix.get("unique_statements_for_review", [])),
+            "cross_round_comparison_count": len(cross_round.get("comparisons", [])),
+            "human_review_item_count": len(review_queue),
+            "source_url_count": len(source_index),
+            "responses_with_url_citations": source_coverage.get("responses_with_url_citations", 0),
+            "responses_total_for_source_coverage": source_coverage.get("responses_total", 0),
+            "source_coverage_percent": source_coverage.get("coverage_percent", 0.0),
+        },
+        "decision_readiness": decision_readiness,
+        "human_review": {
+            "status": human_review_status,
+            "decision": "NOT_RECORDED",
+            "automatic_verdict": False,
+            "available_adjudications": [
+                "ACCEPT_AS_SUPPORTED",
+                "REJECT_AS_UNSUPPORTED",
+                "NEEDS_MORE_EVIDENCE",
+                "DEFER",
+            ],
+            "instruction": "يراجع الإنسان نص الادعاء ومصدره وسياقه؛ لا تُعامل العبارات الفريدة كتناقضات مثبتة.",
+        },
+        "semantic_assessment": "NOT_COMPUTED",
+        "factual_verification": "NOT_PERFORMED",
+        "source_verification": "NOT_PERFORMED_NO_EXTERNAL_LOOKUP",
+        "decision_record": decision_record,
+        "evidence_matrix": evidence_matrix,
+        "cross_round_comparison": cross_round,
+        "source_index": source_index[:160],
+        "review_queue": review_queue,
+        "safety": {
+            "provider_api_calls": 0,
+            "network_requests": 0,
+            "billing_probes": 0,
+            "database_writes": 0,
+            "new_message_records": 0,
+            "new_request_records": 0,
+            "new_round_records": 0,
+        },
+        "limitations": [
+            "مرشحات الاتفاق تعتمد على تطابق نصي بعد التطبيع فقط، ولا تثبت اتفاقًا دلاليًا أو صحة الوقائع.",
+            "العبارات غير المتكررة واختلافات الجولات إشارات للمراجعة وليست تناقضات مثبتة.",
+            "فهرس المصادر يجمع الروابط الموجودة في الإجابات فقط؛ لم تُفتح الروابط أو تُتحقق خارجيًا.",
+            "قرار القبول أو الرفض أو كفاية الأدلة غير مسجل؛ الحسم النهائي يتطلب مراجعة بشرية.",
+            "بصمة SHA-256 تكشف تغير الملف بعد إنشائه ولا تثبت صحة الادعاءات أو أصالة المصدر.",
+        ],
+    }
+    return _seal_evidence_dossier(payload)
