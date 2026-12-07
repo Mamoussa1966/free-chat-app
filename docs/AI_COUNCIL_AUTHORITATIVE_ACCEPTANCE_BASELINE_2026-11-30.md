@@ -10362,3 +10362,51 @@ OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free API
 - Latest Issue #79 checkpoint: #7495417184.
 - Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**; strict $0 remains in force.
 
+
+
+---
+
+## 2026-12-07 — PR #191 merged: Cloudflare Workers AI dispatch hard-held until account-level Free evidence
+
+### Production change and exact-head acceptance
+- PR [#191](https://github.com/Mamoussa1966/free-chat-app/pull/191), `fix(security): hard-block Cloudflare dispatch until account Free is verified`, was squash-merged at `2026-12-07T21:00:25Z`.
+- Feature head: `e9730653a211d318678cd80f7950d35ad6042480`; previous Production base: `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`; merge commit and protected Production `gitops-v0.4-final` HEAD: `d55d0464a8cbcf85c315680dcc3efce34cdd8913`.
+- PR-head and push AI Council CI checks on the final feature head completed SUCCESS. The required `CI / regression-and-package` job passed the full regression/release candidate build, frozen HOTFIX164.30 identity, ZIP integrity, SHA-256 sidecar and artifact upload.
+- Exact Production merge-SHA AI Council CI [#47917885001](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47917885001): **SUCCESS — 1,279 passed, 3 skipped**. Frozen provider/HOTFIX164.30 identity, full release build, ZIP/SHA-256 validation and artifact upload all passed. Artifact #16104935044, `HOTFIX164.30-automation-foundation-47917885001-1`, size 2,743,198 bytes.
+- Exact Production post-merge HOTFIX164.15 [#47917884964](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47917884964), HOTFIX164.16 [#47917884898](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47917884898), and HOTFIX164.17 [#47917884993](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47917884993): **SUCCESS**. HOTFIX164.15's optional publish/final-closure sub-job remained **SKIPPED** by its pre-existing evidence gate; this is not a release-publication PASS.
+- Exact Production Supabase Preview check: **SUCCESS**. Official Cloudflare Workers Builds check for the exact Production push: **SUCCESS**. The account/Worker evidence workflow was read-only.
+- Protected Production branch was independently re-read at exact merge SHA `d55d0464a8cbcf85c315680dcc3efce34cdd8913`.
+
+### Why the Cloudflare seat is now hard-blocked
+- The previous local preflight snapshot supplied by the owner displayed Cloudflare Workers AI as `eligible=true` with `@cf/zai-org/glm-4.7-flash`, because the local token/model and owner attestation fields matched. That snapshot also correctly stated `external_billing_plan=NOT_VERIFIED_BY_LOCAL_PREFLIGHT`; it did not prove account billing entitlement.
+- The code previously treated the local `CLOUDFLARE_WORKERS_FREE_PLAN_CONFIRMED=true` and matching `CLOUDFLARE_WORKERS_FREE_CONFIRMED_ACCOUNT_ID` values as sufficient local policy attestation. They are not independent Cloudflare account-plan evidence.
+- PR #191 adds `CLOUDFLARE_WORKERS_AI_RELEASE_HOLD = True` in `providers.py`. The reserved Cloudflare seat now returns an explicit Arabic policy block even when all local owner flags, the account-ID binding, token and allowlisted model are configured. The candidate function consequently returns an empty tuple, and the existing live `call_seat` boundary also revalidates approved candidates. This release hold cannot be overridden by a user-supplied local flag.
+- The adapter and its single-model allowlist remain in source for a future separately reviewed decision; the new hold prevents their use until authoritative account-level Free entitlement evidence is independently accepted.
+- Regression coverage verifies that a fully configured Cloudflare seat remains ineligible and that diagnostics are rejected before the provider-call function. Three adapter-transport unit tests explicitly disable the release-hold constant only within their isolated mocks so they continue testing transport/error classification; this does not change production eligibility.
+- PR #159 was inspected and deliberately not reused: it is closed/unmerged, targets a stale Production base and contains an unrelated Gemini legacy-compatibility change. Reusing it would mix policy scopes and risk the stricter project/key binding released in PR #188.
+
+### Exact-Production Cloudflare account evidence after PR #191
+- Read-only Controlled Account workflow [#47917884938](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47917884938) completed SUCCESS on exact Production SHA `d55d0464a8cbcf85c315680dcc3efce34cdd8913`; sanitized artifact #16102907567, `AI-COUNCIL-CONTROLLED-ACCOUNT-ACCEPTANCE-47917884938-1`.
+- Internal account report remains **`PARTIAL_UNVERIFIED`** (report SHA-256 `2016810126e938cbdd8d4e2629e64e42a2a5fe42242fd9cc7f5c6d75b0848557`). The green workflow means the read-only collection completed, not that account billing acceptance passed.
+- Worker deployment/source/traffic reconciliation is **PASS for the canary**: one active serving version, 100% traffic, source/build check correlated to the exact Production commit `d55d046...`; Worker health HTTP 200 with service/release identity match. This proves source-to-serving-version mapping, not billing plan.
+- Worker `usage_model=standard` explicitly is not an account plan. Observability settings were returned and `observability_enabled=false`; optional fields were not returned.
+- Subscriptions GET 200 returned 0 records; billing-history GET 200 returned 0 records; credits endpoint had no record; billing profile GET 404; unpaid-invoices GET 404. Empty/partial reads do not prove the account is Free or that no liability exists.
+- Billable Usage V2 and Cost V2 each returned HTTP 403 with error code 1171; V1 billable-usage coverage is `covered=false` / `NOT_COVERED_BY_V1_DATASET`. Workers AI usage and cost remain **UNVERIFIED**. The read-only analytics estimate returned 10 inferences and 181.7674 Neurons for its 31-day adaptive analytics window; this is explicitly **not a billing meter**, not an account-plan result, and not attributable to PR #191.
+- Therefore account-wide Workers Free / zero-dollar status remains **NOT INDEPENDENTLY VERIFIED**. Keep the source-level hard hold. Do not infer Free/no charges from Worker `usage_model`, empty subscription/billing-history rows, estimates, or green read-workflow status.
+
+### Gemini and hosted Runtime after this Production change
+- Previously accepted Google AI Studio paired screenshot evidence still establishes owner-reported Free Tier/no configured billing for exact project `gen-lang-client-0662159229`; no extra screenshots are requested.
+- The key value previously pasted into chat remains treated as exposed. It was not used, tested, hashed, stored or configured. The key value previously pasted into chat remains treated as exposed and must not be reused. Follow Google's official leaked-key sequence: create a replacement in the exact project, update the application and verify the replacement is active, then disable/delete the exposed key; deleting the old key before the replacement is active can interrupt the app. Google AI Studio keys newly created since 2026-05-28 are automatically Authentication keys, but verify the replacement's Key Type column is `AUTH`. Official guidance: https://ai.google.dev/gemini-api/docs/api-key.
+- No Google AI Studio key rotation, Streamlit Community Cloud Secrets write, Gemini API request, or Gemini inference occurred as part of PR #191. The current production code still requires exact project-ID match, SHA-256 match for the active key, Billing Tier `FREE`, Key Type `AUTH`, explicit owner confirmation, and the existing approved Gemini model allowlist. The one-model first smoke remains `gemini-3.1-flash-lite`.
+- Previous Runtime PID 293 attestation is bound only to old Production SHA `3e1ac52...`; it must not be reused for the new Production SHA. New hosted Runtime identity on `d55d046...` is **NOT YET OWNER-ATTESTED**. Do not claim the Streamlit process/deployment runtime has passed merely because GitHub source merge and CI succeeded.
+- After the owner privately creates a replacement key and stores it with all matching non-secret binding fields in Streamlit Community Cloud Secrets, refresh/restart the app and provide a new Runtime diagnostic plus local Dispatch Preflight JSON. Run the bounded Gemini-only smoke to prove the replacement key works; only after the replacement is confirmed active should the owner disable/delete the exposed key. Only if Gemini is eligible and exactly `gemini-3.1-flash-lite` is the sole candidate may one generic, non-sensitive, one-round Gemini-only smoke be run. Do not invoke Cloudflare or any other seat; do not create canary Requests or alter production data.
+- The live Shared Context Bridge remains deferred because its strict proof needs two independent eligible providers; DeepSeek and the other non-permanent-free APIs remain blocked.
+
+### Safety, release decision and no-repeat rules
+- PR #191 changed only `providers.py`, `tests/test_cloudflare_workers_ai_policy.py` and `README.md`. It changed no Streamlit Secrets, provider credentials, account, Worker settings/deployment/traffic, billing, Supabase Auth/RLS/database, permissions, or production conversation data.
+- No provider inference, provider API call, billing probe, paid action, or Cloudflare account mutation was performed by PR #191 or its post-merge checks.
+- Keep strict $0 and fail-closed provider policy. Do not remove the Cloudflare release hold until authoritative account-level Workers Free evidence is reviewed and durably recorded.
+- Owner release decision remains **PUBLIC BETA — GO**. G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. This technical hold is an explicit provider-dispatch safety state and does not overwrite the owner's separate release decision.
+- Do not repeat the exact-head regression/HOTFIX/Worker account reads just completed unless source/configuration changes or a concrete regression appears.
+- Durable continuation report: `evidence/continuation/20261207-pr191-cloudflare-account-free-hard-hold.md`.
+- Next Issue #79 checkpoint is to be recorded after this evidence-only PR is merged.
