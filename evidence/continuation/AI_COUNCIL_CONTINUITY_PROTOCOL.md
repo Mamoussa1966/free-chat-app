@@ -217,3 +217,17 @@ Anti-repeat: Current-SHA Runtime attestation is COMPLETED. Cloudflare `PARTIAL_U
 - Latest authoritative Baseline update commit: `59cfd5192f401e90a3252ed86c2926194db905dd`.
 - Independent Runtime/Cloudflare clarification note: `evidence/continuation/20261207-pr178-runtime-and-cloudflare-clarification.md`; SHA-256 `cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28`.
 - Final statuses: exact-SHA live Runtime PASS_OWNER_ATTESTED; Cloudflare Controlled Account PARTIAL_UNVERIFIED (not zero-cost proof); G9 CLOSED with recorded residuals; PUBLIC BETA — GO unchanged.
+
+
+## 2026-12-07 — Phase 5 source-traceability checkpoint
+
+- Read and applied the latest authoritative baseline and Issue #79 before work.
+- PR #179 `feat/phase5-source-traceability-20261207` merged into protected Production `gitops-v0.4-final`.
+- Feature head: `e445675bca37d86f9baee0c956c64876ea4dd5a0`; Production merge SHA: `0adccfcd8a321ef0ace7748c83f29140eb346b99`.
+- Phase 5 delivers offline deterministic URL risk classification and source-to-claim/provider attribution. No DNS, HTTP, content fetch, TLS, semantic review or factual verification. Keep `HTTPS_URL_SYNTAX_VALID_ONLY` strictly syntax-only.
+- Exact-head feature and Production checks are recorded in the Baseline addendum and Phase 5 evidence note. Full regression: 1,248 passed / 3 skipped. Local RLS, Auth UI, mobile and voice checks passed on the feature head; Production CI, mobile, voice and HOTFIX164.15/.16/.17 post-merge checks passed. HOTFIX164.15 publish step remains skipped by its existing gate.
+- Cloudflare Workers Builds automatically triggered from the Production push and returned Build ID `1daa3c03-1973-4c36-be4e-f65d2d856b0e` and Version ID `88dfc9c6-00f0-4b5b-8380-bf07f75e58eb`. Worker source/config files were byte-identical across the merge. Record automatic version creation; do not claim active traffic/health without separate evidence.
+- Controlled Account workflow #47808827243 succeeded as a workflow but report remains `PARTIAL_UNVERIFIED`; report SHA `f6d01413f04b0ba2ec88ae6b8afc4f72df997750086804e798bc487377d5aed8`. No zero-cost or Free-plan inference. G9 stays CLOSED; owner decision PUBLIC BETA — GO remains unchanged.
+- Previous owner Streamlit Runtime attestation applies only to SHA `13f0224110b6e61a347ed976484897bc1d6488e5`; new Production SHA is not yet owner-attested.
+- Continue strict $0/no paid provider API/no secret, permission, billing, Production DB/Auth/RLS or manual Worker change. Do not rerun passing checks without relevant source change/regression.
+- Full evidence: `evidence/continuation/20261207-pr179-phase5-source-traceability.md`.
