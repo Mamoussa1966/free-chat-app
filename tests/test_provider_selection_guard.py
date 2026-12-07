@@ -117,3 +117,75 @@ def test_empty_selection_is_blocked_before_lifecycle_unless_user_only_is_explici
     allowed, reason = main._provider_selection_preflight((), allow_user_only=True)
     assert allowed is True
     assert reason == ""
+
+def test_gemini_failure_never_falls_through_to_unselected_provider(monkeypatch):
+    seats = main.get_seats()
+    gemini = next(seat for seat in seats if seat.key == "gemini")
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+    monkeypatch.setattr(
+        main,
+        "get_model_candidates_for_dispatch",
+        lambda seat: ("gemini-3.1-flash-lite",) if seat.key == "gemini" else (),
+    )
+    monkeypatch.setattr(main, "_dispatch_gate", lambda *args, **kwargs: (True, ""))
+    dispatches = []
+
+    def fail_gemini(seat, *args, **kwargs):
+        dispatches.append(seat.key)
+        candidate = "gemini-3.1-flash-lite"
+        return {
+            "seat": seat.key,
+            "name": seat.name,
+            "label": seat.label,
+            "status": "FAILED",
+            "classification": "EXECUTION_IDENTITY_MISMATCH",
+            "mode": "official_api",
+            "model": candidate,
+            "executed_model": candidate,
+            "provider_reported_model": "",
+            "content": "",
+            "attempted_models": [candidate],
+            "attempt_diagnostics": [{
+                "execution_started": True,
+                "model": candidate,
+                "classification": "EXECUTION_IDENTITY_MISMATCH",
+                "final_result": "FAILED",
+                "cascade_action": "CASCADE_STOP",
+            }],
+            "attempt_summaries": [],
+            "attempt_telemetry": [],
+            "runtime_execution_events": [{"execution_started": True}],
+            "official_authenticated": True,
+            "execution_started": True,
+            "request_id": str(args[8]),
+            "round": 1,
+        }
+
+    monkeypatch.setattr(main, "call_seat", fail_gemini)
+    chat, credentials, candidates = _round_inputs(seats)
+    candidates["gemini"] = ("gemini-3.1-flash-lite",)
+
+    results = main._run_round(
+        "a harmless public test prompt",
+        chat,
+        1,
+        credentials,
+        [],
+        candidates,
+        "gemini-only-message",
+        None,
+        "gemini-only-request",
+        selected_seat_keys=("gemini",),
+        enforce_zero_cost_model_policy=True,
+    )
+
+    by_seat = {row["seat"]: row for row in results}
+    assert dispatches == ["gemini"]
+    assert by_seat["gemini"]["status"] == "FAILED"
+    assert by_seat["gemini"]["attempted_models"] == ["gemini-3.1-flash-lite"]
+    assert all(
+        row["status"] == "NOT_SELECTED"
+        and row["dispatch_decision"] == "DISPATCH_SUPPRESSED"
+        for key, row in by_seat.items()
+        if key != "gemini"
+    )
