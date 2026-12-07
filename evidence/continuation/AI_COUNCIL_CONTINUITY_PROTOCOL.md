@@ -331,3 +331,23 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Matching Issue #79 comment #7483642334.
 - Anti-repeat: do not re-run successful PR/Production workflows or repeat Controlled Account reads unless there is a new Worker build/deploy, concrete regression, new authoritative billing evidence, or an owner-approved access change.
 - Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+
+
+---
+
+## 2026-12-07 — PR #157 Gemini exact-project/key Free-tier binding merged to Production
+
+- PR #157 was explicitly owner-authorized, synchronized to current Production, marked Ready and squash-merged.
+- Production `gitops-v0.4-final` HEAD: `6cc041c9264be7620d17e89e9f91bd4f7a18399f`; GitHub protected ref was re-read and matches the merge SHA exactly.
+- PR merge changed exactly six files (158 additions / 13 deletions): provider guard, documentation/example configuration and three test files. No app main.py, database, Auth/RLS, Cloudflare Worker source, secrets, or runtime/provider credential values changed.
+- Gemini Free-tier confirmation is now bound to the exact Google Cloud project ID and active API-key SHA-256 fingerprint; constant-time comparison is used, and voice checks the credential passed to the transcription entrypoint before any HTTP request. This is an operator attestation, not a Google billing-state API. Gemini remains **not activated**.
+- Exact PR-head push CI #47847397415 and pull_request CI #47847408502: SUCCESS.
+- Exact Production post-merge AI Council CI #47848037161: SUCCESS, 1,270 passed / 3 skipped. HOTFIX164.15 #47848037132, HOTFIX164.16 #47848037237 and HOTFIX164.17 #47848036969: all SUCCESS, each full regression reported 1,270 passed / 3 skipped. HOTFIX164.15's optional Publish job remained SKIPPED by its existing final-closure gate.
+- Supabase Preview #146729376776 SUCCESS. Cloudflare Workers Builds #146729334593 SUCCESS; automatic build ID `580862c6-69b3-4b3d-bcc4-bdc4808d9086`, Version ID `f629101f-5635-4c43-a7c7-75ff282cc05e`. No manual Worker deploy/rollback/settings/traffic change.
+- Exact-Production Controlled Account run #47848037394 completed read-only. Worker active-version/source mapping is PASS (1/1, 100% traffic, exact Production build); health and Observability reads PASS. Its internal report remains PARTIAL_UNVERIFIED: V1 billable-usage dataset `covered=false`, V2 usage/cost 403 code 1171, billing profile/unpaid invoice detail 404. Workers AI adaptive Analytics shows 181.7674 estimated neurons / 10 estimated inferences over its 31-day window and is not a billing meter. The Worker-level `usage_model=standard` response explicitly carries `is_account_plan=false`; do not treat it as the account plan.
+- Preserve the previously owner-attested dashboard checks and do not repeat or ask the owner to revisit Workers plan, Invoices and documents, Billable Usage, or Workers AI Last-30-days pages. The newest API report does not prove all-products zero cost, does not invalidate those owner UI observations, and does not reopen G9.
+- Read-only Production Status Report #47848222735 completed SUCCESS (report classification WARN); it confirms exact-SHA CI PASS but explicitly does not prove the currently served hosted Streamlit process matches Production.
+- Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
+- Independent result: `evidence/continuation/20261207-pr157-gemini-project-key-binding-production-acceptance.md`; file blob `08a55ec571bf714aea45991305847aab6113e914`. Current State snapshot `2026-12-07.23`, update commit `5d0bfc5a79759b263e05086dc9ebb83fe99846d4`.
+- **Next narrow delta:** current hosted Streamlit Runtime diagnostic for exact SHA `6cc041c...` is not yet owner-attested. Do not reuse prior PID/process data. If required, one fresh in-app Runtime diagnostic is sufficient; no chat submission, provider inference, key disclosure, or repeated tests are needed.
+- Anti-repeat: do not repeat any successful PR/Production tests, Controlled Account reads, or dashboard observations absent a material source/input change or concrete regression. Preserve strict $0 and all mutation boundaries.
