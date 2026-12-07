@@ -27,7 +27,7 @@ PR: https://github.com/Mamoussa1966/free-chat-app/pull/184
 ### Exact-head test history
 - Initial candidate `2a9c6f1ed335a07774d8daa8c2d2d0f836e2f120`: AI Council CI push #47854671196 and pull_request #47854786191 succeeded. Mobile UI browser #47854786071 failed with a real render-time `NameError: runtime_commit_source is not defined` in the Sidebar helper; failure screenshot artifact #16075217222 confirmed the issue.
 - Correction commits: `f22e3a98097cc94ca88a85e113c4e1c7be44bd77` passes the source into the helper; `c9b59b62c79a06135cd79bbaa6107a3f79a22225` adds regression assertions for helper signature and call-site wiring.
-- On the corrected head `c9b59b62...`, AI Council CI PR run #47855673266 and Mobile UI browser run #47855673087 were in progress at checkpoint creation. Do not treat the earlier failed browser run as a pass; record corrected-head outcomes only after completion.
+- Corrected-head AI Council CI PR #47855673266: **SUCCESS**, 1,270 passed / 3 skipped; frozen identity, full release regression and ZIP/SHA validation PASS. Push CI #47855666606: SUCCESS. Mobile UI acceptance #47855673087: **SUCCESS** (real phone viewport, Sidebar open, advanced expander/copy-report assertions); Supabase Auth UI job in the same workflow: SUCCESS. Voice browser #47855672873: SUCCESS. Supabase RLS #47855672976: SUCCESS. Dependabot compatibility #47855673032: SKIPPED (non-required). The first failure on the earlier head remains retained as historical evidence, not reclassified as PASS.
 - PR #184 remains **OPEN / DRAFT / UNMERGED / UNDEPLOYED**. The prior scoped authorization to merge/deploy PR #157 is not blanket authorization for PR #184. Production remains at `6cc041c...`.
 
 ## Project decisions and guardrails
