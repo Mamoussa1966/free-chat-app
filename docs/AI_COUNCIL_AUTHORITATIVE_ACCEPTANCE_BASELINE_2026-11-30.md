@@ -10230,3 +10230,55 @@ The following post-merge workflows were each verified as completed SUCCESS again
 - No chat message, Gemini/provider inference, network/billing probe, secret/key operation, Production source/deployment, DB/Auth/RLS, Worker, account, billing, token, scope, permission or traffic mutation occurred.
 - Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED. Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
 - Independent note: `evidence/continuation/20261207-pr133-hosted-runtime-owner-attestation.md`.
+
+
+---
+
+## 2026-12-07 — PR #188 Gemini project/key binding and provider-attested response merged to Production
+
+### Merge and exact Production state
+- PR #188 was squash-merged by the owner account at `2026-12-07T18:53:02Z`.
+- Merged PR head: `8efe74b085e0cb77945b24b8cbc35ed18b70b4cc`; previous Production base: `1e05566382c54d7fbd7800e3573ba61d23901768`; merge commit and protected Production `gitops-v0.4-final` HEAD: `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`.
+- Exact PR-head AI Council CI #47895198169 and push CI #47895192206: SUCCESS, **1,278 passed / 3 skipped**, Production Core Gate PASS, frozen Provider identity PASS, HOTFIX164.30 identity PASS, ZIP round-trip and SHA-256 validation PASS. PR-head Supabase RLS #47895198303, Voice browser #47895198311 and Mobile UI #47895198290: SUCCESS.
+- Exact merge-SHA AI Council CI #47895864336: SUCCESS, **1,278 passed / 3 skipped**; Production Core/Frozen Provider/HOTFIX164.30 identities PASS; ZIP round-trip PASS; candidate archive SHA-256 `a3536740eb313a1a18ddfb8613c10461e35512cf770d8a62b95cde5ee469c903`; artifact #16095240248 digest `sha256:501ef578e7e50afeb70aff59916365bcbdbcd5605d7b815ef948d17b4da8d5b8`.
+- Exact merge-SHA HOTFIX164.15 #47895864298, HOTFIX164.16 #47895864286, HOTFIX164.17 #47895864339, Voice #47895864323 and Mobile phone viewport #47895864359: SUCCESS. HOTFIX164.15 optional final-closure publication job remained SKIPPED by its existing evidence gate.
+- Exact Production Controlled Account #47895864278: workflow SUCCESS, internal report **PARTIAL_UNVERIFIED**. Artifact #16093253165 digest `sha256:fce106a2a10d1ae8c254d61d40fd591c12fb173ddcfa89103ff1fda44568fe2`; report SHA-256 `2c005497175591d0d5706911e525f5bdf3beaf564bb9c3f63bf8194783f40440`. It remains read-only and does not prove account-wide Free/$0.
+
+### Gemini gate — strict project and key binding
+PR #188 now requires the following complete attestation before Gemini dispatch:
+1. Existing explicit `GEMINI_API_ZERO_COST_CONFIRMED=true` and existing configured `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
+2. `GEMINI_PROJECT_ID` exactly equals `GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID`.
+3. `GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256` matches SHA-256 of the existing active configured key.
+4. `GEMINI_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE`.
+5. `GEMINI_API_ZERO_COST_CONFIRMED_KEY_TYPE=AUTH`.
+
+Missing, partial, stale or mismatched fields fail closed. The app cannot query Google's project Billing Tier or Cloud Billing linkage. FREE/AUTH are owner attestations and must be verified in the exact AI Studio project and API Keys view; they are not independent Google billing evidence. No key was created, printed, rotated or changed, and the assistant did not read the existing Secret.
+
+The configured zero-cost allowlist is narrowed to `gemini-3.6-flash`, `gemini-3.5-flash-lite`, and `gemini-3.1-flash-lite`. The first live smoke candidate should be only `gemini-3.1-flash-lite`, configured alone to prevent intra-Gemini candidate fallback. Google-returned `modelVersion` is mandatory and must match the requested model/revision; missing or mismatched identity stops the Gemini attempt. Google `responseId` and allowlisted usage token counters/service tier are captured, persisted in the canonical assistant Message and rendered as provider-returned evidence.
+
+Google's official pricing page currently lists standard input/output for `gemini-3.1-flash-lite` as Free of charge under the Free Tier; Free Tier content may be used to improve Google products. This model pricing row does not prove that the owner's exact project is on Free Tier. Official page: [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing).
+
+### Verified code contract vs. unperformed live execution
+- Code and exact-head tests prove explicit selected-seat dispatch, provider-reported Gemini model identity validation, terminal identity mismatch handling, and canonical response metadata persistence. Existing Message→Request→Round canonical lifecycle tests passed in the 1,278-test regression suite.
+- No live Gemini inference/provider response has been sent after PR #188. No new Runtime diagnostic or local preflight for merge SHA `3e1ac52...` is recorded. Prior PID 294/Runtime evidence belongs only to previous SHA `1e055663...` and must not be reused.
+- A follow-up test-only commit `5cf55300cc21ff6271aab288c947b7145c26397d` on the feature branch passed AI Council CI #47895922988 and asserts that a terminal Gemini-only failure leaves all unselected seats `NOT_SELECTED` / `DISPATCH_SUPPRESSED`. This commit was pushed after PR #188 had already merged and is **not part of Production SHA `3e1ac52...`**; do not claim it is deployed.
+- The live Shared Context Bridge is not yet proven. The strict current path requires a distinct DeepSeek source followed by Gemini target. DeepSeek remains blocked under the permanent-free policy. One eligible Gemini seat cannot satisfy a two-provider live Bridge. Defer this gate until a second independent provider has verified zero-cost entitlement and a supported Bridge contract.
+
+### Next live-test acceptance contract
+Do not send a provider request until the owner verifies the exact Google AI Studio project:
+- Copy the exact Project ID from AI Studio.
+- Confirm Projects/Billing displays Billing Tier **Free** and the project is not linked to a paid Cloud Billing account.
+- Confirm the existing API key belongs to that exact project and the API Keys view identifies Key Type **Auth**.
+- Add the binding fields in Streamlit Secrets using the existing key; compute its SHA-256 locally/offline. Never paste the API key into chat or GitHub, and never put it in a repository file.
+
+After configuration, supply a fresh in-app Runtime diagnostic for Production SHA `3e1ac52...` and a fresh local preflight. Only when Gemini is locally eligible and the exact external project/key facts are verified should the owner send one generic, non-sensitive prompt, select Gemini alone, one model (`gemini-3.1-flash-lite`), one round, no attachments, no Bridge. Prompt example: `Reply with exactly GEMINI_OK and nothing else.` Verify Google `modelVersion`, `responseId`, usage metadata, Message→Request→Round linkage and owner-scoped Supabase save/readback. On failure, no other seat may be selected or invoked. Do not create/delete production canary rows.
+
+### Cloudflare and other providers
+Cloudflare Workers AI remains disabled. The exact Production Controlled Account report is PARTIAL_UNVERIFIED; do not infer account Free/$0 from Worker-level `usage_model=standard`, incomplete billing coverage or unavailable endpoints. Current Cloudflare official docs say Workers Paid starts at $5/month and Workers AI's Free allocation is 10,000 Neurons/day; usage beyond it requires Workers Paid. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/). Do not activate this seat pending independent account-level Free verification.
+OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free API guard. Do not weaken this policy or switch to paid providers.
+
+### Runtime and final state
+- Current hosted Streamlit Runtime after PR #188: **NOT YET OWNER-ATTESTED** on `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`. The prior owner runtime diagnostic for `1e055663...` is historical and cannot be reused.
+- No provider inference, billing probe, Secret read/write, Worker deployment/setting/traffic change, account/billing/token/scope/permission mutation, or Auth/Supabase/RLS/database write was made by this PR or evidence review.
+- Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Cloudflare account-wide $0/Free remains **NOT INDEPENDENTLY VERIFIED**.
+- Independent continuation: `evidence/continuation/20261207-pr188-gemini-engine-acceptance-and-next-live-step.md`.
