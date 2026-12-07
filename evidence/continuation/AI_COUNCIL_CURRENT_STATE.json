@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.20",
+  "snapshot_version": "2026-12-07.22",
   "purpose": "Current operational state after owner-authorized PR #181 squash merge, exact Production SHA verification, merge-SHA acceptance, and updated Cloudflare residual evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -44,23 +44,21 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
+    "head": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 181,
+    "latest_merged_pr": 183,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
+    "merge_commit": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-07T12:37:47Z",
+    "merged_at_utc": "2026-12-07T13:26:15Z",
     "commit_scope": [
-      "main.py",
-      "tests/test_council_mobile_ux.py",
-      "tests/browser/test_mobile_acceptance.py"
+      ".github/workflows/controlled-account-acceptance.yml",
+      "tests/test_cloudflare_current_head_workflow_contract.py"
     ],
-    "summary": "PR #181 exposes Phase 6 directly in the Sidebar and adds a compact complete-JSON copy control to the pre-send snapshot; exact Production merge-SHA CI and acceptance checks passed.",
-    "evidence": "evidence/continuation/20261207-pr181-merge-production-acceptance.md",
-    "evidence_sha256": "ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0",
-    "owner_authorization": "User explicitly authorized merge and deployment of PR #181 on 2026-12-07.",
-    "parent_sha": "40dda1eb81737858565bb498a15612d22de784c0"
+    "summary": "PR #183 removed the stale pre-fetch gate so the Controlled Account workflow can read and reconcile actual Cloudflare active deployments. Combined with PR #182 V1 billing fallback and exact Production-SHA build-check binding.",
+    "owner_authorization": "User explicitly authorized creating, merging and deploying PRs to resolve Cloudflare evidence gaps on 2026-12-07.",
+    "evidence": "evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md",
+    "evidence_sha256": "c3a483b7cbe75300abfc95f28509f6c45232240ef90e41f19ce9632954e4a734"
   },
   "exact_head_checks": {
     "head": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
@@ -868,6 +866,34 @@
       },
       "runtime_report": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
       "runtime_report_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51"
+    },
+    {
+      "key": "cloudflare_pr182_pr183_worker_mapping_resolution",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_WORKER_MAPPING_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "pr182": 182,
+      "pr183": 183,
+      "production_sha": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
+      "account_run_id": 47830549484,
+      "artifact_id": 16063678337,
+      "result": "Active Worker deployment read returned HTTP 200; one version serving 100%; one successful official Cloudflare build check matched exact Production branch and commit; mapping PASS.",
+      "evidence_file": "evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md",
+      "evidence_sha256": "c3a483b7cbe75300abfc95f28509f6c45232240ef90e41f19ce9632954e4a734",
+      "no_repeat_until": "A new Worker build/deployment or concrete reproducible mapping regression.",
+      "do_not_repeat_again": true
+    },
+    {
+      "key": "cloudflare_billing_zero_cost_plan_verification",
+      "status": "OPEN_NOT_VERIFIABLE_FROM_CURRENT_READ_ONLY_DATASET",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "target_production_sha": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
+      "result": "V1 coverage HTTP 200 covered=false; V2 usage/cost HTTP 403 code 1171; billing profile and unpaid invoices HTTP 404; usage_model standard is a Paid/Enterprise risk signal. No inference of Free plan or zero cost.",
+      "evidence_file": "evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md",
+      "evidence_sha256": "c3a483b7cbe75300abfc95f28509f6c45232240ef90e41f19ce9632954e4a734",
+      "next_required_delta": "Authoritative plan/subscription and charges from an existing permitted billing read or owner-confirmed Cloudflare dashboard. Do not change token scopes, permissions, billing or account settings without explicit separate authorization.",
+      "do_not_repeat_until": "A new authoritative billing evidence source, existing token scope update authorized by owner, or owner-supplied billing dashboard confirmation."
     }
   ],
   "zero_cost_and_safety": {
@@ -905,8 +931,8 @@
   },
   "current_user_visible_summary": {
     "recorded_on": "2026-12-07",
-    "production_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
-    "latest_pr": 181,
+    "production_sha": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
+    "latest_pr": 183,
     "pr_state": "CLOSED_MERGED",
     "phase6_status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
     "phase6_tests": "1254 passed / 3 skipped; production CI and relevant acceptance checks successful",
@@ -915,7 +941,7 @@
     "owner_release_decision": "PUBLIC BETA — GO",
     "strict_zero_dollar": true,
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
-    "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED",
+    "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED_BILLING_ONLY",
     "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "merge_method": "squash",
@@ -930,14 +956,19 @@
     "phase6_sidebar_owner_visible_by_user": true,
     "runtime_evidence_file": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
     "runtime_evidence_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51",
-    "latest_issue_79_comment_id": 7482658019,
+    "latest_issue_79_comment_id": 7483642334,
     "preflight": {
       "readiness": "NO_PROVIDER_SELECTED",
       "network_requests": 0,
       "provider_api_calls": 0,
       "billing_probes": 0,
       "external_billing_plan": "NOT_VERIFIED_BY_LOCAL_PREFLIGHT"
-    }
+    },
+    "worker_mapping_status": "PASS",
+    "billing_status": "NOT_VERIFIED; V1 covered=false; V2 HTTP 403 code 1171; Worker usage_model=standard is a Paid/Enterprise risk signal",
+    "worker_mapping_evidence": "evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md",
+    "worker_mapping_reconciliation": "1 active / 1 mapped; 100% traffic; exact Production branch and commit",
+    "cloudflare_report_sha256": "3d65e2074d29fbf04ed6fa1633652c7d10bbe832a5f069f4a2daae9a2bf55cdc"
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -1170,7 +1201,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7482658019,
+  "latest_issue_79_comment_id": 7483642334,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2342,5 +2373,109 @@
     },
     "active_worker_traffic": "100 percent reported across one serving version; source mapping remains unresolved",
     "repeat_policy": "Do not infer Free plan or zero usage/cost. Do not rerun absent relevant input/source change. Do not mutate Worker, billing, token scopes, secrets or permissions."
+  },
+  "pr182": {
+    "status": "MERGED_PRODUCTION_EXACT_HEAD_CI_PASS",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/182",
+    "feature_branch": "fix/cloudflare-billing-v1-active-worker-binding-20261207",
+    "feature_head": "456dbe6bbf2f9d5b17eecca654be478a7683eea8",
+    "merge_sha": "ab79de8738f1738f727d566a73650fc36ea3fdf0",
+    "merged_at_utc": "2026-12-07T13:20:50Z",
+    "ci": {
+      "run_id": 47829254149,
+      "conclusion": "success",
+      "tests": "1265 passed / 3 skipped",
+      "candidate_sha256": "79c318b1d577aef95e6e8c4a8447393f3383c42941625c00dff6446ba6d20507"
+    },
+    "result": "Read-only V1 billing fallback and safe sanitized aggregates added; exact Production push SHA check-run binding and bounded active-deployment reconciliation added. First post-merge account report revealed a stale pre-fetch gate and is superseded by PR #183.",
+    "repeat_policy": "Do not repeat successful CI or Controlled Account probes absent a relevant source change."
+  },
+  "pr183": {
+    "status": "MERGED_PRODUCTION_EXACT_HEAD_CI_PASS",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/183",
+    "feature_branch": "fix/cloudflare-worker-deployment-preflight-order-20261207",
+    "feature_head": "514f575e692a73e82da239f6a8a0ff14a95a918b",
+    "base_sha": "ab79de8738f1738f727d566a73650fc36ea3fdf0",
+    "merge_sha": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
+    "merged_at_utc": "2026-12-07T13:26:15Z",
+    "ci": {
+      "run_id": 47830380412,
+      "conclusion": "success",
+      "tests": "1266 passed / 3 skipped",
+      "candidate_sha256": "1b65030674953b6f4da98b6f2943ab147e8a64249bfe09f116f31e9e2995ccda"
+    },
+    "production_ref_comparison": {
+      "status": "identical",
+      "ahead_by": 0,
+      "behind_by": 0
+    },
+    "result": "Removed stale if-not-active-versions pre-fetch gate. The deployment GET now runs inside bounded read-only reconciliation and fills the live version list before mapping.",
+    "repeat_policy": "Do not repeat successful checks absent a relevant source change or concrete regression."
+  },
+  "latest_post_pr183_cloudflare": {
+    "status": "PARTIAL_UNVERIFIED_BILLING_ONLY",
+    "workflow_run_id": 47830549484,
+    "workflow_conclusion": "success",
+    "production_sha": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
+    "report_sha256": "3d65e2074d29fbf04ed6fa1633652c7d10bbe832a5f069f4a2daae9a2bf55cdc",
+    "artifact_id": 16063678337,
+    "artifact_digest": "sha256:101e38fde70793e6cd5fe0727b93a167f02747932da46863a94241fcdb116d5f",
+    "findings": {
+      "active_worker_deployment_http": "200",
+      "active_deployment_status": "PASS",
+      "serving_versions": 1,
+      "serving_traffic_percent": 100,
+      "reconciliation_attempts": 4,
+      "reconciliation_wait_seconds": 30,
+      "build_checks_http": "200",
+      "build_check_runs_returned": 7,
+      "active_version_source_mapping": "PASS",
+      "active_versions_mapped": 1,
+      "matching_production_branch": 1,
+      "matching_production_commit": 1,
+      "traffic_percentage_total": 100,
+      "v2_usage_http": 403,
+      "v2_cost_http": 403,
+      "v2_error_code": 1171,
+      "v1_info_http": 200,
+      "v1_covered": false,
+      "v1_subscription_count": 0,
+      "billing_profile_http": 404,
+      "unpaid_invoices_http": 404,
+      "worker_usage_model": "standard",
+      "worker_usage_model_interpretation": "Paid/Enterprise risk signal; not definitive plan evidence",
+      "workers_ai_analytics": "estimate_only_not_billing_meter"
+    },
+    "unverified_items": [
+      "Exact Workers plan and complete billing charges; V1 dataset reports covered=false, V2 is restricted, and billing detail endpoints do not provide the required evidence."
+    ],
+    "worker_mapping_repeat_policy": "CLOSED_PASS; do not rerun absent a new Production Worker build/deployment or concrete mapping regression.",
+    "billing_repeat_policy": "Do not repeat same read-only report unless Billing Read evidence, official endpoint coverage, or material account input changes."
+  },
+  "cloudflare_billing_status": {
+    "status": "NOT_VERIFIED_EXACT_PLAN_OR_ZERO_COST",
+    "v1_coverage": false,
+    "v2_http_status": 403,
+    "v2_error_code": 1171,
+    "worker_usage_model": "standard",
+    "paid_enterprise_risk_signal": true,
+    "official_pricing_note": "Workers Paid has a $5/month minimum and Standard usage model; Enterprise may use contract-defined model.",
+    "no_scope_change": true,
+    "no_billing_change": true,
+    "next_required_evidence": "Authoritative Cloudflare Workers plan/subscription and actual charges, through the permitted existing billing read surface or owner dashboard confirmation; no token scope escalation has been authorized."
+  },
+  "hosted_runtime_after_pr183": {
+    "status": "APP_CODE_UNCHANGED_FROM_PR181_RUNTIME_ATTESTATION; FULL_NEW_SHA_NOT_OWNER_ATTESTED",
+    "target_sha": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
+    "prior_owner_attested_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
+    "source_change_scope": [
+      ".github/workflows/controlled-account-acceptance.yml",
+      "cloudflare_account_billing_attestation.py",
+      "tests/test_cloudflare_account_billing_attestation.py",
+      "tests/test_cloudflare_current_head_workflow_contract.py"
+    ],
+    "main_py_changed": false,
+    "interpretation": "PR #182/#183 changed workflow, billing-attestation helper and tests only; app main.py/runtime UI source did not change. The previous owner Runtime attestation remains valid for SHA 97fd895; no new full-checkout SHA/PID assertion is made for b73c6f3.",
+    "repeat_policy": "Do not request a Runtime diagnostic solely for these workflow-only changes unless app source/UI changes or the user asks for full checkout identity."
   }
 }
