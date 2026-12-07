@@ -44,6 +44,7 @@ def test_worker_source_mapping_waits_for_the_build_to_reach_active_traffic() -> 
 
     assert "mapping_max_attempts = 19" in workflow
     assert "time.sleep(10)" in workflow
+    assert "timeout=8" in workflow
     assert 'if source_mapping.get("status") == "PASS":' in workflow
 
 
@@ -109,7 +110,7 @@ def test_github_json_array_is_opted_in_only_for_worker_source_history() -> None:
         / "controlled-account-acceptance.yml"
     ).read_text(encoding="utf-8")
 
-    assert "def get_json(url, token, agent, *, allow_list=False):" in workflow
+    assert "def get_json(url, token, agent, *, allow_list=False, timeout=25):" in workflow
     assert "allow_list=True" in workflow
     assert "or (allow_list and isinstance(value, list))" in workflow
 
