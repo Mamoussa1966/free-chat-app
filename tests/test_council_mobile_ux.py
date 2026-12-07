@@ -158,6 +158,91 @@ def test_runtime_details_are_collapsed_while_release_privacy_and_zero_cost_statu
     assert source.index("**العقد:**") < source.index("**تنبيه الخصوصية:**")
     assert source.index("**تنبيه الخصوصية:**") < source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
 
+
+def test_pre_send_snapshot_has_a_compact_full_payload_copy_control():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar_start = source.index("def _render_sidebar(rounds:")
+    sidebar_end = source.index("def run_app()", sidebar_start)
+    sidebar = source[sidebar_start:sidebar_end]
+    assert 'with st.expander("تفاصيل لقطة ما قبل الإرسال", expanded=False):' in sidebar
+    assert "preflight_copy_payload = json.dumps(" in sidebar
+    assert "_build_compact_copy_control(preflight_copy_payload)" in sidebar
+    assert "st.components.v1.html(" in sidebar
+    assert "height=34" in sidebar
+    assert "st.json(preflight_snapshot)" in sidebar
+    helper_start = source.index("def _build_compact_copy_control(")
+    helper_end = source.index("def _phase6_pairs_from_dossier(", helper_start)
+    helper = source[helper_start:helper_end]
+    assert "width:54px" in helper
+    assert "height:27px" in helper
+    assert "navigator.clipboard.writeText(payload)" in helper
+    assert "document.execCommand('copy')" in helper
+
+
+def test_compact_copy_control_embeds_the_complete_payload_safely():
+    payload = '{"snapshot":"لقطة عربية </script> كاملة"}'
+    html = main._build_compact_copy_control(payload)
+    assert "نسخ لقطة ما قبل الإرسال" in html
+    assert "54px" in html and "27px" in html
+    assert "navigator.clipboard.writeText(payload)" in html
+    assert "document.execCommand('copy')" in html
+    assert payload.replace("</", "<\\/") in html
+
+
+def test_phase6_sidebar_button_is_visible_and_fail_closed_without_a_valid_pair():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar = source[source.index("def _render_sidebar(rounds:"):source.index("def run_app()")]
+    phase6 = source[
+        source.index("def _render_phase6_sidebar("):
+        source.index("def _render_sidebar(rounds:")
+    ]
+    assert "_render_phase6_sidebar(chat)" in sidebar
+    assert '**🧪 المرحلة السادسة — فحص محتوى المصدر**' in phase6
+    assert 'st.button(\n        "فحص محتوى المصدر المحدد"' in phase6
+    assert "disabled=not bool(phase6_pairs)" in phase6
+    assert "verify_source_claim(" in phase6
+    assert "build_request_history_index(chat)" in phase6
+
+
+def test_phase6_pair_selection_requires_a_saved_valid_url_and_matching_claim_reference():
+    dossier = {
+        "status": "READY",
+        "automated_assessment": {
+            "claim_classifications": [
+                {"claim_reference": "claim-1", "statement_excerpt": "Saved claim text"},
+            ]
+        },
+        "source_traceability": {
+            "sources": [
+                {
+                    "source_reference": "source-1",
+                    "status": "HTTPS_URL_SYNTAX_VALID_ONLY",
+                    "url": "https://example.org/article",
+                    "host": "example.org",
+                    "claim_references": ["claim-1"],
+                },
+                {
+                    "source_reference": "source-2",
+                    "status": "HTTPS_URL_SYNTAX_VALID_ONLY",
+                    "url": "https://example.org/unlinked",
+                    "claim_references": ["claim-missing"],
+                },
+                {
+                    "source_reference": "source-3",
+                    "status": "HTTP_URL_REJECTED",
+                    "url": "http://example.org/rejected",
+                    "claim_references": ["claim-1"],
+                },
+            ]
+        },
+    }
+    pairs = main._phase6_pairs_from_dossier(dossier)
+    assert list(pairs) == ["claim-1|source-1"]
+    assert pairs["claim-1|source-1"][0]["statement_excerpt"] == "Saved claim text"
+    assert pairs["claim-1|source-1"][1]["url"] == "https://example.org/article"
+    assert main._phase6_pairs_from_dossier({**dossier, "status": "REQUEST_NOT_FOUND"}) == {}
+
+
 def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     expander = 'with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):'
