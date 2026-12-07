@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.1",
+  "snapshot_version": "2026-12-07.2",
   "purpose": "Compact current operational index after PR #174 Phase 2 Production merge and exact-SHA acceptance.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -23,7 +23,10 @@
       "phase2_pr": 174,
       "phase2_feature_head": "ada04e0e9f7c528282cabea4ce8590bc402fe55",
       "phase2_merge_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
-      "checks": "PR #174 exact feature-head CI/mobile/Auth/voice/isolated RLS and exact Production post-merge CI/mobile/voice/HOTFIX164.15/.16/.17 succeeded; baseline, protocol and Issue #79 updated."
+      "checks": "PR #174 exact feature-head CI/mobile/Auth/voice/isolated RLS and exact Production post-merge CI/mobile/voice/HOTFIX164.15/.16/.17 succeeded; baseline, protocol and Issue #79 updated.",
+      "current_state_update_commit": "b6bfb4e5dab3ded183e5b2825e4440330ab37b91",
+      "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
+      "daily_automation_prompt": "UPDATED_IN_PLACE_AFTER_PHASE2"
     }
   },
   "owner_release_decision": {
@@ -174,8 +177,8 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "PR173_MERGED_POSTMERGE_CI_PASS; LIVE_RUNTIME_PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-      "current_head": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+      "status": "PR174_MERGED_POSTMERGE_CI_PASS; NEW_SHA_RUNTIME_ATTESTATION_PENDING",
+      "current_head": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
       "previous_owner_runtime_observation": {
         "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
         "process_started_at_ast": "2026-12-06 14:28:42 AST",
@@ -233,7 +236,7 @@
         "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
       },
       "conclusion": "PR #173 Production source merge and exact merge-SHA CI/mobile/voice/HOTFIX164.15-17/isolated PR RLS checks are PASS. Current Streamlit runtime SHA and displayed HOTFIX123/V26.3/HOTFIX145 identity are PASS_OWNER_ATTESTED and exactly match independently fetched Production HEAD. Account/Cloudflare evidence remains PARTIAL_UNVERIFIED; no zero-cost or Worker-deployment inference.",
-      "repeat_policy": "Do not request the owner again for runtime SHA, process start or PID on this same Production SHA; re-attest only after a later Production source change/restart when materially needed.",
+      "repeat_policy": "Do not ask for old PID/start details again. Only the current app Runtime diagnostic for dec7320... can close the new-SHA runtime identity delta.",
       "physical_handset_visual_observation": {
         "status": "AWAITING_OWNER_CONFIRMATION",
         "required_delta": "Confirm whether the approved artwork appears edge-to-edge on the physical handset.",
@@ -265,6 +268,12 @@
         "provenance": "Owner supplied current live Runtime diagnostic; exact SHA matches independently fetched protected Production branch ref. Assistant did not directly inspect hosted procfs/process table.",
         "continuity_scope": "Point-in-time attestation at stated process start; not a guarantee of process continuity after future host restart.",
         "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
+      },
+      "hosted_runtime_after_pr174": {
+        "status": "NOT_YET_OWNER_ATTESTED",
+        "target_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+        "previous_attestation_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+        "reason": "The existing owner attestation and PID/start metadata predate PR #174 and cannot prove the new serving runtime SHA."
       }
     },
     "cloudflare_current_head_account_snapshot": {
@@ -785,14 +794,15 @@
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
-    "status": "ACTIVE",
+    "status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
     "schedule": "DAILY — Asia/Riyadh",
     "next_run_time": "2026-12-07T09:00:00+03:00",
     "prompt_updated_on": "2026-12-06",
     "owner_confirmed_closures_included": true,
     "report_only": true,
     "prompt_refresh": "Updated after PR #173 merge and current Runtime owner attestation; old stale SHA/runtime instructions replaced.",
-    "last_instruction_refresh": "Updated after current PR #173 Runtime owner attestation; report-only and no-repeat rules retained."
+    "last_instruction_refresh": "Updated after current PR #173 Runtime owner attestation; report-only and no-repeat rules retained.",
+    "prompt_updated_after_phase2": true
   },
   "pr_169": {
     "status": "CLOSED_MERGED_POST_MERGE_CHECKS_SUCCESS",
