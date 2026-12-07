@@ -9,7 +9,7 @@
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "3975b6e9de81b794aa80b75102ceeb7e146bd49f",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7491741166,
+    "latest_issue_comment_before_this_snapshot": 7492960643,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -17,10 +17,10 @@
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
       "production_head": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
       "production_branch_verified_from_github_ref": true,
-      "baseline_update_commit": "8e1500aff7310184155210083551b6a441af6bc8",
+      "baseline_update_commit": "384697e0b779e9d5e39e038f9d56ea84e85c4451",
       "protocol_update_commit": "6d7f685b96b82157c737c229438b30dcbe79c027",
       "report_create_commit": "904ec5f3afd13173e361c8c47f4f02213c1e4f92",
-      "latest_issue_79_comment_id": 7491741166,
+      "latest_issue_79_comment_id": 7492960643,
       "exact_production_runs": {
         "ai_council_ci": {
           "run_id": 47881319305,
@@ -116,7 +116,10 @@
       "pr188_postmerge_controlled_account_status": "PARTIAL_UNVERIFIED",
       "runtime_after_pr188": "NOT_ATTESTED_ON_NEW_PRODUCTION_SHA",
       "actual_gemini_inference_after_pr188": false,
-      "no_secret_or_account_mutation": true
+      "no_secret_or_account_mutation": true,
+      "continuity_protocol_update_commit": "85e7d46a4149ca9f545ee055e22557f444303cc2",
+      "current_state_update_commit_before_comment_pointer": "740527b1b1622127cc6082c9aa06da2f9d4d35ec",
+      "evidence_report_path": "evidence/continuation/20261207-pr188-gemini-engine-acceptance-and-next-live-step.md"
     },
     "latest_issue_79_comment_before_this_snapshot": 7479498025,
     "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
@@ -125,7 +128,7 @@
     "daily_automation_updated_at": "2026-12-07T10:47:34.602242Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "a5df0903fb96bd9d4662ea0829250836fa6a726d",
-    "latest_issue_79_comment_id": 7491741166
+    "latest_issue_79_comment_id": 7492960643
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -2903,7 +2906,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": null,
+  "latest_issue_comment_id": 7492960643,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
