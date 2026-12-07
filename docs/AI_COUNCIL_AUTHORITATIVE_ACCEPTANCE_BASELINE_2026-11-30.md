@@ -10036,3 +10036,79 @@ Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/iss
 - Evidence commit: `8707a3a4695f7749611034afd02f3946b55f500a`.
 - Matching Issue #79 checkpoint is recorded after this Baseline update.
 - Anti-repeat: do not rerun passing tests/workflows or repeat Cloudflare dashboard steps. The only user-side delta, if exact hosted runtime verification is needed, is one fresh Runtime diagnostic for SHA `6cc041c...`; no provider inference or chat submission is needed.
+
+
+---
+
+## 2026-12-07 — Owner Runtime attestation and Sidebar relocation PR #184
+
+The owner supplied a fresh in-app Runtime diagnostic for exact Production SHA `6cc041c9264be7620d17e89e9f91bd4f7a18399f`: source `git_rev_parse_HEAD`, reference branch `gitops-v0.4-final`; Streamlit process start `2026-12-07 18:17:36 AST` / `15:17:36 UTC`; PID `288`; source `linux_procfs`; HOTFIX123 Release Identity Gate `PASS`; frozen provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match `True`; V26.3 Message→Request→Round persistence chain and HOTFIX145 Core Preserved.
+
+**Disposition:** `PASS — OWNER-ATTESTED EXACT PRODUCTION SHA MATCH`. This supersedes the previous statement that no owner Runtime diagnostic had been supplied for `6cc041c...`. The process details and output are owner-provided evidence; they are not represented as an independent process inspection. No chat message or provider inference was needed.
+
+### PR #184 — move complete advanced Runtime details into Sidebar
+
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/184
+- Base Production: `6cc041c9264be7620d17e89e9f91bd4f7a18399f`.
+- Corrected candidate head: `c9b59b62c79a06135cd79bbaa6107a3f79a22225`; branch `ux/sidebar-runtime-details-20261207`.
+- Only `main.py`, `tests/test_council_mobile_ux.py`, and `tests/browser/test_mobile_acceptance.py` change.
+- The full expander (Runtime SHA/source/branch, full-copy control, process start/PID/procfs, HOTFIX123/frozen provider/Runtime Match, and V26.3/HOTFIX145) is moved into the existing Sidebar operational-evidence helper, collapsed by default; its former main-room copy is removed. The compact main-room release, strict $0, and privacy status remain visible.
+- First candidate `2a9c6f1ed335a07774d8daa2c8d2d0f836e2f120`: AI Council CI push #47854671196 and PR #47854786191 passed, but Mobile UI browser #47854786071 failed due a real `NameError: runtime_commit_source is not defined` in the moved helper. Failure artifact #16075217222 confirmed the exception.
+- Follow-up commits `f22e3a98097cc94ca88a85e113c4e1c7be44bd77` and `c9b59b62c79a06135cd79bbaa6107a3f79a22225` pass the source explicitly and add regression assertions.
+- Corrected-head AI Council CI PR #47855673266: **SUCCESS**, 1,270 passed / 3 skipped; frozen provider identity and full regression / release ZIP SHA validation PASS. Push CI #47855666606: SUCCESS.
+- Corrected-head Mobile UI browser #47855673087: **SUCCESS**, including real phone viewport, Sidebar open, advanced runtime expander and copy-report assertions. Supabase Auth UI job in the same workflow: SUCCESS.
+- Corrected-head Voice browser #47855672873: SUCCESS. Corrected-head Supabase RLS #47855672976: SUCCESS. Dependabot compatibility #47855673032: SKIPPED (non-required).
+- PR #184 remains **OPEN / DRAFT / UNMERGED / UNDEPLOYED**. The user's prior authorization to merge/deploy PR #157 does not authorize this distinct PR. Production remains unchanged at `6cc041c...`.
+
+**Decision / evidence pointer:** Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Strict $0 remains. No provider API inference, paid operation, secret/credential, Auth/Supabase/RLS data, Cloudflare/Worker/account/billing/traffic, permission or Production configuration was changed. Latest Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7487287976. Independent evidence: `evidence/continuation/20261207-runtime-owner-attestation-and-pr184-sidebar-move.md`.
+
+
+---
+
+## Superseding checkpoint — PR #184 authorized, merged, and Production acceptance (2026-12-07)
+
+### Owner authorization and Production merge
+- The owner explicitly authorized the merge and Production release of PR #184 in the current conversation on 2026-12-07, followed by merge of PR #185 to pin this acceptance update into the authoritative evidence branch.
+- PR #184: https://github.com/Mamoussa1966/free-chat-app/pull/184 — CLOSED / MERGED by squash.
+- Corrected, tested PR head: `c9b59b62c79a06135cd79bbaa6107a3f79a22225`; exact Production base: `6cc041c9264be7620d17e89e9f91bd4f7a18399f`.
+- Squash merge commit: `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`, merged at `2026-12-07T15:49:14Z`.
+- Protected Production ref `gitops-v0.4-final` was independently re-read and matched the merge SHA exactly; the merge commit's first parent is the previous Production SHA `6cc041c...`.
+- Exactly three intended files changed: `main.py`, `tests/test_council_mobile_ux.py`, and `tests/browser/test_mobile_acceptance.py`. The UI-only change moves the complete advanced Runtime diagnostic and full-copy control into the Sidebar, collapsed by default; compact release-gate, strict-$0 and privacy statuses remain visible in the main room.
+
+### Corrected PR-head acceptance — PASS
+- AI Council CI pull_request #47855673266: SUCCESS, 1,270 passed / 3 skipped.
+- Mobile UI browser acceptance #47855673087: SUCCESS; embedded Supabase Auth UI job also SUCCESS.
+- Voice browser #47855672873: SUCCESS.
+- Supabase RLS #47855672976: SUCCESS.
+- Push AI Council CI #47855666606: SUCCESS.
+- Dependabot compatibility #47855673032 was SKIPPED as non-required.
+- The first candidate's Mobile UI NameError and subsequent source-argument correction remain transparently preserved in PR history; the failed candidate is not reclassified as passing.
+
+### Exact Production merge-SHA acceptance — PASS
+The following post-merge workflows were each verified as completed SUCCESS against exact Production SHA `e4e4d9b74d54416f30a4634b7a52ebb99c408c73`:
+- AI Council CI #47858742389.
+- Mobile UI phone-viewport acceptance #47858742361.
+- Voice virtual-microphone browser #47858742393.
+- HOTFIX164.15 #47858742380; HOTFIX164.16 #47858742602; HOTFIX164.17 #47858742883.
+- HOTFIX164.15's optional publish-after-final-closure step was SKIPPED by the existing gate; no release-archive publish was performed.
+
+### Exact-Production read-only Cloudflare / Supabase evidence
+- Controlled Account workflow #47858742608 completed SUCCESS on exact Production SHA `e4e4d9b...`; sanitized internal report status remains **PARTIAL_UNVERIFIED**, not PASS.
+- Artifact #16075364227; archive digest `sha256:f56ed41b63c35f5e5df85963595e9e640c57af40fe34ac8eaff88cbca5a8b555`; report SHA-256 `fa4fe273ea40aafb8399586f26dbf84b7bf53a679169c4a58f6c4ccec2d5fb63`.
+- Cloudflare Deployments and Worker health reads returned HTTP 200. The latest deployment metadata was `2026-12-07T15:50:07.810021Z`; one serving version receives 100% traffic.
+- Worker active source mapping is **PASS**: 1 active / 1 mapped version, official successful Workers Builds check tied to branch `gitops-v0.4-final` and exact Production SHA `e4e4d9b...`; no mapping mismatch. Worker health identity checks PASS.
+- Observability settings read PASS, with `observability_enabled=false`; unreturned optional fields remain unasserted. The account report is read-only; it did not deploy or modify Worker settings.
+- Billing remains **UNVERIFIED**: Billable Usage V2 usage and cost each returned HTTP 403 (code 1171); V1 states `covered=false`; billing-profile and unpaid-invoice detail returned HTTP 404. Empty subscription/history rows do not prove no total charges. Workers AI adaptive Analytics estimate (181.7674 neurons / 10 estimated inferences over 31 days) is not a billing meter. The Worker-level `usage_model=standard` response says `is_account_plan=false`; it is not account-plan evidence.
+- Preserve prior owner-attested Workers Free / no-visible-invoice / no-visible-usage dashboard observations; do not ask the owner to repeat them. **Do not claim independently verified account-wide $0 or a confirmed Free plan.**
+- Supabase Auth reads PASS; CAPTCHA is enabled. Signup remains enabled (`signup_disabled=false`) and leaked-password protection remains disabled; retain those as account-policy residuals.
+
+### Hosted Streamlit deployment / Runtime identity boundary
+- GitHub Production source release is verified at exact SHA `e4e4d9b...` and all listed exact-SHA Production workflows passed. Cloudflare Worker automatic build/deployment mapping also passed for this exact full Production push SHA; no manual Worker deployment occurred.
+- The Streamlit app page was inaccessible to the external read-only page reader in this session. No owner-supplied in-app Runtime diagnostic for `e4e4d9b...` is recorded yet. The prior owner-attested Runtime diagnostic (PID 288) is bound only to previous SHA `6cc041c...` and must not be reused as proof for this merge. Do not claim the hosted Streamlit process or its auto-reload is independently verified on the new SHA.
+- No provider inference/API call, secret or credential read/write, Auth/Supabase/RLS/database write, Worker setting/deployment/traffic mutation, billing/account/scope/permission change, or paid operation was performed by PR #184 or the read-only evidence workflow.
+
+### Release decision and continuity
+- Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. The billing-report limitation does not reopen G9 or revoke the owner's release decision.
+- Strict $0 remains in force as policy; actual account-wide charges / Free entitlement remain **NOT INDEPENDENTLY VERIFIED**.
+- Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7487671430.
+- PR #185 is the designated review path to pin this superseding record into the protected authoritative evidence branch.
