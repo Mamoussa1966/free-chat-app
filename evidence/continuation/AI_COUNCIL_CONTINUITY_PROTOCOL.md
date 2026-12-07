@@ -424,3 +424,16 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - The latest Controlled Account read-only workflow remains internally `PARTIAL_UNVERIFIED`; do not infer Cloudflare account-wide $0 or Free entitlement.
 - Matching Issue #79 comment #7491007888; independent owner-supplied result: `evidence/continuation/20261207-gemini-live-preflight-restored.md`.
 - Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`. Preserve strict $0 and no-secret/no-paid-call boundaries.
+
+
+## 2026-12-07 — Post-Gemini Production review and exact Runtime delta
+
+- Start from authoritative Baseline plus newest Issue #79 comment #7491007888; Production HEAD directly re-read as `1e05566382c54d7fbd7800e3573ba61d23901768`.
+- Do not rerun current exact-SHA successful AI Council CI/HOTFIX164.15/.16/.17 or controlled-account reads. Last controlled-account workflow is successful as a workflow but internal billing classification is PARTIAL_UNVERIFIED.
+- Gemini local eligibility is PASS from owner-supplied preflight; no actual inference/provider response was attempted. Preserve zero network/provider/billing probes.
+- Runtime identity for current SHA is not established by preflight. Ask only for a fresh full Sidebar Runtime diagnostic for the new SHA; do not reuse old PID/SHA and do not request screenshots. No chat message/provider call is needed.
+- PR #175/#176 dependency bumps are stale-base and failed required AI Council CI/Dependabot compatibility because build_release rejects unauthorized `requirements.txt` modification. Do not merge, bypass or weaken release baseline. Any new dependency change needs its own governance design and exact-current-base test cycle.
+- Active ruleset #25483477 read-only review: strict CI context, squash, linear history, thread resolution; approval count is zero and code-owner review is false. Do not change governance settings casually because owner is the sole established operator/reviewer.
+- Cloudflare $0/Free remains NOT INDEPENDENTLY VERIFIED; preserve prior owner-attested dashboard observations and avoid repeat reads. No account/Worker/billing/scope/permission changes.
+- Owner decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain distinct from technical evidence. No source PR is currently established as safe/merge-ready. Continue only from the exact Runtime diagnostic or a newly demonstrated application defect.
+- Evidence note: `evidence/continuation/20261207-post-gemini-release-review-and-next-gate.md`.
