@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.33",
-  "purpose": "PR #188 is merged to Production at 3e1ac52. Owner-supplied paired mobile screenshots now accepted as the project's Google AI Studio Free-tier evidence: project gen-lang-client-0861114680 / ID gen-lang-client-0662159229, one key, Free tier, Monthly Spend '-', Set up billing visible. The credential was disclosed in chat and is not used. Gemini live inference remains gated on safe active-key replacement/binding, Key Type AUTH, Streamlit Secrets, fresh current-SHA Runtime and local preflight.",
+  "snapshot_version": "2026-12-07.34",
+  "purpose": "PR #189 merged to the authoritative acceptance branch at 48adaaa95612a1918244992a56b8a7d64f2cdce2. Exact PR-head and exact post-merge AI Council CI both SUCCESS; artifact 16100481255 SHA-256 62ea94a184fbdf29cbaf50d5272dbf2fbc9aa74b67a27be2da929098daf0ad17. The paired owner screenshots are accepted as Google AI Studio Free-tier/no-billing visual evidence for project gen-lang-client-0662159229. Production remains unchanged at 3e1ac52f1bc0467e8c20abe9bc8009bfa489be45.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "d4d5f4279bfd0c09b202f79ab118672fa4e69821",
+    "baseline_blob_sha_before_this_snapshot": "d8c4cef32c89e72933ad1078a4da41589624d33e",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7492960643,
+    "latest_issue_comment_before_this_snapshot": 7495015386,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -20,7 +20,7 @@
       "baseline_update_commit": "384697e0b779e9d5e39e038f9d56ea84e85c4451",
       "protocol_update_commit": "6d7f685b96b82157c737c229438b30dcbe79c027",
       "report_create_commit": "904ec5f3afd13173e361c8c47f4f02213c1e4f92",
-      "latest_issue_79_comment_id": 7492960643,
+      "latest_issue_79_comment_id": 7495015386,
       "exact_production_runs": {
         "ai_council_ci": {
           "run_id": 47881319305,
@@ -122,13 +122,39 @@
       "evidence_report_path": "evidence/continuation/20261207-pr188-gemini-engine-acceptance-and-next-live-step.md",
       "google_ai_studio_owner_evidence": {
         "report_path": "evidence/continuation/20261207-google-ai-studio-free-tier-owner-evidence.md",
-        "evidence_branch": "evidence/continuation/20261207-google-ai-studio-free-tier-owner-evidence",
         "accepted_status": "PASS_OWNER_SUPPLIED_PAIRED_MOBILE_SCREENSHOTS_ACCEPTED",
         "project_display_name": "gen-lang-client-0861114680",
         "project_id": "gen-lang-client-0662159229",
         "raw_credential_logged": false,
         "raw_credential_used": false,
         "actual_gemini_inference": false
+      },
+      "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7495015386",
+      "pr189": {
+        "number": 189,
+        "state": "CLOSED_MERGED",
+        "head_sha": "840ce64ef0164bdce4ee1d8c0977600d9056d5fb",
+        "merge_sha": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
+        "merged_at_utc": "2026-12-07T20:21:40Z",
+        "pr_head_ci": {
+          "run_id": 47908884415,
+          "conclusion": "success"
+        },
+        "post_merge_ci": {
+          "run_id": 47910479497,
+          "head_sha": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
+          "conclusion": "success",
+          "artifact_id": 16100481255,
+          "artifact_name": "HOTFIX164.30-automation-foundation-47910479497-1",
+          "artifact_digest": "sha256:62ea94a184fbdf29cbaf50d5272dbf2fbc9aa74b67a27be2da929098daf0ad17"
+        },
+        "changed_files": [
+          "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
+          "evidence/continuation/AI_COUNCIL_CURRENT_STATE.json",
+          "evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md",
+          "evidence/continuation/20261207-google-ai-studio-free-tier-owner-evidence.md"
+        ],
+        "production_change": false
       }
     },
     "latest_issue_79_comment_before_this_snapshot": 7479498025,
@@ -138,7 +164,8 @@
     "daily_automation_updated_at": "2026-12-07T10:47:34.602242Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "a5df0903fb96bd9d4662ea0829250836fa6a726d",
-    "latest_issue_79_comment_id": 7492960643
+    "latest_issue_79_comment_id": 7495015386,
+    "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -3254,7 +3281,7 @@
     "repeat_policy": "Do not reuse old PID 294 or earlier process start. Request only one fresh full diagnostic for this new SHA; no screenshots or chat submission are required."
   },
   "gemini_live_execution_after_pr188": {
-    "status": "BLOCKED_PENDING_SAFE_ACTIVE_KEY_AND_CURRENT_RUNTIME_PREFLIGHT",
+    "status": "BLOCKED_PENDING_CURRENT_RUNTIME_AND_LOCAL_PREFLIGHT",
     "actual_provider_inference": "NOT_RUN",
     "project_id": "gen-lang-client-0662159229",
     "exact_ai_studio_project_billing_tier": "PASS_OWNER_SUPPLIED_PAIRED_SCREENSHOTS_ACCEPTED",
@@ -3265,8 +3292,8 @@
     "credential_handling": "A key value was exposed in chat; raw value omitted from logs; assistant did not use, test, hash, store, transmit, or configure it. Treat as compromised; recommended revocation/replacement. Never use the chat-disclosed value.",
     "streamlit_secrets_write": "NOT_AVAILABLE_TO_ASSISTANT; NO SECRET WRITE PERFORMED",
     "current_production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
-    "runtime_diagnostic": "NOT_SUPPLIED_FOR_CURRENT_SHA",
-    "local_dispatch_preflight": "NOT_SUPPLIED_FOR_CURRENT_SHA",
+    "runtime_diagnostic": "NOT_SUPPLIED_FOR_PR188_PRODUCTION_SHA",
+    "local_dispatch_preflight": "NOT_SUPPLIED_FOR_PR188_PRODUCTION_SHA",
     "first_test_model": "gemini-3.1-flash-lite",
     "first_test_protocol": {
       "selected_provider_keys": [
@@ -3279,7 +3306,7 @@
     },
     "no_provider_fallback": "Production code fails closed for missing/mismatched configuration and Google modelVersion mismatch.",
     "privacy": "Use generic non-sensitive content only; Google Free Tier content may be used to improve products.",
-    "next_step": "Owner-controlled safe active-key replacement and Streamlit Secret binding; then current-SHA Runtime and local preflight. Do not request additional screenshots or chat secrets."
+    "next_step": "One fresh in-app Runtime diagnostic and local preflight for current Production SHA; do not request further billing screenshots or repeat accepted CI."
   },
   "latest_post_pr188_cloudflare": {
     "production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
@@ -3311,6 +3338,21 @@
     "owner_attestation": "Owner explicitly confirms there is no billing configured for this project.",
     "interpretation": "Accept as owner-supplied evidence of Free-tier/no-billing setup. Monthly Spend '-' means no spend value is displayed. Do not ask for additional screenshots or repeat the billing check.",
     "screenshot_evidence_links_not_persisted": true,
-    "independent_cloud_billing_query": "NOT_PERFORMED; not required to accept the owner's paired mobile screenshots as visual evidence."
+    "independent_cloud_billing_query": "NOT_PERFORMED; not required to accept the owner's paired mobile screenshots as visual evidence.",
+    "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
+    "acceptance_pr": 189,
+    "acceptance_pr_merge_sha": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
+    "post_merge_acceptance": {
+      "pr": 189,
+      "merge_sha": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
+      "pr_head_ci_run": 47908884415,
+      "pr_head_ci_conclusion": "success",
+      "post_merge_ci_run": 47910479497,
+      "post_merge_ci_conclusion": "success",
+      "artifact_id": 16100481255,
+      "artifact_digest": "sha256:62ea94a184fbdf29cbaf50d5272dbf2fbc9aa74b67a27be2",
+      "production_unchanged": true,
+      "production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45"
+    }
   }
 }

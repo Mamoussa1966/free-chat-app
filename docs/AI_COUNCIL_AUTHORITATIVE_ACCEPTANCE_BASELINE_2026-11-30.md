@@ -10302,3 +10302,23 @@ OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free API
 - Detailed evidence record: `evidence/continuation/20261207-google-ai-studio-free-tier-owner-evidence.md`.
 - Matching Issue #79 checkpoint is recorded after the evidence PR is merged.
 
+
+
+---
+
+## 2026-12-07 — PR #189 evidence merge and exact post-merge CI PASS
+
+- PR #189, `docs(evidence): accept Google AI Studio Free-tier owner screenshots`, was squash-merged into the authoritative acceptance branch at `2026-12-07T20:21:40Z`.
+- PR head: `840ce64ef0164bdce4ee1d8c0977600d9056d5fb`; evidence-branch merge commit: `48adaaa95612a1918244992a56b8a7d64f2cdce2`.
+- Exact PR-head AI Council CI #47908884415: **SUCCESS**. The required `CI / regression-and-package` job completed all steps, including frozen HOTFIX164.30 identity, full regression/release candidate build, ZIP and SHA-256 sidecar verification, and artifact upload.
+- Exact post-merge AI Council CI #47910479497 on merge SHA `48adaaa...`: **SUCCESS**. All steps in the single required `CI / regression-and-package` job passed, including frozen HOTFIX164.30 identity, full regression/release candidate build, ZIP and SHA-256 sidecar verification, and artifact upload.
+- Post-merge artifact #16100481255: `HOTFIX164.30-automation-foundation-47910479497-1`; digest `sha256:62ea94a184fbdf29cbaf50d5272dbf2fbc9aa74b67a27be2da929098daf0ad17`.
+- PR #189 changed only four evidence files: this Authoritative Acceptance Baseline, Current State JSON, Continuity Protocol, and the Google AI Studio owner-evidence report. No application source, runtime configuration, secrets, or deployment files changed.
+- Protected Production `gitops-v0.4-final` remains exactly `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`. GitHub comparison of the exact Production SHA with the protected branch ref is **IDENTICAL** (zero ahead / zero behind). This evidence-only merge does not deploy or modify Production.
+- The owner's paired first-row screenshots remain accepted: project `gen-lang-client-0861114680`, ID `gen-lang-client-0662159229`, one key shown; corresponding first row in the horizontally shifted billing view shows Free tier, Monthly Spend `-`, and `Set up billing`. The owner confirms no billing is configured. Do not ask for additional screenshots or repeat the billing evidence check.
+- The exact Production PR #188 AI Council/HOTFIX/Voice/Mobile checks remain accepted as previously recorded; do not rerun them.
+- No Gemini provider inference, billing probe, Secret read/write, account/Worker/Auth/RLS/DB/permission mutation, Production application change/deploy, or paid operation occurred.
+- Current hosted Runtime and local dispatch preflight after Production SHA `3e1ac52...` remain unprovided; live Gemini inference is **NOT RUN** and is not represented as PASS.
+- Issue #79 final checkpoint: #7495015386. PR #189: https://github.com/Mamoussa1966/free-chat-app/pull/189.
+- Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**; strict $0 remains in force.
+

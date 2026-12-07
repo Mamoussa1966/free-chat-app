@@ -481,3 +481,20 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Shared Context Bridge remains DEFERRED until a second independent provider is verified to be zero-cost. Owner PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
 - Full evidence note: `evidence/continuation/20261207-google-ai-studio-free-tier-owner-evidence.md`.
 
+
+
+---
+
+## 2026-12-07 — PR #189 evidence merge and post-merge verification PASS
+
+- PR #189 was squash-merged into the authoritative evidence branch at `48adaaa95612a1918244992a56b8a7d64f2cdce2` on 2026-12-07T20:21:40Z.
+- PR-head AI Council CI #47908884415 passed on `840ce64ef0164bdce4ee1d8c0977600d9056d5fb`.
+- Exact post-merge AI Council CI #47910479497 passed on merge SHA `48adaaa...`; all steps passed, including frozen HOTFIX164.30 identity, full regression/release candidate build, ZIP/SHA-256 validation and artifact upload.
+- Artifact #16100481255 digest: `sha256:62ea94a184fbdf29cbaf50d5272dbf2fbc9aa74b67a27be2da929098daf0ad17`.
+- PR #189 touched only the acceptance Baseline, Current State JSON, Continuity Protocol and owner-evidence report. It is an evidence-only merge, not an app release.
+- Production `gitops-v0.4-final` remains exactly `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45` (GitHub comparison IDENTICAL); no Production deployment occurred.
+- Accept the paired Google AI Studio owner screenshots as visual Free-tier/no-billing evidence for project ID `gen-lang-client-0662159229`. Do not request more screenshots or repeat this evidence check.
+- No Gemini provider inference, billing probe, Secret/config write, Production app change, database/Auth/RLS/Worker/permission mutation or paid operation occurred.
+- Current-SHA hosted Runtime and local dispatch preflight remain outstanding; live Gemini inference remains NOT RUN.
+- Issue #79 final checkpoint: #7495015386. Owner release decision PUBLIC BETA — GO; G9 CLOSED — PASS WITH RECORDED RESIDUALS; strict $0 remains.
+
