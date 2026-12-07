@@ -71,7 +71,7 @@ def test_billable_usage_v2_uses_only_fixed_read_only_query_metrics() -> None:
         / "controlled-account-acceptance.yml"
     ).read_text(encoding="utf-8")
 
-    assert workflow.count('post_json(\n                  root + "/billable/usage"') == 2
+    assert workflow.count('post_json_diagnostic(\n                  root + "/billable/usage"') == 2
     assert '"Metric": "usage"' in workflow
     assert '"Metric": "cost"' in workflow
     assert '"Granularity": "DAILY"' in workflow
