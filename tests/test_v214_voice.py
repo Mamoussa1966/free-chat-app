@@ -1,4 +1,5 @@
 import unittest
+import hashlib
 from unittest.mock import patch
 from providers import transcribe_audio_gemini
 
@@ -11,8 +12,19 @@ class VoiceTests(unittest.TestCase):
         result = transcribe_audio_gemini(b"", "audio/wav", "dummy")
         self.assertIn("empty_audio", result["error"])
     def test_voice_model_must_be_explicit(self):
+        settings = {
+            "GEMINI_API_ZERO_COST_CONFIRMED": "true",
+            "GEMINI_PROJECT_ID": "ai-council-test-1",
+            "GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID": "ai-council-test-1",
+            "GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256": hashlib.sha256(
+                b"dummy"
+            ).hexdigest(),
+        }
         def setting(names):
-            return "true" if "GEMINI_API_ZERO_COST_CONFIRMED" in tuple(names) else None
+            for name in names:
+                if name in settings:
+                    return settings[name]
+            return None
         with patch("providers._setting", side_effect=setting):
             result = transcribe_audio_gemini(b"audio", "audio/wav", "dummy")
         self.assertIn("transcriber_model_not_configured", result["error"])
