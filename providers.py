@@ -215,11 +215,13 @@ ERROR_CLASS_INVALID_REQUEST = "INVALID_REQUEST"
 ERROR_CLASS_NETWORK_ERROR = "NETWORK_ERROR"
 ERROR_CLASS_TIMEOUT = "TIMEOUT"
 ERROR_CLASS_UNKNOWN = "UNKNOWN"
+ERROR_CLASS_EXECUTION_IDENTITY_MISMATCH = "EXECUTION_IDENTITY_MISMATCH"
 ERROR_CLASSES = (
     ERROR_CLASS_MODEL_UNAVAILABLE, ERROR_CLASS_QUOTA_EXCEEDED,
     ERROR_CLASS_RATE_LIMITED, ERROR_CLASS_AUTHENTICATION_ERROR,
     ERROR_CLASS_API_ERROR, ERROR_CLASS_PAID_PLAN_REQUIRED, ERROR_CLASS_TRANSIENT_PROVIDER_ERROR, ERROR_CLASS_INVALID_REQUEST,
     ERROR_CLASS_NETWORK_ERROR, ERROR_CLASS_TIMEOUT, ERROR_CLASS_UNKNOWN,
+    ERROR_CLASS_EXECUTION_IDENTITY_MISMATCH,
 )
 
 
@@ -860,7 +862,7 @@ def _canonical_error_classification(error_class: str) -> str:
         "configuration": "API_ERROR",
         "not_configured": "AUTHENTICATION_ERROR",
         "deadline_exceeded": "TIMEOUT",
-        "execution_identity_mismatch": "API_ERROR",
+        "execution_identity_mismatch": "EXECUTION_IDENTITY_MISMATCH",
         "response_too_large": "API_ERROR",
         "provider_error": "API_ERROR",
         "api_error": "API_ERROR",
@@ -890,6 +892,7 @@ def _friendly_error_class(error_class: str) -> str:
         "NETWORK_ERROR": "NETWORK_ERROR",
         "TIMEOUT": "TIMEOUT",
         "UNKNOWN": "UNKNOWN",
+        "EXECUTION_IDENTITY_MISMATCH": "EXECUTION_IDENTITY_MISMATCH",
     }
     return labels.get(_canonical_error_classification(error_class), "UNKNOWN")
 
