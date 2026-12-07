@@ -100,3 +100,50 @@ def test_live_cascade_telemetry_renderer_exists_and_does_not_execute_requests(mo
     assert "MODEL_UNAVAILABLE" in rendered[0]
     assert "CASCADE_CONTINUE" in rendered[0]
     assert "REQ-1" in rendered[0]
+
+
+def test_gemini_message_persists_provider_attestation_with_canonical_message():
+    from conversation_store import canonical_upsert_message, ensure_store
+
+    chat = {"messages": []}
+    ensure_store(chat)
+    message = {
+        "id": "gemini-message-001",
+        "role": "assistant",
+        "seat_key": "gemini",
+        "request_id": "gemini-request-001",
+        "round": 1,
+        "model": "gemini-3.1-flash-lite",
+        "executed_model": "gemini-3.1-flash-lite",
+        "provider_reported_model": "gemini-3.1-flash-lite",
+        "provider_model_version": "gemini-3.1-flash-lite",
+        "provider_response_id": "google-response-001",
+        "provider_usage_metadata": {
+            "prompt_token_count": 9,
+            "candidates_token_count": 18,
+            "total_token_count": 27,
+        },
+        "content": "non-sensitive test response",
+    }
+
+    saved = canonical_upsert_message(chat, message)
+    assert saved["message_id"] == "gemini-message-001"
+    assert saved["provider_model_version"] == "gemini-3.1-flash-lite"
+    assert saved["provider_response_id"] == "google-response-001"
+    assert saved["provider_usage_metadata"]["total_token_count"] == 27
+    assert chat["conversation_record"]["messages"][0]["provider_response_id"] == "google-response-001"
+
+
+def test_gemini_provider_identity_requires_google_model_version():
+    assert main._provider_identity_matches(
+        "gemini", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite"
+    )
+    assert main._provider_identity_matches(
+        "gemini", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-001"
+    )
+    assert not main._provider_identity_matches(
+        "gemini", "gemini-3.1-flash-lite", ""
+    )
+    assert not main._provider_identity_matches(
+        "gemini", "gemini-3.1-flash-lite", "gemini-3.6-flash"
+    )
