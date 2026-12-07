@@ -1363,7 +1363,12 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         provider_reported_model = str(data.get("modelVersion") or "").strip()
         if not provider_reported_model:
             raise ProviderError("Gemini response omitted modelVersion", 200, "execution_identity_mismatch")
-        if not hmac.compare_digest(provider_reported_model.lower(), model.lower()):
+        reported_lower = provider_reported_model.lower()
+        requested_lower = model.lower()
+        if not (
+            reported_lower == requested_lower
+            or reported_lower.startswith(requested_lower + "-")
+        ):
             raise ProviderError("Gemini modelVersion did not match requested model", 200, "execution_identity_mismatch")
         response_id = str(data.get("responseId") or "").strip()
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", response_id):
@@ -1945,8 +1950,17 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             # not actually report.
             provider_reported = str(result.get("provider_reported_model") or "").strip()
             if provider_reported:
-                identity_ok = (_deepseek_model_identity_matches(executed_model, provider_reported)
-                               if seat.key == "deepseek" else provider_reported.lower() == executed_model.lower())
+                identity_ok = (
+                    _deepseek_model_identity_matches(executed_model, provider_reported)
+                    if seat.key == "deepseek"
+                    else (
+                        provider_reported.lower() == executed_model.lower()
+                        or (
+                            seat.key == "gemini"
+                            and provider_reported.lower().startswith(executed_model.lower() + "-")
+                        )
+                    )
+                )
                 if not identity_ok:
                     raise ProviderError(
                         f"provider reported model {provider_reported!r}, requested {executed_model!r}",
