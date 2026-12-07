@@ -1,43 +1,37 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.10",
+  "snapshot_version": "2026-12-07.11",
   "purpose": "Current operational state after Phase 3 PR #177 integrated evidence dossier merged to protected Production and exact-head acceptance.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "1cf4dd28f35258fa5433ca05387a5de133ff21dc",
+    "baseline_blob_sha_before_this_snapshot": "208f257a4b50d5d0a01ebc57c2230a7259b524f0",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7478590873,
-    "precedence": "PR #177 is CLOSED / MERGED at protected Production SHA 083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c. Phase 3 exact feature-head and Production post-merge checks remain completed. Current owner-supplied live Streamlit Runtime diagnostic reports the same SHA with HOTFIX123 PASS / Runtime Match=True, V26.3 persistence chain and HOTFIX145 Core Preserved; GitHub protected branch ref independently matches. This is point-in-time owner attestation. Strict $0 and owner PUBLIC BETA — GO remain unchanged.",
+    "precedence": "PR #178 is CLOSED / MERGED at protected Production SHA 13f0224110b6e61a347ed976484897bc1d6488e5. Phase 4 automatic evidence classification and all exact feature-head/Production checks pass. No semantic or factual verdict is claimed. Controlled Account remains PARTIAL_UNVERIFIED; live Streamlit Runtime for this new SHA is not yet owner-attested. Phase 1–3 remain completed; Phase 3 human-review queue is superseded by Phase 4. Strict $0 and owner PUBLIC BETA — GO remain unchanged.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "latest_issue_79_comment_id": 7478590873,
-      "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7478590873",
-      "runtime_evidence_file": "evidence/continuation/20261207-pr177-live-runtime-owner-attestation.md",
-      "runtime_evidence_blob_sha": "f74b53b609aad056d0cd054b23c1c40ee19c33c4",
-      "production_head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
-      "production_branch_compare": "PROTECTED_BRANCH_EXACT_PR177_MERGE_SHA",
-      "phase3_pr": 177,
-      "phase3_merge_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
-      "hosted_runtime_attestation": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-      "hosted_runtime_process_start_ast": "2026-12-07 13:01:30 AST",
-      "hosted_runtime_pid": 291,
-      "cloudflare_evidence_status_unchanged": "PARTIAL_UNVERIFIED_CURRENT_HEAD",
-      "cloudflare_snapshot_sha_unchanged": "d242274c74dd6ebeb2664215a100ded3491238be",
-      "evidence_note_commit": "62635fe1d77b6bf1eee9c4b772b3c4316286785a",
-      "evidence_note_blob_sha": "f74b53b609aad056d0cd054b23c1c40ee19c33c4",
-      "baseline_update_commit": "e3163ad943c15fe44ec81f21fabe6f88a0ad5ffc",
-      "baseline_blob_sha": "1cf4dd28f35258fa5433ca05387a5de133ff21dc",
-      "continuity_protocol_update_commit": "d9212a9fc488987b3fd1c3d8e284ccc13b17dca6",
-      "automation_id": "6b13ea528fa081918aa532e69c381463",
-      "automation_updated_at": "2026-12-07T10:06:28.740666Z",
-      "automation_schedule_preserved": "DAILY Asia/Riyadh",
-      "issue_79_comment_id": 7478590873
-    }
+      "baseline_blob_sha": "208f257a4b50d5d0a01ebc57c2230a7259b524f0",
+      "production_head": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "production_branch_compare": "PROTECTED_BRANCH_EXACT_PR178_MERGE_SHA",
+      "phase4_pr": 178,
+      "phase4_feature_head": "9853e1509de223c659f4ca9c8905edca97a17bc8",
+      "phase4_merge_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "phase4_evidence_file": "evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md",
+      "phase4_evidence_file_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
+      "phase4_evidence_file_blob_sha": "9a15d8f5a780b85a1ef32d0cfa932916cb84b008",
+      "issue_79_comment_id": 7479498025,
+      "runtime_status": "NOT_YET_OWNER_ATTESTED_FOR_CURRENT_PRODUCTION_SHA",
+      "cloudflare_status": "PARTIAL_UNVERIFIED",
+      "controlled_account_run_id": 47802284801,
+      "controlled_account_report_sha256": "7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623",
+      "prior_runtime_sha_not_reusable": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c"
+    },
+    "latest_issue_79_comment_before_this_snapshot": 7479498025
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -47,59 +41,70 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+    "head": "13f0224110b6e61a347ed976484897bc1d6488e5",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 177,
+    "latest_merged_pr": 178,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+    "merge_commit": "13f0224110b6e61a347ed976484897bc1d6488e5",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-07T09:53:57Z",
+    "merged_at_utc": "2026-12-07T10:39:14Z",
     "commit_scope": [
+      "build_release.py",
+      "council_auto_adjudication.py",
       "council_evidence_tools.py",
       "main.py",
       "tests/test_council_evidence_tools.py",
       "tests/test_council_mobile_ux.py"
     ],
-    "summary": "Phase 3 PR #177 adds a read-only integrated dossier for one selected existing Request, joining the safe decision export, cross-provider lexical evidence matrix, cross-round comparison, sanitized source index and human-review queue. No automatic verdict, semantic/factual inference, provider/network/billing call, lifecycle write, Production DB/Auth/RLS mutation or Worker source change.",
-    "evidence": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
-    "owner_authorization": "User explicitly authorized Phase 3 PR creation, merge and promotion in the 2026-12-07 continuation."
+    "summary": "Phase 4 replaces Phase 3's human-review queue with deterministic automatic evidence-pattern classification over one explicitly selected existing Request dossier. It adds SHA-256-sealed classifications and UI export; no semantic/factual truth verdict is claimed.",
+    "evidence": "evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md",
+    "evidence_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
+    "owner_authorization": "User explicitly authorized creation, merge and promotion of the Phase 4 PR in the 2026-12-07 continuation."
   },
   "exact_head_checks": {
-    "head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
-    "result": "ALL_REQUIRED_PHASE3_PRODUCTION_POSTMERGE_CHECKS_SUCCESS",
+    "head": "13f0224110b6e61a347ed976484897bc1d6488e5",
+    "result": "ALL_REQUIRED_PHASE4_PRODUCTION_POSTMERGE_CHECKS_SUCCESS",
     "runs": [
       {
         "name": "AI Council CI",
-        "run_id": 47794647093,
+        "run_id": 47802284397,
         "conclusion": "success"
       },
       {
         "name": "Mobile UI acceptance browser smoke",
-        "run_id": 47794646951,
+        "run_id": 47802284600,
         "conclusion": "success"
       },
       {
         "name": "Voice virtual-microphone browser smoke",
-        "run_id": 47794647122,
+        "run_id": 47802284480,
         "conclusion": "success"
       },
       {
-        "name": "HOTFIX164.15 Regression and Final Closure Gate",
-        "run_id": 47794647025,
+        "name": "HOTFIX164.15",
+        "run_id": 47802284579,
         "conclusion": "success"
       },
       {
-        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
-        "run_id": 47794646969,
+        "name": "HOTFIX164.16",
+        "run_id": 47802284841,
         "conclusion": "success"
       },
       {
-        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
-        "run_id": 47794647038,
+        "name": "HOTFIX164.17",
+        "run_id": 47802284719,
         "conclusion": "success"
       }
     ],
-    "repeat_policy": "Do not rerun successful exact feature-head or Production merge-SHA checks absent a relevant source/configuration change or concrete regression."
+    "feature_head": "9853e1509de223c659f4ca9c8905edca97a17bc8",
+    "feature_runs": {
+      "ai_council_ci": 47801799332,
+      "push_ci": 47801788771,
+      "mobile_auth": 47801799121,
+      "voice": 47801799189,
+      "isolated_rls": 47801799142
+    },
+    "repeat_policy": "Do not rerun successful exact-head checks absent a relevant source/configuration change or concrete regression."
   },
   "gate_matrix": {
     "production_persistence": {
@@ -187,8 +192,8 @@
       "repeat_policy": "Never fabricate/backfill these artifacts or rerun those historical Requests. Keep separate from the two selected PASS targets."
     },
     "current_streamlit_runtime_and_copy_button": {
-      "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-      "current_head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "status": "SOURCE_ADVANCED_RUNTIME_NOT_YET_OWNER_ATTESTED",
+      "current_head": "13f0224110b6e61a347ed976484897bc1d6488e5",
       "previous_owner_runtime_observation": {
         "runtime_checkout_sha": "2784666b540ba8c929cc63a640602e52e54fbbca",
         "process_started_at_ast": "2026-12-06 14:28:42 AST",
@@ -321,7 +326,9 @@
         "evidence_file": "evidence/continuation/20261207-pr177-live-runtime-owner-attestation.md",
         "evidence_blob_sha": "f74b53b609aad056d0cd054b23c1c40ee19c33c4",
         "previous_owner_attestation_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26"
-      }
+      },
+      "previous_owner_attestation_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "next_required_delta": "A live Streamlit diagnostic on 13f0224110b6e61a347ed976484897bc1d6488e5 is the only evidence that can attest the current hosted process; do not reuse the prior 083bd6b attestation."
     },
     "cloudflare_current_head_account_snapshot": {
       "status": "PARTIAL_UNVERIFIED_CURRENT_HEAD",
@@ -456,7 +463,13 @@
         }
       ],
       "scope_limit": "No semantic agreement/contradiction, factual correctness, or external source verification claim. The owner must review the evidence and record an explicit adjudication.",
-      "safety": "No provider/API calls, network requests, billing probes, database/Auth/RLS writes, lifecycle record allocation, secrets/permissions/billing mutations, paid operations or Worker source change."
+      "safety": "No provider/API calls, network requests, billing probes, database/Auth/RLS writes, lifecycle record allocation, secrets/permissions/billing mutations, paid operations or Worker source change.",
+      "superseded_by_phase4": {
+        "status": "PHASE3_FOUNDATION_RETAINED_PHASE4_AUTOMATION_REPLACES_HUMAN_REVIEW_QUEUE",
+        "pr": 178,
+        "production_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+        "note": "Phase 3 remains completed. Current dossier output performs Phase 4 automatic classification; human review queue and manual verdict step are removed."
+      }
     }
   },
   "user_action_ledger": [
@@ -669,6 +682,41 @@
       "process_started_at_utc": "2026-12-07 10:01:30 UTC",
       "pid": 291,
       "next_required_delta": "None for this exact Production SHA; revalidate only after Production advances or a concrete Runtime regression is reported."
+    },
+    {
+      "key": "phase4_pr178_merge_13f0224",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "do_not_request_again": true,
+      "pr": 178,
+      "feature_head": "9853e1509de223c659f4ca9c8905edca97a17bc8",
+      "merge_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "result": "Phase 4 deterministic automatic classification replaces the Phase 3 human-review queue. Feature-head CI 1,247 passed/3 skipped; Mobile/Auth, Voice, isolated local RLS and push CI passed. Exact Production merge-SHA AI Council CI 1,247/3, Mobile, Voice and HOTFIX164.15/.16/.17 all passed.",
+      "evidence_file": "evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md",
+      "evidence_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
+      "repeat_policy": "Do not recreate PR #178 or rerun its successful exact-head/post-merge checks without a relevant source/configuration change or concrete regression."
+    },
+    {
+      "key": "runtime_owner_attestation_13f0224",
+      "status": "NOT_YET_OWNER_ATTESTED_FOR_CURRENT_PRODUCTION_SHA",
+      "requested_once": false,
+      "target_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "prior_attestation_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "next_required_delta": "Only a new exact-SHA owner-supplied diagnostic can establish that the live hosted Streamlit process has loaded the 13f0224 Production source. Never reuse older PID/process metadata."
+    },
+    {
+      "key": "cloudflare_controlled_account_13f0224",
+      "status": "PARTIAL_UNVERIFIED",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "target_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "run_id": 47802284801,
+      "report_sha256": "7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623",
+      "artifact_id": 16051597025,
+      "artifact_sha256": "3076e9ace9eea1a6e4bf9b36c173fce6fd95fb197f928b837dc6e3530089430f",
+      "result": "Workflow execution SUCCESS; internal report remains PARTIAL_UNVERIFIED. Missing/inaccessible Workers AI analytics and Billable Usage do not prove zero usage/cost or Free plan.",
+      "repeat_policy": "Do not rerun without authorized evidence/input change; no token-scope, Worker, billing, secret or permission mutations."
     }
   ],
   "zero_cost_and_safety": {
@@ -706,18 +754,19 @@
   },
   "current_user_visible_summary": {
     "recorded_on": "2026-12-07",
-    "production_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
-    "latest_pr": 177,
+    "production_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+    "latest_pr": 178,
     "pr_state": "CLOSED_MERGED",
-    "phase3_status": "MERGED_AND_EXACT_HEAD_POSTMERGE_CHECKS_PASS",
-    "phase3_feature_head": "735ebdae1af8b008348cf6b80d9d3e886b9697b7",
-    "phase3_tests": "1245 passed / 3 skipped",
-    "phase3_postmerge": "CI, Mobile, Voice, HOTFIX164.15/.16/.17 SUCCESS",
+    "phase4_status": "MERGED_AND_EXACT_HEAD_POSTMERGE_CHECKS_PASS",
+    "phase4_feature_head": "9853e1509de223c659f4ca9c8905edca97a17bc8",
+    "phase4_tests": "1247 passed / 3 skipped",
+    "phase4_postmerge": "AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17 SUCCESS",
     "owner_release_decision": "PUBLIC BETA — GO",
     "strict_zero_dollar": true,
-    "evidence_file": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
-    "hosted_streamlit_runtime_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
-    "hosted_streamlit_runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH"
+    "evidence_file": "evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md",
+    "evidence_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
+    "hosted_streamlit_runtime_status": "NOT_YET_OWNER_ATTESTED_FOR_CURRENT_PRODUCTION_SHA",
+    "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED"
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -950,7 +999,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7478590873,
+  "latest_issue_79_comment_id": 7479498025,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -1062,7 +1111,18 @@
       "Streamlit live process SHA and start time require a fresh runtime attestation from the private hosted application."
     ],
     "interpretation": "Preserve PARTIAL_UNVERIFIED. Do not infer zero usage/cost or a Free plan from missing/denied billable data. No Worker deployment, token/scope change, billing write, secret/permission change, or Production DB/Auth/RLS write was authorized or performed.",
-    "repeat_policy": "Do not rerun absent a relevant evidence/input change. Keep report classification distinct from owner release decision and G9 status."
+    "repeat_policy": "Do not rerun absent a relevant evidence/input change. Keep report classification distinct from owner release decision and G9 status.",
+    "latest_post_pr178_report": {
+      "run_id": 47802284801,
+      "production_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "workflow_conclusion": "success",
+      "report_status": "PARTIAL_UNVERIFIED",
+      "report_sha256": "7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623",
+      "artifact_id": 16051597025,
+      "artifact_sha256": "3076e9ace9eea1a6e4bf9b36c173fce6fd95fb197f928b837dc6e3530089430f",
+      "interpretation": "No inference of zero Workers AI usage/cost or Free plan from missing/inaccessible analytics/Billable Usage responses.",
+      "repeat_policy": "Do not rerun without relevant authorized evidence/input change."
+    }
   },
   "post_pr169_review": {
     "reviewed_at_date": "2026-12-06",
@@ -1478,6 +1538,139 @@
     "worker_deployment": "No Worker source file changed; no Worker deployment claimed.",
     "safety": "No provider/API calls, network requests, billing probes, DB/Auth/RLS writes, secrets/permissions/billing mutations or paid operations. Isolated local RLS tests only.",
     "repeat_policy": "Do not recreate PR #177 or rerun successful exact feature/Production checks absent relevant source/configuration change or concrete regression.",
-    "runtime_evidence_file": "evidence/continuation/20261207-pr177-live-runtime-owner-attestation.md"
+    "runtime_evidence_file": "evidence/continuation/20261207-pr177-live-runtime-owner-attestation.md",
+    "superseded_by_phase4": {
+      "current_dossier_behavior": "Phase 4 automatic evidence classification",
+      "phase4_pr": 178,
+      "production_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "note": "Phase 3 remains the evidence-input foundation and CLOSED. Its human-review queue/manual verdict is superseded and removed by Phase 4."
+    }
+  },
+  "phase4": {
+    "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+    "pr": 178,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/178",
+    "feature_branch": "feat/phase4-automated-evidence-assessment-20261207",
+    "feature_head": "9853e1509de223c659f4ca9c8905edca97a17bc8",
+    "merge_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+    "merged_at_utc": "2026-12-07T10:39:14Z",
+    "dossier_schema": "ai-council-integrated-evidence-dossier/v2",
+    "assessment_schema": "ai-council-automated-evidence-assessment/v1",
+    "deliverables": [
+      "Deterministic automatic classification of exact normalized-text recurrence across providers.",
+      "Automatic classification of provider-unique text as not exactly corroborated, without labeling it false.",
+      "Automatic classification of cross-round text variation without declaring a semantic contradiction.",
+      "Citation URL presence classification from the sanitized source index; no URLs fetched.",
+      "Automatic SHA-256-sealed claim-level assessment, summary counts and JSON export.",
+      "Human review queue and manual verdict step removed from the dossier/UI; manual_review_required=false and human_review_queue_count=0.",
+      "Unknown Request IDs fail closed without selecting a replacement Request."
+    ],
+    "interpretation_limits": [
+      "Exact text recurrence is not semantic agreement or proof of factual truth.",
+      "Unique provider text is not proof of falsity.",
+      "Round-only variation is not automatically a contradiction.",
+      "Citation URL presence is not source validation."
+    ],
+    "feature_head_checks": {
+      "ai_council_ci": {
+        "run_id": 47801799332,
+        "conclusion": "success",
+        "tests": "1247 passed / 3 skipped",
+        "artifact_id": 16050518856
+      },
+      "ai_council_ci_push": {
+        "run_id": 47801788771,
+        "conclusion": "success"
+      },
+      "mobile_auth": {
+        "run_id": 47801799121,
+        "conclusion": "success",
+        "phone_viewport": "success",
+        "auth_login_encrypted_restore_account_switching": "success"
+      },
+      "voice": {
+        "run_id": 47801799189,
+        "conclusion": "success"
+      },
+      "isolated_rls": {
+        "run_id": 47801799142,
+        "conclusion": "success",
+        "local_stack_migrations_rls_teardown": "success"
+      },
+      "dependabot_python_compatibility": {
+        "conclusion": "skipped",
+        "reason": "configured condition"
+      }
+    },
+    "production_postmerge_checks": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47802284397,
+        "conclusion": "success",
+        "tests": "1247 passed / 3 skipped",
+        "artifact_id": 16051542362
+      },
+      {
+        "name": "Mobile UI phone viewport",
+        "run_id": 47802284600,
+        "conclusion": "success",
+        "nested_auth_job": "skipped_on_push; feature-head Auth PASS"
+      },
+      {
+        "name": "Voice virtual-microphone",
+        "run_id": 47802284480,
+        "conclusion": "success",
+        "tests": "2 passed"
+      },
+      {
+        "name": "HOTFIX164.15",
+        "run_id": 47802284579,
+        "conclusion": "success",
+        "tests": "1247 passed / 3 skipped",
+        "production_core": "PASS",
+        "version_contract": "PASS",
+        "publish_after_final_closure": "skipped"
+      },
+      {
+        "name": "HOTFIX164.16",
+        "run_id": 47802284841,
+        "conclusion": "success",
+        "tests": "1247 passed / 3 skipped",
+        "production_core": "PASS",
+        "scope_guards": "PASS"
+      },
+      {
+        "name": "HOTFIX164.17",
+        "run_id": 47802284719,
+        "conclusion": "success",
+        "tests": "1247 passed / 3 skipped",
+        "production_core": "PASS",
+        "scope_guards": "PASS"
+      }
+    ],
+    "controlled_account_observation": {
+      "run_id": 47802284801,
+      "workflow_conclusion": "success",
+      "report_status": "PARTIAL_UNVERIFIED",
+      "report_sha256": "7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623",
+      "artifact_id": 16051597025,
+      "artifact_sha256": "3076e9ace9eea1a6e4bf9b36c173fce6fd95fb197f928b837dc6e3530089430f",
+      "interpretation": "Execution success does not upgrade the report classification. Missing/inaccessible Workers AI analytics and Billable Usage records are not proof of zero usage or zero cost."
+    },
+    "live_runtime": {
+      "status": "NOT_YET_OWNER_ATTESTED_FOR_CURRENT_PRODUCTION_SHA",
+      "target_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "previous_owner_attestation_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "previous_evidence_file": "evidence/continuation/20261207-pr177-live-runtime-owner-attestation.md",
+      "repeat_policy": "Do not reuse the prior owner attestation on the new SHA. Only a new exact-SHA diagnostic can attest the running hosted Streamlit process."
+    },
+    "safety": "No provider/API inference, network request or billing probe from Phase 4; no DB/Auth/RLS writes, lifecycle record writes, secrets/permissions/billing/account settings changes, paid operations or Worker deployment."
+  },
+  "hosted_runtime_after_pr178": {
+    "status": "NOT_YET_OWNER_ATTESTED_FOR_CURRENT_PRODUCTION_SHA",
+    "target_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+    "previous_attested_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+    "previous_evidence_file": "evidence/continuation/20261207-pr177-live-runtime-owner-attestation.md",
+    "provenance": "No owner-supplied live Streamlit process diagnostic for this new SHA was supplied during this continuation."
   }
 }
