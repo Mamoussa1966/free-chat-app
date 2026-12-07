@@ -161,3 +161,15 @@ Anti-repeat ledger: `phase2_pr174_merge_dec7320` = COMPLETED; `phase2_exact_head
 - Anti-repeat: Phase 3 merge and all exact-head/post-merge checks are COMPLETED. Do not recreate PR #177 or rerun these checks absent relevant source/configuration change or concrete regression.
 - No Worker code change or Worker deployment is claimed. Strict $0 and no Production account/data mutation boundaries preserved.
 - The previous owner Runtime attestation is bound only to `dec7320...`; current hosted process attestation for `083bd6b...` has not yet been supplied. Never relabel it PASS without the exact current Runtime diagnostic.
+
+
+## Superseding checkpoint — PR #177 live Streamlit Runtime attestation (2026-12-07)
+
+- Protected Production `gitops-v0.4-final` remains at `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c`; PR #177 is CLOSED / MERGED at that exact SHA.
+- Owner supplied the current Streamlit Runtime diagnostic with checkout SHA `083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c`, source `git_rev_parse_HEAD`, reference branch `gitops-v0.4-final`, process start `2026-12-07 13:01:30 AST / 2026-12-07 10:01:30 UTC`, PID `291`, metadata source `linux_procfs`.
+- HOTFIX123 Release Identity Gate = PASS; frozen Provider = `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match = True; V26.3 authoritative Message→Request→Round persistence chain and HOTFIX145 Core Preserved.
+- GitHub protected Production branch ref was independently fetched in this continuation and exactly matches the owner-supplied Runtime SHA.
+- Classification: `PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`. Host process/PID/procfs values are owner-attested; the assistant did not inspect the hosted process table or `/proc`. This is point-in-time evidence.
+- Evidence note: `evidence/continuation/20261207-pr177-live-runtime-owner-attestation.md`; Current State snapshot `2026-12-07.9`, update commit `e18b1daae925b8f9c43edddb0a934830f72b16eb`.
+- The prior Runtime attestation `dec7320...` remains historical only and must not replace this new exact-SHA record. The new exact-SHA record is completed; do not ask again for the same SHA/start/PID/procfs fields.
+- No test reruns, Production code or account mutation, Worker deployment, provider/API call, external lookup, billing probe, secret/permission/billing change or paid operation occurred. Existing Cloudflare account snapshot classification remains separate and unchanged. Strict $0 and owner `PUBLIC BETA — GO` remain unchanged.
