@@ -19,6 +19,8 @@ class VoiceTests(unittest.TestCase):
             "GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256": hashlib.sha256(
                 b"dummy"
             ).hexdigest(),
+            "GEMINI_API_ZERO_COST_CONFIRMED_BILLING_TIER": "FREE",
+            "GEMINI_API_ZERO_COST_CONFIRMED_KEY_TYPE": "AUTH",
         }
         def setting(names):
             for name in names:
