@@ -447,3 +447,19 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - No message submission, provider inference, network/billing probe, secrets or account/Production/Worker/Auth/RLS/billing/permission mutation occurred. Do not repeat successful Production CI/HOTFIX checks.
 - Cloudflare account-wide Free/$0 remains NOT INDEPENDENTLY VERIFIED; owner PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
 - Evidence note: `evidence/continuation/20261207-pr133-hosted-runtime-owner-attestation.md`.
+
+
+## 2026-12-07 — PR #188 Gemini engine binding merged; live execution still gated
+
+- Refresh Baseline and newest Issue #79 comment before any subsequent work. Production now points to exact merged PR #188 SHA `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`.
+- PR #188 exact PR-head and post-merge acceptance passed: 1,278 passed / 3 skipped; post-merge AI Council CI, HOTFIX164.15/.16/.17, voice browser and mobile browser PASS. Exact Production Controlled Account workflow is success but internal report PARTIAL_UNVERIFIED. No successful tests should be rerun absent relevant code change or regression.
+- Gemini dispatch now requires exact project ID match, active key SHA256, owner attestation billing tier FREE and key type AUTH. These are configuration attestations only; do not call them external Google billing verification. Free Tier model pricing does not establish the specific project is Free.
+- Use only approved Free model IDs. For initial owner smoke test set Gemini free model config to exactly gemini-3.1-flash-lite to prevent model-level fallback. Select Gemini only, one round, no attachments, no Bridge. Prompt must be generic/public and nonsensitive because Google may use Free Tier prompt content to improve products.
+- No actual Gemini/provider inference has been sent. Do not initiate one until exact project Billing Tier Free, no paid Cloud Billing linkage and Auth key type are checked by owner in AI Studio, binding Secrets are configured by owner, and fresh post-merge Runtime plus local preflight are supplied.
+- The single first-live test is owner-submitted in the hosted app. Then inspect real Google modelVersion/responseId/usage, canonical Message→Request→Round links and owner-scoped Supabase save/readback. On Gemini failure, no other provider may be selected/called.
+- Current strict live Shared Context Bridge still requires a distinct DeepSeek source and Gemini target. DeepSeek remains blocked; therefore live Bridge is DEFERRED until a second independent zero-cost provider is supported by evidence. Do not claim Bridge PASS on one-seat Gemini.
+- Cloudflare stays disabled: latest exact-SHA read-only account report is PARTIAL_UNVERIFIED and the prior Workers Free/$0 ambiguity remains. Preserve owner dashboard observations; do not repeat UI checks or billing probes. No Worker deploy/settings, billing, token/scope/permission/account mutations.
+- Existing additional regression commit 5cf55300cc21ff6271aab288c947b7145c26397d (Gemini-only failure does not dispatch unselected seats) passed its push CI #47895922988 but landed after PR #188's merge; it is feature-branch-only, not Production. Do not describe it as deployed.
+- Production SHA change means previous Runtime PID/SHA proof is no longer valid. Request one fresh complete Sidebar Runtime diagnostic for exact current SHA 3e1ac52f1bc0467e8c20abe9bc8009bfa489be45 only; do not request screenshot or chat submission for this diagnostic.
+- Owner decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged. Strict $0/no-secret/no-paid/no-account-mutation policy remains.
+- Evidence note: evidence/continuation/20261207-pr188-gemini-engine-acceptance-and-next-live-step.md.
