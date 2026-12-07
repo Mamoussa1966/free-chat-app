@@ -1763,7 +1763,7 @@ def _history_attempt_summaries(details: list[dict]) -> list[dict]:
     allowed = {
         "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "PAID_PLAN_REQUIRED",
         "AUTHENTICATION_ERROR", "API_ERROR", "TRANSIENT_PROVIDER_ERROR", "INVALID_REQUEST", "NETWORK_ERROR",
-        "TIMEOUT", "UNKNOWN", "DISPATCH_REJECTED", "NOT_EXECUTED", "EXECUTION_STARTED", "PROVIDER_ERROR", "SUCCESS",
+        "TIMEOUT", "UNKNOWN", "EXECUTION_IDENTITY_MISMATCH", "DISPATCH_REJECTED", "NOT_EXECUTED", "EXECUTION_STARTED", "PROVIDER_ERROR", "SUCCESS",
     }
     summaries: list[dict] = []
     for detail in details or []:
@@ -1864,7 +1864,7 @@ def _public_result(result: dict) -> dict:
             event["classification"] = PUBLIC_NO_RESPONSE
     classification = str(public.get("classification") or "").strip().upper()
     allowed_classes = {"NOT_CONFIGURED", "REQUEST_CREATED", "DISPATCH_REJECTED", "NOT_EXECUTED", "EXECUTION_STARTED", "PROVIDER_ERROR", "TRANSIENT_PROVIDER_ERROR", "MODEL_UNAVAILABLE", "QUOTA_ERROR", "SUCCESS",
-                       "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR", "INVALID_REQUEST", "NETWORK_ERROR", "TIMEOUT", "UNKNOWN", "NO_FREE_MODEL_CONFIGURED"}
+                       "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR", "INVALID_REQUEST", "NETWORK_ERROR", "TIMEOUT", "UNKNOWN", "EXECUTION_IDENTITY_MISMATCH", "NO_FREE_MODEL_CONFIGURED"}
     # HOTFIX128: no attempted model means no provider API error can be claimed.
     if not [m for m in (public.get("attempted_models") or []) if str(m).strip()]:
         if classification in {"API_ERROR", "PROVIDER_ERROR", "UNKNOWN"}:
