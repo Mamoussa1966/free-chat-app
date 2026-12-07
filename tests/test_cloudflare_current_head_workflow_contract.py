@@ -126,3 +126,20 @@ def test_billable_cost_query_preserves_native_currency_breakdown() -> None:
     assert '"Metric": "cost"' in cost_block
     assert '"TimePeriod": usage_time_period' in cost_block
     assert '"Granularity"' not in cost_block
+
+
+
+def test_active_worker_deployment_is_read_after_production_ref_and_not_pre_gated_by_empty_placeholder() -> None:
+    workflow = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "controlled-account-acceptance.yml"
+    ).read_text(encoding="utf-8")
+
+    assert "active_versions_for_builds = []" in workflow
+    assert 'deployments_url = (' in workflow
+    assert "mapping_max_attempts = 19" in workflow
+    assert "if not active_versions_for_builds:" not in workflow
+    assert 'report["cloudflare"]["deployments_http_status"] = deploy_status' in workflow
+    assert "summarize_active_versions_from_cloudflare_check_runs(" in workflow
