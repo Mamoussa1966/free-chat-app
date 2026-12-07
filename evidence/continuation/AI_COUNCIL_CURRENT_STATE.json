@@ -1,39 +1,40 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.27",
-  "purpose": "Current operational state after PR #184 exact Production merge, exact-SHA automated acceptance, and owner-attested hosted Streamlit Runtime match on that Production SHA.",
+  "snapshot_version": "2026-12-07.28",
+  "purpose": "Current operational state after PR #186 was squash-merged into the authoritative evidence branch, its PR-head and post-merge CI passed, the Runtime attestation was pinned, and the owner's Production-release request was scoped to actual application changes only.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "29c0d2f57b1b685ce17cd57ff0e2b881696d250d",
+    "baseline_blob_sha_before_this_snapshot": "274ee27af463fbe7ff3e39f4cc751824693da5e1",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7488003635,
-    "precedence": "Production gitops-v0.4-final HEAD is e4e4d9b74d54416f30a4634b7a52ebb99c408c73. The owner supplied an in-app Runtime diagnostic with the exact same checkout SHA (git_rev_parse_HEAD, Runtime Match=True), process start 2026-12-07 19:01:52 AST / 16:01:52 UTC, PID 293/linux_procfs, HOTFIX123 PASS, frozen Provider identity, V26.3 persistence and HOTFIX145 preserved. GitHub Production ref was independently re-read and matches. This closes the PR #184 hosted Runtime identity delta as PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH. Runtime process details remain owner-attested, not directly inspected by the assistant. Cloudflare account-wide billing remains PARTIAL_UNVERIFIED / $0 not independently verified. PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.",
+    "latest_issue_comment_before_this_snapshot": 7488366433,
+    "precedence": "PR #186 is CLOSED / MERGED on the authoritative evidence branch at 3baa26f37e74f7b8099f4095a5c150816d035a29; it records the owner-attested Runtime PASS on Production e4e4d9b74d54416f30a4634b7a52ebb99c408c73. PR #186 changed evidence files only. Production gitops-v0.4-final remains e4e4d9b74d54416f30a4634b7a52ebb99c408c73 and was not changed or redeployed by PR #186. Owner release decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
-      "evidence_branch": "evidence/continuation/20261207-pr184-runtime-owner-attestation",
-      "baseline_blob_sha": "c31c5d5e500dcc7be6e1da551d82b890d62f6133",
+      "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
+      "acceptance_branch_head_before_this_snapshot_commit": "3baa26f37e74f7b8099f4095a5c150816d035a29",
       "production_head": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
-      "production_branch_compare": "IDENTICAL_TO_RUNTIME_CHECKOUT_SHA",
+      "production_branch_compare": "IDENTICAL_TO_CURRENT_RUNTIME_CHECKOUT_SHA",
       "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
       "runtime_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
       "runtime_process_started_at_ast": "2026-12-07 19:01:52 AST",
       "runtime_process_started_at_utc": "2026-12-07 16:01:52 UTC",
       "runtime_process_pid": 293,
       "runtime_process_source": "linux_procfs",
-      "runtime_hotfix123": "PASS",
-      "runtime_match": true,
-      "pr184": 184,
-      "pr184_state": "CLOSED_MERGED",
-      "pr185": 185,
-      "pr185_state": "CLOSED_MERGED",
-      "latest_issue_comment_id": 7488003635,
-      "evidence_file": "evidence/continuation/20261207-pr184-hosted-runtime-owner-attestation.md",
-      "evidence_blob_sha": "88b524e7c8933164fdd4ef9f49e467c9a0af695d",
-      "continuity_protocol_blob_sha": "b4747601588fcff4ae09718c516b2018c667f1d5"
+      "runtime_process_provenance": "owner-supplied; not independently inspected remotely",
+      "pr184_state": "CLOSED_MERGED_PRODUCTION",
+      "pr185_state": "CLOSED_MERGED_EVIDENCE",
+      "pr186_state": "CLOSED_MERGED_SQUASH_EVIDENCE",
+      "pr186_head": "77513cee6eb76ae5506bed34452765ffeea0d719",
+      "pr186_merge_sha": "3baa26f37e74f7b8099f4095a5c150816d035a29",
+      "pr186_pr_head_push_ci": "47862316935_SUCCESS",
+      "pr186_post_merge_push_ci": "47864197031_SUCCESS",
+      "latest_issue_comment_id_before_this_snapshot": 7488366433,
+      "baseline_blob_sha": "274ee27af463fbe7ff3e39f4cc751824693da5e1",
+      "continuity_protocol_blob_sha": "4c66fd2f42d2338c1ef2304ff058835650740c05"
     },
     "latest_issue_79_comment_before_this_snapshot": 7479498025,
     "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
@@ -41,7 +42,7 @@
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-07T10:47:34.602242Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-    "continuity_protocol_blob_sha": "3ce448a576436cfae544455f00e52308f854d71e"
+    "continuity_protocol_blob_sha": "4c66fd2f42d2338c1ef2304ff058835650740c05"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -1240,7 +1241,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7488003635,
+  "latest_issue_79_comment_id": 7488366433,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2821,7 +2822,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7488003635,
+  "latest_issue_comment_id": 7488366433,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -2837,11 +2838,39 @@
     "evidence_file": "evidence/continuation/20261207-pr184-hosted-runtime-owner-attestation.md"
   },
   "pr186": {
-    "status": "EVIDENCE_ONLY_DRAFT_PENDING_OWNER_REVIEW",
+    "status": "CLOSED_MERGED_SQUASH_EVIDENCE",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/186",
     "purpose": "Record owner-attested hosted Streamlit Runtime identity for exact PR #184 Production SHA e4e4d9b...",
     "base_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
+    "base_sha_before_merge": "5195cdea2bd5a146821a69a603a18d164a0c5764",
     "head_branch": "evidence/continuation/20261207-pr184-runtime-owner-attestation",
+    "head_sha": "77513cee6eb76ae5506bed34452765ffeea0d719",
+    "merge_sha": "3baa26f37e74f7b8099f4095a5c150816d035a29",
+    "merged_at_utc": "2026-12-07T16:15:32Z",
+    "merge_method": "squash",
+    "changed_files": [
+      "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
+      "evidence/continuation/AI_COUNCIL_CURRENT_STATE.json",
+      "evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md",
+      "evidence/continuation/20261207-pr184-hosted-runtime-owner-attestation.md"
+    ],
+    "pr_head_push_ci_run": 47862316935,
+    "pr_head_push_ci_conclusion": "success",
+    "post_merge_push_ci_run": 47864197031,
+    "post_merge_push_ci_conclusion": "success",
     "production_unchanged": true,
-    "merge_authorization": "No merge authorization requested or assumed for this follow-on evidence PR."
+    "merge_authorization": "Owner expressly authorized merge/publish of PR #186; merged to authoritative evidence branch only."
+  },
+  "owner_production_release_request": {
+    "recorded_on": "2026-12-07",
+    "request": "Owner requested Production deployment as well and continuation through closure.",
+    "scope_interpretation": "Release appropriate tested application changes to the protected Production branch; do not retarget evidence-only PR #186 or deploy documentation-only changes.",
+    "pr186_disposition": "NOT_DEPLOYED_TO_PRODUCTION — evidence-only four-file documentation/state update; Production remained unchanged.",
+    "constraints": [
+      "strict $0",
+      "exact-head and post-merge gates",
+      "no speculative or superseded PR merges",
+      "no secrets, permissions, account, billing, Worker, Auth/RLS/DB changes without separate applicable safe scope"
+    ]
   }
 }
