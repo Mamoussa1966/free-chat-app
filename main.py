@@ -3425,6 +3425,195 @@ def _render_sidebar_conversation_history() -> None:
             st.caption(_conversation_history_caption(item))
 
 
+
+def _build_compact_copy_control(payload: str, control_id: str = "council-preflight-copy") -> str:
+    """Render a small, unobtrusive clipboard control for a complete text payload."""
+    safe_id = re.sub(r"[^A-Za-z0-9_-]", "", str(control_id or ""))[:80] or "council-copy"
+    payload_literal = json.dumps(str(payload or ""), ensure_ascii=True).replace("</", "<\\/")
+    return (
+        "<!doctype html><html><body style='margin:0;padding:0;overflow:hidden;'>"
+        "<div style='display:flex;align-items:center;justify-content:flex-start;"
+        "direction:rtl;font-family:sans-serif;min-height:29px;'>"
+        f"<button id='{safe_id}' type='button' "
+        "aria-label='نسخ لقطة ما قبل الإرسال' title='نسخ لقطة ما قبل الإرسال' "
+        "style='box-sizing:border-box;height:27px;width:54px;min-width:54px;"
+        "padding:0 6px;border:1px solid rgba(128,128,128,.45);border-radius:5px;"
+        "background:rgba(128,128,128,.08);color:#626873;font-family:inherit;"
+        "font-size:11px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;'>نسخ</button>"
+        f"<span id='{safe_id}-status' aria-live='polite' "
+        "style='font-size:10px;margin-right:5px;min-height:13px;'></span>"
+        "</div><script>(() => {"
+        f"const payload = {payload_literal};"
+        f"const button = document.getElementById('{safe_id}');"
+        f"const status = document.getElementById('{safe_id}-status');"
+        "const copyWithFallback = async () => {"
+        "if (navigator.clipboard && window.isSecureContext) {"
+        "try { await navigator.clipboard.writeText(payload); return true; } catch (error) {}"
+        "}"
+        "const helper = document.createElement('textarea');"
+        "helper.value = payload;"
+        "helper.setAttribute('readonly', '');"
+        "helper.style.position = 'fixed'; helper.style.left = '-9999px'; helper.style.top = '0';"
+        "document.body.appendChild(helper); helper.focus(); helper.select();"
+        "let copied = false;"
+        "try { copied = document.execCommand('copy'); } catch (error) { copied = false; }"
+        "finally { helper.remove(); }"
+        "return copied;"
+        "};"
+        "button.addEventListener('click', async () => {"
+        "const copied = await copyWithFallback();"
+        "status.textContent = copied ? '✓ تم نسخ اللقطة' : 'تعذّر النسخ';"
+        "button.textContent = copied ? '✓' : 'نسخ';"
+        "});"
+        "})();</script></body></html>"
+    )
+
+
+def _phase6_pairs_from_dossier(evidence_dossier: Any) -> dict[str, tuple[dict, dict]]:
+    """Return only exact saved claim/source links eligible for explicit Phase 6 retrieval."""
+    if not isinstance(evidence_dossier, dict) or evidence_dossier.get("status") != "READY":
+        return {}
+    automated = evidence_dossier.get("automated_assessment")
+    automated = automated if isinstance(automated, dict) else {}
+    traceability = evidence_dossier.get("source_traceability")
+    traceability = traceability if isinstance(traceability, dict) else {}
+    claims = {
+        str(item.get("claim_reference") or ""): item
+        for item in automated.get("claim_classifications", [])
+        if isinstance(item, dict)
+        and item.get("claim_reference")
+        and item.get("statement_excerpt")
+    }
+    pairs: dict[str, tuple[dict, dict]] = {}
+    for source_item in traceability.get("sources", []):
+        if not isinstance(source_item, dict):
+            continue
+        if source_item.get("status") != "HTTPS_URL_SYNTAX_VALID_ONLY" or not source_item.get("url"):
+            continue
+        for claim_ref in source_item.get("claim_references", []):
+            if claim_ref in claims:
+                pair_key = f"{claim_ref}|{source_item.get('source_reference') or source_item.get('url')}"
+                pairs[pair_key] = (claims[claim_ref], source_item)
+    return pairs
+
+
+def _render_phase6_sidebar(chat: dict) -> None:
+    """Keep Phase 6 visible in the sidebar while retaining its explicit-click safety gate."""
+    history_chat_key = str(chat.get("id") or chat.get("conversation_id") or "current")
+    st.divider()
+    st.markdown("**🧪 المرحلة السادسة — فحص محتوى المصدر**")
+    st.caption(
+        "اختر طلبًا محفوظًا ورابطًا مرتبطًا بادعاء. لا يحدث جلب للمصدر إلا بعد ضغط زر الفحص."
+    )
+
+    request_history = build_request_history_index(chat)
+    selected_entry = None
+    phase6_pairs: dict[str, tuple[dict, dict]] = {}
+    dossier_status = ""
+    if request_history:
+        labels_by_id = {
+            str(item["request_id"]): (
+                f"#{item['ordinal']} · {item['prompt_excerpt'][:72]} · "
+                f"{item['success_count']}/{item['result_count']} إجابة ناجحة"
+            )
+            for item in request_history
+        }
+        selected_request_id = st.selectbox(
+            "الطلب المحفوظ",
+            options=[str(item["request_id"]) for item in request_history],
+            index=len(request_history) - 1,
+            format_func=lambda value: labels_by_id.get(str(value), "طلب محفوظ"),
+            key=f"council_phase6_sidebar_request_{history_chat_key}",
+        )
+        selected_entry = next(
+            (item for item in request_history if str(item["request_id"]) == str(selected_request_id)),
+            None,
+        )
+        if selected_entry:
+            dossier = build_request_evidence_dossier(chat, str(selected_request_id))
+            dossier_status = str(dossier.get("status") or "NOT_AVAILABLE")
+            phase6_pairs = _phase6_pairs_from_dossier(dossier)
+            if not phase6_pairs:
+                if dossier_status != "READY":
+                    st.info("لا توجد إجابات ناجحة كافية لهذا الطلب لتجهيز فحص المرحلة السادسة.")
+                else:
+                    st.info(
+                        "لا يوجد في هذا الطلب رابط HTTPS صالح البنية ومرتبط بمرجع ادعاء محفوظ؛ "
+                        "لم يتم اختيار مصدر بديل."
+                    )
+    else:
+        st.info("لا يوجد طلب محفوظ بعد. أرسل طلبًا واحتفظ بنتائجه أولًا.")
+
+    phase6_claim = None
+    phase6_source = None
+    phase6_report_key = ""
+    if phase6_pairs:
+        phase6_options = list(phase6_pairs)
+        dossier_key = hashlib.sha256("|".join(phase6_options).encode("utf-8")).hexdigest()[:10]
+        phase6_selected = st.selectbox(
+            "الادعاء والمصدر المرتبطان",
+            options=phase6_options,
+            format_func=lambda key: (
+                f"{phase6_pairs[key][0].get('statement_excerpt', '')[:72]} — "
+                f"{phase6_pairs[key][1].get('host', 'source')}"
+            ),
+            key=(
+                f"council_phase6_sidebar_pair_{history_chat_key}_"
+                f"{selected_entry['ordinal']}_{dossier_key}"
+            ),
+        )
+        phase6_claim, phase6_source = phase6_pairs[phase6_selected]
+        pair_digest = hashlib.sha256(phase6_selected.encode("utf-8")).hexdigest()[:12]
+        phase6_report_key = (
+            f"council_phase6_report_{history_chat_key}_"
+            f"{selected_entry['ordinal']}_{pair_digest}"
+        )
+
+    selected_ordinal = int(selected_entry.get("ordinal") or 0) if selected_entry else 0
+    phase6_clicked = st.button(
+        "فحص محتوى المصدر المحدد",
+        key=f"council_phase6_sidebar_run_{history_chat_key}_{selected_ordinal}",
+        use_container_width=True,
+        disabled=not bool(phase6_pairs),
+        help=(
+            "يظل الزر معطلًا حتى يتوفر طلب محفوظ ورابط HTTPS صالح مرتبط بادعاء. "
+            "الضغط ينفذ قراءة عامة واحدة محدودة."
+        ),
+    )
+    if phase6_clicked and phase6_claim and phase6_source and phase6_report_key:
+        with st.spinner("قراءة المصدر العام وتحليل مقتطفه..."):
+            st.session_state[phase6_report_key] = verify_source_claim(
+                phase6_claim["statement_excerpt"], phase6_source["url"]
+            )
+
+    phase6_report = st.session_state.get(phase6_report_key) if phase6_report_key else None
+    if isinstance(phase6_report, dict):
+        st.caption(
+            f"حالة المصدر: {phase6_report.get('status', 'UNKNOWN')} · "
+            f"التصنيف النصي: {phase6_report.get('assessment', {}).get('classification', 'NOT_AVAILABLE')}"
+        )
+        st.caption(
+            f"التحقق الواقعي النهائي: {phase6_report.get('factual_verification', 'NOT_PROVEN')} · "
+            f"طلبات الشبكة: {phase6_report.get('network_requests', 0)} · "
+            f"استدعاءات المزوّدين: {phase6_report.get('provider_api_calls', 0)}"
+        )
+        with st.expander("تفاصيل نتيجة المرحلة السادسة", expanded=False):
+            st.json(phase6_report)
+            st.download_button(
+                "⬇️ تصدير نتيجة فحص المرحلة السادسة",
+                data=serialize_safe_decision_record(phase6_report),
+                file_name=f"AI_Council_Phase6_Source_Check_{selected_ordinal:03d}.json",
+                mime="application/json",
+                key=f"council_phase6_sidebar_export_{history_chat_key}_{selected_ordinal}",
+                use_container_width=True,
+            )
+    st.caption(
+        "النتيجة lexical screening فقط: SUPPORTING_TEXT_CANDIDATE ليست إثباتًا، "
+        "وNO_DIRECT_SUPPORT_FOUND لا تعني أن الادعاء خاطئ. "
+        "لا يصدر النظام حكمًا واقعيًا نهائيًا."
+    )
+
+
 def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> int:
     seats = get_seats()
     with st.sidebar:
@@ -3777,7 +3966,16 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
         )
         st.caption("هذه القراءة لا تثبت الخطة الخارجية أو الفوترة أو الرصيد؛ تبقى بوابة التنفيذ وقت الإرسال هي المرجع.")
         with st.expander("تفاصيل لقطة ما قبل الإرسال", expanded=False):
+            preflight_copy_payload = json.dumps(
+                preflight_snapshot, ensure_ascii=False, sort_keys=True, indent=2, default=str
+            )
+            st.components.v1.html(
+                _build_compact_copy_control(preflight_copy_payload),
+                height=34,
+                scrolling=False,
+            )
             st.json(preflight_snapshot)
+        _render_phase6_sidebar(chat)
         st.subheader("🔌 الاعتمادات والنماذج")
         for seat in seats:
             models = tuple(model_candidates.get(seat.key) or ())
@@ -7629,74 +7827,6 @@ def run_app() -> None:
                             )
                             if traceability.get("integrity_sha256"):
                                 st.code(traceability["integrity_sha256"], language=None)
-
-                        # Phase 6 performs one bounded public-HTTPS read only after an explicit click.
-                        phase6_pairs = {}
-                        phase6_claims = {
-                            str(item.get("claim_reference") or ""): item
-                            for item in automated.get("claim_classifications", [])
-                            if item.get("claim_reference") and item.get("statement_excerpt")
-                        }
-                        for source_item in traceability.get("sources", []):
-                            if source_item.get("status") != "HTTPS_URL_SYNTAX_VALID_ONLY" or not source_item.get("url"):
-                                continue
-                            for claim_ref in source_item.get("claim_references", []):
-                                if claim_ref in phase6_claims:
-                                    pair_key = f"{claim_ref}|{source_item.get('source_reference') or source_item.get('url')}"
-                                    phase6_pairs[pair_key] = (phase6_claims[claim_ref], source_item)
-                        with st.expander("🧪 فحص محتوى المصدر والادعاء — المرحلة السادسة", expanded=False):
-                            st.caption(
-                                "لا يحدث اتصال خارجي تلقائيًا. اختر ارتباطًا ثم اضغط زر الفحص لإجراء قراءة HTTPS واحدة "
-                                "محدودة للمصدر العام؛ لا تُستخدم نماذج أو واجهات مزوّدين أو مفاتيح أو تحويلات تلقائية."
-                            )
-                            if phase6_pairs:
-                                phase6_options = list(phase6_pairs)
-                                phase6_selected = st.selectbox(
-                                    "الادعاء والمصدر المرتبطان",
-                                    options=phase6_options,
-                                    format_func=lambda key: (
-                                        f"{phase6_pairs[key][0].get('statement_excerpt', '')[:90]} — "
-                                        f"{phase6_pairs[key][1].get('host', 'source')}"
-                                    ),
-                                    key=f"council_phase6_pair_{history_chat_key}_{selected_history_entry['ordinal']}",
-                                )
-                                phase6_claim, phase6_source = phase6_pairs[phase6_selected]
-                                phase6_report_key = f"council_phase6_report_{history_chat_key}_{selected_history_entry['ordinal']}_{hashlib.sha256(phase6_selected.encode()).hexdigest()[:12]}"
-                                if st.button(
-                                    "فحص محتوى المصدر المحدد",
-                                    key=f"council_phase6_run_{history_chat_key}_{selected_history_entry['ordinal']}",
-                                    use_container_width=True,
-                                ):
-                                    with st.spinner("قراءة المصدر العام وتحليل مقتطفه..."):
-                                        st.session_state[phase6_report_key] = verify_source_claim(
-                                            phase6_claim["statement_excerpt"], phase6_source["url"]
-                                        )
-                                phase6_report = st.session_state.get(phase6_report_key)
-                                if isinstance(phase6_report, dict):
-                                    st.markdown(
-                                        f"**حالة جلب المصدر:** {phase6_report.get('status', 'UNKNOWN')} · "
-                                        f"**نتيجة الفحص:** {phase6_report.get('assessment', {}).get('classification', 'NOT_AVAILABLE')}"
-                                    )
-                                    st.caption(
-                                        f"التحقق الواقعي النهائي: {phase6_report.get('factual_verification', 'NOT_PROVEN')} · "
-                                        f"طلبات الشبكة: {phase6_report.get('network_requests', 0)} · "
-                                        f"استدعاءات المزوّدين: {phase6_report.get('provider_api_calls', 0)}"
-                                    )
-                                    st.json(phase6_report)
-                                    st.download_button(
-                                        "⬇️ تصدير نتيجة فحص المرحلة السادسة",
-                                        data=serialize_safe_decision_record(phase6_report),
-                                        file_name=f"AI_Council_Phase6_Source_Check_{selected_history_entry['ordinal']:03d}.json",
-                                        mime="application/json",
-                                        key=f"council_phase6_export_{history_chat_key}_{selected_history_entry['ordinal']}",
-                                        use_container_width=True,
-                                    )
-                            else:
-                                st.info("لا يوجد ارتباط محفوظ بين ادعاء ومصدر HTTPS صالح بنيويًا لهذا الطلب.")
-                            st.caption(
-                                "SUPPORTING_TEXT_CANDIDATE تعني تطابقًا لفظيًا أوليًا فقط؛ لا تثبت صحة الادعاء. "
-                                "NO_DIRECT_SUPPORT_FOUND لا تعني أن الادعاء خاطئ. لا يصدر النظام حكمًا واقعيًا نهائيًا."
-                            )
 
                         st.download_button(
                             "⬇️ تصدير ملف الأدلة والتقييم الآلي للطلب المحدد",
