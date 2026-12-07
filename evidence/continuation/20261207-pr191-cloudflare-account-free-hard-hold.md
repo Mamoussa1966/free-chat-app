@@ -83,7 +83,6 @@ Owner-only next operations:
 
 1. Create a replacement key under project `gen-lang-client-0662159229`; new keys created in AI Studio are Authentication keys by default since 2026-05-28, but confirm the replacement's Key Type is `AUTH`.
 2. In Streamlit Community Cloud → app Settings → Secrets, update the replacement key and these bindings:
-3. After confirming the app uses the replacement key, disable/delete the exposed old key in Google Cloud Console. Never reuse it; Google recommends proving the replacement is active before disabling the old key to avoid interruption.
    - `GEMINI_API_ZERO_COST_CONFIRMED=true`
    - `GEMINI_PROJECT_ID=gen-lang-client-0662159229`
    - `GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID=gen-lang-client-0662159229`
@@ -91,12 +90,12 @@ Owner-only next operations:
    - `GEMINI_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE`
    - `GEMINI_API_ZERO_COST_CONFIRMED_KEY_TYPE=AUTH`
    - `GEMINI_FREE_MODELS=gemini-3.1-flash-lite`
-4. Save the private Secrets, then refresh/restart the app. Do not paste the key in chat, GitHub or a repository file.
-5. Supply a fresh Runtime diagnostic and local Dispatch Preflight on Production SHA `d55d046...`. Only proceed when Gemini is eligible and `gemini-3.1-flash-lite` is the sole candidate.
-6. Then, and only then, run one generic one-round Gemini-only smoke, no attachments, no Bridge, prompt: `Reply with exactly GEMINI_OK and nothing else.` Verify the Google-returned `modelVersion`, `responseId`, allowed usage metadata, canonical Message→Request→Round linkage, and owner-scoped Supabase save/readback. Do not create/delete production canary rows.
+3. Save the private Secrets and refresh/restart the app. Do not paste the key in chat, GitHub or a repository file.
+4. Supply a fresh Runtime diagnostic and local Dispatch Preflight on Production SHA `d55d046...`. Only proceed when Gemini is eligible and `gemini-3.1-flash-lite` is the sole candidate.
+5. Then run one generic one-round Gemini-only smoke, no attachments, no Bridge, prompt: `Reply with exactly GEMINI_OK and nothing else.` Verify the Google-returned `modelVersion`, `responseId`, allowed usage metadata, canonical Message→Request→Round linkage, and owner-scoped Supabase save/readback. Do not create/delete production canary rows.
+6. Only after this smoke proves the replacement key is active should the owner disable/delete the exposed old key in Google Cloud Console. Never reuse it. Google's official guidance explicitly recommends proving the new key is active before disabling the old one to avoid app interruption.
 
 Gemini inference has **NOT RUN**. The live Shared Context Bridge remains deferred because its current contract needs a distinct second eligible provider; DeepSeek and other non-permanent-free API seats remain blocked.
-
 ## Separate release decisions
 
 - Owner decision: **PUBLIC BETA — GO** (unchanged).
