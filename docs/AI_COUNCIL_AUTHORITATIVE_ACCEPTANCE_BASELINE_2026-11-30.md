@@ -9465,3 +9465,26 @@ This addendum supersedes the prior PR #173 merge/status-report statements that h
 - Existing enabled daily automation **AI Council Daily Progress** (`6b13ea528fa081918aa532e69c381463`) was updated in place with the current PR #173 Production/runtime checkpoint and anti-repeat rules. Its existing DAILY / Asia-Riyadh schedule was preserved; next scheduled run is 2026-12-07 09:00 AST. The task remains report-only and does not mutate project records.
 - No duplicate automation, branch, PR or workflow was created. Strict $0 remains binding.
 
+
+
+## 2026-12-07 — PR #174 Phase 2 merged to Production; exact-SHA acceptance complete
+
+- PR [#174 — Phase 2 cross-round evidence and request history](https://github.com/Mamoussa1966/free-chat-app/pull/174) is CLOSED / MERGED. Owner authorization to create, merge and promote Phase 2 was supplied in the 2026-12-07 continuation.
+- Production base: `1fdd527496cbe191a03c5078e17acfacd692de6d`. Final tested PR head: `ada04e0e9f7c528282cabea4ce8590bc402fe55b`. Squash merge / Production HEAD: `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`, merged 2026-12-06T20:36:59Z.
+- Protected `gitops-v0.4-final` was compared against the merge SHA and is IDENTICAL (ahead 0 / behind 0).
+
+### Delivered Phase 2 scope
+- Cross-round evidence compares exact normalized statements for the same provider/seat across consecutive available rounds within an existing Request. It reports shared, current-only and previous-only statements and lexical overlap percentage. Semantic stability/agreement/contradiction/factual correctness remain NOT_COMPUTED.
+- Request history deduplicates existing runtime Request records and canonical ConversationRecord requests. It presents redacted prompt excerpts, state, provider/round summaries and a SHA-256 reference fingerprint; raw Request IDs are not rendered and no replacement identities are minted.
+- Selected-request decision export is bound to the selected existing Request and reuses the Phase 1 allowlisted, secret-redacted export format. Credentials, raw Bridge IDs/values, tokens and raw HTTP payloads are excluded.
+- All functions are read-only projections. No Message/Request/Round allocation or mutation, provider/API inference, external network request, billing probe, database/Auth/RLS write, Cloudflare/Worker operation, secret/permission/billing mutation, paid operation or Worker deployment occurred.
+
+### Exact-head and post-merge checks
+- Exact tested feature head `ada04e0e9f7c528282cabea4ce8590bc402fe55`: AI Council CI #47698383719 SUCCESS (1,242 passed / 3 skipped); push CI #47698378194 SUCCESS; Mobile/Auth #47698383688 SUCCESS; Voice #47698383840 SUCCESS; isolated Supabase RLS #47698383744 SUCCESS. Dependabot Python Compatibility skipped by configured condition.
+- Exact Production merge SHA `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`: AI Council CI #47698744034 SUCCESS; Mobile phone viewport #47698744007 SUCCESS; Voice #47698744116 SUCCESS; HOTFIX164.15 #47698743987 SUCCESS; HOTFIX164.16 #47698744145 SUCCESS; HOTFIX164.17 #47698744033 SUCCESS. The Controlled Account read-only workflow #47698743978 completed SUCCESS, but its internal account-evidence classification must remain separately inspected and is not automatically PASS.
+- Publish-after-final-closure step was SKIPPED; it is not a Worker or Streamlit deployment confirmation. No Cloudflare Worker deployment is claimed.
+
+### Runtime and residuals
+- The prior owner-attested Streamlit runtime SHA `1fdd527496cbe191a03c5078e17acfacd692de6d` predates PR #174. It is historical evidence only and does not attest that the currently served Streamlit process has loaded `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`. Do not ask for old runtime fields again; only a new exact-SHA runtime diagnostic is relevant if live host activation is to be confirmed.
+- Controlled Account report remains subject to its own internal classification; no absolute zero-cost inference is permitted from missing/denied billing data or empty analytics.
+- Owner release decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Strict $0 remains binding.
