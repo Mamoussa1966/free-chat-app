@@ -315,3 +315,19 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Hosted Runtime identity is now closed for SHA `97fd895...`; do not request another diagnostic for this exact SHA or repeat successful PR #181 tests.
 - Controlled Account remains `PARTIAL_UNVERIFIED`; Cloudflare Workers AI billing/plan, zero external cost and active Worker source/traffic mapping remain separate residuals. Do not reopen G9.
 - Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`. No Production, Worker, traffic, DB/Auth/RLS, billing, secret or permission mutation.
+
+
+## 2026-12-07 — Cloudflare Worker mapping closed; billing limits isolated
+
+- PR #182 merged at `ab79de8738f1738f727d566a73650fc36ea3fdf0`; PR #183 fixed the stale pre-fetch active deployment gate and merged at exact Production SHA `b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5`.
+- Exact feature CI passed for both PRs: #182 run #47829254149 (1,265 passed / 3 skipped); #183 run #47830380412 (1,266 passed / 3 skipped).
+- Exact Production push workflows AI Council CI #47830549284, HOTFIX164.15 #47830549289, HOTFIX164.16 #47830549343, HOTFIX164.17 #47830549433 and Controlled Account #47830549484 all SUCCESS.
+- Final Controlled Account report on exact SHA `b73c6f3...`: artifact #16063678337; report SHA-256 `3d65e2074d29fbf04ed6fa1633652c7d10bbe832a5f069f4a2daae9a2bf55cdc`.
+- Worker mapping is **PASS/CLOSED**: Deployments GET 200, one live version at 100%; build checks 200; reconciliation attempt 4 after 30 seconds; active version 1/1 matched to successful Cloudflare Build check on exact Production branch and commit; total traffic 100%, no mismatch.
+- Billing remains NOT VERIFIED: V1 `covered=false`, V2 usage/cost 403 (code 1171), billing profile/unpaid invoices 404. Worker `usage_model=standard` is a Paid/Enterprise risk signal; Workers Paid minimum is $5/month according to current official pricing docs. The report must not say Free or zero-cost.
+- Workers AI estimate data is not a billing meter; `@cf/zai-org/glm-4.7-flash` is listed as free-plan-available, but that does not rule out a separate Workers Paid fee or other charges.
+- No token/scope/permission, Billing, Cloudflare account, Worker settings/deployment/traffic, secret, Supabase Production DB/Auth/RLS or provider mutations were made.
+- Independent report: `evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md`; SHA-256 `c3a483b7cbe75300abfc95f28509f6c45232240ef90e41f19ce9632954e4a734`.
+- Matching Issue #79 comment #7483642334.
+- Anti-repeat: do not re-run successful PR/Production workflows or repeat Controlled Account reads unless there is a new Worker build/deploy, concrete regression, new authoritative billing evidence, or an owner-approved access change.
+- Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
