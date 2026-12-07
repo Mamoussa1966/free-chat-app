@@ -5,7 +5,10 @@ import hashlib
 import json
 import re
 
-from council_auto_adjudication import build_automated_evidence_assessment
+from council_auto_adjudication import (
+    build_automated_evidence_assessment,
+    build_source_traceability_register,
+)
 from urllib.parse import urlsplit, urlunsplit
 from typing import Any
 
@@ -738,6 +741,11 @@ def build_request_evidence_dossier(
         provider_results=provider_results,
         source_index=source_index,
     )
+    source_traceability = build_source_traceability_register(
+        source_index,
+        automated_assessment.get("claim_classifications", []),
+    )
+    source_traceability_summary = source_traceability.get("summary", {})
     automated_summary = automated_assessment.get("summary", {})
 
     payload = {
@@ -767,12 +775,17 @@ def build_request_evidence_dossier(
             "responses_with_url_citations": source_coverage.get("responses_with_url_citations", 0),
             "responses_total_for_source_coverage": source_coverage.get("responses_total", 0),
             "source_coverage_percent": source_coverage.get("coverage_percent", 0.0),
+            "traceable_source_count": source_traceability_summary.get("unique_source_count", 0),
+            "traceable_source_host_count": source_traceability_summary.get("unique_host_count", 0),
+            "https_url_syntax_valid_count": source_traceability_summary.get("https_url_syntax_valid_count", 0),
+            "claims_with_citation_urls": source_traceability_summary.get("claims_with_citation_urls", 0),
         },
         "decision_readiness": (
             "AUTOMATED_EVIDENCE_CLASSIFICATION_COMPLETE"
             if successful_count else "INSUFFICIENT_EVIDENCE"
         ),
         "automated_assessment": automated_assessment,
+        "source_traceability": source_traceability,
         "semantic_assessment": automated_assessment.get("semantic_assessment", "NOT_COMPUTED"),
         "factual_verification": automated_assessment.get("factual_verification", "NOT_PROVEN"),
         "source_verification": automated_assessment.get("source_verification", "NOT_PERFORMED"),
@@ -793,7 +806,9 @@ def build_request_evidence_dossier(
             "المرحلة الرابعة تصنف أنماط الأدلة آليًا بقواعد حتمية دون مراجعة بشرية أو استدعاء نموذج.",
             "التطابق النصي بين مزودين يثبت تكرار الصياغة بعد التطبيع فقط، ولا يثبت صحة المعلومة أو الاتفاق الدلالي.",
             "النص المنفرد أو المتغير بين الجولات لا يُصنف تلقائيًا على أنه خطأ أو تناقض.",
-            "وجود رابط مرجعي لا يعني أن الصفحة فُتحت أو تم التحقق من محتواها.",
+            "المرحلة الخامسة تربط الروابط بالادعاءات والمزوّدين وتفحص بنيتها محليًا فقط، دون DNS أو طلب شبكة.",
+            "وجود رابط HTTPS سليم البنية لا يثبت إتاحة النطاق أو موثوقيته أو صحة محتواه.",
+            "التحقق الواقعي والدلالي يظل غير منفذ؛ لا يُرفع أي ادعاء إلى PASS بسبب سجل التتبع.",
             "التحقق الدلالي والواقعي المستقل يتطلب محركًا أو مصادر خارجية غير مستخدمة في هذا المسار الصفري التكلفة.",
         ],
     }

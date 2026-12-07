@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from ipaddress import ip_address
+from urllib.parse import urlsplit, urlunsplit
 from typing import Any
 
 
@@ -34,6 +37,212 @@ def _safe_urls(value: Any) -> list[str]:
         if url.startswith(("https://", "http://")) and url not in result:
             result.append(url[:500])
     return result[:20]
+
+
+def _inspect_source_url(value: Any) -> dict[str, str]:
+    """Inspect a citation URL locally; never resolve DNS or fetch remote content."""
+    raw = str(value or "").strip()
+    if not raw or len(raw) > 2048:
+        return {"url": "", "host": "", "status": "INVALID_URL_REDACTED"}
+
+    try:
+        parts = urlsplit(raw)
+        scheme = parts.scheme.lower()
+        hostname = parts.hostname
+        port = parts.port
+    except (TypeError, ValueError):
+        return {"url": "", "host": "", "status": "INVALID_URL_REDACTED"}
+
+    if scheme not in {"http", "https"} or not hostname:
+        return {"url": "", "host": "", "status": "INVALID_URL_REDACTED"}
+
+    try:
+        host = hostname.encode("idna").decode("ascii").lower().rstrip(".")
+    except (UnicodeError, AttributeError):
+        return {"url": "", "host": "", "status": "INVALID_HOSTNAME"}
+
+    if not host:
+        return {"url": "", "host": "", "status": "INVALID_HOSTNAME"}
+
+    is_ipv6 = ":" in host
+    rendered_host = f"[{host}]" if is_ipv6 else host
+    if port is not None:
+        rendered_host = f"{rendered_host}:{port}"
+
+    # User-info and URL query/fragment data are never retained in this register.
+    path = parts.path or "/"
+    if re.search(
+        r"(?i)(?:AIza[A-Za-z0-9_-]{20,}|(?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|credential|authorization))",
+        path,
+    ):
+        path = "/"
+    safe_url = urlunsplit((scheme, rendered_host, path, "", ""))
+
+    status = ""
+    if parts.username is not None or parts.password is not None:
+        status = "URL_CREDENTIALS_REJECTED"
+    else:
+        try:
+            address = ip_address(host)
+        except ValueError:
+            address = None
+
+        if address is not None:
+            if not address.is_global:
+                status = "NON_PUBLIC_IP_LITERAL"
+        elif (
+            host == "localhost"
+            or host.endswith((".localhost", ".local", ".internal", ".test", ".invalid"))
+        ):
+            status = "NON_PUBLIC_HOST_SUFFIX"
+        elif not re.fullmatch(
+            r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+",
+            host,
+        ):
+            status = "INVALID_HOSTNAME"
+
+    if not status and port is not None and port != (443 if scheme == "https" else 80):
+        status = "NONSTANDARD_PORT"
+    if not status and scheme == "http":
+        status = "INSECURE_HTTP_TRANSPORT"
+    if not status:
+        status = "HTTPS_URL_SYNTAX_VALID_ONLY"
+
+    return {"url": safe_url, "host": host, "status": status}
+
+
+def build_source_traceability_register(
+    source_index: Any,
+    claim_classifications: Any,
+) -> dict[str, Any]:
+    """Build an offline source-to-claim provenance register with no network access."""
+    records: dict[str, dict[str, Any]] = {}
+    claim_refs_with_citations: set[str] = set()
+    claim_refs_with_sources: set[str] = set()
+    status_rank = {
+        "HTTPS_URL_SYNTAX_VALID_ONLY": 0,
+        "INSECURE_HTTP_TRANSPORT": 1,
+        "NONSTANDARD_PORT": 2,
+        "NON_PUBLIC_HOST_SUFFIX": 3,
+        "NON_PUBLIC_IP_LITERAL": 4,
+        "INVALID_HOSTNAME": 5,
+        "URL_CREDENTIALS_REJECTED": 6,
+        "INVALID_URL_REDACTED": 7,
+    }
+
+    def add_source(
+        raw_url: Any,
+        *,
+        attribution: dict[str, Any] | None = None,
+        claim_reference: str = "",
+    ) -> None:
+        inspected = _inspect_source_url(raw_url)
+        safe_url = inspected["url"]
+        status = inspected["status"]
+        key = safe_url or f"{status}:REDACTED"
+        source_reference = hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
+        record = records.setdefault(key, {
+            "source_reference": source_reference,
+            "url": safe_url,
+            "host": inspected["host"],
+            "status": status,
+            "provider_attributions": [],
+            "claim_references": [],
+        })
+        if status_rank.get(status, 99) > status_rank.get(record["status"], 99):
+            record["status"] = status
+
+        if isinstance(attribution, dict):
+            provider = str(attribution.get("provider") or "").strip()[:100]
+            seat = str(attribution.get("seat") or "").strip()[:80]
+            try:
+                round_no = int(attribution.get("round") or 0)
+            except (TypeError, ValueError):
+                round_no = 0
+            if provider or seat:
+                item = {"provider": provider, "seat": seat, "round": max(0, round_no)}
+                if item not in record["provider_attributions"]:
+                    record["provider_attributions"].append(item)
+
+        if claim_reference and claim_reference not in record["claim_references"]:
+            record["claim_references"].append(claim_reference)
+
+    for row in _items(source_index):
+        add_source(
+            row.get("url"),
+            attribution={
+                "provider": row.get("provider"),
+                "seat": row.get("seat"),
+                "round": row.get("round"),
+            },
+        )
+
+    for claim in _items(claim_classifications):
+        claim_reference = str(claim.get("claim_reference") or "").strip()[:80]
+        urls = _safe_urls(claim.get("citation_urls"))
+        if urls and claim_reference:
+            claim_refs_with_citations.add(claim_reference)
+        for url in urls:
+            add_source(url, claim_reference=claim_reference)
+            if claim_reference:
+                claim_refs_with_sources.add(claim_reference)
+
+    sources = sorted(
+        records.values(),
+        key=lambda row: (row["host"], row["url"], row["source_reference"]),
+    )[:160]
+    for row in sources:
+        row["provider_attributions"].sort(
+            key=lambda item: (item["provider"].casefold(), item["seat"], item["round"])
+        )
+        row["claim_references"].sort()
+
+    summary = {
+        "unique_source_count": len(sources),
+        "unique_host_count": len({row["host"] for row in sources if row["host"]}),
+        "https_url_syntax_valid_count": sum(
+            row["status"] == "HTTPS_URL_SYNTAX_VALID_ONLY" for row in sources
+        ),
+        "insecure_http_count": sum(
+            row["status"] == "INSECURE_HTTP_TRANSPORT" for row in sources
+        ),
+        "rejected_or_nonstandard_url_count": sum(
+            row["status"] not in {
+                "HTTPS_URL_SYNTAX_VALID_ONLY",
+                "INSECURE_HTTP_TRANSPORT",
+            } for row in sources
+        ),
+        "provider_attribution_count": sum(
+            len(row["provider_attributions"]) for row in sources
+        ),
+        "claims_with_citation_urls": len(claim_refs_with_citations),
+        "claims_with_source_records": len(claim_refs_with_sources),
+        "claims_without_citation_urls": sum(
+            not _safe_urls(claim.get("citation_urls"))
+            for claim in _items(claim_classifications)
+        ),
+    }
+
+    return _seal({
+        "schema": "ai-council-source-traceability/v1",
+        "status": "COMPLETED_OFFLINE_TRACEABILITY" if sources else "NO_CITATIONS_CAPTURED",
+        "method": "LOCAL_URL_SYNTAX_CHECK_AND_CLAIM_PROVIDER_ATTRIBUTION",
+        "summary": summary,
+        "sources": sources,
+        "content_fetch_performed": False,
+        "dns_resolution_performed": False,
+        "content_verified": False,
+        "factual_verification": "NOT_PERFORMED",
+        "network_requests": 0,
+        "provider_api_calls": 0,
+        "billing_probes": 0,
+        "limitations": [
+            "يفحص السجل بنية الرابط والنطاق محليًا ويربط الرابط بالمزوّد والمقعد والجولة والادعاء.",
+            "لا يجري حل DNS أو فتح الصفحة أو تنزيل محتواها أو التحقق من صحة ما تنقله.",
+            "HTTPS_URL_SYNTAX_VALID_ONLY تعني سلامة بنية الرابط فقط، ولا تثبت أن النطاق متاح أو موثوق.",
+            "لا يثبت تعدد الاستشهادات أو تكرار النص صحة الادعاء أو الاتفاق الدلالي.",
+        ],
+    })
 
 
 def _claim_ref(kind: str, text: str, providers: list[dict[str, str]], rounds: list[int]) -> str:
@@ -208,7 +417,7 @@ def build_automated_evidence_assessment(
         "claim_classifications": claims,
         "semantic_assessment": "NOT_COMPUTED_NO_SEMANTIC_MODEL",
         "factual_verification": "NOT_PROVEN_NO_EXTERNAL_FACT_CHECK",
-        "source_verification": "URL_PRESENCE_ONLY_NO_NETWORK_FETCH",
+        "source_verification": "URL_SYNTAX_AND_ATTRIBUTION_ONLY_NO_NETWORK_FETCH",
         "interpretation_limits": [
             "MULTI_PROVIDER_EXACT_TEXT_MATCH means normalized text recurred; it does not prove semantic agreement or factual truth.",
             "SINGLE_PROVIDER_ONLY means no exact cross-provider text match was found; it does not prove the statement is false.",
