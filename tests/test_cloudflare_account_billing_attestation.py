@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from cloudflare_account_billing_attestation import (
+    summarize_billable_usage_v1,
+    summarize_billable_usage_v1_info,
     summarize_billable_usage_v2,
     summarize_billing_credits,
     summarize_billing_profile,
@@ -490,3 +492,94 @@ def test_billable_usage_v2_errors_and_invalid_rows_fail_closed() -> None:
 def test_billable_usage_v2_invalid_metric_and_missing_payload_fail_closed() -> None:
     assert summarize_billable_usage_v2({"success": True, "result": []}, metric="invoice")["status"] == "UNVERIFIED_INVALID_METRIC"
     assert summarize_billable_usage_v2(None, metric="usage")["status"] == "UNVERIFIED_BILLABLE_USAGE_V2_RESPONSE"
+
+
+
+def test_billable_usage_v1_info_reports_coverage_without_mislabeling_account_plan() -> None:
+    result = summarize_billable_usage_v1_info({
+        "success": True,
+        "result": {
+            "covered": True,
+            "subscriptions": [
+                {"id": "private-active-id", "billing_cycle_anchor_timestamp": "2026-12-03T00:00:00Z"},
+                {"id": "private-cancelled-id", "end_timestamp": "2026-10-01T00:00:00Z"},
+            ],
+        },
+    })
+    assert result["status"] == "PASS_READ"
+    assert result["covered"] is True
+    assert result["subscription_count"] == 2
+    assert result["active_subscription_count"] == 1
+    assert result["cancelled_subscription_count"] == 1
+    assert result["subscription_identifiers_exported"] is False
+    assert result["subscription_timestamps_exported"] is False
+    assert "private-active-id" not in repr(result)
+    assert "2026-12-03" not in repr(result)
+    assert "Free/Paid account plan" in result["interpretation"]
+
+
+def test_billable_usage_v1_aggregates_costs_by_currency_without_pii() -> None:
+    result = summarize_billable_usage_v1({
+        "success": True,
+        "result": [
+            {
+                "ServiceFamilyName": "Workers AI",
+                "ServiceName": "Workers AI Neurons",
+                "BillingCurrency": "USD",
+                "BilledCost": 0,
+                "EffectiveCost": 0,
+                "BillingAccountId": "private-account-id",
+                "BillingAccountName": "private account name",
+                "SubscriptionId": "private-subscription",
+            },
+            {
+                "ServiceFamilyName": "Workers",
+                "ServiceName": "Workers Requests",
+                "BillingCurrency": "USD",
+                "BilledCost": 0.25,
+                "EffectiveCost": 0.20,
+                "BillingAccountId": "private-account-id",
+            },
+        ],
+    })
+    assert result["status"] == "PASS_READ_CURRENT_BILLING_PERIOD_ROWS"
+    assert result["scope"] == "CURRENT_BILLING_PERIOD_USAGE_BASED_CHARGES_ONLY"
+    assert result["fixed_fee_subscriptions_included"] is False
+    assert result["record_count"] == 2
+    assert result["billed_cost_by_currency"] == {"USD": 0.25}
+    assert result["effective_cost_by_currency"] == {"USD": 0.20}
+    assert result["all_billed_cost_records_zero"] is False
+    assert result["workers_ai_cost_status"] == "PASS_READ"
+    assert result["workers_ai_billed_cost_by_currency"] == {"USD": 0.0}
+    for private_value in ("private-account-id", "private account name", "private-subscription"):
+        assert private_value not in repr(result)
+
+
+def test_billable_usage_v1_zero_cost_rows_are_explicit_but_not_account_plan_proof() -> None:
+    result = summarize_billable_usage_v1({
+        "success": True,
+        "result": [{
+            "ServiceFamilyName": "Workers AI",
+            "ServiceName": "Workers AI Neurons",
+            "BillingCurrency": "USD",
+            "BilledCost": 0,
+            "EffectiveCost": 0,
+        }],
+    })
+    assert result["status"] == "PASS_READ_CURRENT_BILLING_PERIOD_ROWS"
+    assert result["all_billed_cost_records_zero"] is True
+    assert result["workers_ai_billed_cost_by_currency"] == {"USD": 0.0}
+    assert "does not by itself prove a Free account plan" in result["interpretation"]
+
+
+def test_billable_usage_v1_empty_rows_are_not_zero_usage_or_cost() -> None:
+    result = summarize_billable_usage_v1({"success": True, "result": []})
+    assert result["status"] == "NO_ROWS_RETURNED_NOT_ZERO_USAGE_OR_COST"
+    assert result["all_billed_cost_records_zero"] == "not_returned"
+    assert result["billed_cost_by_currency"] == {}
+
+
+def test_billable_usage_v1_missing_coverage_or_bad_response_fails_closed() -> None:
+    assert summarize_billable_usage_v1(None)["status"] == "UNVERIFIED_BILLABLE_USAGE_V1_RESPONSE"
+    assert summarize_billable_usage_v1({"success": True, "result": {}})["status"] == "UNVERIFIED_BILLABLE_USAGE_V1_RESULT_SHAPE"
+    assert summarize_billable_usage_v1_info({"success": True, "result": {"subscriptions": []}})["status"] == "PARTIAL_UNVERIFIED_BILLABLE_USAGE_V1_INFO"
