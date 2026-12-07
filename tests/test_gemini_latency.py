@@ -14,6 +14,7 @@ def test_gemini_uses_finite_default_timeout_and_no_hidden_retry(monkeypatch):
         seen["retries"] = retries
         return {
             "candidates": [{"content": {"parts": [{"text": "FAST_OK"}]}}],
+            "modelVersion": "gemini-test-model",
         }
 
     monkeypatch.setattr(providers, "_post", fake_post)
