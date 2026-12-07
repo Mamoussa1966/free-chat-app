@@ -741,3 +741,155 @@ def summarize_billable_usage_v2(payload: Any, *, metric: str) -> dict[str, Any]:
             "is not proof of zero cost or absence of charges."
         ),
     }
+
+
+def summarize_billable_usage_v1_info(payload: Any) -> dict[str, Any]:
+    """Project V1 account coverage/subscription metadata without identifiers."""
+    result = _result(payload)
+    if result is None:
+        return {"status": "UNVERIFIED_BILLABLE_USAGE_V1_INFO_RESPONSE"}
+    covered = result.get("covered")
+    subscriptions = result.get("subscriptions")
+    if not isinstance(covered, bool) or not isinstance(subscriptions, list):
+        return {
+            "status": "PARTIAL_UNVERIFIED_BILLABLE_USAGE_V1_INFO",
+            "covered": covered if isinstance(covered, bool) else "not_returned",
+            "subscription_count": len(subscriptions) if isinstance(subscriptions, list) else "not_returned",
+            "active_subscription_count": "not_returned",
+            "cancelled_subscription_count": "not_returned",
+            "subscription_identifiers_exported": False,
+            "subscription_timestamps_exported": False,
+            "interpretation": "Coverage is a billable-usage dataset eligibility flag, not a Free/Paid account plan classification.",
+        }
+    valid = [item for item in subscriptions if isinstance(item, dict)]
+    invalid_count = len(subscriptions) - len(valid)
+    active_count = sum(
+        1 for item in valid
+        if not isinstance(item.get("end_timestamp"), str) or not item.get("end_timestamp")
+    )
+    return {
+        "status": "PASS_READ" if invalid_count == 0 else "PARTIAL_UNVERIFIED_BILLABLE_USAGE_V1_INFO",
+        "covered": covered,
+        "subscription_count": len(subscriptions),
+        "valid_subscription_count": len(valid),
+        "invalid_subscription_count": invalid_count,
+        "active_subscription_count": active_count,
+        "cancelled_subscription_count": len(valid) - active_count,
+        "subscription_identifiers_exported": False,
+        "subscription_timestamps_exported": False,
+        "interpretation": (
+            "covered indicates availability/coverage for the V1 billable-usage dataset. "
+            "It does not identify the account's Workers Free/Paid plan or establish zero charges."
+        ),
+    }
+
+
+def summarize_billable_usage_v1(payload: Any) -> dict[str, Any]:
+    """Aggregate V1 current-billing-period usage costs without exporting PII or IDs."""
+    if not isinstance(payload, dict) or payload.get("success") is not True:
+        return {"status": "UNVERIFIED_BILLABLE_USAGE_V1_RESPONSE"}
+    rows = payload.get("result")
+    if not isinstance(rows, list):
+        return {"status": "UNVERIFIED_BILLABLE_USAGE_V1_RESULT_SHAPE"}
+    if not rows:
+        return {
+            "status": "NO_ROWS_RETURNED_NOT_ZERO_USAGE_OR_COST",
+            "record_count": 0,
+            "billed_cost_by_currency": {},
+            "effective_cost_by_currency": {},
+            "all_billed_cost_records_zero": "not_returned",
+            "workers_ai_cost_status": "NO_WORKERS_AI_ROWS_NOT_ZERO_COST",
+            "billing_account_identifiers_exported": False,
+            "subscription_identifiers_exported": False,
+            "invoice_identifiers_or_urls_exported": False,
+            "raw_rows_exported": False,
+            "interpretation": (
+                "No V1 usage rows were returned for the current billing period. "
+                "No rows are not proof of zero usage, zero cost, or a Free plan."
+            ),
+        }
+
+    billed_by_currency: dict[str, float] = {}
+    effective_by_currency: dict[str, float] = {}
+    workers_ai_billed_by_currency: dict[str, float] = {}
+    workers_ai_effective_by_currency: dict[str, float] = {}
+    product_families: set[str] = set()
+    workers_ai_rows = 0
+    invalid_rows = 0
+    effective_missing_count = 0
+    all_billed_cost_records_zero = True
+
+    for row in rows:
+        if not isinstance(row, dict):
+            invalid_rows += 1
+            continue
+        billed = _finite_number(row.get("BilledCost"))
+        currency_value = row.get("BillingCurrency")
+        currency = (
+            currency_value.upper()
+            if isinstance(currency_value, str) and len(currency_value) == 3 and currency_value.isalpha()
+            else "not_returned"
+        )
+        if billed is None or currency == "not_returned":
+            invalid_rows += 1
+            continue
+        billed_by_currency[currency] = billed_by_currency.get(currency, 0.0) + billed
+        if billed != 0:
+            all_billed_cost_records_zero = False
+
+        effective = _finite_number(row.get("EffectiveCost"))
+        if effective is None:
+            effective_missing_count += 1
+        else:
+            effective_by_currency[currency] = effective_by_currency.get(currency, 0.0) + effective
+
+        family = _short_string(row.get("ServiceFamilyName"), 64)
+        service = _short_string(row.get("ServiceName"), 80)
+        if family != "not_returned":
+            product_families.add(family)
+        if "workers ai" in family.lower() or "workers ai" in service.lower():
+            workers_ai_rows += 1
+            workers_ai_billed_by_currency[currency] = workers_ai_billed_by_currency.get(currency, 0.0) + billed
+            if effective is not None:
+                workers_ai_effective_by_currency[currency] = workers_ai_effective_by_currency.get(currency, 0.0) + effective
+
+    valid_count = len(rows) - invalid_rows
+    return {
+        "status": (
+            "PASS_READ_CURRENT_BILLING_PERIOD_ROWS"
+            if invalid_rows == 0 and valid_count == len(rows)
+            else "PARTIAL_UNVERIFIED"
+        ),
+        "scope": "CURRENT_BILLING_PERIOD_USAGE_BASED_CHARGES_ONLY",
+        "fixed_fee_subscriptions_included": False,
+        "record_count": len(rows),
+        "valid_record_count": valid_count,
+        "invalid_record_count": invalid_rows,
+        "product_families": sorted(product_families),
+        "billed_cost_by_currency": {
+            currency: round(value, 8) for currency, value in sorted(billed_by_currency.items())
+        },
+        "effective_cost_by_currency": {
+            currency: round(value, 8) for currency, value in sorted(effective_by_currency.items())
+        },
+        "effective_cost_missing_record_count": effective_missing_count,
+        "all_billed_cost_records_zero": all_billed_cost_records_zero if invalid_rows == 0 else "not_returned",
+        "workers_ai_cost_status": "PASS_READ" if workers_ai_rows else "NO_WORKERS_AI_ROWS_NOT_ZERO_COST",
+        "workers_ai_record_count": workers_ai_rows,
+        "workers_ai_billed_cost_by_currency": {
+            currency: round(value, 8) for currency, value in sorted(workers_ai_billed_by_currency.items())
+        },
+        "workers_ai_effective_cost_by_currency": {
+            currency: round(value, 8) for currency, value in sorted(workers_ai_effective_by_currency.items())
+        },
+        "billing_account_identifiers_exported": False,
+        "subscription_identifiers_exported": False,
+        "invoice_identifiers_or_urls_exported": False,
+        "billing_addresses_or_payment_details_exported": False,
+        "raw_rows_exported": False,
+        "interpretation": (
+            "BilledCost aggregates returned usage-based rows for the current billing period. "
+            "This endpoint excludes fixed-fee subscriptions; zero usage-based cost does not by itself "
+            "prove a Free account plan or zero total account charges."
+        ),
+    }
