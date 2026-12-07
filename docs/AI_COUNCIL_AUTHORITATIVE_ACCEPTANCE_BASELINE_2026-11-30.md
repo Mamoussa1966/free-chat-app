@@ -9825,3 +9825,58 @@ Production:
 - Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
 - Last owner-attested Runtime diagnostic is for prior SHA `0adccfcd8a321ef0ace7748c83f29140eb346b99`; no Runtime attestation is claimed for new SHA `40dda1eb81737858565bb498a15612d22de784c0`. Do not reuse prior PID/process data.
 - No manual Worker, traffic, billing, account, token, secret, permission or Production DB/Auth/RLS mutation occurred.
+
+
+## Superseding checkpoint — PR #181 merged to Production; Sidebar Phase 6 and pre-send copy accepted (2026-12-07)
+
+### Owner authorization and exact merge
+- The owner explicitly authorized merge and deployment of PR #181 in the conversation on 2026-12-07.
+- PR #181: https://github.com/Mamoussa1966/free-chat-app/pull/181 — CLOSED / MERGED.
+- Tested PR head: `656532d5833dd39ef14a53e616b9ea330da0d7ab`, based directly on prior Production `40dda1eb81737858565bb498a15612d22de784c0`.
+- Squash merge commit: `97fd89597e84516fd8ef5b271b4c95a5b0b7b04f`, merged `2026-12-07T12:37:47Z`.
+- The merge commit is verified by GitHub; parent SHA is the prior Production SHA.
+- Protected Production ref `gitops-v0.4-final` was independently re-read and matched the merge SHA exactly.
+
+### Delivered scope
+- Phase 6 is now a direct Sidebar section: `🧪 المرحلة السادسة — فحص محتوى المصدر`, with saved Request and claim/source selection.
+- Phase 6 remains fail-closed: it requires a READY existing Request, a source with `HTTPS_URL_SYNTAX_VALID_ONLY`, and an exact matching stored claim reference. A bounded public-HTTPS source read still happens only after explicit click; no fallback source is selected.
+- `تفاصيل لقطة ما قبل الإرسال` now includes a compact 54×27 px `نسخ` control that copies the full serialized preflight JSON; the existing displayed JSON remains unchanged.
+- Only `main.py`, `tests/test_council_mobile_ux.py`, and `tests/browser/test_mobile_acceptance.py` changed. No Worker source/configuration, provider core, migration, credentials or billing files changed.
+
+### Exact PR-head checks
+- AI Council CI #47819198731 SUCCESS — 1,258 passed / 3 skipped.
+- Mobile UI / real phone viewport #47819198477 SUCCESS — verified Sidebar Phase 6 visibility and fail-closed state, clicked the compact copy button, read the browser clipboard and checked the complete preflight JSON.
+- Supabase Auth browser #47819198477 SUCCESS.
+- Voice browser #47819198545 SUCCESS.
+- Isolated local Supabase RLS / two-account isolation #47819198582 SUCCESS.
+- Supabase Preview on PR head was skipped under the then-existing preview-branch integration setting.
+
+### Exact Production merge-SHA checks
+- AI Council CI #47822053446 SUCCESS — 1,258 passed / 3 skipped. Candidate ZIP SHA-256 `c9e6f7bb468f33cf2942464da8e8ee3e6262cb7941b3ea2526ad29dde21871c7`; artifact #16059913639; uploaded artifact digest `sha256:2d45bf8221ae98c10dd6a4227a9bedb88835183b15f153b6e6d3544b113a9050`.
+- HOTFIX164.15 #47822053664 SUCCESS — 1,258 passed / 3 skipped; artifact #16060247563, digest `sha256:37505805ccf9d88de455c9d034ad4b4aef6784403a3dcd6709d415bc44b0e725`. Its optional Publish step was SKIPPED by the existing explicit final-closure gate.
+- HOTFIX164.16 #47822053472 SUCCESS — 1,258 passed / 3 skipped; artifact #16060102818, digest `sha256:c8cb2dc2d91c7fb5e5be5dfd1cbe3c890b90f679a3101071e2a0f4c8ba029cdb`.
+- HOTFIX164.17 #47822053436 SUCCESS — 1,258 passed / 3 skipped; artifact #16060656033, digest `sha256:3becb9e3943f50ddf41f33585ab8f59be4813e74c6118358b8c7500ed27a80bb`.
+- Mobile phone viewport #47822053457 SUCCESS — 1 browser acceptance test passed in 10.89s, including the new Phase 6 and clipboard behavior.
+- Voice #47822053464 SUCCESS.
+- Supabase Preview #146639105764 SUCCESS.
+- Read-only Production/workflow status #47822224280 SUCCESS; artifact #16060987108, digest `sha256:15729ac4d010a4e230ebfd02879e29abf2b477e8d0642ed0933388b19c3a5b3c`.
+
+### Latest Cloudflare/Supabase account evidence on the merge SHA
+- Controlled Account workflow #47822053603 completed SUCCESS as a workflow; internal report remains **PARTIAL_UNVERIFIED**, report SHA-256 `ae0b3e53d75c0b775e31fd9036f07ad50b5fbc78e6bcc0b969d71be2a98fcafc`; artifact #16061370942, uploaded digest `sha256:1e09ba2ebabe4297496a1375c9059aa4561b9e95f5925a9d83c70cfec0d9bbba`.
+- Supabase Auth and PostgREST reads PASS; Cloudflare Worker deployments, health and script/observability settings returned successful reads.
+- Billable Usage v2 usage and cost both HTTP 403; billing profile and unpaid invoices HTTP 404; subscription/history reads returned zero rows; credits had no record. These do not prove a Free plan or zero charges. Workers AI Analytics is an estimate, not a billing meter.
+- One active Worker serving version was reported at 100% traffic, but exact source/build mapping remains `MISMATCH_ACTIVE_VERSION_NOT_BUILT_FROM_CURRENT_PRODUCTION_SHA`.
+- Automatic Workers Builds check succeeded with Build ID `045c2916-83ca-4b16-ae76-783b1f6ba1ae`, Version ID `f30a73a9-286a-4388-9b3b-1df98b5692fd`. PR #181 changed no Worker source/configuration; active traffic/source mapping remains unverified. No manual Worker deployment or traffic mutation was performed.
+
+### Runtime and release decision
+- The owner-supplied Runtime diagnostic immediately before merge was for old SHA `40dda1eb81737858565bb498a15612d22de784c0`; it cannot attest the new merge SHA.
+- GitHub Production branch equality and exact merge-SHA CI/browser checks are verified, but the hosted Streamlit process has not yet been owner-attested on `97fd89597e84516fd8ef5b271b4c95a5b0b7b04f`. Do not claim live Runtime Match/process start/PID on the new SHA until a fresh in-app diagnostic is supplied.
+- The GitHub production push is complete; the actual hosted Streamlit auto-reload/deployment was not independently observed in this evidence.
+- Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`. The Cloudflare report's PARTIAL_UNVERIFIED status does not reopen G9 or revoke the owner decision.
+
+### Independent evidence and continuity record
+- Full evidence: `evidence/continuation/20261207-pr181-merge-production-acceptance.md`.
+- File SHA-256: `ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0`.
+- Matching latest Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7482358480.
+- Current State snapshot updated to `2026-12-07.19`; continuity protocol updated with this exact checkpoint.
+- Anti-repeat: do not rerun successful PR/Production acceptance, RLS or the Controlled Account workflow absent relevant source/input change or concrete regression. The only next Runtime delta is the owner's current in-app diagnostic for the new Production SHA; do not ask for pre-merge PID/process details again.
