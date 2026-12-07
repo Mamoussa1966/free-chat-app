@@ -9488,3 +9488,32 @@ This addendum supersedes the prior PR #173 merge/status-report statements that h
 - The prior owner-attested Streamlit runtime SHA `1fdd527496cbe191a03c5078e17acfacd692de6d` predates PR #174. It is historical evidence only and does not attest that the currently served Streamlit process has loaded `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`. Do not ask for old runtime fields again; only a new exact-SHA runtime diagnostic is relevant if live host activation is to be confirmed.
 - Controlled Account report remains subject to its own internal classification; no absolute zero-cost inference is permitted from missing/denied billing data or empty analytics.
 - Owner release decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Strict $0 remains binding.
+
+
+---
+
+## 2026-12-07 — PR #174 live Streamlit Runtime attestation — exact Production SHA match
+
+This addendum supersedes the PR #174 Runtime status that was previously recorded as `NOT_YET_OWNER_ATTESTED`.
+
+- Owner supplied the live Streamlit Runtime diagnostic:
+  - Runtime checkout SHA: `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`
+  - Source: `git_rev_parse_HEAD`; reference branch: `gitops-v0.4-final`
+  - Process start: `2026-12-07 12:23:57 AST` / `2026-12-07 09:23:57 UTC`
+  - PID: `292`; process metadata source: `linux_procfs`
+  - HOTFIX123 Release Identity Gate: `PASS`
+  - Frozen Provider: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`
+  - Runtime Match: `True`
+  - V26.3: `Authoritative Conversation Persistence · Message→Request→Round Chain`
+  - HOTFIX145: `Core Preserved`
+- The protected Production branch `gitops-v0.4-final` was independently re-read in this continuation and points to the exact same SHA: `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`. PR #174 is CLOSED / MERGED at that SHA.
+- Reconciliation: owner-displayed Runtime checkout SHA exactly matches the independently fetched Production branch ref.
+- Classification: `PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`.
+- Provenance boundary: the Runtime diagnostic values, process start, PID and procfs metadata are owner-supplied. The assistant independently verified the GitHub Production ref but did not directly inspect the hosted process table or `/proc`. This is point-in-time owner attestation at the stated process start, not a guarantee of continuity after a future host restart.
+- Evidence note: [PR #174 live Runtime owner attestation](../evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md), evidence-note commit `072187735b27f1ae55e8ce65fd8be92ba13bd4e4`.
+- The matching Current State snapshot was updated; its initial update commit is `8cd2d4ba5aa85b63c007d6927f8a2f19dcb8385a`.
+- This addendum records the PR #174 Runtime identity result only. It does not reopen, reclassify or alter any other gate or the owner's separate release decision.
+- No Production source/branch mutation, deployment, provider/API call, database/Auth/RLS write, secret/permission/billing change, paid operation or test rerun was performed. Previously successful exact-SHA checks were reused without rerunning.
+- Anti-repeat: do not ask the owner again for this SHA, process start, PID or procfs metadata. Revalidate only if Production advances to a newer SHA or a concrete Runtime regression is reported.
+
+Issue #79 continuation: to be recorded immediately after this Baseline update.
