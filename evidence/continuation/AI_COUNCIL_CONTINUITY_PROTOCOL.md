@@ -300,3 +300,18 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Independent result: `evidence/continuation/20261207-pr181-merge-production-acceptance.md`, SHA-256 `ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0`.
 - Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7482358480.
 - Anti-repeat: do not rerun successful exact-head/Production checks or the Controlled Account workflow absent relevant source/input change or concrete regression.
+
+
+## 2026-12-07 — PR #181 hosted Runtime owner attestation synchronized
+
+- The owner supplied a fresh Streamlit Runtime diagnostic whose `git_rev_parse_HEAD` equals PR #181 Production merge SHA `97fd89597e84516fd8ef5b271b4c95a5b0b7b04f` on `gitops-v0.4-final`.
+- Process start `15:47:45 AST / 12:47:45 UTC`, PID `289`, source `linux_procfs`; HOTFIX123 Gate PASS, frozen provider identity unchanged, Runtime Match=True, V26.3 persistence chain and HOTFIX145 Core Preserved.
+- Owner confirms Phase 6 is directly visible in the Sidebar. Runtime classification is `PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH` for this exact commit.
+- Read-only preflight captured `2026-12-07T12:48:02.675034+00:00`: `NO_PROVIDER_SELECTED`; selected-provider keys empty; network requests 0; provider API calls 0; billing probes 0. Existing dispatch-time policy only.
+- Gemini and Cloudflare Workers AI are eligible under the local preflight allowlist only. This does not establish external Free-plan status, zero metered usage or zero charges. `external_billing_plan=NOT_VERIFIED_BY_LOCAL_PREFLIGHT`.
+- ChatGPT/OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free-API guard.
+- Independent report: `evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md`; SHA-256 `2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51`.
+- Matching newest Issue #79 checkpoint: comment #7482658019.
+- Hosted Runtime identity is now closed for SHA `97fd895...`; do not request another diagnostic for this exact SHA or repeat successful PR #181 tests.
+- Controlled Account remains `PARTIAL_UNVERIFIED`; Cloudflare Workers AI billing/plan, zero external cost and active Worker source/traffic mapping remain separate residuals. Do not reopen G9.
+- Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`. No Production, Worker, traffic, DB/Auth/RLS, billing, secret or permission mutation.
