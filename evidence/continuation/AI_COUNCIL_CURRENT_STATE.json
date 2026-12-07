@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.19",
+  "snapshot_version": "2026-12-07.20",
   "purpose": "Current operational state after owner-authorized PR #181 squash merge, exact Production SHA verification, merge-SHA acceptance, and updated Cloudflare residual evidence.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -838,16 +838,36 @@
     },
     {
       "key": "pr181_owner_authorized_merge_and_production_acceptance",
-      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_CHECKS_PASS_RUNTIME_ATTESTATION_PENDING",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_CHECKS_PASS_RUNTIME_OWNER_ATTESTED_EXACT_SHA_MATCH",
       "requested_once": true,
       "completed_on": "2026-12-07",
       "pr": 181,
       "production_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
-      "do_not_repeat_until": "Owner supplies fresh in-app Runtime diagnostic for exact Production SHA 97fd89597e84516fd8ef5b271b4c95a5b0b7b04f or reports a concrete regression.",
-      "next_required_delta": "Owner-supplied hosted Streamlit Runtime diagnostic on the new SHA only; do not ask again for pre-merge runtime details.",
+      "do_not_repeat_until": "A newer Production SHA or a concrete, reproducible Runtime regression.",
+      "next_required_delta": "None for PR #181 Runtime identity on exact SHA 97fd89597e84516fd8ef5b271b4c95a5b0b7b04f.",
       "report": "evidence/continuation/20261207-pr181-merge-production-acceptance.md",
       "report_sha256": "ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0",
-      "issue79_comment_id": 7482358480
+      "issue79_comment_id": 7482658019,
+      "runtime_attestation": {
+        "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+        "runtime_checkout_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
+        "process_started_at_ast": "2026-12-07 15:47:45 AST",
+        "process_started_at_utc": "2026-12-07 12:47:45 UTC",
+        "pid": 289,
+        "process_metadata_source": "linux_procfs",
+        "hotfix123": "PASS",
+        "runtime_match": true,
+        "phase6_sidebar_visible_by_owner": true,
+        "preflight_readiness": "NO_PROVIDER_SELECTED",
+        "network_requests": 0,
+        "provider_api_calls": 0,
+        "billing_probes": 0,
+        "evidence_file": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
+        "evidence_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51",
+        "issue79_comment_id": 7482658019
+      },
+      "runtime_report": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
+      "runtime_report_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51"
     }
   ],
   "zero_cost_and_safety": {
@@ -896,7 +916,7 @@
     "strict_zero_dollar": true,
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED",
-    "runtime_status": "NOT_ATTESTED_FOR_NEW_PRODUCTION_SHA",
+    "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "merge_method": "squash",
     "phase6_sidebar_status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -906,7 +926,18 @@
     "voice": "PASS",
     "hotfix16415_16416_16417": "PASS",
     "evidence_file": "evidence/continuation/20261207-pr181-merge-production-acceptance.md",
-    "evidence_sha256": "ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0"
+    "evidence_sha256": "ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0",
+    "phase6_sidebar_owner_visible_by_user": true,
+    "runtime_evidence_file": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
+    "runtime_evidence_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51",
+    "latest_issue_79_comment_id": 7482658019,
+    "preflight": {
+      "readiness": "NO_PROVIDER_SELECTED",
+      "network_requests": 0,
+      "provider_api_calls": 0,
+      "billing_probes": 0,
+      "external_billing_plan": "NOT_VERIFIED_BY_LOCAL_PREFLIGHT"
+    }
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -1139,7 +1170,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7482358480,
+  "latest_issue_79_comment_id": 7482658019,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2204,16 +2235,89 @@
     },
     "repeat_policy": "Do not rerun successful exact-head or post-merge checks without a relevant change or concrete regression.",
     "evidence_file": "evidence/continuation/20261207-pr181-merge-production-acceptance.md",
-    "evidence_sha256": "ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0"
+    "evidence_sha256": "ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0",
+    "runtime_attestation": {
+      "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+      "runtime_checkout_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
+      "process_started_at_ast": "2026-12-07 15:47:45 AST",
+      "process_started_at_utc": "2026-12-07 12:47:45 UTC",
+      "pid": 289,
+      "process_metadata_source": "linux_procfs",
+      "hotfix123": "PASS",
+      "runtime_match": true,
+      "phase6_sidebar_visible_by_owner": true,
+      "preflight_readiness": "NO_PROVIDER_SELECTED",
+      "network_requests": 0,
+      "provider_api_calls": 0,
+      "billing_probes": 0,
+      "evidence_file": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
+      "evidence_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51",
+      "issue79_comment_id": 7482658019
+    }
   },
   "hosted_runtime_after_pr181": {
-    "status": "NOT_ATTESTED_FOR_NEW_PRODUCTION_SHA",
+    "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
     "target_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
-    "previous_owner_attestation_sha": "40dda1eb81737858565bb498a15612d22de784c0",
-    "previous_attestation_context": "Owner supplied immediately before PR #181 merge; applies only to the prior Production SHA.",
-    "next_required_delta": "Fresh owner-supplied in-app Runtime diagnostic for exact SHA 97fd89597e84516fd8ef5b271b4c95a5b0b7b04f.",
-    "provenance": "GitHub protected Production ref and exact-SHA CI independently verified; hosted Streamlit process itself was not inspected or owner-attested after merge.",
-    "repeat_policy": "Do not reuse pre-merge PID/process/start-time data for this new SHA."
+    "runtime_checkout_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
+    "source": "git_rev_parse_HEAD",
+    "reference_branch": "gitops-v0.4-final",
+    "process_started_at_ast": "2026-12-07 15:47:45 AST",
+    "process_started_at_utc": "2026-12-07 12:47:45 UTC",
+    "pid": 289,
+    "process_metadata_source": "linux_procfs",
+    "hotfix123_release_identity_gate": "PASS",
+    "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+    "runtime_match": true,
+    "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+    "hotfix145": "Core Preserved",
+    "phase6_sidebar_visible_by_owner": true,
+    "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+    "preflight": {
+      "schema": "zero-cost-dispatch-preflight/v1",
+      "captured_at": "2026-12-07T12:48:02.675034+00:00",
+      "readiness": "NO_PROVIDER_SELECTED",
+      "selected_provider_keys": [],
+      "blocked_selected_provider_keys": [],
+      "network_requests": 0,
+      "provider_api_calls": 0,
+      "billing_probes": 0,
+      "execution_authority": "EXISTING_DISPATCH_TIME_POLICY_ONLY",
+      "external_billing_plan": "NOT_VERIFIED_BY_LOCAL_PREFLIGHT",
+      "locally_eligible_seats": [
+        {
+          "key": "gemini",
+          "seat": 2,
+          "candidate_models": [
+            "gemini-3.8-flash",
+            "gemini-3.6-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite"
+          ],
+          "qualification": "local preflight eligibility only; not an external Free-plan or zero-cost proof"
+        },
+        {
+          "key": "cloudflare_workers_ai",
+          "seat": 8,
+          "candidate_models": [
+            "@cf/zai-org/glm-4.7-flash"
+          ],
+          "qualification": "local preflight eligibility only; not an external Free-plan or zero-cost proof"
+        }
+      ],
+      "blocked_seats": [
+        "openai",
+        "claude",
+        "grok",
+        "kimi",
+        "deepseek"
+      ]
+    },
+    "provenance": "Owner supplied runtime SHA, UI confirmation and process metadata. GitHub merge commit and Production branch delta were checked; assistant did not directly inspect hosted /proc or process table. Point-in-time owner attestation.",
+    "evidence_file": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
+    "evidence_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51",
+    "issue79_comment_id": 7482658019,
+    "next_required_delta": "None for this exact Production SHA; revalidate only after Production advances or a concrete Runtime regression.",
+    "repeat_policy": "Do not request another Runtime diagnostic for this exact SHA or rerun successful PR #181 checks absent a newer Production SHA or concrete regression."
   },
   "latest_post_pr181_cloudflare": {
     "production_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
