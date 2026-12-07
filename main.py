@@ -5139,6 +5139,97 @@ def _render_operational_evidence_cockpit(
                 st.json(report)
 
 
+        with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
+            runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation", {})
+            process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
+            process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
+            process_display = None
+            if process_start_status == "PASS" and process_start_raw not in {"", "NOT_AVAILABLE"}:
+                try:
+                    process_started = datetime.fromisoformat(process_start_raw.replace("Z", "+00:00"))
+                    process_started_utc = process_started.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+                    process_started_riyadh = process_started.astimezone(timezone(timedelta(hours=3), name="AST")).strftime("%Y-%m-%d %H:%M:%S %Z")
+                    process_id = int(runtime_attestation.get("process_id") or 0)
+                    process_diagnostic = (
+                        f"وقت بدء عملية Streamlit الحالية: {process_started_riyadh} "
+                        f"(الرياض UTC+03) · {process_started_utc} · PID {process_id} · المصدر linux_procfs."
+                    )
+                    process_display = process_diagnostic
+                except (TypeError, ValueError, OverflowError):
+                    process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام."
+            else:
+                process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية."
+
+            runtime_diagnostic_payload = _build_runtime_diagnostics_payload(
+                runtime_commit,
+                runtime_commit_source,
+                runtime_commit_proven,
+                process_diagnostic,
+                release_identity,
+            )
+            copy_control = (
+                "<!doctype html><html><body style='margin:0;padding:0;'>"
+                "<div style='font-family:sans-serif;width:100%;'>"
+                "<button id='copy-runtime-diagnostics' type='button' "
+                "aria-label='نسخ تقرير التشغيل كاملًا' title='نسخ تقرير التشغيل كاملًا' "
+                "style='height:38px;min-width:76px;width:100%;padding:0 8px;"
+                "border:1px solid #d5d9e0;border-radius:6px;background:#f0f2f6;"
+                "color:#31333f;font-size:12px;font-weight:650;white-space:nowrap;"
+                "cursor:pointer;'>📋 نسخ التقرير</button>"
+                "<div id='copy-runtime-diagnostics-status' aria-live='polite' "
+                "style='font-size:11px;margin-top:3px;text-align:center;min-height:14px;'></div>"
+                "</div><script>"
+                f"const payload = {json.dumps(runtime_diagnostic_payload, ensure_ascii=False)};"
+                "const button = document.getElementById('copy-runtime-diagnostics');"
+                "const status = document.getElementById('copy-runtime-diagnostics-status');"
+                "const copyWithFallback = async () => {"
+                "if (navigator.clipboard && window.isSecureContext) {"
+                "try { await navigator.clipboard.writeText(payload); return true; } catch (error) {}"
+                "}"
+                "const helper = document.createElement('textarea');"
+                "helper.value = payload;"
+                "helper.setAttribute('readonly', '');"
+                "helper.style.position = 'fixed'; helper.style.left = '-9999px'; helper.style.top = '0';"
+                "document.body.appendChild(helper); helper.focus(); helper.select();"
+                "let copied = false;"
+                "try { copied = document.execCommand('copy'); } finally { helper.remove(); }"
+                "return copied;"
+                "};"
+                "button.addEventListener('click', async () => {"
+                "const copied = await copyWithFallback();"
+                "status.textContent = copied ? '✓ تم نسخ تقرير التشغيل كاملًا' : 'تعذر النسخ؛ اسمح بالوصول إلى الحافظة ثم أعد المحاولة.';"
+                "button.textContent = copied ? '✓ تم النسخ' : 'تعذر النسخ';"
+                "});"
+                "</script></body></html>"
+            )
+
+            if runtime_commit_proven:
+                st.caption("Runtime checkout commit:")
+                st.components.v1.html(copy_control, height=58, scrolling=False)
+                st.code(runtime_commit, language=None)
+                st.caption(
+                    f"المصدر: {runtime_commit_source} · الفرع المرجعي: gitops-v0.4-final."
+                )
+            else:
+                st.warning(
+                    "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
+                    "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
+                )
+                st.components.v1.html(copy_control, height=58, scrolling=False)
+
+            if process_display:
+                st.caption(process_display)
+            else:
+                st.warning(process_diagnostic)
+            st.caption(
+                f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} "
+                f"• Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} "
+                f"• Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}"
+            )
+            st.caption(
+                "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
+            )
+
 def _render_main_room_shell() -> None:
     """Render the owner's approved full-width AI Council brand artwork."""
     st.html(
@@ -7006,99 +7097,6 @@ def run_app() -> None:
         release_identity,
     )
 
-    with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
-        runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation", {})
-        process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
-        process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
-        process_display = None
-        if process_start_status == "PASS" and process_start_raw not in {"", "NOT_AVAILABLE"}:
-            try:
-                process_started = datetime.fromisoformat(process_start_raw.replace("Z", "+00:00"))
-                process_started_utc = process_started.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-                process_started_riyadh = process_started.astimezone(timezone(timedelta(hours=3), name="AST")).strftime("%Y-%m-%d %H:%M:%S %Z")
-                process_id = int(runtime_attestation.get("process_id") or 0)
-                process_diagnostic = (
-                    f"وقت بدء عملية Streamlit الحالية: {process_started_riyadh} "
-                    f"(الرياض UTC+03) · {process_started_utc} · PID {process_id} · المصدر linux_procfs."
-                )
-                process_display = process_diagnostic
-            except (TypeError, ValueError, OverflowError):
-                process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام."
-        else:
-            process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية."
-
-        runtime_diagnostic_payload = _build_runtime_diagnostics_payload(
-            runtime_commit,
-            runtime_commit_source,
-            runtime_commit_proven,
-            process_diagnostic,
-            release_identity,
-        )
-        copy_control = (
-            "<!doctype html><html><body style='margin:0;padding:0;'>"
-            "<div style='font-family:sans-serif;width:100%;'>"
-            "<button id='copy-runtime-diagnostics' type='button' "
-            "aria-label='نسخ تقرير التشغيل كاملًا' title='نسخ تقرير التشغيل كاملًا' "
-            "style='height:38px;min-width:76px;width:100%;padding:0 8px;"
-            "border:1px solid #d5d9e0;border-radius:6px;background:#f0f2f6;"
-            "color:#31333f;font-size:12px;font-weight:650;white-space:nowrap;"
-            "cursor:pointer;'>📋 نسخ التقرير</button>"
-            "<div id='copy-runtime-diagnostics-status' aria-live='polite' "
-            "style='font-size:11px;margin-top:3px;text-align:center;min-height:14px;'></div>"
-            "</div><script>"
-            f"const payload = {json.dumps(runtime_diagnostic_payload, ensure_ascii=False)};"
-            "const button = document.getElementById('copy-runtime-diagnostics');"
-            "const status = document.getElementById('copy-runtime-diagnostics-status');"
-            "const copyWithFallback = async () => {"
-            "if (navigator.clipboard && window.isSecureContext) {"
-            "try { await navigator.clipboard.writeText(payload); return true; } catch (error) {}"
-            "}"
-            "const helper = document.createElement('textarea');"
-            "helper.value = payload;"
-            "helper.setAttribute('readonly', '');"
-            "helper.style.position = 'fixed'; helper.style.left = '-9999px'; helper.style.top = '0';"
-            "document.body.appendChild(helper); helper.focus(); helper.select();"
-            "let copied = false;"
-            "try { copied = document.execCommand('copy'); } finally { helper.remove(); }"
-            "return copied;"
-            "};"
-            "button.addEventListener('click', async () => {"
-            "const copied = await copyWithFallback();"
-            "status.textContent = copied ? '✓ تم نسخ تقرير التشغيل كاملًا' : 'تعذر النسخ؛ اسمح بالوصول إلى الحافظة ثم أعد المحاولة.';"
-            "button.textContent = copied ? '✓ تم النسخ' : 'تعذر النسخ';"
-            "});"
-            "</script></body></html>"
-        )
-
-        if runtime_commit_proven:
-            st.caption("Runtime checkout commit:")
-            copy_col, sha_col = st.columns([2.6, 7.4], gap="small")
-            with copy_col:
-                st.components.v1.html(copy_control, height=58, scrolling=False)
-            with sha_col:
-                st.code(runtime_commit, language=None)
-            st.caption(
-                f"المصدر: {runtime_commit_source} · الفرع المرجعي: gitops-v0.4-final."
-            )
-        else:
-            st.warning(
-                "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
-                "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
-            )
-            st.components.v1.html(copy_control, height=58, scrolling=False)
-
-        if process_display:
-            st.caption(process_display)
-        else:
-            st.warning(process_diagnostic)
-        st.caption(
-            f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} "
-            f"• Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} "
-            f"• Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}"
-        )
-        st.caption(
-            "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
-        )
 
     _render_conversation_timeline(chat)
 
