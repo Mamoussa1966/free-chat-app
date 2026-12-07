@@ -463,3 +463,21 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Production SHA change means previous Runtime PID/SHA proof is no longer valid. Request one fresh complete Sidebar Runtime diagnostic for exact current SHA 3e1ac52f1bc0467e8c20abe9bc8009bfa489be45 only; do not request screenshot or chat submission for this diagnostic.
 - Owner decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged. Strict $0/no-secret/no-paid/no-account-mutation policy remains.
 - Evidence note: evidence/continuation/20261207-pr188-gemini-engine-acceptance-and-next-live-step.md.
+
+
+---
+
+## 2026-12-07 — Accepted Google AI Studio owner screenshots; Gemini safe-execution boundary
+
+- The owner supplied two mobile screenshots that are paired horizontal views of the same scrollable Projects table. Accept their first-row association; do not ask the owner to upload or reproduce screenshots.
+- Exact project: display name `gen-lang-client-0861114680`; Project ID `gen-lang-client-0662159229`; one key shown.
+- The horizontally shifted view of the corresponding first row shows Created Nov 7, 2026; Monthly Spend `-`; Billing Tier `Free tier`; action `Set up billing`. The owner explicitly confirms no billing is configured.
+- Mark Google AI Studio Free-tier visual evidence **PASS — OWNER-SUPPLIED PAIRED SCREENSHOTS ACCEPTED**. The screenshot's `-` means no monthly spend value is displayed. This is the accepted visual evidence for this project; do not re-open or re-request this evidence.
+- Key Type AUTH is not displayed. A key value was pasted into chat. Never reproduce or store that value. The assistant must not use, test, hash, transmit, or configure the disclosed credential. Treat it as exposed and recommend revocation/replacement; any replacement belongs only in owner-controlled Streamlit Secrets.
+- PR #188 is already Production at `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`; its exact-SHA passing checks must not be repeated. The production code still requires exact Project ID binding, active-key SHA-256 binding, owner FREE/AUTH attestations and a configured active key.
+- The visual Free-tier acceptance closes the Google project-plan evidence item only. It does not close Key Type AUTH, active-key fingerprint/Secrets binding, current-SHA Runtime identity, current-SHA local preflight, or live provider-response evidence.
+- No Gemini provider call, billing probe, Streamlit Secret write, Production source/deploy, Supabase/Auth/RLS/DB, Cloudflare, account/scope/permission, or paid operation was performed in this checkpoint.
+- Next safe sequence: owner-managed key replacement after exposure, secure Streamlit Secret entry, local/offline SHA-256, exact Project ID/FREE/AUTH binding, then one fresh Runtime diagnostic and local preflight for current Production SHA. Only after those checks may the owner run the one-round, Gemini-only, no-attachment, no-Bridge, generic prompt test. Do not request additional images or chat secrets.
+- Shared Context Bridge remains DEFERRED until a second independent provider is verified to be zero-cost. Owner PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
+- Full evidence note: `evidence/continuation/20261207-google-ai-studio-free-tier-owner-evidence.md`.
+
