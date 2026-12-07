@@ -142,18 +142,32 @@ def test_sidebar_technical_sections_are_collapsed_without_changing_diagnostic_ac
     assert 'st.button("🧠 Context Compaction Audit"' in platform_section
 
 
-def test_runtime_details_are_collapsed_while_release_privacy_and_zero_cost_status_remain_visible():
+def test_runtime_details_are_collapsed_in_sidebar_while_release_privacy_and_zero_cost_status_remain_visible():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     expander = 'with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):'
-    expander_start = source.index(expander)
-    timeline_start = source.index("_render_conversation_timeline(chat)", expander_start)
-    details = source[expander_start:timeline_start]
+    cockpit_start = source.index("def _render_operational_evidence_cockpit(")
+    cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
+    cockpit = source[cockpit_start:cockpit_end]
+    expander_start = cockpit.index(expander)
+    details = cockpit[expander_start:]
+    assert "with st.sidebar:" in cockpit
+    helper_signature = cockpit[:cockpit.index("\n    \"\"\"")]
+    assert "runtime_commit_source: str" in helper_signature
+    run_start_for_call = source.index("def run_app() -> None:")
+    call_start = source.index("_render_operational_evidence_cockpit(", run_start_for_call)
+    call_end = source.index("\n    )", call_start)
+    call_block = source[call_start:call_end]
+    assert "runtime_commit_source," in call_block
     assert "Runtime checkout commit:" in details
     assert "وقت بدء عملية Streamlit الحالية:" in details
     assert "وقت بدء عملية Streamlit:" in details
     assert "HOTFIX123 Release Identity Gate:" in details
     assert "V26.3: Authoritative Conversation Persistence" in details
-    assert source.index("بوابة الإصدار:") < expander_start
+
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+    assert expander not in run_app
+    assert run_app.index("بوابة الإصدار:") < run_app.index("_render_operational_evidence_cockpit(")
     assert "**العقد:** لا Local Engine ولا Paid fallback ولا نموذج تلقائي." in source
     assert "**تنبيه الخصوصية:** لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية." in source
     assert source.index("**العقد:**") < source.index("**تنبيه الخصوصية:**")

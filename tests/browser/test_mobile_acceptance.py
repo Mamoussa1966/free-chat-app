@@ -493,32 +493,19 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert isinstance(copied_preflight.get("blocked_seats"), list)
             preflight_details.locator("summary").click()
 
-            # The sidebar was expanded earlier to validate its controls.
-            # Its mobile collapse chevron sits at the right edge of the drawer.
-            sidebar = page.locator('[data-testid="stSidebar"]')
-            if sidebar.get_attribute("data-collapsed") == "false":
-                collapse_button = sidebar.locator(
-                    '[data-testid="stSidebarCollapseButton"] button[aria-label="Collapse sidebar"]'
-                )
-                collapse_button.click()
-                page.wait_for_function(
-                    """() => {
-                        const element = document.querySelector('[data-testid="stSidebar"]');
-                        return !!element && element.getAttribute("data-collapsed") === "true";
-                    }""",
-                    timeout=10_000,
-                )
-
-            # Runtime details are collapsed; zero-cost and privacy notices remain visible.
-            runtime_group = page.locator('[data-testid="stExpander"]').filter(
-                has_text="🛠️ معلومات الإصدار والتشغيل (متقدم)"
-            ).first
-            runtime_details = runtime_group.locator("details")
-            assert runtime_details.count() == 1
-            assert runtime_details.evaluate("(element) => element.open") is False
+            # Runtime details now live in the Sidebar alongside the advanced diagnostics.
             assert page.get_by_text("بوابة الإصدار:", exact=False).is_visible()
             assert page.get_by_text("العقد:", exact=False).is_visible()
             assert page.get_by_text("تنبيه الخصوصية:", exact=False).is_visible()
+            _open_sidebar(page)
+            runtime_group = sidebar.locator('[data-testid="stExpander"]').filter(
+                has_text="🛠️ معلومات الإصدار والتشغيل (متقدم)"
+            ).first
+            runtime_group.wait_for(state="attached", timeout=15_000)
+            runtime_group.scroll_into_view_if_needed()
+            runtime_details = runtime_group.locator("details")
+            assert runtime_details.count() == 1
+            assert runtime_details.evaluate("(element) => element.open") is False
             runtime_details.locator("summary").click()
             runtime_text = runtime_group.inner_text()
             assert "Runtime checkout commit:" in runtime_text
@@ -547,6 +534,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             ):
                 assert expected_line in copied_payload, expected_line
             runtime_details.locator("summary").click()
+            _close_sidebar(page)
 
             # The actual production composer must accept a touch-sized form
             # submission. With all provider credentials removed, this cannot
