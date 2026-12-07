@@ -2024,6 +2024,11 @@ def _provider_identity_matches(seat_key: str, executed_model: str, reported_mode
         return str(seat_key or "").lower() != "gemini"
     if seat_key == "deepseek":
         return _deepseek_model_identity_matches(executed_model, reported_model)
+    if str(seat_key or "").lower() == "gemini":
+        return (
+            reported_model.lower() == executed_model.lower()
+            or reported_model.lower().startswith(executed_model.lower() + "-")
+        )
     return reported_model.lower() == executed_model.lower()
 
 
