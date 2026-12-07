@@ -1,7 +1,7 @@
 # AI Council — permanent continuity and anti-repeat protocol
 
 **Status:** ACTIVE  
-**Effective date:** 2026-12-06  
+**Effective date:** 2026-12-07  
 **Scope:** All future work in `Mamoussa1966/free-chat-app` and AI Council continuation conversations.  
 **Budget and safety:** strict $0; read-only unless the owner authorizes an exact bounded mutation.
 
@@ -79,14 +79,14 @@ Re-read live GitHub refs and latest records before any action. The latest govern
 | Item | Current disposition |
 |---|---|
 | Owner release decision | PUBLIC BETA — GO |
-| Production | Protected `gitops-v0.4-final` at `1fdd527496cbe191a03c5078e17acfacd692de6d` |
-| PR #173 | CLOSED / MERGED; squash merge at the exact current Production SHA |
+| Production | Protected `gitops-v0.4-final` at `dec7320db7fb4422a5f7a98d74bc1a39fe510f26` |
+| PR #174 | CLOSED / MERGED; Phase 2 squash merge at the exact current Production SHA |
 | Main status UI | Full-width bordered frame restored; complete Arabic summary on two intentional normal-size lines |
 | Operational evidence | In one collapsed Sidebar section; complete JSON in nested collapsed details |
 | PR #173 exact-head checks | AI Council CI, mobile/Auth, Voice and isolated local RLS all SUCCESS |
 | PR #173 Production merge checks | AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17, Supabase Preview and Workers Builds all SUCCESS |
 | HOTFIX123 runtime identity | PASS, owner-attested on current Production SHA |
-| Hosted Streamlit process | PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH at process start 2026-12-06 19:33:45 UTC / 22:33:45 AST, PID 292, linux_procfs; source git_rev_parse_HEAD; Runtime Match=True |
+| Hosted Streamlit process | PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH on `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`; process start 2026-12-07 09:23:57 UTC / 12:23:57 AST, PID 292, linux_procfs; source git_rev_parse_HEAD; Runtime Match=True |
 | V26.3 / HOTFIX145 | Authoritative Conversation Persistence · Message→Request→Round Chain; Core Preserved |
 | Production AI Council CI | PASS on current SHA; last-30-day AI Council CI 92 runs / 0 failures |
 | Production Status Report | Workflow SUCCESS, report WARN due 88 historical failures in repository-wide 1,000-run last-30-day window; do not confuse this aggregate with current-SHA CI |
@@ -97,16 +97,16 @@ Re-read live GitHub refs and latest records before any action. The latest govern
 | Historical non-target Bridge Requests | Two separate NOT_PROVEN records; never fabricate or rerun |
 | Strict cost / safety | $0 only; no unauthorized provider calls or production/account mutations |
 
-The new current Streamlit observation is owner-supplied. Its SHA matches the separately re-read GitHub Production branch SHA. The timestamp/PID are owner-attested procfs values; the assistant did not independently inspect the hosted process table. Treat this as point-in-time owner attestation at process start, not a promise of continuity after future restarts. Details: `evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md`.
+The latest Streamlit observation is owner-supplied and reports SHA `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`, process start 2026-12-07 12:23:57 AST / 09:23:57 UTC, PID 292, linux_procfs. The SHA matches the separately re-read GitHub Production branch exactly. The timestamp/PID are owner-attested procfs values; the assistant did not independently inspect the hosted process table. Treat this as point-in-time owner attestation at process start, not a promise of continuity after future restarts. Details: `evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md`.
 
-The Controlled Account run #47692048918 completed, but its internal report remains PARTIAL_UNVERIFIED (report SHA-256 `0950a78c672fecadb1f9cd48174f3e34dd3626fd2a770029ab61b8768ee3e929`; artifact #16004918857). The Production Status Report #47692170105 completed with WARN; exact current commit CI PASS and 92/92 AI Council CI success. These account and historical aggregate qualifications do not revoke PUBLIC BETA — GO or reopen G9.
+Historical account/report qualifications remain in their own recorded scope and do not change the owner-approved closure state. Do not volunteer, re-open, or reframe unrelated gates in routine updates; mention them only when the owner specifically asks about them or a new authoritative record explicitly changes their disposition.
 
 ## 7. Current user-action ledger — superseding checkpoint 2026-12-06
 
 - `pr173_merge_and_postmerge_checks_1fdd527`: COMPLETED. PR #173 was owner-authorized, merged and verified against protected Production HEAD. Do not request another merge authorization or rerun successful tests absent relevant source/configuration change or concrete regression.
 - `runtime_owner_attestation_1fdd527`: COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH. Current runtime display reports SHA `1fdd527496cbe191a03c5078e17acfacd692de6d`, process start 22:33:45 AST / 19:33:45 UTC, PID 292, linux_procfs, HOTFIX123 PASS, frozen Provider V22.1..., Runtime Match=True, V26.3 persistence chain and HOTFIX145 Core Preserved. Do not ask again for this SHA/process metadata.
 - `cloudflare_current_head_report_1fdd527`: WORKFLOW_SUCCESS_REPORT_PARTIAL_UNVERIFIED. Keep its read-only finding separate. No zero-cost claim, no Worker deployment, no billing or permission changes. No repeated account query just for a newer timestamp.
-- No pending owner action is recorded for PR #173 or its runtime identity. Only a genuinely new source SHA, a concrete regression, or an explicit owner-directed task can justify a new narrow validation request.
+- The PR #174 Runtime identity delta is now COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH on `dec7320...`. Do not request the same SHA, process start, PID or procfs fields again. Only a newer Production SHA, concrete Runtime regression, or explicit owner-directed task can justify a new narrow validation request.
 - The enabled `AI Council Daily Progress` automation remains report-only and active on its existing daily Asia/Riyadh schedule. It must read the Baseline, newest Issue #79 comment, this protocol, Current State JSON, live Production ref, exact-SHA workflow/artifact evidence and relevant PR reviews in that order. Do not request data already supplied or repeat successful tests.
 
 ## 8. Strict safety and cost boundary
@@ -141,3 +141,16 @@ Do not log ordinary unchanged rechecks as new milestones. Do not create duplicat
 - PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
 
 Anti-repeat ledger: `phase2_pr174_merge_dec7320` = COMPLETED; `phase2_exact_head_checks_ada04e0` = COMPLETED; `phase2_postmerge_checks_dec7320` = COMPLETED. Do not create a duplicate PR or repeat these checks. Only a new concrete defect, source change, or current-SHA runtime attestation justifies follow-up.
+
+
+## Superseding checkpoint — PR #174 live Runtime attestation (2026-12-07)
+
+- Current Production: `gitops-v0.4-final` at `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`; PR #174 CLOSED / MERGED.
+- Owner-supplied live Runtime diagnostic reports the exact same SHA from `git_rev_parse_HEAD` on `gitops-v0.4-final`; process start 2026-12-07 12:23:57 AST / 09:23:57 UTC; PID 292; metadata source `linux_procfs`.
+- HOTFIX123 Release Identity Gate PASS; frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match=True; V26.3 Authoritative Conversation Persistence · Message→Request→Round Chain; HOTFIX145 Core Preserved.
+- GitHub Production branch ref was independently re-read and matches the owner-displayed Runtime SHA exactly.
+- Classification: `PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`. Process metadata remains owner-attested; assistant did not directly inspect hosted `/proc`. This is point-in-time evidence.
+- Evidence note: `evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md`. Baseline and Issue #79 contain matching continuation records.
+- User-action ledger: `runtime_owner_attestation_dec7320` = COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH. Do not request or repeat the same fields for this SHA.
+- No Production mutation, deployment, provider/API call, database/Auth/RLS write, secret/permission/billing change, paid operation or test rerun was performed for this record.
+- Reporting discipline: do not surface unrelated historical or already-closed subjects as open actions. Do not repeat or reopen any completed gate unless the owner requests its review or new authoritative evidence changes its status.
