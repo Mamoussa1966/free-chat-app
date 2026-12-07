@@ -219,3 +219,46 @@ def test_voice_transcription_rejects_a_key_that_differs_from_bound_key(monkeypat
     assert result["status"] == "FAILED"
     assert "zero_cost_policy_blocked" in result["error"]
     assert result["attempted_models"] == []
+
+
+def test_existing_gemini_legacy_free_tier_attestation_remains_compatible(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "existing-production-key",
+        "GEMINI_FREE_MODELS": "gemini-3.8-flash,not-an-approved-model",
+        "GEMINI_API_ZERO_COST_CONFIRMED": "true",
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+
+    assert providers.gemini_free_tier_is_confirmed() is True
+    assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == (
+        "gemini-3.8-flash",
+    )
+
+
+def test_legacy_gemini_attestation_requires_the_current_active_key_for_voice(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "existing-production-key",
+        "GEMINI_API_ZERO_COST_CONFIRMED": "true",
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+
+    assert providers.gemini_free_tier_is_confirmed(
+        api_key="existing-production-key"
+    ) is True
+    assert providers.gemini_free_tier_is_confirmed(
+        api_key="different-key"
+    ) is False
+
+
+def test_partial_project_key_binding_still_fails_closed(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "fake-gemini-key",
+        "GEMINI_FREE_MODELS": "gemini-3.8-flash",
+        "GEMINI_API_ZERO_COST_CONFIRMED": "true",
+        "GEMINI_PROJECT_ID": "ai-council-test-1",
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+
+    assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == ()
+    assert providers.gemini_free_tier_is_confirmed() is False
+

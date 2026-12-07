@@ -520,40 +520,54 @@ def get_model_candidates(seat: Seat) -> Tuple[str, ...]:
 
 
 def gemini_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
-    """Require Free-tier attestation to match the exact project and API key in use.
+    """Require explicit Free-tier confirmation and the active configured Gemini key.
 
-    This binding invalidates stale confirmation after a project switch or key
-    rotation. It is an operator attestation, not a Google billing-state API.
+    Backward compatibility: an existing deployment that has only the original
+    GEMINI_API_ZERO_COST_CONFIRMED flag remains valid. If any project/key binding
+    field is configured, all three binding values must be complete and match.
+    This prevents partially configured or stale stronger attestations from
+    silently falling back to legacy mode. The flag is still an operator
+    attestation, not a Google billing-state API.
     """
     value = str(_setting((GEMINI_FREE_TIER_CONFIRMATION_SETTING,)) or "").strip().lower()
     if value not in {"1", "true", "yes", "on"}:
         return False
 
+    active_credential = str(_setting(("GEMINI_API_KEY", "GOOGLE_API_KEY")) or "").strip()
+    if not active_credential:
+        return False
+    if api_key is not None:
+        supplied_credential = str(api_key).strip()
+        if not supplied_credential or not hmac.compare_digest(
+            supplied_credential, active_credential
+        ):
+            return False
+
     project_id = str(_setting((GEMINI_PROJECT_ID_SETTING,)) or "").strip()
     confirmed_project_id = str(
         _setting((GEMINI_CONFIRMED_PROJECT_ID_SETTING,)) or ""
     ).strip()
+    expected_fingerprint = str(
+        _setting((GEMINI_CONFIRMED_KEY_SHA256_SETTING,)) or ""
+    ).strip().lower()
+
+    # Preserve the original production configuration when none of the newer
+    # binding fields exists. The active key and explicit Free-tier flag remain
+    # mandatory, and voice calls must supply that exact active key.
+    if not any((project_id, confirmed_project_id, expected_fingerprint)):
+        return True
+
+    # Once an operator starts using project/key binding, require the complete
+    # tuple. Partial configuration must not silently downgrade to legacy mode.
     if (
         not GEMINI_PROJECT_ID_PATTERN.fullmatch(project_id)
         or not GEMINI_PROJECT_ID_PATTERN.fullmatch(confirmed_project_id)
         or project_id != confirmed_project_id
+        or not re.fullmatch(r"[0-9a-f]{64}", expected_fingerprint)
     ):
         return False
 
-    credential = (
-        str(api_key).strip()
-        if api_key is not None
-        else str(_setting(("GEMINI_API_KEY", "GOOGLE_API_KEY")) or "").strip()
-    )
-    if not credential:
-        return False
-
-    expected_fingerprint = str(
-        _setting((GEMINI_CONFIRMED_KEY_SHA256_SETTING,)) or ""
-    ).strip().lower()
-    if not re.fullmatch(r"[0-9a-f]{64}", expected_fingerprint):
-        return False
-    actual_fingerprint = hashlib.sha256(credential.encode("utf-8")).hexdigest()
+    actual_fingerprint = hashlib.sha256(active_credential.encode("utf-8")).hexdigest()
     return hmac.compare_digest(expected_fingerprint, actual_fingerprint)
 
 
