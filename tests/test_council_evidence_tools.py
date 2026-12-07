@@ -265,7 +265,7 @@ def test_phase3_integrated_request_dossier_is_read_only_redacted_and_human_revie
     assert report["automated_assessment"]["human_review_queue_count"] == 0
     assert report["semantic_assessment"] == "NOT_COMPUTED_NO_SEMANTIC_MODEL"
     assert report["factual_verification"] == "NOT_PROVEN_NO_EXTERNAL_FACT_CHECK"
-    assert report["source_verification"] == "URL_PRESENCE_ONLY_NO_NETWORK_FETCH"
+    assert report["source_verification"] == "URL_SYNTAX_AND_ATTRIBUTION_ONLY_NO_NETWORK_FETCH"
     assert report["evidence_summary"]["successful_response_count"] == 3
     assert report["evidence_summary"]["shared_exact_text_candidate_count"] >= 1
     assert report["evidence_summary"]["cross_round_comparison_count"] == 1
@@ -372,3 +372,75 @@ def test_phase4_automated_assessment_fails_closed_without_successful_responses()
     assert report["automation_completed"] is False
     assert report["manual_review_required"] is False
     assert report["claim_classifications"] == []
+
+
+def test_phase5_source_traceability_maps_sources_to_claims_without_io_or_secret_leaks():
+    from council_auto_adjudication import build_source_traceability_register
+
+    report = build_source_traceability_register(
+        source_index=[
+            {
+                "url": "https://example.org/reference",
+                "provider": "ChatGPT",
+                "seat": "1",
+                "round": 1,
+            },
+            {
+                "url": "http://example.net/article",
+                "provider": "Gemini",
+                "seat": "2",
+                "round": 1,
+            },
+            {
+                "url": "https://127.0.0.1/private",
+                "provider": "Claude",
+                "seat": "3",
+                "round": 2,
+            },
+            {
+                "url": "https://user:private-password@example.org/credentialed",
+                "provider": "Grok",
+                "seat": "4",
+                "round": 1,
+            },
+        ],
+        claim_classifications=[
+            {
+                "claim_reference": "claim-alpha",
+                "citation_urls": ["https://example.org/reference", "https://example.org/reference?token=private-token"],
+            },
+            {
+                "claim_reference": "claim-beta",
+                "citation_urls": ["http://example.net/article"],
+            },
+            {
+                "claim_reference": "claim-no-source",
+                "citation_urls": [],
+            },
+        ],
+    )
+
+    serialized = json.dumps(report, ensure_ascii=False, sort_keys=True)
+    sources = {row["host"] + row["status"]: row for row in report["sources"]}
+    assert report["status"] == "COMPLETED_OFFLINE_TRACEABILITY"
+    assert report["summary"]["unique_source_count"] == 4
+    assert report["summary"]["https_url_syntax_valid_count"] == 1
+    assert report["summary"]["insecure_http_count"] == 1
+    assert report["summary"]["rejected_or_nonstandard_url_count"] == 2
+    assert report["summary"]["claims_with_citation_urls"] == 2
+    assert report["summary"]["claims_with_source_records"] == 2
+    assert "example.orgHTTPS_URL_SYNTAX_VALID_ONLY" in sources
+    assert "example.netINSECURE_HTTP_TRANSPORT" in sources
+    assert "127.0.0.1NON_PUBLIC_IP_LITERAL" in sources
+    credential_record = next(row for row in report["sources"] if row["status"] == "URL_CREDENTIALS_REJECTED")
+    assert "private-password" not in credential_record["url"]
+    assert "private-token" not in serialized
+    assert "private-password" not in serialized
+    assert report["content_fetch_performed"] is False
+    assert report["dns_resolution_performed"] is False
+    assert report["network_requests"] == 0
+    assert report["provider_api_calls"] == 0
+    assert report["billing_probes"] == 0
+    integrity_input = {key: value for key, value in report.items() if key != "integrity_sha256"}
+    canonical = json.dumps(integrity_input, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assert report["integrity_sha256"] == hashlib.sha256(canonical.encode("utf-8")).hexdigest()
