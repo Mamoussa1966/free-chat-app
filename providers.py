@@ -1970,7 +1970,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             if seat.key == "deepseek" and not _deepseek_model_identity_matches(
                     executed_model, result.get("provider_reported_model")
                 ):
-                raise ProviderError("DeepSeek provider model identity mismatch", error_class="gemini_execution_identity_mismatch")
+                raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
             if result.get("attempted_models") and result["attempted_models"][-1] != executed_model:
                 raise ProviderError("cascade execution identity mismatch", error_class="execution_identity_mismatch")
             # Provider Output -> Schema Validation is the mandatory handoff gate.
