@@ -1,22 +1,22 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.9",
+  "snapshot_version": "2026-12-07.10",
   "purpose": "Current operational state after Phase 3 PR #177 integrated evidence dossier merged to protected Production and exact-head acceptance.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "f258529df7d8da4a85b474e4eef44bfe6dd5dba7",
+    "baseline_blob_sha_before_this_snapshot": "1cf4dd28f35258fa5433ca05387a5de133ff21dc",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7478374552,
+    "latest_issue_comment_before_this_snapshot": 7478590873,
     "precedence": "PR #177 is CLOSED / MERGED at protected Production SHA 083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c. Phase 3 exact feature-head and Production post-merge checks remain completed. Current owner-supplied live Streamlit Runtime diagnostic reports the same SHA with HOTFIX123 PASS / Runtime Match=True, V26.3 persistence chain and HOTFIX145 Core Preserved; GitHub protected branch ref independently matches. This is point-in-time owner attestation. Strict $0 and owner PUBLIC BETA — GO remain unchanged.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "latest_issue_79_comment_id": 7478374552,
-      "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7478374552",
+      "latest_issue_79_comment_id": 7478590873,
+      "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7478590873",
       "runtime_evidence_file": "evidence/continuation/20261207-pr177-live-runtime-owner-attestation.md",
       "runtime_evidence_blob_sha": "f74b53b609aad056d0cd054b23c1c40ee19c33c4",
       "production_head": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
@@ -27,7 +27,16 @@
       "hosted_runtime_process_start_ast": "2026-12-07 13:01:30 AST",
       "hosted_runtime_pid": 291,
       "cloudflare_evidence_status_unchanged": "PARTIAL_UNVERIFIED_CURRENT_HEAD",
-      "cloudflare_snapshot_sha_unchanged": "d242274c74dd6ebeb2664215a100ded3491238be"
+      "cloudflare_snapshot_sha_unchanged": "d242274c74dd6ebeb2664215a100ded3491238be",
+      "evidence_note_commit": "62635fe1d77b6bf1eee9c4b772b3c4316286785a",
+      "evidence_note_blob_sha": "f74b53b609aad056d0cd054b23c1c40ee19c33c4",
+      "baseline_update_commit": "e3163ad943c15fe44ec81f21fabe6f88a0ad5ffc",
+      "baseline_blob_sha": "1cf4dd28f35258fa5433ca05387a5de133ff21dc",
+      "continuity_protocol_update_commit": "d9212a9fc488987b3fd1c3d8e284ccc13b17dca6",
+      "automation_id": "6b13ea528fa081918aa532e69c381463",
+      "automation_updated_at": "2026-12-07T10:06:28.740666Z",
+      "automation_schedule_preserved": "DAILY Asia/Riyadh",
+      "issue_79_comment_id": 7478590873
     }
   },
   "owner_release_decision": {
@@ -941,7 +950,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7478374552,
+  "latest_issue_79_comment_id": 7478590873,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -952,7 +961,7 @@
     "owner_confirmed_closures_included": true,
     "report_only": true,
     "prompt_refresh": "Updated after Phase 3 PR #177 merge at 083bd6b... and exact feature/Production checks. Do not repeat completed checks or surface completed Phase 3 as pending.",
-    "last_instruction_refresh": "Updated after owner supplied exact-Production-SHA live Streamlit Runtime attestation for 083bd6b; no CI reruns, no Worker deployment, and existing Cloudflare evidence remains independently classified.",
+    "last_instruction_refresh": "Updated after exact-Production-SHA Streamlit Runtime owner attestation for 083bd6b, recorded in Baseline, Issue #79, Current State and Continuity Protocol; daily report-only schedule preserved.",
     "prompt_updated_after_phase2": true
   },
   "pr_169": {
