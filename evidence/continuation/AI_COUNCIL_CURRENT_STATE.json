@@ -1,13 +1,13 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.7",
+  "snapshot_version": "2026-12-07.8",
   "purpose": "Current operational state after Phase 3 PR #177 integrated evidence dossier merged to protected Production and exact-head acceptance.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "c1d143f777a46ceb271a39bd95c76ac29f6cedaf",
+    "baseline_blob_sha_before_this_snapshot": "f258529df7d8da4a85b474e4eef44bfe6dd5dba7",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7478374552,
     "precedence": "Phase 3 PR #177 is CLOSED / MERGED at protected Production SHA 083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c. Exact feature head 735ebdae1af8b008348cf6b80d9d3e886b9697b7 passed 1,245 tests/3 skipped, Mobile/Auth, Voice and isolated local RLS. Exact Production merge-SHA CI, Mobile phone viewport, Voice, HOTFIX164.15/.16/.17 all succeeded. Phase 3 is complete as a read-only integrated Request evidence dossier with mandatory human review and no semantic/factual/source inference. The prior live Runtime attestation is tied to dec7320... and is not reused for 083bd6b... . Strict $0 and owner PUBLIC BETA — GO remain unchanged.",
@@ -18,7 +18,7 @@
       "latest_issue_79_comment_id": 7478374552,
       "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7478374552",
       "evidence_note_commit": "12d54a73b0eea027da2e0e3d709f8cb2c30dbaef",
-      "baseline_update_commit": "bb7de6cfbe1e2b87a9f577e2c1099eff62a8a5f9",
+      "baseline_update_commit": "b16d04bd0a656a0c85d5c6f57c732d0814fca9fe",
       "continuity_protocol_update_commit": "f96c0cad44865d526bd14cc4fc2246fc171919aa",
       "automation_id": "6b13ea528fa081918aa532e69c381463",
       "automation_updated_at": "2026-12-07T09:57:35.351196Z",
@@ -31,7 +31,9 @@
       "exact_feature_checks": "AI Council CI 1,245 passed/3 skipped; Mobile/Auth, Voice, isolated RLS SUCCESS.",
       "exact_production_checks": "AI Council CI, Mobile phone viewport, Voice, HOTFIX164.15/.16/.17 all SUCCESS.",
       "phase3_evidence_file": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
-      "production_runtime_attestation": "NOT_YET_OWNER_ATTESTED_FOR_083BD6B"
+      "production_runtime_attestation": "NOT_YET_OWNER_ATTESTED_FOR_083BD6B",
+      "issue_79_comment_id": 7478374552,
+      "daily_automation_updated_in_place": true
     }
   },
   "owner_release_decision": {
