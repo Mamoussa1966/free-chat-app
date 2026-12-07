@@ -1,42 +1,86 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.29",
-  "purpose": "Current operational state after Gemini PR #133 restored backwards compatibility for the existing explicit Free-tier confirmation and key, all exact-Production post-merge checks passed, and the owner supplied a live zero-cost preflight confirming Gemini seat 2 eligibility without provider dispatch.",
+  "snapshot_version": "2026-12-07.30",
+  "purpose": "Post-Gemini Production review: confirm current Production exact-SHA checks and Gemini local eligibility, assess dependency PR failures and active branch ruleset, and identify current hosted Runtime diagnostic as the sole narrow owner-side next delta.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "274ee27af463fbe7ff3e39f4cc751824693da5e1",
+    "baseline_blob_sha_before_this_snapshot": "a9cab7ce9fbb6c3de97ff138d773e571ca9ed68f",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7491007888,
+    "latest_issue_comment_before_this_snapshot": 7491329748,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "acceptance_branch_head_before_this_snapshot_commit": "e25011bfa2e44330ac5d2f165fdd44fbfe849168",
       "production_head": "1e05566382c54d7fbd7800e3573ba61d23901768",
       "production_branch_verified_from_github_ref": true,
-      "production_previous_head": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
-      "pr133_state": "CLOSED_MERGED_PRODUCTION",
-      "pr133_head": "5bd8c67f419bbeb06d297353a467532397ed489d",
-      "pr133_merge_sha": "1e05566382c54d7fbd7800e3573ba61d23901768",
-      "pr133_merged_at_utc": "2026-12-07T17:39:01Z",
-      "production_ai_council_ci_run": 47881319305,
-      "production_hotfix16415_run": 47881319304,
-      "production_hotfix16416_run": 47881319331,
-      "production_hotfix16417_run": 47881319143,
-      "production_controlled_account_run": 47881319395,
-      "production_status_report_run": 47881543601,
-      "production_ai_council_ci_result": "SUCCESS — 1273 passed / 3 skipped",
-      "controlled_account_report_status": "PARTIAL_UNVERIFIED",
-      "latest_owner_preflight_timestamp": "2026-12-07T17:46:54.932375+00:00",
-      "latest_issue_79_comment_id": 7491007888,
-      "previous_production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
-      "runtime_sha_after_pr133": "NOT_INCLUDED_IN_OWNER_PREFLIGHT; NOT_ATTESTED",
-      "baseline_blob_sha_before_this_snapshot": "274ee27af463fbe7ff3e39f4cc751824693da5e1",
-      "continuity_protocol_blob_sha_before_this_snapshot": "4c66fd2f42d2338c1ef2304ff058835650740c05"
+      "baseline_update_commit": "948a2481bf1c3b5248a7946d1776dfe79d62a81a",
+      "protocol_update_commit": "bdc0cf0a08796c06849874123906a62240d54f27",
+      "report_create_commit": "ec8cda2477bcf30e4cc48ea5f4b14651b5ffaa6a",
+      "latest_issue_79_comment_id": 7491329748,
+      "exact_production_runs": {
+        "ai_council_ci": {
+          "run_id": 47881319305,
+          "conclusion": "success"
+        },
+        "hotfix16415": {
+          "run_id": 47881319304,
+          "conclusion": "success"
+        },
+        "hotfix16416": {
+          "run_id": 47881319331,
+          "conclusion": "success"
+        },
+        "hotfix16417": {
+          "run_id": 47881319143,
+          "conclusion": "success"
+        },
+        "controlled_account": {
+          "run_id": 47881319395,
+          "workflow_conclusion": "success",
+          "report_status": "PARTIAL_UNVERIFIED"
+        }
+      },
+      "dependency_pr_review": {
+        "pr175": {
+          "head_sha": "eb3ec54a573c4571852f92ac63f385b75df0c2af",
+          "base_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+          "ai_ci": "failure",
+          "dependabot_compatibility": "failure",
+          "review_count": 0,
+          "thread_count": 0,
+          "disposition": "BLOCKED_RELEASE_BUILDER_REJECTS_REQUIREMENTS_TXT_BASELINE_CHANGE"
+        },
+        "pr176": {
+          "head_sha": "80c03b81e6c273d87bd4aca79cdde60e34eef726",
+          "base_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+          "ai_ci": "failure",
+          "dependabot_compatibility": "failure",
+          "review_count": 0,
+          "thread_count": 0,
+          "disposition": "BLOCKED_RELEASE_BUILDER_REJECTS_REQUIREMENTS_TXT_BASELINE_CHANGE"
+        }
+      },
+      "ruleset_25483477": {
+        "enforcement": "active",
+        "required_ci": "CI / regression-and-package",
+        "required_approving_review_count": 0,
+        "require_code_owner_review": false,
+        "required_review_thread_resolution": true,
+        "allowed_merge_methods": [
+          "squash"
+        ],
+        "required_linear_history": true
+      },
+      "gemini_preflight": "OWNER_SUPPLIED_PASS_LOCAL_ELIGIBILITY_ONLY; zero provider/network/billing calls; no provider response or external Free-tier proof",
+      "hosted_runtime_after_pr133": "NOT_ATTESTED_ON_PRODUCTION_SHA_1e05566382c54d7fbd7800e3573ba61d23901768",
+      "next_owner_delta": "One fresh complete Sidebar Runtime diagnostic for exact current Production SHA; no chat submission/provider inference/screenshots required",
+      "no_production_mutation": true,
+      "no_provider_inference": true,
+      "no_billing_or_permission_mutation": true
     },
     "latest_issue_79_comment_before_this_snapshot": 7479498025,
     "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
@@ -44,7 +88,8 @@
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-07T10:47:34.602242Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-    "continuity_protocol_blob_sha": "4c66fd2f42d2338c1ef2304ff058835650740c05"
+    "continuity_protocol_blob_sha": "583e736a8bf0e7ee1d25c522895c31519734c18a",
+    "latest_issue_79_comment_id": 7491329748
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -2797,7 +2842,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7491007888,
+  "latest_issue_comment_id": 7491329748,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -2933,5 +2978,18 @@
     "no_billing_or_account_mutation": true,
     "no_worker_deployment_or_settings_mutation": true,
     "note": "Workflow success is not a PASS of the report's internal billing/Free-plan classification. No zero-cost inference is made."
+  },
+  "post_gemini_release_review": {
+    "date": "2026-12-07",
+    "evidence_file": "evidence/continuation/20261207-post-gemini-release-review-and-next-gate.md",
+    "evidence_create_commit": "ec8cda2477bcf30e4cc48ea5f4b14651b5ffaa6a",
+    "baseline_update_commit": "948a2481bf1c3b5248a7946d1776dfe79d62a81a",
+    "continuity_protocol_update_commit": "bdc0cf0a08796c06849874123906a62240d54f27",
+    "issue_79_comment_id": 7491329748,
+    "disposition": "NO_NEW_PRODUCTION_SOURCE_CHANGE_JUSTIFIED; CURRENT_RUNTIME_ATTESTATION_IS_ONLY_NARROW_OWNER_DELTA",
+    "dependency_prs_not_merge_ready": [
+      175,
+      176
+    ]
   }
 }
