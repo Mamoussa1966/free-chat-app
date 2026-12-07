@@ -52,7 +52,7 @@ def test_gemini_missing_model_version_fails_closed(monkeypatch):
     try:
         providers.call_official(seat, "hello", "gemini-3.1-flash-lite", "test-key")
     except providers.ProviderError as exc:
-        assert exc.error_class == "execution_identity_mismatch"
+        assert exc.error_class == "gemini_execution_identity_mismatch"
     else:
         raise AssertionError("response without Google modelVersion must fail closed")
 
