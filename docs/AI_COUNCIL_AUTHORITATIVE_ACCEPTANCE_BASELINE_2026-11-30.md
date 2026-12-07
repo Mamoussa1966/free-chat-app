@@ -9747,3 +9747,48 @@ The read-only Controlled Account workflow #47808827243 completed successfully, b
 The previous owner-attested Streamlit runtime diagnostic was bound to SHA `13f0224110b6e61a347ed976484897bc1d6488e5`; it cannot be reused for the new Production SHA. Current hosted Runtime status is `NOT_ATTESTED_AFTER_PR179_MERGE`. A new owner-supplied diagnostic is required only to close the live Runtime identity check for the new SHA.
 
 Phase 5 code path performed zero provider calls, HTTP requests, DNS resolution, billing probes, database writes, or Message/Request/Round creation. No paid APIs/providers, secrets, permissions, billing settings, Production DB/Auth/RLS settings, Worker source/config, or manual Cloudflare traffic changes were made. The Cloudflare GitHub integration's automatic Worker version creation is recorded separately above. Full report: `evidence/continuation/20261207-pr179-phase5-source-traceability.md`.
+
+
+## Superseding checkpoint — Phase 5 live Runtime attested and daily workflow corrected (2026-12-07)
+
+### Exact-SHA Runtime — PASS
+- Production branch: `gitops-v0.4-final`.
+- Protected GitHub Production HEAD independently re-read: `0adccfcd8a321ef0ace7748c83f29140eb346b99`.
+- Owner supplied the current Streamlit Runtime checkout SHA from `git_rev_parse_HEAD`: `0adccfcd8a321ef0ace7748c83f29140eb346b99`.
+- Reference branch: `gitops-v0.4-final`; exact SHA equals the independently fetched protected branch ref.
+- Current Streamlit process start: `2026-12-07 14:26:01 AST` / `2026-12-07 11:26:01 UTC`; PID `289`; metadata source `linux_procfs`.
+- HOTFIX123 Release Identity Gate: `PASS`; Frozen Provider: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match: `True`.
+- V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain; HOTFIX145 Core Preserved.
+- Classification: **`PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`**.
+- Provenance: checkout SHA and process diagnostics were owner-supplied. GitHub Production ref equality was independently checked. Assistant did not directly inspect the hosted process table or `/proc`; process start/PID/procfs details remain owner-attested and point-in-time.
+- Anti-repeat: this closes Runtime identity for SHA `0adccfcd8a321ef0ace7748c83f29140eb346b99`. Do not request these fields again for this exact SHA. Only a newer Production SHA or a concrete Runtime regression justifies revalidation.
+- Independent result file: `evidence/continuation/20261207-pr179-live-runtime-owner-attestation.md`.
+- File SHA-256: `81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b`.
+- Report is bound to inspected Production SHA `0adccfcd8a321ef0ace7748c83f29140eb346b99`; retain this SHA/report pair together.
+
+### Corrected daily continuity and follow-up rules
+The enabled daily report automation instructions were replaced with a dynamic, delta-only continuity protocol. Every future follow-up must:
+1. Read `AI_COUNCIL_CONTINUITY_PROTOCOL.md` and `AI_COUNCIL_CURRENT_STATE.json` first to recover the latest instructions, user-action ledger, requested scope and no-repeat flags.
+2. Read this authoritative Baseline and the newest actual Issue #79 comment; these remain the governing durable project records.
+3. Re-read protected Production HEAD, and inspect exact-SHA checks/artifacts or Cloudflare evidence only when relevant to a material new delta.
+4. Determine the user's current request before acting. If the user supplied an already-requested item, close that exact item; do not ask again or reopen completed gates.
+5. Never reopen CLOSED/PASS gates without new authoritative regression evidence or an explicit owner request to review them.
+6. Never ask for facts/artifacts already supplied for the same SHA/scope; keep `do_not_request_again` records effective.
+7. Never rerun successful CI, tests, RLS, browser checks or workflows without a relevant source/configuration change, concrete reproducible regression, or an explicit owner request.
+8. Never surface unrelated historic PRs, old blockers, stale TODOs or completed actions as current pending work.
+9. Never alter Production, merge PRs, deploy, dispatch workflows, change accounts, DB/Auth/RLS, Worker/traffic, billing, secrets or permissions without a separate, specific owner authorization for that exact operation. General continuation authorization is not blanket permission.
+10. Show only new material changes since the last synchronized state. Do not retell project history or emit a generic backlog.
+
+### Three-layer evidence retention
+- Personal continuity: retain material decisions/results in the assistant's available conversation/memory context when supported; do not claim a manual Memory write where the feature does not expose one.
+- Permanent project record: update the Baseline, the Current State snapshot and one matching latest Issue #79 comment together when a material owner-authorized evidence delta occurs. Preserve exact PRs, commits, workflows, artifact IDs, SHA-256 hashes and provenance.
+- Independent result file: retain the original inspection result in a dedicated evidence file, record the exact inspected Production commit and SHA-256 of the file, and link it from both the Baseline and Issue #79.
+- Do not create duplicate daily reports or duplicate evidence files when no material evidence change occurred.
+
+### Current decisions and unchanged residuals
+- Owner decision remains `PUBLIC BETA — GO`; it is distinct from technical evidence completeness.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; do not reopen it.
+- Latest Cloudflare Controlled Account report on this Production SHA remains `PARTIAL_UNVERIFIED`. Workflow completion is not a billing PASS and does not prove a Free plan or zero usage/cost.
+- PR #179 Phase 5 and all exact-head acceptance checks remain complete; do not rerun them due solely to the new Runtime attestation.
+- Production source remains unchanged by this update. This is evidence/instructions-only documentation on the evidence branch.
+- The daily automation remains enabled, report-only, and on its existing DAILY / Asia-Riyadh schedule. Its instructions now read authoritative state dynamically instead of embedding stale phase/SHA snapshots.
