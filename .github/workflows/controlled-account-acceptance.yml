@@ -502,9 +502,7 @@ jobs:
                                       else:
                                           active = records[0]
                                           versions = active.get("versions", []) if isinstance(active.get("versions"), list) else []
-                                          active_versions_for_builds = [
-                                              item for item in versions if isinstance(item, dict)
-                                          ]
+                                          active_versions_for_builds = list(versions)
                                           traffic = [
                                               item.get("percentage")
                                               for item in active_versions_for_builds[:20]
