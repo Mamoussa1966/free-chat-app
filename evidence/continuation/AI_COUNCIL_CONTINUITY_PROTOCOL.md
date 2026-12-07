@@ -270,3 +270,18 @@ Do not create duplicate report files or daily history entries when no material s
 
 ### Current residual interpretation
 Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer Free plan or zero cost. The Workers Builds automatic version creation recorded after PR #179 is separate from verified active traffic/health. Neither residual reopens G9 or changes the owner decision. Do not run another report or modify Worker, billing, token or permissions merely to clear a residual.
+
+
+## 2026-12-07 — Phase 6 continuity checkpoint
+
+- PR #180 is merged to protected Production `gitops-v0.4-final`; feature head `a5fe4de80651f00ce56246c248ed716788866726`; exact Production merge/HEAD `40dda1eb81737858565bb498a15612d22de784c0`.
+- Phase 6 adds explicit user-click source-content retrieval and deterministic lexical claim/source screening. No automatic/background fetch, no provider/model API, no paid service, no billing probe, no DB/Auth/RLS writes.
+- URL retrieval is limited to public HTTPS, validated DNS and pinned public IP, TLS hostname verification, no redirects, bounded time/body, and redacted/hash-bound output.
+- Classification labels are candidates only. `SUPPORTING_TEXT_CANDIDATE` is not proof of truth; `NO_DIRECT_SUPPORT_FOUND` is not proof of falsity. Semantic remains `NOT_COMPUTED_NO_MODEL`; factual remains `NOT_PROVEN_REQUIRES_DOMAIN_AND_CONTEXT_REVIEW`.
+- PR CI #47813879346 and Production CI #47814173258 each passed 1,254 / 3 skipped. Production HOTFIX164.15/.16/.17, Mobile, Voice and Supabase Preview checks succeeded; local RLS test #47813879342 succeeded. Exact run IDs, artifacts and SHA-256 values are in the Baseline and independent report.
+- Automatic read-only Controlled Account workflow #47814173148 succeeded but report remains `PARTIAL_UNVERIFIED`; do not infer zero cost or Free plan. G9 remains CLOSED.
+- Cloudflare Workers Builds automatically completed SUCCESS, Build ID `5c826398-139c-4a1c-9277-144b6ddcdbdb`; no Worker source/config changed; active traffic/health not independently verified.
+- Independent result file: `evidence/continuation/20261207-pr180-phase6-source-content-verification.md`; SHA-256 `bfe3ba13bee4af01d5795873102943c587c443780f20642cb41b27d6b6ea7155`; inspected Production SHA `40dda1eb81737858565bb498a15612d22de784c0`.
+- Issue #79 newest checkpoint: comment #7481231552.
+- Do not repeat Phase 6 CI, Production checks, Cloudflare read-only workflow or RLS checks absent relevant source/configuration change or reproducible regression. No current-SHA Runtime attestation exists yet; the previous PID/process details are bound only to `0adccfcd8a321ef0ace7748c83f29140eb346b99`.
+- Preserve owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS`. Do not reopen closed gates or resurface unrelated historical work.
