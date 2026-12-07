@@ -9988,3 +9988,49 @@ The latest Controlled Account run [#47830549484](https://github.com/Mamoussa1966
 - Preserve the latest owner decision **PUBLIC BETA — GO** and G9 **CLOSED — PASS WITH RECORDED RESIDUALS** as separately recorded in the latest Issue #79 checkpoint [#7483642334](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7483642334). This billing-evidence qualification does not reopen G9 or revoke the owner's release decision.
 
 No Production source/ref, Worker, traffic, Cloudflare account, billing, token scope, Secret, permission, Supabase/Auth/RLS/database, provider route, or deployment was changed by this evidence reconciliation. No paid operation, provider inference, billing probe, or successful-test rerun was performed.
+
+
+---
+
+## 2026-12-07 — PR #157 Gemini project/key binding merged to Production
+
+### Merge and exact Production state
+- PR #157: https://github.com/Mamoussa1966/free-chat-app/pull/157 — squash-merged with explicit owner authorization at `2026-12-07T14:57:11Z`.
+- Previous Production HEAD: `b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5`.
+- PR branch synchronized before merge at `fba0bd0d0950c086ef39bdc1cd7554203cabe072`; synchronization commit retained Production as first parent and previous PR head as second parent.
+- Exact merge SHA and protected Production `gitops-v0.4-final` HEAD: `6cc041c9264be7620d17e89e9f91bd4f7a18399f`. GitHub ref re-read equals this SHA; branch comparison is IDENTICAL.
+- Final PR diff contains only six intended files: `.streamlit/secrets.toml.example`, `README.md`, `providers.py`, `tests/test_v214_voice.py`, `tests/test_v215_resilience.py`, `tests/test_zero_cost_api_policy.py`; 158 additions / 13 deletions.
+
+### Implementation and cost boundary
+- Gemini Free-tier confirmation now requires a valid exact project ID, matching current/confirmed project IDs, and the SHA-256 fingerprint of the active API key; comparison uses `hmac.compare_digest`.
+- Gemini voice transcription verifies the credential passed to that function against the same bound fingerprint before network dispatch.
+- Project switching, API-key rotation, missing/malformed binding and mismatched voice credentials fail closed.
+- This remains an owner attestation, not a provider billing API. The change does not prove Free Tier on its own and does not auto-enable Gemini.
+- No real provider inference/API call, production key/Secret read or write, provider setting update, billing change, token/scope/permission change, Cloudflare/Worker mutation, Supabase/Auth/RLS/database write, or manual deployment/traffic change occurred.
+
+### Exact PR and Production verification
+- PR-head push AI Council CI #47847397415: SUCCESS on `fba0bd0...`.
+- PR-head pull_request AI Council CI #47847408502: SUCCESS; Dependabot compatibility #47847408536 was SKIPPED (non-required).
+- Production AI Council CI #47848037161: SUCCESS; 1,270 passed / 3 skipped; frozen Provider and HOTFIX164.30 identity PASS; release candidate/ZIP/SHA-256 validation PASS. Candidate ZIP SHA-256 `6f875e8559fcec57a8d305cfa00bb68b1b51729b307d6d4af6762ac21663a91e`; artifact #16072182213, digest `sha256:8e34fc1496585c2a397b30cff29c9ca3bd3941ddc9ddcd3ec3954f3b8a212df2`.
+- HOTFIX164.15 run #47848037132: SUCCESS; 1,270 passed / 3 skipped; artifact #16073215441, digest `sha256:ee24d115047c3d7cdd234f09f5e7f4f90abb94cae0dc5ec536c3b8bff5d233cb`. Optional Publish-after-final-closure job SKIPPED by its existing gate.
+- HOTFIX164.16 run #47848037237: SUCCESS; 1,270 passed / 3 skipped; artifact #16071867587, digest `sha256:2c34f9dc35c61cd356d02e85c0e63336b9881d35e3f6c86ec0dd898d9448af2e`.
+- HOTFIX164.17 run #47848036969: SUCCESS; 1,270 passed / 3 skipped; artifact #16070014803, digest `sha256:cb2a62277cf57aebc8e05a1303667941cf21a304469401f072490016c398f147`.
+- Supabase Preview #146729376776: SUCCESS. Cloudflare Workers Builds #146729334593: SUCCESS; automatic build ID `580862c6-69b3-4b3d-bcc4-bdc4808d9086`, Version ID `f629101f-5635-4c43-a7c7-75ff282cc05e`. No manual Worker deploy/config/traffic mutation occurred.
+- Read-only Production Status Report #47848222735: workflow SUCCESS; internal report status WARN. It verifies current-commit CI PASS, but explicitly does not prove the currently served Streamlit runtime matches Production.
+
+### New exact-Production read-only account evidence
+- Controlled Account workflow #47848037394: workflow SUCCESS on exact merge SHA; sanitized artifact #16072692700, archive digest `sha256:84792cddb5bd35dafdcf91ca917f8f5ad92e567d93def28a17971a889220e3d9`; internal report `PARTIAL_UNVERIFIED`; embedded report SHA-256 `5801f3b8b9c9226f0ac4845a1e7ed2f2925aaf70520d78a8e1afe2b6e6feb48f`.
+- Worker mapping: PASS, 1/1 serving version mapped to successful exact Production build, 100% traffic; deployment and health HTTP 200; observability settings PASS.
+- Worker `usage_model=standard` is explicitly returned with `is_account_plan=false`; it is a Worker execution setting, not an account-plan result.
+- 24-hour adaptive Worker Analytics returned 15 requests / 0 errors / 0 subrequests (returned rows only, not a billing meter). Workers AI 31-day adaptive Analytics estimate: 181.7674 neurons / 10 inferences; not a billing meter.
+- Billable Usage V2 usage and cost remain HTTP 403 / code 1171; V1 reports `covered=false`; billing profile and unpaid-invoice details are HTTP 404. Subscriptions/history return no records; none proves zero total charges or Free account entitlement. Preserve owner-attested Workers Free/no-visible-billing/no-visible-usage observations from Issue #79 comment #7434768024; do not ask the owner to repeat those dashboard checks.
+- Safety report confirms no provider inference, database/Auth/RLS write, Worker deploy/settings write, or raw secret/log export. Controlled Account internal `PARTIAL_UNVERIFIED` remains a billing-coverage evidence limitation; it does not reopen G9.
+
+### Runtime and release decision boundary
+- Production branch is confirmed at `6cc041c...`.
+- The read-only Production Status Report explicitly says it does not prove the currently served app matches Production; no owner-attested Streamlit runtime diagnostic for `6cc041c...` is recorded yet. Do not claim a live Runtime Match/process identity on this SHA until the owner supplies the new in-app diagnostic. Do not repeat any prior SHA-bound Runtime data.
+- Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
+- Independent result: `evidence/continuation/20261207-pr157-gemini-project-key-binding-production-acceptance.md`.
+- Evidence commit: `8707a3a4695f7749611034afd02f3946b55f500a`.
+- Matching Issue #79 checkpoint is recorded after this Baseline update.
+- Anti-repeat: do not rerun passing tests/workflows or repeat Cloudflare dashboard steps. The only user-side delta, if exact hosted runtime verification is needed, is one fresh Runtime diagnostic for SHA `6cc041c...`; no provider inference or chat submission is needed.
