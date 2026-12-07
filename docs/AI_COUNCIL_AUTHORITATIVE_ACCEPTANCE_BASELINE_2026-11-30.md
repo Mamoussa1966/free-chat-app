@@ -9941,3 +9941,50 @@ Production:
 - Independent evidence file: `evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md`; SHA-256 `c3a483b7cbe75300abfc95f28509f6c45232240ef90e41f19ce9632954e4a734`.
 - Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7483642334.
 - Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+
+
+---
+
+## 2026-12-07 — Billing evidence reconciliation / owner UI no-repeat ruling
+
+This checkpoint reconciles the previously supplied owner-dashboard observations with the exact-Production Controlled Account report after PR #183. It does not replace, erase, or overstate either evidence source.
+
+### Owner-dashboard checks already completed — do not ask the owner to repeat
+
+The owner-reported UI observations dated 2026-12-05 are preserved in Issue #79 comment [#7434768024](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7434768024) and in the earlier G9 evidence entries above:
+
+- Workers plan was displayed/reported as **Free**.
+- Invoices and documents showed no invoices, paid amounts, or paid subscriptions.
+- Billable Usage showed no usage table/data; the download action returned `No data available for download`.
+- Workers AI showed `No usage in this time range` with Last 30 days selected.
+- These are accepted **owner-attested UI observations**, not independently fetched API values. They must not be requested again as though never supplied.
+
+The owner subsequently confirmed that the existing Cloudflare read-only token's **Billing Read** scope was CLOSED, together with Worker source mapping and Runtime attestation, in Issue #79 comment [#7459715139](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7459715139). Do not ask for the token, change scopes, grant Billing Edit, or replace the Secret.
+
+### Newer exact-Production report — what it does and does not establish
+
+The latest Controlled Account run [#47830549484](https://github.com/Mamoussa1966/free-chat-app/actions/runs/47830549484) is tied to Production SHA `b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5`; artifact #16063678337; artifact digest `sha256:101e38fde70793e6cd5fe0727b93a167f02747932da46863a94241fcdb116d5f`; sanitized report SHA-256 `3d65e2074d29fbf04ed6fa1633652c7d10bbe832a5f069f4a2daae9a2bf55cdc`.
+
+- Worker active-version/source mapping is **PASS**: one active version, 100% traffic, mapped to the successful exact-Production Cloudflare build. Do not reopen or repeat this check absent a new Worker/Production change or concrete regression.
+- Billable Usage V2 usage and cost each returned HTTP 403, Cloudflare code 1171.
+- Billable Usage V1 info returned HTTP 200 with `covered=false` and zero subscription rows; no V1 usage records were available for this account.
+- Billing profile and unpaid-invoice detail returned HTTP 404. These are unavailable/not-covered API results, not evidence of zero invoices or zero charges.
+- Workers AI adaptive Analytics is an estimate, not a billing meter.
+- The Worker metadata field `usage_model=standard` is a Worker usage-model setting, not a direct account-plan response. Treat it as a billing-risk signal that needs to be reconciled with the owner's previously reported Workers Free UI state; do not infer either a Paid account or a confirmed Free entitlement from this field alone.
+
+### Interpretation of Cloudflare's current documentation
+
+- Cloudflare's Workers pricing page, last updated 2026-12-03, states that Workers Paid users have access to the Standard usage model and that Workers Paid carries a USD 5/month minimum; Enterprise terms are contract-defined: https://developers.cloudflare.com/workers/platform/pricing/
+- Cloudflare's Billable Usage documentation states that the dashboard covers usage-based overage charges, does not include fixed-fee plan subscriptions, and is available to Pay-as-you-go accounts only: https://developers.cloudflare.com/billing/manage/billable-usage/
+- Therefore a blank Billable Usage table/download cannot be represented as a complete numeric zero for all products, fixed subscription fees, or future liability. The owner's UI evidence remains valid as an owner observation but is not the same as an account-wide numeric cost ledger.
+
+### Exact remaining evidence limitation and disposition
+
+- The owner-side navigation/inspection of Workers plan, Invoices and documents, and Billable Usage is **ALREADY COMPLETED**. No further user action is requested for those same pages; do not reopen this task or repeat the steps.
+- The automated data limitation remains: the current read-only API dataset does not provide complete billable-usage coverage (`covered=false` / V2 HTTP 403), and invoice/profile detail reads are not available (HTTP 404). The latest report cannot independently establish a numeric all-products zero-cost total.
+- The account-plan evidence remains **owner-attested Workers Free**, while the per-Worker `standard` setting remains a separate risk signal. No supported current account-plan API result in the report resolves that distinction.
+- No code defect has been identified that a new Production PR could fix without an authoritative Cloudflare account response. Do not create a speculative PR, repeat the Controlled Account workflow, or change token scopes/settings merely to force a PASS.
+- Preserve the technical status **Billing / exact account-wide $0: NOT INDEPENDENTLY VERIFIED**, with the owner's Free/no-invoice/no-visible-usage observations retained as owner-attested evidence.
+- Preserve the latest owner decision **PUBLIC BETA — GO** and G9 **CLOSED — PASS WITH RECORDED RESIDUALS** as separately recorded in the latest Issue #79 checkpoint [#7483642334](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7483642334). This billing-evidence qualification does not reopen G9 or revoke the owner's release decision.
+
+No Production source/ref, Worker, traffic, Cloudflare account, billing, token scope, Secret, permission, Supabase/Auth/RLS/database, provider route, or deployment was changed by this evidence reconciliation. No paid operation, provider inference, billing probe, or successful-test rerun was performed.
