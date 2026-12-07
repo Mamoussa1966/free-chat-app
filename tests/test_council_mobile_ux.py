@@ -151,6 +151,13 @@ def test_runtime_details_are_collapsed_in_sidebar_while_release_privacy_and_zero
     expander_start = cockpit.index(expander)
     details = cockpit[expander_start:]
     assert "with st.sidebar:" in cockpit
+    helper_signature = cockpit[:cockpit.index("\n    \"\"\"")]
+    assert "runtime_commit_source: str" in helper_signature
+    run_start_for_call = source.index("def run_app() -> None:")
+    call_start = source.index("_render_operational_evidence_cockpit(", run_start_for_call)
+    call_end = source.index("\n    )", call_start)
+    call_block = source[call_start:call_end]
+    assert "runtime_commit_source," in call_block
     assert "Runtime checkout commit:" in details
     assert "وقت بدء عملية Streamlit الحالية:" in details
     assert "وقت بدء عملية Streamlit:" in details
