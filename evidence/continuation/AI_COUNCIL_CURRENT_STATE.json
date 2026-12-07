@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.36",
+  "snapshot_version": "2026-12-07.37",
   "purpose": "Current hosted Runtime is owner-attested to exact Production SHA 3e1ac52f1bc0467e8c20abe9bc8009bfa489be45 (process start 2026-12-07 23:30:56 AST / 20:30:56 UTC, PID 293). PR #190 evidence-only merge and exact post-merge AI Council CI passed. Gemini's remaining immediate gate is review of the current local sidebar Dispatch Preflight JSON; no live provider inference has been run.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -223,24 +223,21 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
+    "head": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 188,
+    "latest_merged_pr": 191,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
+    "merge_commit": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-07T18:53:02Z",
+    "merged_at_utc": "2026-12-07T21:00:25Z",
     "commit_scope": [
       "providers.py",
-      "main.py",
-      "production_core.py",
-      ".streamlit/secrets.toml.example",
-      "README.md",
-      "Gemini identity/voice/zero-cost regression tests"
+      "tests/test_cloudflare_workers_ai_policy.py",
+      "README.md"
     ],
-    "summary": "Exact Gemini project/key Free-tier owner attestation and Google response modelVersion/responseId/usage evidence; no provider inference performed by the merge.",
-    "owner_authorization": "Owner explicitly authorized the Gemini restoration, including repository changes, merge and Production release, in the 2026-12-07 conversation.",
-    "evidence": "evidence/continuation/20261207-gemini-live-preflight-restored.md",
+    "summary": "Hard-block Cloudflare Workers AI dispatch until authoritative account-level Workers Free/$0 evidence is independently accepted. Gemini project/key bindings and provider APIs are unchanged.",
+    "owner_authorization": "Owner explicitly authorized repository changes, merge and deployment in the 2026-12-07 conversation; strict $0 and no paid/provider calls remain mandatory.",
+    "evidence": "evidence/continuation/20261207-pr191-cloudflare-account-free-hard-hold.md",
     "evidence_sha256": "08a55ec571bf714aea45991305847aab6113e914",
     "previous_head": "1e05566382c54d7fbd7800e3573ba61d23901768"
   },
@@ -1134,50 +1131,23 @@
   },
   "current_user_visible_summary": {
     "recorded_on": "2026-12-07",
-    "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
-    "latest_pr": 184,
+    "production_sha": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
+    "latest_pr": 191,
     "pr_state": "CLOSED_MERGED",
-    "phase6_status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
-    "phase6_tests": "1254 passed / 3 skipped; production CI and relevant acceptance checks successful",
-    "phase6_evidence_file": "evidence/continuation/20261207-pr180-phase6-source-content-verification.md",
-    "phase6_evidence_sha256": "bfe3ba13bee4af01d5795873102943c587c443780f20642cb41b27d6b6ea7155",
+    "production_change": "CLOUDFLARE_WORKERS_AI_RELEASE_HOLD=True; exact Production code now blocks this seat before any provider call while account-level Free plan remains unverified",
+    "production_ci": "PASS — exact Production SHA #47917885001; 1,279 passed / 3 skipped",
+    "hotfix16415_16416_16417": "PASS — #47917884964 / #47917884898 / #47917884993; H164.15 publish gate remains skipped",
+    "worker_mapping_status": "PASS — exact Production SHA; one active version, 100% traffic; Worker health PASS",
+    "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED — billable usage/cost v2 403 code 1171; V1 coverage false; profile/invoice detail 404; account Free/$0 not proven",
+    "cloudflare_dispatch": "HARD_BLOCKED_IN_PRODUCTION_PENDING_ACCOUNT_LEVEL_FREE_EVIDENCE",
+    "gemini_status": "BLOCKED_PENDING_SAFE_KEY_ROTATION_AND_STREAMLIT_SECRET_BINDING; project Free-tier screenshot evidence accepted; no inference sent",
+    "runtime_status": "PENDING_OWNER_ATTESTATION_FOR_NEW_PRODUCTION_SHA",
     "owner_release_decision": "PUBLIC BETA — GO",
-    "strict_zero_dollar": true,
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
-    "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED",
-    "runtime_status": "PASS — OWNER-ATTESTED EXACT PRODUCTION SHA MATCH",
-    "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-    "merge_method": "squash",
-    "phase6_sidebar_status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
-    "pre_send_snapshot_copy": "MERGED_PRODUCTION_AND_MOBILE_BROWSER_ACCEPTANCE_PASS",
-    "production_ci": "PASS — exact Production SHA, run #47858742389",
-    "mobile": "PASS — #47858742361",
-    "voice": "PASS — #47858742393",
-    "hotfix16415_16416_16417": "PASS — #47858742380 / #47858742602 / #47858742883",
-    "evidence_file": "evidence/continuation/20261207-pr157-gemini-project-key-binding-production-acceptance.md",
-    "evidence_sha256": "08a55ec571bf714aea45991305847aab6113e914",
-    "phase6_sidebar_owner_visible_by_user": true,
-    "runtime_evidence_file": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
-    "runtime_evidence_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51",
-    "latest_issue_79_comment_id": 7488003635,
-    "preflight": {
-      "readiness": "NO_PROVIDER_SELECTED",
-      "network_requests": 0,
-      "provider_api_calls": 0,
-      "billing_probes": 0,
-      "external_billing_plan": "NOT_VERIFIED_BY_LOCAL_PREFLIGHT"
-    },
-    "worker_mapping_status": "PASS — exact Production SHA, 100% active traffic",
-    "billing_status": "NOT INDEPENDENTLY VERIFIED — account-wide $0 not proven",
-    "worker_mapping_evidence": "evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md",
-    "worker_mapping_reconciliation": "1 active / 1 mapped; 100% traffic; exact Production branch and commit",
-    "cloudflare_report_sha256": "3d65e2074d29fbf04ed6fa1633652c7d10bbe832a5f069f4a2daae9a2bf55cdc",
-    "gemini_enabled": false,
-    "runtime_process_started_at_ast": "2026-12-07 19:01:52 AST",
-    "runtime_pid": 293,
-    "runtime_hotfix123": "PASS",
-    "runtime_match": true,
-    "runtime_v26_3_hotfix145": "PRESERVED"
+    "strict_zero_dollar": true,
+    "no_provider_inference": true,
+    "no_billing_or_secret_write": true,
+    "next_owner_action": "Revoke the chat-exposed Gemini key in Google AI Studio; create a replacement for project gen-lang-client-0662159229 with Key Type AUTH, store it only in Streamlit Community Cloud Secrets with the exact project/key fingerprint bindings, refresh the app, then provide the current Runtime diagnostic and local preflight."
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -3453,5 +3423,139 @@
       },
       "production_change": false
     }
+  },
+  "latest_post_pr191_cloudflare": {
+    "production_sha": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
+    "workflow_run_id": 47917884938,
+    "workflow_conclusion": "success",
+    "artifact_id": 16102907567,
+    "report_status": "PARTIAL_UNVERIFIED",
+    "report_sha256": "2016810126e938cbdd8d4e2629e64e42a2a5fe42242fd9cc7f5c6d75b0848557",
+    "active_source_mapping": "PASS — 1/1 active serving version mapped to exact Production build/source; 100% traffic",
+    "worker_health": "PASS — HTTP 200 and service/release identity match",
+    "observability_enabled": false,
+    "worker_usage_model": "standard; not an account plan",
+    "subscriptions_records": 0,
+    "billing_history_records": 0,
+    "billing_profile_http_status": 404,
+    "unpaid_invoices_http_status": 404,
+    "credits_has_record": false,
+    "billable_usage_v2_http_status": 403,
+    "billable_usage_v2_error_code": 1171,
+    "billable_cost_v2_http_status": 403,
+    "billable_cost_v2_error_code": 1171,
+    "billable_usage_v1_covered": false,
+    "workers_ai_usage_status": "UNVERIFIED",
+    "workers_ai_cost_status": "UNVERIFIED",
+    "workers_ai_analytics_estimate": {
+      "window_calendar_days": 31,
+      "inference_count_estimate": 10,
+      "neurons_estimate": 181.7674,
+      "billing_meter": false
+    },
+    "account_wide_free_or_zero_dollar": "NOT_INDEPENDENTLY_VERIFIED",
+    "no_provider_inference": true,
+    "no_database_auth_rls_write": true,
+    "no_worker_deploy_or_settings_write": true,
+    "no_secrets_or_billing_write": true
+  },
+  "cloudflare_workers_ai_release_hold_after_pr191": {
+    "status": "ACTIVE_SOURCE_LEVEL_HARD_HOLD",
+    "production_sha": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
+    "constant": "CLOUDFLARE_WORKERS_AI_RELEASE_HOLD",
+    "value": true,
+    "effect": "Cloudflare Workers AI remains ineligible even when local token, model and owner attestation flags are configured. The block is enforced in provider_zero_cost_policy_block_reason and dispatch candidate validation.",
+    "reason": "Account-level Workers Free/$0 entitlement is not independently verified.",
+    "removal_condition": "Remove only after authoritative account-level Free-plan evidence is reviewed, accepted and recorded; never by local UI flag alone.",
+    "inference_or_provider_api_call": "NOT_PERFORMED"
+  },
+  "pr191": {
+    "number": 191,
+    "title": "fix(security): hard-block Cloudflare dispatch until account Free is verified",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/191",
+    "state": "CLOSED_MERGED",
+    "branch": "fix/hold-cloudflare-dispatch-unverified-billing-20261207",
+    "head_sha": "e9730653a211d318678cd80f7950d35ad6042480",
+    "base_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
+    "merge_sha": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
+    "merged_at_utc": "2026-12-07T21:00:25Z",
+    "merge_method": "squash",
+    "changed_files": [
+      "providers.py",
+      "tests/test_cloudflare_workers_ai_policy.py",
+      "README.md"
+    ],
+    "pr_head_ci": {
+      "run_id": 47917654262,
+      "conclusion": "success",
+      "full_regression_and_package": true
+    },
+    "post_merge_ci": {
+      "run_id": 47917885001,
+      "conclusion": "success",
+      "tests_passed": 1279,
+      "tests_skipped": 3,
+      "artifact_id": 16104935044,
+      "artifact_name": "HOTFIX164.30-automation-foundation-47917885001-1"
+    },
+    "post_merge_hotfix_164_15": {
+      "run_id": 47917884964,
+      "conclusion": "success",
+      "publish_subjob": "skipped_by_existing_final_closure_gate"
+    },
+    "post_merge_hotfix_164_16": {
+      "run_id": 47917884898,
+      "conclusion": "success",
+      "artifact_id": 16103621507
+    },
+    "post_merge_hotfix_164_17": {
+      "run_id": 47917884993,
+      "conclusion": "success",
+      "artifact_id": 16101764759
+    },
+    "post_merge_supabase_preview": "success",
+    "post_merge_workers_build": "success",
+    "exact_production_account_read": {
+      "run_id": 47917884938,
+      "conclusion": "success",
+      "report_status": "PARTIAL_UNVERIFIED",
+      "artifact_id": 16102907567
+    },
+    "review_state": "No review submissions; ruleset permits zero approvals and requires exact CI + resolution of review threads. No unresolved review threads were found."
+  },
+  "runtime_after_pr191": {
+    "production_sha": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
+    "status": "NOT_YET_OWNER_ATTESTED",
+    "reason": "The previous Runtime PID 293 attestation is bound to the prior Production SHA 3e1ac52... and cannot be reused after PR #191.",
+    "required_evidence": "Fresh Sidebar Runtime diagnostic from the current hosted Streamlit process after app refresh/restart; compare git_rev_parse_HEAD to d55d046...",
+    "no_runtime_process_metadata_inferred": true
+  },
+  "gemini_after_pr191": {
+    "status": "BLOCKED_PENDING_OWNER_KEY_ROTATION_AND_STREAMLIT_SECRET_BINDING",
+    "project_id": "gen-lang-client-0662159229",
+    "project_free_tier_visual_evidence": "PASS_OWNER_SUPPLIED_PAIRED_SCREENSHOTS_ACCEPTED",
+    "key_type_auth": "NOT_VERIFIED_FROM_ACCEPTED_SCREENSHOTS",
+    "old_chat_exposed_key": "COMPROMISED_DO_NOT_USE; revoke in AI Studio",
+    "replacement_key": "NOT_CREATED_OR_CONFIGURED_BY_ASSISTANT",
+    "streamlit_secret_write": "NOT_AVAILABLE_TO_ASSISTANT; NOT_PERFORMED",
+    "required_binding_fields": [
+      "GEMINI_API_ZERO_COST_CONFIRMED=true",
+      "GEMINI_PROJECT_ID=gen-lang-client-0662159229",
+      "GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID=gen-lang-client-0662159229",
+      "GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256=<offline SHA-256 of replacement active key>",
+      "GEMINI_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE",
+      "GEMINI_API_ZERO_COST_CONFIRMED_KEY_TYPE=AUTH",
+      "GEMINI_FREE_MODELS=gemini-3.1-flash-lite"
+    ],
+    "first_live_smoke": {
+      "model": "gemini-3.1-flash-lite",
+      "provider": "gemini",
+      "rounds": 1,
+      "attachments": [],
+      "bridge": false,
+      "prompt": "Reply with exactly GEMINI_OK and nothing else."
+    },
+    "actual_provider_inference": "NOT_RUN",
+    "do_not_reuse_old_key": true
   }
 }
