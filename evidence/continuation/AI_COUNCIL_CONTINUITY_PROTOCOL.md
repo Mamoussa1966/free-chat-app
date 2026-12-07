@@ -128,3 +128,16 @@ When new evidence changes a status:
 5. Verify each write by fetching the exact saved path/comment and rechecking Production HEAD is unchanged.
 
 Do not log ordinary unchanged rechecks as new milestones. Do not create duplicate evidence notes. Historical records are preserved; the current-state index is kept compact and unambiguous.
+
+
+## Superseding checkpoint — Phase 2 PR #174 merged (2026-12-07)
+
+- Production `gitops-v0.4-final` HEAD: `dec7320db7fb4422a5f7a98d74bc1a39fe510f26`; PR #174 CLOSED / MERGED, tested head `ada04e0e9f7c528282cabea4ce8590bc402fe55`, squash merged 2026-12-06T20:36:59Z.
+- Phase 2 is complete: read-only deduplicated request history, selected-request safe export, and exact-normalized-text cross-round comparison per provider/seat. Semantic agreement/stability/contradiction remain NOT_COMPUTED.
+- Feature-head acceptance: CI 1,242 passed / 3 skipped; Mobile/Auth, Voice and isolated RLS PASS. Exact Production merge-SHA post-checks: AI Council CI, Mobile, Voice and HOTFIX164.15/.16/.17 all SUCCESS. Reuse these results; do not rerun absent a relevant source/configuration change or regression.
+- No provider/API calls, network inference, billing probes, DB/Auth/RLS writes, Worker deployment, secret/permission/billing mutation or paid operation occurred. Strict $0 preserved.
+- Current Production SHA is ahead of the last owner-attested Runtime SHA `1fdd527...`. Runtime identity on `dec7320...` is NOT YET OWNER-ATTESTED. The prior PID/start metadata must not be reused as proof for the new SHA.
+- Controlled Account read-only workflow #47698743978 is execution SUCCESS, not automatic evidence PASS; preserve its internal classification after inspection. Publish-after-final-closure was skipped. No Worker deployment is claimed.
+- PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
+
+Anti-repeat ledger: `phase2_pr174_merge_dec7320` = COMPLETED; `phase2_exact_head_checks_ada04e0` = COMPLETED; `phase2_postmerge_checks_dec7320` = COMPLETED. Do not create a duplicate PR or repeat these checks. Only a new concrete defect, source change, or current-SHA runtime attestation justifies follow-up.
