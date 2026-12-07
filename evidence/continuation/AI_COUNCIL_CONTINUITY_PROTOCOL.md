@@ -517,3 +517,18 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Owner decision PUBLIC BETA — GO; G9 CLOSED — PASS WITH RECORDED RESIDUALS; strict $0 preserved.
 - Runtime evidence note: `evidence/continuation/20261207-pr188-runtime-owner-attestation-current-sha.md`.
 
+
+
+---
+
+## 2026-12-07 — PR #190 merged; current Runtime attestation and post-merge CI PASS
+
+- PR #190 was squash-merged at `48adaaa...`? Correct merge SHA: `cb0dd3cebe31e913dc606093f42fff71fab779d0` at `2026-12-07T20:36:43Z`.
+- PR-head AI Council CI #47913158261 and exact post-merge AI Council CI #47913407655 both SUCCESS. The merge-SHA job passed frozen HOTFIX164.30 identity, full regression/release candidate build, ZIP/SHA-256 verification and artifact upload.
+- Artifact #16102740868 digest `sha256:c55c0c74a7becdb59ee57453b4750d43d5d6386b995c1090109ab23d2154a259`.
+- PR #190 changed only acceptance/evidence files; no application source or production configuration was changed.
+- Current Runtime diagnostic is owner-attested exact match for Production `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`: process started `2026-12-07 23:30:56 AST / 20:30:56 UTC`, PID 293, `linux_procfs`; source `git_rev_parse_HEAD`; Runtime Match=True; HOTFIX123 PASS; Frozen Provider V22.1...; V26.3 Message→Request→Round; HOTFIX145 preserved. GitHub Production ref independently matches. Do not repeat unless process/SHA changes.
+- Only immediate Gemini next step is local sidebar Dispatch Preflight JSON: `بوابة منع التكلفة الصفرية` → `تفاصيل لقطة ما قبل الإرسال` → Copy control. The preflight is local-only and makes zero provider API calls, network requests and billing probes; no screenshot is needed.
+- Live Gemini inference is still NOT RUN pending inspection of this fresh preflight. Owner PUBLIC BETA — GO; G9 CLOSED — PASS WITH RECORDED RESIDUALS; strict $0 preserved.
+- Issue #79 checkpoint #7495417184.
+

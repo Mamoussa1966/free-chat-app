@@ -64,3 +64,16 @@ Do not submit the live Gemini smoke test until this exact current-SHA preflight 
 ## PR #159 reuse disposition
 
 PR #159 was inspected before this new evidence PR. It is CLOSED / NOT MERGED, retains a dispatch source-code change in `main.py` plus a test file, and targets the protected Production branch. It cannot safely carry this separate evidence-only Runtime attestation without mixing unrelated application code with acceptance evidence or destructively replacing its historical diff. PR #159 is preserved; this independent evidence-only item uses a separate PR against the authoritative evidence branch.
+
+
+---
+
+## 2026-12-07 — PR #190 merged and post-merge acceptance complete
+
+- PR #190 merge SHA: `cb0dd3cebe31e913dc606093f42fff71fab779d0`; merged at `2026-12-07T20:36:43Z`.
+- PR-head CI #47913158261: SUCCESS.
+- Exact post-merge CI #47913407655: SUCCESS, all workflow steps passed including full regression/release candidate build, ZIP/SHA-256 verification and artifact upload.
+- Post-merge artifact #16102740868, digest `sha256:c55c0c74a7becdb59ee57453b4750d43d5d6386b995c1090109ab23d2154a259`.
+- Protected Production unchanged at `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`.
+- Issue #79 checkpoint #7495417184.
+

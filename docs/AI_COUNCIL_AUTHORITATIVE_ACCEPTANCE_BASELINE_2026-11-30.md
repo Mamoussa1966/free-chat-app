@@ -10344,3 +10344,21 @@ OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free API
 - Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**; strict $0 remains in force.
 - Detailed Runtime report: `evidence/continuation/20261207-pr188-runtime-owner-attestation-current-sha.md`.
 
+
+
+---
+
+## 2026-12-07 — PR #190 Runtime attestation accepted; exact post-merge CI PASS
+
+- PR #190 was squash-merged at `2026-12-07T20:36:43Z` into the authoritative acceptance branch. PR head `37c7660485e74a05004d8164d8487289b1055682`; merge commit `cb0dd3cebe31e913dc606093f42fff71fab779d0`.
+- PR-head AI Council CI #47913158261: **SUCCESS**. Exact post-merge AI Council CI #47913407655 on merge SHA `cb0dd3ce...`: **SUCCESS**. Both passed frozen HOTFIX164.30 identity, full regression/release candidate build, ZIP/SHA-256 verification and artifact upload.
+- Post-merge artifact #16102740868: `HOTFIX164.30-automation-foundation-47913407655-1`; digest `sha256:c55c0c74a7becdb59ee57453b4750d43d5d6386b995c1090109ab23d2154a259`.
+- PR #190 modified only four evidence files: Authoritative Acceptance Baseline, Current State JSON, Continuity Protocol and `evidence/continuation/20261207-pr188-runtime-owner-attestation-current-sha.md`. It did not modify application source, runtime configuration, secrets or production deployment.
+- Owner's current Runtime diagnostic is accepted as **PASS — OWNER-ATTESTED EXACT PRODUCTION SHA MATCH** for SHA `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`: source `git_rev_parse_HEAD`; branch `gitops-v0.4-final`; Runtime Match=True; current process start `2026-12-07 23:30:56 AST / 20:30:56 UTC`; PID 293; source `linux_procfs`; HOTFIX123 PASS; Frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; V26.3 Message→Request→Round and HOTFIX145 Core Preserved. Process metadata is owner-supplied; GitHub Production SHA was independently re-read and matched.
+- This Runtime attestation closes the exact current Runtime SHA gate. Do not request or repeat the diagnostic for the same process/SHA unless the process restarts or Production changes.
+- The remaining immediate Gemini step is the local Dispatch Preflight JSON from the sidebar: **بوابة منع التكلفة الصفرية** → **تفاصيل لقطة ما قبل الإرسال** → adjacent Copy control. It is a local-only snapshot; code contract reports zero provider API calls, zero network requests and zero billing probes. No screenshot is needed.
+- Gemini live inference remains **NOT RUN** until the current local preflight is reviewed. Review Gemini `eligible`, `candidate_models`, `block_reason` and `readiness`; the planned initial smoke candidate remains `gemini-3.1-flash-lite` only, one round, no attachments, no Bridge, generic prompt.
+- Production `gitops-v0.4-final` remains unchanged at `3e1ac52f1bc0467e8c20abe9bc8009bfa489be45`. The evidence PR did not deploy anything.
+- Latest Issue #79 checkpoint: #7495417184.
+- Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**; strict $0 remains in force.
+
