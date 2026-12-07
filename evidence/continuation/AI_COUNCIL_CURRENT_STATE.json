@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.17",
+  "snapshot_version": "2026-12-07.18",
   "purpose": "Current operational state after Phase 4 PR #178 Production merge, exact Runtime owner attestation, and Cloudflare evidence clarification.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -44,24 +44,22 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+    "head": "40dda1eb81737858565bb498a15612d22de784c0",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 179,
+    "latest_merged_pr": 180,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+    "merge_commit": "40dda1eb81737858565bb498a15612d22de784c0",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-07T11:18:45Z",
+    "merged_at_utc": "2026-12-07T11:51:11Z",
     "commit_scope": [
-      "build_release.py",
-      "council_auto_adjudication.py",
-      "council_evidence_tools.py",
+      "council_source_verification.py",
       "main.py",
-      "tests/test_council_evidence_tools.py"
+      "tests/test_council_source_verification.py"
     ],
-    "summary": "Phase 5 offline source-to-claim/provider/seat/round traceability merged and exact-head Production checks passed; semantic/factual source verification remains explicitly unperformed.",
-    "evidence": "evidence/continuation/20261207-pr179-phase5-source-traceability.md",
-    "evidence_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
-    "owner_authorization": "User explicitly authorized creation, merge and promotion of Phase 5 PR #179 in this conversation."
+    "summary": "Phase 6 adds bounded user-triggered public HTTPS source retrieval and deterministic lexical claim/source evidence screening; factual verification remains NOT_PROVEN.",
+    "evidence": "evidence/continuation/20261207-pr180-phase6-source-content-verification.md",
+    "evidence_sha256": "bfe3ba13bee4af01d5795873102943c587c443780f20642cb41b27d6b6ea7155",
+    "owner_authorization": "User explicitly confirmed Phase 6 scope and authorized PR creation, merge and deployment."
   },
   "exact_head_checks": {
     "head": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
@@ -823,6 +821,19 @@
       "evidence_file": "evidence/continuation/20261207-pr179-live-runtime-owner-attestation.md",
       "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
       "next_required_delta": "None for this exact SHA; revalidate only after Production advances or a concrete Runtime regression."
+    },
+    {
+      "key": "phase6_pr180_merge_40dda1eb",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+      "completed_on": "2026-12-07",
+      "requested_once": true,
+      "do_not_request_again": true,
+      "pr": 180,
+      "feature_head": "a5fe4de80651f00ce56246c248ed716788866726",
+      "merge_sha": "40dda1eb81737858565bb498a15612d22de784c0",
+      "result": "Phase 6 public HTTPS source content retrieval and deterministic lexical claim evidence screening merged; PR/Production CI, HOTFIX164.15/.16/.17, Mobile, Voice, local RLS and Supabase Preview passed. Factual verification remains NOT_PROVEN; Controlled Account remains PARTIAL_UNVERIFIED.",
+      "evidence_file": "evidence/continuation/20261207-pr180-phase6-source-content-verification.md",
+      "evidence_sha256": "bfe3ba13bee4af01d5795873102943c587c443780f20642cb41b27d6b6ea7155"
     }
   ],
   "zero_cost_and_safety": {
@@ -860,21 +871,18 @@
   },
   "current_user_visible_summary": {
     "recorded_on": "2026-12-07",
-    "production_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
-    "latest_pr": 179,
+    "production_sha": "40dda1eb81737858565bb498a15612d22de784c0",
+    "latest_pr": 180,
     "pr_state": "CLOSED_MERGED",
-    "phase5_status": "MERGED_PRODUCTION_EXACT_HEAD_CHECKS_PASS",
-    "phase5_tests": "1248 passed / 3 skipped; no rerun for Runtime attestation",
-    "runtime_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-    "runtime_process_started_at_ast": "2026-12-07 14:26:01 AST",
-    "runtime_pid": 289,
-    "runtime_evidence_file": "evidence/continuation/20261207-pr179-live-runtime-owner-attestation.md",
-    "runtime_evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
+    "phase6_status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+    "phase6_tests": "1254 passed / 3 skipped; production CI and relevant acceptance checks successful",
+    "phase6_evidence_file": "evidence/continuation/20261207-pr180-phase6-source-content-verification.md",
+    "phase6_evidence_sha256": "bfe3ba13bee4af01d5795873102943c587c443780f20642cb41b27d6b6ea7155",
     "owner_release_decision": "PUBLIC BETA — GO",
     "strict_zero_dollar": true,
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED",
-    "daily_automation": "Updated state-first/delta-only instructions; remains enabled report-only DAILY / Asia-Riyadh.",
+    "runtime_status": "NOT_ATTESTED_FOR_NEW_PRODUCTION_SHA",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review"
   },
   "pr_164_premerge_checks": {
@@ -1108,7 +1116,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7480661278,
+  "latest_issue_79_comment_id": 7481231552,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -1916,6 +1924,132 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "f2f761abd13adb03cbce1e5f2013ff6fa001a5f3",
-  "continuity_protocol_update_commit": "b20eef5fcc5d5b4efcfe7d6d231a76bacf814665"
+  "baseline_update_commit": "f604f8fb7a13f9e97a9c912e58952bd71b16dc65",
+  "continuity_protocol_update_commit": "73d42c33b973bb78df1935c278b2f49ea7805383",
+  "phase6": {
+    "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+    "pr": 180,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/180",
+    "feature_branch": "feat/phase6-source-content-verification-20261207",
+    "feature_head": "a5fe4de80651f00ce56246c248ed716788866726",
+    "merge_sha": "40dda1eb81737858565bb498a15612d22de784c0",
+    "pr_merge_ref": "a6858610cecb38a0d66699aeb7708673b60b9c2d",
+    "merged_at_utc": "2026-12-07T11:51:11Z",
+    "deliverables": [
+      "User-triggered bounded public HTTPS source fetch",
+      "DNS validation and pinned public IP with TLS hostname verification",
+      "Redirect/credential/query/private-IP/nonstandard-port/content-type rejection",
+      "Bounded text extraction and SHA-256 source/extracted-text evidence",
+      "Deterministic lexical screening with SUPPORTING_TEXT_CANDIDATE / NO_DIRECT_SUPPORT_FOUND / INSUFFICIENT_EVIDENCE"
+    ],
+    "limits": [
+      "No semantic model; semantic_assessment=NOT_COMPUTED_NO_MODEL",
+      "Factual verification remains NOT_PROVEN_REQUIRES_DOMAIN_AND_CONTEXT_REVIEW",
+      "No live app-session source fetch performed in CI; actual source fetch occurs only after explicit user click"
+    ],
+    "feature_checks": {
+      "ci": {
+        "run_id": 47813879346,
+        "conclusion": "success",
+        "tests": "1254 passed / 3 skipped",
+        "candidate_zip_sha256": "106df6a88eb19bc0a6459d7f443554d95a4476d4aa3d068e7790f06abb436fd9",
+        "artifact_id": 16056312781,
+        "artifact_digest": "sha256:ed67e0851f3b851271818d7f7594eb424f53b6bb0d2b0522c89948a5958baa59"
+      },
+      "mobile_auth": {
+        "run_id": 47813879221,
+        "conclusion": "success"
+      },
+      "voice": {
+        "run_id": 47813879440,
+        "conclusion": "success"
+      },
+      "isolated_rls": {
+        "run_id": 47813879342,
+        "conclusion": "success"
+      }
+    },
+    "production_checks": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47814173258,
+        "conclusion": "success",
+        "tests": "1254 passed / 3 skipped",
+        "candidate_zip_sha256": "5f4e894eaff580701f1366648d3372aec822144a62c64232e0ef144814c17fd7",
+        "artifact_id": 16057666354,
+        "artifact_digest": "sha256:8caa555699ae04f3948a4891493dff8ce948a72b0a070a23faead416ee895122"
+      },
+      {
+        "name": "HOTFIX164.16",
+        "run_id": 47814173158,
+        "conclusion": "success",
+        "tests": "1254 passed / 3 skipped",
+        "artifact_id": 16056623113,
+        "artifact_digest": "sha256:7a711f7f689f1fe07a0ebf9d4a0d579ed4a4d5d774a81e53862c289bd26511f2"
+      },
+      {
+        "name": "HOTFIX164.17",
+        "run_id": 47814173257,
+        "conclusion": "success",
+        "tests": "1254 passed / 3 skipped",
+        "artifact_id": 16057595586,
+        "artifact_digest": "sha256:37903baccf5717648da9e7a169061df17e51580064fc61d7c886528402da6204"
+      },
+      {
+        "name": "HOTFIX164.15",
+        "run_id": 47814173222,
+        "conclusion": "success",
+        "tests": "1254 passed / 3 skipped",
+        "artifact_id": 16057497080,
+        "publish": "skipped_by_existing_gate"
+      },
+      {
+        "name": "Mobile",
+        "run_id": 47814173276,
+        "conclusion": "success",
+        "auth_job": "skipped_on_push; feature-head Auth PASS"
+      },
+      {
+        "name": "Voice",
+        "run_id": 47814173174,
+        "conclusion": "success"
+      },
+      {
+        "name": "Supabase Preview",
+        "check_run_id": 146612280136,
+        "conclusion": "success",
+        "migration_files_changed": false
+      },
+      {
+        "name": "Cloudflare Workers Builds",
+        "check_run_id": 146613091541,
+        "conclusion": "success",
+        "build_id": "5c826398-139c-4a1c-9277-144b6ddcdbdb",
+        "worker_source_changed": false,
+        "active_traffic_health": "not_independently_verified"
+      }
+    ],
+    "controlled_account": {
+      "run_id": 47814173148,
+      "workflow_conclusion": "success",
+      "report_status": "PARTIAL_UNVERIFIED",
+      "report_sha256": "aeb83d657bb6acffac7dd40574bdc6e9c8250774f368984a4c8564891ee3678a",
+      "artifact_id": 16056228609,
+      "artifact_digest": "sha256:ddf4d2d57910248bd6b793f2c5b952503d6011a32afedae730c3f6147d9dd1ed",
+      "interpretation": "Does not prove zero usage/cost or Free plan; does not reopen G9."
+    },
+    "evidence_file": "evidence/continuation/20261207-pr180-phase6-source-content-verification.md",
+    "evidence_sha256": "bfe3ba13bee4af01d5795873102943c587c443780f20642cb41b27d6b6ea7155",
+    "inspected_production_sha": "40dda1eb81737858565bb498a15612d22de784c0",
+    "issue_comment_id": 7481231552,
+    "runtime_status": "NOT_ATTESTED_FOR_NEW_PRODUCTION_SHA",
+    "prior_runtime_attestation_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+    "repeat_policy": "Do not rerun Phase 6 PR/Production checks or automatic Controlled Account read-only workflow absent relevant source/config change or concrete regression."
+  },
+  "hosted_runtime_after_pr180": {
+    "status": "NOT_ATTESTED_AFTER_PR180_MERGE",
+    "target_sha": "40dda1eb81737858565bb498a15612d22de784c0",
+    "previous_attestation_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+    "note": "Prior PID/process data are not reusable for this SHA; no new owner-supplied Runtime diagnostic is recorded."
+  }
 }
