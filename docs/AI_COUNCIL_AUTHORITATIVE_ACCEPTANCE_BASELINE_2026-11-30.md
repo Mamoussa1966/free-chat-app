@@ -9909,3 +9909,35 @@ Production:
 - Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
 - Independent report: `evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md`; SHA-256 `2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51`.
 - Matching Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7482658019.
+
+
+## Superseding checkpoint — PR #182/#183: Worker mapping PASS; billing evidence limitation isolated (2026-12-07)
+
+### Production PRs and acceptance
+- PR #182: https://github.com/Mamoussa1966/free-chat-app/pull/182; squash merge `ab79de8738f1738f727d566a73650fc36ea3fdf0` at 2026-12-07T13:20:50Z. It added read-only Billable Usage V1 fallback, safe aggregation, and exact Production-SHA Worker build reconciliation. Exact PR CI #47829254149: SUCCESS, 1,265 passed / 3 skipped.
+- Its first post-merge account report exposed a stale pre-fetch gate that skipped the Cloudflare Deployments GET.
+- PR #183: https://github.com/Mamoussa1966/free-chat-app/pull/183; removed that stale gate and added regression coverage. Squash merge / Production SHA: `b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5`, merged 2026-12-07T13:26:15Z. Exact PR CI #47830380412: SUCCESS, 1,266 passed / 3 skipped.
+- Protected `gitops-v0.4-final` was independently compared to the #183 merge SHA and returned IDENTICAL. Exact Production push workflows: AI Council CI #47830549284, HOTFIX164.15 #47830549289, HOTFIX164.16 #47830549343, HOTFIX164.17 #47830549433 and Controlled Account #47830549484 — all SUCCESS.
+
+### Worker active-version/source mapping — CLOSED / PASS
+- Final Controlled Account run #47830549484 succeeded on exact Production SHA `b73c6f3...`; artifact #16063678337; uploaded digest `sha256:101e38fde70793e6cd5fe0727b93a167f02747932da46863a94241fcdb116d5f`.
+- Cloudflare Deployments GET HTTP 200; latest active deployment `2026-12-07T13:26:50.68367Z`; one active serving version at 100% traffic.
+- GitHub check-runs GET HTTP 200; 7 returned / 7 total. Bounded reconciliation succeeded at attempt 4 after 30 seconds.
+- Mapping result `PASS`: active versions 1, mapped versions 1, successful Cloudflare Builds checks 1, Production branch matches 1, Production commit matches 1, traffic total 100%, no mismatch reasons. Build outcome successful and exact branch/commit context is `gitops-v0.4-final` / `b73c6f3...`.
+- The Worker subtree last-touch SHA `56d17132a15305ed9a6af592c0e5d23458f162fb` is retained separately; the Cloudflare build check is correctly tied to the full Production push SHA.
+- The prior Worker mapping mismatch is closed for this exact Production SHA. No manual deploy, rollback or traffic mutation occurred.
+
+### Billing / exact plan / zero-dollar guarantee — NOT VERIFIED
+- Final report SHA-256: `3d65e2074d29fbf04ed6fa1633652c7d10bbe832a5f069f4a2daae9a2bf55cdc`; artifact #16063678337. Overall Controlled Account report remains `PARTIAL_UNVERIFIED` solely on the billable-usage dataset-coverage residual.
+- Billable Usage V2 usage and cost each returned HTTP 403; sanitized Cloudflare code `1171`. V1 info returned HTTP 200 with `covered=false` and zero subscription rows; no V1 usage records were available for the account.
+- Billing profile and unpaid-invoice details returned HTTP 404. Empty subscription/history/credit results are not proof of zero charges. Workers AI adaptive analytics is an estimate, not a billing meter.
+- Worker setting `usage_model=standard` is a Paid/Enterprise risk signal. Cloudflare's current pricing documentation states Workers Paid customers have access to Standard while Enterprise accounts use contract-defined usage models; Workers Paid has a $5/month minimum. This is not itself an authoritative plan/invoice result, but it precludes a zero-cost assertion.
+- The allowlisted Workers AI model `@cf/zai-org/glm-4.7-flash` is available on Workers Free with a 10,000-Neuron/day no-charge allocation. This does not exclude a separate Workers Paid subscription/account charge.
+- No Cloudflare token scope, Billing Read permission, account, billing, secret, Worker settings, deployment, or traffic changes were made.
+
+### Final classification and safety
+- Worker source-to-active-traffic mapping: **CLOSED — PASS** for `b73c6f3...`.
+- Exact Workers plan / charges / $0 guarantee: **OPEN — NOT VERIFIABLE** through the currently available read-only dataset. Do not describe the Cloudflare environment as confirmed zero-dollar.
+- Independent evidence file: `evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md`; SHA-256 `c3a483b7cbe75300abfc95f28509f6c45232240ef90e41f19ce9632954e4a734`.
+- Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7483642334.
+- Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
