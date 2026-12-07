@@ -33,11 +33,11 @@ Production PR #188 is already merged at `3e1ac52f1bc0467e8c20abe9bc8009bfa489be4
 
 The Gemini production gate still requires:
 1. Existing active configured Gemini key;
-2. exact configured Project ID `gen-lang-client-0662154680`? No: the authoritative Project ID supplied in the AI Studio screenshot is `gen-lang-client-0662159229`, and configured/confirmed IDs must match that exact value;
+2. configured Project ID must exactly equal `gen-lang-client-0662159229` and the confirmed Project ID must match it;
 3. offline SHA-256 of the active configured key matching `GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256`;
 4. `GEMINI_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE`;
 5. `GEMINI_API_ZERO_COST_CONFIRMED_KEY_TYPE=AUTH`;
-6. `GEMINI_API_ZERO_COST_CONFIRMED=true).
+6. `GEMINI_API_ZERO_COST_CONFIRMED=true`.
 
 The AI Studio Free-tier visual evidence now closes the project Free-tier evidence item as owner-supplied visual evidence. It does **not** establish Key Type AUTH or the exact active-key fingerprint/Streamlit Secrets binding. The credential disclosure prevents safe use of that pasted value; no provider inference is performed.
 
