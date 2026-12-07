@@ -41,7 +41,8 @@ TRANSCRIBE_MAX_BYTES = 8 * 1024 * 1024
 # ID. Other providers and dynamic agents remain blocked from paid dispatch.
 ZERO_COST_API_PROVIDER_KEYS = frozenset({"gemini", "cloudflare_workers_ai"})
 GEMINI_ZERO_COST_MODEL_ALLOWLIST = frozenset({
-    "gemini-3.8-flash",
+    # Models explicitly listed with Free Tier input/output pricing.
+    # Search/Maps grounding is not enabled by this API adapter.
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
@@ -50,6 +51,8 @@ GEMINI_FREE_TIER_CONFIRMATION_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED"
 GEMINI_PROJECT_ID_SETTING = "GEMINI_PROJECT_ID"
 GEMINI_CONFIRMED_PROJECT_ID_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID"
 GEMINI_CONFIRMED_KEY_SHA256_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_KEY_SHA256"
+GEMINI_CONFIRMED_BILLING_TIER_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_BILLING_TIER"
+GEMINI_CONFIRMED_KEY_TYPE_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_KEY_TYPE"
 GEMINI_PROJECT_ID_PATTERN = re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
 
 # Cloudflare Workers AI: only the non-frontier model explicitly documented as
@@ -520,14 +523,11 @@ def get_model_candidates(seat: Seat) -> Tuple[str, ...]:
 
 
 def gemini_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
-    """Require explicit Free-tier confirmation and the active configured Gemini key.
+    """Require a Free-project, Auth-key, project-ID and key-fingerprint binding.
 
-    Backward compatibility: an existing deployment that has only the original
-    GEMINI_API_ZERO_COST_CONFIRMED flag remains valid. If any project/key binding
-    field is configured, all three binding values must be complete and match.
-    This prevents partially configured or stale stronger attestations from
-    silently falling back to legacy mode. The flag is still an operator
-    attestation, not a Google billing-state API.
+    These are owner attestations: this application cannot query Google billing
+    state or independently inspect AI Studio project settings. Boolean-only
+    legacy confirmation is intentionally rejected.
     """
     value = str(_setting((GEMINI_FREE_TIER_CONFIRMATION_SETTING,)) or "").strip().lower()
     if value not in {"1", "true", "yes", "on"}:
@@ -546,9 +546,6 @@ def gemini_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
             supplied_credential, configured_credential
         ):
             return False
-        # The voice entry point historically receives the captured credential
-        # directly. Preserve that contract when no setting lookup is available;
-        # whenever a configured key exists, the supplied key must match it.
         active_credential = configured_credential or supplied_credential
 
     if not active_credential:
@@ -561,26 +558,24 @@ def gemini_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
     expected_fingerprint = str(
         _setting((GEMINI_CONFIRMED_KEY_SHA256_SETTING,)) or ""
     ).strip().lower()
+    confirmed_billing_tier = str(
+        _setting((GEMINI_CONFIRMED_BILLING_TIER_SETTING,)) or ""
+    ).strip().upper()
+    confirmed_key_type = str(
+        _setting((GEMINI_CONFIRMED_KEY_TYPE_SETTING,)) or ""
+    ).strip().upper()
 
-    # Preserve the original production configuration when none of the newer
-    # binding fields exists. The explicit Free-tier flag and active credential
-    # remain mandatory; voice uses the credential passed by the application.
-    if not any((project_id, confirmed_project_id, expected_fingerprint)):
-        return True
-
-    # Once project/key binding is used, require the complete tuple AND the
-    # stored active key. Never downgrade a partial or unconfigured binding.
+    # Every proof field is mandatory. No legacy or partial-binding downgrade.
     if (
         not GEMINI_PROJECT_ID_PATTERN.fullmatch(project_id)
         or not GEMINI_PROJECT_ID_PATTERN.fullmatch(confirmed_project_id)
         or project_id != confirmed_project_id
         or not re.fullmatch(r"[0-9a-f]{64}", expected_fingerprint)
+        or confirmed_billing_tier != "FREE"
+        or confirmed_key_type != "AUTH"
     ):
         return False
 
-    # For text dispatch active_credential comes from the current Secret. For
-    # voice dispatch it is the credential supplied by the caller (and checked
-    # above against any configured Secret). Bind the exact credential in use.
     actual_fingerprint = hashlib.sha256(active_credential.encode("utf-8")).hexdigest()
     return hmac.compare_digest(expected_fingerprint, actual_fingerprint)
 
@@ -866,6 +861,7 @@ def _canonical_error_classification(error_class: str) -> str:
         "not_configured": "AUTHENTICATION_ERROR",
         "deadline_exceeded": "TIMEOUT",
         "execution_identity_mismatch": "API_ERROR",
+        "gemini_execution_identity_mismatch": "EXECUTION_IDENTITY_MISMATCH",
         "response_too_large": "API_ERROR",
         "provider_error": "API_ERROR",
         "api_error": "API_ERROR",
@@ -895,6 +891,7 @@ def _friendly_error_class(error_class: str) -> str:
         "NETWORK_ERROR": "NETWORK_ERROR",
         "TIMEOUT": "TIMEOUT",
         "UNKNOWN": "UNKNOWN",
+        "EXECUTION_IDENTITY_MISMATCH": "EXECUTION_IDENTITY_MISMATCH",
     }
     return labels.get(_canonical_error_classification(error_class), "UNKNOWN")
 
@@ -1216,6 +1213,13 @@ def _provider_attachments(attachments: Optional[list[dict]]) -> list[dict]:
     return safe
 
 
+def _gemini_model_identity_matches(requested: str, reported: str) -> bool:
+    """Match a stable Gemini model ID to Google's output-only concrete revision."""
+    req = str(requested or "").strip().lower()
+    rep = str(reported or "").strip().lower()
+    return bool(req and rep and (rep == req or rep.startswith(req + "-")))
+
+
 def _deepseek_model_identity_matches(requested: str, reported: str) -> bool:
     """Accept canonical DeepSeek IDs and their documented deployed-version aliases.
 
@@ -1357,13 +1361,37 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             else:
                 parts.append({"text": f"Attached binary file not extracted: {att['name']}"})
         data = _post(seat.endpoint.format(model=model), {"x-goog-api-key": key, "Content-Type": "application/json"}, {"contents": [{"role": "user", "parts": parts}], "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS}}, timeout, deadline, 0)
+        if not isinstance(data, dict):
+            raise ProviderError("Gemini response envelope is invalid", 200, "gemini_execution_identity_mismatch")
         text = _gemini_text(data)
-        # Gemini generateContent does not reliably return a top-level `model`
-        # field. The official endpoint path itself contains the exact requested
-        # model, so anchor execution identity to that explicit cascade candidate
-        # rather than converting a successful response into a false
-        # `Provider identity missing` failure.
-        provider_reported_model = str((data.get("model") if isinstance(data, dict) else "") or model).strip()
+        # Only Google output-only modelVersion is accepted as provider identity.
+        # Never substitute the requested path model when the response omits it.
+        provider_reported_model = str(data.get("modelVersion") or "").strip()
+        if not provider_reported_model:
+            raise ProviderError("Gemini response omitted modelVersion", 200, "gemini_execution_identity_mismatch")
+        if not _gemini_model_identity_matches(model, provider_reported_model):
+            raise ProviderError("Gemini modelVersion did not match requested model", 200, "gemini_execution_identity_mismatch")
+        response_id = str(data.get("responseId") or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", response_id):
+            response_id = ""
+        usage_source = data.get("usageMetadata")
+        usage_metadata: dict = {}
+        if isinstance(usage_source, dict):
+            for source_key, target_key in (
+                ("promptTokenCount", "prompt_token_count"),
+                ("cachedContentTokenCount", "cached_content_token_count"),
+                ("candidatesTokenCount", "candidates_token_count"),
+                ("toolUsePromptTokenCount", "tool_use_prompt_token_count"),
+                ("thoughtsTokenCount", "thoughts_token_count"),
+                ("totalTokenCount", "total_token_count"),
+            ):
+                token_value = usage_source.get(source_key)
+                if isinstance(token_value, int) and not isinstance(token_value, bool) and 0 <= token_value <= 10**12:
+                    usage_metadata[target_key] = token_value
+            service_tier = str(usage_source.get("serviceTier") or "").strip()
+            if service_tier and re.fullmatch(r"[A-Za-z0-9_-]{1,32}", service_tier):
+                usage_metadata["service_tier"] = service_tier
+        provider_model_version = provider_reported_model
 
     elif seat.kind == "anthropic":
         content: list[dict] = [{"type": "text", "text": prompt}]
@@ -1513,14 +1541,22 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         return {"text": text, "provider_reported_model": provider_reported_model, "__runtime_attestation": _take_runtime_payload_attestation()}
     if seat.key == "gemini":
         attestation = _take_runtime_payload_attestation()
+        result = {
+            "text": text,
+            "provider_reported_model": provider_reported_model,
+            "provider_model_version": provider_model_version,
+            "provider_response_id": response_id,
+            "provider_usage_metadata": usage_metadata,
+        }
         if attestation:
-            return {"text": text, "provider_reported_model": provider_reported_model, "__runtime_attestation": attestation}
+            result["__runtime_attestation"] = attestation
+        return result
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY:
         return {"text": text, "provider_reported_model": provider_reported_model}
     return text
 
 
-def _result(seat: Seat, status: str, model: str, content: str, error: Optional[str], started: float, attempted: list[str], authenticated: bool = False, request_id: str = "", round_no: int = 0, attempt_diagnostics: Optional[list[dict]] = None, provider_reported_model: str = "") -> dict:
+def _result(seat: Seat, status: str, model: str, content: str, error: Optional[str], started: float, attempted: list[str], authenticated: bool = False, request_id: str = "", round_no: int = 0, attempt_diagnostics: Optional[list[dict]] = None, provider_reported_model: str = "", provider_model_version: str = "", provider_response_id: str = "", provider_usage_metadata: Optional[dict] = None) -> dict:
     normalized_model = str(model or "").strip()
     safe_classification = ""
     if error:
@@ -1626,6 +1662,9 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
         "model": normalized_model,
         "executed_model": normalized_model,
         "provider_reported_model": str(provider_reported_model or "").strip(),
+        "provider_model_version": str(provider_model_version or "").strip(),
+        "provider_response_id": str(provider_response_id or "").strip(),
+        "provider_usage_metadata": dict(provider_usage_metadata or {}),
         "classification": safe_classification,
         "content": content,
         "error": error,
@@ -1774,11 +1813,11 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
     # explicit at the cascade boundary. Execution identity mismatches remain
     # terminal because they indicate that the provider did not execute the
     # requested model identity.
-    terminal = {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch"}
+    terminal = {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch", "gemini_execution_identity_mismatch"}
 
     def _cascade_decision(exc: ProviderError, classification: str, index: int) -> tuple[str, str]:
         has_next = index < len(candidates) - 1
-        if exc.error_class == "execution_identity_mismatch":
+        if exc.error_class in {"execution_identity_mismatch", "gemini_execution_identity_mismatch"}:
             return ("CASCADE_STOP", "EXECUTION_IDENTITY_MISMATCH")
         if exc.error_class in terminal:
             return ("CASCADE_STOP", str(exc.error_class).upper())
@@ -1867,18 +1906,36 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     "transport_response_attached": True,
                 })
             provider_reported_model = ""
+            provider_model_version = ""
+            provider_response_id = ""
+            provider_usage_metadata: dict = {}
             if isinstance(raw_response, dict) and "text" in raw_response:
                 content = str(raw_response.get("text") or "").strip()
                 provider_reported_model = str(raw_response.get("provider_reported_model") or "").strip()
+                provider_model_version = str(raw_response.get("provider_model_version") or provider_reported_model).strip()
+                provider_response_id = str(raw_response.get("provider_response_id") or "").strip()
+                raw_usage = raw_response.get("provider_usage_metadata")
+                if isinstance(raw_usage, dict):
+                    provider_usage_metadata = dict(raw_usage)
             else:
-                # Backward-compatible test doubles/legacy adapters return text only.
+                # Backward-compatible synthetic test doubles return text only.
+                # The live Gemini HTTP adapter always returns a dict with Google modelVersion.
                 content = str(raw_response or "").strip()
                 if seat.key == "deepseek":
                     raise ProviderError("DeepSeek provider response identity is unavailable", error_class="execution_identity_mismatch")
                 provider_reported_model = executed_model
+                provider_model_version = executed_model if seat.key == "gemini" else ""
             for trace in attempt_diagnostics:
                 trace["final_result"] = "FAILED"
-            result = _result(seat, "SUCCESS", executed_model, content, None, started, attempted, authenticated=True, request_id=request_id, round_no=round_no, attempt_diagnostics=attempt_diagnostics, provider_reported_model=provider_reported_model)
+            result = _result(
+                seat, "SUCCESS", executed_model, content, None, started, attempted,
+                authenticated=True, request_id=request_id, round_no=round_no,
+                attempt_diagnostics=attempt_diagnostics,
+                provider_reported_model=provider_reported_model,
+                provider_model_version=provider_model_version,
+                provider_response_id=provider_response_id,
+                provider_usage_metadata=provider_usage_metadata,
+            )
             # Internal-only audit seam: the exact prompt sent to the official
             # provider is returned transiently so the caller can prove bridge
             # isolation. It is stripped before persistence/UI history.
@@ -1894,8 +1951,15 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             # not actually report.
             provider_reported = str(result.get("provider_reported_model") or "").strip()
             if provider_reported:
-                identity_ok = (_deepseek_model_identity_matches(executed_model, provider_reported)
-                               if seat.key == "deepseek" else provider_reported.lower() == executed_model.lower())
+                identity_ok = (
+                    _deepseek_model_identity_matches(executed_model, provider_reported)
+                    if seat.key == "deepseek"
+                    else (
+                        _gemini_model_identity_matches(executed_model, provider_reported)
+                        if seat.key == "gemini"
+                        else provider_reported.lower() == executed_model.lower()
+                    )
+                )
                 if not identity_ok:
                     raise ProviderError(
                         f"provider reported model {provider_reported!r}, requested {executed_model!r}",
@@ -1913,7 +1977,11 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             # provider-attested model and cascade identity are validated.
             ProviderExecutionContract.validate_success(
                 result, seat.key,
-                identity_matcher=_deepseek_model_identity_matches if seat.key == "deepseek" else None,
+                identity_matcher=(
+                    _deepseek_model_identity_matches if seat.key == "deepseek"
+                    else _gemini_model_identity_matches if seat.key == "gemini"
+                    else None
+                ),
             )
             result["cascade_position"] = attempted.index(executed_model) + 1
             result["executed_cascade_position"] = result["cascade_position"]
@@ -2098,12 +2166,23 @@ def transcribe_audio_gemini(audio_bytes: bytes, mime_type: str, credential: Opti
         attempted.append(model)
         try:
             data = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", {"x-goog-api-key": key, "Content-Type": "application/json"}, {"contents": [{"role": "user", "parts": [{"text": "Transcribe the attached audio exactly as spoken. Return only the transcription. Preserve Arabic, English, numbers, and names. Do not summarize."}, {"inlineData": {"mimeType": mime, "data": encoded}}]}]}, _configured_provider_timeout_seconds())
+            if not isinstance(data, dict):
+                raise ProviderError("Gemini transcription response envelope is invalid", 200, "gemini_execution_identity_mismatch")
+            provider_model_version = str(data.get("modelVersion") or "").strip()
+            if not _gemini_model_identity_matches(model, provider_model_version):
+                raise ProviderError("Gemini transcription modelVersion is missing or mismatched", 200, "gemini_execution_identity_mismatch")
             text = _gemini_text(data)
             if not text:
                 raise ProviderError("Gemini returned no transcription text", error_class="empty_response")
-            return {"status": "SUCCESS", "text": text, "error": None, "model": model, "latency": round(time.perf_counter() - started, 3), "attempted_models": attempted}
+            return {
+                "status": "SUCCESS", "text": text, "error": None,
+                "model": model, "provider_model_version": provider_model_version,
+                "provider_response_id": str(data.get("responseId") or ""),
+                "latency": round(time.perf_counter() - started, 3),
+                "attempted_models": attempted,
+            }
         except ProviderError as exc:
             last_error = exc
-            if exc.error_class in {"not_configured", "configuration", "deadline_exceeded"} or _canonical_error_classification(exc.error_class) == "AUTHENTICATION_ERROR" or index == len(candidates) - 1:
+            if exc.error_class in {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch", "gemini_execution_identity_mismatch"} or _canonical_error_classification(exc.error_class) == "AUTHENTICATION_ERROR" or index == len(candidates) - 1:
                 break
     return {"status": "FAILED", "text": "", "error": _diagnostic(last_error, key), "model": attempted[-1] if attempted else "", "latency": round(time.perf_counter() - started, 3), "attempted_models": attempted}

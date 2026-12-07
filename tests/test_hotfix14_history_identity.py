@@ -34,7 +34,7 @@ def test_council_deduplicates_duplicate_worker_results():
     from unittest.mock import patch
     sys.modules.setdefault("streamlit", types.ModuleType("streamlit"))
     import main
-    r = {"seat":"gemini","name":"Gemini","label":"🔑 Gemini","status":"SUCCESS","mode":"official","model":"m1","executed_model":"m1","content":"ok","attempted_models":["m1"],"request_id":"RID","round":1}
+    r = {"seat":"gemini","name":"Gemini","label":"🔑 Gemini","status":"SUCCESS","mode":"official","model":"m1","executed_model":"m1","provider_reported_model":"m1","content":"ok","attempted_models":["m1"],"request_id":"RID","round":1}
     chat={"messages":[],"result_keys":[],"history_identity_ledger":[]}
     with patch("main._run_round", return_value=[r, dict(r)]):
         out=main._run_council("x",chat,1,{},[],{"gemini":("m1",)},"u","RID")

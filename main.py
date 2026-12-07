@@ -15,7 +15,7 @@ import os
 import streamlit as st
 
 from attachment_utils import normalize_uploaded_files, public_metadata
-from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed
+from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
@@ -1763,7 +1763,7 @@ def _history_attempt_summaries(details: list[dict]) -> list[dict]:
     allowed = {
         "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "PAID_PLAN_REQUIRED",
         "AUTHENTICATION_ERROR", "API_ERROR", "TRANSIENT_PROVIDER_ERROR", "INVALID_REQUEST", "NETWORK_ERROR",
-        "TIMEOUT", "UNKNOWN", "DISPATCH_REJECTED", "NOT_EXECUTED", "EXECUTION_STARTED", "PROVIDER_ERROR", "SUCCESS",
+        "TIMEOUT", "UNKNOWN", "EXECUTION_IDENTITY_MISMATCH", "DISPATCH_REJECTED", "NOT_EXECUTED", "EXECUTION_STARTED", "PROVIDER_ERROR", "SUCCESS",
     }
     summaries: list[dict] = []
     for detail in details or []:
@@ -1864,7 +1864,7 @@ def _public_result(result: dict) -> dict:
             event["classification"] = PUBLIC_NO_RESPONSE
     classification = str(public.get("classification") or "").strip().upper()
     allowed_classes = {"NOT_CONFIGURED", "REQUEST_CREATED", "DISPATCH_REJECTED", "NOT_EXECUTED", "EXECUTION_STARTED", "PROVIDER_ERROR", "TRANSIENT_PROVIDER_ERROR", "MODEL_UNAVAILABLE", "QUOTA_ERROR", "SUCCESS",
-                       "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR", "INVALID_REQUEST", "NETWORK_ERROR", "TIMEOUT", "UNKNOWN", "NO_FREE_MODEL_CONFIGURED"}
+                       "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR", "INVALID_REQUEST", "NETWORK_ERROR", "TIMEOUT", "UNKNOWN", "EXECUTION_IDENTITY_MISMATCH", "NO_FREE_MODEL_CONFIGURED"}
     # HOTFIX128: no attempted model means no provider API error can be claimed.
     if not [m for m in (public.get("attempted_models") or []) if str(m).strip()]:
         if classification in {"API_ERROR", "PROVIDER_ERROR", "UNKNOWN"}:
@@ -2019,9 +2019,13 @@ if (el) setTimeout(()=>{{ el.remove(); }}, {int(remaining * 1000)});
 
 def _provider_identity_matches(seat_key: str, executed_model: str, reported_model: str) -> bool:
     if not reported_model:
-        return True
+        # Gemini success must carry Google's actual modelVersion; a requested
+        # endpoint path is not a substitute for provider output attestation.
+        return str(seat_key or "").lower() != "gemini"
     if seat_key == "deepseek":
         return _deepseek_model_identity_matches(executed_model, reported_model)
+    if str(seat_key or "").lower() == "gemini":
+        return _gemini_model_identity_matches(executed_model, reported_model)
     return reported_model.lower() == executed_model.lower()
 
 
@@ -3118,7 +3122,23 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     provider_reported_model = str(result.get("provider_reported_model") or "").strip()
                     if not _provider_identity_matches(seat_key, executed_model, provider_reported_model):
                         raise RuntimeError(f"Provider identity invariant violated: {provider_reported_model!r} != {executed_model!r}")
-                    chat["messages"].append({"role": "assistant", "id": uuid.uuid4().hex, "seat": result["name"], "seat_key": seat_key, "label": result["label"], "content": result["content"], "round": round_no, "mode": "official", "model": executed_model, "executed_model": executed_model, "provider_reported_model": provider_reported_model, "cascade_position": int(result.get("cascade_position") or len(attempted_models) or 0), "room_slot": int(next((s.room_slot for s in get_seats() if s.key == seat_key), 0)), "provider_identity": next((s.name for s in get_seats() if s.key == seat_key), result.get("name", "")), "provider_key": seat_key, "agent_type": "API_AGENT", "api_mode": "Official API", "attempted_models": attempted_models, "attempt_summaries": _history_attempt_summaries(result.get("attempt_diagnostics", []) or []), "request_id": request_id, "result_key": result_key, "created_at": _now()})
+                    chat["messages"].append({
+                        "role": "assistant", "id": uuid.uuid4().hex,
+                        "seat": result["name"], "seat_key": seat_key, "label": result["label"],
+                        "content": result["content"], "round": round_no, "mode": "official",
+                        "model": executed_model, "executed_model": executed_model,
+                        "provider_reported_model": provider_reported_model,
+                        "provider_model_version": str(result.get("provider_model_version") or provider_reported_model),
+                        "provider_response_id": str(result.get("provider_response_id") or ""),
+                        "provider_usage_metadata": dict(result.get("provider_usage_metadata") or {}),
+                        "cascade_position": int(result.get("cascade_position") or len(attempted_models) or 0),
+                        "room_slot": int(next((s.room_slot for s in get_seats() if s.key == seat_key), 0)),
+                        "provider_identity": next((s.name for s in get_seats() if s.key == seat_key), result.get("name", "")),
+                        "provider_key": seat_key, "agent_type": "API_AGENT", "api_mode": "Official API",
+                        "attempted_models": attempted_models,
+                        "attempt_summaries": _history_attempt_summaries(result.get("attempt_diagnostics", []) or []),
+                        "request_id": request_id, "result_key": result_key, "created_at": _now(),
+                    })
             keys = set(chat.get("result_keys", []))
             keys.update(f"{request_id}:{round_no}:{r.get('seat', '')}" for r in round_results)
             chat["result_keys"] = list(keys)[-MAX_CHAT_MESSAGES:]
@@ -4498,7 +4518,23 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             for detail in message.get("attempt_summaries", []) or []:
                 _render_temporary_attempt_diagnostic(detail)
             st.caption(f"Executed model: `{executed_model or displayed_model}`")
-            if message.get("provider_reported_model"):
+            provider_model_version = str(message.get("provider_model_version") or message.get("provider_reported_model") or "").strip()
+            if seat.key == "gemini":
+                if provider_model_version:
+                    st.caption(f"Google modelVersion (provider response): `{provider_model_version}`")
+                response_id = str(message.get("provider_response_id") or "").strip()
+                if response_id:
+                    st.caption(f"Google responseId: `{response_id}`")
+                usage = message.get("provider_usage_metadata") if isinstance(message.get("provider_usage_metadata"), dict) else {}
+                usage_parts = []
+                for key, label in (("prompt_token_count", "input"), ("candidates_token_count", "output"), ("thoughts_token_count", "thinking"), ("total_token_count", "total")):
+                    if isinstance(usage.get(key), int):
+                        usage_parts.append(f"{label} {usage[key]}")
+                if usage.get("service_tier"):
+                    usage_parts.append(f"serviceTier {usage['service_tier']}")
+                if usage_parts:
+                    st.caption("Google usageMetadata: " + " · ".join(usage_parts))
+            elif message.get("provider_reported_model"):
                 st.caption(f"Provider model: `{message.get('provider_reported_model')}`")
             st.markdown(_display_safe_agent_content(message.get("content", "")))
             _voice_player(message.get("content", ""))

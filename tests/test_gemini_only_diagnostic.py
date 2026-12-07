@@ -19,19 +19,19 @@ def test_gemini_only_diagnostic_calls_only_gemini(monkeypatch):
         return {
             "seat": seat.key,
             "status": "SUCCESS",
-            "attempted_models": ["gemini-3.8-flash"],
+            "attempted_models": ["gemini-3.1-flash-lite"],
         }
 
     monkeypatch.setattr(main, "diagnostic_seat", fake_diagnostic)
     result = main._run_gemini_only_diagnostic(
         {"gemini": "gemini-token", "cloudflare_workers_ai": "must-not-be-used"},
         {
-            "gemini": ("gemini-3.8-flash",),
+            "gemini": ("gemini-3.1-flash-lite",),
             "cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",),
         },
     )
 
-    assert calls == [("gemini", "gemini-token", ("gemini-3.8-flash",))]
+    assert calls == [("gemini", "gemini-token", ("gemini-3.1-flash-lite",))]
     assert result["seat"] == "gemini"
     assert result["status"] == "SUCCESS"
 
