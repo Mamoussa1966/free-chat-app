@@ -1810,17 +1810,6 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             if model_candidates is not None
             else get_model_candidates_for_dispatch(seat)
         )
-    elif seat.key == "gemini":
-        # Revalidate every caller-supplied candidate at the final provider
-        # boundary. During first acceptance this permits only the pinned
-        # gemini-3.1-flash-lite candidate and prevents stale/legacy callers
-        # from cascading to another configured model.
-        approved = set(get_model_candidates_for_dispatch(seat))
-        selected_candidates = (
-            tuple(model for model in supplied_candidates if model in approved)
-            if model_candidates is not None
-            else get_model_candidates_for_dispatch(seat)
-        )
     else:
         selected_candidates = (
             model_candidates if model_candidates is not None
