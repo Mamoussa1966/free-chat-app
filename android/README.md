@@ -26,17 +26,46 @@ Download the asset named `app-debug.apk` on the Android phone. Open it from Down
 
 The phone needs an internet connection. The app is a WebView client, not a separate offline AI engine. Google OAuth flows that leave the approved in-app origins may complete in the external browser and may require a separate sign-in in the app.
 
-## Updates without downloading another APK
+## Automatic web updates and verified Android APK updates
 
-The Android package is a thin WebView shell around the hosted AI Council service. The Python/Streamlit interface, room layout, branding, and other web-delivered features are served remotely. When those files are updated and the hosted service redeploys, the existing installed APK displays the updated app on its next page load; no new APK file is required for web-only changes.
+The Android package is a thin WebView shell around the hosted AI Council service. The Python/Streamlit interface, room layout, branding and other web-delivered features are served remotely. When those files are updated and the hosted service redeploys, the installed APK displays the updated app on its next page load; no APK download is needed for web-only changes.
 
-Changes to the native Android shell itself (Java code, Android permissions, embedded launcher resources, or package configuration) are different: they require a newly built APK and Android's normal installation confirmation. An ordinary Android app cannot silently replace its own installed package. This project does not request device-owner privileges, install packages in the background, or use a paid app store.
+For native Android changes, the app checks the latest public `android-vX.Y.Z` GitHub Release when it opens (at most once every six hours). When a newer release exists, it shows an Arabic update banner. After the user taps **تحديث**, the app downloads the APK and detached SHA-256 checksum, verifies the checksum, package ID, version code and exact match with the installed signing certificate, then passes the APK to Android's `PackageInstaller`. Android displays its normal installation confirmation; the app never silently replaces itself.
 
-The displayed **الإصدار 1.0.9** label identifies the currently published Android shell. Web-only updates do not change that native package version.
+On Android 8 and later, the user may need to allow AI Council to install app updates from this source once in Android Settings. Returning to AI Council and tapping **تحديث** again starts the verified update. Public GitHub endpoints are used; no paid service or provider API is involved.
 
-## Signing and future updates
+The version badge beside the canonical logo and the APK build both read `android/version.properties`, preventing the displayed version from drifting from the published package.
 
-The first public build is a **debug-signed community APK** produced by GitHub Actions. No private signing key is stored in this public repository. GitHub-hosted build jobs use an isolated debug key, so a later build may have a different signing certificate. Until a private owner-controlled signing key is configured, installing a later build may require uninstalling the previous APK first and then installing the new one. Uninstalling removes local WebView cookies and local app data; sign in again after reinstalling. Server-side conversations remain governed by the existing AI Council account and storage.
+## Owner-controlled signing key — required before Production merge
+
+Production APK publishing fails closed unless all four repository Actions secrets are present. Create one long-lived owner-controlled JKS signing key locally and keep a secure offline backup. Never commit the keystore or paste its password or Base64 data into a chat, issue, PR, log or source file.
+
+Example local key creation (choose your own strong passwords and retain them securely):
+
+```bash
+keytool -genkeypair -v \
+  -keystore ai-council-release.jks \
+  -storetype JKS \
+  -keyalg RSA -keysize 4096 -validity 10000 \
+  -alias aicouncil \
+  -dname "CN=AI Council, O=AI Council, C=SA"
+base64 -w0 ai-council-release.jks
+```
+
+In the repository's **Settings → Secrets and variables → Actions**, create these four repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: the Base64 output of the JKS file.
+- `ANDROID_KEYSTORE_PASSWORD`: the JKS store password.
+- `ANDROID_KEY_ALIAS`: `aicouncil` (or the alias selected during key creation).
+- `ANDROID_KEY_PASSWORD`: the private key password.
+
+Do not merge this updater PR or trigger a Production APK release until the four secrets have been saved. Pull-request validation can build using the disposable runner key, but the Production release job requires the persistent key and will stop before publishing if it is absent.
+
+## One-time migration from earlier preview APKs
+
+The already-published v1.0.9 and v1.0.11 APKs were signed with different disposable GitHub runner keys. Android cannot accept a new certificate as an in-place update. Users on those preview builds must uninstall **AI Council only** once, then install the first stable-key APK. This clears the local WebView session/cookies, so they must sign in again. Server-side account conversations remain stored in the existing AI Council account. The separate Streamlit app and server data are not deleted.
+
+After that one-time migration, every future APK signed with the same owner-controlled key and a higher version code can update over the existing installation without uninstalling it or clearing its app data. Android still shows its normal installation confirmation.
 
 Do not trust APKs or update instructions sent outside the repository's official Releases page.
 
