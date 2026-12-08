@@ -99,10 +99,16 @@ jobs:
           ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
         run: |
+          set -euo pipefail
+          APP_VERSION_CODE="$(awk -F= '$1 == "appVersionCode" { print $2 }' android/version.properties)"
+          APP_VERSION_NAME="$(awk -F= '$1 == "appVersionName" { print $2 }' android/version.properties)"
+          [[ "$APP_VERSION_CODE" =~ ^[0-9]+$ ]]
+          [[ "$APP_VERSION_NAME" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]
           gradle --no-daemon :app:lintDebug :app:assembleDebug -p android \
-            -PappVersionCode="${GITHUB_RUN_NUMBER}" \
-            -PappVersionName="1.0.${GITHUB_RUN_NUMBER}"
+            -PappVersionCode="$APP_VERSION_CODE" \
+            -PappVersionName="$APP_VERSION_NAME"
 
       - name: Verify package identity, install signature, and checksum
         shell: bash
@@ -158,7 +164,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="android-v1.0.${GITHUB_RUN_NUMBER}"
+          app_version_name="$(awk -F= '$1 == "appVersionName" { print $2 }' android/version.properties)"
+          [[ "$app_version_name" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]
+          tag="android-v${app_version_name}"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "ANDROID_RELEASE_BLOCKED: $tag already exists."
             exit 1
