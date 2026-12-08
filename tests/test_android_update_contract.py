@@ -51,7 +51,7 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     ).read_text(encoding="utf-8")
 
     required_fragments = (
-        "releases/latest",
+        "releases?per_page=30",
         'MessageDigest.getInstance("SHA-256")',
         "getPackageArchiveInfo(",
         "versionCode(candidate) != expectedVersionCode",
@@ -66,6 +66,17 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
 
     assert "addJavascriptInterface(" not in source
     assert "http://" not in source
+
+    activity = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    assert "protected void onResume()" in activity
+    assert "updateManager.checkForUpdates(false)" in activity
+
+    assert "update_waiting_install_confirmation" in (
+        ROOT / "android/app/src/main/res/values/strings.xml"
+    ).read_text(encoding="utf-8")
 
 
 def test_package_installer_update_permission_and_status_receiver_are_declared():
