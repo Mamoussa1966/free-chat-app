@@ -42,27 +42,40 @@ def test_gemini_dispatch_requires_explicit_free_tier_confirmation(monkeypatch):
     assert "Free Tier" in providers.provider_zero_cost_policy_block_reason(SEATS["gemini"])
 
 
-def test_gemini_dispatch_filters_only_officially_listed_free_models(monkeypatch):
+def test_gemini_dispatch_preserves_secret_but_pins_first_smoke_to_one_free_model(monkeypatch):
+    configured_models = (
+        "gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,"
+        "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3-flash,"
+        "gemini-3.1-flash-lite,gemini-2.5-flash,gemini-2.5-flash-lite,"
+        "gemini-2.0-flash"
+    )
     values = {
         "GEMINI_API_KEY": "fake-gemini-key",
-        "GEMINI_FREE_MODELS": (
-            "gemini-3.6-flash,"
-            "gemini-3.5-flash,gemini-2.5-flash,gemini-2.0-flash,"
-            "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
-        ),
+        "GEMINI_FREE_MODELS": configured_models,
         **_confirmed_gemini_settings("fake-gemini-key"),
     }
     monkeypatch.setattr(providers, "_setting", _setting(values))
 
+    # The original ten-item Secret remains the raw configured list.
+    assert providers.get_model_candidates(SEATS["gemini"]) == tuple(configured_models.split(","))
+    # Only the exact first-smoke candidate is exposed to dispatch.
     assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == (
-        "gemini-3.6-flash",
-        "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
     )
-    # The deprecated gemini-3.5-flash alias must not be sent because Google
-    # automatically redirects it to gemini-3.6-flash.
-    assert "gemini-3.5-flash" not in providers.get_model_candidates_for_dispatch(SEATS["gemini"])
     assert providers.provider_zero_cost_policy_block_reason(SEATS["gemini"]) == ""
+
+
+def test_gemini_first_smoke_pin_fails_closed_when_not_configured(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "fake-gemini-key",
+        "GEMINI_FREE_MODELS": "gemini-3.6-flash,gemini-3.5-flash-lite",
+        **_confirmed_gemini_settings("fake-gemini-key"),
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+
+    # If the pinned model is absent from the owner's list, the live allowlist
+    # is empty. The production user-submission gate rejects before call_seat.
+    assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == ()
 
 
 def test_all_non_gemini_api_providers_are_blocked_before_provider_dispatch(monkeypatch):

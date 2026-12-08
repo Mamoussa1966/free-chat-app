@@ -47,6 +47,10 @@ GEMINI_ZERO_COST_MODEL_ALLOWLIST = frozenset({
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
 })
+# Initial live acceptance is intentionally pinned to one documented Free model.
+# The owner's broader GEMINI_FREE_MODELS Secret remains untouched; this pin is
+# released only by a separately reviewed change after the first smoke is proven.
+GEMINI_FIRST_LIVE_SMOKE_MODEL = "gemini-3.1-flash-lite"
 GEMINI_FREE_TIER_CONFIRMATION_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED"
 GEMINI_PROJECT_ID_SETTING = "GEMINI_PROJECT_ID"
 GEMINI_CONFIRMED_PROJECT_ID_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID"
@@ -654,10 +658,15 @@ def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
         return ()
     configured_models = get_model_candidates(seat)
     if seat.key == "gemini":
-        return tuple(
-            model for model in configured_models
-            if model in GEMINI_ZERO_COST_MODEL_ALLOWLIST
-        )
+        # Keep the full user-owned Secret intact, but expose only the approved
+        # first-smoke model. No alternate candidate is admitted during initial
+        # acceptance, even when more models are configured and allowlisted.
+        if (
+            GEMINI_FIRST_LIVE_SMOKE_MODEL not in GEMINI_ZERO_COST_MODEL_ALLOWLIST
+            or GEMINI_FIRST_LIVE_SMOKE_MODEL not in configured_models
+        ):
+            return ()
+        return (GEMINI_FIRST_LIVE_SMOKE_MODEL,)
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY and seat.kind == "cloudflare_workers_ai":
         # One model only: no intra-provider model fallback when the daily Free
         # allocation or transient capacity limit is reached.
