@@ -84,7 +84,7 @@ def _load_android_app_version() -> str:
             if line.strip() and not line.lstrip().startswith("#") and "=" in line
         )
     version = properties.get("appVersionName", "").strip()
-    if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", version):
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise RuntimeError("Android application version properties are invalid.")
     return version
 
