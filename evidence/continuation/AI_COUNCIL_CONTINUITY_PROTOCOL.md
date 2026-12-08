@@ -587,3 +587,17 @@ These rules are mandatory for every daily report and interactive continuation:
 8. Keep the three evidence layers synchronized when a material authorized delta occurs: personal continuity; permanent GitHub Baseline + Current State + newest Issue #79 comment; separate result file bound to exact inspected commit and SHA-256.
 9. Preserve exact commit, workflow/run, artifact, report and checksum identifiers. Distinguish owner-attested observations from independently observed GitHub state.
 10. Daily automation remains read-only/report-only; only an interactive owner-authorized continuation may write GitHub evidence. Preserve its existing DAILY / Asia-Riyadh schedule.
+
+
+## PR #199 — branded mobile page icon (2026-12-08)
+
+- PR #199 merged to protected Production `gitops-v0.4-final`; exact current source SHA `4d06256882372d5d382f00f3fd69c11b573296e6`, replacing `f45d844...`.
+- Existing repository logo `ai_council_brand.png` is now the Streamlit `page_icon`. This supports browser favicon and Android Chrome home-screen shortcut behavior; it does not add a standalone PWA manifest/service worker.
+- Exact PR/Push CI succeeded: 1,284 passed / 3 skipped; post-merge AI Council CI, HOTFIX164.15/.16/.17, Supabase Preview, Cloudflare Builds, and Production Status Report succeeded. HOTFIX164.15 optional final-closure publication remained SKIPPED.
+- Exact-Production Controlled Account Acceptance run #48074721689 completed as a read-only collection job; report remains PARTIAL_UNVERIFIED. Artifact #16173208687; artifact ZIP SHA-256 `be1380b16814506ba9574bc6ae64caba7a08faadb0af85d5f71f8f19c4fe1fe8`; report SHA-256 `04a13d938cdc8cd759d1084b3de117cf871cd93e94a08639f817c89d944950d6`.
+- Worker active source mapping PASS (1/1, 100% traffic), Worker health HTTP 200; existing GitHub→Cloudflare integration automatically created a production Worker version at 2026-12-08T13:52:25Z. No manual Worker deploy/settings/traffic operation by this PR.
+- Cloudflare Billable Usage V2 usage/cost remain HTTP 403/code 1171, V1 dataset coverage=false, Workers AI metered usage/cost UNVERIFIED. Analytics is estimate only; account Free/$0 is not independently verified. Retain Cloudflare Workers AI hard hold. Observability setting remains disabled.
+- Supabase Auth/PostgREST reads PASS; CAPTCHA enabled, signup remains enabled, leaked-password protection disabled, password minimum >=12 and <14, TOTP enrolment/verification enabled, password-change reauthentication disabled. No Supabase mutation.
+- Previous owner Runtime attestation is bound only to SHA `f45d844...`; do not reuse it for `4d062568...`. New hosted Streamlit process/runtime attestation and physical handset icon observation are not yet supplied. After hosted app refresh, use Android Chrome ⋮ → Add to Home screen (or Install app if offered) → Add; recreate an old shortcut if cached.
+- Detailed report: `evidence/continuation/20261208-pr199-branded-mobile-icon-production-attestation.md`; SHA-256 `3f1b6a98a87eb3a7b077906acfda10c17972eefb2ef93ee694bbd98cfa9f263f`. Latest Issue #79 comment: #7519233477.
+- Preserve PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS. Do not rerun Gemini or previously successful CI. Do not repeat account read absent a relevant evidence/input change or concrete regression.

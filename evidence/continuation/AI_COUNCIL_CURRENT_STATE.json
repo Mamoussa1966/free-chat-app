@@ -69,22 +69,23 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
+    "head": "4d06256882372d5d382f00f3fd69c11b573296e6",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 197,
+    "latest_merged_pr": 199,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
+    "merge_commit": "4d06256882372d5d382f00f3fd69c11b573296e6",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-07T21:00:25Z",
+    "merged_at_utc": "2026-12-08T13:51:24Z",
     "commit_scope": [
-      "providers.py",
-      "tests/test_zero_cost_api_policy.py"
+      "app.py",
+      "build_release.py",
+      "tests/test_streamlit_app_icon.py"
     ],
-    "summary": "PR #197 retains gemini-3.7-flash as a distinct Standard Free Tier candidate. No production settings, secrets, billing, Cloudflare, Supabase or data changed.",
-    "owner_authorization": "Owner explicitly authorized repository changes, merge and deployment in the 2026-12-07 conversation; strict $0 and no paid/provider calls remain mandatory.",
-    "evidence": "evidence/continuation/20261207-pr191-cloudflare-account-free-hard-hold.md",
-    "evidence_sha256": "08a55ec571bf714aea45991305847aab6113e914",
-    "previous_head": "1e05566382c54d7fbd7800e3573ba61d23901768"
+    "summary": "PR #199 points Streamlit page_icon to the existing AI Council brand image. No provider, secret, billing, Supabase, or account settings changed.",
+    "owner_authorization": "Owner explicitly authorized necessary PR creation, merge and app deployment on 2026-12-08; strict $0 and no unauthorized provider/billing/secret/permission changes remain mandatory.",
+    "evidence": "evidence/continuation/20261208-pr199-branded-mobile-icon-production-attestation.md",
+    "evidence_sha256": "3f1b6a98a87eb3a7b077906acfda10c17972eefb2ef93ee694bbd98cfa9f263f",
+    "previous_head": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f"
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -1247,7 +1248,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7518052718,
+  "latest_issue_79_comment_id": 7519233477,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -1346,12 +1347,12 @@
   },
   "cloudflare_current_head_account_snapshot": {
     "status": "PARTIAL_UNVERIFIED_CURRENT_HEAD",
-    "last_snapshot_run": 47822053603,
-    "last_snapshot_artifact_id": 16061370942,
-    "last_snapshot_artifact_sha256": "1e09ba2ebabe4297496a1375c9059aa4561b9e95f5925a9d83c70cfec0d9bbba",
-    "report_sha256": "ae0b3e53d75c0b775e31fd9036f07ad50b5fbc78e6bcc0b969d71be2a98fcafc",
-    "last_snapshot_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
-    "report_generated_at_utc": "2026-12-07T12:38:02Z",
+    "last_snapshot_run": 48074721689,
+    "last_snapshot_artifact_id": 16173208687,
+    "last_snapshot_artifact_sha256": "be1380b16814506ba9574bc6ae64caba7a08faadb0af85d5f71f8f19c4fe1fe8",
+    "report_sha256": "04a13d938cdc8cd759d1084b3de117cf871cd93e94a08639f817c89d944950d6",
+    "last_snapshot_sha": "4d06256882372d5d382f00f3fd69c11b573296e6",
+    "report_generated_at_utc": "2026-12-08T13:51:33.706485Z",
     "report_overall_status": "PARTIAL_UNVERIFIED",
     "report_is_read_only": true,
     "positive_findings": [
@@ -1381,7 +1382,15 @@
       "artifact_sha256": "1e09ba2ebabe4297496a1375c9059aa4561b9e95f5925a9d83c70cfec0d9bbba",
       "report_is_read_only": true
     },
-    "repeat_guard": "Do not rerun the successful Controlled Account read-only workflow absent a relevant evidence/input change or concrete regression. Do not alter Worker, billing, token, secret, permission or account configuration without separate explicit authorization."
+    "repeat_guard": "Do not repeat this successful read-only controlled account run absent relevant account/source/input change or concrete regression.",
+    "latest_post_pr199_report": {
+      "run_id": 48074721689,
+      "artifact_id": 16173208687,
+      "production_sha": "4d06256882372d5d382f00f3fd69c11b573296e6",
+      "artifact_zip_sha256": "be1380b16814506ba9574bc6ae64caba7a08faadb0af85d5f71f8f19c4fe1fe8",
+      "report_json_sha256": "04a13d938cdc8cd759d1084b3de117cf871cd93e94a08639f817c89d944950d6",
+      "report_status": "PARTIAL_UNVERIFIED"
+    }
   },
   "post_pr169_review": {
     "reviewed_at_date": "2026-12-06",
@@ -2828,7 +2837,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7492960643,
+  "latest_issue_comment_id": 7519233477,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -3433,10 +3442,10 @@
     "official_key_guidance": "https://ai.google.dev/gemini-api/docs/api-key; Google recommends proving replacement is active before disabling/deleting compromised key. New AI Studio keys are Authentication keys since 2026-05-28; verify the type."
   },
   "latest_issue_79_checkpoint": {
-    "id": 7518052718,
-    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7518052718",
+    "id": 7519233477,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7519233477",
     "recorded_at": "2026-12-08",
-    "summary": "Owner Runtime and zero-cost preflight attested on exact Production SHA f45d844; six Gemini candidates locally eligible; no provider selected; zero network/provider/billing probes. Cloudflare hold unchanged."
+    "summary": "PR #199 merged at 4d062568...; CI 1,284 passed/3 skipped; post-merge checks passed; exact-head Controlled Account report PARTIAL_UNVERIFIED; Cloudflare Free/$0 remains unverified; new hosted Runtime attestation is pending."
   },
   "runtime_owner_attestation_after_pr197": {
     "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -3520,5 +3529,120 @@
     "sha256": "389a650d0bbec7437d7fbeb6e75ed9c1f24223269f5f6ea4cffc88c8789caf2d",
     "inspected_production_sha": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
     "report_commit": "996d059372c56cdb8f27e2d876fe92c173e3b2ba"
+  },
+  "pr_199": {
+    "status": "CLOSED_MERGED",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/199",
+    "branch": "feat/branded-mobile-app-icon-20261208",
+    "feature_head": "b226950d11facd0cdf25d8ab8d6bb7db9c5f1a30",
+    "previous_production_sha": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
+    "merge_sha": "4d06256882372d5d382f00f3fd69c11b573296e6",
+    "merged_at_utc": "2026-12-08T13:51:24Z",
+    "changed_files": [
+      "app.py",
+      "build_release.py",
+      "tests/test_streamlit_app_icon.py"
+    ],
+    "summary": "Use existing ai_council_brand.png as Streamlit page_icon; exact-byte release-guard allowlist and targeted regression tests.",
+    "pr_ci_run": 48074474615,
+    "push_ci_run": 48074465273,
+    "full_suite": "1284 passed / 3 skipped",
+    "release_zip_sha256": "3b2e6b232e7effaa3b46630a0100ac674764d5e7cd03fee941c6903abb8d273b",
+    "standalone_pwa": false,
+    "no_provider_inference": true,
+    "no_secret_or_billing_mutation": true
+  },
+  "post_pr199_production_checks": [
+    {
+      "name": "AI Council CI",
+      "run_id": 48074721646,
+      "conclusion": "success"
+    },
+    {
+      "name": "HOTFIX164.15",
+      "run_id": 48074721742,
+      "conclusion": "success",
+      "optional_final_closure_publication": "skipped"
+    },
+    {
+      "name": "HOTFIX164.16",
+      "run_id": 48074721738,
+      "conclusion": "success"
+    },
+    {
+      "name": "HOTFIX164.17",
+      "run_id": 48074721675,
+      "conclusion": "success"
+    },
+    {
+      "name": "Supabase Preview",
+      "conclusion": "success"
+    },
+    {
+      "name": "Cloudflare Workers Builds",
+      "conclusion": "success"
+    },
+    {
+      "name": "Production Status Report",
+      "run_id": 48074895917,
+      "conclusion": "success"
+    }
+  ],
+  "latest_post_pr199_controlled_account": {
+    "run_id": 48074721689,
+    "workflow": "AI Council Controlled Account Acceptance (read-only)",
+    "conclusion": "success",
+    "production_sha": "4d06256882372d5d382f00f3fd69c11b573296e6",
+    "report_status": "PARTIAL_UNVERIFIED",
+    "artifact_id": 16173208687,
+    "artifact_name": "AI-COUNCIL-CONTROLLED-ACCOUNT-ACCEPTANCE-48074721689-1",
+    "artifact_zip_sha256": "be1380b16814506ba9574bc6ae64caba7a08faadb0af85d5f71f8f19c4fe1fe8",
+    "report_json_sha256": "04a13d938cdc8cd759d1084b3de117cf871cd93e94a08639f817c89d944950d6",
+    "embedded_report_sha256": "4c9b7d4d68ecacde4bcd032016244127051181a9d7d8b04c0ea653676177ab10",
+    "cloudflare": {
+      "active_source_mapping": "PASS — 1/1 active serving version mapped to exact Production push; 100% traffic",
+      "worker_health": "PASS — HTTP 200 and service/release identity match",
+      "observability_enabled": false,
+      "billable_usage_v2_usage_http_status": 403,
+      "billable_usage_v2_cost_http_status": 403,
+      "billable_usage_v2_error_code": 1171,
+      "billable_usage_v1_covered": false,
+      "workers_ai_usage": "UNVERIFIED",
+      "workers_ai_cost": "UNVERIFIED",
+      "workers_ai_analytics_estimate": {
+        "window_calendar_days": 31,
+        "inference_count": 6,
+        "neurons": 135.4278,
+        "billing_meter": false
+      },
+      "account_free_or_zero_dollar": "NOT_INDEPENDENTLY_VERIFIED",
+      "automatic_integration_deployment_at_utc": "2026-12-08T13:52:25Z",
+      "manual_worker_operation_by_pr": false
+    },
+    "supabase": {
+      "auth_status": "PASS",
+      "postgrest_status": "PASS",
+      "captcha_enabled": true,
+      "signup_disabled": false,
+      "leaked_password_protection_enabled": false,
+      "password_minimum_at_least_12": true,
+      "password_minimum_at_least_14": false,
+      "totp_enrollment_enabled": true,
+      "totp_verification_enabled": true,
+      "password_change_reauthentication_required": false,
+      "github_linking_configuration": "READY_FOR_OWNER_OAUTH",
+      "private_cloudflare_schema_exposed": false,
+      "private_cloudflare_in_extra_search_path": false
+    },
+    "interpretation": "Collection workflow SUCCESS is distinct from report PARTIAL_UNVERIFIED. No account Free/$0 proof; Cloudflare Workers AI release hard hold remains."
+  },
+  "hosted_runtime_after_pr199": {
+    "status": "NOT_ATTESTED_ON_NEW_PRODUCTION_SHA",
+    "production_sha": "4d06256882372d5d382f00f3fd69c11b573296e6",
+    "prior_owner_attestation_sha": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
+    "prior_runtime_attestation_reusable": false,
+    "streamlit_process_start_pid": "NOT_SUPPLIED_FOR_NEW_SHA",
+    "physical_handset_icon_observation": "AWAITING_OWNER_CONFIRMATION",
+    "next_evidence": "Fresh in-app Runtime diagnostic bound to 4d062568... after Community Cloud refresh; then add Android Chrome shortcut."
   }
 }
