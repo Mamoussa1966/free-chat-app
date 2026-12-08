@@ -37,3 +37,14 @@ def test_streamlit_page_favicon_uses_the_existing_council_brand_artwork():
     width, height = struct.unpack(">II", image_bytes[16:24])
     assert width >= 512
     assert height >= 512
+
+
+def test_release_guard_only_allows_the_exact_branded_app_entrypoint():
+    import build_release
+
+    entrypoint = (REPOSITORY_ROOT / "app.py").read_text(encoding="utf-8")
+    assert build_release._is_exact_approved_app_icon_entrypoint("app.py", entrypoint)
+    assert not build_release._is_exact_approved_app_icon_entrypoint(
+        "app.py", entrypoint.replace("AI Council — Free Cascade", "Changed title")
+    )
+    assert not build_release._is_exact_approved_app_icon_entrypoint("main.py", entrypoint)

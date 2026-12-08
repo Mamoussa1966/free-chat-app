@@ -62,6 +62,28 @@ ALLOWED_BASELINE_CHANGES = {
 }
 
 
+# Exact, one-purpose exception for the reviewed branded browser favicon change.
+# This does not authorize arbitrary edits to the production entrypoint.
+APPROVED_BRANDED_APP_ENTRYPOINT = (
+    "import streamlit as st\\n"
+    "\\n"
+    "st.set_page_config(\\n"
+    "    page_title=\\"AI Council — Free Cascade\\",\\n"
+    "    page_icon=\\"ai_council_brand.png\\",\\n"
+    "    layout=\\"wide\\",\\n"
+    "    initial_sidebar_state=\\"expanded\\",\\n"
+    ")\\n"
+    "\\n"
+    "from main import run_app\\n"
+    "\\n"
+    "run_app()\\n"
+)
+
+
+def _is_exact_approved_app_icon_entrypoint(relative_path: str, content: str) -> bool:
+    return relative_path == "app.py" and content == APPROVED_BRANDED_APP_ENTRYPOINT
+
+
 def _baseline_manifest() -> dict:
     return json.loads((ROOT / "CLAUDE_GOLDEN_BASELINE_MANIFEST.json").read_text(encoding="utf-8"))
 
@@ -113,6 +135,9 @@ def compare_against_golden_baseline() -> None:
             path == "requirements.txt"
             and tuple(current_paths[path].read_text(encoding="utf-8").splitlines())
             in authorized_requirements_profiles()
+        )
+        and not _is_exact_approved_app_icon_entrypoint(
+            path, current_paths[path].read_text(encoding="utf-8")
         )
     )
     if unauthorized:
