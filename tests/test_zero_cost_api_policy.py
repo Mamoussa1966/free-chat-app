@@ -42,27 +42,88 @@ def test_gemini_dispatch_requires_explicit_free_tier_confirmation(monkeypatch):
     assert "Free Tier" in providers.provider_zero_cost_policy_block_reason(SEATS["gemini"])
 
 
-def test_gemini_dispatch_filters_only_officially_listed_free_models(monkeypatch):
+def test_gemini_dispatch_preserves_secret_but_pins_first_smoke_to_one_free_model(monkeypatch):
+    configured_models = (
+        "gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,"
+        "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3-flash,"
+        "gemini-3.1-flash-lite,gemini-2.5-flash,gemini-2.5-flash-lite,"
+        "gemini-2.0-flash"
+    )
     values = {
         "GEMINI_API_KEY": "fake-gemini-key",
-        "GEMINI_FREE_MODELS": (
-            "gemini-3.6-flash,"
-            "gemini-3.5-flash,gemini-2.5-flash,gemini-2.0-flash,"
-            "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
-        ),
+        "GEMINI_FREE_MODELS": configured_models,
         **_confirmed_gemini_settings("fake-gemini-key"),
     }
     monkeypatch.setattr(providers, "_setting", _setting(values))
 
+    # The original ten-item Secret remains the raw configured list.
+    assert providers.get_model_candidates(SEATS["gemini"]) == tuple(configured_models.split(","))
+    # Only the exact first-smoke candidate is exposed to dispatch.
     assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == (
-        "gemini-3.6-flash",
-        "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
     )
-    # The deprecated gemini-3.5-flash alias must not be sent because Google
-    # automatically redirects it to gemini-3.6-flash.
-    assert "gemini-3.5-flash" not in providers.get_model_candidates_for_dispatch(SEATS["gemini"])
     assert providers.provider_zero_cost_policy_block_reason(SEATS["gemini"]) == ""
+
+
+def test_gemini_first_smoke_pin_fails_closed_when_not_configured(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "fake-gemini-key",
+        "GEMINI_FREE_MODELS": "gemini-3.6-flash,gemini-3.5-flash-lite",
+        **_confirmed_gemini_settings("fake-gemini-key"),
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+    monkeypatch.setattr(
+        providers,
+        "call_official",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            AssertionError("Gemini must not be called without the pinned model")
+        ),
+    )
+
+    result = providers.call_seat(
+        SEATS["gemini"], "safe test", "", 1, False, "fake-gemini-key",
+        model_candidates=("gemini-3.6-flash", "gemini-3.5-flash-lite"),
+        request_id="offline-preflight-only",
+    )
+    assert result["status"] == "NO_FREE_MODEL_CONFIGURED"
+    assert result["attempted_models"] == []
+
+
+def test_gemini_live_boundary_filters_stale_or_legacy_candidate_lists(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "fake-gemini-key",
+        "GEMINI_FREE_MODELS": (
+            "gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+        ),
+        **_confirmed_gemini_settings("fake-gemini-key"),
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+    attempted = []
+
+    def fake_call_official(seat, prompt, model, credential, timeout, attachments, *args):
+        attempted.append(model)
+        return {
+            "text": "GEMINI_OK",
+            "provider_reported_model": model,
+            "provider_model_version": model,
+        }
+
+    monkeypatch.setattr(providers, "call_official", fake_call_official)
+
+    result = providers.call_seat(
+        SEATS["gemini"], "safe test", "", 1, False, "fake-gemini-key",
+        model_candidates=(
+            "gemini-3.6-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+        ),
+        request_id="offline-boundary-test",
+    )
+
+    assert attempted == ["gemini-3.1-flash-lite"]
+    assert result["attempted_models"] == ["gemini-3.1-flash-lite"]
+    assert result["executed_model"] == "gemini-3.1-flash-lite"
+    assert result["status"] == "SUCCESS"
 
 
 def test_all_non_gemini_api_providers_are_blocked_before_provider_dispatch(monkeypatch):
