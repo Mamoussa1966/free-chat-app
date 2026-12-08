@@ -10451,3 +10451,18 @@ The pending status recorded in the initial PR #196 addendum is superseded by the
 - Supabase Auth read: CAPTCHA enabled; signup not disabled; leaked-password protection disabled; min password length at least 12 (not 14); TOTP enrollment/verification enabled. No Auth/RLS/database write occurred.
 - No provider inference/API request, no billing probe, no database write, no Auth/RLS write, and no Cloudflare Worker deployment/settings mutation occurred. Strict $0 policy retained. Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
 - Durable continuation: `evidence/continuation/20261208-pr197-gemini-37-free-tier-added.md`.
+
+---
+
+## 2026-12-08 — PR #197 current Production Runtime and local preflight accepted
+
+- Owner supplied a fresh in-app Streamlit Runtime diagnostic for exact Production SHA `f45d844b8344c2e851cb8ced5d3083fa7f6e987f`: source `git_rev_parse_HEAD`; reference branch `gitops-v0.4-final`; Runtime Match=True.
+- GitHub REST independently re-read `refs/heads/gitops-v0.4-final` and confirmed its SHA is exactly `f45d844b8344c2e851cb8ced5d3083fa7f6e987f`. Classification: **PASS — OWNER-ATTESTED EXACT PRODUCTION SHA MATCH**.
+- Current Streamlit process start: `2026-12-08 16:01:33 AST / 13:01:33 UTC`; PID 293; process metadata source `linux_procfs` as reported by the owner. The assistant did not independently inspect the hosted process table or remote `/proc`.
+- HOTFIX123 Release Identity Gate PASS; Frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; V26.3 Message→Request→Round chain and HOTFIX145 Core preserved.
+- Owner supplied the local-only Dispatch Preflight captured at `2026-12-08T13:01:51.412127Z`: Gemini seat 2 locally eligible with six configured candidates (`gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite`). `selected_provider_keys=[]`; `readiness=NO_PROVIDER_SELECTED`; provider API calls, network requests and billing probes are each zero. This is local eligibility evidence, not an inference result or external billing proof.
+- PR #197 merge SHA and Production HEAD remain `f45d844b8344c2e851cb8ced5d3083fa7f6e987f`. Exact PR-head AI Council CI #48063419061 and exact Production AI Council CI #48063656523, HOTFIX164.15 #48063656420, HOTFIX164.16 #48063656493, and HOTFIX164.17 #48063656401 all completed SUCCESS. Controlled Account workflow #48063656777 completed collection, while its report remains `PARTIAL_UNVERIFIED`.
+- Current Production `providers.py` was directly inspected at the exact SHA: `CLOUDFLARE_WORKERS_AI_RELEASE_HOLD = True` remains active and the explicit account-Free dispatch block is present. Cloudflare account-level Workers Free/$0 and billable usage/cost remain NOT INDEPENDENTLY VERIFIED. Do not remove the hold or infer $0 from missing/forbidden billing records.
+- No provider was selected or called; no Gemini smoke was repeated. No Production write/deploy, secret/key/config change, billing probe, Supabase/Auth/RLS/database write, Cloudflare Worker/account/permission mutation, or paid operation occurred.
+- Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**; strict $0 is unchanged.
+- Issue #79 owner checkpoint: comment #7517983981. Detailed exact-scope report: `evidence/continuation/20261208-pr197-runtime-and-zero-cost-preflight-attestation.md`.

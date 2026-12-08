@@ -572,3 +572,18 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Technical dispatch status: Cloudflare hard-blocked; Gemini pending secure key rotation/configuration and current Runtime/preflight; live Gemini inference NOT RUN.
 - Strict $0, no paid tools/provider calls, no secret disclosure and read-only account evidence remain mandatory.
 - Next checkpoint must append to the authoritative acceptance Baseline, Current State JSON and this Continuity Protocol, then record a new Issue #79 comment. Do not rewrite the distinct owner release decision.
+
+
+---
+
+## 2026-12-08 — Current Runtime and zero-cost preflight checkpoint (Production f45d844b8344c2e851cb8ced5d3083fa7f6e987f)
+
+- The owner supplied a complete Runtime diagnostic for `f45d844b8344c2e851cb8ced5d3083fa7f6e987f`; GitHub's live `gitops-v0.4-final` ref independently matches exactly. Record **PASS — OWNER-ATTESTED EXACT PRODUCTION SHA MATCH**. Process start/PID/procfs metadata remain owner-supplied, not independently inspected.
+- Current process started `2026-12-08 16:01:33 AST / 13:01:33 UTC`, PID 293. Do not request/repeat this diagnostic for the same process/SHA.
+- The owner also supplied the local-only Dispatch Preflight captured `2026-12-08T13:01:51.412127Z`: Gemini seat 2 eligible with six explicit candidates; selected provider list empty; readiness `NO_PROVIDER_SELECTED`; provider API calls, network requests and billing probes all zero. This confirms local candidate eligibility only, not a live provider response or external billing entitlement.
+- Do not initiate another Gemini smoke solely to reconfirm the model list. No provider was selected or called in this evidence update.
+- PR #197 exact-head and post-merge CI/HOTFIX checks are already successful; do not repeat successful runs absent a relevant source change or regression.
+- Direct current-Production source inspection confirms `CLOUDFLARE_WORKERS_AI_RELEASE_HOLD=True` and the explicit account-Free block remain present. Cloudflare account-level Free/$0 and Workers AI billable usage/cost remain unverified. Preserve the hard hold; do not probe billing or mutate Cloudflare account/Worker settings as part of this checkpoint.
+- Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. Keep technical residuals separate from the owner's release decision and preserve strict $0.
+- Current exact-scope report: `evidence/continuation/20261208-pr197-runtime-and-zero-cost-preflight-attestation.md`. Issue #79 checkpoint: comment #7517983981.
+- Next session: read the newest Baseline and Issue #79 comment first. Do not ask the owner for the same Runtime diagnostic or Preflight again while this process/SHA is unchanged. Re-attest only after a process restart/new Production SHA or a material policy/source change.
