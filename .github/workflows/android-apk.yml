@@ -62,6 +62,28 @@ jobs:
           set -o pipefail
           "$sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Prepare the persistent owner signing key for Production releases
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/gitops-v0.4-final' }}
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?Missing repository secret ANDROID_KEYSTORE_BASE64}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing repository secret ANDROID_KEYSTORE_PASSWORD}"
+          : "${ANDROID_KEY_ALIAS:?Missing repository secret ANDROID_KEY_ALIAS}"
+          : "${ANDROID_KEY_PASSWORD:?Missing repository secret ANDROID_KEY_PASSWORD}"
+          keystore="$RUNNER_TEMP/ai-council-owner-signing.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          chmod 600 "$keystore"
+          test -s "$keystore"
+          keytool -list -keystore "$keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_SIGNING_STORE_FILE=$keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_OWNER_SIGNING_KEY=AVAILABLE" >> "$GITHUB_ENV"
+
       - name: Generate launcher and store icons from the canonical logo
         shell: bash
         run: |
@@ -72,8 +94,15 @@ jobs:
           .android-venv/bin/python android/tools/check_android_source.py
 
       - name: Run Android lint and build the installable APK
+        env:
+          ANDROID_SIGNING_STORE_FILE: ${{ runner.temp }}/ai-council-owner-signing.jks
+          ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          gradle --no-daemon :app:lintDebug :app:assembleDebug -p android             -PappVersionCode="${GITHUB_RUN_NUMBER}"             -PappVersionName="1.0.${GITHUB_RUN_NUMBER}"
+          gradle --no-daemon :app:lintDebug :app:assembleDebug -p android \
+            -PappVersionCode="${GITHUB_RUN_NUMBER}" \
+            -PappVersionName="1.0.${GITHUB_RUN_NUMBER}"
 
       - name: Verify package identity, install signature, and checksum
         shell: bash
@@ -153,7 +182,7 @@ jobs:
           - Microphone access is requested only when audio capture is used
           - SHA-256 checksum is attached as app-debug.apk.sha256
 
-          **Signing/update note:** this preview is debug-signed with an isolated GitHub Actions key. Installing a later build may require uninstalling the earlier APK first. Uninstalling clears the local web session; sign in again after reinstalling.
+          **Signing/update note:** this APK is signed with the owner's persistent Android signing key. Later APKs signed with the same key and a higher version code can update this installation without uninstalling it. Android displays its normal user confirmation; the app's in-app updater checks the public release, verifies the SHA-256 checksum and matching package/signing identity, then starts the system installer. Existing preview APKs signed with disposable runner keys require a one-time reinstall to migrate.
 
           **Google Play:** this APK is not listed in Google Play. It is distributed publicly at no charge through this GitHub Release.
           NOTES
