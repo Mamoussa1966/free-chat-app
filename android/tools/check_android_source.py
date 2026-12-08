@@ -43,16 +43,30 @@ required_source_fragments = [
     'settings.setDomStorageEnabled(true)',
     'settings.setAllowFileAccess(false)',
     'settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW)',
+    'cookieManager.setAcceptCookie(true)',
+    'cookieManager.setAcceptThirdPartyCookies(webView, true)',
+    '"challenges.cloudflare.com".equalsIgnoreCase(host)',
+    '"about:blank".equals(aboutUrl)',
+    '"about:srcdoc".equals(aboutUrl)',
+    'isHostOrSubdomain(host, "streamlit.app")',
+    'isHostOrSubdomain(host, "streamlit.io")',
+    'onReceivedHttpError(',
+    'showLoadError(',
+    'private void retryLoad()',
+    'private boolean mainFrameLoadFailed = false;',
+    'if (!mainFrameLoadFailed)',
+    'mainFrameLoadFailed = true;',
     'handler.cancel()',
     'request.getOrigin()',
     'request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE})',
 ]
 for fragment in required_source_fragments:
-    assert fragment in source, f"Required WebView security/functionality check missing: {fragment}"
+    assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
 
 assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-native bridge."
 assert "setAllowUniversalAccessFromFileURLs(true)" not in source
 assert "setAllowFileAccessFromFileURLs(true)" not in source
+assert 'android:usesCleartextTraffic="true"' not in MANIFEST.read_text(encoding="utf-8")
 
 icon = ROOT / "android/store-assets/ai_council_icon_512.png"
 assert icon.is_file(), "Generated 512x512 store icon is missing."
@@ -63,4 +77,6 @@ assert (width, height) == (512, 512), f"Store icon must be square 512x512, found
 
 print("ANDROID_MANIFEST_PERMISSION_POLICY=PASS")
 print("ANDROID_WEBVIEW_SECURITY_POLICY=PASS")
+print("ANDROID_TURNSTILE_WEBVIEW_POLICY=PASS")
+print("ANDROID_VISIBLE_LOAD_ERROR_AND_RETRY=PASS")
 print("ANDROID_APP_ICON_512=PASS")

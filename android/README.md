@@ -15,13 +15,16 @@ Download the asset named `app-debug.apk` on the Android phone. Open it from Down
 - Shows the existing AI Council production site in an app window.
 - Uses the exact repository brand artwork to generate square Android launcher icons and a 512x512 store-ready icon.
 - Retains the WebView's first-party cookies and web storage between app launches.
+- Keeps Streamlit-hosted navigation, Cloudflare Turnstile challenge frames, and the approved Supabase Auth origin inside the Android WebView.
+- Enables third-party cookies required by the hosted Turnstile widget while keeping the WebView's default User-Agent unchanged.
+- Shows an Arabic error and retry screen when the main page fails to load instead of leaving a blank screen.
 - Supports the system file picker for attachments.
 - Requests Android microphone permission only when the AI Council page requests audio capture; the request is restricted to the exact AI Council origin.
-- Opens other web domains in the phone's browser.
+- Opens other HTTPS domains, email links and phone links externally.
 - Cancels TLS certificate errors. Clear-text HTTP is disabled.
 - Does not include provider API keys, Supabase service-role keys, Cloudflare tokens, passwords, or any other project secrets.
 
-The phone needs an internet connection. The app is a WebView client, not a separate offline AI engine. Google OAuth flows that leave the app's WebView may complete in the external browser and may require a separate sign-in in the app.
+The phone needs an internet connection. The app is a WebView client, not a separate offline AI engine. Google OAuth flows that leave the approved in-app origins may complete in the external browser and may require a separate sign-in in the app.
 
 ## Signing and future updates
 

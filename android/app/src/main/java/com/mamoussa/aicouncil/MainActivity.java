@@ -23,11 +23,16 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 import android.webkit.DownloadListener;
 import android.net.http.SslError;
+
+import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final String APP_URL =
@@ -42,8 +47,11 @@ public final class MainActivity extends Activity {
 
     private WebView webView;
     private ProgressBar progressBar;
+    private LinearLayout errorPanel;
+    private TextView errorDetails;
     private ValueCallback<Uri[]> fileChooserCallback;
     private PermissionRequest pendingAudioRequest;
+    private boolean mainFrameLoadFailed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +69,50 @@ public final class MainActivity extends Activity {
         webView.setBackgroundColor(Color.WHITE);
         configureWebView();
 
+        errorPanel = new LinearLayout(this);
+        errorPanel.setOrientation(LinearLayout.VERTICAL);
+        errorPanel.setGravity(Gravity.CENTER);
+        errorPanel.setPadding(dp(28), dp(24), dp(28), dp(24));
+        errorPanel.setBackgroundColor(Color.WHITE);
+        errorPanel.setVisibility(View.GONE);
+
+        TextView errorTitle = new TextView(this);
+        errorTitle.setText(R.string.web_load_error_title);
+        errorTitle.setTextSize(20);
+        errorTitle.setTextColor(Color.rgb(20, 36, 59));
+        errorTitle.setGravity(Gravity.CENTER);
+        errorPanel.addView(
+                errorTitle,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+        );
+
+        errorDetails = new TextView(this);
+        errorDetails.setTextSize(15);
+        errorDetails.setTextColor(Color.rgb(75, 85, 99));
+        errorDetails.setGravity(Gravity.CENTER);
+        errorDetails.setPadding(0, dp(12), 0, dp(20));
+        errorPanel.addView(
+                errorDetails,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+        );
+
+        Button retryButton = new Button(this);
+        retryButton.setText(R.string.web_load_retry);
+        retryButton.setOnClickListener(view -> retryLoad());
+        errorPanel.addView(
+                retryButton,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+        );
+
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
         progressBar.setProgress(0);
@@ -68,6 +120,13 @@ public final class MainActivity extends Activity {
 
         root.addView(
                 webView,
+                new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                )
+        );
+        root.addView(
+                errorPanel,
                 new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT
@@ -106,10 +165,13 @@ public final class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
+        // Preserve Android WebView's default User-Agent for the whole Turnstile session.
+        settings.setUserAgentString(settings.getUserAgentString());
 
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
-        cookieManager.setAcceptThirdPartyCookies(webView, false);
+        // Cloudflare Turnstile in the hosted AI Council page uses a cross-origin challenge frame.
+        cookieManager.setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -127,6 +189,8 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                mainFrameLoadFailed = false;
+                errorPanel.setVisibility(View.GONE);
                 progressBar.setProgress(0);
                 progressBar.setVisibility(View.VISIBLE);
             }
@@ -135,6 +199,9 @@ public final class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progressBar.setProgress(100);
                 progressBar.setVisibility(View.GONE);
+                if (!mainFrameLoadFailed) {
+                    errorPanel.setVisibility(View.GONE);
+                }
             }
 
             @Override
@@ -145,7 +212,31 @@ public final class MainActivity extends Activity {
             ) {
                 super.onReceivedError(view, request, error);
                 if (request.isForMainFrame()) {
-                    progressBar.setVisibility(View.GONE);
+                    mainFrameLoadFailed = true;
+                    showLoadError(
+                            getString(R.string.web_load_error_network)
+                                    + " ("
+                                    + error.getErrorCode()
+                                    + ")"
+                    );
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(
+                    WebView view,
+                    WebResourceRequest request,
+                    android.webkit.WebResourceResponse response
+            ) {
+                super.onReceivedHttpError(view, request, response);
+                if (request.isForMainFrame() && response.getStatusCode() >= 400) {
+                    mainFrameLoadFailed = true;
+                    showLoadError(
+                            getString(R.string.web_load_error_http)
+                                    + " ("
+                                    + response.getStatusCode()
+                                    + ")"
+                    );
                 }
             }
 
@@ -156,11 +247,8 @@ public final class MainActivity extends Activity {
                     SslError error
             ) {
                 handler.cancel();
-                Toast.makeText(
-                        MainActivity.this,
-                        R.string.ssl_error_message,
-                        Toast.LENGTH_LONG
-                ).show();
+                mainFrameLoadFailed = true;
+                showLoadError(getString(R.string.ssl_error_message));
             }
         });
 
@@ -223,16 +311,42 @@ public final class MainActivity extends Activity {
         webView.setDownloadListener(downloadListener);
     }
 
+    private void showLoadError(String message) {
+        progressBar.setVisibility(View.GONE);
+        errorDetails.setText(message);
+        errorPanel.setVisibility(View.VISIBLE);
+    }
+
+    private void retryLoad() {
+        mainFrameLoadFailed = false;
+        errorPanel.setVisibility(View.GONE);
+        progressBar.setProgress(0);
+        progressBar.setVisibility(View.VISIBLE);
+        webView.stopLoading();
+        webView.loadUrl(APP_URL);
+    }
+
     private boolean handleNavigation(Uri uri) {
+        if (uri == null) {
+            return true;
+        }
+
         String scheme = uri.getScheme();
         String host = uri.getHost();
+
+        // Cloudflare Turnstile creates these internal frames; do not launch them as external apps.
+        if ("about".equalsIgnoreCase(scheme)) {
+            String aboutUrl = uri.toString().toLowerCase(Locale.ROOT);
+            return !("about:blank".equals(aboutUrl) || "about:srcdoc".equals(aboutUrl));
+        }
 
         if ("https".equalsIgnoreCase(scheme) && isTrustedInAppHost(host)) {
             return false;
         }
 
+        // Keep only the documented external actions outside the app. Plain HTTP and unknown
+        // schemes are blocked rather than handed to another installed application.
         if ("https".equalsIgnoreCase(scheme)
-                || "http".equalsIgnoreCase(scheme)
                 || "mailto".equalsIgnoreCase(scheme)
                 || "tel".equalsIgnoreCase(scheme)) {
             try {
@@ -245,8 +359,22 @@ public final class MainActivity extends Activity {
     }
 
     private boolean isTrustedInAppHost(String host) {
+        if (host == null) {
+            return false;
+        }
+
         return APP_HOST.equalsIgnoreCase(host)
-                || SUPABASE_AUTH_HOST.equalsIgnoreCase(host);
+                || SUPABASE_AUTH_HOST.equalsIgnoreCase(host)
+                || isHostOrSubdomain(host, "streamlit.app")
+                || isHostOrSubdomain(host, "streamlit.io")
+                || "challenges.cloudflare.com".equalsIgnoreCase(host);
+    }
+
+    private boolean isHostOrSubdomain(String host, String domain) {
+        String normalizedHost = host.toLowerCase(Locale.ROOT);
+        String normalizedDomain = domain.toLowerCase(Locale.ROOT);
+        return normalizedHost.equals(normalizedDomain)
+                || normalizedHost.endsWith("." + normalizedDomain);
     }
 
     private void handleWebPermissionRequest(PermissionRequest request) {

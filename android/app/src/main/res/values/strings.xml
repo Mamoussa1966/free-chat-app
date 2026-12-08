@@ -5,4 +5,8 @@
     <string name="file_picker_unavailable">لا يتوفر تطبيق لاختيار الملفات على هذا الجهاز.</string>
     <string name="download_unavailable">تعذر فتح رابط التنزيل على هذا الجهاز.</string>
     <string name="external_link_unavailable">لا يوجد تطبيق متاح لفتح هذا الرابط.</string>
+    <string name="web_load_error_title">تعذر فتح AI Council</string>
+    <string name="web_load_error_network">تعذر الاتصال بالخدمة. تحقق من الإنترنت ثم اضغط إعادة المحاولة.</string>
+    <string name="web_load_error_http">الخدمة أعادت خطأ أثناء التحميل. حاول مرة أخرى بعد قليل.</string>
+    <string name="web_load_retry">إعادة المحاولة</string>
 </resources>
