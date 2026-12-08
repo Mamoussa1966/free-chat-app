@@ -2,8 +2,16 @@ plugins {
     id("com.android.application")
 }
 
-val appVersionCode = providers.gradleProperty("appVersionCode").orElse("1").get().toInt()
-val appVersionName = providers.gradleProperty("appVersionName").orElse("1.0.0").get()
+val versionProperties = java.util.Properties().apply {
+    file("../version.properties").inputStream().use { load(it) }
+}
+val appVersionCode = providers.gradleProperty("appVersionCode")
+    .orElse(versionProperties.getProperty("appVersionCode"))
+    .get()
+    .toInt()
+val appVersionName = providers.gradleProperty("appVersionName")
+    .orElse(versionProperties.getProperty("appVersionName"))
+    .get()
 
 val signingStoreFilePath = System.getenv("ANDROID_SIGNING_STORE_FILE")
 val signingStorePasswordValue = System.getenv("ANDROID_SIGNING_STORE_PASSWORD")
