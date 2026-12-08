@@ -42,7 +42,14 @@ def test_streamlit_page_favicon_uses_the_existing_council_brand_artwork():
 def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_version():
     main_source = (REPOSITORY_ROOT / "main.py").read_text(encoding="utf-8")
 
-    assert 'ANDROID_APP_VERSION = "1.0.9"' in main_source
+    assert "ANDROID_APP_VERSION = _load_android_app_version()" in main_source
+    version_properties = {}
+    for line in (REPOSITORY_ROOT / "android/version.properties").read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.lstrip().startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            version_properties[key.strip()] = value.strip()
+    assert version_properties["appVersionName"] == "1.0.12"
+    assert version_properties["appVersionCode"] == "12"
     assert 'os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in main_source
     assert 'st.image(council_logo_path, width="stretch")' in main_source
     assert 'class="council-version-badge"' in main_source

@@ -75,7 +75,21 @@ from release_identity import deployed_release_identity, assert_deployed_release_
 
 APP_VERSION = PROVIDER_VERSION
 DISPLAY_VERSION = CURRENT_HOTFIX_RELEASE_VERSION
-ANDROID_APP_VERSION = "1.0.9"
+def _load_android_app_version() -> str:
+    version_path = os.path.join(os.path.dirname(__file__), "android", "version.properties")
+    with open(version_path, "r", encoding="utf-8") as version_file:
+        properties = dict(
+            line.strip().split("=", 1)
+            for line in version_file
+            if line.strip() and not line.lstrip().startswith("#") and "=" in line
+        )
+    version = properties.get("appVersionName", "").strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise RuntimeError("Android application version properties are invalid.")
+    return version
+
+
+ANDROID_APP_VERSION = _load_android_app_version()
 HOTFIX_VERSION = "HOTFIX144"
 MAX_VOICE_BYTES = 8 * 1024 * 1024
 MAX_STORED_VOICE_ITEMS = 10

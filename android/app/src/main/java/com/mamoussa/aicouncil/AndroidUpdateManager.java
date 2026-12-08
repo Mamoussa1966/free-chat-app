@@ -1,0 +1,497 @@
+package com.mamoussa.aicouncil;
+
+import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.security.SignatureException;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Checks the public GitHub Release on app launch and offers a verified in-place APK update.
+ * Android's package installer performs the final signature check and asks the user to confirm.
+ */
+public final class AndroidUpdateManager {
+    private static final String RELEASES_API =
+            "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30";
+    private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
+    private static final long MAX_APK_BYTES = 30L * 1024L * 1024L;
+    private static final Pattern RELEASE_TAG = Pattern.compile("^android-v1\\.0\\.(\\d+)$");
+    private static final String PREFS_NAME = "ai_council_update_check";
+    private static final String PREF_LAST_CHECK = "last_check_ms";
+
+    private final Activity activity;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final LinearLayout banner;
+    private final TextView bannerText;
+    private final Button updateButton;
+    private volatile boolean busy = false;
+
+    private String availableVersionName;
+    private long availableVersionCode;
+    private String availableApkUrl;
+    private String availableChecksumUrl;
+
+    public AndroidUpdateManager(Activity activity, FrameLayout root) {
+        this.activity = activity;
+
+        banner = new LinearLayout(activity);
+        banner.setOrientation(LinearLayout.HORIZONTAL);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(12), dp(8), dp(12), dp(8));
+        banner.setBackgroundColor(0xFFF2F6FC);
+        banner.setElevation(dp(8));
+        banner.setVisibility(View.GONE);
+
+        bannerText = new TextView(activity);
+        bannerText.setTextColor(0xFF14243B);
+        bannerText.setTextSize(13);
+        bannerText.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1.0f
+        );
+        banner.addView(bannerText, textParams);
+
+        updateButton = new Button(activity);
+        updateButton.setText(R.string.update_install_button);
+        updateButton.setOnClickListener(view -> onUpdateClicked());
+        banner.addView(
+                updateButton,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+        );
+
+        FrameLayout.LayoutParams bannerParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+        );
+        root.addView(banner, bannerParams);
+    }
+
+    public void checkForUpdates(boolean force) {
+        SharedPreferences preferences = activity.getSharedPreferences(
+                PREFS_NAME,
+                Activity.MODE_PRIVATE
+        );
+        long now = System.currentTimeMillis();
+        long lastCheck = preferences.getLong(PREF_LAST_CHECK, 0L);
+        if (!force && now - lastCheck < CHECK_INTERVAL_MS) {
+            return;
+        }
+        preferences.edit().putLong(PREF_LAST_CHECK, now).apply();
+
+        executor.execute(() -> {
+            try {
+                JSONArray releases = new JSONArray(readHttpsText(RELEASES_API, 4 * 1024 * 1024));
+                JSONObject release = null;
+                long releaseVersionCode = -1L;
+                for (int index = 0; index < releases.length(); index++) {
+                    JSONObject candidateRelease = releases.getJSONObject(index);
+                    if (candidateRelease.optBoolean("draft", true)
+                            || candidateRelease.optBoolean("prerelease", true)) {
+                        continue;
+                    }
+
+                    Matcher candidateTag = RELEASE_TAG.matcher(
+                            candidateRelease.optString("tag_name", "")
+                    );
+                    if (!candidateTag.matches()) {
+                        continue;
+                    }
+
+                    long candidateVersionCode = Long.parseLong(candidateTag.group(1));
+                    if (candidateVersionCode > releaseVersionCode) {
+                        release = candidateRelease;
+                        releaseVersionCode = candidateVersionCode;
+                    }
+                }
+
+                if (release == null) {
+                    hideBanner();
+                    return;
+                }
+
+                PackageInfo installed = getPackageInfo(activity.getPackageName());
+                if (releaseVersionCode <= versionCode(installed)) {
+                    hideBanner();
+                    return;
+                }
+
+                JSONArray assets = release.optJSONArray("assets");
+                if (assets == null) {
+                    throw new IOException("Release assets are missing.");
+                }
+
+                String apkUrl = null;
+                String checksumUrl = null;
+                for (int index = 0; index < assets.length(); index++) {
+                    JSONObject asset = assets.getJSONObject(index);
+                    String name = asset.optString("name", "");
+                    String url = asset.optString("browser_download_url", "");
+                    if ("app-debug.apk".equals(name)) {
+                        apkUrl = validateGitHubReleaseAssetUrl(url);
+                    } else if ("app-debug.apk.sha256".equals(name)) {
+                        checksumUrl = validateGitHubReleaseAssetUrl(url);
+                    }
+                }
+
+                if (apkUrl == null || checksumUrl == null) {
+                    throw new IOException("The APK or checksum asset is missing.");
+                }
+
+                availableVersionName = "1.0." + releaseVersionCode;
+                availableVersionCode = releaseVersionCode;
+                availableApkUrl = apkUrl;
+                availableChecksumUrl = checksumUrl;
+                showBanner(activity.getString(
+                        R.string.update_available,
+                        availableVersionName
+                ));
+            } catch (Exception exception) {
+                // An unavailable update service must never interrupt normal app use.
+                hideBanner();
+            }
+        });
+    }
+
+    private void onUpdateClicked() {
+        if (busy) {
+            return;
+        }
+
+        if (availableApkUrl == null || availableChecksumUrl == null) {
+            checkForUpdates(true);
+            return;
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !activity.getPackageManager().canRequestPackageInstalls()) {
+            bannerText.setText(R.string.update_allow_install_source);
+            try {
+                activity.startActivity(new Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + activity.getPackageName())
+                ));
+            } catch (Exception exception) {
+                Toast.makeText(activity, R.string.update_settings_unavailable, Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+
+        busy = true;
+        updateButton.setEnabled(false);
+        updateButton.setText(R.string.update_downloading);
+        bannerText.setText(R.string.update_downloading_description);
+
+        executor.execute(() -> {
+            File apkFile = null;
+            try {
+                apkFile = downloadAndVerifyApk(availableApkUrl, availableChecksumUrl);
+                validateApkForInstalledPackage(apkFile, availableVersionCode);
+                startPackageInstall(apkFile);
+                mainHandler.post(() -> {
+                    busy = false;
+                    updateButton.setEnabled(true);
+                    updateButton.setText(R.string.update_install_button);
+                    bannerText.setText(R.string.update_waiting_install_confirmation);
+                    banner.setVisibility(View.VISIBLE);
+                });
+            } catch (Exception exception) {
+                String message = exception.getMessage();
+                String safeMessage = message == null
+                        ? activity.getString(R.string.update_failed_generic)
+                        : message;
+                mainHandler.post(() -> {
+                    banner.setVisibility(View.VISIBLE);
+                    bannerText.setText(safeMessage);
+                    updateButton.setEnabled(true);
+                    updateButton.setText(R.string.update_retry);
+                    busy = false;
+                });
+            } finally {
+                if (apkFile != null && apkFile.exists()) {
+                    // PackageInstaller copies the APK into its own session before commit returns.
+                    // It is therefore safe to remove this temporary cache file afterward.
+                    apkFile.delete();
+                }
+            }
+        });
+    }
+
+    private File downloadAndVerifyApk(String apkUrl, String checksumUrl) throws Exception {
+        byte[] checksumBytes = readHttpsBytes(checksumUrl, 4096);
+        String checksumText = new String(checksumBytes, java.nio.charset.StandardCharsets.UTF_8).trim();
+        String expectedHash = checksumText.split("\\s+")[0].toLowerCase(Locale.ROOT);
+        if (!expectedHash.matches("^[0-9a-f]{64}$")) {
+            throw new IOException(activity.getString(R.string.update_invalid_checksum));
+        }
+
+        File apkFile = File.createTempFile("ai-council-update-", ".apk", activity.getCacheDir());
+        try (InputStream input = openHttpsStream(apkUrl);
+             FileOutputStream output = new FileOutputStream(apkFile)) {
+            byte[] buffer = new byte[16 * 1024];
+            long total = 0L;
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > MAX_APK_BYTES) {
+                    throw new IOException(activity.getString(R.string.update_file_too_large));
+                }
+                output.write(buffer, 0, count);
+            }
+            output.getFD().sync();
+        } catch (Exception exception) {
+            apkFile.delete();
+            throw exception;
+        }
+
+        String actualHash = sha256(apkFile);
+        if (!expectedHash.equals(actualHash)) {
+            apkFile.delete();
+            throw new IOException(activity.getString(R.string.update_checksum_failed));
+        }
+        return apkFile;
+    }
+
+    private void validateApkForInstalledPackage(File apkFile, long expectedVersionCode) throws Exception {
+        PackageManager packageManager = activity.getPackageManager();
+        int signingFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? PackageManager.GET_SIGNING_CERTIFICATES
+                : PackageManager.GET_SIGNATURES;
+
+        PackageInfo candidate = packageManager.getPackageArchiveInfo(
+                apkFile.getAbsolutePath(),
+                signingFlags
+        );
+        if (candidate == null || !activity.getPackageName().equals(candidate.packageName)) {
+            throw new IOException(activity.getString(R.string.update_wrong_package));
+        }
+
+        PackageInfo installed = packageManager.getPackageInfo(activity.getPackageName(), signingFlags);
+        if (versionCode(candidate) != expectedVersionCode) {
+            throw new IOException(activity.getString(R.string.update_version_mismatch));
+        }
+        if (versionCode(candidate) <= versionCode(installed)) {
+            throw new IOException(activity.getString(R.string.update_not_newer));
+        }
+
+        Signature[] currentSignatures = signatures(installed);
+        Signature[] candidateSignatures = signatures(candidate);
+        if (currentSignatures.length != 1
+                || candidateSignatures.length != 1
+                || !currentSignatures[0].equals(candidateSignatures[0])) {
+            throw new IOException(activity.getString(R.string.update_signing_mismatch));
+        }
+    }
+
+    private void startPackageInstall(File apkFile) throws Exception {
+        PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams parameters = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL
+        );
+        parameters.setAppPackageName(activity.getPackageName());
+        parameters.setSize(apkFile.length());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            parameters.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
+        }
+
+        int sessionId = installer.createSession(parameters);
+        try (PackageInstaller.Session session = installer.openSession(sessionId);
+             InputStream input = new FileInputStream(apkFile)) {
+            try (OutputStream output = session.openWrite("base.apk", 0, apkFile.length())) {
+                byte[] buffer = new byte[16 * 1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+                session.fsync(output);
+            }
+
+            Intent callbackIntent = new Intent(activity, UpdateInstallReceiver.class);
+            int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                pendingIntentFlags |= PendingIntent.FLAG_MUTABLE;
+            }
+            PendingIntent statusPendingIntent = PendingIntent.getBroadcast(
+                    activity,
+                    sessionId,
+                    callbackIntent,
+                    pendingIntentFlags
+            );
+            session.commit(statusPendingIntent.getIntentSender());
+        } catch (Exception exception) {
+            installer.abandonSession(sessionId);
+            throw exception;
+        }
+    }
+
+    private String readHttpsText(String url, int maximumBytes) throws Exception {
+        return new String(readHttpsBytes(url, maximumBytes), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private byte[] readHttpsBytes(String url, int maximumBytes) throws Exception {
+        try (InputStream input = openHttpsStream(url);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > maximumBytes) {
+                    throw new IOException("The update metadata exceeds the size limit.");
+                }
+                output.write(buffer, 0, count);
+            }
+            return output.toByteArray();
+        }
+    }
+
+    private InputStream openHttpsStream(String urlText) throws Exception {
+        URL url = new URL(urlText);
+        if (!"https".equalsIgnoreCase(url.getProtocol())
+                || !("github.com".equalsIgnoreCase(url.getHost())
+                || "api.github.com".equalsIgnoreCase(url.getHost()))) {
+            throw new IOException("Update URL is not an approved GitHub HTTPS address.");
+        }
+
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(30000);
+        connection.setInstanceFollowRedirects(true);
+        connection.setRequestProperty("User-Agent", "AI-Council-Android-Updater");
+        connection.setRequestProperty("Accept", "application/vnd.github+json");
+        connection.setRequestMethod("GET");
+
+        int status = connection.getResponseCode();
+        if (status < 200 || status >= 300) {
+            connection.disconnect();
+            throw new IOException("GitHub update request failed with HTTP " + status + ".");
+        }
+        return new DisconnectingInputStream(connection, connection.getInputStream());
+    }
+
+    private String validateGitHubReleaseAssetUrl(String value) throws Exception {
+        URL url = new URL(value);
+        if (!"https".equalsIgnoreCase(url.getProtocol())
+                || !"github.com".equalsIgnoreCase(url.getHost())
+                || !url.getPath().contains("/releases/download/")) {
+            throw new IOException("The release asset URL is not a GitHub HTTPS release asset.");
+        }
+        return value;
+    }
+
+    private PackageInfo getPackageInfo(String packageName) throws PackageManager.NameNotFoundException {
+        return activity.getPackageManager().getPackageInfo(packageName, 0);
+    }
+
+    private long versionCode(PackageInfo info) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? info.getLongVersionCode()
+                : info.versionCode;
+    }
+
+    @SuppressWarnings("deprecation")
+    private Signature[] signatures(PackageInfo info) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && info.signingInfo != null) {
+            return info.signingInfo.getApkContentsSigners();
+        }
+        return info.signatures == null ? new Signature[0] : info.signatures;
+    }
+
+    private String sha256(File file) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream input = new FileInputStream(file)) {
+            byte[] buffer = new byte[16 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                digest.update(buffer, 0, count);
+            }
+        }
+
+        StringBuilder result = new StringBuilder();
+        for (byte value : digest.digest()) {
+            result.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+        }
+        return result.toString();
+    }
+
+    private void showBanner(String message) {
+        mainHandler.post(() -> {
+            bannerText.setText(message);
+            updateButton.setEnabled(true);
+            updateButton.setText(R.string.update_install_button);
+            banner.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private void hideBanner() {
+        mainHandler.post(() -> banner.setVisibility(View.GONE));
+    }
+
+    public void close() {
+        executor.shutdownNow();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+    }
+
+    private static final class DisconnectingInputStream extends java.io.FilterInputStream {
+        private final HttpURLConnection connection;
+
+        DisconnectingInputStream(HttpURLConnection connection, InputStream input) {
+            super(input);
+            this.connection = connection;
+        }
+
+        @Override
+        public void close() throws IOException {
+            try {
+                super.close();
+            } finally {
+                connection.disconnect();
+            }
+        }
+    }
+}
