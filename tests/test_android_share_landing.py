@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-def test_android_share_page_shows_one_download_button_without_redirects():
+def test_android_share_page_has_branded_download_and_installation_guide():
     page = Path("share/index.html").read_text(encoding="utf-8")
     apk_url = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/app-debug.apk"
 
@@ -17,6 +17,12 @@ def test_android_share_page_shows_one_download_button_without_redirects():
     assert "Android · الإصدار 1.0.12" in page
     assert f'<a class="download" href="{apk_url}">' in page
     assert "تحميل التطبيق — Download APK" in page
+    assert 'id="install-heading"' in page
+    assert "طريقة تثبيت التطبيق على هاتفك" in page
+    assert "Samsung" in page and "Xiaomi" in page and "Huawei" in page
+    assert "Install unknown apps" in page
+    assert "Downloads" in page and "Files" in page
+    assert "iPhone أو iPad" in page
     assert "/releases/tag/android-v1.0.12" not in page
     assert "window.location" not in page
-    assert "http-equiv=\"refresh\"" not in page
+    assert 'http-equiv="refresh"' not in page
