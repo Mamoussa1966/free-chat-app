@@ -44,16 +44,16 @@ GEMINI_ZERO_COST_MODEL_ALLOWLIST = frozenset({
     # Standard interactive models with Free Tier input/output pricing.
     # Grounding, paid-only modes, and paid fallbacks are not enabled here.
     "gemini-3.8-flash",
+    "gemini-3.7-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
     "gemini-3-flash-preview",
 })
-# Normalize configured legacy/deprecated IDs to current Free Tier model IDs.
-# This never sends a retired/legacy ID to Google and never adds an unconfigured
-# model: every target below is derived only from an explicit owner Secret entry.
+# Normalize only legacy/deprecated IDs to current Free Tier model IDs.
+# gemini-3.7-flash remains an independently selectable Standard Free Tier
+# model through its currently announced retirement date (2027-01-28).
 GEMINI_MODEL_MIGRATIONS = {
-    "gemini-3.7-flash": "gemini-3.8-flash",
     "gemini-3.5-flash": "gemini-3.6-flash",
     "gemini-3-flash": "gemini-3-flash-preview",
     "gemini-2.5-flash": "gemini-3.5-flash-lite",
