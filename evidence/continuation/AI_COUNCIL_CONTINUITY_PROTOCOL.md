@@ -572,3 +572,18 @@ Cloudflare account/billing evidence remains `PARTIAL_UNVERIFIED`; do not infer F
 - Technical dispatch status: Cloudflare hard-blocked; Gemini pending secure key rotation/configuration and current Runtime/preflight; live Gemini inference NOT RUN.
 - Strict $0, no paid tools/provider calls, no secret disclosure and read-only account evidence remain mandatory.
 - Next checkpoint must append to the authoritative acceptance Baseline, Current State JSON and this Continuity Protocol, then record a new Issue #79 comment. Do not rewrite the distinct owner release decision.
+
+
+## Daily follow-up operating rules — owner reaffirmation 2026-12-08
+
+These rules are mandatory for every daily report and interactive continuation:
+1. Read this Continuity Protocol and `AI_COUNCIL_CURRENT_STATE.json` first; then the latest authoritative Baseline and newest actual Issue #79 comment. Verify live Production HEAD before describing its runtime or source state.
+2. Never reopen a CLOSED/PASS gate unless new authoritative evidence demonstrates a relevant regression or the owner explicitly requests review.
+3. Never ask again for information, artifacts or diagnostics already supplied for the same SHA/scope. Consult the user-action ledger and preserve `do_not_request_again` markers.
+4. Never repeat successful tests, CI, workflows or read-only checks without a concrete technical reason: relevant source/configuration/input change, failed check, reproducible regression, or explicit owner request.
+5. Do not present unrelated historical PRs, superseded findings, closed gates or completed actions as current work.
+6. Do not change Production, merge, deploy, dispatch/rerun workflows, or mutate account/data/secrets/permissions/billing unless the owner has authorized that exact bounded operation. A general request to continue does not override this specific-operation rule.
+7. Report only new material deltas since the latest synchronized records. Do not repeat the project history or generate a generic backlog.
+8. Keep the three evidence layers synchronized when a material authorized delta occurs: personal continuity; permanent GitHub Baseline + Current State + newest Issue #79 comment; separate result file bound to exact inspected commit and SHA-256.
+9. Preserve exact commit, workflow/run, artifact, report and checksum identifiers. Distinguish owner-attested observations from independently observed GitHub state.
+10. Daily automation remains read-only/report-only; only an interactive owner-authorized continuation may write GitHub evidence. Preserve its existing DAILY / Asia-Riyadh schedule.
