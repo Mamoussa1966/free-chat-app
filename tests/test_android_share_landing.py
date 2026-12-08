@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-def test_android_share_page_downloads_apk_directly_and_keeps_preview_metadata():
+def test_android_share_page_shows_one_download_button_without_redirects():
     page = Path("share/index.html").read_text(encoding="utf-8")
     apk_url = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/app-debug.apk"
 
@@ -10,9 +10,13 @@ def test_android_share_page_downloads_apk_directly_and_keeps_preview_metadata():
     assert 'property="og:title"' in page
     assert 'name="twitter:card" content="summary_large_image"' in page
     assert "releases/download/android-v1.0.12/ai_council_icon_512.png" in page
-    assert f'var apkUrl = "{apk_url}"' in page
-    assert f'window.location.replace(apkUrl)' in page
-    assert f'href="{apk_url}"' in page
+    assert 'object-fit: contain' in page
+    assert '<img class="logo"' in page
+    assert "<h1>مجلس العقول</h1>" in page
+    assert '<div class="english">AI Council</div>' in page
+    assert "Android · الإصدار 1.0.12" in page
+    assert f'<a class="download" href="{apk_url}">' in page
+    assert "تحميل التطبيق — Download APK" in page
     assert "/releases/tag/android-v1.0.12" not in page
-    assert "iPhone أو iPad" in page
-    assert "Android" in page
+    assert "window.location" not in page
+    assert "http-equiv=\"refresh\"" not in page
