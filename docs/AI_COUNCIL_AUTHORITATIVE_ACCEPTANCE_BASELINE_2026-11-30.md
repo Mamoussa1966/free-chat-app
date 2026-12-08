@@ -10438,3 +10438,16 @@ The pending status recorded in the initial PR #196 addendum is superseded by the
 - The PR #196 exact-head CI #48060975808 and feature Push CI #48060954644 also both completed SUCCESS.
 - Production gitops-v0.4-final remains exactly `eb31d1f462f76cad9dfc1f4c4ec6845d521be244`.
 - Remaining limitation: hosted Streamlit runtime identity and fresh local Dispatch Preflight for the new Production SHA have not yet been owner-attested. Do not state that the running hosted process is independently verified until refreshed diagnostics are supplied.
+
+
+## 2026-12-08 — PR #197 Gemini 3.7 Free Tier candidate accepted
+
+- PR [#197](https://github.com/Mamoussa1966/free-chat-app/pull/197) added `gemini-3.7-flash` as a distinct Standard Free Tier candidate and removed its former rewrite to `gemini-3.8-flash`. All other explicit model migrations remain unchanged; owner Secret order remains authoritative.
+- Google Gemini API pricing currently lists Standard Free Tier input/output for `gemini-3.7-flash` as Free of charge. Google model lifecycle lists retirement 2027-01-28 and replacement `gemini-4-hydrogen`.
+- PR exact-head CI #48063419061: SUCCESS. Squash merge: `f45d844b8344c2e851cb8ced5d3083fa7f6e987f`, parent `eb31d1f462f76cad9dfc1f4c4ec6845d521be244`. Production branch re-read and compared IDENTICAL to the merge SHA.
+- Exact post-merge Production workflows all SUCCESS: AI Council CI #48063656523; HOTFIX164.15 #48063656420; HOTFIX164.16 #48063656493; HOTFIX164.17 #48063656401; Controlled Account Acceptance read-only #48063656777. Account artifact #16168639116, sanitized report SHA-256 `d623a61733ab7a44e6c526ae34adfc23891912632a58d8de9575ded1c4cd2647`.
+- Owner supplied a matching Streamlit Runtime diagnostic on the previous SHA `eb31d1f...` before PR #197 merged: HOTFIX123 Gate PASS, Runtime Match=True, process started 2026-12-08 15:41:52 AST, preflight network/API/billing probe counters all zero, Gemini eligible with five former candidates and no provider selected. This is owner-supplied evidence for the previous SHA only. New Production SHA `f45d844...` requires a fresh hosted Runtime/Dispatch Preflight attestation before claiming six candidates are live in the UI.
+- Latest sanitized Cloudflare account read confirms the canary Worker serving source maps to the successful Production build with 100% traffic, but does not establish Workers Free plan entitlement. Subscription/history returned zero records but this is not proof of no charge; Billing Profile and Unpaid Invoices returned HTTP 404; billable Usage v2 and Cost v2 returned HTTP 403/code 1171; V1 is NOT_COVERED_BY_V1_DATASET; Workers AI Usage/Cost remain UNVERIFIED. Keep `CLOUDFLARE_WORKERS_AI_RELEASE_HOLD=True`.
+- Supabase Auth read: CAPTCHA enabled; signup not disabled; leaked-password protection disabled; min password length at least 12 (not 14); TOTP enrollment/verification enabled. No Auth/RLS/database write occurred.
+- No provider inference/API request, no billing probe, no database write, no Auth/RLS write, and no Cloudflare Worker deployment/settings mutation occurred. Strict $0 policy retained. Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
+- Durable continuation: `evidence/continuation/20261208-pr197-gemini-37-free-tier-added.md`.
