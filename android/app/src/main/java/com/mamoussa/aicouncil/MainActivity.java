@@ -142,7 +142,6 @@ public final class MainActivity extends Activity {
         setContentView(root);
 
         updateManager = new AndroidUpdateManager(this, root);
-        updateManager.checkForUpdates(false);
 
         if (savedInstanceState != null) {
             Bundle webState = savedInstanceState.getBundle(STATE_WEB_VIEW);
@@ -466,6 +465,14 @@ public final class MainActivity extends Activity {
             webView.goBack();
         } else {
             super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (updateManager != null) {
+            updateManager.checkForUpdates(false);
         }
     }
 
