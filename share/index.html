@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>مجلس العقول — AI Council | Android v1.0.12</title>
-  <meta name="description" content="حمّل تطبيق مجلس العقول — AI Council لنظام Android. الإصدار 1.0.12.">
+  <meta name="description" content="تنزيل تطبيق مجلس العقول — AI Council مباشرةً لهواتف Android. الإصدار 1.0.12.">
   <link rel="canonical" href="https://raw.githack.com/Mamoussa1966/free-chat-app/gitops-v0.4-final/share/index.html">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="مجلس العقول — AI Council">
   <meta property="og:title" content="مجلس العقول — AI Council | Android v1.0.12">
-  <meta property="og:description" content="رابط تحميل تطبيق مجلس العقول — AI Council لنظام Android، الإصدار 1.0.12.">
+  <meta property="og:description" content="تنزيل ملف تثبيت مجلس العقول مباشرةً لهواتف Android، الإصدار 1.0.12.">
   <meta property="og:image" content="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/ai_council_icon_512.png">
   <meta property="og:image:secure_url" content="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/ai_council_icon_512.png">
   <meta property="og:image:type" content="image/png">
@@ -20,19 +20,38 @@
   <meta property="og:url" content="https://raw.githack.com/Mamoussa1966/free-chat-app/gitops-v0.4-final/share/index.html">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="مجلس العقول — AI Council | Android v1.0.12">
-  <meta name="twitter:description" content="تحميل تطبيق مجلس العقول — AI Council لنظام Android.">
+  <meta name="twitter:description" content="تنزيل تطبيق مجلس العقول مباشرةً لهواتف Android.">
   <meta name="twitter:image" content="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/ai_council_icon_512.png">
   <meta name="theme-color" content="#172554">
   <link rel="icon" type="image/png" href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/ai_council_icon_512.png">
-
-  <!-- Immediately skip the explanatory page and open the GitHub Release page. -->
-  <meta http-equiv="refresh" content="0;url=https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.12">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; text-align: center; color: #172554; }
+    main { max-width: 520px; margin: 10vh auto 0; }
+    a { display: inline-block; margin: 12px; padding: 12px 18px; border-radius: 10px; background: #172554; color: white; text-decoration: none; }
+    .ios-note { display: none; }
+    .not-android .android-note { display: none; }
+    .not-android .ios-note { display: block; }
+  </style>
   <script>
-    window.location.replace("https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.12");
+    (function () {
+      var apkUrl = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/app-debug.apk";
+      var isAndroid = /Android/i.test(navigator.userAgent || "");
+      if (isAndroid) {
+        // Android phones and tablets download the APK directly, skipping the release page.
+        window.location.replace(apkUrl);
+      } else {
+        document.documentElement.classList.add("not-android");
+      }
+    })();
   </script>
 </head>
 <body>
-  <p>جارٍ فتح صفحة تحميل التطبيق...</p>
-  <p><a href="https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.12">اضغط هنا لفتح صفحة تحميل التطبيق</a></p>
+  <main>
+    <h1>مجلس العقول — AI Council</h1>
+    <p class="android-note">جارٍ فتح تنزيل ملف تثبيت Android مباشرةً...</p>
+    <p class="ios-note">ملف APK مخصص لأجهزة Android فقط، ولا يمكن تثبيته على iPhone أو iPad.</p>
+    <a href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/app-debug.apk" rel="noopener">تنزيل ملف APK مباشرةً</a>
+    <p class="android-note">بعد اكتمال التنزيل، افتح الملف واتبع تعليمات التثبيت التي يعرضها Android.</p>
+  </main>
 </body>
 </html>
