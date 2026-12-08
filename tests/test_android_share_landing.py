@@ -21,6 +21,9 @@ def test_android_share_page_has_branded_download_and_installation_guide():
     assert "طريقة تثبيت التطبيق على هاتفك" in page
     assert "Samsung" in page and "Xiaomi" in page and "Huawei" in page
     assert "Install unknown apps" in page
+    assert "Allow from this source" in page
+    assert "لا تعطّل Google Play Protect" in page
+    assert "لا تتجاوز تحذيرًا" in page
     assert "Downloads" in page and "Files" in page
     assert "iPhone أو iPad" in page
     assert "/releases/tag/android-v1.0.12" not in page
