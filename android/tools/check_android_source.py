@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[2]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 MANIFEST = ROOT / "android/app/src/main/AndroidManifest.xml"
 SOURCE = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+UPDATE_MANAGER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
+UPDATE_RECEIVER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateInstallReceiver.java"
 
 tree = ET.parse(MANIFEST)
 manifest = tree.getroot()
@@ -21,6 +23,7 @@ permissions = {
 assert permissions == {
     "android.permission.INTERNET",
     "android.permission.RECORD_AUDIO",
+    "android.permission.REQUEST_INSTALL_PACKAGES",
 }, f"Unexpected Android permissions: {permissions}"
 
 application = manifest.find("application")
@@ -29,6 +32,11 @@ assert application.attrib.get(ANDROID + "usesCleartextTraffic") == "false"
 assert application.attrib.get(ANDROID + "allowBackup") == "false"
 assert application.attrib.get(ANDROID + "icon") == "@mipmap/ic_launcher"
 assert application.attrib.get(ANDROID + "roundIcon") == "@mipmap/ic_launcher_round"
+
+receiver = application.find("receiver")
+assert receiver is not None, "Package installer status receiver is required."
+assert receiver.attrib.get(ANDROID + "name") == ".UpdateInstallReceiver"
+assert receiver.attrib.get(ANDROID + "exported") == "false"
 
 activity = application.find("activity")
 assert activity is not None
@@ -64,6 +72,24 @@ for fragment in required_source_fragments:
     assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
 
 assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-native bridge."
+
+update_manager = UPDATE_MANAGER.read_text(encoding="utf-8")
+required_update_fragments = [
+    "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/latest",
+    'Pattern.compile("^android-v1\\\\.0\\\\.(\\\\d+)$")',
+    'MessageDigest.getInstance("SHA-256")',
+    "getPackageArchiveInfo(",
+    "getApkContentsSigners()",
+    "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
+    "session.commit(statusPendingIntent.getIntentSender())",
+    "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
+]
+for fragment in required_update_fragments:
+    assert fragment in update_manager, f"Required safe update behavior missing: {fragment}"
+
+receiver_source = UPDATE_RECEIVER.read_text(encoding="utf-8")
+assert "PackageInstaller.STATUS_PENDING_USER_ACTION" in receiver_source
+assert "context.startActivity(confirmation)" in receiver_source
 assert "setAllowUniversalAccessFromFileURLs(true)" not in source
 assert "setAllowFileAccessFromFileURLs(true)" not in source
 assert 'android:usesCleartextTraffic="true"' not in MANIFEST.read_text(encoding="utf-8")
@@ -79,4 +105,5 @@ print("ANDROID_MANIFEST_PERMISSION_POLICY=PASS")
 print("ANDROID_WEBVIEW_SECURITY_POLICY=PASS")
 print("ANDROID_TURNSTILE_WEBVIEW_POLICY=PASS")
 print("ANDROID_VISIBLE_LOAD_ERROR_AND_RETRY=PASS")
+print("ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS")
 print("ANDROID_APP_ICON_512=PASS")
