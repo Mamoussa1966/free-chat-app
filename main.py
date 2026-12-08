@@ -342,6 +342,26 @@ def _round_model_candidates(seat_key: str, model_candidates: dict, strict_live_b
     return ()
 
 
+def _apply_gemini_single_model_selection(model_candidates: dict, selected_model=None) -> dict:
+    """Narrow this message's Gemini cascade to one existing candidate.
+
+    None preserves the configured cascade. A selected value must already be
+    present in the currently approved candidate tuple; this helper never adds
+    models, mutates the caller's mapping, or bypasses the live dispatch gate.
+    """
+    narrowed = {
+        str(key): tuple(models or ())
+        for key, models in (model_candidates or {}).items()
+    }
+    if selected_model is None:
+        return narrowed
+
+    requested = str(selected_model).strip()
+    configured = narrowed.get("gemini", ())
+    narrowed["gemini"] = (requested,) if requested and requested in configured else ()
+    return narrowed
+
+
 def _validate_provider_output(result: dict, seat, request_id: str, round_no: int) -> dict:
     """Mandatory provider-output schema/identity gate before bridge handoff."""
     if not isinstance(result, dict):
@@ -7217,6 +7237,36 @@ def run_app() -> None:
         ))
         if save_without_ai:
             selected_provider_keys = ()
+        gemini_message_candidates = tuple(model_candidates.get("gemini") or ())
+        if len(gemini_message_candidates) > 1:
+            all_gemini_models_option = "كل النماذج المجانية المؤهلة (سلسلة Free)"
+            gemini_model_scope = st.selectbox(
+                "نطاق نماذج Gemini لهذه الرسالة",
+                options=[all_gemini_models_option, *gemini_message_candidates],
+                index=0,
+                key=f"council_gemini_model_scope_{selection_nonce}",
+                disabled=save_without_ai,
+                help=(
+                    "الوضع الافتراضي يحتفظ بسلسلة Free كاملة. اختيار نموذج محدد "
+                    "يقصر هذه الرسالة على ذلك النموذج فقط دون تعديل Streamlit Secrets."
+                ),
+            )
+            selected_gemini_model = (
+                None
+                if gemini_model_scope == all_gemini_models_option
+                else gemini_model_scope
+            )
+            model_candidates = _apply_gemini_single_model_selection(
+                model_candidates,
+                selected_gemini_model,
+            )
+            if selected_gemini_model:
+                st.caption(
+                    f"قيد هذه الرسالة: Gemini سيحاول {selected_gemini_model} فقط؛ "
+                    "لن ينتقل إلى نموذج Gemini بديل."
+                )
+            else:
+                st.caption("Gemini يستخدم قائمة النماذج المجانية المؤهلة كاملة لهذه الرسالة.")
         require_two_provider_test = bool(st.checkbox(
             "اختبار مشاركة السياق بين نموذجين (يتطلب مقعدين مختلفين)",
             value=False,
@@ -7239,7 +7289,7 @@ def run_app() -> None:
                 "key": seat.key,
                 "name": seat.name,
                 "room_slot": seat.room_slot,
-                "candidate_models": list(get_model_candidates_for_dispatch(seat) or ()),
+                "candidate_models": list(model_candidates.get(seat.key) or ()),
                 "block_reason": str(provider_zero_cost_policy_block_reason(seat) or ""),
             }
             for seat in get_seats()
@@ -7249,6 +7299,16 @@ def run_app() -> None:
             st.error("لقطة الفحص المحلية رصدت مقعدًا غير مؤهل ضمن الاختيار؛ ستظل بوابة التنفيذ وقت الإرسال هي الحاجز النهائي.")
         elif selected_provider_keys:
             st.caption("لقطة المقاعد المحددة: PREFLIGHT CLEAR؛ لا يوجد اتصال بمزوّد ولا فحص فوترة.")
+        with st.expander("تفاصيل فحص الإرسال لهذه الرسالة", expanded=False):
+            selected_preflight_payload = json.dumps(
+                selected_preflight, ensure_ascii=False, sort_keys=True, indent=2, default=str
+            )
+            st.components.v1.html(
+                _build_compact_copy_control(selected_preflight_payload),
+                height=48,
+                scrolling=False,
+            )
+            st.code(selected_preflight_payload, language="json")
         st.caption("تحديد المقاعد هنا يقيّد الإرسال تقنيًا؛ نص الرسالة لا يغيّر توجيه المزوّدين.")
         if require_two_provider_test and len(selected_provider_keys) < 2:
             st.warning("اختبار مشاركة السياق لن يبدأ حتى تختار مقعدين مختلفين على الأقل.")
