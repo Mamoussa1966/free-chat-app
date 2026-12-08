@@ -46,6 +46,7 @@ public final class MainActivity extends Activity {
     private static final String STATE_WEB_VIEW = "ai_council_web_view";
 
     private WebView webView;
+    private AndroidUpdateManager updateManager;
     private ProgressBar progressBar;
     private LinearLayout errorPanel;
     private TextView errorDetails;
@@ -139,6 +140,9 @@ public final class MainActivity extends Activity {
         );
         root.addView(progressBar, progressParams);
         setContentView(root);
+
+        updateManager = new AndroidUpdateManager(this, root);
+        updateManager.checkForUpdates(false);
 
         if (savedInstanceState != null) {
             Bundle webState = savedInstanceState.getBundle(STATE_WEB_VIEW);
@@ -467,6 +471,10 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (updateManager != null) {
+            updateManager.close();
+            updateManager = null;
+        }
         if (fileChooserCallback != null) {
             fileChooserCallback.onReceiveValue(null);
             fileChooserCallback = null;
