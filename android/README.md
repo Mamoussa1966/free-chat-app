@@ -26,6 +26,14 @@ Download the asset named `app-debug.apk` on the Android phone. Open it from Down
 
 The phone needs an internet connection. The app is a WebView client, not a separate offline AI engine. Google OAuth flows that leave the approved in-app origins may complete in the external browser and may require a separate sign-in in the app.
 
+## Updates without downloading another APK
+
+The Android package is a thin WebView shell around the hosted AI Council service. The Python/Streamlit interface, room layout, branding, and other web-delivered features are served remotely. When those files are updated and the hosted service redeploys, the existing installed APK displays the updated app on its next page load; no new APK file is required for web-only changes.
+
+Changes to the native Android shell itself (Java code, Android permissions, embedded launcher resources, or package configuration) are different: they require a newly built APK and Android's normal installation confirmation. An ordinary Android app cannot silently replace its own installed package. This project does not request device-owner privileges, install packages in the background, or use a paid app store.
+
+The displayed **الإصدار 1.0.9** label identifies the currently published Android shell. Web-only updates do not change that native package version.
+
 ## Signing and future updates
 
 The first public build is a **debug-signed community APK** produced by GitHub Actions. No private signing key is stored in this public repository. GitHub-hosted build jobs use an isolated debug key, so a later build may have a different signing certificate. Until a private owner-controlled signing key is configured, installing a later build may require uninstalling the previous APK first and then installing the new one. Uninstalling removes local WebView cookies and local app data; sign in again after reinstalling. Server-side conversations remain governed by the existing AI Council account and storage.
