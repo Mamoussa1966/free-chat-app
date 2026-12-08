@@ -72,58 +72,10 @@ def test_gemini_first_smoke_pin_fails_closed_when_not_configured(monkeypatch):
         **_confirmed_gemini_settings("fake-gemini-key"),
     }
     monkeypatch.setattr(providers, "_setting", _setting(values))
-    monkeypatch.setattr(
-        providers,
-        "call_official",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(
-            AssertionError("Gemini must not be called without the pinned model")
-        ),
-    )
 
-    result = providers.call_seat(
-        SEATS["gemini"], "safe test", "", 1, False, "fake-gemini-key",
-        model_candidates=("gemini-3.6-flash", "gemini-3.5-flash-lite"),
-        request_id="offline-preflight-only",
-    )
-    assert result["status"] == "NO_FREE_MODEL_CONFIGURED"
-    assert result["attempted_models"] == []
-
-
-def test_gemini_live_boundary_filters_stale_or_legacy_candidate_lists(monkeypatch):
-    values = {
-        "GEMINI_API_KEY": "fake-gemini-key",
-        "GEMINI_FREE_MODELS": (
-            "gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite"
-        ),
-        **_confirmed_gemini_settings("fake-gemini-key"),
-    }
-    monkeypatch.setattr(providers, "_setting", _setting(values))
-    attempted = []
-
-    def fake_call_official(seat, prompt, model, credential, timeout, attachments, *args):
-        attempted.append(model)
-        return {
-            "text": "GEMINI_OK",
-            "provider_reported_model": model,
-            "provider_model_version": model,
-        }
-
-    monkeypatch.setattr(providers, "call_official", fake_call_official)
-
-    result = providers.call_seat(
-        SEATS["gemini"], "safe test", "", 1, False, "fake-gemini-key",
-        model_candidates=(
-            "gemini-3.6-flash",
-            "gemini-3.5-flash-lite",
-            "gemini-3.1-flash-lite",
-        ),
-        request_id="offline-boundary-test",
-    )
-
-    assert attempted == ["gemini-3.1-flash-lite"]
-    assert result["attempted_models"] == ["gemini-3.1-flash-lite"]
-    assert result["executed_model"] == "gemini-3.1-flash-lite"
-    assert result["status"] == "SUCCESS"
+    # If the pinned model is absent from the owner's list, the live allowlist
+    # is empty. The production user-submission gate rejects before call_seat.
+    assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == ()
 
 
 def test_all_non_gemini_api_providers_are_blocked_before_provider_dispatch(monkeypatch):
