@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_android_release_requires_persistent_owner_signing_for_production():
+    workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
+    gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+
+    for secret_name in (
+        "ANDROID_KEYSTORE_BASE64",
+        "ANDROID_KEYSTORE_PASSWORD",
+        "ANDROID_KEY_ALIAS",
+        "ANDROID_KEY_PASSWORD",
+    ):
+        assert f"secrets.{secret_name}" in workflow
+        assert secret_name in workflow
+
+    assert "Prepare the persistent owner signing key for Production releases" in workflow
+    assert "Missing repository secret ANDROID_KEYSTORE_BASE64" in workflow
+    assert "ANDROID_OWNER_SIGNING_KEY=AVAILABLE" in workflow
+    assert 'create("owner")' in gradle
+    assert 'signingConfig = signingConfigs.getByName("owner")' in gradle
+    assert "ANDROID_SIGNING_STORE_PASSWORD" in gradle
+
+
+def test_android_version_file_is_the_single_release_version_source():
+    properties = {}
+    for line in (ROOT / "android/version.properties").read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.lstrip().startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            properties[key.strip()] = value.strip()
+
+    assert properties == {"appVersionCode": "12", "appVersionName": "1.0.12"}
+
+    workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
+    main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "android/version.properties" in workflow
+    assert "android-version-name" not in workflow
+    assert 'tag="android-v${app_version_name}"' in workflow
+    assert "ANDROID_APP_VERSION = _load_android_app_version()" in main_source
+
+
+def test_in_app_updater_verifies_package_checksum_version_and_installed_signer():
+    source = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
+    ).read_text(encoding="utf-8")
+
+    required_fragments = (
+        "releases/latest",
+        'MessageDigest.getInstance("SHA-256")',
+        "getPackageArchiveInfo(",
+        "versionCode(candidate) != expectedVersionCode",
+        "currentSignatures[0].equals(candidateSignatures[0])",
+        "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
+        "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
+        "session.commit(statusPendingIntent.getIntentSender())",
+        "CHECK_INTERVAL_MS",
+    )
+    for fragment in required_fragments:
+        assert fragment in source
+
+    assert "addJavascriptInterface(" not in source
+    assert "http://" not in source
+
+
+def test_package_installer_update_permission_and_status_receiver_are_declared():
+    manifest = (ROOT / "android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+    checker = (ROOT / "android/tools/check_android_source.py").read_text(encoding="utf-8")
+    receiver = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateInstallReceiver.java"
+    ).read_text(encoding="utf-8")
+
+    assert "android.permission.REQUEST_INSTALL_PACKAGES" in manifest
+    assert 'android:name=".UpdateInstallReceiver"' in manifest
+    assert 'android:exported="false"' in manifest
+    assert "PackageInstaller.STATUS_PENDING_USER_ACTION" in receiver
+    assert "ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS" in checker
