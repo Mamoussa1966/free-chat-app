@@ -1,0 +1,153 @@
+name: AI Council Android APK
+
+on:
+  pull_request:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "android/**"
+      - "ai_council_brand.png"
+      - ".github/workflows/android-apk.yml"
+  push:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "android/**"
+      - "ai_council_brand.png"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Android lint and APK build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          gradle-version: "8.9"
+          cache-disabled: true
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(command -v sdkmanager)"
+          fi
+          yes | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Generate launcher and store icons from the canonical logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv .android-venv
+          .android-venv/bin/python -m pip install --disable-pip-version-check pillow
+          .android-venv/bin/python android/tools/generate_icons.py
+          .android-venv/bin/python android/tools/check_android_source.py
+
+      - name: Run Android lint and build the installable APK
+        run: |
+          gradle --no-daemon :app:lintDebug :app:assembleDebug -p android             -PappVersionCode="${GITHUB_RUN_NUMBER}"             -PappVersionName="1.0.${GITHUB_RUN_NUMBER}"
+
+      - name: Verify package identity, install signature, and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$aapt" dump badging "$apk" | grep -F "package: name='com.mamoussa.aicouncil'"
+          "$aapt" dump badging "$apk" | grep -F "application-label:'AI Council'"
+          "$apksigner" verify --verbose --print-certs "$apk"
+          sha256sum "$apk" | tee "$apk.sha256"
+          cp android/store-assets/ai_council_icon_512.png android/app/build/outputs/apk/debug/ai_council_icon_512.png
+
+      - name: Upload APK, checksum, and 512px store icon
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-council-android-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+            android/app/build/outputs/apk/debug/ai_council_icon_512.png
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: Publish public GitHub Release
+    needs: build
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/gitops-v0.4-final' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download the exact APK produced by the build job
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ai-council-android-${{ github.run_number }}-${{ github.run_attempt }}
+          path: dist
+
+      - name: Create an immutable versioned Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="android-v1.0.${GITHUB_RUN_NUMBER}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "ANDROID_RELEASE_BLOCKED: $tag already exists."
+            exit 1
+          fi
+          apk="dist/app-debug.apk"
+          checksum="dist/app-debug.apk.sha256"
+          icon="dist/ai_council_icon_512.png"
+          test -s "$apk"
+          test -s "$checksum"
+          test -s "$icon"
+          release_notes="$(mktemp)"
+          cat > "$release_notes" <<NOTES
+          # AI Council for Android — $tag
+
+          Free community APK for Android. This app opens the existing AI Council production service in a native Android WebView.
+
+          - Package: com.mamoussa.aicouncil
+          - Minimum Android: 6.0 (API 23)
+          - Launcher icon: generated from the repository's canonical AI Council logo
+          - HTTPS only; no project API keys or service secrets are embedded
+          - Microphone access is requested only when audio capture is used
+          - SHA-256 checksum is attached as app-debug.apk.sha256
+
+          **Signing/update note:** this preview is debug-signed with an isolated GitHub Actions key. Installing a later build may require uninstalling the earlier APK first. Uninstalling clears the local web session; sign in again after reinstalling.
+
+          **Google Play:** this APK is not listed in Google Play. It is distributed publicly at no charge through this GitHub Release.
+          NOTES
+          gh release create "$tag" "$apk" "$checksum" "$icon"             --target "$GITHUB_SHA"             --title "AI Council Android $tag — Free APK"             --notes-file "$release_notes"
+          rm -f "$release_notes"
+          gh release view "$tag" --json url,tagName,isPrerelease,assets

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AI Council</string>
+    <string name="ssl_error_message">تعذر التحقق من أمان الاتصال. تم إيقاف تحميل الصفحة.</string>
+    <string name="file_picker_unavailable">لا يتوفر تطبيق لاختيار الملفات على هذا الجهاز.</string>
+    <string name="download_unavailable">تعذر فتح رابط التنزيل على هذا الجهاز.</string>
+    <string name="external_link_unavailable">لا يوجد تطبيق متاح لفتح هذا الرابط.</string>
+</resources>
