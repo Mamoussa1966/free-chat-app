@@ -2,8 +2,12 @@ plugins {
     id("com.android.application")
 }
 
-val versionProperties = java.util.Properties().apply {
-    file("../version.properties").inputStream().use { load(it) }
+import java.util.Properties
+
+val versionProperties = Properties().also { properties ->
+    file("../version.properties").inputStream().use { input ->
+        properties.load(input)
+    }
 }
 val appVersionCode = providers.gradleProperty("appVersionCode")
     .orElse(versionProperties.getProperty("appVersionCode"))
