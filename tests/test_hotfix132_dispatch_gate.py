@@ -36,14 +36,14 @@ def test_dispatch_gate_rejects_only_invalid_configuration():
 
 def test_dispatch_gate_rejects_unapproved_or_mixed_model_candidates():
     seat = next(s for s in SEATS if s.key == "gemini")
-    approved = ("gemini-3.1-flash-lite",)
+    approved = ("gemini-3.8-flash", "gemini-3.6-flash")
 
     ok, reason = main._dispatch_gate(
         seat,
         "abc123",
         1,
         "secret",
-        ("gemini-3.6-flash",),
+        ("gemini-3.5-flash",),
         approved_model_candidates=approved,
     )
     assert ok is False
@@ -119,8 +119,8 @@ def test_live_dispatch_blocks_when_fresh_zero_cost_allowlist_is_empty(monkeypatc
 def test_live_dispatch_blocks_candidates_outside_fresh_zero_cost_allowlist(monkeypatch):
     results, provider_calls = _run_round_with_live_allowlist(
         monkeypatch,
-        approved_candidates=("gemini-3.1-flash-lite",),
-        requested_candidates=("gemini-3.6-flash",),
+        approved_candidates=("gemini-3.8-flash",),
+        requested_candidates=("gemini-3.5-flash",),
         request_id="live-allowlist-mismatch",
     )
 
@@ -134,8 +134,8 @@ def test_live_dispatch_blocks_candidates_outside_fresh_zero_cost_allowlist(monke
 
 def test_dispatch_gate_rejects_legacy_gemini_models_with_billable_redirects():
     seat = next(s for s in SEATS if s.key == "gemini")
-    approved = ("gemini-3.1-flash-lite",)
-    legacy_candidates = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
+    approved = ("gemini-3.8-flash",)
+    legacy_candidates = ("gemini-4-argon", "gemini-paid-model")
 
     ok, reason = main._dispatch_gate(
         seat,
