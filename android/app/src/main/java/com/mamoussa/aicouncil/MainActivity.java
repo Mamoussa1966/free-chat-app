@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
     private TextView errorDetails;
     private ValueCallback<Uri[]> fileChooserCallback;
     private PermissionRequest pendingAudioRequest;
+    private boolean mainFrameLoadFailed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -188,6 +189,7 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                mainFrameLoadFailed = false;
                 errorPanel.setVisibility(View.GONE);
                 progressBar.setProgress(0);
                 progressBar.setVisibility(View.VISIBLE);
@@ -197,7 +199,9 @@ public final class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progressBar.setProgress(100);
                 progressBar.setVisibility(View.GONE);
-                errorPanel.setVisibility(View.GONE);
+                if (!mainFrameLoadFailed) {
+                    errorPanel.setVisibility(View.GONE);
+                }
             }
 
             @Override
@@ -208,6 +212,7 @@ public final class MainActivity extends Activity {
             ) {
                 super.onReceivedError(view, request, error);
                 if (request.isForMainFrame()) {
+                    mainFrameLoadFailed = true;
                     showLoadError(
                             getString(R.string.web_load_error_network)
                                     + " ("
@@ -225,6 +230,7 @@ public final class MainActivity extends Activity {
             ) {
                 super.onReceivedHttpError(view, request, response);
                 if (request.isForMainFrame() && response.getStatusCode() >= 400) {
+                    mainFrameLoadFailed = true;
                     showLoadError(
                             getString(R.string.web_load_error_http)
                                     + " ("
@@ -241,6 +247,7 @@ public final class MainActivity extends Activity {
                     SslError error
             ) {
                 handler.cancel();
+                mainFrameLoadFailed = true;
                 showLoadError(getString(R.string.ssl_error_message));
             }
         });
@@ -311,6 +318,7 @@ public final class MainActivity extends Activity {
     }
 
     private void retryLoad() {
+        mainFrameLoadFailed = false;
         errorPanel.setVisibility(View.GONE);
         progressBar.setProgress(0);
         progressBar.setVisibility(View.VISIBLE);
