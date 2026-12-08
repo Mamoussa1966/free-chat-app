@@ -10451,3 +10451,15 @@ The pending status recorded in the initial PR #196 addendum is superseded by the
 - Supabase Auth read: CAPTCHA enabled; signup not disabled; leaked-password protection disabled; min password length at least 12 (not 14); TOTP enrollment/verification enabled. No Auth/RLS/database write occurred.
 - No provider inference/API request, no billing probe, no database write, no Auth/RLS write, and no Cloudflare Worker deployment/settings mutation occurred. Strict $0 policy retained. Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
 - Durable continuation: `evidence/continuation/20261208-pr197-gemini-37-free-tier-added.md`.
+
+
+## 2026-12-08 — Owner Runtime and Dispatch Preflight attestation on PR #197 Production SHA
+
+- Owner supplied a fresh Streamlit Runtime diagnostic for Production `f45d844b8344c2e851cb8ced5d3083fa7f6e987f` on `gitops-v0.4-final`; Runtime checkout SHA exactly matches the live GitHub Production branch ref.
+- Process start: `2026-12-08 16:01:33 AST / 13:01:33 UTC`; PID `293`; metadata source `linux_procfs`. HOTFIX123 Release Identity Gate PASS; frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match=True; V26.3 Authoritative Conversation Persistence · Message→Request→Round Chain; HOTFIX145 Core Preserved.
+- Owner-supplied Dispatch Preflight captured `2026-12-08T13:01:51.412127+00:00`: readiness `NO_PROVIDER_SELECTED`; Gemini seat 2 eligible with six candidates (`gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite`); other six listed seats remain blocked. Selected provider keys empty; network requests=0; provider API calls=0; billing probes=0; blocked selected keys empty.
+- Classification: `PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH`. Runtime/process details and preflight are owner-supplied; assistant independently re-read GitHub Production branch ref and confirmed exact SHA equality, but did not inspect hosted process table or remote `/proc`. Point-in-time evidence only.
+- This preflight does not prove an inference occurred, nor does it prove account-level Cloudflare Workers Free entitlement or account-wide zero billing. Keep the existing Cloudflare Workers AI source-level hard hold; no gate is reopened.
+- Separate report: [`evidence/continuation/20261208-runtime-preflight-owner-attestation-f45d844.md`](../blob/evidence/acceptance/20261202-1a9af6d-live-gate-review/evidence/continuation/20261208-runtime-preflight-owner-attestation-f45d844.md); SHA-256: `389a650d0bbec7437d7fbeb6e75ed9c1f24223269f5f6ea4cffc88c8789caf2d`.
+- No Production source/configuration/deployment, Worker, billing, Secrets, permissions, Supabase/Auth/RLS, database or conversation data was changed. No provider API/inference, network request, billing probe or CI/test rerun occurred.
+- Do not request or repeat this diagnostic for the same process/SHA. Re-attest only after a new Production SHA, host restart or concrete Runtime regression. Owner release decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
