@@ -105,7 +105,7 @@ jobs:
           APP_VERSION_CODE="$(awk -F= '$1 == "appVersionCode" { print $2 }' android/version.properties)"
           APP_VERSION_NAME="$(awk -F= '$1 == "appVersionName" { print $2 }' android/version.properties)"
           [[ "$APP_VERSION_CODE" =~ ^[0-9]+$ ]]
-          [[ "$APP_VERSION_NAME" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]
+          [[ "$APP_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           gradle --no-daemon :app:lintDebug :app:assembleDebug -p android \
             -PappVersionCode="$APP_VERSION_CODE" \
             -PappVersionName="$APP_VERSION_NAME"
@@ -165,7 +165,7 @@ jobs:
         run: |
           set -euo pipefail
           app_version_name="$(awk -F= '$1 == "appVersionName" { print $2 }' android/version.properties)"
-          [[ "$app_version_name" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]
+          [[ "$app_version_name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           tag="android-v${app_version_name}"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "ANDROID_RELEASE_BLOCKED: $tag already exists."
