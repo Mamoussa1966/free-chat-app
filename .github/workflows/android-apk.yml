@@ -57,7 +57,9 @@ jobs:
           if [ ! -x "$sdkmanager" ]; then
             sdkmanager="$(command -v sdkmanager)"
           fi
+          set +o pipefail
           yes | "$sdkmanager" --licenses >/dev/null
+          set -o pipefail
           "$sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Generate launcher and store icons from the canonical logo
