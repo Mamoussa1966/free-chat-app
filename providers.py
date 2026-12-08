@@ -47,6 +47,10 @@ GEMINI_ZERO_COST_MODEL_ALLOWLIST = frozenset({
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
 })
+# Initial live acceptance is intentionally pinned to one documented Free model.
+# The owner's broader GEMINI_FREE_MODELS Secret remains untouched; this pin is
+# released only by a separately reviewed change after the first smoke is proven.
+GEMINI_FIRST_LIVE_SMOKE_MODEL = "gemini-3.1-flash-lite"
 GEMINI_FREE_TIER_CONFIRMATION_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED"
 GEMINI_PROJECT_ID_SETTING = "GEMINI_PROJECT_ID"
 GEMINI_CONFIRMED_PROJECT_ID_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID"
@@ -654,10 +658,15 @@ def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
         return ()
     configured_models = get_model_candidates(seat)
     if seat.key == "gemini":
-        return tuple(
-            model for model in configured_models
-            if model in GEMINI_ZERO_COST_MODEL_ALLOWLIST
-        )
+        # Keep the full user-owned Secret intact, but expose only the approved
+        # first-smoke model. No alternate candidate is admitted during initial
+        # acceptance, even when more models are configured and allowlisted.
+        if (
+            GEMINI_FIRST_LIVE_SMOKE_MODEL not in GEMINI_ZERO_COST_MODEL_ALLOWLIST
+            or GEMINI_FIRST_LIVE_SMOKE_MODEL not in configured_models
+        ):
+            return ()
+        return (GEMINI_FIRST_LIVE_SMOKE_MODEL,)
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY and seat.kind == "cloudflare_workers_ai":
         # One model only: no intra-provider model fallback when the daily Free
         # allocation or transient capacity limit is reached.
@@ -1795,6 +1804,17 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         # Never trust a caller-supplied model tuple for the Cloudflare seat:
         # direct call_seat callers must pass through the same account, plan,
         # credential, and exact-model allowlist gate as the main dispatcher.
+        approved = set(get_model_candidates_for_dispatch(seat))
+        selected_candidates = (
+            tuple(model for model in supplied_candidates if model in approved)
+            if model_candidates is not None
+            else get_model_candidates_for_dispatch(seat)
+        )
+    elif seat.key == "gemini":
+        # Revalidate every caller-supplied candidate at the final provider
+        # boundary. During first acceptance this permits only the pinned
+        # gemini-3.1-flash-lite candidate and prevents stale/legacy callers
+        # from cascading to another configured model.
         approved = set(get_model_candidates_for_dispatch(seat))
         selected_candidates = (
             tuple(model for model in supplied_candidates if model in approved)
