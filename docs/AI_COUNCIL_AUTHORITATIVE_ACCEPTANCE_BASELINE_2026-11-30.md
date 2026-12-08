@@ -10480,3 +10480,19 @@ The pending status recorded in the initial PR #196 addendum is superseded by the
 - Prior owner Runtime attestation remains tied only to previous SHA `f45d844...`; hosted Streamlit process attestation for new SHA `4d062568...` and physical handset icon observation remain outstanding. The change provides a branded browser page icon/home-screen shortcut, not a standalone PWA.
 - Separate exact-head report: `evidence/continuation/20261208-pr199-branded-mobile-icon-production-attestation.md`; SHA-256 `3f1b6a98a87eb3a7b077906acfda10c17972eefb2ef93ee694bbd98cfa9f263f`. Issue #79 latest continuation comment: [#7519233477](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7519233477).
 - Owner decision **PUBLIC BETA — GO** remains distinct and unchanged. G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**; no gate reopened. Strict $0 restrictions remain in force. No provider inference, paid operation, manual billing/configuration mutation, secret/permission change, Supabase write, or production conversation-data write occurred.
+
+
+---
+
+## 2026-12-08 — PR #200 / #201: free AI Council Android APK v1.0.5 published
+
+- **PUBLIC GITHUB APK RELEASE — PUBLISHED:** [android-v1.0.5](https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.5); [direct APK](https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.5/app-debug.apk). Public GitHub distribution only; not a Google Play listing.
+- PR #200 merged by squash at `db14e5e41224917ae71a8870b85b088b401bf641`; it adds the isolated Android WebView wrapper with package `com.mamoussa.aicouncil` and launcher artwork generated from `ai_council_brand.png`.
+- PR #201 merged by squash at final Production SHA `a1f159268c9fd05c92115a3e737f5ad5e1db0965`; it changes only the release workflow to checkout the exact Production commit before first-time GitHub tag/release creation. Production branch independently re-read at this same SHA.
+- Final exact-Production Android workflow #48083158193 SUCCESS; build job #147536358102 SUCCESS; Release job #147537532956 SUCCESS. AI Council CI #48083158294, HOTFIX164.15 #48083158486, HOTFIX164.16 #48083158313, HOTFIX164.17 #48083158360 and Production Status Report #48083341882 also SUCCESS.
+- Release tag `android-v1.0.5` points to Production SHA `a1f159...`. APK versionCode 5/versionName 1.0.5, 305,307 bytes, SHA-256 `53ee3c945568c0df13728b31fba359e497a6a222344d92f0c1b190f06661b080`. Release includes the 512×512 logo icon and detached checksum.
+- APK is debug-signed by the isolated CI runner; signer certificate SHA-256 `3a193a04b40eef1ff010f5738e0c9f017beeabf50e731027fe850843faee4367`. No private key is in the public repository. Future updates may require uninstall/reinstall until stable owner-controlled signing is configured.
+- CI verifies build/package/signature/release only. Physical handset install, icon, login, chat, attachment and microphone acceptance remain owner-pending. App is an online native WebView shell, not an offline engine or Google Play listing.
+- Exact-head read-only account run #48083158237 artifact #16177053575 is `PARTIAL_UNVERIFIED`. Cloudflare Worker health and active mapping PASS at 100% traffic; observability remains disabled. Usage V2 usage/cost HTTP 403/code 1171; V1 dataset not covered; Workers AI usage/cost UNVERIFIED; billing profile/invoice detail unavailable. Account Free/$0 remains NOT INDEPENDENTLY VERIFIED; retain Workers AI hard hold. Supabase CAPTCHA enabled; signup still enabled; leaked-password protection disabled; password minimum >=12 but <14; TOTP enabled. No Auth/RLS/database writes.
+- No paid API/service/runner, Google Play fee, provider inference, billing mutation, secret/permission change, Worker source/settings mutation or production data change. Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
+- Full report: `evidence/continuation/20261208-android-apk-public-release-v1.0.5.md`.
