@@ -60,6 +60,7 @@ def test_gemini_dispatch_preserves_secret_and_enables_all_current_free_models(mo
     assert providers.get_model_candidates(SEATS["gemini"]) == tuple(configured_models.split(","))
     assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == (
         "gemini-3.8-flash",
+        "gemini-3.7-flash",
         "gemini-3.6-flash",
         "gemini-3.5-flash-lite",
         "gemini-3-flash-preview",
@@ -78,18 +79,31 @@ def test_gemini_dispatch_excludes_unknown_and_paid_models(monkeypatch):
     assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == ("gemini-3.8-flash",)
 
 
+def test_gemini_37_remains_a_distinct_free_tier_candidate(monkeypatch):
+    values = {
+        "GEMINI_API_KEY": "fake-gemini-key",
+        "GEMINI_FREE_MODELS": "gemini-3.8-flash,gemini-3.7-flash",
+        **_confirmed_gemini_settings("fake-gemini-key"),
+    }
+    monkeypatch.setattr(providers, "_setting", _setting(values))
+
+    assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == (
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+    )
+
+
 def test_gemini_dispatch_remaps_legacy_ids_without_sending_them(monkeypatch):
     values = {
         "GEMINI_API_KEY": "fake-gemini-key",
         "GEMINI_FREE_MODELS": (
-            "gemini-3.7-flash,gemini-3.5-flash,gemini-3-flash,"
+            "gemini-3.5-flash,gemini-3-flash,"
             "gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash"
         ),
         **_confirmed_gemini_settings("fake-gemini-key"),
     }
     monkeypatch.setattr(providers, "_setting", _setting(values))
     assert providers.get_model_candidates_for_dispatch(SEATS["gemini"]) == (
-        "gemini-3.8-flash",
         "gemini-3.6-flash",
         "gemini-3-flash-preview",
         "gemini-3.5-flash-lite",
