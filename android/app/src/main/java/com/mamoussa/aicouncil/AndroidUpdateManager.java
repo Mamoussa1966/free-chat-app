@@ -64,6 +64,7 @@ public final class AndroidUpdateManager {
     private volatile boolean busy = false;
 
     private String availableVersionName;
+    private long availableVersionCode;
     private String availableApkUrl;
     private String availableChecksumUrl;
 
@@ -165,6 +166,7 @@ public final class AndroidUpdateManager {
                 }
 
                 availableVersionName = "1.0." + releaseVersionCode;
+                availableVersionCode = releaseVersionCode;
                 availableApkUrl = apkUrl;
                 availableChecksumUrl = checksumUrl;
                 showBanner(activity.getString(
@@ -211,7 +213,7 @@ public final class AndroidUpdateManager {
             File apkFile = null;
             try {
                 apkFile = downloadAndVerifyApk(availableApkUrl, availableChecksumUrl);
-                validateApkForInstalledPackage(apkFile);
+                validateApkForInstalledPackage(apkFile, availableVersionCode);
                 startPackageInstall(apkFile);
                 hideBanner();
             } catch (Exception exception) {
@@ -271,7 +273,7 @@ public final class AndroidUpdateManager {
         return apkFile;
     }
 
-    private void validateApkForInstalledPackage(File apkFile) throws Exception {
+    private void validateApkForInstalledPackage(File apkFile, long expectedVersionCode) throws Exception {
         PackageManager packageManager = activity.getPackageManager();
         int signingFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
                 ? PackageManager.GET_SIGNING_CERTIFICATES
@@ -286,6 +288,9 @@ public final class AndroidUpdateManager {
         }
 
         PackageInfo installed = packageManager.getPackageInfo(activity.getPackageName(), signingFlags);
+        if (versionCode(candidate) != expectedVersionCode) {
+            throw new IOException(activity.getString(R.string.update_version_mismatch));
+        }
         if (versionCode(candidate) <= versionCode(installed)) {
             throw new IOException(activity.getString(R.string.update_not_newer));
         }
@@ -312,14 +317,15 @@ public final class AndroidUpdateManager {
 
         int sessionId = installer.createSession(parameters);
         try (PackageInstaller.Session session = installer.openSession(sessionId);
-             InputStream input = new FileInputStream(apkFile);
-             OutputStream output = session.openWrite("base.apk", 0, apkFile.length())) {
-            byte[] buffer = new byte[16 * 1024];
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                output.write(buffer, 0, count);
+             InputStream input = new FileInputStream(apkFile)) {
+            try (OutputStream output = session.openWrite("base.apk", 0, apkFile.length())) {
+                byte[] buffer = new byte[16 * 1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+                session.fsync(output);
             }
-            session.fsync(output);
 
             Intent callbackIntent = new Intent(activity, UpdateInstallReceiver.class);
             int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
