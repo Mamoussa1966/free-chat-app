@@ -47,8 +47,8 @@ import java.util.regex.Pattern;
  * Android's package installer performs the final signature check and asks the user to confirm.
  */
 public final class AndroidUpdateManager {
-    private static final String LATEST_RELEASE_API =
-            "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/latest";
+    private static final String RELEASES_API =
+            "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30";
     private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
     private static final long MAX_APK_BYTES = 30L * 1024L * 1024L;
     private static final Pattern RELEASE_TAG = Pattern.compile("^android-v1\\.0\\.(\\d+)$");
@@ -123,20 +123,35 @@ public final class AndroidUpdateManager {
 
         executor.execute(() -> {
             try {
-                JSONObject release = new JSONObject(readHttpsText(LATEST_RELEASE_API, 1024 * 1024));
-                if (release.optBoolean("draft", true) || release.optBoolean("prerelease", true)) {
+                JSONArray releases = new JSONArray(readHttpsText(RELEASES_API, 4 * 1024 * 1024));
+                JSONObject release = null;
+                long releaseVersionCode = -1L;
+                for (int index = 0; index < releases.length(); index++) {
+                    JSONObject candidateRelease = releases.getJSONObject(index);
+                    if (candidateRelease.optBoolean("draft", true)
+                            || candidateRelease.optBoolean("prerelease", true)) {
+                        continue;
+                    }
+
+                    Matcher candidateTag = RELEASE_TAG.matcher(
+                            candidateRelease.optString("tag_name", "")
+                    );
+                    if (!candidateTag.matches()) {
+                        continue;
+                    }
+
+                    long candidateVersionCode = Long.parseLong(candidateTag.group(1));
+                    if (candidateVersionCode > releaseVersionCode) {
+                        release = candidateRelease;
+                        releaseVersionCode = candidateVersionCode;
+                    }
+                }
+
+                if (release == null) {
                     hideBanner();
                     return;
                 }
 
-                String tagName = release.optString("tag_name", "");
-                Matcher matcher = RELEASE_TAG.matcher(tagName);
-                if (!matcher.matches()) {
-                    hideBanner();
-                    return;
-                }
-
-                long releaseVersionCode = Long.parseLong(matcher.group(1));
                 PackageInfo installed = getPackageInfo(activity.getPackageName());
                 if (releaseVersionCode <= versionCode(installed)) {
                     hideBanner();
@@ -215,7 +230,13 @@ public final class AndroidUpdateManager {
                 apkFile = downloadAndVerifyApk(availableApkUrl, availableChecksumUrl);
                 validateApkForInstalledPackage(apkFile, availableVersionCode);
                 startPackageInstall(apkFile);
-                hideBanner();
+                mainHandler.post(() -> {
+                    busy = false;
+                    updateButton.setEnabled(true);
+                    updateButton.setText(R.string.update_install_button);
+                    bannerText.setText(R.string.update_waiting_install_confirmation);
+                    banner.setVisibility(View.VISIBLE);
+                });
             } catch (Exception exception) {
                 String message = exception.getMessage();
                 String safeMessage = message == null
