@@ -1,8 +1,8 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 }
-
-import java.util.Properties
 
 val versionProperties = Properties().also { properties ->
     file("../version.properties").inputStream().use { input ->
