@@ -10410,3 +10410,18 @@ OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free API
 - Do not repeat the exact-head regression/HOTFIX/Worker account reads just completed unless source/configuration changes or a concrete regression appears.
 - Durable continuation report: `evidence/continuation/20261207-pr191-cloudflare-account-free-hard-hold.md`.
 - Issue #79 checkpoint recorded after the evidence-only PR merge: comment #7496213824 (2026-12-07).
+
+
+## 2026-12-08 — PR #196 Gemini Free Tier cascade restored after successful first smoke
+
+- Owner supplied the Production app result for Request `4a813f540d3f449b875b35e21ec05893`: Gemini seat 2 returned `GEMINI_OK`, HTTP 200, model/modelVersion `gemini-3.1-flash-lite`, one attempt, one round. This is owner-supplied runtime evidence.
+- PR [#196](https://github.com/Mamoussa1966/free-chat-app/pull/196) merged by Squash at `eb31d1f462f76cad9dfc1f4c4ec6845d521be244` into protected Production `gitops-v0.4-final`, parent `d696b05bee82c02c1501c3ede65c9585be45cbbc`.
+- Change removes the temporary `GEMINI_FIRST_LIVE_SMOKE_MODEL` pin and restores dispatch candidates derived exclusively from the existing owner `GEMINI_FREE_MODELS` Secret. The Secret and all key/project/fingerprint/billing attestation fields remain untouched.
+- Current exact Standard Free Tier allowlist: `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3-flash-preview`.
+- Legacy configured IDs normalize before dispatch: `gemini-3.7-flash→gemini-3.8-flash`; `gemini-3.5-flash→gemini-3.6-flash`; `gemini-3-flash→gemini-3-flash-preview`; `gemini-2.5-flash` and `gemini-2.5-flash-lite→gemini-3.5-flash-lite`; `gemini-2.0-flash→gemini-3.1-flash-lite`. Normalized duplicates collapse in original Secret order. Unknown/non-Free entries remain excluded. Retired IDs are not sent to Google.
+- Exact PR CI #48060975808 and feature Push CI #48060954644 completed SUCCESS, including frozen HOTFIX164.30 identity, full regression/release candidate build, ZIP/SHA-256 verification, and artifact upload.
+- Production branch independently re-read at `eb31d1f462f76cad9dfc1f4c4ec6845d521be244`. Post-merge workflow runs had not yet appeared at the last read; no post-merge CI result is claimed here.
+- No provider API request was made by PR or CI. No Secrets, credentials, billing, Cloudflare, Supabase/Auth/RLS, permissions, or production conversation data changed. Cloudflare Workers AI release hold remains in force.
+- PR #159 was inspected and not reused: it is closed/unmerged on a stale base and includes unrelated stale `main.py` dispatch-gate changes. Separate PR #196 was the narrow safe exception.
+- Hosted Streamlit runtime identity on the new merge SHA still requires owner runtime/preflight attestation. GitHub Production source is merged; do not claim an independently verified running Streamlit process until the owner supplies the refreshed runtime diagnostic and local preflight.
+- Issue #79 continuation recorded in comment #7517093239.
