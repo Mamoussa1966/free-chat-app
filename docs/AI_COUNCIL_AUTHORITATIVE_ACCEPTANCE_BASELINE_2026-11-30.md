@@ -10515,3 +10515,8 @@ The pending status recorded in the initial PR #196 addendum is superseded by the
 - No provider inference, paid API/service/runner, billing/configuration mutation, secret/permission change, Supabase Auth/RLS/database write, Worker source/settings/traffic manual change, or production conversation-data write was made for this Android fix. The account workflow performed its existing documented read-only queries only.
 - Strict $0 and no-Google-Play-fee model retained; this is a public GitHub APK, not a Google Play listing. Owner's separate **PUBLIC BETA — GO** release decision remains unchanged; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
 - Full continuation report: `evidence/continuation/20261208-pr202-android-webview-turnstile-fix-v1.0.9.md`.
+
+
+### PR #202 Cloudflare integration side-effect clarification
+
+The exact-Production read-only account artifact for run #48092998122 reports an existing GitHub-to-Cloudflare integration deployment created at `2026-12-08T15:24:47.691791Z`, with one serving version at 100% traffic and source mapping PASS to Production SHA `220fe1b50a6623bc24547a588c0980b8b49ee029`. This was the pre-existing integration's automatic result after the Production push; no manual Worker deployment, source edit, setting change, or traffic adjustment was issued for PR #202.
