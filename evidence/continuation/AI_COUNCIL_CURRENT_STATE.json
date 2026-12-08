@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
-  "snapshot_date": "2026-12-07",
-  "snapshot_version": "2026-12-07.37",
-  "purpose": "Current hosted Runtime is owner-attested to exact Production SHA 3e1ac52f1bc0467e8c20abe9bc8009bfa489be45 (process start 2026-12-07 23:30:56 AST / 20:30:56 UTC, PID 293). PR #190 evidence-only merge and exact post-merge AI Council CI passed. Gemini's remaining immediate gate is review of the current local sidebar Dispatch Preflight JSON; no live provider inference has been run.",
+  "snapshot_date": "2026-12-08",
+  "snapshot_version": "2026-12-08.1",
+  "purpose": "Current Production Runtime is owner-attested to exact Production SHA f45d844b8344c2e851cb8ced5d3083fa7f6e987f; fresh local Dispatch Preflight reports Gemini eligible, no provider selected, and zero network/provider/billing probes. Evidence-only records synchronized; daily automation remains read-only.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
@@ -223,19 +223,18 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
+    "head": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 191,
+    "latest_merged_pr": 197,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
+    "merge_commit": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
     "merge_method": "squash",
     "merged_at_utc": "2026-12-07T21:00:25Z",
     "commit_scope": [
       "providers.py",
-      "tests/test_cloudflare_workers_ai_policy.py",
-      "README.md"
+      "tests/test_zero_cost_api_policy.py"
     ],
-    "summary": "Hard-block Cloudflare Workers AI dispatch until authoritative account-level Workers Free/$0 evidence is independently accepted. Gemini project/key bindings and provider APIs are unchanged.",
+    "summary": "PR #197 retains gemini-3.7-flash as a distinct Standard Free Tier candidate. No production settings, secrets, billing, Cloudflare, Supabase or data changed.",
     "owner_authorization": "Owner explicitly authorized repository changes, merge and deployment in the 2026-12-07 conversation; strict $0 and no paid/provider calls remain mandatory.",
     "evidence": "evidence/continuation/20261207-pr191-cloudflare-account-free-hard-hold.md",
     "evidence_sha256": "08a55ec571bf714aea45991305847aab6113e914",
@@ -1381,18 +1380,18 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7496213824,
+  "latest_issue_79_comment_id": 7518052718,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
     "status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
     "schedule": "DAILY — Asia/Riyadh",
     "next_run_time": "2026-12-08T09:00:00+03:00",
-    "prompt_updated_on": "2026-12-07",
+    "prompt_updated_on": "2026-12-08",
     "owner_confirmed_closures_included": true,
     "report_only": true,
-    "prompt_refresh": "Replaced stale Phase 4 hardcoded checkpoint with state-first dynamic protocol. The prompt now reads Continuity Protocol and Current State first, then latest Baseline and Issue #79, verifies Production HEAD, respects no-reopen/no-repeat rules, limits reports to new deltas, and requires exact authorization for any protected mutation.",
-    "last_instruction_refresh": "2026-12-07 — user-directed continuity policy correction; existing daily schedule and report-only boundary preserved.",
+    "prompt_refresh": "State-first startup: Continuity Protocol + Current State, then Baseline + newest Issue #79, then live Production HEAD and relevant exact-SHA evidence. No reopen/ask/retest/history; delta-only; no mutation without exact operation authorization.",
+    "last_instruction_refresh": "2026-12-08 — owner reaffirmed no-reopen/no-repeat/no-history/delta-only/specific-authorization rules.",
     "prompt_updated_after_phase2": true,
     "prompt_updated_after_phase5": true
   },
@@ -2199,8 +2198,8 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "f604f8fb7a13f9e97a9c912e58952bd71b16dc65",
-  "continuity_protocol_update_commit": "73d42c33b973bb78df1935c278b2f49ea7805383",
+  "baseline_update_commit": "103d2ba59f623bda6257da54bbd3e2d5d4f37739",
+  "continuity_protocol_update_commit": "afae16887e7d696cf9e5a25aa819066469feda0d",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
     "pr": 180,
@@ -3567,9 +3566,92 @@
     "official_key_guidance": "https://ai.google.dev/gemini-api/docs/api-key; Google recommends proving replacement is active before disabling/deleting compromised key. New AI Studio keys are Authentication keys since 2026-05-28; verify the type."
   },
   "latest_issue_79_checkpoint": {
-    "id": 7496213824,
-    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7496213824",
-    "recorded_at": "2026-12-07",
-    "summary": "PR191 Cloudflare source hard hold and PR192 evidence merge; owner release decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged."
+    "id": 7518052718,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7518052718",
+    "recorded_at": "2026-12-08",
+    "summary": "Owner Runtime and zero-cost preflight attested on exact Production SHA f45d844; six Gemini candidates locally eligible; no provider selected; zero network/provider/billing probes. Cloudflare hold unchanged."
+  },
+  "runtime_owner_attestation_after_pr197": {
+    "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+    "production_sha": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
+    "runtime_checkout_sha": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
+    "source": "git_rev_parse_HEAD",
+    "reference_branch": "gitops-v0.4-final",
+    "process_started_at_ast": "2026-12-08 16:01:33 AST",
+    "process_started_at_utc": "2026-12-08 13:01:33 UTC",
+    "pid": 293,
+    "process_metadata_source": "linux_procfs",
+    "hotfix123_release_identity_gate": "PASS",
+    "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+    "runtime_match": true,
+    "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+    "hotfix145": "Core Preserved",
+    "provenance": "Owner-supplied Runtime diagnostic; assistant independently re-read GitHub Production branch ref and confirmed exact SHA match, but did not inspect hosted process table or remote /proc.",
+    "point_in_time_only": true,
+    "evidence_file": "evidence/continuation/20261208-runtime-preflight-owner-attestation-f45d844.md",
+    "evidence_sha256": "389a650d0bbec7437d7fbeb6e75ed9c1f24223269f5f6ea4cffc88c8789caf2d",
+    "report_creation_commit": "996d059372c56cdb8f27e2d876fe92c173e3b2ba",
+    "repeat_policy": "Do not request or repeat for same process/SHA; re-attest only after Production SHA advances, host restart, or concrete Runtime regression."
+  },
+  "dispatch_preflight_after_pr197": {
+    "captured_at": "2026-12-08T13:01:51.412127+00:00",
+    "schema": "zero-cost-dispatch-preflight/v1",
+    "readiness": "NO_PROVIDER_SELECTED",
+    "execution_authority": "EXISTING_DISPATCH_TIME_POLICY_ONLY",
+    "selected_provider_keys": [],
+    "eligible_seats": [
+      {
+        "seat": 2,
+        "key": "gemini",
+        "name": "Gemini",
+        "eligible": true,
+        "candidate_models": [
+          "gemini-3.8-flash",
+          "gemini-3.7-flash",
+          "gemini-3.6-flash",
+          "gemini-3.5-flash-lite",
+          "gemini-3-flash-preview",
+          "gemini-3.1-flash-lite"
+        ]
+      }
+    ],
+    "blocked_seats": [
+      {
+        "seat": 1,
+        "key": "openai"
+      },
+      {
+        "seat": 3,
+        "key": "claude"
+      },
+      {
+        "seat": 4,
+        "key": "grok"
+      },
+      {
+        "seat": 5,
+        "key": "kimi"
+      },
+      {
+        "seat": 7,
+        "key": "deepseek"
+      },
+      {
+        "seat": 8,
+        "key": "cloudflare_workers_ai"
+      }
+    ],
+    "network_requests": 0,
+    "provider_api_calls": 0,
+    "billing_probes": 0,
+    "blocked_selected_provider_keys": [],
+    "external_billing_plan": "NOT_VERIFIED_BY_LOCAL_PREFLIGHT",
+    "provenance": "Owner-supplied local preflight JSON; not an inference or external billing proof."
+  },
+  "latest_runtime_preflight_report": {
+    "path": "evidence/continuation/20261208-runtime-preflight-owner-attestation-f45d844.md",
+    "sha256": "389a650d0bbec7437d7fbeb6e75ed9c1f24223269f5f6ea4cffc88c8789caf2d",
+    "inspected_production_sha": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
+    "report_commit": "996d059372c56cdb8f27e2d876fe92c173e3b2ba"
   }
 }
