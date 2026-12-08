@@ -75,6 +75,7 @@ from release_identity import deployed_release_identity, assert_deployed_release_
 
 APP_VERSION = PROVIDER_VERSION
 DISPLAY_VERSION = CURRENT_HOTFIX_RELEASE_VERSION
+ANDROID_APP_VERSION = "1.0.9"
 HOTFIX_VERSION = "HOTFIX144"
 MAX_VOICE_BYTES = 8 * 1024 * 1024
 MAX_STORED_VOICE_ITEMS = 10
@@ -5341,6 +5342,29 @@ def _render_main_room_shell() -> None:
             opacity: 1 !important;
             filter: none !important;
         }
+
+        /* The release label overlays the original artwork; it never substitutes another logo. */
+        .st-key-council-brand .council-version-badge {
+            position: absolute !important;
+            right: clamp(0.75rem, 2.5vw, 1.5rem);
+            bottom: clamp(0.75rem, 2.5vw, 1.5rem);
+            z-index: 2;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            direction: rtl;
+            padding: 0.45rem 0.85rem;
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            border-radius: 999px;
+            color: #fff !important;
+            background: rgba(20, 36, 59, 0.94);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+            font-size: clamp(0.7rem, 1.6vw, 0.95rem);
+            font-weight: 700;
+            line-height: 1.2;
+            white-space: nowrap;
+            pointer-events: none;
+        }
         @media (max-width: 768px) {
             /* Keep the mobile drawer below the complete fixed brand artwork. */
             section[data-testid="stSidebar"] {
@@ -5359,6 +5383,14 @@ def _render_main_room_shell() -> None:
     council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")
     with st.container(key="council-brand"):
         st.image(council_logo_path, width="stretch")
+        st.markdown(
+            (
+                f'<div class="council-version-badge" role="note" '
+                f'aria-label="إصدار AI Council {ANDROID_APP_VERSION}">'
+                f'الإصدار {ANDROID_APP_VERSION}</div>'
+            ),
+            unsafe_allow_html=True,
+        )
 
 
 def _active_chat_without_initialization() -> dict:

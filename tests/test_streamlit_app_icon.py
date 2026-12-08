@@ -39,6 +39,16 @@ def test_streamlit_page_favicon_uses_the_existing_council_brand_artwork():
     assert height >= 512
 
 
+def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_version():
+    main_source = (REPOSITORY_ROOT / "main.py").read_text(encoding="utf-8")
+
+    assert 'ANDROID_APP_VERSION = "1.0.9"' in main_source
+    assert 'os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in main_source
+    assert 'st.image(council_logo_path, width="stretch")' in main_source
+    assert 'class="council-version-badge"' in main_source
+    assert "الإصدار {ANDROID_APP_VERSION}" in main_source
+
+
 def test_release_guard_only_allows_the_exact_branded_app_entrypoint():
     import build_release
 
