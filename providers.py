@@ -41,16 +41,25 @@ TRANSCRIBE_MAX_BYTES = 8 * 1024 * 1024
 # ID. Other providers and dynamic agents remain blocked from paid dispatch.
 ZERO_COST_API_PROVIDER_KEYS = frozenset({"gemini", "cloudflare_workers_ai"})
 GEMINI_ZERO_COST_MODEL_ALLOWLIST = frozenset({
-    # Models explicitly listed with Free Tier input/output pricing.
-    # Search/Maps grounding is not enabled by this API adapter.
+    # Standard interactive models with Free Tier input/output pricing.
+    # Grounding, paid-only modes, and paid fallbacks are not enabled here.
+    "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
+    "gemini-3-flash-preview",
 })
-# Initial live acceptance is intentionally pinned to one documented Free model.
-# The owner's broader GEMINI_FREE_MODELS Secret remains untouched; this pin is
-# released only by a separately reviewed change after the first smoke is proven.
-GEMINI_FIRST_LIVE_SMOKE_MODEL = "gemini-3.1-flash-lite"
+# Normalize configured legacy/deprecated IDs to current Free Tier model IDs.
+# This never sends a retired/legacy ID to Google and never adds an unconfigured
+# model: every target below is derived only from an explicit owner Secret entry.
+GEMINI_MODEL_MIGRATIONS = {
+    "gemini-3.7-flash": "gemini-3.8-flash",
+    "gemini-3.5-flash": "gemini-3.6-flash",
+    "gemini-3-flash": "gemini-3-flash-preview",
+    "gemini-2.5-flash": "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite": "gemini-3.5-flash-lite",
+    "gemini-2.0-flash": "gemini-3.1-flash-lite",
+}
 GEMINI_FREE_TIER_CONFIRMATION_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED"
 GEMINI_PROJECT_ID_SETTING = "GEMINI_PROJECT_ID"
 GEMINI_CONFIRMED_PROJECT_ID_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_PROJECT_ID"
@@ -658,15 +667,19 @@ def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
         return ()
     configured_models = get_model_candidates(seat)
     if seat.key == "gemini":
-        # Keep the full user-owned Secret intact, but expose only the approved
-        # first-smoke model. No alternate candidate is admitted during initial
-        # acceptance, even when more models are configured and allowlisted.
-        if (
-            GEMINI_FIRST_LIVE_SMOKE_MODEL not in GEMINI_ZERO_COST_MODEL_ALLOWLIST
-            or GEMINI_FIRST_LIVE_SMOKE_MODEL not in configured_models
-        ):
-            return ()
-        return (GEMINI_FIRST_LIVE_SMOKE_MODEL,)
+        # Re-enable every configured entry whose current target is explicitly
+        # Free Tier. Deprecated aliases are migrated to documented Free IDs;
+        # duplicate targets are collapsed while preserving Secret order.
+        candidates = []
+        seen = set()
+        for configured_model in configured_models:
+            model = GEMINI_MODEL_MIGRATIONS.get(configured_model, configured_model)
+            if model in GEMINI_ZERO_COST_MODEL_ALLOWLIST and model not in seen:
+                candidates.append(model)
+                seen.add(model)
+            if len(candidates) >= MAX_MODELS_PER_SEAT:
+                break
+        return tuple(candidates)
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY and seat.kind == "cloudflare_workers_ai":
         # One model only: no intra-provider model fallback when the daily Free
         # allocation or transient capacity limit is reached.
