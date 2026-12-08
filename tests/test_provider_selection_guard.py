@@ -117,3 +117,55 @@ def test_empty_selection_is_blocked_before_lifecycle_unless_user_only_is_explici
     allowed, reason = main._provider_selection_preflight((), allow_user_only=True)
     assert allowed is True
     assert reason == ""
+
+
+def test_gemini_single_model_selection_narrows_only_the_current_message():
+    configured = {
+        "gemini": (
+            "gemini-3.6-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+        ),
+        "other": ("other-approved-model",),
+    }
+
+    narrowed = main._apply_gemini_single_model_selection(
+        configured,
+        "gemini-3.1-flash-lite",
+    )
+
+    assert narrowed["gemini"] == ("gemini-3.1-flash-lite",)
+    assert narrowed["other"] == ("other-approved-model",)
+    assert configured["gemini"] == (
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+    )
+
+
+def test_gemini_single_model_selection_cannot_add_an_unconfigured_model():
+    configured = {
+        "gemini": ("gemini-3.1-flash-lite",),
+        "other": ("other-approved-model",),
+    }
+
+    narrowed = main._apply_gemini_single_model_selection(
+        configured,
+        "gemini-paid-model-not-in-the-approved-candidates",
+    )
+
+    assert narrowed["gemini"] == ()
+    assert narrowed["other"] == ("other-approved-model",)
+    assert configured["gemini"] == ("gemini-3.1-flash-lite",)
+
+
+def test_gemini_single_model_selection_defaults_to_the_existing_full_cascade():
+    configured = {
+        "gemini": ("gemini-3.6-flash", "gemini-3.1-flash-lite"),
+        "other": ("other-approved-model",),
+    }
+
+    narrowed = main._apply_gemini_single_model_selection(configured)
+
+    assert narrowed == configured
+    assert narrowed is not configured
