@@ -10425,3 +10425,16 @@ OpenAI, Claude, Grok, Kimi and DeepSeek remain blocked by the permanent-free API
 - PR #159 was inspected and not reused: it is closed/unmerged on a stale base and includes unrelated stale `main.py` dispatch-gate changes. Separate PR #196 was the narrow safe exception.
 - Hosted Streamlit runtime identity on the new merge SHA still requires owner runtime/preflight attestation. GitHub Production source is merged; do not claim an independently verified running Streamlit process until the owner supplies the refreshed runtime diagnostic and local preflight.
 - Issue #79 continuation recorded in comment #7517093239.
+
+
+### PR #196 exact Production workflow completion correction — 2026-12-08
+
+The pending status recorded in the initial PR #196 addendum is superseded by the completed exact-merge-SHA workflow results:
+- AI Council CI #48061237262: SUCCESS; release candidate regression/build, ZIP/SHA-256 verification and artifact upload completed. Artifact #16166474534 (`HOTFIX164.30-automation-foundation-48061237262-1`, 2,743,657 bytes).
+- HOTFIX164.15 #48061237128: SUCCESS; complete release validator, frozen identity and artifact upload completed.
+- HOTFIX164.16 #48061237344: SUCCESS; full regression and extracted ZIP verification completed.
+- HOTFIX164.17 #48061237225: SUCCESS; full regression, core validation and ZIP round-trip completed.
+- Controlled Account read-only #48061237194: SUCCESS as a collection workflow only. This does not convert the Cloudflare billing report into independent Free/$0 proof; retain the Cloudflare hard hold unless the sanitized report explicitly proves otherwise.
+- The PR #196 exact-head CI #48060975808 and feature Push CI #48060954644 also both completed SUCCESS.
+- Production gitops-v0.4-final remains exactly `eb31d1f462f76cad9dfc1f4c4ec6845d521be244`.
+- Remaining limitation: hosted Streamlit runtime identity and fresh local Dispatch Preflight for the new Production SHA have not yet been owner-attested. Do not state that the running hosted process is independently verified until refreshed diagnostics are supplied.
