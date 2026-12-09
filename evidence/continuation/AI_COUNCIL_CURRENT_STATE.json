@@ -1324,7 +1324,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7519233477,
+  "latest_issue_79_comment_id": 7561549441,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2151,7 +2151,7 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "103d2ba59f623bda6257da54bbd3e2d5d4f37739",
+  "baseline_update_commit": "16dc4e195d231d48c01edf640f499de087b1ee31",
   "continuity_protocol_update_commit": "afae16887e7d696cf9e5a25aa819066469feda0d",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -2914,7 +2914,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7519233477,
+  "latest_issue_comment_id": 7561549441,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -3839,5 +3839,15 @@
     ],
     "tests_rerun": 0,
     "production_mutations": 0
+  },
+  "latest_record_sync": {
+    "date": "2026-12-09",
+    "current_state_snapshot": "2026-12-09.1",
+    "current_state_pre_comment_commit": "01ae76cc96a6afd3abf1d6e4cdfa02b98a779cee",
+    "baseline_commit": "16dc4e195d231d48c01edf640f499de087b1ee31",
+    "issue_79_comment_id": 7561549441,
+    "report_file": "evidence/continuation/20261209-ai-council-current-head-inspection.md",
+    "report_sha256": "0883656b360dba72d05fc109dd34e10da87b216037aeb6a71f2df507f5cd2ea8",
+    "production_sha_unchanged": "55528c2b83b965ad026d58cd161658c4644e617c"
   }
 }
