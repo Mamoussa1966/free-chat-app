@@ -10592,3 +10592,23 @@ This section supersedes the preceding PR #205 state that described the JKS and f
 
 - Remove only the plaintext convenience copy `~/storage/shared/Download/ANDROID_KEYSTORE_BASE64.txt` after confirming the secret is saved in GitHub. Keep the original `~/ai-council-release.jks` in Termux private storage and keep the encrypted backup `~/storage/shared/Download/ai-council-release.jks.enc` plus its separate encryption password securely backed up. Do not upload either JKS file or any password to GitHub outside the intended Actions secret fields.
 - Existing preview APKs v1.0.9/v1.0.11 were signed by ephemeral debug certificates. Migration to the persistent signer requires one final uninstall/reinstall of AI Council only; this clears the local WebView session and requires sign-in again, while server-side account conversations remain. Subsequent higher-version APKs signed with this same persistent key can update in place, preserving app data, subject to Android's normal user confirmation. Silent installation is not supported/claimed.
+
+---
+
+## CURRENT AUTHORITATIVE VISUAL RELEASE UPDATE — 2026-12-09 (PR #223)
+
+- Latest continuation and full run/artifact pointers: [Issue #79 comment #7559307042](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7559307042).
+- Owner-authorized PR [#223](https://github.com/Mamoussa1966/free-chat-app/pull/223) was squash-merged to protected Production branch `gitops-v0.4-final`.
+- Exact tested feature head: `e90818d588211693a2949d7868b97aef706246f3`; exact merge commit and independently re-read Production HEAD: `8f6c635b0971a4f527e0ac10a35c2d46750243a8`.
+- Changed paths: `catalog/download/index.html`, `tests/test_android_app_catalog.py`, and new `.github/workflows/catalog-download-visual.yml`.
+- Visual review identified and corrected a defect before merge: mobile logo width had been reduced while CSS height remained fixed at 450px. The merged code scales width and height proportionally (`height:auto`), keeps the notice below the card/navigation on phones, and preserves natural scrolling for expanded help sections.
+- Existing Render Free static site `ai-council-app-catalog` automatically deployed exact Production SHA `8f6c635b...`; deployment `dep-dccojmvf3r2c739uqgq0` is **LIVE**. Public page: https://ai-council-app-catalog.onrender.com/download/. No manual Render deployment operation was issued.
+- Chromium live-page verification: [Catalog Download Visual Acceptance run #48356816841](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48356816841) **SUCCESS**, event `push`, exact Production SHA, target URL is the actual public Render page, and report `rendered_live_page=true`.
+- Production visual artifact [#16311356387](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48356816841/artifacts/16311356387), SHA-256 `57fcda2e059e24af27991b484f8b6551d24c09549cde25ea319f2a370c134a76`. Three screenshots and JSON report were downloaded and visually inspected:
+  - 390×844 phone: document 390×844, no horizontal or vertical overflow.
+  - 360×640 short phone: document 360×640, no horizontal or vertical overflow.
+  - 1365×900 desktop: no horizontal overflow; longer content retains natural scrolling.
+  - Official v1.0.13 icon loaded; APK download remains explicit/manual; SHA-256 and installation panels are collapsed by default; card precedes the back link.
+- Exact Production workflows: AI Council CI #48356816720 **SUCCESS**; HOTFIX164.15 #48356816873 **SUCCESS** (optional publish step SKIPPED); HOTFIX164.16 #48356816958 **SUCCESS**; HOTFIX164.17 #48356816874 **SUCCESS**; read-only Controlled Account Acceptance #48356816852 **SUCCESS as collection only**; Production Status Report #48357048502 **SUCCESS**. Account collection does not prove Cloudflare Free/$0 or Workers AI metered entitlement.
+- Strict $0 policy preserved. Only existing GitHub Actions and existing Render Free static hosting were used. No paid visual-browser credits, provider API/inference, new paid service, billing/secrets/permission change, Cloudflare/Supabase/Auth/RLS mutation, or production conversation-data write occurred. Existing Cloudflare Workers AI release hold and unrelated gates remain unchanged.
+- This is an evidence-only update; do not write this baseline to Production.
