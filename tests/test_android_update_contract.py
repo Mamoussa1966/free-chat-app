@@ -141,6 +141,7 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
 
     assert 'implementation("androidx.work:work-runtime:2.10.1")' in gradle
     assert "android.useAndroidX=true" in gradle_properties
+    assert "buildConfig = true" in gradle
     assert "PeriodicWorkRequest" in worker and "12, TimeUnit.HOURS" in worker
     assert ".setInitialDelay(1, TimeUnit.HOURS)" in worker
     assert "NetworkType.CONNECTED" in worker
