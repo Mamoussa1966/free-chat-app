@@ -24,7 +24,7 @@ The public APK and its SHA-256 checksum are published in the repository's GitHub
 
 https://github.com/Mamoussa1966/free-chat-app/releases
 
-Download the asset named `app-debug.apk` on the Android phone. Open it from Downloads and follow Android's installation prompt. Depending on the browser and Android version, the phone may ask to allow that browser to install unknown apps. Only install APK files linked from this repository's Releases page and verify the checksum shown in the release notes.
+Download the asset named `app-debug.apk` on the Android phone. The filename is retained for compatibility with older in-app updater versions; since v1.0.15 the APK bytes are built from the non-debuggable Gradle `release` variant, not the `debug` variant. Open it from Downloads and follow Android's installation prompt. Depending on the browser and Android version, the phone may ask to allow that browser to install unknown apps. Only install APK files linked from this repository's Releases page and verify the checksum shown in the release notes.
 
 ## What the app does
 
@@ -72,10 +72,10 @@ From the repository root:
 python3 -m pip install Pillow
 python3 android/tools/generate_icons.py
 python3 android/tools/check_android_source.py
-gradle --no-daemon :app:lintDebug :app:assembleDebug -p android
+gradle --no-daemon :app:lintRelease :app:assembleRelease -p android
 ```
 
-The CI workflow runs the same icon/source checks, Android lint, APK signing verification, and package metadata checks before publishing.
+The CI workflow runs icon/source checks, Release-variant lint and assembly, a fail-closed `application-debuggable` rejection, package/signature/checksum/zip-alignment verification, and an Android Emulator install/launch check before publishing. Production builds require the persistent owner signing key; pull-request builds use the disposable runner key solely for non-public validation.
 
 ## Package identity
 
