@@ -409,18 +409,14 @@ jobs:
               app_page.screenshot(path=str(root / "hosted-app-first-view-390x844.png"), full_page=True)
               # Capture the initial Streamlit first view, then collapse the expanded
               # sidebar when its normal UI control is present to expose the main workspace.
-              collapse = app_page.locator('button[data-testid="stSidebarCollapseButton"]')
-              if collapse.count() == 0:
-                  collapse = app_page.locator('button[aria-label="Close sidebar"], button[title="Close sidebar"]')
-              sidebar_collapse_attempted = collapse.count() > 0
+              collapse = app_page.get_by_role("button", name="Collapse sidebar")
+              sidebar_collapse_attempted = collapse.count() == 1
               if sidebar_collapse_attempted:
-                  try:
-                      collapse.first.click(timeout=5000)
-                      app_page.wait_for_timeout(1200)
-                  except Exception:
-                      sidebar_collapse_attempted = False
+                  collapse.click(timeout=5000)
+                  app_page.wait_for_timeout(1200)
               sidebar = app_page.locator('[data-testid="stSidebar"]')
-              sidebar_still_open = sidebar.count() > 0 and sidebar.is_visible()
+              sidebar_collapsed = sidebar.count() == 1 and sidebar.get_attribute("data-collapsed") == "true"
+              assert sidebar_collapsed, "Streamlit mobile sidebar did not collapse with its visible user control."
               app_page.screenshot(path=str(root / "hosted-app-sidebar-collapsed-390x844.png"), full_page=True)
               body = re.sub(r"\s+", " ", app_page.locator("body").inner_text(timeout=15000))[:1200]
               title = app_page.title()
@@ -449,7 +445,7 @@ jobs:
                   "access_classification": access,
                   "visible_text_sample": body,
                   "sidebar_collapse_attempted": sidebar_collapse_attempted,
-                  "sidebar_still_open_after_attempt": sidebar_still_open,
+                  "sidebar_collapsed": sidebar_collapsed,
                   "authenticated_actions": "NOT_ATTEMPTED",
                   "privacy_changes": 0
               }
