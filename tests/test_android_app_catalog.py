@@ -83,16 +83,28 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
     ]
 
 
-def test_download_logo_has_zero_vertical_spacing_above_and_below():
+def test_download_logo_has_zero_vertical_gaps_and_page_does_not_recenter():
     page = DOWNLOAD.read_text(encoding="utf-8")
 
-    # The label above the logo and the image itself add no vertical margins.
-    assert ".eyebrow {\n      margin: 0 auto;" in page
+    # No label, image margins, mobile top padding, or vertical centering.
+    assert 'class="eyebrow"' not in page
+    assert ".eyebrow" not in page
     assert "margin: 0 auto;\n      border-radius: 34px;" in page
-    assert ".eyebrow { margin-bottom: 0;" in page
     assert "max-width: min(92vw, 44svh);\n        margin: 0 auto;" in page
     assert "max-width: min(92vw, 39svh); margin: 0 auto;" in page
-
+    assert ".panel { padding: 0 10px 10px;" in page
+    assert ".panel { padding: 0 8px 6px;" in page
+    assert ".back { margin: 0 auto;" in page
+    assert "align-items: flex-start;" in page
+    assert "overflow-anchor: none;" in page
+    assert "padding: 0 8px 9px;" in page
+    assert "padding: 0 7px 5px;" in page
+    mobile = page.split("@media (max-width: 600px)", 1)[1].split("@media (max-width: 600px) and", 1)[0]
+    assert "align-items: center;" not in mobile
+    assert "justify-content: center;" in mobile
+    # Preserve vertical scrolling when the detailed guide is expanded.
+    assert "overflow-y: hidden" not in page
+    assert "body { overflow: hidden" not in page
 
 
 def test_mobile_download_page_fits_phone_viewport_and_doubles_brand_dimensions():
