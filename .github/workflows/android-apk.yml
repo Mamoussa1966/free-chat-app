@@ -220,7 +220,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          disable-animations: true
+          disable-animations: false
           # android-emulator-runner splits multiline scripts into separate sh invocations.
           script: bash android/tools/verify_emulator.sh
 
