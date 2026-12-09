@@ -136,9 +136,11 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     manager = (root / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java").read_text(encoding="utf-8")
     receiver = (root / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateInstallReceiver.java").read_text(encoding="utf-8")
     gradle = (root / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+    gradle_properties = (root / "android/gradle.properties").read_text(encoding="utf-8")
     manifest = (root / "android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 
     assert 'implementation("androidx.work:work-runtime:2.10.1")' in gradle
+    assert "android.useAndroidX=true" in gradle_properties
     assert "PeriodicWorkRequest" in worker and "12, TimeUnit.HOURS" in worker
     assert "NetworkType.CONNECTED" in worker
     assert "downloadAndVerifyApk" in worker
