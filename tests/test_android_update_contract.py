@@ -63,6 +63,11 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
         "session.commit(statusPendingIntent.getIntentSender())",
         "CHECK_INTERVAL_MS",
+        "downloadAndPrepareUpdate();",
+        "installPendingUpdate(readyApk);",
+        "resumePendingUpdate(pending)",
+        "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
+        "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
     )
     for fragment in required_fragments:
         assert fragment in source
@@ -75,7 +80,8 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
     ).read_text(encoding="utf-8")
     assert "protected void onResume()" in activity
-    assert "updateManager.checkForUpdates(false)" in activity
+    assert "updateManager.onResume()" in activity
+    assert "updateManager.onPause()" in activity
 
     assert "update_waiting_install_confirmation" in (
         ROOT / "android/app/src/main/res/values/strings.xml"
