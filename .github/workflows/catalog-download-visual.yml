@@ -173,6 +173,25 @@ jobs:
                   assert metrics["document"]["scrollWidth"] <= width + 1, (
                       f"{name}: horizontal overflow detected: {metrics}"
                   )
+                  logo = metrics["logo"]
+                  assert logo and logo["x"] >= 0 and logo["x"] + logo["width"] <= width, (
+                      f"{name}: logo is not fully contained within viewport width: {metrics}"
+                  )
+                  assert logo["y"] >= 0 and logo["bottom"] <= height, (
+                      f"{name}: logo is vertically clipped by the viewport: {metrics}"
+                  )
+                  expected_positions = {
+                      "mobile-390x844": {"title": 340, "download": 573},
+                      "short-phone-360x640": {"title": 249, "download": 389},
+                      "desktop-1365x900": {"title": 499, "download": 765},
+                  }
+                  expected = expected_positions[name]
+                  assert metrics["title"]["y"] == expected["title"], (
+                      f"{name}: title moved from its approved position: {metrics}"
+                  )
+                  assert metrics["download"]["y"] == expected["download"], (
+                      f"{name}: download control moved from its approved position: {metrics}"
+                  )
                   assert metrics["logoLoaded"], f"{name}: official app artwork did not load"
                   assert metrics["panelBeforeBack"], f"{name}: app card is not before the back link"
                   assert metrics["noticeAfterBack"], f"{name}: page notice is not after the app card and back link"
