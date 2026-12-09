@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
-  "snapshot_date": "2026-12-09",
-  "snapshot_version": "2026-12-09.1",
-  "purpose": "Current Production Runtime is owner-attested to exact Production SHA f45d844b8344c2e851cb8ced5d3083fa7f6e987f; fresh local Dispatch Preflight reports Gemini eligible, no provider selected, and zero network/provider/billing probes. Evidence-only records synchronized; daily automation remains read-only.",
+  "snapshot_date": "2026-12-10",
+  "snapshot_version": "2026-12-10.1",
+  "purpose": "PR #228 is merged at exact Production HEAD 22d43d8290aeb7da2bc1fed793793c9495183a52. Exact-head PR CI and Android 15 emulator acceptance passed; Production Android workflow is building/signing non-debuggable v1.0.15 and emulator verification is in progress. No provider inference or account/billing/secret/permission mutation.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
@@ -69,25 +69,20 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "55528c2b83b965ad026d58cd161658c4644e617c",
+    "head": "22d43d8290aeb7da2bc1fed793793c9495183a52",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 226,
+    "latest_merged_pr": 228,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "55528c2b83b965ad026d58cd161658c4644e617c",
+    "merge_commit": "22d43d8290aeb7da2bc1fed793793c9495183a52",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-09T18:04:12Z",
+    "merged_at_utc": "2026-12-09T21:54:06Z",
     "commit_scope": [
-      "catalog/download/index.html",
-      "catalog/index.html",
-      "share/index.html",
-      "tests/test_android_app_catalog.py",
-      "tests/test_android_share_landing.py"
+      ".github/workflows/android-apk.yml",
+      "tests/test_android_update_contract.py"
     ],
-    "summary": "PR #226 aligns public download/share pointers, visible version and APK SHA-256 with Android v1.0.14. No application/provider runtime, credentials, billing or account configuration changed.",
-    "owner_authorization": "PR #225/#226 are historical owner-authorized changes recorded in Issue #79. This inspection itself is read-only.",
-    "evidence": "evidence/continuation/20261209-ai-council-current-head-inspection.md",
-    "evidence_sha256": "0883656b360dba72d05fc109dd34e10da87b216037aeb6a71f2df507f5cd2ea8",
-    "previous_head": "5d7419fde0cfc965b2aae6861fa83bf2ac30d5c7"
+    "summary": "PR #228 fixes retry-safe Android APK build artifacts and emulator setup. Exact PR-head CI and Android 15 emulator acceptance passed. Production run is validating the signed v1.0.15 release on the merge SHA.",
+    "owner_authorization": "Owner explicitly delegated creation, merge and publication authority on 2026-12-10, preserving strict $0 and existing security boundaries.",
+    "previous_head": "08ce50d07751e5d44ba61631b77ce9ecc9ebcdcb"
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -1014,6 +1009,21 @@
       "no_production_write": true,
       "tests_rerun": 0,
       "repeat_policy": "Do not repeat this inspection or successful exact-head checks unless a relevant source/input change, concrete regression, new authoritative evidence or owner request justifies it."
+    },
+    {
+      "key": "pr228_retry_safe_android_build_merge_22d43d8",
+      "status": "MERGED_PRODUCTION_ANDROID_EMULATOR_IN_PROGRESS",
+      "completed_on": "2026-12-10",
+      "requested_once": true,
+      "pr": 228,
+      "feature_head": "c98b3685745b9e7194081a485e0fa54a6933c385",
+      "merge_sha": "22d43d8290aeb7da2bc1fed793793c9495183a52",
+      "result": "Exact PR-head AI Council CI and Android 15 emulator install/upgrade/launch succeeded. Production exact-merge CI and HOTFIX164.15/.16/.17 succeeded. Production Android signing/build/identity/checksum succeeded; emulator job is still in progress, so no public v1.0.15 release is claimed yet.",
+      "no_provider_inference": true,
+      "no_secret_values_read_or_exposed": true,
+      "no_billing_or_permission_changes": true,
+      "next_required_delta": "Wait for exact-Production Android 15 emulator job; publish job is gated on emulator PASS. Then verify immutable tag/assets/checksum and inspect Controlled Account report classification.",
+      "do_not_repeat_until": "Production Android workflow completes or a concrete failure requires repair."
     }
   ],
   "zero_cost_and_safety": {
@@ -1324,7 +1334,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7561549441,
+  "latest_issue_79_comment_id": null,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3519,10 +3529,9 @@
     "official_key_guidance": "https://ai.google.dev/gemini-api/docs/api-key; Google recommends proving replacement is active before disabling/deleting compromised key. New AI Studio keys are Authentication keys since 2026-05-28; verify the type."
   },
   "latest_issue_79_checkpoint": {
-    "id": 7519233477,
-    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7519233477",
-    "recorded_at": "2026-12-08",
-    "summary": "PR #199 merged at 4d062568...; CI 1,284 passed/3 skipped; post-merge checks passed; exact-head Controlled Account report PARTIAL_UNVERIFIED; Cloudflare Free/$0 remains unverified; new hosted Runtime attestation is pending."
+    "id": null,
+    "recorded_at": "2026-12-10",
+    "summary": "Owner delegated broad implementation/merge/publication authority subject to $0/security constraints. PR #228 merged at 22d43d8290aeb7da2bc1fed793793c9495183a52. Exact PR-head CI and Android emulator pass; exact Production CI/HOTFIX gates pass; Production v1.0.15 build/signature/checksum pass, Android 15 emulator and publication remain in progress."
   },
   "runtime_owner_attestation_after_pr197": {
     "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -3849,5 +3858,58 @@
     "report_file": "evidence/continuation/20261209-ai-council-current-head-inspection.md",
     "report_sha256": "0883656b360dba72d05fc109dd34e10da87b216037aeb6a71f2df507f5cd2ea8",
     "production_sha_unchanged": "55528c2b83b965ad026d58cd161658c4644e617c"
+  },
+  "pr_228": {
+    "status": "CLOSED_MERGED",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/228",
+    "feature_head": "c98b3685745b9e7194081a485e0fa54a6933c385",
+    "merge_sha": "22d43d8290aeb7da2bc1fed793793c9495183a52",
+    "review_submissions": 0,
+    "changed_files": [
+      ".github/workflows/android-apk.yml",
+      "tests/test_android_update_contract.py"
+    ],
+    "pr_ai_council_ci_run": 48409418080,
+    "pr_android_run": 48409417941,
+    "pr_android_release_build": "SUCCESS",
+    "pr_android_15_emulator_install_upgrade_launch": "SUCCESS",
+    "pr_publish_job": "SKIPPED_AS_EXPECTED_ON_PULL_REQUEST",
+    "result": "Retry-safe build artifact naming and emulator startup assertions pass on exact PR head."
+  },
+  "post_pr228_production_checks": {
+    "head": "22d43d8290aeb7da2bc1fed793793c9495183a52",
+    "ai_council_ci": {
+      "run_id": 48414290176,
+      "conclusion": "success"
+    },
+    "hotfix16415": {
+      "run_id": 48414290287,
+      "conclusion": "success"
+    },
+    "hotfix16416": {
+      "run_id": 48414289913,
+      "conclusion": "success"
+    },
+    "hotfix16417": {
+      "run_id": 48414290229,
+      "conclusion": "success"
+    },
+    "controlled_account": {
+      "run_id": 48414290177,
+      "execution_conclusion": "success",
+      "report_classification": "NOT_YET_INSPECTED"
+    },
+    "android_release": {
+      "run_id": 48414290186,
+      "status": "IN_PROGRESS",
+      "build_job": "SUCCESS",
+      "owner_signing_key_preparation": "SUCCESS",
+      "owner_certificate_match": "PASS",
+      "non_debuggable_release_apk": "PASS",
+      "apk_sha256": "4383c60d21e1d1524c499cf766141762ec8e352d531b533c61c1c06001946d24",
+      "artifact_id": 16339688015,
+      "emulator_job": "IN_PROGRESS",
+      "public_release": "NOT_PUBLISHED"
+    }
   }
 }
