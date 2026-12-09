@@ -1,0 +1,62 @@
+name: AI Council Android Automatic Update Acceptance
+
+on:
+  push:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - ".github/workflows/android-auto-update-acceptance.yml"
+  workflow_run:
+    workflows:
+      - "AI Council Android APK"
+    branches:
+      - gitops-v0.4-final
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  automatic-update:
+    name: Auto-update v-1 to v on Android API ${{ matrix.api-level }}
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api-level: 23
+            arch: x86
+          - api-level: 26
+            arch: x86
+          - api-level: 35
+            arch: x86_64
+    steps:
+      - name: Check out the exact Production source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Install, launch, and verify the in-app automatic updater
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: ${{ matrix.arch }}
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: false
+          script: python3 .github/scripts/verify_android_auto_update.py
+
+      - name: Upload real auto-update acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-auto-update-api-${{ matrix.api-level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/android-auto-update/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
