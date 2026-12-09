@@ -128,7 +128,7 @@ def test_mobile_download_page_fits_phone_viewport_and_doubles_brand_dimensions()
     # Brand artwork uses a 450px desktop target, double the previous 225px mobile target.
     assert "@media (max-width: 600px)" in page
     assert "width: 450px;" in page
-    assert "transform: scale(min(1.5, calc((100vw - 78px) / 450px)));" in page
+    assert "transform: scale(min(1.1, calc((100vw - 78px) / 450px)));" in page
     assert "height: 450px;" in page
     assert "max-width: min(92vw, 34svh);" in page
 
