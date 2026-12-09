@@ -157,7 +157,7 @@ def test_post_release_in_app_update_acceptance_is_gated_after_publish():
     script = (root / "android/tools/verify_in_app_update.sh").read_text(encoding="utf-8")
     assert "in_app_update:" in workflow
     assert "needs: [publish]" in workflow
-    assert "Verify real in-app update flow on Android 15" in workflow
+    assert "Verify real in-app update flow on Android API 23, 26, and 35" in workflow
     assert "api-level: [23, 26, 35]" in workflow
     assert "android-v1.0.15/app-debug.apk" in script
     assert "versionCode=16" in script
