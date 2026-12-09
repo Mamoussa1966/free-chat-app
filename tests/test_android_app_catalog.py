@@ -104,9 +104,17 @@ def test_mobile_logo_is_visually_lifted_and_whitespace_below_is_collapsed():
     assert ".page {" in mobile and "min-height: 100svh;" in mobile
     assert ".panel {" in mobile and "justify-content: center;" in mobile
     assert "order: 1;" in mobile and "order: 2;" in mobile
+    assert "width: min(92vw, 34svh);" in mobile
+    assert "height: auto;" in mobile
     assert "max-width: min(92vw, 34svh);" in mobile
+    assert "max-height: min(92vw, 34svh);" in mobile
+    assert ".notice { order: 3;" in mobile
+    assert "padding: 0 8px;" in mobile
     short = page.split("@media (max-width: 600px) and (max-height: 700px)", 1)[1]
+    assert "width: min(92vw, 27svh);" in short
+    assert "height: auto;" in short
     assert "max-width: min(92vw, 27svh);" in short
+    assert "max-height: min(92vw, 27svh);" in short
     # Keep expanded installation instructions readable with natural scrolling.
     assert "overflow-y: hidden" not in page
     assert "body { overflow: hidden" not in page
