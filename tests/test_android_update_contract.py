@@ -161,6 +161,6 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
 
     # The smoke must use the app's updater and the Android system confirmation,
     # never a direct adb upgrade that would bypass the behaviour being tested.
-    assert '"adb", "install", "--no-streaming"' in script
-    assert '"adb", "install", "-r"' not in script
-    assert "adb("shell", "input", "tap"" in script
+    assert 'adb("install", "--no-streaming"' in script
+    assert 'adb("install", "-r"' not in script
+    assert 'adb("shell", "input", "tap"' in script
