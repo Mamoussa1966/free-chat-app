@@ -45,7 +45,7 @@ def test_download_page_uses_the_official_square_app_icon_and_centers_all_content
     assert 'alt="الشعار الرسمي لتطبيق مجلس العقول AI Council"' in page
     assert 'width="512"' in page and 'height="512"' in page
     assert ".page {" in page and "align-items: center;" in page
-    assert ".back {" in page and "justify-content: center;" in page
+    assert ".back {" in page and "display: block;" in page
     assert ".panel {" in page and "width: 100%;" in page and "text-align: center;" in page
     assert ".brand-image {" in page and "width: 450px;" in page and "height: 450px;" in page
     assert "مجلس العقول" in page and "AI Council" in page
