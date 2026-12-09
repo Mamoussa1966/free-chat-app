@@ -75,7 +75,7 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
     # The visible headings are disclosure summaries, not links to GitHub.
     assert "releases/tag/" not in page
     assert "/settings" not in page.lower()
-    anchors = re.findall(r'<a\\b[^>]*href="([^"]+)"', page)
+    anchors = re.findall(r'<a\b[^>]*href="([^"]+)"', page)
     assert anchors == [
         "../",
         APK_URL,
