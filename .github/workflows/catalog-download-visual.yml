@@ -156,9 +156,12 @@ jobs:
                           title: rect('h1'),
                           download: rect('a[href$="app-debug.apk"]'),
                           backLink: rect('.back'),
+                          notice: rect('.notice'),
                           panelBeforeBack: !!panel && !!back &&
-                            panel.compareDocumentPosition(back) &
-                              Node.DOCUMENT_POSITION_FOLLOWING ? true : false,
+                            (panel.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+                          noticeAfterBack: !!back &&
+                            (back.compareDocumentPosition(document.querySelector('.notice')) &
+                              Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
                           logoLoaded: !!image && image.naturalWidth > 0,
                           logoSource: image ? image.currentSrc : null,
                           logoComputedMargin: image ? getComputedStyle(image).margin : null,
@@ -172,6 +175,11 @@ jobs:
                   )
                   assert metrics["logoLoaded"], f"{name}: official app artwork did not load"
                   assert metrics["panelBeforeBack"], f"{name}: app card is not before the back link"
+                  assert metrics["noticeAfterBack"], f"{name}: page notice is not after the app card and back link"
+                  if width < 600:
+                      assert metrics["document"]["scrollHeight"] <= height + 2, (
+                          f"{name}: closed default page exceeds the phone viewport: {metrics}"
+                      )
                   assert metrics["download"], f"{name}: explicit APK download link is missing"
                   assert metrics["detailsClosedByDefault"], f"{name}: help sections are unexpectedly open"
 
