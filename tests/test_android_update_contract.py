@@ -32,6 +32,12 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'application-debuggable' in workflow
     assert 'Android 15 Emulator' in workflow
     assert "script: bash android/tools/verify_emulator.sh" in workflow
+    # Re-running only the emulator job increments run_attempt; its build artifact
+    # must remain addressable by run_number, with rebuilds replacing the same artifact.
+    assert workflow.count("ai-council-android-${{ github.run_number }}") == 3
+    assert "ai-council-android-${{ github.run_number }}-${{ github.run_attempt }}" not in workflow
+    assert "          overwrite: true" in workflow
+    assert "android-emulator-acceptance-${{ github.sha }}-${{ github.run_attempt }}" in workflow
     emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
     assert 'versionCode=14' in emulator_script
     assert r"printf '%s  %s\n'" in emulator_script
