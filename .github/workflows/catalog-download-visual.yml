@@ -446,7 +446,7 @@ jobs:
               else:
                   raise AssertionError("Could not locate the Streamlit application frame/sidebar inside the hosted page.")
               app_page.screenshot(path=str(root / "hosted-app-sidebar-collapsed-390x844.png"), full_page=True)
-              body = re.sub(r"\\s+", " ", " ".join(frame_texts))[:2000]
+              body = re.sub(r"\s+", " ", " ".join(frame_texts))[:2000]
               title = app_page.title()
               low = (body + " " + title).lower()
               auth_terms = ("sign in", "log in", "restricted", "only people", "access denied", "تسجيل الدخول")
