@@ -69,7 +69,7 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
     install_panel = page.split('<summary>تعليمات تثبيت ملف APK</summary>', 1)[1].split('</details>', 1)[0]
     assert '<ol class="install-steps">' in install_panel
     assert "Downloads" in install_panel
-    assert "السماح بالتثبيت من هذا المصدر" in install_panel
+    assert "السماح من هذا المصدر / Allow from this source" in install_panel
     assert "اضغط" in install_panel and "تثبيت" in install_panel
 
     # The visible headings are disclosure summaries, not links to GitHub.
