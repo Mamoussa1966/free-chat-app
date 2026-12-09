@@ -62,6 +62,8 @@ public final class AndroidUpdateManager {
     private final TextView bannerText;
     private final Button updateButton;
     private volatile boolean busy = false;
+    private volatile boolean activityResumed = false;
+    private volatile File pendingUpdateApk;
 
     private String availableVersionName;
     private long availableVersionCode;
@@ -109,7 +111,27 @@ public final class AndroidUpdateManager {
         root.addView(banner, bannerParams);
     }
 
+    public void onResume() {
+        activityResumed = true;
+        File pending = pendingUpdateApk;
+        if (pending != null && pending.exists()) {
+            resumePendingUpdate(pending);
+        } else {
+            checkForUpdates(false);
+        }
+    }
+
+    public void onPause() {
+        activityResumed = false;
+    }
+
     public void checkForUpdates(boolean force) {
+        File pending = pendingUpdateApk;
+        if (pending != null && pending.exists()) {
+            resumePendingUpdate(pending);
+            return;
+        }
+
         SharedPreferences preferences = activity.getSharedPreferences(
                 PREFS_NAME,
                 Activity.MODE_PRIVATE
@@ -188,6 +210,10 @@ public final class AndroidUpdateManager {
                         R.string.update_available,
                         availableVersionName
                 ));
+                // Keep the next launch eligible to retry until PackageInstaller
+                // accepts the verified package for installation.
+                preferences.edit().putLong(PREF_LAST_CHECK, 0L).apply();
+                downloadAndPrepareUpdate();
             } catch (Exception exception) {
                 // An unavailable update service must never interrupt normal app use.
                 hideBanner();
@@ -200,62 +226,181 @@ public final class AndroidUpdateManager {
             return;
         }
 
+        File pending = pendingUpdateApk;
+        if (pending != null && pending.exists()) {
+            if (!canInstallPackages()) {
+                requestInstallSourcePermission();
+            } else {
+                installPendingUpdate(pending);
+            }
+            return;
+        }
+
         if (availableApkUrl == null || availableChecksumUrl == null) {
             checkForUpdates(true);
             return;
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && !activity.getPackageManager().canRequestPackageInstalls()) {
-            bannerText.setText(R.string.update_allow_install_source);
+        downloadAndPrepareUpdate();
+    }
+
+    private void downloadAndPrepareUpdate() {
+        if (busy || availableApkUrl == null || availableChecksumUrl == null) {
+            return;
+        }
+
+        busy = true;
+        mainHandler.post(() -> {
+            banner.setVisibility(View.VISIBLE);
+            bannerText.setText(R.string.update_downloading_description);
+            updateButton.setEnabled(false);
+            updateButton.setText(R.string.update_downloading);
+        });
+
+        executor.execute(() -> {
+            File apkFile = null;
+            boolean keepForInstall = false;
             try {
-                activity.startActivity(new Intent(
-                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + activity.getPackageName())
-                ));
+                apkFile = downloadAndVerifyApk(availableApkUrl, availableChecksumUrl);
+                validateApkForInstalledPackage(apkFile, availableVersionCode);
+                pendingUpdateApk = apkFile;
+                keepForInstall = true;
+
+                File readyApk = apkFile;
+                mainHandler.post(() -> {
+                    busy = false;
+                    if (activityResumed && canInstallPackages()) {
+                        // The system installer opens its own confirmation screen.
+                        installPendingUpdate(readyApk);
+                    } else {
+                        showPreparedUpdate();
+                    }
+                });
             } catch (Exception exception) {
-                Toast.makeText(activity, R.string.update_settings_unavailable, Toast.LENGTH_LONG).show();
+                showUpdateFailure(exception);
+            } finally {
+                if (!keepForInstall && apkFile != null && apkFile.exists()) {
+                    apkFile.delete();
+                }
             }
+        });
+    }
+
+    private void resumePendingUpdate(File apkFile) {
+        if (!apkFile.exists()) {
+            pendingUpdateApk = null;
+            checkForUpdates(true);
+            return;
+        }
+
+        if (!canInstallPackages()) {
+            SharedPreferences preferences = activity.getSharedPreferences(
+                    PREFS_NAME,
+                    Activity.MODE_PRIVATE
+            );
+            // If Android terminates the Activity while Settings is open, the next
+            // launch checks again rather than treating this unconfirmed cache as final.
+            preferences.edit().putLong(PREF_LAST_CHECK, 0L).apply();
+            showInstallPermissionRequired();
+            return;
+        }
+
+        if (activityResumed) {
+            installPendingUpdate(apkFile);
+        } else {
+            showPreparedUpdate();
+        }
+    }
+
+    private void showPreparedUpdate() {
+        mainHandler.post(() -> {
+            banner.setVisibility(View.VISIBLE);
+            bannerText.setText(R.string.update_ready);
+            updateButton.setEnabled(true);
+            updateButton.setText(R.string.update_install_button);
+        });
+    }
+
+    private void showInstallPermissionRequired() {
+        mainHandler.post(() -> {
+            banner.setVisibility(View.VISIBLE);
+            bannerText.setText(R.string.update_allow_install_source);
+            updateButton.setEnabled(true);
+            updateButton.setText(R.string.update_allow_install_button);
+        });
+    }
+
+    private void requestInstallSourcePermission() {
+        bannerText.setText(R.string.update_allow_install_source);
+        try {
+            activity.startActivity(new Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + activity.getPackageName())
+            ));
+        } catch (Exception exception) {
+            Toast.makeText(activity, R.string.update_settings_unavailable, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private boolean canInstallPackages() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                || activity.getPackageManager().canRequestPackageInstalls();
+    }
+
+    private void installPendingUpdate(File apkFile) {
+        if (busy) {
+            return;
+        }
+        if (apkFile == null || !apkFile.exists()) {
+            pendingUpdateApk = null;
+            downloadAndPrepareUpdate();
+            return;
+        }
+        if (!canInstallPackages()) {
+            showInstallPermissionRequired();
             return;
         }
 
         busy = true;
         updateButton.setEnabled(false);
         updateButton.setText(R.string.update_downloading);
-        bannerText.setText(R.string.update_downloading_description);
+        bannerText.setText(R.string.update_waiting_install_confirmation);
 
         executor.execute(() -> {
-            File apkFile = null;
             try {
-                apkFile = downloadAndVerifyApk(availableApkUrl, availableChecksumUrl);
                 validateApkForInstalledPackage(apkFile, availableVersionCode);
                 startPackageInstall(apkFile);
+                apkFile.delete();
+                pendingUpdateApk = null;
+                SharedPreferences preferences = activity.getSharedPreferences(
+                        PREFS_NAME,
+                        Activity.MODE_PRIVATE
+                );
+                preferences.edit().putLong(PREF_LAST_CHECK, System.currentTimeMillis()).apply();
                 mainHandler.post(() -> {
                     busy = false;
                     updateButton.setEnabled(true);
-                    updateButton.setText(R.string.update_install_button);
+                    updateButton.setText(R.string.update_retry);
                     bannerText.setText(R.string.update_waiting_install_confirmation);
                     banner.setVisibility(View.VISIBLE);
                 });
             } catch (Exception exception) {
-                String message = exception.getMessage();
-                String safeMessage = message == null
-                        ? activity.getString(R.string.update_failed_generic)
-                        : message;
-                mainHandler.post(() -> {
-                    banner.setVisibility(View.VISIBLE);
-                    bannerText.setText(safeMessage);
-                    updateButton.setEnabled(true);
-                    updateButton.setText(R.string.update_retry);
-                    busy = false;
-                });
-            } finally {
-                if (apkFile != null && apkFile.exists()) {
-                    // PackageInstaller copies the APK into its own session before commit returns.
-                    // It is therefore safe to remove this temporary cache file afterward.
-                    apkFile.delete();
-                }
+                showUpdateFailure(exception);
             }
+        });
+    }
+
+    private void showUpdateFailure(Exception exception) {
+        String message = exception.getMessage();
+        String safeMessage = message == null
+                ? activity.getString(R.string.update_failed_generic)
+                : message;
+        mainHandler.post(() -> {
+            banner.setVisibility(View.VISIBLE);
+            bannerText.setText(safeMessage);
+            updateButton.setEnabled(true);
+            updateButton.setText(R.string.update_retry);
+            busy = false;
         });
     }
 
