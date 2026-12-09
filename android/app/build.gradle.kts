@@ -55,10 +55,23 @@ android {
         debug {
             applicationIdSuffix = ""
             versionNameSuffix = ""
-            // PR validation can use the runner's disposable debug key. Production publication
-            // is separately blocked unless the persistent owner key is present.
+            // The debug variant remains available for local development only.
             if (ownerSigningAvailable) {
                 signingConfig = signingConfigs.getByName("owner")
+            }
+        }
+
+        release {
+            // Public APKs must never be debuggable. Keep minification off until
+            // explicit shrinker rules and a separate minified-build acceptance exist.
+            isDebuggable = false
+            isMinifyEnabled = false
+            signingConfig = if (ownerSigningAvailable) {
+                signingConfigs.getByName("owner")
+            } else {
+                // PR validation signs the non-debuggable Release variant with the
+                // runner's disposable key; only Production publication has owner signing.
+                signingConfigs.getByName("debug")
             }
         }
     }
