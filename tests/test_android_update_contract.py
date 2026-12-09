@@ -109,6 +109,7 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
 
     assert "UpdateCheckWorker.schedule(this)" in activity
     assert "POST_NOTIFICATIONS" in activity
+    assert "notification_permission_asked" in activity
     assert "update_waiting_install_confirmation" in (
         ROOT / "android/app/src/main/res/values/strings.xml"
     ).read_text(encoding="utf-8")
@@ -157,6 +158,7 @@ def test_post_release_in_app_update_acceptance_is_gated_after_publish():
     assert "in_app_update:" in workflow
     assert "needs: [publish]" in workflow
     assert "Verify real in-app update flow on Android 15" in workflow
+    assert "api-level: [23, 26, 35]" in workflow
     assert "android-v1.0.15/app-debug.apk" in script
     assert "versionCode=16" in script
     assert "IN_APP_UPDATE_V1_0_15_TO_V1_0_16_PASS" in script
