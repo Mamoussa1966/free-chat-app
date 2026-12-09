@@ -332,6 +332,15 @@ def main() -> int:
                 "installation-confirmation action; explicit-confirmation evidence is required."
             )
 
+        if api_level >= 33:
+            # Avoid the Android 13+ notification permission dialog obscuring the
+            # post-update relaunch check; notification permission is not the
+            # PackageInstaller consent being tested above.
+            adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
+            report["notification_permission_pregranted_for_test"] = True
+        else:
+            report["notification_permission_pregranted_for_test"] = False
+
         adb("shell", "am", "force-stop", PACKAGE)
         adb("shell", "am", "start", "-n", MAIN_ACTIVITY, timeout=30)
         resumed = False
