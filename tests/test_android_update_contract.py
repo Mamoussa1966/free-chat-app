@@ -34,6 +34,7 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert "script: bash android/tools/verify_emulator.sh" in workflow
     emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
     assert 'versionCode=14' in emulator_script
+    assert r"printf '%s  %s\n'" in emulator_script
     assert 'versionCode=15' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
     assert 'IN_PLACE_UPDATE=v1.0.14_TO_v1.0.15_PASS' in emulator_script
