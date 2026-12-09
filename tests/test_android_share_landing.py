@@ -81,7 +81,7 @@ def test_android_app_link_uses_the_same_single_share_host_as_social_preview():
 
 def test_share_preview_logo_is_a_local_static_png_and_matches_metadata():
     image_bytes = LOGO_PATH.read_bytes()
-    assert image_bytes[:8] == b"\\x89PNG\\r\\n\\x1a\\n"
+    assert image_bytes[:8] == bytes((137, 80, 78, 71, 13, 10, 26, 10))
     width, height = struct.unpack(">II", image_bytes[16:24])
     assert (width, height) == (1536, 1024)
 
