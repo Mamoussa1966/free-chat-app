@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Fail-closed source checks for the Android WebView wrapper."""
+"""Fail-closed source checks for the Android WebView wrapper and verified App Links."""
 
 from pathlib import Path
+import json
 import xml.etree.ElementTree as ET
 import struct
 
@@ -11,6 +12,13 @@ MANIFEST = ROOT / "android/app/src/main/AndroidManifest.xml"
 SOURCE = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
 UPDATE_MANAGER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
 UPDATE_RECEIVER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateInstallReceiver.java"
+ASSET_LINKS = ROOT / "share/.well-known/assetlinks.json"
+VERSION_PROPERTIES = ROOT / "android/version.properties"
+APP_LINK_HOST = "ai-council-share-page.onrender.com"
+OWNER_SIGNING_FINGERPRINT = (
+    "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:"
+    "5E:9A:22:88:CE:5C:33:45:61:93:44:27:9C:2E:54:D8"
+)
 
 tree = ET.parse(MANIFEST)
 manifest = tree.getroot()
@@ -42,6 +50,44 @@ activity = application.find("activity")
 assert activity is not None
 assert activity.attrib.get(ANDROID + "exported") == "true"
 assert activity.attrib.get(ANDROID + "name") == ".MainActivity"
+
+app_link_filters = [
+    item for item in activity.findall("intent-filter")
+    if item.attrib.get(ANDROID + "autoVerify") == "true"
+]
+assert app_link_filters, "Verified Android App Links intent filter is required."
+verified_schemes = set()
+for intent_filter in app_link_filters:
+    actions = {node.attrib.get(ANDROID + "name") for node in intent_filter.findall("action")}
+    categories = {node.attrib.get(ANDROID + "name") for node in intent_filter.findall("category")}
+    assert "android.intent.action.VIEW" in actions
+    assert "android.intent.category.DEFAULT" in categories
+    assert "android.intent.category.BROWSABLE" in categories
+    for data in intent_filter.findall("data"):
+        if data.attrib.get(ANDROID + "host") == APP_LINK_HOST:
+            verified_schemes.add(data.attrib.get(ANDROID + "scheme"))
+            assert data.attrib.get(ANDROID + "pathPrefix") == "/"
+assert {"https", "http"}.issubset(verified_schemes), "Share host must support verified HTTP/HTTPS App Link declarations."
+
+asset_statements = json.loads(ASSET_LINKS.read_text(encoding="utf-8"))
+matching_statements = [
+    statement for statement in asset_statements
+    if "delegate_permission/common.handle_all_urls" in statement.get("relation", [])
+    and statement.get("target", {}).get("namespace") == "android_app"
+    and statement.get("target", {}).get("package_name") == "com.mamoussa.aicouncil"
+]
+assert len(matching_statements) == 1, "Digital Asset Links must authorize exactly the AI Council package."
+assert matching_statements[0]["target"].get("sha256_cert_fingerprints") == [
+    OWNER_SIGNING_FINGERPRINT
+], "Digital Asset Links fingerprint must match the persistent owner signing certificate."
+
+version_values = {}
+for line in VERSION_PROPERTIES.read_text(encoding="utf-8").splitlines():
+    if "=" in line and not line.strip().startswith("#"):
+        key, value = line.split("=", 1)
+        version_values[key.strip()] = value.strip()
+assert version_values.get("appVersionCode") == "13", "App Links release must increment versionCode to 13."
+assert version_values.get("appVersionName") == "1.0.13", "App Links release must be version 1.0.13."
 
 source = SOURCE.read_text(encoding="utf-8")
 required_source_fragments = [
@@ -106,4 +152,6 @@ print("ANDROID_WEBVIEW_SECURITY_POLICY=PASS")
 print("ANDROID_TURNSTILE_WEBVIEW_POLICY=PASS")
 print("ANDROID_VISIBLE_LOAD_ERROR_AND_RETRY=PASS")
 print("ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS")
+print("ANDROID_APP_LINK_MANIFEST_AND_ASSET_ASSOCIATION=PASS")
+print("ANDROID_APP_LINK_RELEASE_VERSION=PASS")
 print("ANDROID_APP_ICON_512=PASS")

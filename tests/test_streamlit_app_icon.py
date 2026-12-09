@@ -48,8 +48,9 @@ def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_ver
         if line.strip() and not line.lstrip().startswith("#") and "=" in line:
             key, value = line.split("=", 1)
             version_properties[key.strip()] = value.strip()
-    assert version_properties["appVersionName"] == "1.0.12"
-    assert version_properties["appVersionCode"] == "12"
+    assert len(version_properties["appVersionName"].split(".")) == 3
+    assert all(part.isdigit() for part in version_properties["appVersionName"].split("."))
+    assert int(version_properties["appVersionCode"]) > 0
     assert 'os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in main_source
     assert 'st.image(council_logo_path, width="stretch")' in main_source
     assert 'class="council-version-badge"' in main_source
