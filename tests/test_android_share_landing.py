@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import struct
 import xml.etree.ElementTree as ET
 
 
@@ -7,7 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 APP_LINK_HOST = "ai-council-share-page.onrender.com"
 APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk"
-LOGO_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/ai_council_icon_512.png"
+LOGO_URL = "https://ai-council-share-page.onrender.com/ai_council_brand.png"
+LOGO_PATH = ROOT / "share/ai_council_brand.png"
 SIGNING_FINGERPRINT = (
     "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:"
     "5E:9A:22:88:CE:5C:33:45:61:93:44:27:9C:2E:54:D8"
@@ -75,3 +77,19 @@ def test_android_app_link_uses_the_same_single_share_host_as_social_preview():
     page = (ROOT / "share/index.html").read_text(encoding="utf-8")
     assert APP_LINK_HOST in manifest
     assert 'href="https://ai-council-share-page.onrender.com/"' in page
+
+
+def test_share_preview_logo_is_a_local_static_png_and_matches_metadata():
+    image_bytes = LOGO_PATH.read_bytes()
+    assert image_bytes[:8] == b"\\x89PNG\\r\\n\\x1a\\n"
+    width, height = struct.unpack(">II", image_bytes[16:24])
+    assert (width, height) == (1536, 1024)
+
+    page = (ROOT / "share/index.html").read_text(encoding="utf-8")
+    assert page.count(LOGO_URL) == 5
+    assert f'property="og:image" content="{LOGO_URL}"' in page
+    assert f'property="og:image:secure_url" content="{LOGO_URL}"' in page
+    assert f'name="twitter:image" content="{LOGO_URL}"' in page
+    assert f'rel="icon" type="image/png" href="{LOGO_URL}"' in page
+    assert f'<img class="logo" src="{LOGO_URL}"' in page
+    assert "github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/ai_council_icon_512.png" not in page
