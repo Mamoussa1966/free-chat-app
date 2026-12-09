@@ -472,8 +472,16 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (updateManager != null) {
-            updateManager.checkForUpdates(false);
+            updateManager.onResume();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        if (updateManager != null) {
+            updateManager.onPause();
+        }
+        super.onPause();
     }
 
     @Override
