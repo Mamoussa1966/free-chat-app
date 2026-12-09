@@ -77,9 +77,9 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
     assert "/settings" not in page.lower()
     anchors = re.findall(r'<a\b[^>]*href="([^"]+)"', page)
     assert anchors == [
-        "../",
         APK_URL,
         CHECKSUM_FILE_URL,
+        "../",
     ]
 
 
@@ -119,7 +119,7 @@ def test_mobile_download_page_fits_phone_viewport_and_doubles_brand_dimensions()
     assert "@media (max-width: 600px)" in page
     assert "width: 450px;" in page
     assert "height: 450px;" in page
-    assert "max-width: min(92vw, 44svh);" in page
+    assert "max-width: min(92vw, 34svh);" in page
 
     # Use compact responsive spacing instead of clipping the page or forcing
     # a fixed-height viewport; opened disclosure content can still scroll.
@@ -128,7 +128,7 @@ def test_mobile_download_page_fits_phone_viewport_and_doubles_brand_dimensions()
     assert "justify-content: center;" in mobile_layout
     assert "min-height: 100svh;" in mobile_layout
     assert "@media (max-width: 600px) and (max-height: 700px)" in page
-    assert "max-width: min(92vw, 39svh);" in page
+    assert "max-width: min(92vw, 27svh);" in page
     assert "font-size: clamp(38px, 13vw, 52px);" in page
     assert "font-size: clamp(29px, 9.5vw, 38px);" in page
     assert "overflow-x: hidden" not in page
