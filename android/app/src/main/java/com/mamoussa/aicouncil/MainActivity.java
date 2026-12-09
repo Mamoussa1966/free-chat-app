@@ -153,6 +153,8 @@ public final class MainActivity extends Activity {
     }
 
     private void configureWebView() {
+        // Never expose the hosted app or its WebView storage through remote DevTools.
+        WebView.setWebContentsDebuggingEnabled(false);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
