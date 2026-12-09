@@ -82,22 +82,36 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
         CHECKSUM_FILE_URL,
     ]
 
-def test_mobile_download_page_fits_phone_viewport_and_enlarges_icon_by_50_percent():
+def test_mobile_download_page_doubles_branding_and_remains_responsive():
     page = DOWNLOAD.read_text(encoding="utf-8")
 
-    # The previous narrow-phone logo was 150px; 225px is exactly 50% larger.
+    # The mobile logo was 225px; its design size is now doubled to 450px.
+    # max-width caps the rendered size to the actual phone viewport.
     assert "@media (max-width: 600px)" in page
-    assert "width: 225px;" in page
-    assert "height: 225px;" in page
-    assert "max-width: 76vw;" in page
+    assert "width: 450px;" in page
+    assert "height: 450px;" in page
+    assert "max-width: min(88vw, 450px);" in page
+    assert "font-size: clamp(38px, 12vw, 52px);" in page
+    assert "font-size: clamp(30px, 9vw, 38px);" in page
 
-    # Use compact responsive spacing instead of clipping the page or forcing
-    # a fixed-height viewport; opened disclosure content can still scroll.
-    mobile_layout = page.split("@media (max-width: 600px)", 1)[1]
-    assert "display: flex;" in mobile_layout
-    assert "justify-content: center;" in mobile_layout
-    assert "min-height: 100svh;" in mobile_layout
+    # Short phones receive a compact layout, but the document is never
+    # locked to viewport height or clipped; longer content can scroll.
     assert "@media (max-width: 600px) and (max-height: 700px)" in page
     assert "overflow-x: hidden" not in page
     assert "body { overflow: hidden" not in page
+
+
+def test_apk_installation_guide_is_professional_detailed_and_safety_oriented():
+    page = DOWNLOAD.read_text(encoding="utf-8")
+    assert '<summary>تعليمات تثبيت ملف APK</summary>' in page
+    guide = page.split('<summary>تعليمات تثبيت ملف APK</summary>', 1)[1].split('</details>', 1)[0]
+    for phrase in [
+        "قبل التنزيل", "تحقق من المصدر", "SHA-256", "Downloads",
+        "Allow from this source", "Google Play Protect", "حلول سريعة",
+        "التطبيق غير مثبت", "تعارض مع إصدار موجود", "إرشادات Google الرسمية",
+    ]:
+        assert phrase in guide
+    assert "https://support.google.com/pixelphone/answer/7391672?hl=ar" in guide
+    assert "لا توقف Google Play Protect" in guide
+    assert "لا تحذف نسخة مثبتة" in guide
 
