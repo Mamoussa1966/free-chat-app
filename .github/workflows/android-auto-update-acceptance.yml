@@ -1,11 +1,6 @@
 name: AI Council Android Automatic Update Acceptance
 
 on:
-  push:
-    branches:
-      - gitops-v0.4-final
-    paths:
-      - ".github/workflows/android-auto-update-acceptance.yml"
   workflow_run:
     workflows:
       - "AI Council Android APK"
@@ -19,8 +14,8 @@ permissions:
 
 jobs:
   automatic-update:
-    name: Auto-update v-1 to v on Android API ${{ matrix.api-level }}
-    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    name: Auto-update previous release to current release on Android API ${{ matrix.api-level }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -37,7 +32,7 @@ jobs:
       - name: Check out the exact Production source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
 
       - name: Install, launch, and verify the in-app automatic updater

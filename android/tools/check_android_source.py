@@ -12,6 +12,7 @@ MANIFEST = ROOT / "android/app/src/main/AndroidManifest.xml"
 SOURCE = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
 UPDATE_MANAGER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
 UPDATE_RECEIVER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateInstallReceiver.java"
+UPDATE_WORKER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java"
 ASSET_LINKS = ROOT / "share/.well-known/assetlinks.json"
 VERSION_PROPERTIES = ROOT / "android/version.properties"
 BUILD_GRADLE = ROOT / "android/app/build.gradle.kts"
@@ -33,6 +34,7 @@ assert permissions == {
     "android.permission.INTERNET",
     "android.permission.RECORD_AUDIO",
     "android.permission.REQUEST_INSTALL_PACKAGES",
+    "android.permission.POST_NOTIFICATIONS",
 }, f"Unexpected Android permissions: {permissions}"
 
 application = manifest.find("application")
@@ -87,8 +89,8 @@ for line in VERSION_PROPERTIES.read_text(encoding="utf-8").splitlines():
     if "=" in line and not line.strip().startswith("#"):
         key, value = line.split("=", 1)
         version_values[key.strip()] = value.strip()
-assert version_values.get("appVersionCode") == "15", "Automatic updater release must increment versionCode to 15."
-assert version_values.get("appVersionName") == "1.0.15", "Automatic updater release must be version 1.0.15."
+assert version_values.get("appVersionCode") == "16", "Automatic updater release must increment versionCode to 16."
+assert version_values.get("appVersionName") == "1.0.16", "Automatic updater release must be version 1.0.16."
 
 build_gradle = BUILD_GRADLE.read_text(encoding="utf-8")
 assert "release {" in build_gradle and "isDebuggable = false" in build_gradle
@@ -139,9 +141,17 @@ required_update_fragments = [
 for fragment in required_update_fragments:
     assert fragment in update_manager, f"Required safe update behavior missing: {fragment}"
 
+worker_source = UPDATE_WORKER.read_text(encoding="utf-8")
+assert "androidx.work:work-runtime:2.10.1" in BUILD_GRADLE.read_text(encoding="utf-8")
+assert "UpdateCheckWorker.schedule(this)" in SOURCE.read_text(encoding="utf-8")
+assert "PeriodicWorkRequest" in worker_source and "12, TimeUnit.HOURS" in worker_source
+assert "PREF_PENDING_APK" in worker_source and "MessageDigest.getInstance(\"SHA-256\")" in worker_source
+assert "getPackageArchiveInfo(" in worker_source and "getApkContentsSigners()" in worker_source
+assert "POST_NOTIFICATIONS" in MANIFEST.read_text(encoding="utf-8")
 receiver_source = UPDATE_RECEIVER.read_text(encoding="utf-8")
 assert "PackageInstaller.STATUS_PENDING_USER_ACTION" in receiver_source
 assert "context.startActivity(confirmation)" in receiver_source
+assert "PREF_PENDING_APK" in receiver_source and "STATUS_SUCCESS" in receiver_source
 assert "setAllowUniversalAccessFromFileURLs(true)" not in source
 assert "setAllowFileAccessFromFileURLs(true)" not in source
 assert 'android:usesCleartextTraffic="true"' not in MANIFEST.read_text(encoding="utf-8")
@@ -159,6 +169,7 @@ print("ANDROID_RELEASE_NOT_DEBUGGABLE=PASS")
 print("ANDROID_TURNSTILE_WEBVIEW_POLICY=PASS")
 print("ANDROID_VISIBLE_LOAD_ERROR_AND_RETRY=PASS")
 print("ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS")
+print("ANDROID_BACKGROUND_PERIODIC_UPDATE_POLICY=PASS")
 print("ANDROID_APP_LINK_MANIFEST_AND_ASSET_ASSOCIATION=PASS")
 print("ANDROID_APP_LINK_RELEASE_VERSION=PASS")
 print("ANDROID_APP_ICON_512=PASS")

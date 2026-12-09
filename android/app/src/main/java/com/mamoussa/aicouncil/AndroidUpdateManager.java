@@ -54,6 +54,10 @@ public final class AndroidUpdateManager {
     private static final Pattern RELEASE_TAG = Pattern.compile("^android-v1\\.0\\.(\\d+)$");
     private static final String PREFS_NAME = "ai_council_update_check";
     private static final String PREF_LAST_CHECK = "last_check_ms";
+    static final String PREF_PENDING_APK = "pending_apk_path";
+    static final String PREF_PENDING_VERSION_CODE = "pending_version_code";
+    static final String PREF_PENDING_VERSION_NAME = "pending_version_name";
+    static final String PREF_PENDING_REQUIRES_TAP = "pending_install_requires_tap";
 
     private final Activity activity;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -114,11 +118,38 @@ public final class AndroidUpdateManager {
     public void onResume() {
         activityResumed = true;
         File pending = pendingUpdateApk;
+        if (pending == null || !pending.exists()) {
+            pending = restorePendingUpdate();
+        }
         if (pending != null && pending.exists()) {
             resumePendingUpdate(pending);
         } else {
             checkForUpdates(false);
         }
+    }
+
+    private File restorePendingUpdate() {
+        SharedPreferences preferences = activity.getSharedPreferences(PREFS_NAME, Activity.MODE_PRIVATE);
+        String path = preferences.getString(PREF_PENDING_APK, null);
+        if (path == null || path.trim().isEmpty()) {
+            return null;
+        }
+        File pending = new File(path);
+        long pendingVersion = preferences.getLong(PREF_PENDING_VERSION_CODE, -1L);
+        if (!pending.isFile() || pendingVersion <= BuildConfig.VERSION_CODE) {
+            pending.delete();
+            preferences.edit().remove(PREF_PENDING_APK)
+                    .remove(PREF_PENDING_VERSION_CODE)
+                    .remove(PREF_PENDING_VERSION_NAME)
+                    .remove(PREF_PENDING_REQUIRES_TAP)
+                    .apply();
+            pendingUpdateApk = null;
+            return null;
+        }
+        availableVersionCode = pendingVersion;
+        availableVersionName = preferences.getString(PREF_PENDING_VERSION_NAME, "1.0." + pendingVersion);
+        pendingUpdateApk = pending;
+        return pending;
     }
 
     public void onPause() {
@@ -231,6 +262,8 @@ public final class AndroidUpdateManager {
             if (!canInstallPackages()) {
                 requestInstallSourcePermission();
             } else {
+                activity.getSharedPreferences(PREFS_NAME, Activity.MODE_PRIVATE)
+                        .edit().putBoolean(PREF_PENDING_REQUIRES_TAP, false).apply();
                 installPendingUpdate(pending);
             }
             return;
@@ -264,6 +297,13 @@ public final class AndroidUpdateManager {
                 apkFile = downloadAndVerifyApk(availableApkUrl, availableChecksumUrl);
                 validateApkForInstalledPackage(apkFile, availableVersionCode);
                 pendingUpdateApk = apkFile;
+                activity.getSharedPreferences(PREFS_NAME, Activity.MODE_PRIVATE)
+                        .edit()
+                        .putString(PREF_PENDING_APK, apkFile.getAbsolutePath())
+                        .putLong(PREF_PENDING_VERSION_CODE, availableVersionCode)
+                        .putString(PREF_PENDING_VERSION_NAME, availableVersionName)
+                        .putBoolean(PREF_PENDING_REQUIRES_TAP, false)
+                        .apply();
                 keepForInstall = true;
 
                 File readyApk = apkFile;
@@ -291,7 +331,18 @@ public final class AndroidUpdateManager {
     private void resumePendingUpdate(File apkFile) {
         if (!apkFile.exists()) {
             pendingUpdateApk = null;
+            activity.getSharedPreferences(PREFS_NAME, Activity.MODE_PRIVATE)
+                    .edit().remove(PREF_PENDING_APK)
+                    .remove(PREF_PENDING_VERSION_CODE)
+                    .remove(PREF_PENDING_VERSION_NAME)
+                    .remove(PREF_PENDING_REQUIRES_TAP).apply();
             checkForUpdates(true);
+            return;
+        }
+
+        SharedPreferences pendingPreferences = activity.getSharedPreferences(PREFS_NAME, Activity.MODE_PRIVATE);
+        if (pendingPreferences.getBoolean(PREF_PENDING_REQUIRES_TAP, false)) {
+            showPreparedUpdate();
             return;
         }
 
@@ -372,13 +423,12 @@ public final class AndroidUpdateManager {
             try {
                 validateApkForInstalledPackage(apkFile, availableVersionCode);
                 startPackageInstall(apkFile);
-                apkFile.delete();
-                pendingUpdateApk = null;
-                SharedPreferences preferences = activity.getSharedPreferences(
-                        PREFS_NAME,
-                        Activity.MODE_PRIVATE
-                );
-                preferences.edit().putLong(PREF_LAST_CHECK, System.currentTimeMillis()).apply();
+                // Keep the verified APK until PackageInstaller confirms success.
+                SharedPreferences preferences = activity.getSharedPreferences(PREFS_NAME, Activity.MODE_PRIVATE);
+                preferences.edit()
+                        .putLong(PREF_LAST_CHECK, System.currentTimeMillis())
+                        .putBoolean(PREF_PENDING_REQUIRES_TAP, false)
+                        .apply();
                 mainHandler.post(() -> {
                     busy = false;
                     updateButton.setEnabled(true);

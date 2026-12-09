@@ -7,6 +7,8 @@ import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.widget.Toast;
 
+import java.io.File;
+
 public final class UpdateInstallReceiver extends BroadcastReceiver {
     @Override
     @SuppressWarnings("deprecation")
@@ -31,9 +33,30 @@ public final class UpdateInstallReceiver extends BroadcastReceiver {
         }
 
         if (status == PackageInstaller.STATUS_SUCCESS) {
+            android.content.SharedPreferences preferences = context.getSharedPreferences(
+                    "ai_council_update_check", Context.MODE_PRIVATE
+            );
+            String pendingPath = preferences.getString(AndroidUpdateManager.PREF_PENDING_APK, null);
+            if (pendingPath != null) {
+                new File(pendingPath).delete();
+            }
+            preferences.edit()
+                    .remove(AndroidUpdateManager.PREF_PENDING_APK)
+                    .remove(AndroidUpdateManager.PREF_PENDING_VERSION_CODE)
+                    .remove(AndroidUpdateManager.PREF_PENDING_VERSION_NAME)
+                    .remove(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP)
+                    .putLong("last_check_ms", System.currentTimeMillis())
+                    .apply();
             Toast.makeText(context, R.string.update_install_success, Toast.LENGTH_LONG).show();
             return;
         }
+
+        // Preserve a cancelled/failed update, but require another explicit tap to retry.
+        context.getSharedPreferences("ai_council_update_check", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP, true)
+                .putLong("last_check_ms", 0L)
+                .apply();
 
         String detail = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
         Toast.makeText(

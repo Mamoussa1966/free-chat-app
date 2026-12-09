@@ -43,6 +43,7 @@ public final class MainActivity extends Activity {
             "wzhsilufajemyqtednie.supabase.co";
     private static final int FILE_CHOOSER_REQUEST = 4101;
     private static final int AUDIO_PERMISSION_REQUEST = 4102;
+    private static final int UPDATE_NOTIFICATION_PERMISSION_REQUEST = 4103;
     private static final String STATE_WEB_VIEW = "ai_council_web_view";
 
     private WebView webView;
@@ -142,6 +143,20 @@ public final class MainActivity extends Activity {
         setContentView(root);
 
         updateManager = new AndroidUpdateManager(this, root);
+        UpdateCheckWorker.schedule(this);
+        android.content.SharedPreferences updatePreferences = getSharedPreferences(
+                "ai_council_update_check", MODE_PRIVATE
+        );
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+                && !updatePreferences.getBoolean("notification_permission_asked", false)) {
+            updatePreferences.edit().putBoolean("notification_permission_asked", true).apply();
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    UPDATE_NOTIFICATION_PERMISSION_REQUEST
+            );
+        }
 
         if (savedInstanceState != null) {
             Bundle webState = savedInstanceState.getBundle(STATE_WEB_VIEW);

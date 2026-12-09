@@ -198,6 +198,10 @@ def main() -> int:
     try:
         if api_level < 23:
             raise RuntimeError(f"Device API {api_level} is below the declared minSdk 23.")
+        if api_level == 23:
+            # Android 6 uses the legacy global unknown-sources setting rather than
+            # Android 8+'s per-source REQUEST_INSTALL_PACKAGES app-op.
+            adb("shell", "settings", "put", "secure", "install_non_market_apps", "1")
 
         release_base = (
             "https://github.com/Mamoussa1966/free-chat-app/releases/download/"
@@ -344,6 +348,11 @@ def main() -> int:
         report["updated_app_relaunch"] = "PASS" if resumed else "FAIL"
         if not resumed:
             raise RuntimeError("The updated application did not return to the resumed state.")
+
+        scheduled_jobs = adb("shell", "dumpsys", "jobscheduler", check=False)
+        if "androidx.work.impl.background.systemjob.SystemJobService" not in scheduled_jobs:
+            raise RuntimeError("The updated app did not register its periodic WorkManager update job.")
+        report["periodic_background_update_work"] = "PASS"
 
         fatal = adb("logcat", "-d", "-t", "6000", check=False)
         if "FATAL EXCEPTION" in fatal and PACKAGE in fatal:

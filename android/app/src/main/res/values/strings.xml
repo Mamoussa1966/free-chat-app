@@ -17,7 +17,7 @@
     <string name="update_allow_install_source">اسمح لـ AI Council بتثبيت التطبيقات من هذا المصدر؛ عند العودة إلى التطبيق سيُفتح تأكيد Android تلقائيًا.</string>
     <string name="update_settings_unavailable">تعذر فتح إعدادات تثبيت التطبيقات لهذا الجهاز.</string>
     <string name="update_allow_install_button">السماح بالتثبيت</string>
-    <string name="update_ready">اكتمل تنزيل التحديث والتحقق من سلامته. سيتم فتح شاشة تثبيت Android عند عودة التطبيق إلى الواجهة.</string>
+    <string name="update_ready">اكتمل تنزيل التحديث والتحقق من سلامته. اضغط تثبيت التحديث لإكمال التثبيت.</string>
     <string name="update_invalid_checksum">ملف التحقق من التحديث غير صالح.</string>
     <string name="update_file_too_large">حجم ملف التحديث يتجاوز الحد المسموح.</string>
     <string name="update_checksum_failed">فشل التحقق من سلامة ملف التحديث. لم يتم تثبيته.</string>
@@ -27,6 +27,8 @@
     <string name="update_signing_mismatch">توقيع النسخة المثبتة مؤقت ولا يطابق مفتاح الإصدار الجديد. احذف تطبيق AI Council فقط مرة واحدة، ثم ثبّت الإصدار الثابت من صفحة Releases الرسمية. ستبقى محادثات الحساب على الخادم، لكن يلزم تسجيل الدخول مجددًا.</string>
     <string name="update_failed_generic">تعذر إكمال التحديث. حاول مرة أخرى لاحقًا.</string>
     <string name="update_retry">إعادة المحاولة</string>
+    <string name="update_background_notification_title">يتوفر تحديث جديد من AI Council</string>
+    <string name="update_background_notification_body">الإصدار %1$s جاهز. افتح التطبيق لإكمال التثبيت.</string>
     <string name="update_install_success">تم تثبيت تحديث AI Council.</string>
     <string name="update_install_failed">تعذر تثبيت التحديث</string>
 </resources>
