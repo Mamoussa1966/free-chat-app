@@ -190,7 +190,7 @@ jobs:
           - Microphone access is requested only when audio capture is used
           - SHA-256 checksum is attached as app-debug.apk.sha256
 
-          **Signing/update note:** this APK is signed with the owner's persistent Android signing key. Later APKs signed with the same key and a higher version code can update this installation without uninstalling it. Android displays its normal user confirmation; the app's in-app updater checks the public release, verifies the SHA-256 checksum and matching package/signing identity, then starts the system installer. Existing preview APKs signed with disposable runner keys require a one-time reinstall to migrate.
+          **Signing/update note:** this APK is signed with the owner's persistent Android signing key. Later APKs signed with the same key and a higher version code can update this installation without uninstalling it. The app checks for updates on foreground launch, automatically downloads and verifies the SHA-256 checksum, package/version and matching owner signing certificate, then opens Android's normal installation confirmation. Android still requires the user to approve installation; the app never silently replaces itself. Existing preview APKs signed with disposable runner keys require a one-time reinstall to migrate.
 
           **Google Play:** this APK is not listed in Google Play. It is distributed publicly at no charge through this GitHub Release.
           NOTES

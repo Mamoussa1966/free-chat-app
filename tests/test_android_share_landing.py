@@ -59,8 +59,8 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
     page = (ROOT / "share/index.html").read_text(encoding="utf-8")
     version = (ROOT / "android/version.properties").read_text(encoding="utf-8")
 
-    assert "appVersionCode=13" in version
-    assert "appVersionName=1.0.13" in version
+    assert "appVersionCode=14" in version
+    assert "appVersionName=1.0.14" in version
     assert 'rel="canonical" href="https://ai-council-share-page.onrender.com/"' in page
     assert 'property="og:image" content="' + LOGO_URL + '"' in page
     assert 'property="og:image:secure_url" content="' + LOGO_URL + '"' in page

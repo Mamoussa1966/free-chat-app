@@ -10,12 +10,14 @@
     <string name="web_load_error_http">الخدمة أعادت خطأ أثناء التحميل. حاول مرة أخرى بعد قليل.</string>
     <string name="web_load_retry">إعادة المحاولة</string>
     <string name="update_available">يتوفر تحديث جديد من AI Council: الإصدار %1$s</string>
-    <string name="update_install_button">تحديث</string>
+    <string name="update_install_button">تثبيت التحديث</string>
     <string name="update_downloading">جارٍ التحديث...</string>
     <string name="update_downloading_description">يتم تنزيل التحديث والتحقق من سلامته.</string>
-    <string name="update_waiting_install_confirmation">تم التحقق من التحديث. أكمل التأكيد في شاشة تثبيت Android، أو اضغط تحديث لإعادة المحاولة.</string>
-    <string name="update_allow_install_source">اسمح لـ AI Council بتثبيت التحديثات، ثم ارجع واضغط تحديث مرة أخرى.</string>
+    <string name="update_waiting_install_confirmation">تم تجهيز التحديث وفتح شاشة تثبيت Android. أكمل التأكيد لتثبيت الإصدار الجديد.</string>
+    <string name="update_allow_install_source">اسمح لـ AI Council بتثبيت التطبيقات من هذا المصدر؛ عند العودة إلى التطبيق سيُفتح تأكيد Android تلقائيًا.</string>
     <string name="update_settings_unavailable">تعذر فتح إعدادات تثبيت التطبيقات لهذا الجهاز.</string>
+    <string name="update_allow_install_button">السماح بالتثبيت</string>
+    <string name="update_ready">اكتمل تنزيل التحديث والتحقق من سلامته. سيتم فتح شاشة تثبيت Android عند عودة التطبيق إلى الواجهة.</string>
     <string name="update_invalid_checksum">ملف التحقق من التحديث غير صالح.</string>
     <string name="update_file_too_large">حجم ملف التحديث يتجاوز الحد المسموح.</string>
     <string name="update_checksum_failed">فشل التحقق من سلامة ملف التحديث. لم يتم تثبيته.</string>
