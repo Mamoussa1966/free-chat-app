@@ -89,8 +89,8 @@ def test_download_logo_has_zero_vertical_gaps_and_page_does_not_recenter():
     # No label, image margins, mobile top padding, or vertical centering.
     assert 'class="eyebrow"' not in page
     assert ".eyebrow" not in page
-    assert "margin: 0 auto;\\n      border-radius: 34px;" in page
-    assert "max-width: min(92vw, 44svh);\\n        margin: 0 auto;" in page
+    assert "margin: 0 auto;\n      border-radius: 34px;" in page
+    assert "max-width: min(92vw, 44svh);\n        margin: 0 auto;" in page
     assert "max-width: min(92vw, 39svh); margin: 0 auto;" in page
     assert ".panel { padding: 0 10px 10px;" in page
     assert ".panel { padding: 0 8px 6px;" in page
