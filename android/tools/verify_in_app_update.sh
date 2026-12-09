@@ -11,9 +11,11 @@ printf '%s  %s\n' "$old_sha" artifacts/android-in-app-update/v1.0.15.apk | sha25
 adb install --no-streaming artifacts/android-in-app-update/v1.0.15.apk \
   | tee artifacts/android-in-app-update/old-install.txt
 grep -F "Success" artifacts/android-in-app-update/old-install.txt
-sdk="$(adb shell getprop ro.build.version.sdk | tr -d '\\r')"
+sdk="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 if [ "$sdk" -ge 26 ]; then
   adb shell appops set com.mamoussa.aicouncil REQUEST_INSTALL_PACKAGES allow
+else
+  adb shell settings put secure install_non_market_apps 1
 fi
 adb logcat -c
 adb shell am start -n com.mamoussa.aicouncil/.MainActivity \
