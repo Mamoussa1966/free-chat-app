@@ -90,9 +90,11 @@ def test_mobile_logo_is_visually_lifted_and_whitespace_below_is_collapsed():
     assert ICON_URL in page
     assert 'width="512"' in page and 'height="512"' in page
     assert "margin: -10px auto -25px;" in page
-    assert "transform: translateY(-10px) scale(1.5);" in page
+    assert "transform: translateY(-10px) scale(min(1.5, calc((100vw - 38px) / min(92vw, 34svh))));" in page
+    assert "transform-origin: center bottom;" in page
     assert "margin: -8px auto -22px;" in page
-    assert "transform: translateY(-8px) scale(1.5);" in page
+    assert "transform: translateY(-8px) scale(min(1.5, calc((100vw - 32px) / min(92vw, 27svh))));" in page
+    assert "transform-origin: center bottom;" in page
     assert "class=\"eyebrow\"" not in page
     assert ".eyebrow" not in page
 
@@ -126,6 +128,7 @@ def test_mobile_download_page_fits_phone_viewport_and_doubles_brand_dimensions()
     # Brand artwork uses a 450px desktop target, double the previous 225px mobile target.
     assert "@media (max-width: 600px)" in page
     assert "width: 450px;" in page
+    assert "transform: scale(min(1.5, calc((100vw - 78px) / 450px)));" in page
     assert "height: 450px;" in page
     assert "max-width: min(92vw, 34svh);" in page
 
