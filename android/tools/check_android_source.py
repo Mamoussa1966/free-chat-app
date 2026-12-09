@@ -14,6 +14,7 @@ UPDATE_MANAGER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/Androi
 UPDATE_RECEIVER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateInstallReceiver.java"
 ASSET_LINKS = ROOT / "share/.well-known/assetlinks.json"
 VERSION_PROPERTIES = ROOT / "android/version.properties"
+BUILD_GRADLE = ROOT / "android/app/build.gradle.kts"
 APP_LINK_HOST = "ai-council-share-page.onrender.com"
 OWNER_SIGNING_FINGERPRINT = (
     "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:"
@@ -86,8 +87,13 @@ for line in VERSION_PROPERTIES.read_text(encoding="utf-8").splitlines():
     if "=" in line and not line.strip().startswith("#"):
         key, value = line.split("=", 1)
         version_values[key.strip()] = value.strip()
-assert version_values.get("appVersionCode") == "14", "Automatic updater release must increment versionCode to 14."
-assert version_values.get("appVersionName") == "1.0.14", "Automatic updater release must be version 1.0.14."
+assert version_values.get("appVersionCode") == "15", "Automatic updater release must increment versionCode to 15."
+assert version_values.get("appVersionName") == "1.0.15", "Automatic updater release must be version 1.0.15."
+
+build_gradle = BUILD_GRADLE.read_text(encoding="utf-8")
+assert "release {" in build_gradle and "isDebuggable = false" in build_gradle
+assert "isMinifyEnabled = false" in build_gradle
+assert "WebView.setWebContentsDebuggingEnabled(false);" in SOURCE.read_text(encoding="utf-8")
 
 source = SOURCE.read_text(encoding="utf-8")
 required_source_fragments = [
@@ -149,6 +155,7 @@ assert (width, height) == (512, 512), f"Store icon must be square 512x512, found
 
 print("ANDROID_MANIFEST_PERMISSION_POLICY=PASS")
 print("ANDROID_WEBVIEW_SECURITY_POLICY=PASS")
+print("ANDROID_RELEASE_NOT_DEBUGGABLE=PASS")
 print("ANDROID_TURNSTILE_WEBVIEW_POLICY=PASS")
 print("ANDROID_VISIBLE_LOAD_ERROR_AND_RETRY=PASS")
 print("ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS")

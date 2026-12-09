@@ -242,3 +242,270 @@ jobs:
           if-no-files-found: ignore
           compression-level: 0
           retention-days: 14
+
+
+      - name: Download the actual public APK and validate its release digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/apk-user-path
+          release_api="https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/android-v1.0.14"
+          apk_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.14/app-debug.apk"
+          checksum_url="${apk_url}.sha256"
+
+          curl --fail --show-error --silent --location \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${release_api}" -o artifacts/apk-user-path/release.json
+          jq -e '.draft == false and .prerelease == false and .immutable == true and .tag_name == "android-v1.0.14"' \
+            artifacts/apk-user-path/release.json >/dev/null
+
+          asset_size="$(jq -r '.assets[] | select(.name == "app-debug.apk") | .size' artifacts/apk-user-path/release.json)"
+          asset_digest="$(jq -r '.assets[] | select(.name == "app-debug.apk") | .digest' artifacts/apk-user-path/release.json)"
+          asset_type="$(jq -r '.assets[] | select(.name == "app-debug.apk") | .content_type' artifacts/apk-user-path/release.json)"
+          test "$(jq '[.assets[] | select(.name == "app-debug.apk")] | length' artifacts/apk-user-path/release.json)" = "1"
+          test "${asset_type}" = "application/vnd.android.package-archive"
+
+          curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
+            --connect-timeout 20 --max-time 180 \
+            --dump-header artifacts/apk-user-path/apk-response-headers.txt \
+            --output artifacts/apk-user-path/app-debug.apk \
+            --write-out 'APK_HTTP_STATUS=%{http_code}\nAPK_FINAL_URL=%{url_effective}\nAPK_CONTENT_TYPE=%{content_type}\nAPK_DOWNLOADED_BYTES=%{size_download}\n' \
+            "${apk_url}" | tee artifacts/apk-user-path/apk-transfer.txt
+          curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
+            --connect-timeout 20 --max-time 60 "${checksum_url}" \
+            -o artifacts/apk-user-path/app-debug.apk.sha256
+
+          test -s artifacts/apk-user-path/app-debug.apk
+          test -s artifacts/apk-user-path/app-debug.apk.sha256
+          actual_size="$(wc -c < artifacts/apk-user-path/app-debug.apk | tr -d ' ')"
+          sidecar_sha="$(awk 'NR == 1 {print tolower($1)}' artifacts/apk-user-path/app-debug.apk.sha256)"
+          release_sha="${asset_digest#sha256:}"
+          actual_sha="$(sha256sum artifacts/apk-user-path/app-debug.apk | awk '{print tolower($1)}')"
+          test "${actual_size}" = "${asset_size}"
+          [[ "${sidecar_sha}" =~ ^[0-9a-f]{64}$ ]]
+          test "${sidecar_sha}" = "${release_sha}"
+          test "${actual_sha}" = "${release_sha}"
+          file artifacts/apk-user-path/app-debug.apk | tee artifacts/apk-user-path/apk-file-type.txt
+          unzip -tq artifacts/apk-user-path/app-debug.apk
+          printf 'APK_DOWNLOAD=PASS\nAPK_SIZE=%s\nAPK_SHA256=%s\n' "${actual_size}" "${actual_sha}" \
+            | tee artifacts/apk-user-path/apk-integrity.txt
+
+      - name: Verify APK package version and persistent owner certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then sdkmanager="$(command -v sdkmanager)"; fi
+          set +o pipefail
+          yes | "$sdkmanager" --licenses >/dev/null
+          set -o pipefail
+          "$sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          apk="artifacts/apk-user-path/app-debug.apk"
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$aapt" dump badging "$apk" | tee artifacts/apk-user-path/apk-badging.txt
+          grep -F "package: name='com.mamoussa.aicouncil' versionCode='14' versionName='1.0.14'" \
+            artifacts/apk-user-path/apk-badging.txt
+          "$apksigner" verify --verbose --print-certs "$apk" | tee artifacts/apk-user-path/apk-signature.txt
+          actual_cert="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}' \
+            artifacts/apk-user-path/apk-signature.txt | tr -d ':')"
+          expected_cert="D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8"
+          test -n "$actual_cert"
+          test "$actual_cert" = "$expected_cert"
+          echo "PACKAGE_ID=com.mamoussa.aicouncil" >> artifacts/apk-user-path/apk-integrity.txt
+          echo "VERSION=1.0.14 (14)" >> artifacts/apk-user-path/apk-integrity.txt
+          echo "OWNER_CERTIFICATE_SHA256=$actual_cert" >> artifacts/apk-user-path/apk-integrity.txt
+          echo "APK_SIGNATURE=PASS" >> artifacts/apk-user-path/apk-integrity.txt
+
+      - name: Click the live download button and test Android share fallback
+        env:
+          APK_URL: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.14/app-debug.apk
+          CATALOG_ROOT: https://ai-council-app-catalog.onrender.com/
+          SHARE_URL: https://ai-council-share-page.onrender.com/
+          APP_URL: https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check "playwright==1.64.1"
+          python -m playwright install --with-deps chromium
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+
+          root = Path("artifacts/apk-user-path")
+          expected_sha = hashlib.sha256((root / "app-debug.apk").read_bytes()).hexdigest()
+          report = {"schema": "ai-council-android-real-user-path/v1", "apk_sha256": expected_sha}
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              context = browser.new_context(
+                  viewport={"width": 390, "height": 844},
+                  device_scale_factor=1,
+                  is_mobile=True,
+                  has_touch=True,
+                  accept_downloads=True
+              )
+              page = context.new_page()
+              response = page.goto(os.environ["CATALOG_ROOT"], wait_until="domcontentloaded", timeout=60000)
+              assert response is not None and response.status == 200
+              page.screenshot(path=str(root / "catalog-home-390x844.png"), full_page=True)
+              card = page.locator("a.app-card")
+              assert card.count() == 1
+              card.click()
+              page.wait_for_url("**/download/", timeout=30000)
+              assert "مجلس العقول" in page.locator("h1").inner_text()
+              assert page.locator(".version").inner_text().strip() == "Android — الإصدار 1.0.14"
+              assert page.locator("a.download").get_attribute("href") == os.environ["APK_URL"]
+              page.screenshot(path=str(root / "download-page-390x844.png"), full_page=True)
+
+              with page.expect_download(timeout=60000) as info:
+                  page.locator("a.download").click()
+              clicked_download = info.value
+              clicked_file = root / "browser-clicked-app-debug.apk"
+              clicked_download.save_as(clicked_file)
+              clicked_sha = hashlib.sha256(clicked_file.read_bytes()).hexdigest()
+              assert clicked_sha == expected_sha
+
+              # On Android, the no-installed-app share-page fallback downloads the official APK.
+              android_ua = (
+                  "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+              )
+              android_context = browser.new_context(
+                  user_agent=android_ua,
+                  viewport={"width": 393, "height": 852},
+                  device_scale_factor=1,
+                  is_mobile=True,
+                  has_touch=True,
+                  accept_downloads=True
+              )
+              share_page = android_context.new_page()
+              share_downloads = []
+              share_page.on("download", lambda item: share_downloads.append(item))
+              try:
+                  share_page.goto(os.environ["SHARE_URL"], wait_until="domcontentloaded", timeout=60000)
+              except Exception:
+                  # Chromium can report navigation-aborted when the page starts a file download.
+                  pass
+              if not share_downloads:
+                  share_page.wait_for_timeout(3000)
+              assert share_downloads, "Android share-page fallback did not start an APK download."
+              share_file = root / "android-share-fallback-app-debug.apk"
+              share_downloads[0].save_as(share_file)
+              share_sha = hashlib.sha256(share_file.read_bytes()).hexdigest()
+              assert share_sha == expected_sha
+
+              # Inspect the real hosted app without bypassing the owner's current privacy setting.
+              app_page = context.new_page()
+              app_response = app_page.goto(os.environ["APP_URL"], wait_until="domcontentloaded", timeout=60000)
+              app_page.wait_for_timeout(8000)
+              app_page.screenshot(path=str(root / "hosted-app-first-view-390x844.png"), full_page=True)
+              # Streamlit Community Cloud may embed the app in a child frame. Find
+              # the frame that owns the actual sidebar and interact through its UI.
+              streamlit_frame = None
+              frame_texts = []
+              frame_diagnostics = []
+              for frame in app_page.frames:
+                  try:
+                      frame_body = frame.locator("body").inner_text(timeout=3000)
+                      if frame_body:
+                          frame_texts.append(frame_body)
+                      has_sidebar = frame.locator('[data-testid="stSidebar"]').count() == 1
+                      frame_diagnostics.append({
+                          "url": frame.url,
+                          "body_text_chars": len(frame_body or ""),
+                          "has_streamlit_sidebar": has_sidebar
+                      })
+                      if has_sidebar:
+                          streamlit_frame = frame
+                  except Exception as frame_error:
+                      frame_diagnostics.append({
+                          "url": frame.url,
+                          "diagnostic_error": str(frame_error)[:300]
+                      })
+
+              streamlit_frame_found = streamlit_frame is not None
+              sidebar_collapse_attempted = False
+              sidebar_collapsed = False
+              if streamlit_frame is not None:
+                  collapse = streamlit_frame.get_by_role("button", name="Collapse sidebar")
+                  sidebar_collapse_attempted = collapse.count() == 1
+                  if sidebar_collapse_attempted:
+                      collapse.click(timeout=5000)
+                      app_page.wait_for_timeout(1200)
+                  sidebar = streamlit_frame.locator('[data-testid="stSidebar"]')
+                  sidebar_collapsed = sidebar.count() == 1 and sidebar.get_attribute("data-collapsed") == "true"
+                  assert sidebar_collapsed, "Streamlit mobile sidebar did not collapse with its visible user control."
+              else:
+                  raise AssertionError("Could not locate the Streamlit application frame/sidebar inside the hosted page.")
+              app_page.screenshot(path=str(root / "hosted-app-sidebar-collapsed-390x844.png"), full_page=True)
+              body = re.sub(r"\s+", " ", " ".join(frame_texts))[:2000]
+              title = app_page.title()
+              low = (body + " " + title).lower()
+              auth_terms = ("sign in", "log in", "restricted", "only people", "access denied", "تسجيل الدخول")
+              app_terms = ("مجلس العقول", "ai council", "streamlit", "free cascade")
+              access = "AUTH_REQUIRED" if any(term in low for term in auth_terms) else (
+                  "APP_CONTENT_OR_SHELL_VISIBLE" if any(term in low for term in app_terms) else "UNKNOWN_PAGE"
+              )
+              report["catalog"] = {
+                  "status": response.status,
+                  "card_opens_download_landing": True,
+                  "version": "1.0.14",
+                  "button_download_sha256": clicked_sha,
+                  "button_download_matches_release": True
+              }
+              report["android_share_fallback"] = {
+                  "download_started": True,
+                  "sha256": share_sha,
+                  "matches_release": True
+              }
+              report["hosted_app"] = {
+                  "status": app_response.status if app_response else None,
+                  "title": title,
+                  "final_url": app_page.url,
+                  "access_classification": access,
+                  "visible_text_sample": body,
+                  "streamlit_frame_found": streamlit_frame_found,
+                  "frame_diagnostics": frame_diagnostics,
+                  "sidebar_collapse_attempted": sidebar_collapse_attempted,
+                  "sidebar_collapsed": sidebar_collapsed,
+                  "authenticated_actions": "NOT_ATTEMPTED",
+                  "privacy_changes": 0
+              }
+              browser.close()
+
+          (root / "browser-user-path-report.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Upload browser and real-user-path evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-apk-user-path-${{ github.sha }}
+          path: |
+            artifacts/apk-user-path/release.json
+            artifacts/apk-user-path/apk-transfer.txt
+            artifacts/apk-user-path/apk-response-headers.txt
+            artifacts/apk-user-path/apk-file-type.txt
+            artifacts/apk-user-path/apk-integrity.txt
+            artifacts/apk-user-path/apk-badging.txt
+            artifacts/apk-user-path/apk-signature.txt
+            artifacts/apk-user-path/browser-user-path-report.json
+            artifacts/apk-user-path/catalog-home-390x844.png
+            artifacts/apk-user-path/download-page-390x844.png
+            artifacts/apk-user-path/hosted-app-first-view-390x844.png
+            artifacts/apk-user-path/hosted-app-sidebar-collapsed-390x844.png
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
