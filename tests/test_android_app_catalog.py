@@ -5,9 +5,9 @@ CATALOG = ROOT / "catalog" / "index.html"
 DOWNLOAD = ROOT / "catalog" / "download" / "index.html"
 
 APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk"
-RELEASE_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.13"
 ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/ai_council_icon_512.png"
 CHECKSUM = "3dedf815ab4b065996203dd0177371358046aa29500370ad774782afdad61ad9"
+CHECKSUM_FILE_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk.sha256"
 
 
 def test_catalog_card_opens_the_manual_download_landing_page():
@@ -28,10 +28,9 @@ def test_catalog_card_opens_the_manual_download_landing_page():
 def test_download_landing_page_waits_for_an_explicit_user_click():
     page = DOWNLOAD.read_text(encoding="utf-8")
     assert APK_URL in page
-    assert RELEASE_URL in page
     assert CHECKSUM in page
     assert "Download APK — تحميل التطبيق" in page
-    assert "تفاصيل الإصدار والتحقق من الملف" in page
+    assert "تفاصيل الإصدار والتحقق من الملف" not in page
     assert "لن يبدأ تنزيل التطبيق إلا بعد الضغط" in page
     assert "window.location" not in page
     assert "location.replace" not in page
@@ -51,3 +50,35 @@ def test_download_page_uses_the_official_square_app_icon_and_centers_all_content
     assert ".brand-image {" in page and "margin: 0 auto 20px;" in page
     assert "2. صفحة تنزيل التطبيق" in page
     assert "Android — الإصدار 1.0.13" in page
+
+def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_github_links():
+    import re
+
+    page = DOWNLOAD.read_text(encoding="utf-8")
+
+    assert page.count('<details class="disclosure">') == 2
+    assert '<summary>بصمة SHA-256 لملف APK</summary>' in page
+    assert '<summary>تعليمات تثبيت ملف APK</summary>' in page
+    assert '<details class="disclosure" open' not in page
+
+    checksum_panel = page.split('<summary>بصمة SHA-256 لملف APK</summary>', 1)[1].split('</details>', 1)[0]
+    assert CHECKSUM in checksum_panel
+    assert CHECKSUM_FILE_URL in checksum_panel
+    assert "تنزيل ملف التحقق SHA-256" in checksum_panel
+
+    install_panel = page.split('<summary>تعليمات تثبيت ملف APK</summary>', 1)[1].split('</details>', 1)[0]
+    assert '<ol class="install-steps">' in install_panel
+    assert "Downloads" in install_panel
+    assert "السماح بالتثبيت من هذا المصدر" in install_panel
+    assert "اضغط" in install_panel and "تثبيت" in install_panel
+
+    # The visible headings are disclosure summaries, not links to GitHub.
+    assert "releases/tag/" not in page
+    assert "/settings" not in page.lower()
+    anchors = re.findall(r'<a\b[^>]*href="([^"]+)"', page)
+    assert anchors == [
+        "../",
+        APK_URL,
+        CHECKSUM_FILE_URL,
+    ]
+

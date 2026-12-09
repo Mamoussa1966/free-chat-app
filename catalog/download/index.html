@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101a38">
-  <meta name="description" content="صفحة تنزيل AI Council لنظام Android. اختر تنزيل ملف APK الرسمي أو راجع تفاصيل الإصدار والتحقق من الملف.">
+  <meta name="description" content="صفحة تنزيل AI Council لنظام Android. اختر تنزيل ملف APK الرسمي، وافتح قسمي SHA-256 وتعليمات التثبيت عند الحاجة.">
   <title>صفحة تنزيل التطبيق — AI Council | Android 1.0.13</title>
   <style>
     :root {
@@ -138,30 +138,78 @@
       font-size: 16px;
       line-height: 1.9;
     }
-    .checksum {
-      margin: 22px auto 0;
-      padding: 15px 14px;
-      border: 1px solid rgba(147,169,220,.28);
-      border-radius: 14px;
-      background: rgba(255,255,255,.04);
-      color: #c2cde9;
+    .disclosure {
+      width: 100%;
+      margin: 16px auto 0;
+      overflow: hidden;
+      border: 1px solid rgba(147,169,220,.34);
+      border-radius: 16px;
+      background: rgba(255,255,255,.045);
+      color: #dce5ff;
       text-align: center;
-      font-size: 12px;
-      line-height: 1.9;
+    }
+    .disclosure summary {
+      position: relative;
+      display: block;
+      padding: 16px 46px;
+      color: #edf2ff;
+      cursor: pointer;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.7;
+      list-style: none;
+      user-select: none;
+    }
+    .disclosure summary::-webkit-details-marker { display: none; }
+    .disclosure summary::after {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      color: #a9c7ff;
+      content: "+";
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1;
+      transform: translateY(-50%);
+    }
+    .disclosure[open] summary {
+      border-bottom: 1px solid rgba(147,169,220,.2);
+    }
+    .disclosure[open] summary::after { content: "−"; }
+    .disclosure-content {
+      padding: 14px 16px 16px;
+      text-align: center;
     }
     .checksum-value {
       display: block;
-      margin: 5px auto 0;
+      margin: 0 auto;
       color: #e7edff;
       text-align: center;
       direction: ltr;
       unicode-bidi: isolate;
       overflow-wrap: anywhere;
       font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.9;
     }
-    .checksum .details {
-      margin-top: 9px;
+    .disclosure .details {
+      margin-top: 12px;
       font-size: 13px;
+    }
+    .install-steps {
+      margin: 0;
+      padding: 0 22px 0 0;
+      color: #d1d9f2;
+      text-align: right;
+      font-size: 14px;
+      line-height: 2;
+    }
+    .install-steps li + li { margin-top: 8px; }
+    .disclosure summary:focus-visible, .details:focus-visible {
+      outline: 3px solid #a9c7ff;
+      outline-offset: -4px;
+      border-radius: 8px;
     }
     .foot {
       margin: 24px auto 0;
@@ -209,22 +257,33 @@
       <div class="english">AI Council</div>
       <div class="version">Android — الإصدار 1.0.13</div>
       <p class="description">
-        افتح صفحة تنزيل AI Council. اختر تنزيل ملف APK الرسمي بنفسك،
-        أو راجع تفاصيل الإصدار والتحقق من سلامة الملف.
+        اختر تنزيل ملف APK الرسمي بنفسك، ويمكنك فتح قسمي SHA-256
+        وتعليمات التثبيت عند الحاجة.
       </p>
       <a class="download" href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk">
         Download APK — تحميل التطبيق
       </a>
-      <a class="details" href="https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.13">
-        تفاصيل الإصدار والتحقق من الملف
-      </a>
-      <div class="checksum">
-        بصمة SHA-256 لملف APK
-        <span class="checksum-value">3dedf815ab4b065996203dd0177371358046aa29500370ad774782afdad61ad9</span>
-        <a class="details" href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk.sha256">
-          تنزيل ملف التحقق SHA-256
-        </a>
-      </div>
+      <details class="disclosure">
+        <summary>بصمة SHA-256 لملف APK</summary>
+        <div class="disclosure-content">
+          <span class="checksum-value">3dedf815ab4b065996203dd0177371358046aa29500370ad774782afdad61ad9</span>
+          <a class="details" href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk.sha256">
+            تنزيل ملف التحقق SHA-256
+          </a>
+        </div>
+      </details>
+      <details class="disclosure">
+        <summary>تعليمات تثبيت ملف APK</summary>
+        <div class="disclosure-content">
+          <ol class="install-steps">
+            <li>اضغط زر «Download APK — تحميل التطبيق» أعلاه وانتظر اكتمال التنزيل.</li>
+            <li>افتح إشعار اكتمال التنزيل، أو افتح تطبيق «الملفات» ثم مجلد «Downloads» واختر ملف APK.</li>
+            <li>إذا طلب Android السماح بالتثبيت من هذا المصدر، فعّل الإذن للمتصفح الذي استخدمته للتنزيل، ثم ارجع إلى شاشة التثبيت.</li>
+            <li>راجع اسم التطبيق، واضغط «تثبيت»، ثم اختر «فتح» بعد اكتمال العملية.</li>
+            <li>لأمان جهازك، أوقف إذن التثبيت من هذا المصدر بعد الانتهاء إذا لم تعد تحتاج إليه.</li>
+          </ol>
+        </div>
+      </details>
       <div class="foot">AI Council · Android v1.0.13</div>
     </section>
     <p class="notice">
