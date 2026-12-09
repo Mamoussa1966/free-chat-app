@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>مجلس العقول — AI Council | Android 1.0.13</title>
-  <meta name="description" content="مجلس العقول — AI Council. افتح التطبيق مباشرة إذا كان مثبتًا، أو نزّل ملف APK الرسمي إذا لم يكن مثبتًا.">
+  <meta name="description" content="مجلس العقول — AI Council لنظام Android. افتح التطبيق مباشرة أو نزّل ملف APK الرسمي من رابط واحد.">
   <link rel="canonical" href="https://ai-council-share-page.onrender.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="مجلس العقول — AI Council">
   <meta property="og:title" content="مجلس العقول — AI Council">
-  <meta property="og:description" content="تطبيق مجلس العقول لأجهزة Android. اضغط الرابط لفتح التطبيق، أو لتنزيل ملف APK إذا لم يكن مثبتًا.">
+  <meta property="og:description" content="تطبيق مجلس العقول لأجهزة Android — الإصدار 1.0.13. افتح التطبيق أو نزّل APK الرسمي من الرابط نفسه.">
   <meta property="og:image" content="https://ai-council-share-page.onrender.com/ai_council_brand.png">
   <meta property="og:image:secure_url" content="https://ai-council-share-page.onrender.com/ai_council_brand.png">
   <meta property="og:image:type" content="image/png">
@@ -19,9 +19,9 @@
   <meta property="og:url" content="https://ai-council-share-page.onrender.com/">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="مجلس العقول — AI Council">
-  <meta name="twitter:description" content="افتح مجلس العقول مباشرة أو نزّل ملف APK الرسمي لنظام Android.">
+  <meta name="twitter:description" content="تطبيق مجلس العقول لأجهزة Android — الإصدار 1.0.13.">
   <meta name="twitter:image" content="https://ai-council-share-page.onrender.com/ai_council_brand.png">
-  <meta name="theme-color" content="#14243b">
+  <meta name="theme-color" content="#f5f7fa">
   <link rel="icon" type="image/png" href="https://ai-council-share-page.onrender.com/ai_council_brand.png">
   <script>
     (function () {
@@ -36,38 +36,56 @@
     }());
   </script>
   <style>
-    :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    :root { color-scheme: light; font-family: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; background: #f5f7fa; color: #202124; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at top, #263b78, #10172e 62%); color: #fff; }
-    main { width: min(100%, 460px); padding: 30px 24px; border: 1px solid #52618b; border-radius: 22px; background: rgba(10, 17, 39, .94); text-align: center; }
-    .logo { display: block; width: 112px; height: 112px; object-fit: contain; margin: 0 auto 18px; }
-    h1 { margin: 0 0 6px; font-size: 27px; line-height: 1.4; }
-    .english { direction: ltr; font-weight: 700; }
-    p { color: #d4d9e8; line-height: 1.8; }
-    .download { display: inline-block; margin-top: 8px; padding: 13px 22px; border-radius: 12px; background: #2563eb; color: white; font-weight: 700; text-decoration: none; }
-    .ios-note { display: none; }
+    body { margin: 0; min-height: 100vh; padding: 22px 14px 36px; background: #f5f7fa; }
+    .page { width: min(100%, 680px); margin: 0 auto; }
+    .store-label { margin: 4px 4px 14px; color: #5f6368; font-size: 13px; font-weight: 600; }
+    .app-card { display: flex; flex-direction: row; align-items: center; gap: 16px; padding: 20px 18px; background: #fff; border: 1px solid #e3e7ed; border-radius: 18px; box-shadow: 0 1px 3px rgba(60,64,67,.10); }
+    .app-icon { display: block; flex: 0 0 104px; width: 104px; height: 104px; border-radius: 22px; object-fit: contain; background: #07132e; }
+    .app-info { min-width: 0; flex: 1; text-align: right; }
+    h1 { margin: 1px 0 5px; font-size: clamp(21px, 5vw, 25px); line-height: 1.35; font-weight: 700; color: #202124; }
+    .english { direction: ltr; unicode-bidi: isolate; display: inline-block; color: #5f6368; font-size: 15px; font-weight: 600; }
+    .publisher { margin-top: 7px; color: #5f6368; font-size: 14px; line-height: 1.6; }
+    .summary { margin-top: 7px; color: #5f6368; font-size: 13px; line-height: 1.65; }
+    .facts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .fact { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; background: #f1f3f4; color: #3c4043; font-size: 12px; white-space: nowrap; }
+    .official { color: #137333; background: #e6f4ea; font-weight: 650; }
+    .action { margin: 16px 0 0; padding: 0 2px; }
+    .download { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 54px; padding: 14px 18px; border-radius: 12px; background: #0b57d0; color: #fff; text-decoration: none; font-size: 17px; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+    .download:focus-visible { outline: 3px solid #8ab4f8; outline-offset: 3px; }
+    .platform-note { margin: 14px 0 0; color: #5f6368; font-size: 12px; text-align: center; line-height: 1.7; }
+    footer { margin-top: 18px; color: #70757a; font-size: 12px; text-align: center; }
+    @media (max-width: 390px) {
+      .app-card { gap: 12px; padding: 16px 13px; }
+      .app-icon { flex-basis: 82px; width: 82px; height: 82px; border-radius: 17px; }
+      .publisher { font-size: 13px; }
+      .summary { font-size: 12px; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <img class="logo" src="https://ai-council-share-page.onrender.com/ai_council_brand.png" alt="الشعار الأصلي لتطبيق مجلس العقول — AI Council" width="1536" height="1024">
-    <h1>مجلس العقول</h1>
-    <div class="english">AI Council</div>
-    <p class="android-note">جارٍ فتح التطبيق أو بدء تنزيل ملف APK الرسمي...</p>
-    <p class="ios-note">هذا الإصدار مخصص لأجهزة Android فقط.</p>
-    <noscript>
-      <p>افتح هذا الرابط من جهاز Android لبدء التنزيل، أو استخدم الزر التالي.</p>
+  <main class="page">
+    <div class="store-label">تطبيق Android</div>
+    <section class="app-card" aria-label="بطاقة تطبيق مجلس العقول">
+      <img class="app-icon" src="https://ai-council-share-page.onrender.com/ai_council_brand.png" alt="الشعار الأصلي لتطبيق مجلس العقول — AI Council" width="1536" height="1024">
+      <div class="app-info">
+        <h1>مجلس العقول</h1>
+        <div class="english">AI Council</div>
+        <div class="publisher">مجلس العقول · تطبيق ذكاء اصطناعي</div>
+        <div class="summary">مساعد ذكي متعدد النماذج — تطبيق Android.</div>
+        <div class="facts">
+          <span class="fact">Android</span>
+          <span class="fact">الإصدار 1.0.13</span>
+          <span class="fact official">ملف APK الرسمي</span>
+        </div>
+      </div>
+    </section>
+    <section class="action" aria-label="تنزيل التطبيق">
       <a class="download" href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk">تنزيل التطبيق — Download APK</a>
-    </noscript>
-    <a class="download" href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk">تنزيل التطبيق — Download APK</a>
+    </section>
+    <p class="platform-note">هذا الإصدار مخصص لأجهزة Android فقط. عند فتح الرابط من Android، يفتح التطبيق المثبّت مباشرة؛ وإذا لم يكن مثبتًا يبدأ تنزيل APK الرسمي.</p>
+    <footer>مجلس العقول · AI Council · Android 1.0.13</footer>
   </main>
-  <script>
-    if (!/Android/i.test(navigator.userAgent || "")) {
-      var androidNote = document.querySelector(".android-note");
-      var iosNote = document.querySelector(".ios-note");
-      if (androidNote) androidNote.style.display = "none";
-      if (iosNote) iosNote.style.display = "block";
-    }
-  </script>
 </body>
 </html>
