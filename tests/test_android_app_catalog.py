@@ -97,7 +97,10 @@ def test_mobile_download_page_fits_phone_viewport_and_doubles_brand_dimensions()
     assert "display: flex;" in mobile_layout
     assert "justify-content: center;" in mobile_layout
     assert "min-height: 100svh;" in mobile_layout
-    assert "@media (max-width: 600px) and (max-height: 700px)" in page\n    assert "max-width: min(92vw, 39svh);" in page\n    assert "font-size: clamp(38px, 13vw, 52px);" in page\n    assert "font-size: clamp(29px, 9.5vw, 38px);" in page
+    assert "@media (max-width: 600px) and (max-height: 700px)" in page
+    assert "max-width: min(92vw, 39svh);" in page
+    assert "font-size: clamp(38px, 13vw, 52px);" in page
+    assert "font-size: clamp(29px, 9.5vw, 38px);" in page
     assert "overflow-x: hidden" not in page
     assert "body { overflow: hidden" not in page
 
