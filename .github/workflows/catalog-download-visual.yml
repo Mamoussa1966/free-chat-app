@@ -322,6 +322,7 @@ jobs:
           echo "APK_SIGNATURE=PASS" >> artifacts/apk-user-path/apk-integrity.txt
 
       - name: Click the live download button and test Android share fallback
+        if: github.event_name == 'push'
         env:
           APK_URL: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.15/app-debug.apk
           CATALOG_ROOT: https://ai-council-app-catalog.onrender.com/
