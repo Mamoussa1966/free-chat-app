@@ -127,7 +127,7 @@ jobs:
           cp android/store-assets/ai_council_icon_512.png dist/ai_council_icon_512.png
 
           "$aapt" dump badging dist/app-debug.apk | tee dist/apk-badging.txt
-          grep -F "package: name='com.mamoussa.aicouncil' versionCode='15' versionName='1.0.15'" dist/apk-badging.txt
+          grep -F "package: name='com.mamoussa.aicouncil' versionCode='16' versionName='1.0.16'" dist/apk-badging.txt
           grep -F "application-label:'AI Council'" dist/apk-badging.txt
           if grep -q 'application-debuggable' dist/apk-badging.txt; then
             echo "APK_RELEASE_BLOCKED: application-debuggable is forbidden in a public release."
@@ -153,7 +153,7 @@ jobs:
           echo "APK_VARIANT=RELEASE" > dist/apk-build-attestation.txt
           echo "APK_DEBUGGABLE=false" >> dist/apk-build-attestation.txt
           echo "APK_PACKAGE=com.mamoussa.aicouncil" >> dist/apk-build-attestation.txt
-          echo "APK_VERSION=1.0.15 (15)" >> dist/apk-build-attestation.txt
+          echo "APK_VERSION=1.0.16 (16)" >> dist/apk-build-attestation.txt
           echo "APK_SIGNER_SHA256=$actual_cert" >> dist/apk-build-attestation.txt
           echo "APK_ZIPALIGN=PASS" >> dist/apk-build-attestation.txt
           sha256sum dist/app-debug.apk | tee dist/apk-sha256.txt
@@ -296,7 +296,7 @@ jobs:
           - SHA-256 checksum is attached as app-debug.apk.sha256.
           - Installed and launched on a clean Android 15 emulator before this release was published.
 
-          **Signing/update note:** Production uses the owner's persistent Android signing key. The v1.0.15 package was verified as an in-place update over the previous owner-signed v1.0.14 release on an Android 15 emulator. The app checks for updates on foreground launch, verifies SHA-256, package/version and matching owner signing certificate, then opens Android's normal installation-confirmation screen. Android still requires the user to approve installation; the app never silently replaces itself.
+          **Signing/update note:** Production uses the owner's persistent Android signing key. The v1.0.16 package is verified as an in-place update over the previous owner-signed v1.0.15 release on an Android 15 emulator. The app checks for updates on foreground launch and in the background every 12 hours, pre-downloads and verifies SHA-256, package/version and matching owner signing certificate, then opens Android's normal installation-confirmation screen when the user returns to the app. Android still requires the user to approve installation; the app never silently replaces itself.
 
           **Google Play:** this APK is not listed in Google Play. It is distributed publicly at no charge through this GitHub Release.
           NOTES
@@ -306,3 +306,38 @@ jobs:
             --notes-file "$release_notes"
           rm -f "$release_notes"
           gh release view "$tag" --json url,tagName,isPrerelease,assets
+
+
+  in_app_update:
+    name: Verify installed v1.0.15 self-updates to v1.0.16
+    needs: [publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
+    permissions:
+      contents: read
+    steps:
+      - name: Check out exact Production source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify real in-app update flow on Android 15
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: false
+          script: bash android/tools/verify_in_app_update.sh
+      - name: Upload end-to-end in-app update evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-in-app-update-acceptance-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/android-in-app-update/
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
