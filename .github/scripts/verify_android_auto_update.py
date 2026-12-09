@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the shipped Android updater end-to-end against public GitHub Releases."""
+"""Exercise AndroidUpdateManager and PackageInstaller against public GitHub Releases."""
 
 from __future__ import annotations
 
@@ -155,11 +155,14 @@ def capture_evidence(report: dict[str, object]) -> None:
         )[-12000:]
         raw, _ = dump_ui()
         (ARTIFACTS / "final-window.xml").write_text(raw, encoding="utf-8")
-        screenshot = adb(
-            "exec-out", "screencap", "-p", timeout=30, check=False
+        screenshot = subprocess.run(
+            ["adb", "exec-out", "screencap", "-p"],
+            check=False,
+            capture_output=True,
+            timeout=30,
         )
-        if screenshot:
-            (ARTIFACTS / "final-screen.png").write_bytes(screenshot.encode("latin1"))
+        if screenshot.returncode == 0 and screenshot.stdout:
+            (ARTIFACTS / "final-screen.png").write_bytes(screenshot.stdout)
         logcat = adb("logcat", "-d", "-t", "6000", timeout=30, check=False)
         (ARTIFACTS / "logcat.txt").write_text(logcat, encoding="utf-8")
     except Exception as error:  # preserve the primary acceptance outcome
