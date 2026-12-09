@@ -83,26 +83,31 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
     ]
 
 
-def test_download_logo_has_zero_vertical_gaps_and_page_does_not_recenter():
+def test_mobile_logo_is_visually_lifted_and_whitespace_below_is_collapsed():
     page = DOWNLOAD.read_text(encoding="utf-8")
 
-    # No label, image margins, mobile top padding, or vertical centering.
-    assert 'class="eyebrow"' not in page
+    # Keep the original image asset untouched; reposition it with layout CSS only.
+    assert ICON_URL in page
+    assert 'width="512"' in page and 'height="512"' in page
+    assert "margin: -10px auto -25px;" in page
+    assert "transform: translateY(-10px);" in page
+    assert "margin: -8px auto -22px;" in page
+    assert "transform: translateY(-8px);" in page
+    assert "class=\"eyebrow\"" not in page
     assert ".eyebrow" not in page
-    assert "margin: 0 auto;\n      border-radius: 34px;" in page
-    assert "max-width: min(92vw, 44svh);\n        margin: 0 auto;" in page
-    assert "max-width: min(92vw, 39svh); margin: 0 auto;" in page
-    assert ".panel { padding: 0 10px 10px;" in page
-    assert ".panel { padding: 0 8px 6px;" in page
-    assert ".back { margin: 0 auto;" in page
-    assert "align-items: flex-start;" in page
-    assert "overflow-anchor: none;" in page
-    assert "padding: 0 8px 9px;" in page
-    assert "padding: 0 7px 5px;" in page
+
+    # The app card is first; navigation follows the card on phone layouts.
+    panel = page.index('<section class="panel"')
+    back = page.index('<a class="back"')
+    assert panel < back
     mobile = page.split("@media (max-width: 600px)", 1)[1].split("@media (max-width: 600px) and", 1)[0]
-    assert "align-items: center;" not in mobile
-    assert "justify-content: center;" in mobile
-    # Preserve vertical scrolling when the detailed guide is expanded.
+    assert ".page {" in mobile and "min-height: 100svh;" in mobile
+    assert ".panel {" in mobile and "justify-content: center;" in mobile
+    assert "order: 1;" in mobile and "order: 2;" in mobile
+    assert "max-width: min(92vw, 34svh);" in mobile
+    short = page.split("@media (max-width: 600px) and (max-height: 700px)", 1)[1]
+    assert "max-width: min(92vw, 27svh);" in short
+    # Keep expanded installation instructions readable with natural scrolling.
     assert "overflow-y: hidden" not in page
     assert "body { overflow: hidden" not in page
 
