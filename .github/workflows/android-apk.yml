@@ -180,6 +180,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    # GitHub-hosted Linux VMs do not expose KVM to this runner; Android Emulator
+    # requires explicit TCG software CPU emulation when hardware acceleration is absent.
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     permissions:
       contents: read
     steps:
