@@ -87,10 +87,10 @@ def test_download_logo_has_zero_vertical_spacing_above_and_below():
     page = DOWNLOAD.read_text(encoding="utf-8")
 
     # The label above the logo and the image itself add no vertical margins.
-    assert ".eyebrow {\\n      margin: 0 auto;" in page
-    assert "margin: 0 auto;\\n      border-radius: 34px;" in page
+    assert ".eyebrow {\n      margin: 0 auto;" in page
+    assert "margin: 0 auto;\n      border-radius: 34px;" in page
     assert ".eyebrow { margin-bottom: 0;" in page
-    assert "max-width: min(92vw, 44svh);\\n        margin: 0 auto;" in page
+    assert "max-width: min(92vw, 44svh);\n        margin: 0 auto;" in page
     assert "max-width: min(92vw, 39svh); margin: 0 auto;" in page
 
 
