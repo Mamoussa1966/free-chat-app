@@ -26,7 +26,7 @@ fi
 
 adb shell am force-stop com.mamoussa.aicouncil
 adb logcat -c
-if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\\r')" -ge 33 ]; then
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
   adb shell pm grant com.mamoussa.aicouncil android.permission.POST_NOTIFICATIONS || true
 fi
 adb shell am start -n com.mamoussa.aicouncil/.MainActivity | tee artifacts/android-emulator/activity-launch.txt
