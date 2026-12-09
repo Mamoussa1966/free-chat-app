@@ -24,10 +24,13 @@ jobs:
         include:
           - api-level: 23
             arch: x86
+            target: google_apis
           - api-level: 26
             arch: x86
+            target: google_apis
           - api-level: 35
             arch: x86_64
+            target: google_atd
     steps:
       - name: Check out the exact Production source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,10 +42,11 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: ${{ matrix.api-level }}
-          target: google_apis
+          target: ${{ matrix.target }}
           arch: ${{ matrix.arch }}
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          emulator-boot-timeout: 900
           disable-animations: false
           script: python3 .github/scripts/verify_android_auto_update.py
 
