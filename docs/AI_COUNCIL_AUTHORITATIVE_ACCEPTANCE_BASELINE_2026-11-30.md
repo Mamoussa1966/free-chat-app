@@ -10622,3 +10622,21 @@ This section supersedes the preceding PR #205 state that described the JKS and f
 - Supabase Auth read: CAPTCHA enabled; signup remains enabled; leaked-password protection disabled; minimum password length >=12 but <14; TOTP enrolment/verification enabled; password-change reauthentication not required. PostgREST reads two exposed schemas including `public`; private Cloudflare schema not exposed. No Auth/RLS/database mutation occurred.
 - Read-only report confirms no GraphQL mutation, provider inference, database/Auth/RLS write, Worker deployment/settings write, or secret persistence.
 - These residuals are independent of the static Render catalog release; no acceptance gate is silently converted to PASS by that page deployment.
+
+### Catalog download logo-only enlargement — PR #224 (2026-12-09)
+
+- Full checkpoint and artifact references: [Issue #79 comment #7560059065](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7560059065).
+- Owner request: enlarge only the existing official logo, retain all text/headings/download controls in their accepted positions, and keep the complete logo within the screen width.
+- PR [#224](https://github.com/Mamoussa1966/free-chat-app/pull/224) was squash-merged to protected Production branch `gitops-v0.4-final`. Exact merge SHA and re-read Production HEAD: `f62afcc2eaa5b949e886bdd4b0fd0b861398b82b`.
+- The only changed paths are `catalog/download/index.html`, `tests/test_android_app_catalog.py`, and `.github/workflows/catalog-download-visual.yml`. No page copy, headings, URLs, APK/sidecar links, or content sections changed.
+- Responsive scale is capped to the available screen area. A 390px viewport cannot contain a 430px-wide rendering when the previous image box was 287px. Verified Chromium measurements:
+  - 390×844 phone: logo 352×352 (+22.6%); title y=340 and download y=573, unchanged from pre-change Production evidence.
+  - 360×640 short phone: logo 259×259 (+49.7%); title y=249 and download y=389, unchanged.
+  - 1365×900 desktop: logo 495×495 (+10%, capped to prevent clipping); title y=499 and download y=765, unchanged.
+- PR Chromium visual acceptance [run #48362006061](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48362006061) SUCCESS; artifact [#16313840690](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48362006061/artifacts/16313840690), SHA-256 `50d9c8eabf1ab37bdcece48f136d80bd6dfd1e7890f9072d8f30a7a1e39ed2a3`. Screenshots were downloaded and visually inspected for all three viewports. The workflow now asserts logo containment on both axes and unchanged title/download positions.
+- Exact-head PR AI Council CI [run #48362006012](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48362006012) SUCCESS.
+- Existing Render Free static service auto-deployed the exact Production SHA. Deployment `dep-dccp04kipgvc738s9bb0` is LIVE (2026-12-09T17:30:04Z). Public page: https://ai-council-app-catalog.onrender.com/download/. No manual deploy or plan change.
+- Post-merge live-URL Chromium run [#48362341368](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48362341368) targets exact Production SHA; at checkpoint time it remains IN_PROGRESS at Chromium installation. Do not treat the post-merge live screenshot as verified until that run is SUCCESS.
+- Exact Production SHA workflows: AI Council CI #48362341474, HOTFIX164.15 #48362341394, HOTFIX164.16 #48362341362, HOTFIX164.17 #48362341178, and read-only Controlled Account Acceptance #48362341448 all SUCCESS. Account acceptance remains collection-only; prior Cloudflare/Supabase PARTIAL_UNVERIFIED findings remain unchanged.
+- Zero-cost policy preserved: existing GitHub Actions and existing Render Free static hosting only. No paid API/provider inference, billing/secrets/permission changes, Cloudflare/Supabase writes, or account/security setting changes.
+- Catalog-only visual adjustment; does not close or reclassify unrelated AI Council acceptance gates. Evidence-only branch update; do not write this baseline to Production.
