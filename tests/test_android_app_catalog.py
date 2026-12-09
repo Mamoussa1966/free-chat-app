@@ -90,9 +90,9 @@ def test_mobile_logo_is_visually_lifted_and_whitespace_below_is_collapsed():
     assert ICON_URL in page
     assert 'width="512"' in page and 'height="512"' in page
     assert "margin: -10px auto -25px;" in page
-    assert "transform: translateY(-10px);" in page
+    assert "transform: translateY(-10px) scale(1.5);" in page
     assert "margin: -8px auto -22px;" in page
-    assert "transform: translateY(-8px);" in page
+    assert "transform: translateY(-8px) scale(1.5);" in page
     assert "class=\"eyebrow\"" not in page
     assert ".eyebrow" not in page
 
