@@ -407,22 +407,50 @@ jobs:
               app_response = app_page.goto(os.environ["APP_URL"], wait_until="domcontentloaded", timeout=60000)
               app_page.wait_for_timeout(8000)
               app_page.screenshot(path=str(root / "hosted-app-first-view-390x844.png"), full_page=True)
-              # Capture the initial Streamlit first view, then collapse the expanded
-              # sidebar when its normal UI control is present to expose the main workspace.
-              collapse = app_page.get_by_role("button", name="Collapse sidebar")
-              sidebar_collapse_attempted = collapse.count() == 1
-              if sidebar_collapse_attempted:
-                  collapse.click(timeout=5000)
-                  app_page.wait_for_timeout(1200)
-              sidebar = app_page.locator('[data-testid="stSidebar"]')
-              sidebar_collapsed = sidebar.count() == 1 and sidebar.get_attribute("data-collapsed") == "true"
-              assert sidebar_collapsed, "Streamlit mobile sidebar did not collapse with its visible user control."
+              # Streamlit Community Cloud may embed the app in a child frame. Find
+              # the frame that owns the actual sidebar and interact through its UI.
+              streamlit_frame = None
+              frame_texts = []
+              frame_diagnostics = []
+              for frame in app_page.frames:
+                  try:
+                      frame_body = frame.locator("body").inner_text(timeout=3000)
+                      if frame_body:
+                          frame_texts.append(frame_body)
+                      has_sidebar = frame.locator('[data-testid="stSidebar"]').count() == 1
+                      frame_diagnostics.append({
+                          "url": frame.url,
+                          "body_text_chars": len(frame_body or ""),
+                          "has_streamlit_sidebar": has_sidebar
+                      })
+                      if has_sidebar:
+                          streamlit_frame = frame
+                  except Exception as frame_error:
+                      frame_diagnostics.append({
+                          "url": frame.url,
+                          "diagnostic_error": str(frame_error)[:300]
+                      })
+
+              streamlit_frame_found = streamlit_frame is not None
+              sidebar_collapse_attempted = False
+              sidebar_collapsed = False
+              if streamlit_frame is not None:
+                  collapse = streamlit_frame.get_by_role("button", name="Collapse sidebar")
+                  sidebar_collapse_attempted = collapse.count() == 1
+                  if sidebar_collapse_attempted:
+                      collapse.click(timeout=5000)
+                      app_page.wait_for_timeout(1200)
+                  sidebar = streamlit_frame.locator('[data-testid="stSidebar"]')
+                  sidebar_collapsed = sidebar.count() == 1 and sidebar.get_attribute("data-collapsed") == "true"
+                  assert sidebar_collapsed, "Streamlit mobile sidebar did not collapse with its visible user control."
+              else:
+                  raise AssertionError("Could not locate the Streamlit application frame/sidebar inside the hosted page.")
               app_page.screenshot(path=str(root / "hosted-app-sidebar-collapsed-390x844.png"), full_page=True)
-              body = re.sub(r"\s+", " ", app_page.locator("body").inner_text(timeout=15000))[:1200]
+              body = re.sub(r"\\s+", " ", " ".join(frame_texts))[:2000]
               title = app_page.title()
-              low = body.lower()
+              low = (body + " " + title).lower()
               auth_terms = ("sign in", "log in", "restricted", "only people", "access denied", "تسجيل الدخول")
-              app_terms = ("مجلس العقول", "ai council", "streamlit")
+              app_terms = ("مجلس العقول", "ai council", "streamlit", "free cascade")
               access = "AUTH_REQUIRED" if any(term in low for term in auth_terms) else (
                   "APP_CONTENT_OR_SHELL_VISIBLE" if any(term in low for term in app_terms) else "UNKNOWN_PAGE"
               )
@@ -444,6 +472,8 @@ jobs:
                   "final_url": app_page.url,
                   "access_classification": access,
                   "visible_text_sample": body,
+                  "streamlit_frame_found": streamlit_frame_found,
+                  "frame_diagnostics": frame_diagnostics,
                   "sidebar_collapse_attempted": sidebar_collapse_attempted,
                   "sidebar_collapsed": sidebar_collapsed,
                   "authenticated_actions": "NOT_ATTEMPTED",
