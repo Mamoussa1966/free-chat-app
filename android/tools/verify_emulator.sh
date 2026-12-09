@@ -10,7 +10,7 @@ if [[ "${GITHUB_EVENT_NAME:-}" == "push" && "${GITHUB_REF:-}" == "refs/heads/git
   old_sha="08c6b94196f72c1a5f862ffaca12b95ce0e95d0aa76a07a459816ddc05d2a59a"
   curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
     --connect-timeout 20 --max-time 180 "$old_url" -o artifacts/android-emulator/v1.0.14.apk
-  printf '%s  %s\\n' "$old_sha" artifacts/android-emulator/v1.0.14.apk | sha256sum --check -
+  printf '%s  %s\n' "$old_sha" artifacts/android-emulator/v1.0.14.apk | sha256sum --check -
   adb install --no-streaming artifacts/android-emulator/v1.0.14.apk
   adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/old-package-state.txt
   grep -F "versionCode=14" artifacts/android-emulator/old-package-state.txt
