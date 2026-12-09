@@ -10640,3 +10640,16 @@ This section supersedes the preceding PR #205 state that described the JKS and f
 - Exact Production SHA workflows: AI Council CI #48362341474, HOTFIX164.15 #48362341394, HOTFIX164.16 #48362341362, HOTFIX164.17 #48362341178, and read-only Controlled Account Acceptance #48362341448 all SUCCESS. Account acceptance remains collection-only; prior Cloudflare/Supabase PARTIAL_UNVERIFIED findings remain unchanged.
 - Zero-cost policy preserved: existing GitHub Actions and existing Render Free static hosting only. No paid API/provider inference, billing/secrets/permission changes, Cloudflare/Supabase writes, or account/security setting changes.
 - Catalog-only visual adjustment; does not close or reclassify unrelated AI Council acceptance gates. Evidence-only branch update; do not write this baseline to Production.
+
+### PR #224 — post-merge live Render screenshot verification (2026-12-09)
+
+- Final post-merge result and artifact: [Issue #79 comment #7560122339](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7560122339).
+- Production Chromium visual workflow [#48362341368](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48362341368) completed **SUCCESS** on exact Production SHA `f62afcc2eaa5b949e886bdd4b0fd0b861398b82b`. Report confirms `event=push`, `rendered_live_page=true`, and target `https://ai-council-app-catalog.onrender.com/download/`.
+- Production visual artifact [#16312644641](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48362341368/artifacts/16312644641), archive SHA-256 `8744fd8420ddb278debb845125c521bab24aa657c035910491cea08774369ed9`. Downloaded/extracted; all three real-live-page screenshots and JSON report visually inspected.
+- Exact live-page viewport measurements:
+  - 390×844: logo x=19,y=3,352×352; title y=340; download y=573; document 390×844.
+  - 360×640: logo x=50,y=3,259×259; title y=249; download y=389; document 360×640.
+  - 1365×900: logo x=435,y=4,495×495; title y=499; download y=765; document width 1365.
+- Automated checks pass: logo fully visible within width and height; no clipping; title and download controls retain exact pre-change coordinates; official icon loaded; navigation/card ordering correct; manual APK link explicit; help disclosures remain closed by default.
+- Render auto-deployment `dep-dccp04kipgvc738s9bb0` remains LIVE on exact Production SHA. AI Council CI #48362341474, HOTFIX164.15 #48362341394, HOTFIX164.16 #48362341362, HOTFIX164.17 #48362341178, and read-only account collection #48362341448 all SUCCESS on the same SHA.
+- This completes the logo-only catalog task. It does not change any other AI Council acceptance gate or the existing Cloudflare/Supabase PARTIAL_UNVERIFIED state.
