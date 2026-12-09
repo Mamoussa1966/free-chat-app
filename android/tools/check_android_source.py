@@ -86,8 +86,8 @@ for line in VERSION_PROPERTIES.read_text(encoding="utf-8").splitlines():
     if "=" in line and not line.strip().startswith("#"):
         key, value = line.split("=", 1)
         version_values[key.strip()] = value.strip()
-assert version_values.get("appVersionCode") == "13", "App Links release must increment versionCode to 13."
-assert version_values.get("appVersionName") == "1.0.13", "App Links release must be version 1.0.13."
+assert version_values.get("appVersionCode") == "14", "Automatic updater release must increment versionCode to 14."
+assert version_values.get("appVersionName") == "1.0.14", "Automatic updater release must be version 1.0.14."
 
 source = SOURCE.read_text(encoding="utf-8")
 required_source_fragments = [
