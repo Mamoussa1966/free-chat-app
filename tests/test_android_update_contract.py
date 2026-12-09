@@ -25,6 +25,12 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'create("owner")' in gradle
     assert 'signingConfig = signingConfigs.getByName("owner")' in gradle
     assert "ANDROID_SIGNING_STORE_PASSWORD" in gradle
+    assert 'release {' in gradle
+    assert 'isDebuggable = false' in gradle
+    assert 'signingConfig = if (ownerSigningAvailable)' in gradle
+    assert ':app:lintRelease :app:assembleRelease' in workflow
+    assert 'application-debuggable' in workflow
+    assert 'Android 15 Emulator' in workflow
 
 
 def test_android_version_file_is_the_single_release_version_source():
@@ -38,8 +44,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "14"
-    assert properties["appVersionName"] == "1.0.14"
+    assert properties["appVersionCode"] == "15"
+    assert properties["appVersionName"] == "1.0.15"
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -84,6 +90,7 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "protected void onResume()" in activity
     assert "updateManager.onResume()" in activity
     assert "updateManager.onPause()" in activity
+    assert "WebView.setWebContentsDebuggingEnabled(false);" in activity
 
     assert "update_waiting_install_confirmation" in (
         ROOT / "android/app/src/main/res/values/strings.xml"
