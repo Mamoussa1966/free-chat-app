@@ -1334,7 +1334,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": null,
+  "latest_issue_79_comment_id": 7567138812,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3529,9 +3529,10 @@
     "official_key_guidance": "https://ai.google.dev/gemini-api/docs/api-key; Google recommends proving replacement is active before disabling/deleting compromised key. New AI Studio keys are Authentication keys since 2026-05-28; verify the type."
   },
   "latest_issue_79_checkpoint": {
-    "id": null,
+    "id": 7567138812,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7567138812",
     "recorded_at": "2026-12-10",
-    "summary": "Owner delegated broad implementation/merge/publication authority subject to $0/security constraints. PR #228 merged at 22d43d8290aeb7da2bc1fed793793c9495183a52. Exact PR-head CI and Android emulator pass; exact Production CI/HOTFIX gates pass; Production v1.0.15 build/signature/checksum pass, Android 15 emulator and publication remain in progress."
+    "summary": "PR #228 merged at 22d43d8. Exact PR-head and Production CI/HOTFIX checks pass; Production v1.0.15 signed APK build/certificate/checksum pass; Android 15 emulator remains in progress. Controlled Account report on exact Production SHA is PARTIAL_UNVERIFIED; Cloudflare Free/$0 and Workers AI usage/cost remain unverified. G9 CLOSED and owner PUBLIC BETA — GO unchanged."
   },
   "runtime_owner_attestation_after_pr197": {
     "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -3850,14 +3851,18 @@
     "production_mutations": 0
   },
   "latest_record_sync": {
-    "date": "2026-12-09",
-    "current_state_snapshot": "2026-12-09.1",
-    "current_state_pre_comment_commit": "01ae76cc96a6afd3abf1d6e4cdfa02b98a779cee",
-    "baseline_commit": "16dc4e195d231d48c01edf640f499de087b1ee31",
-    "issue_79_comment_id": 7561549441,
-    "report_file": "evidence/continuation/20261209-ai-council-current-head-inspection.md",
-    "report_sha256": "0883656b360dba72d05fc109dd34e10da87b216037aeb6a71f2df507f5cd2ea8",
-    "production_sha_unchanged": "55528c2b83b965ad026d58cd161658c4644e617c"
+    "date": "2026-12-10",
+    "current_state_snapshot": "2026-12-10.1",
+    "prior_current_state_commit": "a89629e2422235a4a9d3ffa5876a5c201d202f35",
+    "prior_baseline_commit": "f137a374aff969d9e1f4523c1ec06c02c458f942",
+    "prior_issue_79_comment_id": 7567138812,
+    "production_sha": "22d43d8290aeb7da2bc1fed793793c9495183a52",
+    "pr": 228,
+    "production_android_run_id": 48414290186,
+    "production_android_status": "IN_PROGRESS_EMULATOR",
+    "controlled_account_run_id": 48414290177,
+    "controlled_account_report_status": "PARTIAL_UNVERIFIED",
+    "controlled_account_report_sha256": "89e935e1ebbb6d33aa6a5f3b36753821496547a531eab8a8006ca94f0fc7578f"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -3897,7 +3902,29 @@
     "controlled_account": {
       "run_id": 48414290177,
       "execution_conclusion": "success",
-      "report_classification": "NOT_YET_INSPECTED"
+      "artifact_id": 16338912452,
+      "artifact_zip_sha256": "a2fa50eb6d5e266b0066691380b0ccb0b8c41498730a1db557a53bbbaebfa418",
+      "report_sha256": "89e935e1ebbb6d33aa6a5f3b36753821496547a531eab8a8006ca94f0fc7578f",
+      "report_classification": "PARTIAL_UNVERIFIED",
+      "production_sha": "22d43d8290aeb7da2bc1fed793793c9495183a52",
+      "cloudflare": {
+        "active_source_mapping": "PASS",
+        "worker_health": "PASS",
+        "observability_enabled": false,
+        "billable_usage_v2_http_status": 403,
+        "billable_usage_v2_error_code": 1171,
+        "workers_ai_usage": "UNVERIFIED",
+        "workers_ai_cost": "UNVERIFIED",
+        "account_free_or_zero_dollar": "NOT_INDEPENDENTLY_VERIFIED"
+      },
+      "supabase": {
+        "auth": "PASS",
+        "postgrest": "PASS",
+        "captcha_enabled": true,
+        "signup_disabled": false,
+        "leaked_password_protection_enabled": false
+      },
+      "interpretation": "Read-only collection completed; the report is PARTIAL_UNVERIFIED. Do not infer Cloudflare Free/$0 or zero Workers AI usage/cost from 403/404 or absent records. No settings, account, database or Worker mutation occurred. This does not reopen G9 or change owner PUBLIC BETA — GO."
     },
     "android_release": {
       "run_id": 48414290186,
