@@ -247,14 +247,34 @@
         padding: 0 8px 9px;
         overflow-anchor: none;
       }
-      .page { width: 100%; }
-      .back { margin: 0 auto; font-size: 12px; line-height: 1.25; }
-      .panel { padding: 0 10px 10px; border-radius: 17px; }
+      .page {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+        min-height: 100svh;
+      }
+      .back {
+        order: 2;
+        margin: 5px auto 0;
+        font-size: 11px;
+        line-height: 1.2;
+      }
+      .panel {
+        order: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        flex: 1 0 auto;
+        padding: 0 10px 4px;
+        border-radius: 17px;
+      }
       .brand-image {
         width: 450px;
         height: 450px;
-        max-width: min(92vw, 44svh);
-        margin: 0 auto;
+        max-width: min(92vw, 34svh);
+        margin: -10px auto -25px;
+        transform: translateY(-10px);
         border-radius: 24px;
       }
       h1 { font-size: clamp(38px, 13vw, 52px); line-height: 1.12; }
@@ -269,10 +289,16 @@
       .notice { margin-top: 4px; font-size: 9px; line-height: 1.25; }
     }
     @media (max-width: 600px) and (max-height: 700px) {
-      body { padding: 0 7px 5px; }
-      .back { margin: 0 auto; font-size: 10px; }
-      .panel { padding: 0 8px 6px; border-radius: 14px; }
-      .brand-image { max-width: min(92vw, 39svh); margin: 0 auto; border-radius: 19px; }
+      body { padding: 0 7px; }
+      .page { min-height: 100svh; }
+      .back { margin: 3px auto 0; font-size: 9px; }
+      .panel { padding: 0 8px 2px; border-radius: 14px; }
+      .brand-image {
+        max-width: min(92vw, 27svh);
+        margin: -8px auto -22px;
+        transform: translateY(-8px);
+        border-radius: 19px;
+      }
       h1 { font-size: clamp(34px, 12vw, 48px); line-height: 1.05; }
       .english { font-size: clamp(26px, 9vw, 35px); line-height: 1.05; }
       .version { min-height: 27px; margin-top: 3px; padding: 2px 9px; font-size: 11px; }
@@ -289,7 +315,6 @@
 </head>
 <body>
   <main class="page">
-    <a class="back" href="../">العودة إلى قائمة التطبيقات</a>
     <section class="panel" aria-labelledby="app-title">
       <img
         class="brand-image"
@@ -354,6 +379,7 @@
       </details>
       <div class="foot">مجلس العقول · AI Council · Android v1.0.13</div>
     </section>
+    <a class="back" href="../">العودة إلى قائمة التطبيقات</a>
     <p class="notice">
       صفحة تنزيل مستقلة وليست صفحة منشورة في متجر Google Play.
       يبدأ تنزيل ملف APK فقط بعد ضغطك الصريح على زر التحميل.
