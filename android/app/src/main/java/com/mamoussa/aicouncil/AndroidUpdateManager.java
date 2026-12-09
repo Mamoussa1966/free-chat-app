@@ -272,6 +272,8 @@ public final class AndroidUpdateManager {
                     if (activityResumed && canInstallPackages()) {
                         // The system installer opens its own confirmation screen.
                         installPendingUpdate(readyApk);
+                    } else if (activityResumed) {
+                        showInstallPermissionRequired();
                     } else {
                         showPreparedUpdate();
                     }
