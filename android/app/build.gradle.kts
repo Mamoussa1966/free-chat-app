@@ -32,6 +32,10 @@ android {
     namespace = "com.mamoussa.aicouncil"
     compileSdk = 35
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "com.mamoussa.aicouncil"
         minSdk = 23
