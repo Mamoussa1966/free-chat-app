@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
-  "snapshot_date": "2026-12-08",
-  "snapshot_version": "2026-12-08.1",
+  "snapshot_date": "2026-12-09",
+  "snapshot_version": "2026-12-09.1",
   "purpose": "Current Production Runtime is owner-attested to exact Production SHA f45d844b8344c2e851cb8ced5d3083fa7f6e987f; fresh local Dispatch Preflight reports Gemini eligible, no provider selected, and zero network/provider/billing probes. Evidence-only records synchronized; daily automation remains read-only.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -69,23 +69,25 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "4d06256882372d5d382f00f3fd69c11b573296e6",
+    "head": "55528c2b83b965ad026d58cd161658c4644e617c",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 199,
+    "latest_merged_pr": 226,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "4d06256882372d5d382f00f3fd69c11b573296e6",
+    "merge_commit": "55528c2b83b965ad026d58cd161658c4644e617c",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-08T13:51:24Z",
+    "merged_at_utc": "2026-12-09T18:04:12Z",
     "commit_scope": [
-      "app.py",
-      "build_release.py",
-      "tests/test_streamlit_app_icon.py"
+      "catalog/download/index.html",
+      "catalog/index.html",
+      "share/index.html",
+      "tests/test_android_app_catalog.py",
+      "tests/test_android_share_landing.py"
     ],
-    "summary": "PR #199 points Streamlit page_icon to the existing AI Council brand image. No provider, secret, billing, Supabase, or account settings changed.",
-    "owner_authorization": "Owner explicitly authorized necessary PR creation, merge and app deployment on 2026-12-08; strict $0 and no unauthorized provider/billing/secret/permission changes remain mandatory.",
-    "evidence": "evidence/continuation/20261208-pr199-branded-mobile-icon-production-attestation.md",
-    "evidence_sha256": "3f1b6a98a87eb3a7b077906acfda10c17972eefb2ef93ee694bbd98cfa9f263f",
-    "previous_head": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f"
+    "summary": "PR #226 aligns public download/share pointers, visible version and APK SHA-256 with Android v1.0.14. No application/provider runtime, credentials, billing or account configuration changed.",
+    "owner_authorization": "PR #225/#226 are historical owner-authorized changes recorded in Issue #79. This inspection itself is read-only.",
+    "evidence": "evidence/continuation/20261209-ai-council-current-head-inspection.md",
+    "evidence_sha256": "0883656b360dba72d05fc109dd34e10da87b216037aeb6a71f2df507f5cd2ea8",
+    "previous_head": "5d7419fde0cfc965b2aae6861fa83bf2ac30d5c7"
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -961,6 +963,57 @@
       "evidence_file": "evidence/continuation/20261208-runtime-preflight-owner-attestation-f45d844.md",
       "evidence_sha256": "389a650d0bbec7437d7fbeb6e75ed9c1f24223269f5f6ea4cffc88c8789caf2d",
       "repeat_policy": "Do not request or repeat for same process/SHA; re-attest only after new Production SHA, host restart, or concrete Runtime regression."
+    },
+    {
+      "key": "continuity_policy_and_current_head_inspection_55528c2b",
+      "status": "COMPLETED_READ_ONLY_INSPECTION_AND_RECORD_UPDATE",
+      "completed_on": "2026-12-09",
+      "requested_once": true,
+      "do_not_repeat_again": true,
+      "target_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+      "pr_225": {
+        "status": "CLOSED_MERGED",
+        "merge_sha": "5d7419fde0cfc965b2aae6861fa83bf2ac30d5c7",
+        "review_submissions": 0
+      },
+      "pr_226": {
+        "status": "CLOSED_MERGED",
+        "merge_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+        "review_submissions": 0
+      },
+      "workflow_runs": {
+        "android_release": 48367910380,
+        "ai_council_ci": 48369330532,
+        "catalog_visual": 48369330761,
+        "hotfix16415": 48369330587,
+        "hotfix16416": 48369330816,
+        "hotfix16417": 48369330627,
+        "controlled_account": 48369330374
+      },
+      "controlled_account_report": {
+        "status": "PARTIAL_UNVERIFIED",
+        "artifact_id": 16315943352,
+        "zip_sha256": "44a643afd35f77abf26435833ad9834d9e60d076050081ea57ec92c765dcc288",
+        "raw_json_sha256": "06004897ea49ffac85bcdf88756d70bd33e3771d29dc14da8845fa2865804f59",
+        "embedded_report_sha256": "d681e2afb2bf2d1333a7becea8de810bbe6e522a88d0abb3e2485ef281d89d25"
+      },
+      "report_file": "evidence/continuation/20261209-ai-council-current-head-inspection.md",
+      "report_sha256": "0883656b360dba72d05fc109dd34e10da87b216037aeb6a71f2df507f5cd2ea8",
+      "evidence_commit": "29bfb19ef37544310dd83466e196a640b0eb6263",
+      "rules_confirmed": [
+        "Protocol and Current State first",
+        "No reopening of closed gates absent exact-scope regression or owner request",
+        "No repeat requests for already supplied information",
+        "No rerun of successful tests absent relevant technical reason",
+        "No unrelated historical items represented as pending",
+        "No Production mutation without exact operation authorization",
+        "Delta-only user-visible reporting",
+        "Preserve exact commit/PR/run/artifact/version identifiers and SHA-256",
+        "Never infer PASS, Free/$0, deployment or independent review from missing/partial evidence"
+      ],
+      "no_production_write": true,
+      "tests_rerun": 0,
+      "repeat_policy": "Do not repeat this inspection or successful exact-head checks unless a relevant source/input change, concrete regression, new authoritative evidence or owner request justifies it."
     }
   ],
   "zero_cost_and_safety": {
@@ -997,25 +1050,48 @@
     "record_updates": "For material owner-authorized evidence deltas, synchronize Baseline, Current State and newest Issue #79 comment; retain a separate exact-commit report with SHA-256. Do not duplicate files/reports when no material change."
   },
   "current_user_visible_summary": {
-    "recorded_on": "2026-12-07",
-    "production_sha": "d55d0464a8cbcf85c315680dcc3efce34cdd8913",
-    "latest_pr": 191,
+    "recorded_on": "2026-12-09",
+    "production_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+    "latest_pr": 226,
     "pr_state": "CLOSED_MERGED",
-    "production_change": "CLOUDFLARE_WORKERS_AI_RELEASE_HOLD=True; exact Production code now blocks this seat before any provider call while account-level Free plan remains unverified",
-    "production_ci": "PASS — exact Production SHA #47917885001; 1,279 passed / 3 skipped",
-    "hotfix16415_16416_16417": "PASS — #47917884964 / #47917884898 / #47917884993; H164.15 publish gate remains skipped",
-    "worker_mapping_status": "PASS — exact Production SHA; one active version, 100% traffic; Worker health PASS",
-    "cloudflare_controlled_account_status": "PARTIAL_UNVERIFIED — billable usage/cost v2 403 code 1171; V1 coverage false; profile/invoice detail 404; account Free/$0 not proven",
-    "cloudflare_dispatch": "HARD_BLOCKED_IN_PRODUCTION_PENDING_ACCOUNT_LEVEL_FREE_EVIDENCE",
-    "gemini_status": "BLOCKED_PENDING_SAFE_KEY_ROTATION_AND_STREAMLIT_SECRET_BINDING; project Free-tier screenshot evidence accepted; no inference sent",
-    "runtime_status": "PENDING_OWNER_ATTESTATION_FOR_NEW_PRODUCTION_SHA",
+    "production_change": "Public Android download/share pointers and displayed version/SHA aligned with Android v1.0.14; static-site update only.",
+    "android_release": {
+      "pr": 225,
+      "merge_sha": "5d7419fde0cfc965b2aae6861fa83bf2ac30d5c7",
+      "workflow_run": 48367910380,
+      "release_tag": "android-v1.0.14",
+      "apk_sha256": "08c6b94196f72c1a5f862ffaca12b95ce0e95d0aa76a07a459816ddc05d2a59a"
+    },
+    "production_ci": {
+      "run_id": 48369330532,
+      "conclusion": "SUCCESS"
+    },
+    "live_catalog_visual": {
+      "run_id": 48369330761,
+      "conclusion": "SUCCESS",
+      "rendered_live_page": true,
+      "artifact_id": 16315069146,
+      "artifact_sha256": "d9c6fdfab7bae36e7ce99d3bfcfe72a6293bfe48eb6a46b0007f6abc7d64f6f8"
+    },
+    "hotfix_workflows": {
+      "hotfix16415": 48369330587,
+      "hotfix16416": 48369330816,
+      "hotfix16417": 48369330627,
+      "all": "SUCCESS"
+    },
+    "controlled_account": {
+      "run_id": 48369330374,
+      "artifact_id": 16315943352,
+      "report_status": "PARTIAL_UNVERIFIED",
+      "report_sha256": "d681e2afb2bf2d1333a7becea8de810bbe6e522a88d0abb3e2485ef281d89d25"
+    },
+    "cloudflare_source_mapping": "PASS — one active mapped version at 100%; Worker health PASS; account Free/$0 and Workers AI usage/cost remain unverified.",
+    "supabase_auth_postgrest": "PASS; CAPTCHA enabled; Auth settings residuals retained in inspection report; no mutation.",
     "owner_release_decision": "PUBLIC BETA — GO",
-    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "g9": "CLOSED_PASS_WITH_RECORDED_RESIDUALS",
     "strict_zero_dollar": true,
     "no_provider_inference": true,
-    "no_billing_or_secret_write": true,
-    "next_owner_action": "Create a replacement AUTH key for project gen-lang-client-0662159229, store it with exact project/fingerprint bindings in Streamlit Community Cloud Secrets, verify Gemini eligibility/runtime on d55d046..., then disable/delete the exposed old key. Never paste either key into chat.",
-    "latest_issue_79_comment_id": 7496213824
+    "no_billing_or_secret_write": true
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -1255,13 +1331,14 @@
     "status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
     "schedule": "DAILY — Asia/Riyadh",
     "next_run_time": "2026-12-08T09:00:00+03:00",
-    "prompt_updated_on": "2026-12-08",
+    "prompt_updated_on": "2026-12-09",
     "owner_confirmed_closures_included": true,
     "report_only": true,
-    "prompt_refresh": "State-first startup: Continuity Protocol + Current State, then Baseline + newest Issue #79, then live Production HEAD and relevant exact-SHA evidence. No reopen/ask/retest/history; delta-only; no mutation without exact operation authorization.",
-    "last_instruction_refresh": "2026-12-08 — owner reaffirmed no-reopen/no-repeat/no-history/delta-only/specific-authorization rules.",
+    "prompt_refresh": "Mandatory Continuity Protocol + Current State first, then Baseline + newest Issue #79 comment. Explicit nine-rule enforcement: never reopen closed gates; never repeat supplied requests; no passed-test reruns without technical cause; omit unrelated history; no Production writes without exact operation authorization; delta-only output; preserve commit/PR/run/artifact/SHA-256 identities; no false PASS/zero-cost inference; keep three evidence layers.",
+    "last_instruction_refresh": "2026-12-09 — owner rules consolidated and applied to the existing daily automation; enabled state, DAILY Asia/Riyadh schedule and report-only boundary preserved.",
     "prompt_updated_after_phase2": true,
-    "prompt_updated_after_phase5": true
+    "prompt_updated_after_phase5": true,
+    "prompt_updated_at_utc": "2026-12-09T18:24:17.329202Z"
   },
   "pr_169": {
     "status": "CLOSED_MERGED_POST_MERGE_CHECKS_SUCCESS",
@@ -3644,5 +3721,123 @@
     "streamlit_process_start_pid": "NOT_SUPPLIED_FOR_NEW_SHA",
     "physical_handset_icon_observation": "AWAITING_OWNER_CONFIRMATION",
     "next_evidence": "Fresh in-app Runtime diagnostic bound to 4d062568... after Community Cloud refresh; then add Android Chrome shortcut."
+  },
+  "pr_225": {
+    "status": "CLOSED_MERGED",
+    "merge_sha": "5d7419fde0cfc965b2aae6861fa83bf2ac30d5c7",
+    "merged_at_utc": "2026-12-09T17:57:12Z",
+    "production_android_run": 48367910380,
+    "release_tag": "android-v1.0.14",
+    "apk_sha256": "08c6b94196f72c1a5f862ffaca12b95ce0e95d0aa76a07a459816ddc05d2a59a"
+  },
+  "pr_226": {
+    "status": "CLOSED_MERGED",
+    "feature_or_merge_commit": "55528c2b83b965ad026d58cd161658c4644e617c",
+    "merge_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+    "merged_at_utc": "2026-12-09T18:04:12Z",
+    "review_submissions": 0,
+    "summary": "Public Android v1.0.14 download/share pointers updated; no layout/copy/navigation changes."
+  },
+  "post_pr226_production_checks": [
+    {
+      "name": "AI Council CI",
+      "run_id": 48369330532,
+      "conclusion": "success",
+      "head_sha": "55528c2b83b965ad026d58cd161658c4644e617c"
+    },
+    {
+      "name": "Catalog Download Visual Acceptance",
+      "run_id": 48369330761,
+      "conclusion": "success",
+      "head_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+      "artifact_id": 16315069146,
+      "artifact_sha256": "d9c6fdfab7bae36e7ce99d3bfcfe72a6293bfe48eb6a46b0007f6abc7d64f6f8",
+      "rendered_live_page": true
+    },
+    {
+      "name": "HOTFIX164.15",
+      "run_id": 48369330587,
+      "conclusion": "success",
+      "head_sha": "55528c2b83b965ad026d58cd161658c4644e617c"
+    },
+    {
+      "name": "HOTFIX164.16",
+      "run_id": 48369330816,
+      "conclusion": "success",
+      "head_sha": "55528c2b83b965ad026d58cd161658c4644e617c"
+    },
+    {
+      "name": "HOTFIX164.17",
+      "run_id": 48369330627,
+      "conclusion": "success",
+      "head_sha": "55528c2b83b965ad026d58cd161658c4644e617c"
+    }
+  ],
+  "latest_post_pr226_controlled_account": {
+    "run_id": 48369330374,
+    "workflow": "AI Council Controlled Account Acceptance (read-only)",
+    "execution_conclusion": "success",
+    "production_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+    "report_status": "PARTIAL_UNVERIFIED",
+    "artifact_id": 16315943352,
+    "artifact_name": "AI-COUNCIL-CONTROLLED-ACCOUNT-ACCEPTANCE-48369330374-1",
+    "artifact_zip_sha256": "44a643afd35f77abf26435833ad9834d9e60d076050081ea57ec92c765dcc288",
+    "raw_json_sha256": "06004897ea49ffac85bcdf88756d70bd33e3771d29dc14da8845fa2865804f59",
+    "embedded_report_sha256": "d681e2afb2bf2d1333a7becea8de810bbe6e522a88d0abb3e2485ef281d89d25",
+    "cloudflare": {
+      "active_source_mapping": "PASS — 1/1 active serving version mapped to exact Production push; 100% traffic",
+      "worker_health": "PASS — HTTP 200 and service/release identity match",
+      "observability_enabled": false,
+      "billable_usage_v2_usage_http_status": 403,
+      "billable_usage_v2_cost_http_status": 403,
+      "billable_usage_v2_error_code": 1171,
+      "billing_profile_http_status": 404,
+      "unpaid_invoices_http_status": 404,
+      "workers_ai_usage": "UNVERIFIED",
+      "workers_ai_cost": "UNVERIFIED",
+      "workers_ai_analytics_estimate": {
+        "window_calendar_days": 31,
+        "inference_count": 1,
+        "neurons": 50.302,
+        "billing_meter": false
+      },
+      "account_free_or_zero_dollar": "NOT_INDEPENDENTLY_VERIFIED"
+    },
+    "supabase": {
+      "auth_status": "PASS",
+      "postgrest_status": "PASS",
+      "captcha_enabled": true,
+      "signup_disabled": false,
+      "leaked_password_protection_enabled": false,
+      "password_minimum_at_least_12": true,
+      "password_minimum_at_least_14": false,
+      "totp_enrollment_enabled": true,
+      "totp_verification_enabled": true,
+      "password_change_reauthentication_required": false,
+      "private_cloudflare_schema_exposed": false,
+      "private_cloudflare_schema_in_extra_search_path": false
+    },
+    "interpretation": "Workflow SUCCESS is collection/execution status only. Report remains PARTIAL_UNVERIFIED; no inference of Cloudflare Free/$0 or zero usage. This does not reopen G9 or change the owner release decision."
+  },
+  "latest_current_head_inspection": {
+    "date": "2026-12-09",
+    "production_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+    "report_file": "evidence/continuation/20261209-ai-council-current-head-inspection.md",
+    "report_sha256": "0883656b360dba72d05fc109dd34e10da87b216037aeb6a71f2df507f5cd2ea8",
+    "report_commit": "29bfb19ef37544310dd83466e196a640b0eb6263",
+    "latest_prior_issue_comment_id": 7561023774,
+    "continuity_protocol_blob": "e6f6547c7cc978a66f0a645ca41fc94129ca3749",
+    "prior_current_state_blob": "07c65e89e7a9fb9c0bbd38986cf9c226e773722b",
+    "prior_baseline_blob": "36a9b5f6b5ef473f18a271c1e97d28ee0cbd5c93",
+    "successful_workflow_runs_reused": [
+      48369330532,
+      48369330761,
+      48369330587,
+      48369330816,
+      48369330627,
+      48369330374
+    ],
+    "tests_rerun": 0,
+    "production_mutations": 0
   }
 }
