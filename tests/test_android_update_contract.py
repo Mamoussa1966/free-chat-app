@@ -125,3 +125,42 @@ def test_package_installer_update_permission_and_status_receiver_are_declared():
     assert 'android:exported="false"' in manifest
     assert "PackageInstaller.STATUS_PENDING_USER_ACTION" in receiver
     assert "ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS" in checker
+
+
+def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_supported_api_levels():
+    workflow = (
+        ROOT / ".github/workflows/android-auto-update-acceptance.yml"
+    ).read_text(encoding="utf-8")
+    script = (
+        ROOT / ".github/scripts/verify_android_auto_update.py"
+    ).read_text(encoding="utf-8")
+
+    assert 'workflows:\n      - "AI Council Android APK"' in workflow
+    assert "github.event.workflow_run.conclusion == 'success'" in workflow
+    assert "api-level: 23" in workflow
+    assert "api-level: 26" in workflow
+    assert "api-level: 35" in workflow
+    assert "persist-credentials: false" in workflow
+    assert "contents: read" in workflow
+    assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
+
+    for fragment in (
+        "android-v{previous_name}",
+        "app-debug.apk.sha256",
+        "hashlib.sha256",
+        "installed_version_code",
+        "REQUEST_INSTALL_PACKAGES",
+        "السماح بالتثبيت",
+        "allow from this source",
+        "PackageInstaller",
+        "uiautomator",
+        "package_installer_confirmation_approved_by_test_device",
+        "automatic_discovery_download_checksum_validation_and_user_confirmed_install",
+    ):
+        assert fragment in script
+
+    # The smoke must use the app's updater and the Android system confirmation,
+    # never a direct adb upgrade that would bypass the behaviour being tested.
+    assert '"adb", "install", "--no-streaming"' in script
+    assert '"adb", "install", "-r"' not in script
+    assert "adb("shell", "input", "tap"" in script
