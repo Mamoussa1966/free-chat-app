@@ -5,38 +5,212 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101a38">
   <meta name="description" content="صفحة تنزيل AI Council لنظام Android. اختر تنزيل ملف APK الرسمي أو راجع تفاصيل الإصدار والتحقق من الملف.">
-  <title>مجلس العقول — AI Council | تنزيل Android 1.0.13</title>
+  <title>صفحة تنزيل التطبيق — AI Council | Android 1.0.13</title>
   <style>
-    :root { color-scheme: dark; font-family: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; color: #f7f8ff; background: #101a38; }
+    :root {
+      color-scheme: dark;
+      font-family: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      color: #f7f8ff;
+      background: #101a38;
+    }
     * { box-sizing: border-box; }
-    body { min-height: 100vh; margin: 0; padding: 28px 14px 36px; background: radial-gradient(ellipse at 50% 0%, #263e79 0%, #14244d 42%, #0d1630 100%); }
-    .page { width: min(100%, 650px); margin: 0 auto; }
-    .back { display: inline-flex; align-items: center; gap: 8px; margin: 0 4px 16px; color: #cbd7ff; text-decoration: none; font-size: 14px; }
-    .panel { padding: 28px 24px 30px; text-align: center; border: 1px solid #52669e; border-radius: 28px; background: rgba(8,16,39,.87); box-shadow: 0 18px 60px rgba(0,0,0,.22); }
-    .brand-image { display: block; width: min(100%, 330px); max-height: 220px; object-fit: contain; margin: 4px auto 26px; border-radius: 10px; }
-    h1 { margin: 0; font-size: clamp(30px, 6vw, 42px); line-height: 1.35; font-weight: 750; }
-    .english { margin-top: 3px; font-size: 25px; font-weight: 650; direction: ltr; unicode-bidi: isolate; }
-    .version { display: inline-flex; align-items: center; justify-content: center; margin: 22px auto 0; min-height: 58px; padding: 9px 22px; border: 1px solid #6b80bd; border-radius: 40px; color: #e2e8ff; font-size: 21px; }
-    .description { margin: 30px auto 0; max-width: 500px; color: #d1d9f2; font-size: 18px; line-height: 2; }
-    .download { display: flex; justify-content: center; align-items: center; min-height: 76px; width: 100%; margin: 30px 0 0; padding: 14px 18px; border-radius: 18px; background: #2867e8; color: #fff; text-decoration: none; font-size: clamp(18px, 4vw, 23px); font-weight: 750; box-shadow: 0 8px 24px rgba(20,75,190,.28); }
-    .download:focus-visible, .details:focus-visible, .back:focus-visible { outline: 3px solid #a9c7ff; outline-offset: 4px; }
-    .details { display: inline-block; margin: 27px auto 0; color: #d5e2ff; text-decoration: underline; text-underline-offset: 5px; font-size: 17px; line-height: 1.8; }
-    .foot { margin-top: 28px; color: #9caad0; font-size: 14px; }
-    .notice { margin: 18px auto 0; max-width: 510px; color: #aebadc; font-size: 12px; line-height: 1.8; }
-    @media (max-width: 420px) { body { padding-top: 16px; } .panel { padding: 22px 16px 25px; border-radius: 22px; } .brand-image { max-height: 185px; margin-bottom: 20px; } .description { font-size: 16px; } .download { min-height: 68px; } }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 14px 36px;
+      background: radial-gradient(ellipse at 50% 0%, #263e79 0%, #14244d 42%, #0d1630 100%);
+    }
+    .page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: min(100%, 650px);
+      margin: 0 auto;
+    }
+    .back {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto 18px;
+      color: #cbd7ff;
+      text-decoration: none;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .panel {
+      width: 100%;
+      margin: 0 auto;
+      padding: 30px 24px 32px;
+      text-align: center;
+      border: 1px solid #52669e;
+      border-radius: 28px;
+      background: rgba(8,16,39,.87);
+      box-shadow: 0 18px 60px rgba(0,0,0,.22);
+    }
+    .eyebrow {
+      margin: 0 auto 18px;
+      color: #c0cfff;
+      font-size: 14px;
+      font-weight: 650;
+      text-align: center;
+    }
+    .brand-image {
+      display: block;
+      width: 176px;
+      height: 176px;
+      max-width: 62vw;
+      object-fit: contain;
+      margin: 0 auto 20px;
+      border-radius: 30px;
+      background: #07132e;
+      box-shadow: 0 10px 28px rgba(0,0,0,.22);
+    }
+    h1 {
+      margin: 0;
+      text-align: center;
+      font-size: clamp(30px, 6vw, 42px);
+      line-height: 1.4;
+      font-weight: 750;
+    }
+    .english {
+      margin: 4px auto 0;
+      text-align: center;
+      font-size: 25px;
+      font-weight: 650;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .version {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: fit-content;
+      max-width: 100%;
+      min-height: 54px;
+      margin: 20px auto 0;
+      padding: 9px 22px;
+      border: 1px solid #6b80bd;
+      border-radius: 40px;
+      color: #e2e8ff;
+      text-align: center;
+      font-size: 19px;
+      line-height: 1.6;
+    }
+    .description {
+      max-width: 500px;
+      margin: 24px auto 0;
+      color: #d1d9f2;
+      text-align: center;
+      font-size: 17px;
+      line-height: 2;
+    }
+    .download {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 70px;
+      margin: 26px auto 0;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: #2867e8;
+      color: #fff;
+      text-align: center;
+      text-decoration: none;
+      font-size: clamp(18px, 4vw, 23px);
+      font-weight: 750;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(20,75,190,.28);
+    }
+    .details {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      margin: 23px auto 0;
+      color: #d5e2ff;
+      text-align: center;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      font-size: 16px;
+      line-height: 1.9;
+    }
+    .checksum {
+      margin: 22px auto 0;
+      padding: 15px 14px;
+      border: 1px solid rgba(147,169,220,.28);
+      border-radius: 14px;
+      background: rgba(255,255,255,.04);
+      color: #c2cde9;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.9;
+    }
+    .checksum-value {
+      display: block;
+      margin: 5px auto 0;
+      color: #e7edff;
+      text-align: center;
+      direction: ltr;
+      unicode-bidi: isolate;
+      overflow-wrap: anywhere;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    .checksum .details {
+      margin-top: 9px;
+      font-size: 13px;
+    }
+    .foot {
+      margin: 24px auto 0;
+      color: #9caad0;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+    .notice {
+      width: 100%;
+      max-width: 540px;
+      margin: 18px auto 0;
+      color: #aebadc;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.9;
+    }
+    .back:focus-visible, .download:focus-visible, .details:focus-visible {
+      outline: 3px solid #a9c7ff;
+      outline-offset: 4px;
+    }
+    @media (max-width: 420px) {
+      body { padding: 16px 12px 28px; }
+      .panel { padding: 24px 16px 26px; border-radius: 22px; }
+      .brand-image { width: 150px; height: 150px; margin-bottom: 17px; border-radius: 25px; }
+      .description { font-size: 15px; }
+      .download { min-height: 64px; }
+      .version { font-size: 17px; }
+    }
   </style>
 </head>
 <body>
   <main class="page">
-    <a class="back" href="../">← العودة إلى قائمة التطبيقات</a>
-    <section class="panel">
-      <img class="brand-image" src="https://raw.githubusercontent.com/Mamoussa1966/free-chat-app/gitops-v0.4-final/ai_council_brand.png" alt="شعار AI Council — مجلس العقول">
-      <h1>مجلس العقول</h1>
+    <a class="back" href="../">العودة إلى قائمة التطبيقات</a>
+    <section class="panel" aria-labelledby="app-title">
+      <p class="eyebrow">2. صفحة تنزيل التطبيق</p>
+      <img
+        class="brand-image"
+        src="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/ai_council_icon_512.png"
+        alt="الشعار الرسمي لتطبيق AI Council — مجلس العقول"
+        width="512"
+        height="512"
+      >
+      <h1 id="app-title">مجلس العقول</h1>
       <div class="english">AI Council</div>
-      <div class="version">Android · الإصدار 1.0.13</div>
+      <div class="version">Android — الإصدار 1.0.13</div>
       <p class="description">
-        تطبيق مجلس العقول — AI Council لنظام Android.
-        اضغط زر التحميل لتنزيل ملف APK الرسمي المنشور على GitHub.
+        افتح صفحة تنزيل AI Council. اختر تنزيل ملف APK الرسمي بنفسك،
+        أو راجع تفاصيل الإصدار والتحقق من سلامة الملف.
       </p>
       <a class="download" href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk">
         Download APK — تحميل التطبيق
@@ -44,14 +218,19 @@
       <a class="details" href="https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.13">
         تفاصيل الإصدار والتحقق من الملف
       </a>
-      <div class="notice">
-        بصمة SHA-256 لملف APK:
-        <br><span dir="ltr">3dedf815ab4b065996203dd0177371358046aa29500370ad774782afdad61ad9</span>
-        <br><a class="details" style="font-size:13px;margin-top:7px" href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk.sha256">تنزيل ملف التحقق SHA-256</a>
+      <div class="checksum">
+        بصمة SHA-256 لملف APK
+        <span class="checksum-value">3dedf815ab4b065996203dd0177371358046aa29500370ad774782afdad61ad9</span>
+        <a class="details" href="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk.sha256">
+          تنزيل ملف التحقق SHA-256
+        </a>
       </div>
       <div class="foot">AI Council · Android v1.0.13</div>
     </section>
-    <p class="notice" style="text-align:center">هذه صفحة تنزيل مستقلة وليست صفحة منشورة في متجر Google Play. لن يبدأ التنزيل إلا عند الضغط على زر تنزيل التطبيق.</p>
+    <p class="notice">
+      هذه صفحة تنزيل مستقلة وليست صفحة منشورة في متجر Google Play.
+      لن يبدأ تنزيل التطبيق إلا بعد الضغط على زر تحميل التطبيق.
+    </p>
   </main>
 </body>
 </html>
