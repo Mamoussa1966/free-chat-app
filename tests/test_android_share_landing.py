@@ -9,6 +9,7 @@ ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 APP_LINK_HOST = "ai-council-share-page.onrender.com"
 APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk"
 LOGO_URL = "https://ai-council-share-page.onrender.com/ai_council_brand.png"
+ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/ai_council_icon_512.png"
 LOGO_PATH = ROOT / "share/ai_council_brand.png"
 SIGNING_FINGERPRINT = (
     "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:"
@@ -54,7 +55,7 @@ def test_assetlinks_json_matches_the_published_package_and_owner_signer():
     assert matches[0]["target"]["sha256_cert_fingerprints"] == [SIGNING_FINGERPRINT]
 
 
-def test_share_link_has_original_logo_preview_and_direct_android_fallback():
+def test_share_link_has_google_play_style_app_card_and_direct_android_fallback():
     page = (ROOT / "share/index.html").read_text(encoding="utf-8")
     version = (ROOT / "android/version.properties").read_text(encoding="utf-8")
 
@@ -62,10 +63,18 @@ def test_share_link_has_original_logo_preview_and_direct_android_fallback():
     assert "appVersionName=1.0.13" in version
     assert 'rel="canonical" href="https://ai-council-share-page.onrender.com/"' in page
     assert 'property="og:image" content="' + LOGO_URL + '"' in page
+    assert 'property="og:image:secure_url" content="' + LOGO_URL + '"' in page
     assert 'name="twitter:image" content="' + LOGO_URL + '"' in page
+    assert 'rel="icon" type="image/png" href="' + LOGO_URL + '"' in page
+    assert page.count(LOGO_URL) == 4
     assert page.count("<img ") == 1
-    assert '<img class="logo" src="' + LOGO_URL + '"' in page
-    assert 'property="og:title"' in page and "مجلس العقول" in page and "AI Council" in page
+    assert '<section class="app-card" aria-label="بطاقة تطبيق مجلس العقول">' in page
+    assert '<img class="app-icon" src="' + ICON_URL + '" alt="الشعار الأصلي لتطبيق مجلس العقول — AI Council" width="512" height="512">' in page
+    assert '<div class="app-info">' in page
+    assert "<h1>مجلس العقول</h1>" in page
+    assert '<div class="english">AI Council</div>' in page
+    assert "الإصدار 1.0.13" in page
+    assert "ملف APK الرسمي" in page
     assert 'window.location.replace(apkUrl)' in page
     assert 'var isAndroid = /Android/i.test(navigator.userAgent || "")' in page
     assert APK_URL in page
@@ -86,10 +95,10 @@ def test_share_preview_logo_is_a_local_static_png_and_matches_metadata():
     assert (width, height) == (1536, 1024)
 
     page = (ROOT / "share/index.html").read_text(encoding="utf-8")
-    assert page.count(LOGO_URL) == 5
+    assert page.count(LOGO_URL) == 4
     assert f'property="og:image" content="{LOGO_URL}"' in page
     assert f'property="og:image:secure_url" content="{LOGO_URL}"' in page
     assert f'name="twitter:image" content="{LOGO_URL}"' in page
     assert f'rel="icon" type="image/png" href="{LOGO_URL}"' in page
-    assert f'<img class="logo" src="{LOGO_URL}"' in page
+    assert f'<img class="app-icon" src="{ICON_URL}"' in page
     assert "github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/ai_council_icon_512.png" not in page
