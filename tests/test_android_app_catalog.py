@@ -31,7 +31,7 @@ def test_download_landing_page_waits_for_an_explicit_user_click():
     assert CHECKSUM in page
     assert "Download APK — تحميل التطبيق" in page
     assert "تفاصيل الإصدار والتحقق من الملف" not in page
-    assert "لن يبدأ تنزيل التطبيق إلا بعد الضغط" in page
+    assert "يبدأ تنزيل ملف APK فقط بعد ضغطك الصريح" in page
     assert "window.location" not in page
     assert "location.replace" not in page
     assert "setTimeout(" not in page
@@ -61,10 +61,10 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
     assert '<summary>دليل تثبيت APK بالتفصيل — Android</summary>' in page
     assert '<details class="disclosure" open' not in page
 
-    checksum_panel = page.split('<summary>بصمة SHA-256 لملف APK</summary>', 1)[1].split('</details>', 1)[0]
+    checksum_panel = page.split('<summary>التحقق من سلامة الملف — SHA-256</summary>', 1)[1].split('</details>', 1)[0]
     assert CHECKSUM in checksum_panel
     assert CHECKSUM_FILE_URL in checksum_panel
-    assert "تنزيل ملف التحقق SHA-256" in checksum_panel
+    assert "تنزيل ملف البصمة النصي SHA-256" in checksum_panel
 
     install_panel = page.split('<summary>دليل تثبيت APK بالتفصيل — Android</summary>', 1)[1].split('</details>', 1)[0]
     assert '<ol class="install-steps">' in install_panel
