@@ -2,6 +2,22 @@
 
 This is a small native Android shell around the existing, owner-operated AI Council web application. It opens the current production site inside an Android WebView; it does not copy the Python/Streamlit backend into the phone and it does not change the production application.
 
+## One-tap Android share link
+
+The single customer-facing URL is:
+
+https://ai-council-share-page.onrender.com/
+
+Android App Links associate that HTTPS host with package `com.mamoussa.aicouncil`. The association is published at `share/.well-known/assetlinks.json` and uses the SHA-256 fingerprint of the persistent owner signing certificate. The Android manifest declares the host with `android:autoVerify="true"`.
+
+- If a supported AI Council APK is installed and Android has verified the domain, tapping the share URL opens AI Council directly. No browser landing page or second download button is shown.
+- If the app is not installed, the browser fallback immediately navigates to the official versioned APK asset.
+- The link preview uses only the original AI Council 512px logo, Arabic/English app identity, and app description.
+- iPhone/iPad cannot install Android APK files; the fallback page identifies the Android-only limitation.
+- The first App Links-capable build is v1.0.13. Existing v1.0.12 installations do not contain the required App Links intent filter. Their first tap on the same link will therefore start the v1.0.13 APK download. Because v1.0.12 and v1.0.13 are signed by the same persistent owner key, v1.0.13 installs as a normal in-place update and preserves the app and its local WebView data. After that update, the same share URL opens the app directly once Android verifies the host.
+
+Android App Links require both the matching manifest intent filter and the website's publicly served Digital Asset Links JSON file. Do not change the package name, signing key, signing certificate fingerprint, or Render host without updating both sides and publishing a new APK.
+
 ## Download
 
 The public APK and its SHA-256 checksum are published in the repository's GitHub Releases under tags beginning with `android-v`:
@@ -34,40 +50,17 @@ For native Android changes, the app checks the latest public `android-vX.Y.Z` Gi
 
 On Android 8 and later, the user may need to allow AI Council to install app updates from this source once in Android Settings. Returning to AI Council and tapping **تحديث** again starts the verified update. Public GitHub endpoints are used; no paid service or provider API is involved.
 
-The version badge beside the canonical logo and the APK build both read `android/version.properties`, preventing the displayed version from drifting from the published package.
+## Owner-controlled signing key
 
-## Owner-controlled signing key — required before Production merge
+Production APK publishing fails closed unless all four repository Actions secrets are present. Keep the owner-controlled JKS signing key and an encrypted offline backup securely. Never commit the keystore or paste its password or Base64 data into a chat, issue, PR, log or source file.
 
-Production APK publishing fails closed unless all four repository Actions secrets are present. Create one long-lived owner-controlled JKS signing key locally and keep a secure offline backup. Never commit the keystore or paste its password or Base64 data into a chat, issue, PR, log or source file.
+Repository Actions secrets:
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
 
-Example local key creation (choose your own strong passwords and retain them securely):
-
-```bash
-keytool -genkeypair -v \
-  -keystore ai-council-release.jks \
-  -storetype JKS \
-  -keyalg RSA -keysize 4096 -validity 10000 \
-  -alias aicouncil \
-  -dname "CN=AI Council, O=AI Council, C=SA"
-base64 -w0 ai-council-release.jks
-```
-
-In the repository's **Settings → Secrets and variables → Actions**, create these four repository secrets:
-
-- `ANDROID_KEYSTORE_BASE64`: the Base64 output of the JKS file.
-- `ANDROID_KEYSTORE_PASSWORD`: the JKS store password.
-- `ANDROID_KEY_ALIAS`: `aicouncil` (or the alias selected during key creation).
-- `ANDROID_KEY_PASSWORD`: the private key password.
-
-Do not merge this updater PR or trigger a Production APK release until the four secrets have been saved. Pull-request validation can build using the disposable runner key, but the Production release job requires the persistent key and will stop before publishing if it is absent.
-
-## One-time migration from earlier preview APKs
-
-The already-published v1.0.9 and v1.0.11 APKs were signed with different disposable GitHub runner keys. Android cannot accept a new certificate as an in-place update. Users on those preview builds must uninstall **AI Council only** once, then install the first stable-key APK. This clears the local WebView session/cookies, so they must sign in again. Server-side account conversations remain stored in the existing AI Council account. The separate Streamlit app and server data are not deleted.
-
-After that one-time migration, every future APK signed with the same owner-controlled key and a higher version code can update over the existing installation without uninstalling it or clearing its app data. Android still shows its normal installation confirmation.
-
-Do not trust APKs or update instructions sent outside the repository's official Releases page.
+Pull-request validation can build using the disposable runner key, but the Production release job requires the persistent key and will stop before publishing if it is absent.
 
 ## Rebuild locally
 

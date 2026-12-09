@@ -1,37 +1,77 @@
+import json
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 
-def test_android_share_page_has_store_style_listing_and_installation_guide():
-    page = Path("share/index.html").read_text(encoding="utf-8")
-    apk_url = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/app-debug.apk"
-    logo_url = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/ai_council_icon_512.png"
+ROOT = Path(__file__).resolve().parents[1]
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+APP_LINK_HOST = "ai-council-share-page.onrender.com"
+APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.13/app-debug.apk"
+LOGO_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.12/ai_council_icon_512.png"
+SIGNING_FINGERPRINT = (
+    "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:"
+    "5E:9A:22:88:CE:5C:33:45:61:93:44:27:9C:2E:54:D8"
+)
 
-    assert '<html lang="ar" dir="rtl">' in page
-    assert "<title>مجلس العقول — AI Council | Android v1.0.12</title>" in page
+
+def test_android_manifest_declares_verified_app_links_for_share_host():
+    manifest = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
+    activity = manifest.find("./application/activity")
+    assert activity is not None
+
+    app_link_filters = [
+        item for item in activity.findall("intent-filter")
+        if item.attrib.get(ANDROID_NS + "autoVerify") == "true"
+    ]
+    assert app_link_filters, "MainActivity must declare a verified Android App Link."
+
+    schemes = set()
+    for intent_filter in app_link_filters:
+        actions = {node.attrib.get(ANDROID_NS + "name") for node in intent_filter.findall("action")}
+        categories = {node.attrib.get(ANDROID_NS + "name") for node in intent_filter.findall("category")}
+        assert "android.intent.action.VIEW" in actions
+        assert "android.intent.category.DEFAULT" in categories
+        assert "android.intent.category.BROWSABLE" in categories
+        for data in intent_filter.findall("data"):
+            if data.attrib.get(ANDROID_NS + "host") == APP_LINK_HOST:
+                schemes.add(data.attrib.get(ANDROID_NS + "scheme"))
+                assert data.attrib.get(ANDROID_NS + "pathPrefix") == "/"
+    assert {"https", "http"}.issubset(schemes)
+
+
+def test_assetlinks_json_matches_the_published_package_and_owner_signer():
+    assetlinks_path = ROOT / "share/.well-known/assetlinks.json"
+    statements = json.loads(assetlinks_path.read_text(encoding="utf-8"))
+    matches = [
+        statement for statement in statements
+        if "delegate_permission/common.handle_all_urls" in statement.get("relation", [])
+        and statement.get("target", {}).get("namespace") == "android_app"
+        and statement.get("target", {}).get("package_name") == "com.mamoussa.aicouncil"
+    ]
+    assert len(matches) == 1
+    assert matches[0]["target"]["sha256_cert_fingerprints"] == [SIGNING_FINGERPRINT]
+
+
+def test_share_link_has_original_logo_preview_and_direct_android_fallback():
+    page = (ROOT / "share/index.html").read_text(encoding="utf-8")
+    version = (ROOT / "android/version.properties").read_text(encoding="utf-8")
+
+    assert "appVersionCode=13" in version
+    assert "appVersionName=1.0.13" in version
     assert 'rel="canonical" href="https://ai-council-share-page.onrender.com/"' in page
-    assert 'property="og:title"' in page
-    assert f'property="og:image" content="{logo_url}"' in page
-    assert f'name="twitter:image" content="{logo_url}"' in page
-    assert 'name="twitter:card" content="summary_large_image"' in page
-    assert 'aria-label="بطاقة تطبيق مجلس العقول"' in page
-    assert f'<img class="app-icon" src="{logo_url}"' in page
-    assert "object-fit: contain" in page
-    assert "<h1>مجلس العقول</h1>" in page
-    assert '<div class="english">AI Council</div>' in page
-    assert "تطبيق ذكاء اصطناعي" in page
-    assert "Android" in page and "الإصدار 1.0.12" in page
-    assert "ملف APK الرسمي" in page
-    assert f'<a class="download" href="{apk_url}">' in page
-    assert "تنزيل التطبيق — Download APK" in page
-    assert 'id="install-heading"' in page
-    assert "طريقة تثبيت التطبيق على هاتفك" in page
-    assert "Samsung" in page and "Xiaomi" in page and "Huawei" in page
-    assert "Install unknown apps" in page
-    assert "Allow from this source" in page
-    assert "لا تعطّل Google Play Protect" in page
-    assert "لا تتجاوز تحذيرًا" in page
-    assert "Downloads" in page and "Files" in page
-    assert "iPhone أو iPad" in page
-    assert "/releases/tag/android-v1.0.12" not in page
-    assert "window.location" not in page
-    assert 'http-equiv="refresh"' not in page
+    assert 'property="og:image" content="' + LOGO_URL + '"' in page
+    assert 'name="twitter:image" content="' + LOGO_URL + '"' in page
+    assert page.count("<img ") == 1
+    assert '<img class="logo" src="' + LOGO_URL + '"' in page
+    assert 'property="og:title"' in page and "مجلس العقول" in page and "AI Council" in page
+    assert 'window.location.replace(apkUrl)' in page
+    assert 'var isAndroid = /Android/i.test(navigator.userAgent || "")' in page
+    assert APK_URL in page
+    assert "هذا الإصدار مخصص لأجهزة Android فقط." in page
+
+
+def test_android_app_link_uses_the_same_single_share_host_as_social_preview():
+    manifest = (ROOT / "android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+    page = (ROOT / "share/index.html").read_text(encoding="utf-8")
+    assert APP_LINK_HOST in manifest
+    assert 'href="https://ai-council-share-page.onrender.com/"' in page
