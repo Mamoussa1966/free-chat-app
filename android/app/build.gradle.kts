@@ -32,6 +32,10 @@ android {
     namespace = "com.mamoussa.aicouncil"
     compileSdk = 35
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "com.mamoussa.aicouncil"
         minSdk = 23
@@ -80,4 +84,9 @@ android {
         abortOnError = true
         checkReleaseBuilds = false
     }
+}
+
+
+dependencies {
+    implementation("androidx.work:work-runtime:2.10.1")
 }

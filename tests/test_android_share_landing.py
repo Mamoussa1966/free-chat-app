@@ -59,10 +59,10 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
     page = (ROOT / "share/index.html").read_text(encoding="utf-8")
     version = (ROOT / "android/version.properties").read_text(encoding="utf-8")
 
-    # Build metadata is 1.0.15; the public share page remains pinned to the
-    # last immutable release until the new owner-signed Release is published.
-    assert "appVersionCode=15" in version
-    assert "appVersionName=1.0.15" in version
+    # The candidate build is 1.0.16, but public pages stay on the last
+    # immutable owner-signed release until the new APK is published.
+    assert "appVersionCode=16" in version
+    assert "appVersionName=1.0.16" in version
     assert "android-v1.0.15/app-debug.apk" in APK_URL
     assert 'rel="canonical" href="https://ai-council-share-page.onrender.com/"' in page
     assert 'property="og:image" content="' + LOGO_URL + '"' in page

@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""Exercise AndroidUpdateManager and PackageInstaller against public GitHub Releases."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Callable
+
+
+ROOT = Path(__file__).resolve().parents[2]
+PACKAGE = "com.mamoussa.aicouncil"
+MAIN_ACTIVITY = f"{PACKAGE}/.MainActivity"
+MAX_APK_BYTES = 30 * 1024 * 1024
+WAIT_SECONDS = 360
+ARTIFACTS = ROOT / "artifacts" / "android-auto-update"
+
+
+def command(args: list[str], *, timeout: int = 30, check: bool = True) -> str:
+    result = subprocess.run(
+        args,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    if check and result.returncode != 0:
+        raise RuntimeError(
+            f"Command failed ({result.returncode}): {' '.join(args)}\n"
+            f"stdout={result.stdout[-3000:]}\nstderr={result.stderr[-3000:]}"
+        )
+    return (result.stdout or "") + (result.stderr or "")
+
+
+def adb(*args: str, timeout: int = 30, check: bool = True) -> str:
+    return command(["adb", *args], timeout=timeout, check=check)
+
+
+def read_version_properties() -> tuple[int, str]:
+    values: dict[str, str] = {}
+    for line in (ROOT / "android" / "version.properties").read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.lstrip().startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip()
+
+    version_code = int(values["appVersionCode"])
+    version_name = values["appVersionName"]
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version_name)
+    if not match:
+        raise RuntimeError(f"Unsupported Android version format: {version_name}")
+    if version_code != int(match.group(3)):
+        raise RuntimeError(
+            "The updater currently maps android-v1.0.X release tags to versionCode X; "
+            "the version metadata no longer follows that contract."
+        )
+    return version_code, version_name
+
+
+def download(url: str, destination: Path, maximum_bytes: int) -> bytes:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "AI-Council-Android-Auto-Update-Acceptance"},
+    )
+    with urllib.request.urlopen(request, timeout=90) as response:
+        if response.status != 200:
+            raise RuntimeError(f"Download returned HTTP {response.status}: {url}")
+        payload = response.read(maximum_bytes + 1)
+    if not payload or len(payload) > maximum_bytes:
+        raise RuntimeError(f"Downloaded asset is empty or exceeds {maximum_bytes} bytes: {url}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(payload)
+    return payload
+
+
+def installed_version_code() -> int | None:
+    output = adb("shell", "dumpsys", "package", PACKAGE, check=False)
+    match = re.search(r"\bversionCode=(\d+)", output)
+    return int(match.group(1)) if match else None
+
+
+def dump_ui() -> tuple[str, ET.Element | None]:
+    adb(
+        "shell",
+        "uiautomator",
+        "dump",
+        "/sdcard/ai-council-auto-update-window.xml",
+        timeout=25,
+        check=False,
+    )
+    raw = adb("shell", "cat", "/sdcard/ai-council-auto-update-window.xml", timeout=15, check=False)
+    try:
+        return raw, ET.fromstring(raw)
+    except ET.ParseError:
+        return raw, None
+
+
+def clickable_node(
+    root: ET.Element | None,
+    matcher: Callable[[str], bool],
+) -> ET.Element | None:
+    if root is None:
+        return None
+    for node in root.iter("node"):
+        if node.attrib.get("clickable") != "true" or node.attrib.get("enabled") == "false":
+            continue
+        label = " ".join(
+            part for part in (node.attrib.get("text", ""), node.attrib.get("content-desc", ""))
+            if part
+        ).strip()
+        if label and matcher(label.casefold()):
+            return node
+    return None
+
+
+def tap_node(node: ET.Element) -> None:
+    bounds = node.attrib.get("bounds", "")
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+    if not match:
+        raise RuntimeError(f"UI node has no usable screen bounds: {node.attrib}")
+    x1, y1, x2, y2 = (int(value) for value in match.groups())
+    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+
+
+def wait_for_node(
+    matcher: Callable[[str], bool],
+    *,
+    timeout_seconds: int,
+    description: str,
+) -> ET.Element:
+    deadline = time.monotonic() + timeout_seconds
+    last_ui = ""
+    while time.monotonic() < deadline:
+        raw, root = dump_ui()
+        last_ui = raw
+        node = clickable_node(root, matcher)
+        if node is not None:
+            return node
+        time.sleep(2)
+    raise RuntimeError(f"Timed out waiting for {description}. Last UI: {last_ui[-5000:]}")
+
+
+def capture_evidence(report: dict[str, object]) -> None:
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    try:
+        report["installed_version_code_at_capture"] = installed_version_code()
+        report["foreground_activity_at_capture"] = adb(
+            "shell", "dumpsys", "activity", "activities", check=False
+        )[-12000:]
+        raw, _ = dump_ui()
+        (ARTIFACTS / "final-window.xml").write_text(raw, encoding="utf-8")
+        screenshot = subprocess.run(
+            ["adb", "exec-out", "screencap", "-p"],
+            check=False,
+            capture_output=True,
+            timeout=30,
+        )
+        if screenshot.returncode == 0 and screenshot.stdout:
+            (ARTIFACTS / "final-screen.png").write_bytes(screenshot.stdout)
+        logcat = adb("logcat", "-d", "-t", "6000", timeout=30, check=False)
+        (ARTIFACTS / "logcat.txt").write_text(logcat, encoding="utf-8")
+    except Exception as error:  # preserve the primary acceptance outcome
+        report["evidence_capture_warning"] = str(error)
+    (ARTIFACTS / "result.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def main() -> int:
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    current_code, current_name = read_version_properties()
+    major, minor, patch = current_name.split(".")
+    previous_patch = int(patch) - 1
+    if previous_patch <= 0:
+        raise RuntimeError("No immediately previous patch release exists for updater acceptance.")
+    previous_code = current_code - 1
+    previous_name = f"{major}.{minor}.{previous_patch}"
+    api_level = int(adb("shell", "getprop", "ro.build.version.sdk").strip())
+    report: dict[str, object] = {
+        "status": "IN_PROGRESS",
+        "api_level": api_level,
+        "package": PACKAGE,
+        "from_version": previous_name,
+        "from_version_code": previous_code,
+        "to_version": current_name,
+        "to_version_code": current_code,
+        "method": "in_app_release_discovery_download_checksum_signer_validation_and_android_package_installer",
+        "user_action_policy": "Android system confirmation is explicitly required; no silent install.",
+    }
+
+    try:
+        if api_level < 23:
+            raise RuntimeError(f"Device API {api_level} is below the declared minSdk 23.")
+        if api_level == 23:
+            # Android 6 uses the legacy global unknown-sources setting rather than
+            # Android 8+'s per-source REQUEST_INSTALL_PACKAGES app-op.
+            adb("shell", "settings", "put", "secure", "install_non_market_apps", "1")
+
+        release_base = (
+            "https://github.com/Mamoussa1966/free-chat-app/releases/download/"
+            f"android-v{previous_name}"
+        )
+        download_dir = ARTIFACTS / "previous-release"
+        apk_path = download_dir / "app-debug.apk"
+        checksum_path = download_dir / "app-debug.apk.sha256"
+        download(f"{release_base}/app-debug.apk", apk_path, MAX_APK_BYTES)
+        checksum = download(f"{release_base}/app-debug.apk.sha256", checksum_path, 4096)
+        checksum_text = checksum.decode("utf-8").strip()
+        expected_sha = checksum_text.split()[0].lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", expected_sha):
+            raise RuntimeError("Previous public release has an invalid SHA-256 sidecar.")
+        actual_sha = hashlib.sha256(apk_path.read_bytes()).hexdigest()
+        if actual_sha != expected_sha:
+            raise RuntimeError(
+                f"Previous public APK checksum mismatch: expected={expected_sha}, actual={actual_sha}"
+            )
+        report["previous_apk_sha256"] = actual_sha
+
+        adb("install", "--no-streaming", str(apk_path), timeout=120)
+        old_installed = installed_version_code()
+        if old_installed != previous_code:
+            raise RuntimeError(
+                f"Installed base version mismatch: expected {previous_code}, found {old_installed}"
+            )
+        report["previous_release_install"] = "PASS"
+        adb("logcat", "-c", check=False)
+        adb("shell", "am", "start", "-n", MAIN_ACTIVITY, timeout=30)
+
+        permission_flow_pass = api_level < 26
+        if api_level >= 26:
+            allow_button = wait_for_node(
+                lambda label: "السماح بالتثبيت" in label or "allow install" in label,
+                timeout_seconds=WAIT_SECONDS,
+                description="the updater's first-use allow-install-from-this-source action",
+            )
+            tap_node(allow_button)
+            report["first_use_install_source_settings_opened"] = True
+
+            source_switch = wait_for_node(
+                lambda label: (
+                    "allow from this source" in label
+                    or "السماح من هذا المصدر" in label
+                    or "السماح من هذا التطبيق" in label
+                ),
+                timeout_seconds=90,
+                description="Android's per-source install permission switch",
+            )
+            if source_switch.attrib.get("checked") != "true":
+                tap_node(source_switch)
+                time.sleep(2)
+
+            appops = adb(
+                "shell", "appops", "get", PACKAGE, "REQUEST_INSTALL_PACKAGES", check=False
+            )
+            report["install_source_appop"] = appops.strip()
+            if "allow" not in appops.casefold():
+                raise RuntimeError(
+                    "Android's install-from-this-source permission did not become allowed: "
+                    + appops
+                )
+            adb("shell", "input", "keyevent", "4")
+            time.sleep(4)
+            permission_flow_pass = True
+            report["first_use_install_source_permission"] = "PASS"
+        else:
+            report["first_use_install_source_permission"] = "NOT_REQUIRED_BELOW_ANDROID_8"
+
+        if not permission_flow_pass:
+            raise RuntimeError("The Android install-source permission flow did not complete.")
+
+        installer_markers = (
+            "com.google.android.packageinstaller",
+            "com.android.packageinstaller",
+            "com.google.android.permissioncontroller",
+            "com.android.permissioncontroller",
+        )
+        install_button = lambda label: label.strip() in {
+            "install", "update", "install update", "update app", "تثبيت", "تحديث"
+        }
+        confirmation_seen = False
+        confirmation_tapped = False
+        deadline = time.monotonic() + WAIT_SECONDS
+        last_activity = ""
+        last_ui = ""
+
+        while time.monotonic() < deadline:
+            installed = installed_version_code()
+            if installed == current_code:
+                break
+
+            last_activity = adb(
+                "shell", "dumpsys", "activity", "activities", check=False
+            )
+            raw, root = dump_ui()
+            last_ui = raw
+            foreground_is_installer = any(
+                marker in last_activity.casefold() for marker in installer_markers
+            )
+            if foreground_is_installer:
+                button = clickable_node(root, install_button)
+                if button is not None:
+                    confirmation_seen = True
+                    if not confirmation_tapped:
+                        (ARTIFACTS / "package-installer-confirmation.xml").write_text(
+                            raw, encoding="utf-8"
+                        )
+                        tap_node(button)
+                        confirmation_tapped = True
+                        time.sleep(3)
+            time.sleep(2)
+
+        final_version = installed_version_code()
+        report["package_installer_confirmation_seen"] = confirmation_seen
+        report["package_installer_confirmation_approved_by_test_device"] = confirmation_tapped
+        report["installed_version_code_after_update"] = final_version
+        if final_version != current_code:
+            raise RuntimeError(
+                "The installed app did not reach the current release through its in-app updater. "
+                f"Expected versionCode={current_code}, found {final_version}. "
+                f"Last activity={last_activity[-5000:]}; last UI={last_ui[-5000:]}"
+            )
+        if not confirmation_seen or not confirmation_tapped:
+            raise RuntimeError(
+                "The app reached the target version without an observed Android system "
+                "installation-confirmation action; explicit-confirmation evidence is required."
+            )
+
+        if api_level >= 33:
+            # Avoid the Android 13+ notification permission dialog obscuring the
+            # post-update relaunch check; notification permission is not the
+            # PackageInstaller consent being tested above.
+            adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
+            report["notification_permission_pregranted_for_test"] = True
+        else:
+            report["notification_permission_pregranted_for_test"] = False
+
+        adb("shell", "am", "force-stop", PACKAGE)
+        adb("shell", "am", "start", "-n", MAIN_ACTIVITY, timeout=30)
+        resumed = False
+        for _ in range(30):
+            activity_state = adb(
+                "shell", "dumpsys", "activity", "activities", check=False
+            )
+            if PACKAGE in activity_state and (
+                "mResumedActivity" in activity_state or "topResumedActivity" in activity_state
+            ):
+                resumed = True
+                break
+            time.sleep(2)
+        report["updated_app_relaunch"] = "PASS" if resumed else "FAIL"
+        if not resumed:
+            raise RuntimeError("The updated application did not return to the resumed state.")
+
+        scheduled_jobs = adb("shell", "dumpsys", "jobscheduler", check=False)
+        if "androidx.work.impl.background.systemjob.SystemJobService" not in scheduled_jobs:
+            raise RuntimeError("The updated app did not register its periodic WorkManager update job.")
+        report["periodic_background_update_work"] = "PASS"
+
+        fatal = adb("logcat", "-d", "-t", "6000", check=False)
+        if "FATAL EXCEPTION" in fatal and PACKAGE in fatal:
+            raise RuntimeError("Android logcat contains a fatal exception for AI Council.")
+
+        report["status"] = "PASS"
+        report["automatic_discovery_download_checksum_validation_and_user_confirmed_install"] = "PASS"
+        report["scope_note"] = (
+            "This proves the released updater flow on the listed emulator API level; "
+            "it is not a claim that every OEM device was physically tested."
+        )
+        return_code = 0
+    except Exception as error:
+        report["status"] = "FAIL"
+        report["error"] = str(error)
+        return_code = 1
+    finally:
+        capture_evidence(report)
+
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return return_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
