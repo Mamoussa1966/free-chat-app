@@ -9,9 +9,9 @@ if [[ "${GITHUB_EVENT_NAME:-}" == "push" && "${GITHUB_REF:-}" == "refs/heads/git
   old_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.15/app-debug.apk"
   old_sha="4383c60d21e1d1524c499cf766141762ec8e352d531b533c61c1c06001946d24"
   curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
-    --connect-timeout 20 --max-time 180 "$old_url" -o artifacts/android-emulator/v1.0.14.apk
-  printf '%s  %s\n' "$old_sha" artifacts/android-emulator/v1.0.14.apk | sha256sum --check -
-  adb install --no-streaming artifacts/android-emulator/v1.0.14.apk
+    --connect-timeout 20 --max-time 180 "$old_url" -o artifacts/android-emulator/v1.0.15.apk
+  printf '%s  %s\n' "$old_sha" artifacts/android-emulator/v1.0.15.apk | sha256sum --check -
+  adb install --no-streaming artifacts/android-emulator/v1.0.15.apk
   adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/old-package-state.txt
   grep -F "versionCode=15" artifacts/android-emulator/old-package-state.txt
   echo "UPGRADE_SOURCE=v1.0.15_OWNER_SIGNED" > artifacts/android-emulator/emulator-result.txt
