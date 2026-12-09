@@ -220,58 +220,8 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
-          script: |
-            set -euo pipefail
-            mkdir -p artifacts/android-emulator
-
-            if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/gitops-v0.4-final" ]; then
-              old_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.14/app-debug.apk"
-              old_sha="08c6b94196f72c1a5f862ffaca12b95ce0e95d0aa76a07a459816ddc05d2a59a"
-              curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
-                --connect-timeout 20 --max-time 180 "$old_url" -o artifacts/android-emulator/v1.0.14.apk
-              printf '%s  %s\n' "$old_sha" artifacts/android-emulator/v1.0.14.apk | sha256sum --check -
-              adb install --no-streaming artifacts/android-emulator/v1.0.14.apk
-              adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/old-package-state.txt
-              grep -F "versionCode=14" artifacts/android-emulator/old-package-state.txt
-              echo "UPGRADE_SOURCE=v1.0.14_OWNER_SIGNED" > artifacts/android-emulator/emulator-result.txt
-              adb install -r --no-streaming dist/app-debug.apk | tee artifacts/android-emulator/upgrade-install.txt
-              grep -F "Success" artifacts/android-emulator/upgrade-install.txt
-              echo "IN_PLACE_UPDATE=v1.0.14_TO_v1.0.15_PASS" >> artifacts/android-emulator/emulator-result.txt
-            else
-              adb install --no-streaming dist/app-debug.apk | tee artifacts/android-emulator/upgrade-install.txt
-              grep -F "Success" artifacts/android-emulator/upgrade-install.txt
-              echo "FRESH_INSTALL=PASS" > artifacts/android-emulator/emulator-result.txt
-            fi
-
-            adb shell am force-stop com.mamoussa.aicouncil
-            adb shell am start -n com.mamoussa.aicouncil/.MainActivity | tee artifacts/android-emulator/activity-launch.txt
-            launched=0
-            for attempt in $(seq 1 60); do
-              if adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F 'com.mamoussa.aicouncil' >/dev/null; then
-                launched=1
-                break
-              fi
-              sleep 2
-            done
-            test "$launched" = "1"
-            adb shell dumpsys activity activities > artifacts/android-emulator/activity-state.txt
-            grep -E 'mResumedActivity|topResumedActivity' artifacts/android-emulator/activity-state.txt | grep -F 'com.mamoussa.aicouncil'
-            adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/installed-package-state.txt
-            grep -F "versionCode=15" artifacts/android-emulator/installed-package-state.txt
-            adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt
-            adb shell pm get-app-links com.mamoussa.aicouncil > artifacts/android-emulator/app-links.txt || true
-            adb shell uiautomator dump /sdcard/ai-council-window.xml >/dev/null 2>&1 || true
-            adb pull /sdcard/ai-council-window.xml artifacts/android-emulator/window-hierarchy.xml >/dev/null 2>&1 || true
-            adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png
-            test -s artifacts/android-emulator/installed-app-first-view.png
-            adb logcat -d -t 5000 > artifacts/android-emulator/logcat.txt
-            if grep -q "FATAL EXCEPTION" artifacts/android-emulator/logcat.txt; then
-              echo "ANDROID_RUNTIME_FATAL_EXCEPTION=FAIL"
-              exit 1
-            fi
-            echo "APK_INSTALL=PASS" >> artifacts/android-emulator/emulator-result.txt
-            echo "MAIN_ACTIVITY_RESUMED=PASS" >> artifacts/android-emulator/emulator-result.txt
-            echo "APP_SCREENSHOT=CAPTURED" >> artifacts/android-emulator/emulator-result.txt
+          # android-emulator-runner splits multiline scripts into separate sh invocations.
+          script: bash android/tools/verify_emulator.sh
 
       - name: Upload Android Emulator evidence
         if: always()
