@@ -41,9 +41,9 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert "          overwrite: true" in workflow
     assert "android-emulator-acceptance-${{ github.sha }}-${{ github.run_attempt }}" in workflow
     emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
-    assert 'versionCode=16' in emulator_script
-    assert r"printf '%s  %s\n'" in emulator_script
     assert 'versionCode=15' in emulator_script
+    assert r"printf '%s  %s\n'" in emulator_script
+    assert 'versionCode=16' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
     assert 'IN_PLACE_UPDATE=v1.0.15_TO_v1.0.16_PASS' in emulator_script
 
@@ -148,3 +148,17 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "restorePendingUpdate()" in manager and "PREF_PENDING_REQUIRES_TAP" in manager
     assert "STATUS_SUCCESS" in receiver and "PREF_PENDING_APK" in receiver
     assert "android.permission.POST_NOTIFICATIONS" in manifest
+
+
+def test_post_release_in_app_update_acceptance_is_gated_after_publish():
+    root = Path(__file__).resolve().parents[1]
+    workflow = (root / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
+    script = (root / "android/tools/verify_in_app_update.sh").read_text(encoding="utf-8")
+    assert "in_app_update:" in workflow
+    assert "needs: [publish]" in workflow
+    assert "Verify real in-app update flow on Android 15" in workflow
+    assert "android-v1.0.15/app-debug.apk" in script
+    assert "versionCode=16" in script
+    assert "IN_APP_UPDATE_V1_0_15_TO_V1_0_16_PASS" in script
+    assert "appops set com.mamoussa.aicouncil REQUEST_INSTALL_PACKAGES allow" in script
+    assert "PackageInstallerActivity" in script
