@@ -80,6 +80,7 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
         "../",
         APK_URL,
         CHECKSUM_FILE_URL,
+        "https://support.google.com/pixelphone/answer/7391672?hl=ar",
     ]
 
 def test_mobile_download_page_doubles_branding_and_remains_responsive():
