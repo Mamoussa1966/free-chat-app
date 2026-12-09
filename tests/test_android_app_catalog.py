@@ -82,3 +82,22 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
         CHECKSUM_FILE_URL,
     ]
 
+def test_mobile_download_page_fits_phone_viewport_and_enlarges_icon_by_50_percent():
+    page = DOWNLOAD.read_text(encoding="utf-8")
+
+    # The previous narrow-phone logo was 150px; 225px is exactly 50% larger.
+    assert "@media (max-width: 600px)" in page
+    assert "width: 225px;" in page
+    assert "height: 225px;" in page
+    assert "max-width: 76vw;" in page
+
+    # Use compact responsive spacing instead of clipping the page or forcing
+    # a fixed-height viewport; opened disclosure content can still scroll.
+    mobile_layout = page.split("@media (max-width: 600px)", 1)[1]
+    assert "display: flex;" in mobile_layout
+    assert "justify-content: center;" in mobile_layout
+    assert "min-height: 100svh;" in mobile_layout
+    assert "@media (max-width: 600px) and (max-height: 700px)" in page
+    assert "overflow-x: hidden" not in page
+    assert "body { overflow: hidden" not in page
+
