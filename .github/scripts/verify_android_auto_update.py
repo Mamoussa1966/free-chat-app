@@ -441,6 +441,7 @@ def main() -> int:
         last_activity = ""
         last_ui = ""
         tls_trust_error_first_seen: float | None = None
+        last_tls_log_scan_at = 0.0
 
         while time.monotonic() < deadline:
             installed = installed_version_code()
@@ -467,7 +468,13 @@ def main() -> int:
                     "API 23 installer consent observed through resumed PackageInstaller "
                     "activity; accessibility tree intentionally not used."
                 )
-                recent_logcat = adb("logcat", "-d", "-t", "6000", check=False)
+                recent_logcat = ""
+                if time.monotonic() - last_tls_log_scan_at >= 10:
+                    recent_logcat = adb(
+                        "logcat", "-d", "-t", "300", "-s",
+                        "chromium:E", "X509Util:E", check=False
+                    )
+                    last_tls_log_scan_at = time.monotonic()
                 tls_trust_error = (
                     "Trust anchor for certification path not found" in recent_logcat
                     or "CERTIFICATE_VERIFY_FAILED" in recent_logcat
