@@ -10893,3 +10893,53 @@ All five Production push workflows tied to the exact post-merge Production HEAD 
 - AI Council Controlled Account Acceptance (read-only): [run #48608514916](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48608514916) — workflow collection SUCCESS only. Preserve the report's own account-evidence classifications; workflow execution SUCCESS is not a blanket PASS of every account/billing/Workers AI gate.
 
 Protected Production `gitops-v0.4-final` remains at `588a890b704ca2f399860b5911d3895ba784fbe8`. No additional production configuration, Worker deployment, APK, public release, secret, permission, billing, Cloudflare, or Supabase setting was changed as part of these checks.
+
+
+---
+
+## Mobile UI / APK download acceptance follow-up — 2026-12-10
+
+### Owner-provided mobile screenshot and main-room simplification
+
+The owner supplied a phone screenshot captured at 21:20 AST showing the previous main-room status copy and a visible gap beneath the pinned logo. The screenshot predates Production commit `cd8230fe37636dee0d2a17c53109181118ffc54b` (committed 18:48 UTC / 21:48 AST).
+
+That Production commit already:
+- reduced the main-room header to a short user instruction instead of HOTFIX/provider/version/seat diagnostics;
+- removed detailed release/runtime gate status and the large status frame from the conversation surface, retaining operator evidence in the advanced sidebar;
+- retained concise zero-cost and privacy notices;
+- changed the logo spacer to reserve only the artwork height (`66.6667vw`) rather than adding the header clearance a second time.
+
+The exact-source mobile browser smoke on this commit [#48620521963](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48620521963) completed SUCCESS. This is source/browser acceptance, not a claim that an authenticated owner's session was visually inspected. The post-merge live user-path check below found the hosted app's Supabase sign-in screen when unauthenticated; it did not authenticate, alter privacy, or inspect private conversation data.
+
+### Catalog / current APK acceptance repair
+
+Production commit `cd8230fe37636dee0d2a17c53109181118ffc54b` had correctly moved public catalog/download/share pages to immutable Android release `android-v1.0.16`, but the Catalog Download Visual Acceptance workflow still fetched and expected `android-v1.0.15`. Its run [#48620521969](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48620521969) failed on that stale version assertion.
+
+PR [#245](https://github.com/Mamoussa1966/free-chat-app/pull/245) updated only `.github/workflows/catalog-download-visual.yml` to validate release/tag/asset/checksum/package version 1.0.16. It was squash-merged after both PR CI [#48622136415](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48622136415) and PR visual acceptance [#48622136288](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48622136288) completed SUCCESS.
+
+- PR #245 merge commit and current protected Production HEAD: `9c1d4fca90692fae63b309e47c07dc61bdc0927e`.
+- Post-merge Catalog Download Visual Acceptance [#48622510569](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48622510569): SUCCESS.
+- Actual public APK SHA-256: `fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0`.
+- Browser-clicked download SHA-256 matched the release APK; Android share-page fallback download SHA-256 also matched.
+- Package identity/version and persistent owner signing certificate checks passed.
+- Evidence artifact [#16445155533](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48622510569/artifacts/16445155533).
+- Hosted app was classified `AUTH_REQUIRED` at the unauthenticated test boundary; Streamlit frame was found and its sidebar collapsed. No login, account mutation, or privacy change was attempted.
+
+### Exact Production post-merge checks
+
+All tied to Production HEAD `9c1d4fca90692fae63b309e47c07dc61bdc0927e` and completed SUCCESS:
+- AI Council CI [#48622510530](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48622510530).
+- HOTFIX164.15 Regression and Final Closure Gate [#48622510601](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48622510601).
+- HOTFIX164.16 Bridge Runtime Evidence Closure [#48622510437](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48622510437).
+- HOTFIX164.17 Per-Request Bridge Runtime Proof [#48622510355](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48622510355).
+- Controlled Account Acceptance [#48622510370](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48622510370): workflow execution SUCCESS, but report classification is `PARTIAL_UNVERIFIED`. Do not infer that Cloudflare Workers AI usage/cost, account billing or all account gates are PASS. No Cloudflare setting, token, billing, Worker deployment, Supabase/Auth/RLS setting, secret or permission was changed.
+
+### Android updater issue reported by owner — remains under diagnosis
+
+The immutable public Android v1.0.16 APK is verified as above. Existing API 26 in-place update evidence remains PASS. The API 23 updater acceptance remains `BLOCKED_PLATFORM_TLS_TRUST_ANCHOR` because the Android 6 WebView cannot validate the separately hosted Streamlit page's TLS chain; the successful raw TLS handshake to the different `workers.dev` canary does not close that gate.
+
+The owner's handset update failure has not yet been attributed to a specific native updater stage. Do not assume the WebView trust-anchor finding is the cause of a GitHub APK download/install failure. Obtain the exact on-device error screen and installed app version before changing Android updater source or publishing another APK. Preserve checksum and owner-signature validation; no TLS bypass or signing-policy change.
+
+### Cost and scope
+
+PR #245 changed the acceptance workflow only. No APK, Android application source, release asset, signer, Worker, Cloudflare configuration, Supabase configuration, secrets, permissions, billing, or production data changed. Strict $0 preserved; existing GitHub-hosted runners only. Owner release decision remains **PUBLIC BETA — GO**. This addendum does not reopen G9 or any unrelated acceptance gate.
