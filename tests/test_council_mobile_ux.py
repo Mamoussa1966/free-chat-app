@@ -305,12 +305,15 @@ def test_council_brand_artwork_is_fixed_without_scroll_motion_or_cropping():
     assert wrapper in source
     assert "display: block !important;" in source
     assert wrapper + "::before" in source
-    assert "height: 66.6667vw;" in source
-    assert "height: calc(var(--council-header-clearance) + 66.6667vw);" not in source
+    assert "height: 66.6667vw;" in source  # Desktop keeps the original full-width artwork.
     assert "--council-header-clearance: 3.75rem;" in source
+    assert "--council-mobile-brand-height: clamp(148px, 38vw, 168px);" in source
+    assert "height: var(--council-mobile-brand-height);" in source
+    assert "max-width: min(100%, 280px) !important;" in source
     assert "top: var(--council-header-clearance) !important;" in source
-    assert "top: calc(var(--council-header-clearance) + 66.6667vw) !important;" in source
-    assert "height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;" in source
+    assert "top: calc(var(--council-header-clearance) + var(--council-mobile-brand-height)) !important;" in source
+    assert "height: calc(100dvh - var(--council-header-clearance) - var(--council-mobile-brand-height)) !important;" in source
+    assert "height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;" not in source
     brand_start = source.index(".st-key-council-brand {")
     image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
     brand_css = source[brand_start:image_start]
