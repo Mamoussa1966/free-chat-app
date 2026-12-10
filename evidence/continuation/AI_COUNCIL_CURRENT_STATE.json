@@ -2951,7 +2951,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7579895669,
+  "latest_issue_comment_id": 7591688609,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -3556,10 +3556,10 @@
     "official_key_guidance": "https://ai.google.dev/gemini-api/docs/api-key; Google recommends proving replacement is active before disabling/deleting compromised key. New AI Studio keys are Authentication keys since 2026-05-28; verify the type."
   },
   "latest_issue_79_checkpoint": {
-    "id": 7579895669,
-    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7579895669",
-    "recorded_at": "2026-12-10T08:22:20Z",
-    "summary": "Digest-correction addendum for the Android v1.0.16 standalone inspection report: the exact GitHub-saved report bytes hash to SHA-256 501cf0f...; supersedes the local-copy digest in comment #7579850416. Release and updater-matrix statuses unchanged."
+    "id": 7591688609,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7591688609",
+    "recorded_at": "2026-12-10T15:??:??Z",
+    "summary": "Final Android v1.0.16 updater matrix reconciliation: API 26 PASS, API 23 BLOCKED_PLATFORM_TLS_TRUST_ANCHOR, API 35 PASS on exact Production SHA 5d19781a3cc8a827ca9924f8253012cf57b3b60a. Earlier API35 Broken pipe was superseded by final KVM-backed run #48575856730. PRs #238–#242 and artifacts/run IDs are recorded in the final report."
   },
   "runtime_owner_attestation_after_pr197": {
     "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -3879,26 +3879,15 @@
   },
   "latest_record_sync": {
     "date": "2026-12-10",
-    "current_state_snapshot": "2026-12-10.2",
-    "prior_current_state_blob_sha": "a9bf398a0a1564b9800ab3c5762b0a8e74446dce",
-    "prior_baseline_blob_sha": "c3ca2f6ccbd427986c84c6e07bd973d3d9929343",
-    "continuity_protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
-    "report_git_commit": "a2a41a324e9d93fb92619822a194ace35674c65a",
-    "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
-    "production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
-    "pr": 230,
-    "android_release": "android-v1.0.16",
-    "android_build_run_id": 48430961392,
-    "android_auto_update_acceptance_run_id": 48432767692,
-    "latest_issue_79_comment_id_before_checkpoint": 7569436403,
-    "note": "Initial state update before appending the synchronized Baseline and Issue #79 checkpoint. Update latest_issue_79_comment_id after the comment is created.",
-    "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f",
-    "final_baseline_commit": "d6c433f00ece9ea2e76b53f12a853c5e03eabf4c",
-    "final_baseline_blob_sha": "f90ff41e2c543ef729b7df9e6411d67b066ca2d5",
-    "protocol_commit": "040c97105d068c282a258344126bfd7230a007a7",
-    "protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
-    "latest_issue_79_comment_id": 7579895669,
-    "report_sha_correction_comment_id": 7579895669
+    "current_state_snapshot": "2026-12-10.3",
+    "baseline_update_commit": "057163ae812e531e4a8fb003ee93dfa7c32165fa",
+    "baseline_blob_sha": "ad8af74d14fcbe52fba2660280347ef543d28cbf",
+    "report_path": "evidence/continuation/20261210-android-v1.0.16-final-matrix-closure.md",
+    "report_commit": "5436c8f0b355348c3eb2ab3b5dd8df3a3061c978",
+    "report_blob_sha": "a697ee0ae91621e187f24dae74d9905bcffee94c",
+    "report_sha256": "e70b55733e6ea8c0c8def748ba5b73c0ff8246fcdfb6d0618308184e4661e6d6",
+    "production_sha": "5d19781a3cc8a827ca9924f8253012cf57b3b60a",
+    "latest_issue_79_comment_id": 7591688609
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4106,5 +4095,78 @@
     "note": "SHA-256 computed from the exact GitHub-saved report content on read-back; the earlier local-copy digest was superseded.",
     "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f",
     "report_sha_correction_comment_id": 7579895669
+  },
+  "android_auto_update_v1_0_16_final_matrix": {
+    "status": "CLOSED_WITH_RECORDED_API23_PLATFORM_TLS_BLOCK",
+    "production_branch": "gitops-v0.4-final",
+    "production_sha": "5d19781a3cc8a827ca9924f8253012cf57b3b60a",
+    "release_tag": "android-v1.0.16",
+    "package": "com.mamoussa.aicouncil",
+    "version_code": 16,
+    "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
+    "api26": {
+      "status": "PASS",
+      "workflow_run_id": 48560801624,
+      "job_id": 149202289573,
+      "artifact_id": 16413851655,
+      "artifact_sha256": "607b945eb5ee884808da1e2f7cd3fdb9347f0450b7f20cd530e6ae7dd8d4c646",
+      "tested_production_sha": "7cd707276fae08061706d42a9ce37b1d9aab968d"
+    },
+    "api23": {
+      "status": "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR",
+      "workflow_run_id": 48560801624,
+      "job_id": 149202290398,
+      "artifact_id": 16413551059,
+      "artifact_sha256": "9baae068a7574e657b985aa1894ba263689533666ea28932bada4c0526ffc00c",
+      "tested_production_sha": "7cd707276fae08061706d42a9ce37b1d9aab968d",
+      "diagnostic": "Android 6 WebView: Trust anchor for certification path not found; no TLS bypass or custom CA injection."
+    },
+    "api35": {
+      "status": "PASS",
+      "workflow_run_id": 48575856730,
+      "job_id": 149256035339,
+      "artifact_id": 16420835208,
+      "artifact_sha256": "b0123e5ea89fa1f3c4eb2f83b31a248de4e72e438398b6fe7a6ce2e88f2e92f8",
+      "tested_production_sha": "5d19781a3cc8a827ca9924f8253012cf57b3b60a"
+    },
+    "corrective_prs": [
+      {
+        "number": 238,
+        "merge_sha": "7cd707276fae08061706d42a9ce37b1d9aab968d",
+        "purpose": "Require resumed MainActivity/live PID and improve API35 diagnostics/image."
+      },
+      {
+        "number": 240,
+        "merge_sha": "576a451c23fa965e01db7726337e61ab6ac8d08f",
+        "purpose": "KVM acceleration for API35."
+      },
+      {
+        "number": 241,
+        "merge_sha": "d9b559dfbe2a33e6bcf8225218da2b793f6311a2",
+        "purpose": "Select API35-only matrix for harness repair pushes; preserve full matrix for release/manual runs."
+      },
+      {
+        "number": 242,
+        "merge_sha": "5d19781a3cc8a827ca9924f8253012cf57b3b60a",
+        "purpose": "Match actual WorkManager scheduler initialization and scheduling logs."
+      }
+    ],
+    "final_api35_run": 48575856730,
+    "pr242_ci_run": 48575429195,
+    "production_ci_runs": {
+      "ai_council": 48575856764,
+      "hotfix16415": 48575856815,
+      "hotfix16416": 48575856734,
+      "hotfix16417": 48575856783,
+      "controlled_account_collection": 48575856807
+    },
+    "repeat_policy": "Do not rerun successful API26/API35 tests absent relevant app/release/harness change or concrete regression. API23 remains platform-blocked; no TLS bypass.",
+    "cost_policy": "STRICT_ZERO_DOLLAR",
+    "production_application_or_apk_changed_by_prs_238_to_242": false,
+    "report_path": "evidence/continuation/20261210-android-v1.0.16-final-matrix-closure.md",
+    "report_blob_sha": "a697ee0ae91621e187f24dae74d9905bcffee94c",
+    "report_sha256": "e70b55733e6ea8c0c8def748ba5b73c0ff8246fcdfb6d0618308184e4661e6d6",
+    "report_commit": "5436c8f0b355348c3eb2ab3b5dd8df3a3061c978",
+    "issue_comment_id": 7591688609
   }
 }
