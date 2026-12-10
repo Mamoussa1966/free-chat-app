@@ -226,7 +226,7 @@ def collect_android_launch_diagnostics() -> dict[str, str]:
 
     try:
         packages = adb("shell", "pm", "list", "packages", timeout=30, check=False)
-        diagnostics["webview_packages"] = "\\n".join(
+        diagnostics["webview_packages"] = "\n".join(
             line for line in packages.splitlines() if "webview" in line.casefold()
         )[-3000:]
     except Exception as error:
@@ -243,7 +243,7 @@ def collect_android_launch_diagnostics() -> dict[str, str]:
 
     try:
         process_list = adb("shell", "ps", timeout=20, check=False)
-        diagnostics["matching_processes"] = "\\n".join(
+        diagnostics["matching_processes"] = "\n".join(
             line for line in process_list.splitlines() if PACKAGE in line
         )[-3000:]
     except Exception as error:
@@ -256,7 +256,7 @@ def collect_android_launch_diagnostics() -> dict[str, str]:
             "MissingWebViewPackageException", "ActivityTaskManager", "ActivityManager",
             "PermissionController", "PackageInstaller", "system_server", "X509Util",
         )
-        diagnostics["filtered_logcat"] = "\\n".join(
+        diagnostics["filtered_logcat"] = "\n".join(
             line for line in logcat.splitlines()
             if any(marker.casefold() in line.casefold() for marker in markers)
         )[-18000:]
