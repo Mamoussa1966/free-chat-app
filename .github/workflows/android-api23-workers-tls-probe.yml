@@ -67,8 +67,8 @@ jobs:
             echo "--- KVM device ---"
             if [ -c /dev/kvm ]; then
               ls -l /dev/kvm
-              test -r /dev/kvm && echo "kvm_readable=true"
-              test -w /dev/kvm && echo "kvm_writable=true"
+              if [ -r /dev/kvm ]; then echo "kvm_readable=true"; else echo "kvm_readable=false"; fi
+              if [ -w /dev/kvm ]; then echo "kvm_writable=true"; else echo "kvm_writable=false"; fi
             else
               echo "kvm_device_present=false"
             fi
