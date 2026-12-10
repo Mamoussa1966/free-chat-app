@@ -393,3 +393,18 @@ def test_phase3_integrated_evidence_dossier_is_selectable_and_read_only():
     assert "council_phase4_automated_evidence_" in source
     assert "حالة المراجعة البشرية" not in source
     assert "council_phase4_automated_evidence_" in source
+
+
+def test_account_cloudflare_and_privacy_details_are_sidebar_only():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar_start = source.index("def _render_sidebar(")
+    sidebar_end = source.index("def run_app()", sidebar_start)
+    sidebar = source[sidebar_start:sidebar_end]
+    run_app = source[source.index("def run_app()"):]
+
+    assert 'st.caption(f"🔐 الحساب:' in sidebar
+    assert 'إرسال Cloudflare Workers AI متوقف:' in sidebar
+    assert '🔒 الخصوصية ومعلومات الاستخدام' in sidebar
+    assert "🔐 الحساب:" not in run_app
+    assert "Cloudflare Workers AI" not in run_app
+    assert "Gemini Free Tier" not in run_app
