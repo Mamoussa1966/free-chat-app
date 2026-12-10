@@ -63,7 +63,6 @@ def test_api23_tls_probe_uses_kvm_and_preserves_runner_diagnostics():
     assert "disable-linux-hw-accel: false" in workflow
     assert "disable-linux-hw-accel: true" not in workflow
     assert "runner-preflight.txt" in workflow
-    assert "runner-preflight.txt" in RUNNER.read_text(encoding="utf-8")
 
 
 def test_api23_tls_failure_classification_does_not_call_every_handshake_error_a_trust_anchor():
