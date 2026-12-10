@@ -184,6 +184,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "UI_DUMP_TIMEOUT_SECONDS = 90" in script
     assert "UI_DUMP_MIN_INTERVAL_SECONDS = 8" in script
     assert "minimum_uptime_seconds=240" in script
+    assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
     assert "prepare_api35_tcg_emulator()" in script
     assert 'setprop", "ro.hw_timeout_multiplier", "10"' in script
     assert 'adb("shell", "input", "keyevent", "22")' in script
