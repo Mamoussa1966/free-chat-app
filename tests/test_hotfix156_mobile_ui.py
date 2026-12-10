@@ -53,7 +53,8 @@ def test_hotfix156_v23_actions_are_stacked_in_sidebar_and_complete():
 
 def test_hotfix156_preserves_free_only_provider_contract():
     assert "لا Local Engine ولا Paid fallback" in TEXT
-    assert "Gemini Free Tier وCloudflare Workers AI Free" in TEXT
+    assert "Cloudflare Workers AI Free" in TEXT
+    assert "Gemini Free Tier" not in TEXT
     assert "provider_zero_cost_policy_block_reason" in TEXT
     assert "capture_credentials" in TEXT
     assert "capture_model_candidates" in TEXT
