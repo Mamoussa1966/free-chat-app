@@ -10979,3 +10979,42 @@ The updater source inspected on Production HEAD `9c1d4fca90692fae63b309e47c07dc6
 - Report blob SHA-1: `35b95e1249b9a4d0e94ef7d75fecd72a31ed4344`; report SHA-256: `e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a`.
 
 No Production code, APK, release, Worker, Cloudflare, Supabase, secret, permission, billing, or user data was changed. Personal-memory write was unavailable in this session; no manual memory write is claimed. Repository evidence is the durable project record. Owner release decision remains **PUBLIC BETA — GO**; no closed or unrelated gate was reopened.
+
+
+---
+
+## Owner follow-up — Android update banner disappeared / current APK link (2026-12-10)
+
+### Current result
+The owner reports that the in-app Android Update button/banner has now disappeared. This is an owner-reported handset observation. The installed version on the handset was not independently read.
+
+The latest public, non-draft Android release remains the immutable **android-v1.0.16**:
+- Release ID: `475969075`; published `2026-12-09T23:40:50Z`.
+- Release page: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.16
+- Direct APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk
+- APK asset ID: `857780032`; package `com.mamoussa.aicouncil`; version `1.0.16`, versionCode `16`; size `2,184,621` bytes.
+- APK SHA-256: `fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0`.
+- Owner signing certificate SHA-256: `D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:5E:9A:22:88:CE:5C:33:45:61:93:44:27:9C:2E:54:D8`.
+- APK build/release source Production SHA: `45739e6dda1137da2a9ddb3f07bd4651c14bf4e0`.
+
+### Update-banner explanation
+Updater source on inspected protected Production HEAD `9c1d4fca90692fae63b309e47c07dc61bdc0927e` hides the banner when latest public release versionCode is less than or equal to installed package versionCode. Therefore, if the handset already has v1.0.16/versionCode 16, hiding the banner is expected because no newer release exists. This is a code-supported conditional explanation, not a handset-confirmed version diagnosis.
+
+### Release scope — no new APK
+PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.github/workflows/catalog-download-visual.yml` to validate the existing v1.0.16 release. It did not modify Android app source, rebuild an APK, create a new release, or change the APK asset. No newer public Android release exists at this checkpoint. The direct link above is the latest verified APK, not a newly modified package.
+
+### Reused evidence; no repeat tests
+- PR #245 CI `48622136415` and PR visual acceptance `48622136288`: SUCCESS.
+- Post-merge Catalog Download Visual Acceptance `48622510569`: SUCCESS; artifact `16445155533`. Browser-clicked APK and Android share fallback matched the APK SHA-256 above.
+- Exact Production HEAD `9c1d4fca90692fae63b309e47c07dc61bdc0927e`: AI Council CI `48622510530`, HOTFIX164.15 `48622510601`, HOTFIX164.16 `48622510437`, HOTFIX164.17 `48622510355`: SUCCESS.
+- Controlled Account run `48622510370`: workflow execution SUCCESS; report classification remains `PARTIAL_UNVERIFIED`.
+- No successful test was repeated.
+
+### Continuity, records, and cost
+- Latest Issue #79 comment before this synchronization: `7597541332`.
+- Continuity Protocol was updated in evidence-only commit `1c482329a83425712eb1f25ce86e1020e4e3e022`, blob `eeb7ca9e321b42a48f9e1d27915e87054f2fae81`.
+- Current State snapshot is `2026-12-10.5`, updated in evidence-only commit `d9294a6d0828faef05c79bcf3af3ddbb49863709`, blob `2d416d94e6da792cf2b00fbb6a84f13f4b1dd674`.
+- Standalone report: `evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md`; report commit `dbaf23ff27228c5037f7a6bd97b8319bf3de18ff`; SHA-256 `885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0`.
+- The existing `AI Council Daily Progress` automation (`6b13ea528fa081918aa532e69c381463`) was inspected. It is enabled DAILY / Asia-Riyadh / report-only and its saved prompt already contains the requested no-closed-gate-reopen, no-repeat-request, no-unjustified-rerun, no-historical-backlog, exact-operation-authorization, delta-only reporting and three-layer evidence rules. Schedule and privileges were not changed.
+- No Production source, APK, release, signer, Worker, Cloudflare/Supabase configuration, secret, permission, billing, account setting, or user data was changed. No workflow rerun, provider call or paid operation occurred. Strict $0 preserved.
+- No personal-memory write is claimed; GitHub remains the durable project record. Owner release decision remains **PUBLIC BETA — GO**. No closed gate was reopened.
