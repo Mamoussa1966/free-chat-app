@@ -191,13 +191,15 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert artwork_metrics["complete"], artwork_metrics
             assert artwork_metrics["naturalWidth"] >= 1400, artwork_metrics
             assert artwork_metrics["naturalHeight"] >= 900, artwork_metrics
-            assert artwork_metrics["renderedWidth"] >= artwork_metrics["viewportWidth"] - 4, artwork_metrics
-            assert abs(artwork_metrics["left"]) <= 4, artwork_metrics
-            assert abs(artwork_metrics["right"] - artwork_metrics["viewportWidth"]) <= 4, artwork_metrics
+            assert 180 <= artwork_metrics["renderedWidth"] <= 280, artwork_metrics
+            assert abs(
+                (artwork_metrics["left"] + artwork_metrics["right"]) / 2
+                - artwork_metrics["viewportWidth"] / 2
+            ) <= 1, artwork_metrics
             assert 1.40 <= artwork_metrics["aspectRatio"] <= 1.60, artwork_metrics
+            assert 148 <= artwork_metrics["renderedHeight"] <= 168, artwork_metrics
             assert artwork_metrics["opacity"] >= 0.99, artwork_metrics
             assert artwork_metrics["filter"] == "none", artwork_metrics
-            assert artwork_metrics["renderedHeight"] >= 220, artwork_metrics
 
             # The main conversation page is a user surface, not the operator dashboard.
             # Keep the Streamlit sidebar toggle, but hide developer/share toolbar controls.
@@ -309,8 +311,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert abs(initial_brand_metrics["top"] - initial_brand_metrics["headerHeight"]) <= 1, initial_brand_metrics
             assert abs(initial_brand_metrics["imageTop"] - initial_brand_metrics["headerHeight"]) <= 1, initial_brand_metrics
             assert initial_brand_metrics["imageBottom"] > initial_brand_metrics["imageTop"], initial_brand_metrics
-            assert abs(initial_brand_metrics["left"]) <= 1, initial_brand_metrics
-            assert abs(initial_brand_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, initial_brand_metrics
+            assert abs(
+                (initial_brand_metrics["left"] + initial_brand_metrics["right"]) / 2
+                - artwork_metrics["viewportWidth"] / 2
+            ) <= 1, initial_brand_metrics
             assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
             assert initial_brand_metrics["firstVisibleContentTop"] is not None, initial_brand_metrics
             print("COUNCIL_LOGO_LAYOUT_TRACE=" + json.dumps(initial_brand_metrics, ensure_ascii=False, indent=2))
@@ -379,8 +383,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert fixed_brand_metrics["zIndex"] >= 1000, fixed_brand_metrics
             assert abs(fixed_brand_metrics["imageWidth"] - initial_brand_metrics["imageWidth"]) <= 0.5, fixed_brand_metrics
             assert abs(fixed_brand_metrics["imageHeight"] - initial_brand_metrics["imageHeight"]) <= 0.5, fixed_brand_metrics
-            assert fixed_brand_metrics["imageWidth"] >= fixed_brand_metrics["viewportWidth"] - 2, fixed_brand_metrics
-            assert fixed_brand_metrics["imageHeight"] >= 220, fixed_brand_metrics
+            assert 180 <= fixed_brand_metrics["imageWidth"] <= 280, fixed_brand_metrics
+            assert 148 <= fixed_brand_metrics["imageHeight"] <= 168, fixed_brand_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
             _open_sidebar(page)
