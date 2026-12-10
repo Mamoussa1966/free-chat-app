@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import importlib.util
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -180,7 +182,11 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "contents: read" in workflow
     assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
     assert "UI_DUMP_TIMEOUT_SECONDS = 90" in script
+    assert "UI_DUMP_MIN_INTERVAL_SECONDS = 8" in script
     assert 'UI_DUMP_PATH = "/data/local/tmp/ai-council-auto-update-window.xml"' in script
+    assert 'adb("shell", "input", "tap", "800", "440", check=False)' in script
+    assert 'adb("shell", "am", "start", "-W", "-n", MAIN_ACTIVITY, timeout=60)' in script
+    assert "target: google_apis" in workflow
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
     assert 'label.strip().casefold() == "wait"' in script
@@ -205,3 +211,25 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert 'adb("install", "--no-streaming"' in script
     assert 'adb("install", "-r"' not in script
     assert 'adb("shell", "input", "tap"' in script
+
+
+def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_clickable():
+    script_path = ROOT / ".github/scripts/verify_android_auto_update.py"
+    spec = importlib.util.spec_from_file_location("verify_android_auto_update", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    root = ET.fromstring(
+        '<hierarchy><node class="android.widget.LinearLayout" clickable="true" '
+        'enabled="true" bounds="[0,400][1080,700]">'
+        '<node class="android.widget.TextView" text="Allow from this source" '
+        'clickable="false" enabled="true" bounds="[180,500][620,580]" />'
+        '</node></hierarchy>'
+    )
+    node = module.clickable_node(
+        root, lambda label: "allow from this source" in label
+    )
+    assert node is not None
+    assert node.attrib["text"] == "Allow from this source"
+    assert node.attrib["clickable"] == "false"
