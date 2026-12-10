@@ -56,9 +56,9 @@ jobs:
           # GitHub-hosted Linux runners lack /dev/kvm; enable the emulator's TCG backend.
           disable-linux-hw-accel: true
           disable-animations: false
+          script: python3 .github/scripts/verify_android_auto_update.py
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
-          script: python3 .github/scripts/verify_android_auto_update.py
 
       - name: Upload real auto-update acceptance evidence
         if: always()
