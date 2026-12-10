@@ -15,37 +15,16 @@
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "production_head": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
+      "production_head": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
       "production_branch_verified_from_github_ref": true,
-      "baseline_update_commit": "103d2ba59f623bda6257da54bbd3e2d5d4f37739",
-      "protocol_update_commit": "afae16887e7d696cf9e5a25aa819066469feda0d",
-      "report_create_commit": "996d059372c56cdb8f27e2d876fe92c173e3b2ba",
-      "current_state_commit": "92d6c91d041c923869512b34833d454199b0a0e8",
-      "latest_issue_79_comment_id": 7518052718,
-      "report_sha256": "389a650d0bbec7437d7fbeb6e75ed9c1f24223269f5f6ea4cffc88c8789caf2d",
-      "exact_production_runs_reused": {
-        "ai_council_ci": {
-          "run_id": 48063656523,
-          "conclusion": "success"
-        },
-        "hotfix16415": {
-          "run_id": 48063656420,
-          "conclusion": "success"
-        },
-        "hotfix16416": {
-          "run_id": 48063656493,
-          "conclusion": "success"
-        },
-        "hotfix16417": {
-          "run_id": 48063656401,
-          "conclusion": "success"
-        },
-        "controlled_account": {
-          "run_id": 48063656777,
-          "conclusion": "success",
-          "report_status": "PARTIAL_UNVERIFIED"
-        }
-      },
+      "continuity_protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
+      "current_state_previous_blob_sha": "76681010fcaa55a57bad4323ff300d5de0499b0f",
+      "baseline_blob_sha": "60485ef5c9581d440769c7af734cd72079cdc92a",
+      "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f",
+      "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
+      "latest_issue_79_comment_id": 7579850416,
+      "android_build_run_id": 48430961392,
+      "android_auto_update_acceptance_run_id": 48432767692,
       "no_tests_rerun": true,
       "no_provider_calls": true,
       "no_billing_probes": true,
@@ -61,7 +40,7 @@
     "latest_issue_79_comment_id": 7495417184,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
-    "report_sha256": "446405bdd013d0febf9c234f44a74fe48c7167fd511a30f6574f991b7a5b9a53"
+    "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -1045,8 +1024,9 @@
       "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
       "signer_certificate_sha256": "D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8",
       "report": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
-      "report_sha256": "446405bdd013d0febf9c234f44a74fe48c7167fd511a30f6574f991b7a5b9a53",
-      "repeat_policy": "Do not rebuild or repeat Android 15 install/upgrade/launch absent relevant source/signing/input change or regression."
+      "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
+      "repeat_policy": "Do not rebuild or repeat Android 15 install/upgrade/launch absent relevant source/signing/input change or regression.",
+      "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f"
     },
     {
       "key": "android_auto_update_matrix_api23_26_35_emulator_startup_45739e6",
@@ -1063,7 +1043,9 @@
       },
       "result": "All three matrix runners failed before the acceptance test started because emulator-5554 did not appear on ADB; boot timeout/connection refused; no acceptance artifact. This is not an application test failure.",
       "next_required_delta": "Only after a concrete emulator image/runner configuration correction is committed; then run the scoped acceptance against APIs 23/26/35.",
-      "repeat_policy": "Do not repeat unchanged workflows, do not ask user for data/screenshots, and do not interpret this run as app failure or PASS."
+      "repeat_policy": "Do not repeat unchanged workflows, do not ask user for data/screenshots, and do not interpret this run as app failure or PASS.",
+      "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
+      "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f"
     }
   ],
   "zero_cost_and_safety": {
@@ -3897,14 +3879,15 @@
     "prior_baseline_blob_sha": "c3ca2f6ccbd427986c84c6e07bd973d3d9929343",
     "continuity_protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
     "report_git_commit": "a2a41a324e9d93fb92619822a194ace35674c65a",
-    "report_sha256": "446405bdd013d0febf9c234f44a74fe48c7167fd511a30f6574f991b7a5b9a53",
+    "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
     "production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
     "pr": 230,
     "android_release": "android-v1.0.16",
     "android_build_run_id": 48430961392,
     "android_auto_update_acceptance_run_id": 48432767692,
     "latest_issue_79_comment_id_before_checkpoint": 7569436403,
-    "note": "Initial state update before appending the synchronized Baseline and Issue #79 checkpoint. Update latest_issue_79_comment_id after the comment is created."
+    "note": "Initial state update before appending the synchronized Baseline and Issue #79 checkpoint. Update latest_issue_79_comment_id after the comment is created.",
+    "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4106,9 +4089,10 @@
   },
   "standalone_inspection_report": {
     "path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
-    "sha256": "446405bdd013d0febf9c234f44a74fe48c7167fd511a30f6574f991b7a5b9a53",
+    "sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
     "report_git_commit": "a2a41a324e9d93fb92619822a194ace35674c65a",
     "inspected_production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
-    "note": "SHA-256 computed locally from standalone Markdown report before upload; verify exact GitHub blob content before relying on report hash."
+    "note": "SHA-256 computed from the exact GitHub-saved report content on read-back; the earlier local-copy digest was superseded.",
+    "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f"
   }
 }
