@@ -1426,7 +1426,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7597541332,
+  "latest_issue_79_comment_id": 7597657954,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3016,7 +3016,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7597541332,
+  "latest_issue_comment_id": 7597657954,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -3944,11 +3944,14 @@
   },
   "latest_record_sync": {
     "date": "2026-12-10",
-    "status": "PENDING_FINAL_ISSUE79_COMMENT_AND_READBACK",
-    "protocol_update_commit": "1c482329a83425712eb1f25ce86e1020e4e3e022",
-    "protocol_blob_sha": "eeb7ca9e321b42a48f9e1d27915e87054f2fae81",
-    "report_commit": "dbaf23ff27228c5037f7a6bd97b8319bf3de18ff",
+    "status": "SYNCHRONIZED_PROTOCOL_CURRENT_STATE_BASELINE_ISSUE79_AND_STANDALONE_REPORT",
+    "protocol_commit": "1c482329a83425712eb1f25ce86e1020e4e3e022",
+    "current_state_preceding_commit": "d9294a6d0828faef05c79bcf3af3ddbb49863709",
+    "baseline_commit": "6759c58bb20d87344911c229ff3941aab956a37d",
+    "issue_79_comment_id": 7597657954,
+    "report_path": "evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md",
     "report_sha256": "885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0",
+    "report_blob_sha": "65e01ef07a7175a1d298a888d6e6ec05c1492d9b",
     "production_sha_unchanged": "9c1d4fca90692fae63b309e47c07dc61bdc0927e"
   },
   "pr_228": {
@@ -4287,7 +4290,7 @@
     "report": {
       "path": "evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md",
       "sha256": "885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0",
-      "blob_sha": "TO_BE_VERIFIED_AFTER_READBACK",
+      "blob_sha": "65e01ef07a7175a1d298a888d6e6ec05c1492d9b",
       "commit": "dbaf23ff27228c5037f7a6bd97b8319bf3de18ff",
       "inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e"
     },
@@ -4307,6 +4310,7 @@
     "paid_operations": 0,
     "personal_memory_write": "NOT_AVAILABLE; no manual write claimed",
     "owner_release_decision": "PUBLIC BETA — GO",
-    "closed_gates_reopened": false
+    "closed_gates_reopened": false,
+    "issue_79_comment_id": 7597657954
   }
 }
