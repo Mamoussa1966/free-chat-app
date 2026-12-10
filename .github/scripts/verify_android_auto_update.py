@@ -472,7 +472,7 @@ def main() -> int:
                 if time.monotonic() - last_tls_log_scan_at >= 10:
                     recent_logcat = adb(
                         "logcat", "-d", "-t", "300", "-s",
-                        "chromium:E", "X509Util:E", check=False
+                        "chromium:E", "X509Util:V", check=False
                     )
                     last_tls_log_scan_at = time.monotonic()
                 tls_trust_error = (

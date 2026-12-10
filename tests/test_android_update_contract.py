@@ -187,7 +187,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert '.strip().casefold().endswith(": found")' in script
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert 'last_tls_log_scan_at >= 10' in script
-    assert '"chromium:E", "X509Util:E"' in script
+    assert '"chromium:E", "X509Util:V"' in script
     assert "minimum_uptime_seconds=240" in script
     assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
     assert "prepare_api35_tcg_emulator()" in script
@@ -198,7 +198,12 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "Scheduling work ID" in script
     assert 'adb("shell", "input", "tap", "800", "440", check=False)' in script
     assert 'adb("shell", "am", "start", "-W", "-n", MAIN_ACTIVITY, timeout=60)' in script
-    assert workflow.count("target: default") == 3
+    assert workflow.count("target: default") == 2
+    api26_matrix = workflow.split("          - api-level: 26\n", 1)[1].split(
+        "          - api-level: 35\n", 1
+    )[0]
+    assert "target: google_apis" in api26_matrix
+    assert "WebView system provider" in api26_matrix
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
     assert 'label.strip().casefold() == "wait"' in script
