@@ -71,3 +71,12 @@ def test_api23_tls_failure_classification_does_not_call_every_handshake_error_a_
     assert 'elif "SSLPeerUnverifiedException" in captured:' in runner
     assert 'elif "SSLHandshakeException" in captured:' in runner
     assert '"TLS_HANDSHAKE_REJECTED"' in runner
+
+
+def test_api23_tls_probe_parses_whitespace_delimited_adb_device_rows():
+    runner = RUNNER.read_text(encoding="utf-8")
+    assert "def find_booted_emulator(devices: str) -> str:" in runner
+    assert 'row[0].startswith("emulator-") and len(row) > 1 and row[1] == "device"' in runner
+    assert "emulator_serial = find_booted_emulator(devices)" in runner
+    assert '["adb", "-s", emulator_serial, "install", "-r", str(APK)]' in runner
+    assert '"\\tdevice" not in devices' not in runner
