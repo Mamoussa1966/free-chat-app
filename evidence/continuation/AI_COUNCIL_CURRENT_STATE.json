@@ -3952,7 +3952,8 @@
     "report_path": "evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md",
     "report_sha256": "885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0",
     "report_blob_sha": "65e01ef07a7175a1d298a888d6e6ec05c1492d9b",
-    "production_sha_unchanged": "9c1d4fca90692fae63b309e47c07dc61bdc0927e"
+    "production_sha_unchanged": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+    "baseline_final_commit": "7f8f1f92cf60d83a30fdaab50c0d6fa8cda7d06e"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
