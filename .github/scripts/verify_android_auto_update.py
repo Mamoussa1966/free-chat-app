@@ -694,14 +694,15 @@ def main() -> int:
             ]
             service_enabled_lines = [
                 line for line in workmanager_log.splitlines()
-                if "WM-PackageManagerHelper" in line
-                and "androidx.work.impl.background.systemjob.SystemJobService enabled" in line
+                if "WM-Schedulers" in line
+                and "Created SystemJobScheduler and enabled SystemJobService" in line
             ]
             if scheduled_lines and service_enabled_lines:
                 break
             time.sleep(3)
         report["periodic_background_update_diagnostics"] = {
             "system_job_service_enabled": bool(service_enabled_lines),
+            "system_job_service_initialization_log_lines": service_enabled_lines[-5:],
             "scheduler_log_lines": scheduled_lines[-5:],
         }
         if not scheduled_lines or not service_enabled_lines:
