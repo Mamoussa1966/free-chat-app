@@ -183,9 +183,17 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
     assert "UI_DUMP_TIMEOUT_SECONDS = 90" in script
     assert "UI_DUMP_MIN_INTERVAL_SECONDS = 8" in script
-    assert 'UI_DUMP_PATH = "/data/local/tmp/ai-council-auto-update-window.xml"' in script
+    assert "minimum_uptime_seconds=240" in script
+    assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
+    assert "prepare_api35_tcg_emulator()" in script
+    assert 'setprop", "ro.hw_timeout_multiplier", "10"' in script
+    assert 'adb("shell", "input", "keyevent", "22")' in script
+    assert 'adb("shell", "input", "keyevent", "66")' in script
+    assert "WM-SystemJobScheduler" in script
+    assert "Scheduling work ID" in script
     assert 'adb("shell", "input", "tap", "800", "440", check=False)' in script
     assert 'adb("shell", "am", "start", "-W", "-n", MAIN_ACTIVITY, timeout=60)' in script
+    assert "target: default" in workflow
     assert "target: google_apis" in workflow
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
@@ -233,3 +241,27 @@ def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_click
     assert node is not None
     assert node.attrib["text"] == "Allow from this source"
     assert node.attrib["clickable"] == "false"
+
+
+def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_installer_evidence():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert 'if api_level == 23:' in script
+    assert "API 23 installer consent observed through resumed PackageInstaller" in script
+    assert 'ARTIFACTS / "package-installer-confirmation.png"' in script
+    assert "UIAutomator is unavailable in this system image" in script
+
+
+def test_api35_tcg_timeout_multiplier_is_verified_before_framework_restart():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert 'setprop", "ro.hw_timeout_multiplier", "10"' in script
+    assert 'getprop", "ro.hw_timeout_multiplier"' in script
+    assert 'adb("shell", "stop", check=False)' in script
+    assert 'adb("shell", "start", check=False)' in script
+
+
+def test_periodic_work_acceptance_uses_workmanager_scheduler_log_evidence():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert "WM-SystemJobScheduler" in script
+    assert "Scheduling work ID" in script
+    assert "SystemJobService enabled" in script
+    assert "workmanager_deadline = time.monotonic() + 90" in script
