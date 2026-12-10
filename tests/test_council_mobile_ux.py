@@ -341,7 +341,8 @@ def test_council_logo_has_zero_gap_before_main_content():
     assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
     assert "margin-top: 0 !important;" in css
     assert "st-key-council-brand" in css
-    assert 'div[data-testid="stToolbar"]' in css
+    assert 'div[data-testid="stToolbarActions"]' in css
+    assert 'div[data-testid="stAppDeployButton"]' in css
     assert "#MainMenu" in css
     assert "stSidebar" in css
 
