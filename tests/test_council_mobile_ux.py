@@ -94,14 +94,18 @@ def test_default_conversation_view_collapses_heavy_technical_audits_in_sidebar()
 
 def test_main_room_explains_free_model_policy_without_provider_jargon():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" in source
-    assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" in source
-    assert "cloudflare_block = provider_zero_cost_policy_block_reason(cloudflare_seat)" in source
+    sidebar_start = source.index("def _render_sidebar(")
+    sidebar_end = source.index("def run_app()", sidebar_start)
+    sidebar = source[sidebar_start:sidebar_end]
+    assert "سياسة عدم التكلفة" in sidebar
+    assert "لا تحويل إلى خدمات مدفوعة ولا محرك محلي" in sidebar
+    assert "cloudflare_block = provider_zero_cost_policy_block_reason(cloudflare_seat)" in sidebar
 
 def test_compact_privacy_notice_keeps_the_essential_user_warning():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in source
-    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" in source
+    assert "راجع شروط المزوّد الذي تختاره قبل إرسال محتوى خاص" in source
+    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" not in source
 
 def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
@@ -161,10 +165,11 @@ def test_operational_details_remain_in_advanced_sidebar_not_in_the_main_room():
     assert "Runtime checkout commit:" not in run_app
     assert "council-status-frame" not in run_app
     assert "لا Local Engine ولا Paid fallback" not in run_app
-    assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" in run_app
-    assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" in run_app
-    assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in run_app
-    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" in run_app
+    assert "سياسة عدم التكلفة" not in run_app
+    assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" not in run_app
+    assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" not in run_app
+    assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in run_app
+    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" not in run_app
 
 def test_pre_send_snapshot_has_a_compact_full_payload_copy_control():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
