@@ -180,7 +180,24 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "api-level: 35" in workflow
     assert "persist-credentials: false" in workflow
     assert "contents: read" in workflow
-    assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
+    assert ".github/scripts/run_android_api35_emulator.sh" in workflow
+    assert "if: ${{ matrix.api-level == 35 }}" in workflow
+    assert "if: ${{ matrix.api-level != 35 }}" in workflow
+    assert "python3 .github/scripts/verify_android_auto_update.py" in (
+        ROOT / ".github/scripts/run_android_api35_emulator.sh"
+    ).read_text(encoding="utf-8")
+    api35_launcher = (
+        ROOT / ".github/scripts/run_android_api35_emulator.sh"
+    ).read_text(encoding="utf-8")
+    assert "adb reconnect offline" in api35_launcher
+    assert "REQUIRED_STABLE_SECONDS=45" in api35_launcher
+    assert "service check activity" in api35_launcher
+    assert "service check package" in api35_launcher
+    assert "service check input" in api35_launcher
+    assert 'shell input keyevent 82' in api35_launcher
+    assert "for attempt in $(seq 1 8)" in api35_launcher
+    assert "NOT_EXECUTED_EMULATOR_STARTUP_FAILURE" in api35_launcher
+    assert "API35_EMULATOR_BOOTSTRAP=PASS" in api35_launcher
     assert "UI_DUMP_TIMEOUT_SECONDS = 90" in script
     assert "UI_DUMP_MIN_INTERVAL_SECONDS = 8" in script
     assert "WAIT_SECONDS = 600" in script
