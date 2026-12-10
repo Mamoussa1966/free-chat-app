@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-10",
-  "snapshot_version": "2026-12-10.4",
-  "purpose": "PR #230 is merged at Production HEAD 45739e6dda1137da2a9ddb3f07bd4651c14bf4e0. Android v1.0.16 is built, signer/checksum verified, Android 15 install/upgrade/launch passed, and immutable public release published. The API 23/26/35 in-app auto-update matrix did not execute because all three GitHub-hosted emulators failed to boot before the test script. Strict $0 and read-only evidence recording preserved.",
+  "snapshot_version": "2026-12-10.5",
+  "purpose": "Owner follow-up: the in-app Android Update banner is now reported missing. Latest public immutable APK remains v1.0.16; Production PR #245 changed only download-acceptance workflow and did not rebuild/publish an APK. Banner hiding is expected if installed versionCode is already 16; handset installed version is not independently verified. Evidence-only record sync; no Production mutation or test rerun.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
@@ -1099,6 +1099,22 @@
       "automation_id": "6b13ea528fa081918aa532e69c381463",
       "automation_updated_at": "2026-12-10T19:14:21.098344Z",
       "repeat_policy": "Do not rebuild/release or rerun passed tests absent exact-operation authorization and a relevant technical reason."
+    },
+    {
+      "key": "owner_android_update_banner_disappeared_and_latest_apk_link_20261210",
+      "status": "COMPLETED_EVIDENCE_ONLY_NO_NEW_APK_OR_PRODUCTION_MUTATION",
+      "requested_once": true,
+      "completed_on": "2026-12-10",
+      "do_not_repeat_again": true,
+      "result": "Owner reports Update banner disappeared. Latest immutable public release remains android-v1.0.16. Source hides banner when latest versionCode <= installed versionCode; if installed versionCode is 16 this is expected. Handset installed version not independently read. PR #245 was workflow-only; no new APK.",
+      "report_path": "evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md",
+      "report_sha256": "885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0",
+      "production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+      "apk_version": "1.0.16",
+      "apk_version_code": 16,
+      "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
+      "issue_79_previous_comment_id": 7597541332,
+      "repeat_policy": "Do not rebuild/publish or repeat successful tests without current exact-operation authorization and a concrete technical reason."
     }
   ],
   "zero_cost_and_safety": {
@@ -3928,25 +3944,12 @@
   },
   "latest_record_sync": {
     "date": "2026-12-10",
-    "current_state_snapshot": "2026-12-10.4",
-    "production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
-    "latest_merged_pr": 245,
-    "report_path": "evidence/continuation/20261210-owner-followup-android-release-and-continuity.md",
-    "report_blob_sha": "35b95e1249b9a4d0e94ef7d75fecd72a31ed4344",
-    "report_sha256": "e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a",
-    "report_inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
-    "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
-    "baseline_blob_sha": "946943b0e58c1c9547824ccbf1f35e251d028b07",
-    "continuity_protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
-    "continuity_protocol_blob_sha": "31c65037ee624689586057db8f8ec6bda40ccbf1",
-    "issue_79_comment_id": 7597541332,
-    "automation_id": "6b13ea528fa081918aa532e69c381463",
-    "automation_updated_at": "2026-12-10T19:14:21.098344Z",
-    "current_state_previous_blob_sha": "55973e3f4629f2585f1ef036f2ebd7082f48a223",
-    "no_tests_rerun": true,
-    "no_provider_calls": true,
-    "no_production_mutation_in_this_followup": true,
-    "personal_memory_write": "UNAVAILABLE_IN_SESSION_NOT_CLAIMED"
+    "status": "PENDING_FINAL_ISSUE79_COMMENT_AND_READBACK",
+    "protocol_update_commit": "1c482329a83425712eb1f25ce86e1020e4e3e022",
+    "protocol_blob_sha": "eeb7ca9e321b42a48f9e1d27915e87054f2fae81",
+    "report_commit": "dbaf23ff27228c5037f7a6bd97b8319bf3de18ff",
+    "report_sha256": "885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0",
+    "production_sha_unchanged": "9c1d4fca90692fae63b309e47c07dc61bdc0927e"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4234,16 +4237,17 @@
     "summary": "Superseded the stale Android API 23/26/35 all-NOT_EXECUTED paragraph with final API26 PASS, API23 TLS platform block, and API35 PASS evidence."
   },
   "latest_owner_followup": {
-    "key": "owner_android_release_link_and_continuity_controls_20261210",
-    "status": "COMPLETED_EVIDENCE_ONLY_NO_NEW_APK_OR_PRODUCTION_MUTATION",
-    "completed_on": "2026-12-10",
-    "requested_once": true,
+    "key": "owner_android_update_banner_disappeared_and_latest_apk_link_20261210",
+    "status": "RECORDED_EVIDENCE_ONLY_NO_NEW_APK_OR_PRODUCTION_MUTATION",
+    "owner_observation": "Owner reports the in-app Update button/banner has disappeared and is not visible.",
     "inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
-    "latest_public_android_release": {
+    "production_branch_protected": true,
+    "latest_public_release": {
       "tag": "android-v1.0.16",
       "release_id": 475969075,
       "published_at_utc": "2026-12-09T23:40:50Z",
-      "immutable": true,
+      "release_url": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.16",
+      "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk",
       "apk_asset_id": 857780032,
       "package": "com.mamoussa.aicouncil",
       "version_name": "1.0.16",
@@ -4251,45 +4255,58 @@
       "size_bytes": 2184621,
       "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
       "signer_certificate_sha256": "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:5E:9A:22:88:CE:5C:33:45:61:93:44:27:9C:2E:54:D8",
-      "release_url": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.16",
-      "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk",
       "build_source_production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0"
     },
-    "updater_button_disappearance": {
+    "updater_banner_rule": {
       "source_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
-      "behavior": "When latest release versionCode <= installed versionCode, AndroidUpdateManager calls hideBanner().",
-      "interpretation": "If installed version is 1.0.16, no update banner is expected because no newer release exists.",
+      "behavior": "AndroidUpdateManager hides banner when latest release versionCode <= installed package versionCode.",
+      "interpretation": "If handset is already on v1.0.16/versionCode 16, hidden banner is expected because no newer release exists.",
       "handset_installed_version": "NOT_INDEPENDENTLY_READ",
-      "diagnosis": "CODE_SUPPORTED_CONDITIONAL_EXPLANATION_NOT_HANDSET_CONFIRMED"
+      "classification": "CODE_SUPPORTED_CONDITIONAL_EXPLANATION_NOT_HANDSET_CONFIRMED"
     },
-    "merged_workflow_fix": {
+    "release_change": {
       "pr": 245,
       "merge_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
-      "scope": "Catalog Download Visual Acceptance workflow only; APK was not rebuilt or republished.",
-      "pr_ci_run": 48622136415,
-      "pr_visual_run": 48622136288,
-      "post_merge_catalog_run": 48622510569,
-      "artifact_id": 16445155533,
-      "post_merge_runs": {
-        "ai_council_ci": 48622510530,
-        "hotfix16415": 48622510601,
-        "hotfix16416": 48622510437,
-        "hotfix16417": 48622510355,
-        "controlled_account": 48622510370
-      },
-      "results": "All listed workflows SUCCESS; controlled-account report remains PARTIAL_UNVERIFIED."
+      "scope": "Only .github/workflows/catalog-download-visual.yml; no Android app source, APK, release asset or tag change.",
+      "new_apk_published": false,
+      "latest_release_unchanged": true
+    },
+    "reused_checks": {
+      "pr_ci": 48622136415,
+      "pr_visual": 48622136288,
+      "catalog_postmerge": 48622510569,
+      "catalog_artifact": 16445155533,
+      "ai_council_ci": 48622510530,
+      "hotfix16415": 48622510601,
+      "hotfix16416": 48622510437,
+      "hotfix16417": 48622510355,
+      "controlled_account_run": 48622510370,
+      "controlled_account_report_classification": "PARTIAL_UNVERIFIED",
+      "repeat_policy": "All successful evidence reused; no test rerun."
     },
     "report": {
-      "path": "evidence/continuation/20261210-owner-followup-android-release-and-continuity.md",
-      "blob_sha": "35b95e1249b9a4d0e94ef7d75fecd72a31ed4344",
-      "sha256": "e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a",
+      "path": "evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md",
+      "sha256": "885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0",
+      "blob_sha": "TO_BE_VERIFIED_AFTER_READBACK",
+      "commit": "dbaf23ff27228c5037f7a6bd97b8319bf3de18ff",
       "inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e"
     },
-    "issue_79_comment_id": 7597541332,
-    "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
-    "protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
-    "automation_id": "6b13ea528fa081918aa532e69c381463",
-    "automation_updated_at": "2026-12-10T19:14:21.098344Z",
-    "repeat_policy": "Do not rebuild/release or rerun passed tests absent exact-operation authorization and a relevant technical reason."
+    "issue_79_previous_latest_comment_id": 7597541332,
+    "daily_automation": {
+      "id": "6b13ea528fa081918aa532e69c381463",
+      "title": "AI Council Daily Progress",
+      "status": "ENABLED_DAILY_ASIA_RIYADH_REPORT_ONLY",
+      "verified_prompt_already_enforces_all_nine_owner_rules_and_three_evidence_layers": true,
+      "schedule_changed": false
+    },
+    "production_mutation": false,
+    "apk_rebuild": false,
+    "apk_publication": false,
+    "workflow_rerun": false,
+    "provider_api_calls": 0,
+    "paid_operations": 0,
+    "personal_memory_write": "NOT_AVAILABLE; no manual write claimed",
+    "owner_release_decision": "PUBLIC BETA — GO",
+    "closed_gates_reopened": false
   }
 }
