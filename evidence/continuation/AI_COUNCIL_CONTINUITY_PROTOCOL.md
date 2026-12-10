@@ -639,3 +639,10 @@ The earlier historical paragraph stating that Android API 23/26/35 acceptance wa
 - Matching Issue #79 final checkpoint: #7591688609. Current State snapshot: `2026-12-10.3`.
 - Production remains `gitops-v0.4-final` at `5d19781a3cc8a827ca9924f8253012cf57b3b60a`. Strict $0 preserved. No APK/application source/release, TLS policy, account, billing, secret, permission or production-data change was made by PRs #238–#242.
 - Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
+
+
+## Superseding authorization clarification — 2026-12-10
+
+The owner's current instruction requires **operation-specific Production authorization**. Any earlier broad or blanket delegation (including a general “do whatever is needed” instruction) is not sufficient authorization for a new Production mutation. Before any Production build/release publication, merge, deployment, workflow dispatch/rerun, or account/configuration mutation, the current task must explicitly name the bounded operation and its target (for example, the named PR to merge, exact APK release to publish, Worker to deploy, or individual setting to change).
+
+A request to provide an existing download link, inspect current state, or synchronize documentation/records authorizes only those read/evidence actions; it does not authorize rebuilding or publishing an APK, changing application code, or altering Production. Evidence-branch documentation synchronization is separate from Production. Preserve the existing strict $0, no-secrets, anti-repeat, closed-gate, and delta-only requirements.
