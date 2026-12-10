@@ -206,10 +206,10 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert '"webviewupdate", "getCurrentWebViewPackage"' in script
     assert workflow.count("target: default") == 1
     assert workflow.count("target: google_apis") == 2
-    api26_matrix = workflow.split("          - api-level: 26\\n", 1)[1].split(
-        "          - api-level: 35\\n", 1
+    api26_matrix = workflow.split("- api-level: 26", 1)[1].split(
+        "- api-level: 35", 1
     )[0]
-    api35_matrix = workflow.split("          - api-level: 35\\n", 1)[1]
+    api35_matrix = workflow.split("- api-level: 35", 1)[1]
     assert "target: google_apis" in api26_matrix
     assert "WebView system provider" in api26_matrix
     assert "target: google_apis" in api35_matrix
