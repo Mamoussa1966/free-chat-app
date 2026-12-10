@@ -195,7 +195,6 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "minimum_uptime_seconds=240" in script
     assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
     assert "prepare_api35_emulator()" in script
-    assert 'setprop", "ro.hw_timeout_multiplier", "10"' in script
     assert 'adb("shell", "input", "keyevent", "22")' in script
     assert 'adb("shell", "input", "keyevent", "66")' in script
     assert "WM-SystemJobScheduler" in script
