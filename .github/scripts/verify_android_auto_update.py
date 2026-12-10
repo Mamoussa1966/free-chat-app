@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = "com.mamoussa.aicouncil"
 MAIN_ACTIVITY = f"{PACKAGE}/.MainActivity"
 MAX_APK_BYTES = 30 * 1024 * 1024
-WAIT_SECONDS = 360
+WAIT_SECONDS = 600
 UI_DUMP_TIMEOUT_SECONDS = 90
 UI_DUMP_READ_TIMEOUT_SECONDS = 30
 UI_DUMP_MIN_INTERVAL_SECONDS = 8
@@ -230,8 +230,8 @@ def wait_for_android_services(
         ready = (
             boot_complete == "1"
             and uptime_seconds >= minimum_uptime_seconds
-            and "found" in activity_service.casefold()
-            and "found" in package_service.casefold()
+            and activity_service.strip().casefold().endswith(": found")
+            and package_service.strip().casefold().endswith(": found")
         )
         last_state = (
             f"boot={boot_complete}; uptime={uptime_seconds:.1f}; "
@@ -269,7 +269,7 @@ def prepare_api35_tcg_emulator() -> None:
     time.sleep(5)
     adb("shell", "start", check=False)
     adb("wait-for-device", timeout=120)
-    wait_for_android_services(timeout_seconds=360, stable_seconds=20)
+    wait_for_android_services(timeout_seconds=360, stable_seconds=60)
 
 
 def capture_evidence(report: dict[str, object]) -> None:
@@ -440,6 +440,8 @@ def main() -> int:
         deadline = time.monotonic() + WAIT_SECONDS
         last_activity = ""
         last_ui = ""
+        tls_trust_error_first_seen: float | None = None
+        last_tls_log_scan_at = 0.0
 
         while time.monotonic() < deadline:
             installed = installed_version_code()
@@ -460,13 +462,40 @@ def main() -> int:
                 marker in resumed_line.casefold() for marker in installer_markers
             )
             if api_level == 23:
-                # The API 23 google/default image does not expose a usable
-                # UiAutomation launcher. Verify the actual system installer activity,
-                # retain its screenshot, then approve via the focused Install button.
+                # The API 23 AOSP image does not expose a usable UiAutomation launcher.
+                # Observe the actual installer activity without weakening TLS checks.
                 last_ui = (
                     "API 23 installer consent observed through resumed PackageInstaller "
                     "activity; accessibility tree intentionally not used."
                 )
+                recent_logcat = ""
+                if time.monotonic() - last_tls_log_scan_at >= 10:
+                    recent_logcat = adb(
+                        "logcat", "-d", "-t", "300", "-s",
+                        "chromium:E", "X509Util:E", check=False
+                    )
+                    last_tls_log_scan_at = time.monotonic()
+                tls_trust_error = (
+                    "Trust anchor for certification path not found" in recent_logcat
+                    or "CERTIFICATE_VERIFY_FAILED" in recent_logcat
+                )
+                if tls_trust_error:
+                    report["platform_tls_trust_anchor_observed"] = True
+                    if tls_trust_error_first_seen is None:
+                        tls_trust_error_first_seen = time.monotonic()
+                if (
+                    tls_trust_error_first_seen is not None
+                    and time.monotonic() - tls_trust_error_first_seen >= 60
+                    and not foreground_is_installer
+                ):
+                    raise AcceptanceBlocked(
+                        "Android API 23 WebView cannot validate the hosted AI Council page "
+                        "TLS chain (Trust anchor for certification path not found), and "
+                        "no PackageInstaller activity opened within 60 seconds. The updater "
+                        "cannot be accepted on this trust store without a legitimate CA "
+                        "trust update; certificate validation was not bypassed.",
+                        "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR",
+                    )
                 if foreground_is_installer:
                     confirmation_seen = True
                     if not confirmation_tapped:

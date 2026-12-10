@@ -39,12 +39,13 @@ jobs:
             target: default
           - api-level: 26
             arch: x86
-            target: google_apis
+            # The AOSP image keeps the real Settings/PackageInstaller UI but avoids
+            # unnecessary Google background services on the TCG acceptance runner.
+            target: default
           - api-level: 35
             arch: x86_64
-            # The ATD image omits the full Settings/PackageInstaller UI required
-            # to verify the real user-consent flow. Use the full Google APIs image.
-            target: google_apis
+            # Full AOSP Settings/PackageInstaller UI without Google background services.
+            target: default
     steps:
       - name: Check out the exact Production source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
