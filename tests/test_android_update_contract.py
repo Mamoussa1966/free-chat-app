@@ -178,10 +178,10 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
     assert "sudo udevadm trigger --name-match=kvm" in workflow
     assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
-    assert "matrix.api-level == 35" in workflow
-    assert "api-level: 23" in workflow
-    assert "api-level: 26" in workflow
-    assert "api-level: 35" in workflow
+    assert "matrix.api-level == 35" not in workflow
+    assert "include: ${{ fromJSON(github.event_name == 'push'" in workflow
+    assert '{"api-level":35,"arch":"x86_64","target":"google_apis","hardware-acceleration":true}' in workflow
+    assert '"api-level":23' in workflow and '"api-level":26' in workflow
     assert "persist-credentials: false" in workflow
     assert "contents: read" in workflow
     assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
@@ -281,8 +281,8 @@ def test_api35_uses_kvm_and_waits_for_stable_services_without_tcg_restart():
     assert "prepare_api35_tcg_emulator" not in script
     assert "ro.hw_timeout_multiplier" not in script
     assert "api-level: 35" in workflow
-    api35 = workflow.split("- api-level: 35", 1)[1]
-    assert "hardware-acceleration: true" in api35
+    api35 = workflow.split('"api-level":35', 1)[1].split("]", 1)[0]
+    assert '"hardware-acceleration":true' in api35
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
 
 
