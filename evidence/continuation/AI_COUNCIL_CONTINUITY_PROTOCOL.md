@@ -623,3 +623,19 @@ The following operating rules are mandatory for every continuation and supersede
 12. Preserve strict $0: no paid APIs/services, provider inference, secret exposure, billing probes, or account/data writes under this protocol.
 
 The latest task-specific Android result is recorded in the Current State snapshot, the evidence-only Baseline addendum, the Issue #79 checkpoint, and the linked standalone report. The Android 15 PASS remains closed; API 23/26/35 acceptance was NOT EXECUTED because the hosted emulators failed to boot before the test script started. Do not rerun until a concrete runner/emulator configuration correction is made and recorded.
+
+
+---
+
+## Superseding Android v1.0.16 updater matrix closure — 2026-12-10
+
+The earlier historical paragraph stating that Android API 23/26/35 acceptance was not executed because all hosted emulators failed to boot is superseded for the v1.0.16 updater scope by the final evidence below:
+
+- API 26: **PASS** — workflow #48560801624, job 149202289573, artifact #16413851655.
+- API 23: **BLOCKED_PLATFORM_TLS_TRUST_ANCHOR** — same workflow, job 149202290398, artifact #16413551059. Android 6 WebView reports `Trust anchor for certification path not found`. This is a platform TLS trust-store compatibility block, not an app-code failure. Do not bypass TLS validation or inject a custom CA.
+- API 35: **PASS** — final KVM-backed workflow #48575856730, job 149256035339, artifact #16420835208, exact Production SHA `5d19781a3cc8a827ca9924f8253012cf57b3b60a`. The evidence proves resumed MainActivity/live PID, PackageInstaller user approval, versionCode 16, relaunch, WorkManager SystemJobScheduler initialization and periodic scheduling.
+- PR #238, #240, #241 and #242 are merged. API 35's earlier Broken pipe/NOT_EXECUTED attempt is superseded by the final PASS. API 26 and API 35 must not be repeated absent relevant change/regression.
+- Final report: `evidence/continuation/20261210-android-v1.0.16-final-matrix-closure.md`, SHA-256 `97e0d68f3af15f5e48ac78697e966953e8d27d05eca998fa9b23295be3e65ad2`.
+- Matching Issue #79 final checkpoint: #7591688609. Current State snapshot: `2026-12-10.3`.
+- Production remains `gitops-v0.4-final` at `5d19781a3cc8a827ca9924f8253012cf57b3b60a`. Strict $0 preserved. No APK/application source/release, TLS policy, account, billing, secret, permission or production-data change was made by PRs #238–#242.
+- Owner decision remains **PUBLIC BETA — GO**; G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**.
