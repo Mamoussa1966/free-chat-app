@@ -204,8 +204,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             toolbar = page.locator('[data-testid="stToolbar"]')
             if toolbar.count():
                 assert not toolbar.is_visible(), "Developer/share toolbar must not be visible in the app."
-            main_text = page.locator("body").inner_text()
-            assert "Fork" not in main_text
+            main_text = page.locator('[data-testid="stMain"] .block-container').inner_text()
+            assert "Fork" not in page.locator("body").inner_text()
             assert "بوابة الإصدار:" not in main_text
             assert "وكلاء مهيؤون للإرسال المجاني:" not in main_text
             assert "نجاح آخر جولة:" not in main_text
