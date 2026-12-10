@@ -197,13 +197,23 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "WM-SystemJobScheduler" in script
     assert "Scheduling work ID" in script
     assert 'adb("shell", "input", "tap", "800", "440", check=False)' in script
-    assert 'adb("shell", "am", "start", "-W", "-n", MAIN_ACTIVITY, timeout=60)' in script
-    assert workflow.count("target: default") == 2
-    api26_matrix = workflow.split("          - api-level: 26\n", 1)[1].split(
-        "          - api-level: 35\n", 1
+    assert "launch_and_verify_main_activity(report, api_level)" in script
+    assert "topResumedActivity" in script and "mResumedActivity" in script
+    assert 'adb("shell", "pidof", PACKAGE' in script
+    assert "main_activity_launch_diagnostics" in script
+    assert "BLOCKED_EMULATOR_SYSTEM_SERVER_UNSTABLE" in script
+    assert "BLOCKED_EMULATOR_WEBVIEW_PROVIDER_MISSING" in script
+    assert 'adb("shell", "cmd", "webviewupdate", "getCurrentWebViewPackage"' in script
+    assert workflow.count("target: default") == 1
+    assert workflow.count("target: google_apis") == 2
+    api26_matrix = workflow.split("          - api-level: 26\\n", 1)[1].split(
+        "          - api-level: 35\\n", 1
     )[0]
+    api35_matrix = workflow.split("          - api-level: 35\\n", 1)[1]
     assert "target: google_apis" in api26_matrix
     assert "WebView system provider" in api26_matrix
+    assert "target: google_apis" in api35_matrix
+    assert "same WebView-capable Google APIs family proven by API 26 PASS" in api35_matrix
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
     assert 'label.strip().casefold() == "wait"' in script
@@ -287,3 +297,19 @@ def test_android_service_wait_rejects_the_literal_not_found_state():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     assert 'activity_service.strip().casefold().endswith(": found")' in script
     assert 'package_service.strip().casefold().endswith(": found")' in script
+
+
+def test_api35_main_activity_launch_requires_actual_resumed_component_and_process():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert "def resumed_activity_line(activity_state: str)" in script
+    assert "def launch_and_verify_main_activity(report: dict[str, object], api_level: int)" in script
+    assert 'PACKAGE in last_resumed and "MainActivity" in last_resumed and last_pid' in script
+    assert "main_activity_launch_diagnostics" in script
+    assert "main-activity-launch-failure.png" in script
+    assert "BLOCKED_APP_ACTIVITY_NOT_RESUMED" in script
+
+
+def test_api35_notification_prompt_is_pregranted_only_on_disposable_acceptance_emulator():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert "notification_permission_pregranted_for_test_before_first_launch" in script
+    assert "This test is about package-install consent, not notification consent." in script
