@@ -176,6 +176,11 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "persist-credentials: false" in workflow
     assert "contents: read" in workflow
     assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
+    assert "UI_DUMP_TIMEOUT_SECONDS = 90" in script
+    assert 'UI_DUMP_PATH = "/data/local/tmp/ai-council-auto-update-window.xml"' in script
+    assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
+    assert "system ui isn't responding" in script.casefold()
+    assert 'label.strip().casefold() == "wait"' in script
 
     for fragment in (
         "android-v{previous_name}",

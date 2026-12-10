@@ -20,6 +20,9 @@ PACKAGE = "com.mamoussa.aicouncil"
 MAIN_ACTIVITY = f"{PACKAGE}/.MainActivity"
 MAX_APK_BYTES = 30 * 1024 * 1024
 WAIT_SECONDS = 360
+UI_DUMP_TIMEOUT_SECONDS = 90
+UI_DUMP_READ_TIMEOUT_SECONDS = 30
+UI_DUMP_PATH = "/data/local/tmp/ai-council-auto-update-window.xml"
 ARTIFACTS = ROOT / "artifacts" / "android-auto-update"
 
 
@@ -90,11 +93,11 @@ def dump_ui() -> tuple[str, ET.Element | None]:
         "shell",
         "uiautomator",
         "dump",
-        "/sdcard/ai-council-auto-update-window.xml",
-        timeout=25,
+        UI_DUMP_PATH,
+        timeout=UI_DUMP_TIMEOUT_SECONDS,
         check=False,
     )
-    raw = adb("shell", "cat", "/sdcard/ai-council-auto-update-window.xml", timeout=15, check=False)
+    raw = adb("shell", "cat", UI_DUMP_PATH, timeout=UI_DUMP_READ_TIMEOUT_SECONDS, check=False)
     try:
         return raw, ET.fromstring(raw)
     except ET.ParseError:
@@ -119,6 +122,41 @@ def clickable_node(
     return None
 
 
+class AcceptanceBlocked(RuntimeError):
+    def __init__(self, message: str, classification: str) -> None:
+        super().__init__(message)
+        self.classification = classification
+
+
+def raise_if_tls_trust_blocked(raw: str) -> None:
+    if (
+        "Trust anchor for certification path not found" in raw
+        or "تعذر التحقق من أمان الاتصال" in raw
+    ):
+        raise AcceptanceBlocked(
+            "Android platform trust store rejected the HTTPS certificate chain; "
+            "certificate validation remains enforced.",
+            "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR",
+        )
+
+
+def recover_system_anr(root: ET.Element | None) -> bool:
+    if root is None:
+        return False
+    labels = [
+        " ".join((node.attrib.get("text", ""), node.attrib.get("content-desc", ""))).strip()
+        for node in root.iter()
+    ]
+    if not any("system ui isn't responding" in label.casefold() for label in labels):
+        return False
+    wait_button = clickable_node(root, lambda label: label.strip().casefold() == "wait")
+    if wait_button is None:
+        return False
+    tap_node(wait_button)
+    time.sleep(5)
+    return True
+
+
 def tap_node(node: ET.Element) -> None:
     bounds = node.attrib.get("bounds", "")
     match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
@@ -139,6 +177,9 @@ def wait_for_node(
     while time.monotonic() < deadline:
         raw, root = dump_ui()
         last_ui = raw
+        raise_if_tls_trust_blocked(raw)
+        if recover_system_anr(root):
+            continue
         node = clickable_node(root, matcher)
         if node is not None:
             return node
@@ -300,6 +341,9 @@ def main() -> int:
             )
             raw, root = dump_ui()
             last_ui = raw
+            raise_if_tls_trust_blocked(raw)
+            if recover_system_anr(root):
+                continue
             foreground_is_installer = any(
                 marker in last_activity.casefold() for marker in installer_markers
             )
@@ -375,7 +419,9 @@ def main() -> int:
         )
         return_code = 0
     except Exception as error:
-        report["status"] = "FAIL"
+        report["status"] = "BLOCKED" if isinstance(error, AcceptanceBlocked) else "FAIL"
+        if isinstance(error, AcceptanceBlocked):
+            report["functional_test_classification"] = error.classification
         report["error"] = str(error)
         return_code = 1
     finally:
