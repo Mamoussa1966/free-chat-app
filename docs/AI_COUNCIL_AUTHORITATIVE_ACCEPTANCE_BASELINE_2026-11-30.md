@@ -10782,3 +10782,73 @@ This section supersedes the preceding PR #205 state that described the JKS and f
 - Continuity Protocol update commit: `040c97105d068c282a258344126bfd7230a007a7`; new blob SHA `c6b5e9878e83b79032eb0eea316f6a3d9899b001`.
 - Owner release decision remains **PUBLIC BETA — GO**. G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. This Android-specific evidence update does not reopen or reclassify any unrelated or previously closed gate.
 - This baseline update is evidence-only; it does not change Production.
+
+
+---
+
+## 2026-12-10 — Android v1.0.16 three-platform updater acceptance final closure
+
+# Android v1.0.16 in-app automatic-update acceptance — final matrix closure
+
+Date: 2026-12-10
+Repository: Mamoussa1966/free-chat-app
+Protected Production branch: `gitops-v0.4-final`
+Final Production SHA: `5d19781a3cc8a827ca9924f8253012cf57b3b60a`
+Public release tested: `android-v1.0.16`, package `com.mamoussa.aicouncil`, versionCode 16
+APK SHA-256: `fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0`
+
+## Final outcome
+
+The three-platform updater acceptance is closed with two PASS results and one explicit platform compatibility block. API 26 and API 35 are PASS. API 23 is BLOCKED_PLATFORM_TLS_TRUST_ANCHOR. The API 35 `Broken pipe` report was an earlier infrastructure attempt and is superseded by the final API 35 PASS run below.
+
+## Per-platform evidence
+
+### Android API 26 — PASS
+- Matrix workflow: [#48560801624](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48560801624)
+- Job: `149202289573`
+- Tested Production SHA: `7cd707276fae08061706d42a9ce37b1d9aab968d`
+- Artifact: [#16413851655](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48560801624/artifacts/16413851655)
+- Artifact name: `android-auto-update-api-26-48560801624-1`
+- Archive SHA-256: `607b945eb5ee884808da1e2f7cd3fdb9347f0450b7f20cd530e6ae7dd8d4c646`
+- Evidence: previous APK checksum/install, resumed MainActivity, per-source install permission, PackageInstaller confirmation and user approval, installed versionCode 16, updated-app relaunch, WorkManager SystemJobScheduler initialization and periodic scheduling all passed.
+
+### Android API 23 — BLOCKED_PLATFORM_TLS_TRUST_ANCHOR
+- Matrix workflow: [#48560801624](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48560801624)
+- Job: `149202290398`
+- Tested Production SHA: `7cd707276fae08061706d42a9ce37b1d9aab968d`
+- Artifact: [#16413551059](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48560801624/artifacts/16413551059)
+- Artifact name: `android-auto-update-api-23-48560801624-1`
+- Archive SHA-256: `9baae068a7574e657b985aa1894ba263689533666ea28932bada4c0526ffc00c`
+- Evidence: previous v1.0.15 checksum/install and MainActivity launch passed; Android 6 WebView then returned `Trust anchor for certification path not found`; PackageInstaller did not open and installed version remained 15.
+- Classification: platform trust-store compatibility block, not proof of an app-code defect. No TLS bypass, custom CA injection, or trust-store modification.
+
+### Android API 35 — PASS
+- Final repair workflow: [#48575856730](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48575856730)
+- Job: `149256035339`
+- Exact tested Production SHA: `5d19781a3cc8a827ca9924f8253012cf57b3b60a`
+- Artifact: [#16420835208](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48575856730/artifacts/16420835208)
+- Artifact name: `android-auto-update-api-35-48575856730-1`
+- Archive SHA-256: `b0123e5ea89fa1f3c4eb2f83b31a248de4e72e438398b6fe7a6ce2e88f2e92f8`
+- Evidence: KVM-backed emulator boot, prior APK checksum/install, actual resumed MainActivity and live PID, install-source permission, PackageInstaller confirmation and approval, installed versionCode 16, updated-app relaunch, WorkManager SystemJobScheduler creation/enabling, and `Scheduling work ID`. `periodic_background_update_work=PASS`; `error=null`.
+
+## Corrective changes and why the final rerun was justified
+
+- PR #238 merged at `7cd707276fae08061706d42a9ce37b1d9aab968d`: required actual resumed MainActivity and live PID before updater assertions, added diagnostics, and selected the Google APIs/WebView-capable API 35 image.
+- PR #240 merged at `576a451c23fa965e01db7726337e61ab6ac8d08f`: enabled KVM only for API 35 and removed its TCG-only restart path. Its first repair push created zero jobs because the matrix condition was evaluated at job scope; no emulator test ran.
+- PR #241 merged at `d9b559dfbe2a33e6bcf8225218da2b793f6311a2`: moved event-specific API selection into `strategy.matrix.include`; repair pushes selected API 35 only, reusing API 23/26 evidence.
+- PR #242 merged at `5d19781a3cc8a827ca9924f8253012cf57b3b60a`: corrected the WorkManager evidence matcher to accept `WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService` plus `WM-SystemJobScheduler: Scheduling work ID`. This corrected a harness false negative and enabled the final API 35 PASS.
+- PR #242 exact-head CI [#48575429195](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48575429195): SUCCESS; 1,310 passed, 3 skipped; Production core gate PASS; release ZIP integrity/SHA-256 PASS.
+- Exact Production SHA checks: AI Council CI [#48575856764](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48575856764), HOTFIX164.15 [#48575856815](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48575856815), HOTFIX164.16 [#48575856734](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48575856734), HOTFIX164.17 [#48575856783](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48575856783), and read-only Controlled Account collection [#48575856807](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48575856807) completed SUCCESS. Controlled Account report classification remains separate; workflow execution SUCCESS is not a claim that the account report itself is fully PASS.
+
+## Scope, cost, and repeat policy
+
+- PRs #238–#242 changed the Android acceptance harness and contract tests only. No Android application source, APK, release/tag/asset, signer, TLS trust policy, user data, secret, external-account setting, production permission, billing, Cloudflare, Supabase/Auth/RLS or Production data was changed.
+- Immutable public APK `android-v1.0.16` remains unchanged. No APK rebuild or republish.
+- Strict $0 preserved: existing GitHub-hosted runners only; no paid service/API/provider inference. No TLS security bypass.
+- Do not repeat API 26 or API 35 successful tests absent relevant app/release/harness change or concrete regression. API 23 remains explicitly blocked until the hosted TLS chain is compatible with the Android 6 trust store or the supported platform scope changes.
+- Owner decision remains PUBLIC BETA — GO. This Android disposition does not reopen unrelated gates or change G9 CLOSED — PASS WITH RECORDED RESIDUALS.
+
+## Issue checkpoint
+
+Final matching Issue #79 comment: [#7591688609](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7591688609).
+
