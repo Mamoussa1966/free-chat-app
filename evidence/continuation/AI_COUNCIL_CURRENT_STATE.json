@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-10",
-  "snapshot_version": "2026-12-10.5",
-  "purpose": "Owner follow-up: the in-app Android Update banner is now reported missing. Latest public immutable APK remains v1.0.16; Production PR #245 changed only download-acceptance workflow and did not rebuild/publish an APK. Banner hiding is expected if installed versionCode is already 16; handset installed version is not independently verified. Evidence-only record sync; no Production mutation or test rerun.",
+  "snapshot_version": "2026-12-10.6",
+  "purpose": "Owner-confirmed canonical AI Council App Catalog download/share URL recorded across durable evidence records; documentation-only update on evidence branch, no Production mutation.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
@@ -15,18 +15,30 @@
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
+      "evidence_branch_head_before_sync": "cd415e577181f16923be91cfb412b6cce6c22169",
+      "production_branch": "gitops-v0.4-final",
       "production_head": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
       "production_branch_verified_from_github_ref": true,
-      "continuity_protocol_blob_sha": "31c65037ee624689586057db8f8ec6bda40ccbf1",
-      "current_state_previous_blob_sha": "55973e3f4629f2585f1ef036f2ebd7082f48a223",
-      "baseline_blob_sha": "946943b0e58c1c9547824ccbf1f35e251d028b07",
-      "report_blob_sha": "35b95e1249b9a4d0e94ef7d75fecd72a31ed4344",
-      "report_sha256": "e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a",
-      "latest_issue_79_comment_id": 7597541332,
+      "latest_issue_79_comment_before_sync": 7597657954,
+      "baseline_blob_sha_before_sync": "80f8d61c2e1d418bd193f9b84824a2231bd2a0cf",
+      "continuity_protocol_blob_sha_before_sync": "eeb7ca9e321b42a48f9e1d27915e87054f2fae81",
+      "current_state_blob_sha_before_sync": "f7bd8de4b8f4e7ca512247783b0488c8518c5acd",
+      "open_prs_checked": [
+        {
+          "number": 239,
+          "state": "OPEN",
+          "head_sha": "c7a76b53c57557e5116adbdd8dc2e4853b2aceaa",
+          "unrelated_to_link_reference": true
+        }
+      ],
+      "latest_merged_pr_at_production": 245,
+      "documentation_only": true,
       "production_mutation": false,
-      "tests_rerun": false,
+      "workflows_dispatched_or_rerun": false,
       "provider_api_calls": 0,
-      "paid_operations": 0
+      "paid_operations": 0,
+      "report_path": "evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md",
+      "report_sha256": "eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f"
     },
     "latest_issue_79_comment_before_this_snapshot": 7579895669,
     "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
@@ -38,7 +50,8 @@
     "latest_issue_79_comment_id": 7495417184,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
-    "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d"
+    "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
+    "latest_issue_comment_before_snapshot": 7597657954
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -4313,5 +4326,34 @@
     "owner_release_decision": "PUBLIC BETA — GO",
     "closed_gates_reopened": false,
     "issue_79_comment_id": 7597657954
+  },
+  "owner_link_reference": {
+    "reference_type": "canonical_download_share_page",
+    "service": "AI Council App Catalog on Render",
+    "canonical_url": "https://ai-council-app-catalog.onrender.com/download/?utm_source=chatgpt.com",
+    "exact_aliases": [
+      "أرسل لي رابط صفحة AI Council App Catalog للتحميل.",
+      "رابط صفحة تنزيل ومشاركة تطبيق AI Council من كتالوج التطبيقات (App Catalog) على Render"
+    ],
+    "recommended_short_request": "أرسل لي رابط صفحة AI Council App Catalog للتحميل.",
+    "retrieval_rule": "Return canonical_url verbatim; preserve /download/ and utm_source query parameter; do not substitute Streamlit, APK release or another Render link; ask one clarification question if destination is ambiguous.",
+    "disallowed_substitutions": [
+      "Streamlit app runtime URL",
+      "Streamlit sharing/admin dashboard",
+      "APK release asset URL",
+      "ai-council-share-page.onrender.com"
+    ],
+    "owner_confirmed_on": "2026-12-10",
+    "provenance": "Explicitly supplied and corrected by the repository owner in this conversation; not independently revalidated in this records task.",
+    "standalone_record": "evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md",
+    "standalone_report_sha256": "eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f"
+  },
+  "continuity": {
+    "canonical_app_catalog_url_record": {
+      "url": "https://ai-council-app-catalog.onrender.com/download/?utm_source=chatgpt.com",
+      "request_phrase": "أرسل لي رابط صفحة AI Council App Catalog للتحميل.",
+      "report_path": "evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md",
+      "report_sha256": "eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f"
+    }
   }
 }

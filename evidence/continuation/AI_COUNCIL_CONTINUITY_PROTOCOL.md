@@ -661,3 +661,13 @@ A request to provide an existing download link, inspect current state, or synchr
 - The daily automation already contains the requested anti-repeat, no closed-gate reopening, exact-operation authorization, delta-only reporting and three-layer evidence rules. Preserve its existing enabled DAILY / Asia-Riyadh report-only schedule; no schedule or privilege change is needed.
 - Standalone report: `evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md`; SHA-256 `885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0`; report commit `dbaf23ff27228c5037f7a6bd97b8319bf3de18ff`.
 - No Production mutation, APK rebuild/publication, test rerun, account/configuration mutation, provider call or paid operation occurred. Strict $0 preserved. Owner release decision remains `PUBLIC BETA — GO`; no closed gate was reopened.
+
+ 
+## Owner-confirmed canonical AI Council App Catalog download/share URL — 2026-12-10
+
+Use this exact owner-confirmed URL whenever the user asks for the AI Council App Catalog download/share page:
+https://ai-council-app-catalog.onrender.com/download/?utm_source=chatgpt.com
+
+The short request “أرسل لي رابط صفحة AI Council App Catalog للتحميل.” is the explicit retrieval phrase. The fuller equivalent is “رابط صفحة تنزيل ومشاركة تطبيق AI Council من كتالوج التطبيقات (App Catalog) على Render.” Never substitute the Streamlit runtime URL, Streamlit sharing/admin dashboard, an APK release asset, any other Render page, or the previously incorrect `ai-council-share-page.onrender.com`. Preserve the `/download/` path and query string exactly. Do not guess; clarify if ambiguous.
+
+Owner-confirmed source: conversation dated 2026-12-10. Standalone evidence note: `evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md`; SHA-256 `eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f`. This record does not claim independent revalidation of the target page and authorizes no Production change. Personal memory was also updated for future retrieval.

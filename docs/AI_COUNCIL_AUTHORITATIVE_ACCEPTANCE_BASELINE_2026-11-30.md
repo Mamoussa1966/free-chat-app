@@ -11025,3 +11025,15 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 - Current State snapshot `2026-12-10.5` synchronization commit: `2b56ce31cfc59d810e052b75199cc591a8cf2cd1`.
 - Standalone report GitHub blob SHA: `65e01ef07a7175a1d298a888d6e6ec05c1492d9b`; report SHA-256 remains `885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0`.
 - Live protected Production SHA was re-read as `9c1d4fca90692fae63b309e47c07dc61bdc0927e`; unchanged.
+
+ 
+## Owner-confirmed canonical AI Council App Catalog download/share URL — 2026-12-10
+
+- Exact owner-supplied URL (preserve verbatim): https://ai-council-app-catalog.onrender.com/download/?utm_source=chatgpt.com
+- The phrases “أرسل لي رابط صفحة AI Council App Catalog للتحميل” and “رابط صفحة تنزيل ومشاركة تطبيق AI Council من كتالوج التطبيقات (App Catalog) على Render” refer to this exact page.
+- Preferred short request: “أرسل لي رابط صفحة AI Council App Catalog للتحميل.”
+- Do not substitute the Streamlit runtime URL, Streamlit sharing/admin dashboard, an APK release asset, another Render page, or the previously mis-supplied `ai-council-share-page.onrender.com` URL.
+- Do not guess, shorten, reconstruct, or strip the query string. If the requested destination is ambiguous, ask one direct clarification question rather than returning an alternative URL.
+- Owner supplied and confirmed the URL in the 2026-12-10 conversation. This is a durable reference record, not a claim of independent page revalidation.
+- Standalone record: [evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md](./evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md); SHA-256: `eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f`.
+- This is documentation-only on the evidence branch. No Production source, deployment, APK/release, service configuration, secret, permission, account, billing, or user data was changed; no workflow was rerun and no paid/provider operation occurred. Strict $0 preserved.
