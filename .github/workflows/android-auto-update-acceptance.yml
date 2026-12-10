@@ -39,9 +39,9 @@ jobs:
             target: default
           - api-level: 26
             arch: x86
-            # The AOSP image keeps the real Settings/PackageInstaller UI but avoids
-            # unnecessary Google background services on the TCG acceptance runner.
-            target: default
+            # Android 8 AOSP images can omit the WebView system provider required by MainActivity.
+            # The Google APIs image supplies WebView plus the real Settings/PackageInstaller UI.
+            target: google_apis
           - api-level: 35
             arch: x86_64
             # Full AOSP Settings/PackageInstaller UI without Google background services.
