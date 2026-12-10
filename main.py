@@ -5329,8 +5329,10 @@ def _render_main_room_shell() -> None:
             height: 66.6667vw;
         }
 
-        /* Hide Streamlit's developer/share toolbar, retaining the sidebar toggle. */
-        div[data-testid="stToolbar"] {
+        /* Hide right-side developer/share actions while preserving the header
+           and its left-side sidebar toggle for participant and history access. */
+        div[data-testid="stToolbarActions"],
+        div[data-testid="stAppDeployButton"] {
             display: none !important;
         }
         #MainMenu {
