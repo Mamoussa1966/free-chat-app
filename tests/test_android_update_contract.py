@@ -187,7 +187,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert '.strip().casefold().endswith(": found")' in script
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert 'last_tls_log_scan_at >= 10' in script
-    assert '"chromium:E", "X509Util:E"' in script
+    assert '"chromium:E", "X509Util:V"' in script
     assert "minimum_uptime_seconds=240" in script
     assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
     assert "prepare_api35_tcg_emulator()" in script
