@@ -3888,9 +3888,11 @@
     "report_sha256": "97e0d68f3af15f5e48ac78697e966953e8d27d05eca998fa9b23295be3e65ad2",
     "production_sha": "5d19781a3cc8a827ca9924f8253012cf57b3b60a",
     "latest_issue_79_comment_id": 7591688609,
-    "current_state_previous_blob_sha": "dd0eae309d6bca8d2c37b327a7179450586a3cfe",
+    "current_state_previous_blob_sha": "0f77f901191a57182780551dddca4c20c74053de",
     "current_state_report_commit": "5436c8f0b355348c3eb2ab3b5dd8df3a3061c978",
-    "current_state_sync_commit_before_hash_correction": "b04d55d033dbdfa598e1af6232481920fc1df690"
+    "current_state_sync_commit_before_hash_correction": "b04d55d033dbdfa598e1af6232481920fc1df690",
+    "continuity_protocol_update_commit": "87081e792257679afb28e4a1486667858d4d21fa",
+    "continuity_protocol_blob_sha": "03272168f264e16ab381fed535e025af9cfc8f66"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4171,5 +4173,10 @@
     "report_sha256": "97e0d68f3af15f5e48ac78697e966953e8d27d05eca998fa9b23295be3e65ad2",
     "report_commit": "5436c8f0b355348c3eb2ab3b5dd8df3a3061c978",
     "issue_comment_id": 7591688609
+  },
+  "continuity_protocol_latest_update": {
+    "commit": "87081e792257679afb28e4a1486667858d4d21fa",
+    "blob_sha": "03272168f264e16ab381fed535e025af9cfc8f66",
+    "summary": "Superseded the stale Android API 23/26/35 all-NOT_EXECUTED paragraph with final API26 PASS, API23 TLS platform block, and API35 PASS evidence."
   }
 }
