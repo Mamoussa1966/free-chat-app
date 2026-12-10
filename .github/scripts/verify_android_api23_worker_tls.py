@@ -64,13 +64,13 @@ def main() -> int:
             raise RuntimeError(f"Probe APK missing: {APK}")
         devices = run(["adb", "devices", "-l"])
         report["adb_devices"] = devices
-        if "emulator-" not in devices or "\tdevice" not in devices:
-            raise RuntimeError("No booted Android emulator is visible through ADB.")
+        emulator_serial = find_booted_emulator(devices)
+        report["emulator_serial"] = emulator_serial
 
-        run(["adb", "install", "-r", str(APK)])
-        run(["adb", "logcat", "-c"])
+        run(["adb", "-s", emulator_serial, "install", "-r", str(APK)])
+        run(["adb", "-s", emulator_serial, "logcat", "-c"])
         run([
-            "adb", "shell", "am", "start",
+            "adb", "-s", emulator_serial, "shell", "am", "start",
             "-n", ACTIVITY,
         ])
 
