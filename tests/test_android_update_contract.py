@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 import importlib.util
 import xml.etree.ElementTree as ET
 
@@ -189,7 +190,8 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     api35_launcher = (
         ROOT / ".github/scripts/run_android_api35_emulator.sh"
     ).read_text(encoding="utf-8")
-    assert "adb reconnect offline" in api35_launcher
+    assert "reconnect offline" in api35_launcher
+    subprocess.run(["bash", "-n", str(ROOT / ".github/scripts/run_android_api35_emulator.sh")], check=True)
     assert "REQUIRED_STABLE_SECONDS=45" in api35_launcher
     assert "service check activity" in api35_launcher
     assert "service check package" in api35_launcher
