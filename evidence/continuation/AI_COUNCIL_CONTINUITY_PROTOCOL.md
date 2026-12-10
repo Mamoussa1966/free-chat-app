@@ -646,3 +646,18 @@ The earlier historical paragraph stating that Android API 23/26/35 acceptance wa
 The owner's current instruction requires **operation-specific Production authorization**. Any earlier broad or blanket delegation (including a general “do whatever is needed” instruction) is not sufficient authorization for a new Production mutation. Before any Production build/release publication, merge, deployment, workflow dispatch/rerun, or account/configuration mutation, the current task must explicitly name the bounded operation and its target (for example, the named PR to merge, exact APK release to publish, Worker to deploy, or individual setting to change).
 
 A request to provide an existing download link, inspect current state, or synchronize documentation/records authorizes only those read/evidence actions; it does not authorize rebuilding or publishing an APK, changing application code, or altering Production. Evidence-branch documentation synchronization is separate from Production. Preserve the existing strict $0, no-secrets, anti-repeat, closed-gate, and delta-only requirements.
+
+
+---
+
+## Owner follow-up — update banner visibility and existing APK link (2026-12-10)
+
+- The owner's latest observation is that the Android in-app Update button/banner has disappeared. Record it as owner-reported; do not claim the installed handset version was independently read.
+- The only current public APK is immutable `android-v1.0.16`, versionCode 16, release ID `475969075`, APK asset `857780032`, SHA-256 `fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0`.
+- Direct link: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk
+- At Production SHA `9c1d4fca90692fae63b309e47c07dc61bdc0927e`, updater source hides the banner when latest release versionCode <= installed versionCode. If the handset is already on v1.0.16, no banner is expected. Keep this conditional until handset version is actually evidenced.
+- PR #245 changed only the Catalog Download Visual Acceptance workflow; it did not alter Android app source or create a new APK/release. A request for the current APK link is not authorization to rebuild or publish.
+- Existing exact evidence is reused: PR CI `48622136415`, PR visual `48622136288`, post-merge Catalog Visual `48622510569` / artifact `16445155533`, AI Council CI `48622510530`, HOTFIX164.15 `48622510601`, HOTFIX164.16 `48622510437`, HOTFIX164.17 `48622510355`; all SUCCESS. Controlled Account `48622510370` remains report-classified `PARTIAL_UNVERIFIED`.
+- The daily automation already contains the requested anti-repeat, no closed-gate reopening, exact-operation authorization, delta-only reporting and three-layer evidence rules. Preserve its existing enabled DAILY / Asia-Riyadh report-only schedule; no schedule or privilege change is needed.
+- Standalone report: `evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md`; SHA-256 `885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0`; report commit `dbaf23ff27228c5037f7a6bd97b8319bf3de18ff`.
+- No Production mutation, APK rebuild/publication, test rerun, account/configuration mutation, provider call or paid operation occurred. Strict $0 preserved. Owner release decision remains `PUBLIC BETA — GO`; no closed gate was reopened.
