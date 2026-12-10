@@ -18,6 +18,7 @@ ARTIFACT_DIR="artifacts/android-auto-update"
 LOG_FILE="${RUNNER_TEMP:-/tmp}/ai-council-api35-emulator.log"
 EMU_PID=""
 FAILURE_REASON=""
+ACCEPTANCE_STARTED=0
 
 mkdir -p "$ANDROID_AVD_HOME" "$ARTIFACT_DIR"
 SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -45,11 +46,15 @@ collect_failure_evidence() {
     echo "--- emulator log tail ---"
     tail -n 180 "$LOG_FILE" 2>/dev/null || true
   } > "$ARTIFACT_DIR/api35-emulator-launch-diagnostics.txt"
-  python3 - "$ARTIFACT_DIR/api35-emulator-launch-result.json" "$exit_code" "${FAILURE_REASON:-unspecified}" <<'PY'
+  local classification="NOT_EXECUTED_EMULATOR_STARTUP_FAILURE"
+  if [[ "$ACCEPTANCE_STARTED" -eq 1 ]]; then
+    classification="ACCEPTANCE_SCRIPT_EXECUTED_FAILURE"
+  fi
+  python3 - "$ARTIFACT_DIR/api35-emulator-launch-result.json" "$exit_code" "${FAILURE_REASON:-unspecified}" "$classification" <<'PY'
 import json, sys
 from pathlib import Path
 Path(sys.argv[1]).write_text(json.dumps({
-    "classification": "NOT_EXECUTED_EMULATOR_STARTUP_FAILURE",
+    "classification": sys.argv[4],
     "exit_code": int(sys.argv[2]),
     "failure_reason": sys.argv[3],
 }, indent=2) + "\n", encoding="utf-8")
@@ -176,4 +181,5 @@ if [[ "$unlocked" -ne 1 ]]; then
 fi
 
 echo "API35_EMULATOR_BOOTSTRAP=PASS"
+ACCEPTANCE_STARTED=1
 python3 .github/scripts/verify_android_auto_update.py
