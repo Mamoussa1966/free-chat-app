@@ -198,6 +198,80 @@ def wait_for_node(
     raise RuntimeError(f"Timed out waiting for {description}. Last UI: {last_ui[-5000:]}")
 
 
+def capture_screenshot(path: Path) -> bool:
+    screenshot = subprocess.run(
+        ["adb", "exec-out", "screencap", "-p"],
+        check=False,
+        capture_output=True,
+        timeout=30,
+    )
+    if screenshot.returncode != 0 or not screenshot.stdout:
+        return False
+    path.write_bytes(screenshot.stdout)
+    return True
+
+
+def wait_for_android_services(
+    *,
+    minimum_uptime_seconds: int = 0,
+    timeout_seconds: int = 300,
+    stable_seconds: int = 15,
+) -> None:
+    deadline = time.monotonic() + timeout_seconds
+    stable_since: float | None = None
+    last_state = ""
+    while time.monotonic() < deadline:
+        boot_complete = adb("shell", "getprop", "sys.boot_completed", check=False).strip()
+        uptime_text = adb("shell", "cat", "/proc/uptime", check=False)
+        uptime_match = re.match(r"([0-9]+(?:\\.[0-9]+)?)", uptime_text.strip())
+        uptime_seconds = float(uptime_match.group(1)) if uptime_match else 0.0
+        activity_service = adb("shell", "service", "check", "activity", check=False)
+        package_service = adb("shell", "service", "check", "package", check=False)
+        ready = (
+            boot_complete == "1"
+            and uptime_seconds >= minimum_uptime_seconds
+            and "found" in activity_service.casefold()
+            and "found" in package_service.casefold()
+        )
+        last_state = (
+            f"boot={boot_complete}; uptime={uptime_seconds:.1f}; "
+            f"activity={activity_service.strip()}; package={package_service.strip()}"
+        )
+        if ready:
+            if stable_since is None:
+                stable_since = time.monotonic()
+            elif time.monotonic() - stable_since >= stable_seconds:
+                return
+        else:
+            stable_since = None
+        time.sleep(5)
+    raise AcceptanceBlocked(
+        "Android system services did not remain ready after emulator startup: " + last_state,
+        "BLOCKED_EMULATOR_SYSTEM_SERVER_UNSTABLE",
+    )
+
+
+def prepare_api35_tcg_emulator() -> None:
+    adb("root", check=False)
+    adb("wait-for-device", timeout=120)
+    current = adb("shell", "getprop", "ro.hw_timeout_multiplier", check=False).strip()
+    if current != "10":
+        adb("shell", "setprop", "ro.hw_timeout_multiplier", "10", check=False)
+    configured = adb("shell", "getprop", "ro.hw_timeout_multiplier", check=False).strip()
+    if configured != "10":
+        raise AcceptanceBlocked(
+            "The API 35 TCG emulator did not accept ro.hw_timeout_multiplier=10.",
+            "BLOCKED_EMULATOR_TCG_TIMEOUT_MULTIPLIER_UNAVAILABLE",
+        )
+    # The multiplier is read by framework services at startup. Restart only the
+    # emulator's Android framework; this does not touch the host or any release.
+    adb("shell", "stop", check=False)
+    time.sleep(5)
+    adb("shell", "start", check=False)
+    adb("wait-for-device", timeout=120)
+    wait_for_android_services(timeout_seconds=360, stable_seconds=20)
+
+
 def capture_evidence(report: dict[str, object]) -> None:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     try:
@@ -205,16 +279,16 @@ def capture_evidence(report: dict[str, object]) -> None:
         report["foreground_activity_at_capture"] = adb(
             "shell", "dumpsys", "activity", "activities", check=False
         )[-12000:]
-        raw, _ = dump_ui()
-        (ARTIFACTS / "final-window.xml").write_text(raw, encoding="utf-8")
-        screenshot = subprocess.run(
-            ["adb", "exec-out", "screencap", "-p"],
-            check=False,
-            capture_output=True,
-            timeout=30,
-        )
-        if screenshot.returncode == 0 and screenshot.stdout:
-            (ARTIFACTS / "final-screen.png").write_bytes(screenshot.stdout)
+        if int(report.get("api_level", 0)) == 23:
+            (ARTIFACTS / "final-window.xml").write_text(
+                "API 23: UIAutomator is unavailable in this system image; "
+                "installer foreground activity and screenshots are used instead.\\n",
+                encoding="utf-8",
+            )
+        else:
+            raw, _ = dump_ui()
+            (ARTIFACTS / "final-window.xml").write_text(raw, encoding="utf-8")
+        capture_screenshot(ARTIFACTS / "final-screen.png")
         logcat = adb("logcat", "-d", "-t", "6000", timeout=30, check=False)
         (ARTIFACTS / "logcat.txt").write_text(logcat, encoding="utf-8")
     except Exception as error:  # preserve the primary acceptance outcome
@@ -251,6 +325,14 @@ def main() -> int:
         if api_level < 23:
             raise RuntimeError(f"Device API {api_level} is below the declared minSdk 23.")
         if api_level == 23:
+            # Android 6 images can complete a first-boot cryptfs restart after the
+            # emulator action's initial boot-complete signal. Wait for stable system
+            # services and a mature uptime before installing or launching the app.
+            wait_for_android_services(
+                minimum_uptime_seconds=240,
+                timeout_seconds=600,
+                stable_seconds=20,
+            )
             # Dismiss the stock Android 6 Launcher3 first-run coach mark if present.
             # This is a launcher-only onboarding overlay, not an install-consent screen.
             adb("shell", "input", "tap", "800", "440", check=False)
@@ -258,6 +340,10 @@ def main() -> int:
             # Android 6 uses the legacy global unknown-sources setting rather than
             # Android 8+'s per-source REQUEST_INSTALL_PACKAGES app-op.
             adb("shell", "settings", "put", "secure", "install_non_market_apps", "1")
+        elif api_level >= 35:
+            # TCG emulation is much slower than physical hardware; increase the
+            # framework timeout multiplier before the acceptance flow starts.
+            prepare_api35_tcg_emulator()
 
         release_base = (
             "https://github.com/Mamoussa1966/free-chat-app/releases/download/"
@@ -360,25 +446,55 @@ def main() -> int:
             last_activity = adb(
                 "shell", "dumpsys", "activity", "activities", check=False
             )
-            raw, root = dump_ui()
-            last_ui = raw
-            raise_if_tls_trust_blocked(raw)
-            if recover_system_anr(root):
-                continue
-            foreground_is_installer = any(
-                marker in last_activity.casefold() for marker in installer_markers
+            resumed_line = next(
+                (
+                    line for line in last_activity.splitlines()
+                    if "mResumedActivity" in line or "topResumedActivity" in line
+                ),
+                "",
             )
-            if foreground_is_installer:
-                button = clickable_node(root, install_button)
-                if button is not None:
+            foreground_is_installer = any(
+                marker in resumed_line.casefold() for marker in installer_markers
+            )
+            if api_level == 23:
+                # The API 23 google/default image does not expose a usable
+                # UiAutomation launcher. Verify the actual system installer activity,
+                # retain its screenshot, then approve via the focused Install button.
+                last_ui = (
+                    "API 23 installer consent observed through resumed PackageInstaller "
+                    "activity; accessibility tree intentionally not used."
+                )
+                if foreground_is_installer:
                     confirmation_seen = True
                     if not confirmation_tapped:
-                        (ARTIFACTS / "package-installer-confirmation.xml").write_text(
-                            raw, encoding="utf-8"
-                        )
-                        tap_node(button)
+                        if not capture_screenshot(
+                            ARTIFACTS / "package-installer-confirmation.png"
+                        ):
+                            raise RuntimeError(
+                                "PackageInstaller was foreground but its confirmation "
+                                "screen could not be captured."
+                            )
+                        adb("shell", "input", "keyevent", "22")
+                        adb("shell", "input", "keyevent", "66")
                         confirmation_tapped = True
                         time.sleep(3)
+            else:
+                raw, root = dump_ui()
+                last_ui = raw
+                raise_if_tls_trust_blocked(raw)
+                if recover_system_anr(root):
+                    continue
+                if foreground_is_installer:
+                    button = clickable_node(root, install_button)
+                    if button is not None:
+                        confirmation_seen = True
+                        if not confirmation_tapped:
+                            (ARTIFACTS / "package-installer-confirmation.xml").write_text(
+                                raw, encoding="utf-8"
+                            )
+                            tap_node(button)
+                            confirmation_tapped = True
+                            time.sleep(3)
             time.sleep(2)
 
         final_version = installed_version_code()
@@ -406,6 +522,7 @@ def main() -> int:
         else:
             report["notification_permission_pregranted_for_test"] = False
 
+        adb("logcat", "-c", check=False)
         adb("shell", "am", "force-stop", PACKAGE)
         adb("shell", "am", "start", "-n", MAIN_ACTIVITY, timeout=30)
         resumed = False
@@ -423,9 +540,36 @@ def main() -> int:
         if not resumed:
             raise RuntimeError("The updated application did not return to the resumed state.")
 
-        scheduled_jobs = adb("shell", "dumpsys", "jobscheduler", check=False)
-        if "androidx.work.impl.background.systemjob.SystemJobService" not in scheduled_jobs:
-            raise RuntimeError("The updated app did not register its periodic WorkManager update job.")
+        workmanager_deadline = time.monotonic() + 90
+        workmanager_log = ""
+        scheduled_lines: list[str] = []
+        service_enabled_lines: list[str] = []
+        while time.monotonic() < workmanager_deadline:
+            workmanager_log = adb("logcat", "-d", "-t", "6000", check=False)
+            scheduled_lines = [
+                line for line in workmanager_log.splitlines()
+                if "WM-SystemJobScheduler" in line and "Scheduling work ID" in line
+            ]
+            service_enabled_lines = [
+                line for line in workmanager_log.splitlines()
+                if "WM-PackageManagerHelper" in line
+                and "androidx.work.impl.background.systemjob.SystemJobService enabled" in line
+            ]
+            if scheduled_lines and service_enabled_lines:
+                break
+            time.sleep(3)
+        report["periodic_background_update_diagnostics"] = {
+            "system_job_service_enabled": bool(service_enabled_lines),
+            "scheduler_log_lines": scheduled_lines[-5:],
+        }
+        if not scheduled_lines or not service_enabled_lines:
+            report["jobscheduler_dump_tail"] = adb(
+                "shell", "dumpsys", "jobscheduler", check=False
+            )[-8000:]
+            raise RuntimeError(
+                "The updated app did not provide WorkManager SystemJobScheduler "
+                "registration evidence within 90 seconds."
+            )
         report["periodic_background_update_work"] = "PASS"
 
         fatal = adb("logcat", "-d", "-t", "6000", check=False)
