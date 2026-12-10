@@ -10852,3 +10852,31 @@ The three-platform updater acceptance is closed with two PASS results and one ex
 
 Final matching Issue #79 comment: [#7591688609](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7591688609).
 
+
+
+---
+
+## Android API 23 raw TLS probe to the existing workers.dev hostname — PASS (2026-12-10)
+
+This result closes only the isolated raw-TLS compatibility question for the tested `workers.dev` endpoint. It does **not** replace or reclassify the earlier Android API 23 WebView updater result for the Streamlit host.
+
+- PR [#243](https://github.com/Mamoussa1966/free-chat-app/pull/243) was squash-merged into protected `gitops-v0.4-final`.
+- Merge commit / Production HEAD after merge: `588a890b704ca2f399860b5911d3895ba784fbe8`.
+- Exact tested PR head: `b76d346439965dbe94eeb2b53846718cd14b3f3b`.
+- Android API 23 TLS workflow run [#48607859922](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48607859922), job `149371922666`: SUCCESS.
+- Evidence artifact [#16433204627](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48607859922/artifacts/16433204627), name `android-api23-workers-tls-48607859922-1`, archive SHA-256 `8872d1fc738c4db4d9e3fc76ec8b125ba3f288854e3f123997d2984cca404d0e`.
+- Exact host: `ai-council-cloudflare-canary.electroplating-engineer.workers.dev`.
+- Result: `RESULT=PASS`; TLS protocol `TLSv1.2`; cipher `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`; Android platform trust validation PASS; default HTTPS hostname verification PASS; certificate chain count 3.
+- Certificate path observed: leaf subject `CN=electroplating-engineer.workers.dev`, issuer `CN=WE1,O=Google Trust Services,C=US`; intermediate WE1 issued by GTS Root R4; GTS Root R4 chains to GlobalSign Root CA. Leaf SHA-256 `8EC795A801FDCF6FAB2B7B052E0AF1BA5E2970ABA03E85B6A0854B08E2386363`.
+- Probe scope was TCP connect + TLS handshake + default HTTPS hostname verifier only. `http_request_sent=false`; `worker_http_invocation_expected=false`; no HTTP request or application data was sent. No custom TrustManager, custom CA, certificate override, or TLS-validation bypass.
+- Harness correction: use KVM for API 23 on the existing GitHub-hosted runner; make the KVM preflight diagnostic non-fatal while applying the udev permission rule; parse whitespace-delimited `adb devices -l` rows and bind all subsequent ADB commands to the detected emulator serial. This removed the prior emulator boot / ADB detection false negatives.
+- AI Council CI exact PR head run [#48607859582](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48607859582): SUCCESS, including the frozen HOTFIX164.30 identity check, full regression suite, release ZIP and SHA-256 verification.
+- Cost/scope: existing GitHub-hosted runner only; no paid runner or external API/provider call. Test/harness-only merge. No Android application source, APK, release, signer, TLS policy, Worker code/deployment, Cloudflare setting, secret, billing, Supabase/Auth/RLS setting, permission, user data, or Production data changed.
+
+### Required separation from the Android API 23 updater gate
+
+The prior updater matrix finding remains **API 23 — BLOCKED_PLATFORM_TLS_TRUST_ANCHOR** for the separately hosted Streamlit page loaded by Android WebView (run [#48560801624](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48560801624), artifact [#16413551059](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48560801624/artifacts/16413551059)). This new PASS is for the workers.dev canary hostname using a raw SSLSocket probe. Different hostname and client path; it does not demonstrate that the Streamlit WebView chain is trusted, does not cause PackageInstaller to open, and does not close the updater acceptance gate. Do not reclassify the updater matrix based on this probe.
+
+The API 26 and API 35 updater PASS evidence remains reusable and must not be rerun without a concrete regression. Owner release decision remains **PUBLIC BETA — GO**. This addendum does not reopen unrelated gates, including G9.
+
+PR result discussion: [#7595134990](https://github.com/Mamoussa1966/free-chat-app/pull/243#issuecomment-7595134990).
