@@ -104,12 +104,16 @@ def main() -> int:
                 (line for line in captured.splitlines() if "RESULT=FAIL" in line),
                 "",
             )
-            classification = (
-                "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR"
-                if "Trust anchor for certification path not found" in captured
-                or "SSLHandshakeException" in captured
-                else "TLS_PROBE_FAILED"
-            )
+            if "Trust anchor for certification path not found" in captured:
+                classification = "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR"
+            elif "SSLPeerUnverifiedException" in captured:
+                classification = "BLOCKED_TLS_HOSTNAME_VERIFICATION"
+            elif "SSLHandshakeException" in captured:
+                classification = "TLS_HANDSHAKE_REJECTED"
+            elif "SocketTimeoutException" in captured:
+                classification = "TLS_CONNECT_OR_HANDSHAKE_TIMEOUT"
+            else:
+                classification = "TLS_PROBE_FAILED"
             report.update({
                 "status": classification,
                 "result_line": result_line,
