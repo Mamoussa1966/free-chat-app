@@ -15,6 +15,7 @@ on:
     paths:
       - ".github/workflows/android-auto-update-acceptance.yml"
       - ".github/scripts/verify_android_auto_update.py"
+      - ".github/scripts/run_android_api35_emulator.sh"
       - "tests/test_android_update_contract.py"
   # Permit an owner-triggered rerun without rebuilding or publishing an APK.
   workflow_dispatch:
@@ -27,7 +28,7 @@ jobs:
     name: Auto-update previous release to current release on Android API ${{ matrix.api-level }}
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -54,7 +55,15 @@ jobs:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
-      - name: Install, launch, and verify the in-app automatic updater
+      - name: Install, launch, and verify the in-app updater on Android API 35 (resilient TCG bootstrap)
+        if: ${{ matrix.api-level == 35 }}
+        shell: bash
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        run: bash .github/scripts/run_android_api35_emulator.sh
+
+      - name: Install, launch, and verify the in-app updater on Android API 23/26
+        if: ${{ matrix.api-level != 35 }}
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: ${{ matrix.api-level }}
