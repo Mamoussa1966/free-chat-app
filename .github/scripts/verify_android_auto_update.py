@@ -333,6 +333,7 @@ def main() -> int:
                 timeout_seconds=600,
                 stable_seconds=20,
             )
+            report["api23_emulator_system_services_stable"] = "PASS"
             # Dismiss the stock Android 6 Launcher3 first-run coach mark if present.
             # This is a launcher-only onboarding overlay, not an install-consent screen.
             adb("shell", "input", "tap", "800", "440", check=False)
@@ -344,6 +345,8 @@ def main() -> int:
             # TCG emulation is much slower than physical hardware; increase the
             # framework timeout multiplier before the acceptance flow starts.
             prepare_api35_tcg_emulator()
+            report["api35_tcg_timeout_multiplier"] = "10"
+            report["api35_android_framework_restart"] = "PASS"
 
         release_base = (
             "https://github.com/Mamoussa1966/free-chat-app/releases/download/"
