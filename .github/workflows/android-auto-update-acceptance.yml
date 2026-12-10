@@ -25,34 +25,14 @@ permissions:
 jobs:
   automatic-update:
     name: Auto-update previous release to current release on Android API ${{ matrix.api-level }}
-    # A workflow-only repair push reruns only the API 35 target whose runner setup changed.
-    # New APK releases and deliberate manual runs still exercise the full 23/26/35 matrix.
-    if: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'push' || matrix.api-level == 35) }}
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - api-level: 23
-            arch: x86
-            # The AOSP image avoids unnecessary Google background services on
-            # this legacy TCG target; Settings and PackageInstaller remain present.
-            target: default
-            hardware-acceleration: false
-          - api-level: 26
-            arch: x86
-            # Android 8 AOSP images can omit the WebView system provider required by MainActivity.
-            # The Google APIs image supplies WebView plus the real Settings/PackageInstaller UI.
-            target: google_apis
-            hardware-acceleration: false
-          - api-level: 35
-            arch: x86_64
-            # API 35 AOSP/TCG lost ADB and system services before launching MainActivity.
-            # Use the same WebView-capable Google APIs family proven by API 26 PASS.
-            target: google_apis
-            # API 35 x86_64 TCG boot timed out with ADB broken pipe; this target uses KVM.
-            hardware-acceleration: true
+        # Repair pushes test only API35; APK publication and manual runs test the full matrix.
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"api-level":35,"arch":"x86_64","target":"google_apis","hardware-acceleration":true}]' || '[{"api-level":23,"arch":"x86","target":"default","hardware-acceleration":false},{"api-level":26,"arch":"x86","target":"google_apis","hardware-acceleration":false},{"api-level":35,"arch":"x86_64","target":"google_apis","hardware-acceleration":true}]') }}
     steps:
       - name: Check out the exact Production source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
