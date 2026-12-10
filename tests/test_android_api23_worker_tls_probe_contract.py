@@ -53,3 +53,22 @@ def test_api23_worker_probe_uses_platform_trust_and_strict_hostname_validation_w
     assert 'worker_http_invocation_expected": False' in runner
     assert 'api-level: 23' in workflow
     assert 'worker_http_invocation_expected' in source or 'http_request_sent=false' in source
+
+
+
+def test_api23_tls_probe_uses_kvm_and_preserves_runner_diagnostics():
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    assert "Enable KVM for Android API 23 emulator" in workflow
+    assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
+    assert "disable-linux-hw-accel: false" in workflow
+    assert "disable-linux-hw-accel: true" not in workflow
+    assert "runner-preflight.txt" in workflow
+    assert "runner-preflight.txt" in RUNNER.read_text(encoding="utf-8")
+
+
+def test_api23_tls_failure_classification_does_not_call_every_handshake_error_a_trust_anchor():
+    runner = RUNNER.read_text(encoding="utf-8")
+    assert 'if "Trust anchor for certification path not found" in captured:' in runner
+    assert 'elif "SSLPeerUnverifiedException" in captured:' in runner
+    assert 'elif "SSLHandshakeException" in captured:' in runner
+    assert '"TLS_HANDSHAKE_REJECTED"' in runner
