@@ -1,7 +1,7 @@
 # AI Council — permanent continuity and anti-repeat protocol
 
 **Status:** ACTIVE  
-**Effective date:** 2026-12-07  
+**Effective date:** 2026-12-10  
 **Scope:** All future work in `Mamoussa1966/free-chat-app` and AI Council continuation conversations.  
 **Budget and safety:** strict $0; read-only unless the owner authorizes an exact bounded mutation.
 
@@ -9,24 +9,24 @@
 
 Personal chat memory is not the project's source of truth. The repository is the durable memory.
 
-Use these records in this order:
-1. `docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md` — governing acceptance history and latest superseding status.
-2. The newest actual comment on Issue #79 — current owner/project continuation checkpoint.
-3. `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json` — compact operational cache containing the latest gate matrix, exact Production SHA, evidence bindings, user-action ledger, and anti-repeat rules.
-4. Re-read Production branch `gitops-v0.4-final`, exact-HEAD checks/artifacts, and relevant PR/reviews. Live GitHub state wins over a stale cached SHA.
+Mandatory session-start reading order:
+1. Read `evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md` first.
+2. Read `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json` second; extract the latest scoped task, current Production SHA snapshot, action ledger, closed gates, and `do_not_request_again` rules.
+3. Read `docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md` and then identify the newest actual owner/project comment on Issue #79.
+4. Re-read live Production branch `gitops-v0.4-final`, exact-HEAD checks/artifacts, and relevant PR/reviews. Live GitHub state wins over a stale cached SHA.
 
-The JSON is a derived index, not a replacement for the Baseline or Issue #79. When sources conflict, preserve their history and determine which later, explicit, scope-matching addendum supersedes the old status.
+Authority is distinct from read order: the Baseline and newest actual Issue #79 comment govern acceptance decisions; Current State is a derived operational index, not a replacement for either. When sources conflict, preserve history and determine which later, explicit, scope-matching addendum supersedes the old status.
 
 ## 2. Mandatory session-start transaction
 
 Before recommending work, requesting any user action, or describing readiness:
-- Fetch the latest Baseline from the evidence branch.
-- Fetch all Issue #79 comments and identify the newest actual comment.
-- Fetch this JSON state snapshot.
-- Fetch the live Production branch ref and compare its SHA with the snapshot.
-- Fetch existing workflow runs for that exact SHA and inspect their conclusions/artifacts.
+- Read the Continuity Protocol first, then the Current State JSON.
+- Read the latest Baseline, then fetch Issue #79 comments and identify the newest actual comment.
+- Fetch the live Production branch ref and compare its SHA with the Current State snapshot.
+- Reuse existing workflow runs/artifacts for that exact SHA; inspect conclusions and artifacts only for the task-relevant scope.
 - Inspect relevant open PRs, reviews and review threads only when connected to the requested task.
-- Read the user-action ledger and the recent conversation to detect requests already made and tasks already completed.
+- Read the user-action ledger and recent conversation to detect requests already made, information already supplied, closed gates, and tasks already completed.
+- Present only material deltas since the latest synchronized checkpoint.
 
 Do not skip this preflight because a prior summary or personal memory appears complete.
 
@@ -601,3 +601,25 @@ These rules are mandatory for every daily report and interactive continuation:
 - Previous owner Runtime attestation is bound only to SHA `f45d844...`; do not reuse it for `4d062568...`. New hosted Streamlit process/runtime attestation and physical handset icon observation are not yet supplied. After hosted app refresh, use Android Chrome ⋮ → Add to Home screen (or Install app if offered) → Add; recreate an old shortcut if cached.
 - Detailed report: `evidence/continuation/20261208-pr199-branded-mobile-icon-production-attestation.md`; SHA-256 `3f1b6a98a87eb3a7b077906acfda10c17972eefb2ef93ee694bbd98cfa9f263f`. Latest Issue #79 comment: #7519233477.
 - Preserve PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS. Do not rerun Gemini or previously successful CI. Do not repeat account read absent a relevant evidence/input change or concrete regression.
+
+
+---
+
+## Superseding owner instruction — continuation enforcement (2026-12-10)
+
+The following operating rules are mandatory for every continuation and supersede any older conflicting wording above:
+
+1. Read the Continuity Protocol and Current State first; only then read the Authoritative Baseline and newest actual Issue #79 comment.
+2. Never reopen any CLOSED/PASS gate unless new, authoritative, scope-matching evidence proves a relevant regression or the owner explicitly requests that exact gate be reviewed.
+3. Never request information, account details, screenshots, reports, run IDs, commit SHAs, configuration, or decisions already supplied for the same scope.
+4. Never rerun a successful test merely to refresh its timestamp. A rerun requires a concrete technical reason: relevant source/configuration/input change, a failed test that needs correction, or a reproducible regression. Record the reason and exact target before any rerun.
+5. Do not list unrelated historical or superseded subjects as current pending work. Old history is context, not a backlog.
+6. Do not mutate Production, merge, deploy, dispatch/rerun workflows, or change DB/Auth/RLS, Worker/traffic, billing, secrets, permissions, or account settings without a separate explicit authorization for that exact bounded operation. A broad general delegation does not replace task-specific authorization for a later, different operation.
+7. Report only new changes, transitions, outcomes, and their provenance. Do not replay the project timeline.
+8. Retain exact Production commit, PR/feature/merge SHAs, release/version IDs, workflow/test job IDs, artifact IDs, report names, and SHA-256 digests; bind every result to the precise commit and tested scope.
+9. Distinguish a failed runner/infrastructure setup from an application test failure. If the test process never started, classify the functional test as NOT_EXECUTED and do not infer either PASS or application FAIL.
+10. Maintain three evidence layers: personal continuity only when actually available; durable GitHub Current State + Baseline + Issue #79; and a standalone commit-bound result report with a recomputable SHA-256. Do not claim a personal-memory write when the memory-write capability is unavailable.
+11. Keep the existing daily AI Council automation enabled, DAILY / Asia-Riyadh and report-only. Its prompt must preserve these rules; do not alter schedule or grant it mutation privileges.
+12. Preserve strict $0: no paid APIs/services, provider inference, secret exposure, billing probes, or account/data writes under this protocol.
+
+The latest task-specific Android result is recorded in the Current State snapshot, the evidence-only Baseline addendum, the Issue #79 checkpoint, and the linked standalone report. The Android 15 PASS remains closed; API 23/26/35 acceptance was NOT EXECUTED because the hosted emulators failed to boot before the test script started. Do not rerun until a concrete runner/emulator configuration correction is made and recorded.
