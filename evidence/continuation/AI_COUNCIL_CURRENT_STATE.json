@@ -3558,7 +3558,7 @@
   "latest_issue_79_checkpoint": {
     "id": 7591688609,
     "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7591688609",
-    "recorded_at": "2026-12-10T15:??:??Z",
+    "recorded_at": "2026-12-10T15:49:12Z",
     "summary": "Final Android v1.0.16 updater matrix reconciliation: API 26 PASS, API 23 BLOCKED_PLATFORM_TLS_TRUST_ANCHOR, API 35 PASS on exact Production SHA 5d19781a3cc8a827ca9924f8253012cf57b3b60a. Earlier API35 Broken pipe was superseded by final KVM-backed run #48575856730. PRs #238–#242 and artifacts/run IDs are recorded in the final report."
   },
   "runtime_owner_attestation_after_pr197": {
@@ -3885,9 +3885,12 @@
     "report_path": "evidence/continuation/20261210-android-v1.0.16-final-matrix-closure.md",
     "report_commit": "5436c8f0b355348c3eb2ab3b5dd8df3a3061c978",
     "report_blob_sha": "a697ee0ae91621e187f24dae74d9905bcffee94c",
-    "report_sha256": "e70b55733e6ea8c0c8def748ba5b73c0ff8246fcdfb6d0618308184e4661e6d6",
+    "report_sha256": "97e0d68f3af15f5e48ac78697e966953e8d27d05eca998fa9b23295be3e65ad2",
     "production_sha": "5d19781a3cc8a827ca9924f8253012cf57b3b60a",
-    "latest_issue_79_comment_id": 7591688609
+    "latest_issue_79_comment_id": 7591688609,
+    "current_state_previous_blob_sha": "dd0eae309d6bca8d2c37b327a7179450586a3cfe",
+    "current_state_report_commit": "5436c8f0b355348c3eb2ab3b5dd8df3a3061c978",
+    "current_state_sync_commit_before_hash_correction": "b04d55d033dbdfa598e1af6232481920fc1df690"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4165,7 +4168,7 @@
     "production_application_or_apk_changed_by_prs_238_to_242": false,
     "report_path": "evidence/continuation/20261210-android-v1.0.16-final-matrix-closure.md",
     "report_blob_sha": "a697ee0ae91621e187f24dae74d9905bcffee94c",
-    "report_sha256": "e70b55733e6ea8c0c8def748ba5b73c0ff8246fcdfb6d0618308184e4661e6d6",
+    "report_sha256": "97e0d68f3af15f5e48ac78697e966953e8d27d05eca998fa9b23295be3e65ad2",
     "report_commit": "5436c8f0b355348c3eb2ab3b5dd8df3a3061c978",
     "issue_comment_id": 7591688609
   }
