@@ -223,7 +223,7 @@ def wait_for_android_services(
     while time.monotonic() < deadline:
         boot_complete = adb("shell", "getprop", "sys.boot_completed", check=False).strip()
         uptime_text = adb("shell", "cat", "/proc/uptime", check=False)
-        uptime_match = re.match(r"([0-9]+(?:\\.[0-9]+)?)", uptime_text.strip())
+        uptime_match = re.match(r"([0-9]+(?:\.[0-9]+)?)", uptime_text.strip())
         uptime_seconds = float(uptime_match.group(1)) if uptime_match else 0.0
         activity_service = adb("shell", "service", "check", "activity", check=False)
         package_service = adb("shell", "service", "check", "package", check=False)
