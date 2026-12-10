@@ -25,7 +25,9 @@ permissions:
 jobs:
   automatic-update:
     name: Auto-update previous release to current release on Android API ${{ matrix.api-level }}
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    # A workflow-only repair push reruns only the API 35 target whose runner setup changed.
+    # New APK releases and deliberate manual runs still exercise the full 23/26/35 matrix.
+    if: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'push' || matrix.api-level == 35) }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -37,22 +39,36 @@ jobs:
             # The AOSP image avoids unnecessary Google background services on
             # this legacy TCG target; Settings and PackageInstaller remain present.
             target: default
+            hardware-acceleration: false
           - api-level: 26
             arch: x86
             # Android 8 AOSP images can omit the WebView system provider required by MainActivity.
             # The Google APIs image supplies WebView plus the real Settings/PackageInstaller UI.
             target: google_apis
+            hardware-acceleration: false
           - api-level: 35
             arch: x86_64
             # API 35 AOSP/TCG lost ADB and system services before launching MainActivity.
             # Use the same WebView-capable Google APIs family proven by API 26 PASS.
             target: google_apis
+            # API 35 x86_64 TCG boot timed out with ADB broken pipe; this target uses KVM.
+            hardware-acceleration: true
     steps:
       - name: Check out the exact Production source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
+
+      - name: Enable KVM group permissions for the API 35 emulator
+        if: matrix.hardware-acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
 
       - name: Install, launch, and verify the in-app automatic updater
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -63,12 +79,11 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           emulator-boot-timeout: 900
-          # GitHub-hosted Linux runners lack /dev/kvm; enable the emulator's TCG backend.
-          disable-linux-hw-accel: true
+          # API 35 uses KVM after the ephemeral runner's /dev/kvm permissions are enabled.
+          # Preserve the existing TCG setting for API 23 and 26.
+          disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}
           disable-animations: false
           script: python3 .github/scripts/verify_android_auto_update.py
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
 
       - name: Upload real auto-update acceptance evidence
         if: always()

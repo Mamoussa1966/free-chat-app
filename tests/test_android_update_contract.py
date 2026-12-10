@@ -173,8 +173,12 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert '"tests/test_android_update_contract.py"' in workflow
     assert '".github/workflows/android-auto-update-acceptance.yml"' in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
-    assert "disable-linux-hw-accel: true" in workflow
-    assert 'ANDROID_I_WANT_MY_TCG: "yes"' in workflow
+    assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
+    assert "ANDROID_I_WANT_MY_TCG" not in workflow
+    assert "Enable KVM group permissions for the API 35 emulator" in workflow
+    assert "sudo udevadm trigger --name-match=kvm" in workflow
+    assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
+    assert "matrix.api-level == 35" in workflow
     assert "api-level: 23" in workflow
     assert "api-level: 26" in workflow
     assert "api-level: 35" in workflow
@@ -190,8 +194,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert '"chromium:E", "X509Util:V"' in script
     assert "minimum_uptime_seconds=240" in script
     assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
-    assert "prepare_api35_tcg_emulator()" in script
-    assert 'setprop", "ro.hw_timeout_multiplier", "10"' in script
+    assert "prepare_api35_emulator()" in script
     assert 'adb("shell", "input", "keyevent", "22")' in script
     assert 'adb("shell", "input", "keyevent", "66")' in script
     assert "WM-SystemJobScheduler" in script
@@ -270,12 +273,17 @@ def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_install
     assert "UIAutomator is unavailable in this system image" in script
 
 
-def test_api35_tcg_timeout_multiplier_is_verified_before_framework_restart():
+def test_api35_uses_kvm_and_waits_for_stable_services_without_tcg_restart():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
-    assert 'setprop", "ro.hw_timeout_multiplier", "10"' in script
-    assert 'getprop", "ro.hw_timeout_multiplier"' in script
-    assert 'adb("shell", "stop", check=False)' in script
-    assert 'adb("shell", "start", check=False)' in script
+    workflow = (ROOT / ".github/workflows/android-auto-update-acceptance.yml").read_text(encoding="utf-8")
+    assert "def prepare_api35_emulator()" in script
+    assert "wait_for_android_services(timeout_seconds=360, stable_seconds=60)" in script
+    assert "prepare_api35_tcg_emulator" not in script
+    assert "ro.hw_timeout_multiplier" not in script
+    assert "api-level: 35" in workflow
+    api35 = workflow.split("- api-level: 35", 1)[1]
+    assert "hardware-acceleration: true" in api35
+    assert "Enable KVM group permissions for the API 35 emulator" in workflow
 
 
 def test_periodic_work_acceptance_uses_workmanager_scheduler_log_evidence():
