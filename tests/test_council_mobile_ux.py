@@ -98,7 +98,8 @@ def test_main_room_explains_free_model_policy_without_provider_jargon():
     sidebar_end = source.index("def run_app()", sidebar_start)
     sidebar = source[sidebar_start:sidebar_end]
     assert "سياسة عدم التكلفة" in sidebar
-    assert "لا تحويل إلى خدمات مدفوعة ولا محرك محلي" in sidebar
+    assert "لا Local Engine ولا Paid fallback" in sidebar
+    assert "لا تحويل إلى خدمات مدفوعة" in sidebar
     assert "cloudflare_block = provider_zero_cost_policy_block_reason(cloudflare_seat)" in sidebar
 
 def test_compact_privacy_notice_keeps_the_essential_user_warning():
