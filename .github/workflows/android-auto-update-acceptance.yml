@@ -14,6 +14,10 @@ on:
       - gitops-v0.4-final
     paths:
       - ".github/workflows/android-auto-update-acceptance.yml"
+      - ".github/scripts/verify_android_auto_update.py"
+      - "tests/test_android_update_contract.py"
+  # Permit an owner-triggered rerun without rebuilding or publishing an APK.
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -166,6 +166,9 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert 'workflows:\n      - "AI Council Android APK"' in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
     assert "push:\n    branches:\n      - gitops-v0.4-final" in workflow
+    assert "workflow_dispatch:" in workflow
+    assert '".github/scripts/verify_android_auto_update.py"' in workflow
+    assert '"tests/test_android_update_contract.py"' in workflow
     assert '".github/workflows/android-auto-update-acceptance.yml"' in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
     assert "disable-linux-hw-accel: true" in workflow
