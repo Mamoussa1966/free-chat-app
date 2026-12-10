@@ -33,8 +33,12 @@ ADB="$ANDROID_HOME/platform-tools/adb"
 
 collect_failure_evidence() {
   local exit_code="$1"
+  local classification="NOT_EXECUTED_EMULATOR_STARTUP_FAILURE"
+  if [[ "$ACCEPTANCE_STARTED" -eq 1 ]]; then
+    classification="ACCEPTANCE_SCRIPT_EXECUTED_FAILURE"
+  fi
   {
-    echo "classification=NOT_EXECUTED_EMULATOR_STARTUP_FAILURE"
+    echo "classification=$classification"
     echo "exit_code=$exit_code"
     echo "failure_reason=${FAILURE_REASON:-unspecified}"
     echo "production_sha=${GITHUB_SHA:-unknown}"
@@ -46,10 +50,6 @@ collect_failure_evidence() {
     echo "--- emulator log tail ---"
     tail -n 180 "$LOG_FILE" 2>/dev/null || true
   } > "$ARTIFACT_DIR/api35-emulator-launch-diagnostics.txt"
-  local classification="NOT_EXECUTED_EMULATOR_STARTUP_FAILURE"
-  if [[ "$ACCEPTANCE_STARTED" -eq 1 ]]; then
-    classification="ACCEPTANCE_SCRIPT_EXECUTED_FAILURE"
-  fi
   python3 - "$ARTIFACT_DIR/api35-emulator-launch-result.json" "$exit_code" "${FAILURE_REASON:-unspecified}" "$classification" <<'PY'
 import json, sys
 from pathlib import Path
