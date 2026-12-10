@@ -5288,6 +5288,7 @@ def _render_main_room_shell() -> None:
         """<style>
         :root {
             --council-header-clearance: 3.75rem;
+            --council-mobile-brand-height: clamp(148px, 38vw, 168px);
         }
         .block-container {
             padding-top: 0 !important;
@@ -5391,11 +5392,46 @@ def _render_main_room_shell() -> None:
             pointer-events: none;
         }
         @media (max-width: 768px) {
-            /* Keep the mobile drawer below the complete fixed brand artwork. */
+            /* Keep the mobile room useful above the fold without removing the approved brand. */
+            div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
+                height: var(--council-mobile-brand-height);
+            }
+            .st-key-council-brand {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                height: var(--council-mobile-brand-height);
+                overflow: hidden;
+                background: linear-gradient(110deg, #030b25 0%, #07183b 55%, #171440 100%);
+            }
+            .st-key-council-brand [data-testid="stImage"] {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                width: 100% !important;
+                height: 100% !important;
+                margin: 0 !important;
+            }
+            .st-key-council-brand [data-testid="stImage"] img {
+                width: auto !important;
+                max-width: min(100%, 280px) !important;
+                height: 100% !important;
+                max-height: 100% !important;
+                margin: 0 auto !important;
+                object-fit: contain;
+            }
+            .st-key-council-brand .council-version-badge {
+                right: 0.65rem;
+                bottom: 0.45rem;
+                padding: 0.3rem 0.6rem;
+                font-size: 0.68rem;
+            }
+
+            /* Keep the mobile drawer below the compact fixed brand. */
             section[data-testid="stSidebar"] {
-                top: calc(var(--council-header-clearance) + 66.6667vw) !important;
-                height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
-                max-height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
+                top: calc(var(--council-header-clearance) + var(--council-mobile-brand-height)) !important;
+                height: calc(100dvh - var(--council-header-clearance) - var(--council-mobile-brand-height)) !important;
+                max-height: calc(100dvh - var(--council-header-clearance) - var(--council-mobile-brand-height)) !important;
             }
         }
         [data-testid="stCodeBlock"] {
