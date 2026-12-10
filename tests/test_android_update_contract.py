@@ -183,6 +183,9 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
     assert "UI_DUMP_TIMEOUT_SECONDS = 90" in script
     assert "UI_DUMP_MIN_INTERVAL_SECONDS = 8" in script
+    assert "WAIT_SECONDS = 600" in script
+    assert '.strip().casefold().endswith(": found")' in script
+    assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "minimum_uptime_seconds=240" in script
     assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
     assert "prepare_api35_tcg_emulator()" in script
@@ -193,8 +196,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "Scheduling work ID" in script
     assert 'adb("shell", "input", "tap", "800", "440", check=False)' in script
     assert 'adb("shell", "am", "start", "-W", "-n", MAIN_ACTIVITY, timeout=60)' in script
-    assert "target: default" in workflow
-    assert "target: google_apis" in workflow
+    assert workflow.count("target: default") == 3
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
     assert 'label.strip().casefold() == "wait"' in script
@@ -265,3 +267,16 @@ def test_periodic_work_acceptance_uses_workmanager_scheduler_log_evidence():
     assert "Scheduling work ID" in script
     assert "SystemJobService enabled" in script
     assert "workmanager_deadline = time.monotonic() + 90" in script
+
+
+def test_api23_tls_trust_anchor_failure_is_reported_as_blocked_not_pass_or_generic_failure():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert "Trust anchor for certification path not found" in script
+    assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
+    assert "certificate validation was not bypassed" in script
+
+
+def test_android_service_wait_rejects_the_literal_not_found_state():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert 'activity_service.strip().casefold().endswith(": found")' in script
+    assert 'package_service.strip().casefold().endswith(": found")' in script
