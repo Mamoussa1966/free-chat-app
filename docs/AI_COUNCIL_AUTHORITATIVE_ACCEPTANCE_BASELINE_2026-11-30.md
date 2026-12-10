@@ -10880,3 +10880,16 @@ The prior updater matrix finding remains **API 23 — BLOCKED_PLATFORM_TLS_TRUST
 The API 26 and API 35 updater PASS evidence remains reusable and must not be rerun without a concrete regression. Owner release decision remains **PUBLIC BETA — GO**. This addendum does not reopen unrelated gates, including G9.
 
 PR result discussion: [#7595134990](https://github.com/Mamoussa1966/free-chat-app/pull/243#issuecomment-7595134990).
+
+
+### Post-merge Production validation — merge SHA `588a890b704ca2f399860b5911d3895ba784fbe8`
+
+All five Production push workflows tied to the exact post-merge Production HEAD completed SUCCESS on 2026-12-10:
+
+- AI Council CI: [run #48608514935](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48608514935) — SUCCESS.
+- HOTFIX164.15 Regression and Final Closure Gate: [run #48608514899](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48608514899) — SUCCESS; its conditional `Publish only after explicit final-closure evidence` step was SKIPPED. No release was published.
+- HOTFIX164.16 Bridge Runtime Evidence Closure: [run #48608514974](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48608514974) — SUCCESS.
+- HOTFIX164.17 Per-Request Bridge Runtime Proof: [run #48608514844](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48608514844) — SUCCESS.
+- AI Council Controlled Account Acceptance (read-only): [run #48608514916](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48608514916) — workflow collection SUCCESS only. Preserve the report's own account-evidence classifications; workflow execution SUCCESS is not a blanket PASS of every account/billing/Workers AI gate.
+
+Protected Production `gitops-v0.4-final` remains at `588a890b704ca2f399860b5911d3895ba784fbe8`. No additional production configuration, Worker deployment, APK, public release, secret, permission, billing, Cloudflare, or Supabase setting was changed as part of these checks.
