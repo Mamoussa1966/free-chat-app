@@ -35,6 +35,15 @@ def run(args: list[str], *, timeout: int = 60, check: bool = True) -> str:
     return output.strip()
 
 
+def find_booted_emulator(devices: str) -> str:
+    """Return the serial of a booted emulator from adb's whitespace-delimited output."""
+    rows = [line.split() for line in devices.splitlines()[1:] if line.strip()]
+    for row in rows:
+        if row[0].startswith("emulator-") and len(row) > 1 and row[1] == "device":
+            return row[0]
+    raise RuntimeError("No booted Android emulator is visible through ADB.")
+
+
 def main() -> int:
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     report: dict[str, object] = {
@@ -69,7 +78,7 @@ def main() -> int:
         captured = ""
         while time.monotonic() < deadline:
             captured = run(
-                ["adb", "logcat", "-d", "-v", "brief", "-s", TAG],
+                ["adb", "-s", emulator_serial, "logcat", "-d", "-v", "brief", "-s", TAG],
                 timeout=30,
                 check=False,
             )
