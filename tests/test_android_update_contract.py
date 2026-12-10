@@ -286,7 +286,7 @@ def test_periodic_work_acceptance_uses_workmanager_scheduler_log_evidence():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     assert "WM-SystemJobScheduler" in script
     assert "Scheduling work ID" in script
-    assert "SystemJobService enabled" in script
+    assert "Created SystemJobScheduler and enabled SystemJobService" in script
     assert "workmanager_deadline = time.monotonic() + 90" in script
 
 
