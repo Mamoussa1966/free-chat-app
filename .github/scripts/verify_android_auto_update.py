@@ -198,6 +198,141 @@ def wait_for_node(
     raise RuntimeError(f"Timed out waiting for {description}. Last UI: {last_ui[-5000:]}")
 
 
+def resumed_activity_line(activity_state: str) -> str:
+    """Return only the ActivityManager's actual top/resumed activity record."""
+    for line in activity_state.splitlines():
+        if "mResumedActivity" in line or "topResumedActivity" in line:
+            return line.strip()
+    return ""
+
+
+def collect_android_launch_diagnostics() -> dict[str, str]:
+    """Capture bounded emulator diagnostics when the target Activity does not resume."""
+    diagnostics: dict[str, str] = {}
+    commands = {
+        "adb_devices": ["devices", "-l"],
+        "boot_completed": ["shell", "getprop", "sys.boot_completed"],
+        "activity_service": ["shell", "service", "check", "activity"],
+        "package_service": ["shell", "service", "check", "package"],
+        "webview_provider": ["shell", "cmd", "webviewupdate", "getCurrentWebViewPackage"],
+        "package_path": ["shell", "pm", "path", PACKAGE],
+        "package_pid": ["shell", "pidof", PACKAGE],
+    }
+    for key, args in commands.items():
+        try:
+            diagnostics[key] = adb(*args, timeout=20, check=False).strip()[-3000:]
+        except Exception as error:
+            diagnostics[key] = f"diagnostic command failed: {error}"
+
+    try:
+        packages = adb("shell", "pm", "list", "packages", timeout=30, check=False)
+        diagnostics["webview_packages"] = "\\n".join(
+            line for line in packages.splitlines() if "webview" in line.casefold()
+        )[-3000:]
+    except Exception as error:
+        diagnostics["webview_packages"] = f"diagnostic command failed: {error}"
+
+    try:
+        activity_state = adb(
+            "shell", "dumpsys", "activity", "activities", timeout=30, check=False
+        )
+        diagnostics["resumed_activity"] = resumed_activity_line(activity_state)
+        diagnostics["activity_state_tail"] = activity_state[-5000:]
+    except Exception as error:
+        diagnostics["activity_state"] = f"diagnostic command failed: {error}"
+
+    try:
+        process_list = adb("shell", "ps", timeout=20, check=False)
+        diagnostics["matching_processes"] = "\\n".join(
+            line for line in process_list.splitlines() if PACKAGE in line
+        )[-3000:]
+    except Exception as error:
+        diagnostics["matching_processes"] = f"diagnostic command failed: {error}"
+
+    try:
+        logcat = adb("logcat", "-d", "-t", "2500", timeout=30, check=False)
+        markers = (
+            PACKAGE, "AndroidRuntime", "FATAL EXCEPTION", "WebViewFactory",
+            "MissingWebViewPackageException", "ActivityTaskManager", "ActivityManager",
+            "PermissionController", "PackageInstaller", "system_server", "X509Util",
+        )
+        diagnostics["filtered_logcat"] = "\\n".join(
+            line for line in logcat.splitlines()
+            if any(marker.casefold() in line.casefold() for marker in markers)
+        )[-18000:]
+    except Exception as error:
+        diagnostics["filtered_logcat"] = f"diagnostic command failed: {error}"
+
+    try:
+        diagnostics["launch_screen_captured"] = str(
+            capture_screenshot(ARTIFACTS / "main-activity-launch-failure.png")
+        )
+    except Exception as error:
+        diagnostics["launch_screen_captured"] = f"diagnostic capture failed: {error}"
+    return diagnostics
+
+
+def launch_and_verify_main_activity(report: dict[str, object], api_level: int) -> None:
+    """Launch the installed app and require its real process and resumed Activity."""
+    if api_level >= 33:
+        # This test is about package-install consent, not notification consent.
+        # Pre-grant the unrelated runtime permission only on the disposable emulator
+        # so its first-launch dialog cannot obscure the updater's Settings hand-off.
+        report["notification_permission_pregranted_for_test_before_first_launch"] = adb(
+            "shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS",
+            timeout=30, check=False,
+        ).strip()
+
+    report["android_webview_provider_before_launch"] = adb(
+        "shell", "cmd", "webviewupdate", "getCurrentWebViewPackage", timeout=30, check=False
+    ).strip()
+    adb("logcat", "-c", check=False)
+    launch_output = adb(
+        "shell", "am", "start", "-W", "-n", MAIN_ACTIVITY, timeout=120, check=False
+    )
+    report["main_activity_launch_output"] = launch_output[-4000:]
+
+    last_state = ""
+    last_resumed = ""
+    last_pid = ""
+    for _ in range(30):
+        last_state = adb(
+            "shell", "dumpsys", "activity", "activities", timeout=30, check=False
+        )
+        last_resumed = resumed_activity_line(last_state)
+        last_pid = adb("shell", "pidof", PACKAGE, timeout=20, check=False).strip()
+        if PACKAGE in last_resumed and "MainActivity" in last_resumed and last_pid:
+            report["main_activity_resumed_line"] = last_resumed
+            report["main_activity_process_id"] = last_pid
+            report["main_activity_launch"] = "PASS"
+            return
+        time.sleep(2)
+
+    diagnostics = collect_android_launch_diagnostics()
+    report["main_activity_launch"] = "FAIL"
+    report["main_activity_last_resumed_line"] = last_resumed
+    report["main_activity_last_pidof"] = last_pid
+    report["main_activity_launch_diagnostics"] = diagnostics
+
+    activity_service = diagnostics.get("activity_service", "").casefold()
+    package_service = diagnostics.get("package_service", "").casefold()
+    boot_complete = diagnostics.get("boot_completed", "").strip()
+    webview_provider = diagnostics.get("webview_provider", "").casefold()
+    if boot_complete != "1" or not activity_service.endswith(": found") or not package_service.endswith(": found"):
+        classification = "BLOCKED_EMULATOR_SYSTEM_SERVER_UNSTABLE"
+    elif not webview_provider or "null" in webview_provider or "not found" in webview_provider:
+        classification = "BLOCKED_EMULATOR_WEBVIEW_PROVIDER_MISSING"
+    else:
+        classification = "BLOCKED_APP_ACTIVITY_NOT_RESUMED"
+    raise AcceptanceBlocked(
+        "The installed AI Council MainActivity did not become the actual resumed Activity "
+        "with a running app process. The test stopped before the updater-permission wait; "
+        "see main_activity_launch_diagnostics in result.json. "
+        f"am start output={launch_output[-1500:]}; resumed={last_resumed}; pid={last_pid}.",
+        classification,
+    )
+
+
 def capture_screenshot(path: Path) -> bool:
     screenshot = subprocess.run(
         ["adb", "exec-out", "screencap", "-p"],
@@ -375,14 +510,7 @@ def main() -> int:
                 f"Installed base version mismatch: expected {previous_code}, found {old_installed}"
             )
         report["previous_release_install"] = "PASS"
-        adb("logcat", "-c", check=False)
-        adb("shell", "am", "start", "-W", "-n", MAIN_ACTIVITY, timeout=60)
-        launch_state = adb("shell", "dumpsys", "activity", "activities", check=False)
-        if PACKAGE not in launch_state or "MainActivity" not in launch_state:
-            raise RuntimeError(
-                "AI Council MainActivity did not remain in the foreground after launch. "
-                + launch_state[-3000:]
-            )
+        launch_and_verify_main_activity(report, api_level)
 
         permission_flow_pass = api_level < 26
         if api_level >= 26:
