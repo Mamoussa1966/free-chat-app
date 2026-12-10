@@ -386,24 +386,8 @@ def wait_for_android_services(
     )
 
 
-def prepare_api35_tcg_emulator() -> None:
-    adb("root", check=False)
-    adb("wait-for-device", timeout=120)
-    current = adb("shell", "getprop", "ro.hw_timeout_multiplier", check=False).strip()
-    if current != "10":
-        adb("shell", "setprop", "ro.hw_timeout_multiplier", "10", check=False)
-    configured = adb("shell", "getprop", "ro.hw_timeout_multiplier", check=False).strip()
-    if configured != "10":
-        raise AcceptanceBlocked(
-            "The API 35 TCG emulator did not accept ro.hw_timeout_multiplier=10.",
-            "BLOCKED_EMULATOR_TCG_TIMEOUT_MULTIPLIER_UNAVAILABLE",
-        )
-    # The multiplier is read by framework services at startup. Restart only the
-    # emulator's Android framework; this does not touch the host or any release.
-    adb("shell", "stop", check=False)
-    time.sleep(5)
-    adb("shell", "start", check=False)
-    adb("wait-for-device", timeout=120)
+def prepare_api35_emulator() -> None:
+    """Require stable Android services; API 35 now runs with KVM, not slow TCG."""
     wait_for_android_services(timeout_seconds=360, stable_seconds=60)
 
 
@@ -477,11 +461,9 @@ def main() -> int:
             # Android 8+'s per-source REQUEST_INSTALL_PACKAGES app-op.
             adb("shell", "settings", "put", "secure", "install_non_market_apps", "1")
         elif api_level >= 35:
-            # TCG emulation is much slower than physical hardware; increase the
-            # framework timeout multiplier before the acceptance flow starts.
-            prepare_api35_tcg_emulator()
-            report["api35_tcg_timeout_multiplier"] = "10"
-            report["api35_android_framework_restart"] = "PASS"
+            # KVM-backed API 35 needs stable services, not the TCG-only framework restart.
+            prepare_api35_emulator()
+            report["api35_android_services_stable"] = "PASS"
 
         release_base = (
             "https://github.com/Mamoussa1966/free-chat-app/releases/download/"
