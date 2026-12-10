@@ -92,17 +92,16 @@ def test_default_conversation_view_collapses_heavy_technical_audits_in_sidebar()
     assert "_render_technical_audit_sidebar(credentials, model_candidates, runtime_audit, v25_audit)" in source[run_start:]
 
 
-def test_council_header_explains_which_free_api_plans_are_eligible():
+def test_main_room_explains_free_model_policy_without_provider_jargon():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert "Gemini / Cloudflare Workers AI بعد تأكيد الخطة المجانية" in source
+    assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" in source
+    assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" in source
     assert "cloudflare_block = provider_zero_cost_policy_block_reason(cloudflare_seat)" in source
 
-
-def test_privacy_notice_warns_against_secrets_and_sensitive_content():
+def test_compact_privacy_notice_keeps_the_essential_user_warning():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية" in source
-    assert "قد تُستخدم البيانات لتحسين منتجات Google" in source
-
+    assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in source
+    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" in source
 
 def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
@@ -142,37 +141,30 @@ def test_sidebar_technical_sections_are_collapsed_without_changing_diagnostic_ac
     assert 'st.button("🧠 Context Compaction Audit"' in platform_section
 
 
-def test_runtime_details_are_collapsed_in_sidebar_while_release_privacy_and_zero_cost_status_remain_visible():
+def test_operational_details_remain_in_advanced_sidebar_not_in_the_main_room():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     expander = 'with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):'
     cockpit_start = source.index("def _render_operational_evidence_cockpit(")
     cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
     cockpit = source[cockpit_start:cockpit_end]
-    expander_start = cockpit.index(expander)
-    details = cockpit[expander_start:]
+    details = cockpit[cockpit.index(expander):]
     assert "with st.sidebar:" in cockpit
-    helper_signature = cockpit[:cockpit.index("\n    \"\"\"")]
-    assert "runtime_commit_source: str" in helper_signature
-    run_start_for_call = source.index("def run_app() -> None:")
-    call_start = source.index("_render_operational_evidence_cockpit(", run_start_for_call)
-    call_end = source.index("\n    )", call_start)
-    call_block = source[call_start:call_end]
-    assert "runtime_commit_source," in call_block
     assert "Runtime checkout commit:" in details
     assert "وقت بدء عملية Streamlit الحالية:" in details
-    assert "وقت بدء عملية Streamlit:" in details
     assert "HOTFIX123 Release Identity Gate:" in details
     assert "V26.3: Authoritative Conversation Persistence" in details
 
     run_start = source.index("def run_app() -> None:")
     run_app = source[run_start:]
     assert expander not in run_app
-    assert run_app.index("بوابة الإصدار:") < run_app.index("_render_operational_evidence_cockpit(")
-    assert "**العقد:** لا Local Engine ولا Paid fallback ولا نموذج تلقائي." in source
-    assert "**تنبيه الخصوصية:** لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية." in source
-    assert source.index("**العقد:**") < source.index("**تنبيه الخصوصية:**")
-    assert source.index("**تنبيه الخصوصية:**") < source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
-
+    assert "بوابة الإصدار:" not in run_app
+    assert "Runtime checkout commit:" not in run_app
+    assert "council-status-frame" not in run_app
+    assert "لا Local Engine ولا Paid fallback" not in run_app
+    assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" in run_app
+    assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" in run_app
+    assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in run_app
+    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" in run_app
 
 def test_pre_send_snapshot_has_a_compact_full_payload_copy_control():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
@@ -313,7 +305,8 @@ def test_council_brand_artwork_is_fixed_without_scroll_motion_or_cropping():
     assert wrapper in source
     assert "display: block !important;" in source
     assert wrapper + "::before" in source
-    assert "height: calc(var(--council-header-clearance) + 66.6667vw);" in source
+    assert "height: 66.6667vw;" in source
+    assert "height: calc(var(--council-header-clearance) + 66.6667vw);" not in source
     assert "--council-header-clearance: 3.75rem;" in source
     assert "top: var(--council-header-clearance) !important;" in source
     assert "top: calc(var(--council-header-clearance) + 66.6667vw) !important;" in source
@@ -348,6 +341,10 @@ def test_council_logo_has_zero_gap_before_main_content():
     assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
     assert "margin-top: 0 !important;" in css
     assert "st-key-council-brand" in css
+    assert 'div[data-testid="stToolbarActions"]' in css
+    assert 'div[data-testid="stAppDeployButton"]' in css
+    assert "#MainMenu" in css
+    assert "stSidebar" in css
 
 
 def test_operational_evidence_and_safe_decision_features_are_wired_without_provider_calls():
@@ -359,24 +356,20 @@ def test_operational_evidence_and_safe_decision_features_are_wired_without_provi
     assert "firstVisibleContentTop" not in source
 
 
-def test_provider_readiness_status_frame_uses_full_width_and_two_line_summary():
+def test_user_room_hides_operator_counters_but_keeps_sidebar_evidence():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'with st.container(border=True, key="council-status-frame"):' in source
-    assert ".st-key-council-status-frame {" not in source
-    assert "width: 80% !important;" not in source
-    assert 'st.markdown(\n            f"**وكلاء مهيؤون للإرسال المجاني:**' in source
-    assert '**رسائل المحادثة:**' in source
-    assert '**نجاح آخر جولة:**' in source
-    assert "  " + chr(92) + "n" in source
-    assert "لا يثبت اتصالًا حيًا أو توافر حصة لحظيًا." in source
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+    assert "council-status-frame" not in run_app
+    assert "وكلاء مهيؤون للإرسال المجاني" not in run_app
+    assert "رسائل المحادثة:" not in run_app
+    assert "نجاح آخر جولة:" not in run_app
     cockpit_start = source.index("def _render_operational_evidence_cockpit(")
     cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
     cockpit = source[cockpit_start:cockpit_end]
     assert "with st.sidebar:" in cockpit
     assert 'with st.expander("🛰️ الأدلة التشغيلية والإصدار", expanded=False):' in cockpit
     assert 'with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):' in cockpit
-
-
 
 def test_phase2_history_and_cross_round_ui_are_read_only_and_selectable():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")

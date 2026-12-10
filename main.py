@@ -5321,11 +5321,22 @@ def _render_main_room_shell() -> None:
             max-width: 100vw !important;
             margin-left: calc(50% - 50vw) !important;
         }
+        /* Header clearance is already in page flow; reserve only the logo height. */
         div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
             content: "";
             display: block;
             width: 100%;
-            height: calc(var(--council-header-clearance) + 66.6667vw);
+            height: 66.6667vw;
+        }
+
+        /* Hide right-side developer/share actions while preserving the header
+           and its left-side sidebar toggle for participant and history access. */
+        div[data-testid="stToolbarActions"],
+        div[data-testid="stAppDeployButton"] {
+            display: none !important;
+        }
+        #MainMenu {
+            display: none !important;
         }
         .st-key-council-brand {
             position: fixed !important;
@@ -7157,7 +7168,7 @@ def run_app() -> None:
     }
     _render_main_room_shell()
     st.title("غرفة المجلس")
-    st.caption(f"{DISPLAY_VERSION} • المستخدم (المقعد 6) + {len(get_seats())} مقاعد API • Gemini / Cloudflare Workers AI بعد تأكيد الخطة المجانية • Provider: {PROVIDER_VERSION}")
+    st.caption("اختر المشاركين في هذه الرسالة، ثم اكتب سؤالك لإرساله إلى المجلس.")
     if (
         str(st.session_state.get("_new_chat_notice_id") or "")
         == str(chat.get("id") or "")
@@ -7167,12 +7178,7 @@ def run_app() -> None:
     runtime_commit, runtime_commit_source, runtime_commit_proven = _runtime_commit_summary(
         st.session_state.get("_hotfix16430_runtime_attestation", {})
     )
-    st.caption(
-        f"بوابة الإصدار: {release_identity.get('gate', 'FAIL')} · "
-        f"هوية التشغيل: {'PASS' if runtime_commit_proven else 'NOT_PROVEN'}"
-    )
-    if not runtime_commit_proven:
-        st.warning("هوية التشغيل غير مثبتة؛ افتح «معلومات الإصدار والتشغيل» لمعرفة التفاصيل.")
+    # Keep release/runtime evidence in the advanced sidebar, not in the chat room.
     _render_operational_evidence_cockpit(
         runtime_commit,
         runtime_commit_source,
@@ -7180,7 +7186,6 @@ def run_app() -> None:
         st.session_state.get("_hotfix16430_runtime_attestation", {}),
         release_identity,
     )
-
 
     _render_conversation_timeline(chat)
 
@@ -7209,24 +7214,12 @@ def run_app() -> None:
                 f"أسباب الاستبعاد: {reasons}. لم تُكتب أي بيانات بسبب هذا الفحص."
             )
 
-    st.markdown("**العقد:** لا Local Engine ولا Paid fallback ولا نموذج تلقائي. وجود اسم داخل `*_FREE_MODELS` لا يثبت المجانية؛ يُسمح فقط بنماذج Gemini Free Tier وCloudflare Workers AI Free المعتمدة بعد تأكيد خطة الحساب. بقية واجهات API مقفولة احترازيًا.")
-    eligible_provider_count = sum(bool(model_candidates.get(seat.key)) for seat in get_seats())
-    last_round_results = st.session_state.get("last_results") or []
-    successful_round_results = sum(
-        1 for result in last_round_results
-        if isinstance(result, dict) and str(result.get("status") or "").upper() == "SUCCESS"
+    st.caption("لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية؛ لا يوجد تحويل تلقائي إلى خدمات مدفوعة.")
+    st.caption(
+        "الخصوصية: لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة. "
+        "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google؛ "
+        "راجع شروط Google قبل إرسال محتوى خاص."
     )
-    round_value = (
-        f"{successful_round_results}/{len(last_round_results)}"
-        if last_round_results else "لم تبدأ"
-    )
-    with st.container(border=True, key="council-status-frame"):
-        st.markdown(
-            f"**وكلاء مهيؤون للإرسال المجاني:** {eligible_provider_count}/{len(get_seats())}  ·  "
-            f"**رسائل المحادثة:** {len(chat.get('messages') or [])}  \n"
-            f"**نجاح آخر جولة:** {round_value}  ·  لا يثبت اتصالًا حيًا أو توافر حصة لحظيًا."
-        )
-    st.markdown("**تنبيه الخصوصية:** لا ترسل كلمات مرور أو مفاتيح API أو بيانات شديدة الحساسية. في Gemini Free Tier قد تُستخدم البيانات لتحسين منتجات Google وفق شروط الطبقة المجانية؛ راجع سياسة المزود قبل إرسال أي محتوى خاص.")
 
     # Explicit per-message provider selection. Empty selection means user-only
     # message persistence; no provider is called unless the operator selects it.
