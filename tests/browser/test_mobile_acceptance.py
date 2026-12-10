@@ -199,35 +199,20 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert artwork_metrics["filter"] == "none", artwork_metrics
             assert artwork_metrics["renderedHeight"] >= 220, artwork_metrics
 
-            # The status frame returns to the normal full-width Streamlit container.
-            # Its content is a compact, readable one-line summary plus one qualification line.
-            status_panel = page.locator(".st-key-council-status-frame")
-            status_panel.wait_for(state="visible", timeout=30_000)
-            status_metrics = status_panel.evaluate(
-                """element => {
-                    const rect = element.getBoundingClientRect();
-                    const content = document.querySelector(".block-container");
-                    const contentRect = content.getBoundingClientRect();
-                    const text = (element.innerText || "").replace(/\\s+/g, " ").trim();
-                    const labels = [
-                        "وكلاء مهيؤون للإرسال المجاني:",
-                        "رسائل المحادثة:",
-                        "نجاح آخر جولة:"
-                    ];
-                    return {
-                        width: rect.width,
-                        contentWidth: contentRect.width,
-                        widthOfContentPercent: rect.width / contentRect.width * 100,
-                        text,
-                        labelCount: labels.filter(label => text.includes(label)).length,
-                        hasQualification: text.includes("لا يثبت اتصالًا حيًا أو توافر حصة لحظيًا.")
-                    };
-                }"""
-            )
-            assert status_metrics["widthOfContentPercent"] >= 90, status_metrics
-            assert status_metrics["labelCount"] == 3, status_metrics
-            assert status_metrics["hasQualification"], status_metrics
-            print("COUNCIL_STATUS_SUMMARY_METRICS=" + json.dumps(status_metrics, ensure_ascii=False))
+            # The main conversation page is a user surface, not the operator dashboard.
+            # Keep the Streamlit sidebar toggle, but hide developer/share toolbar controls.
+            toolbar = page.locator('[data-testid="stToolbar"]')
+            if toolbar.count():
+                assert not toolbar.is_visible(), "Developer/share toolbar must not be visible in the app."
+            main_text = page.locator("body").inner_text()
+            assert "Fork" not in main_text
+            assert "بوابة الإصدار:" not in main_text
+            assert "وكلاء مهيؤون للإرسال المجاني:" not in main_text
+            assert "نجاح آخر جولة:" not in main_text
+            assert "لا Local Engine ولا Paid fallback" not in main_text
+            assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" in main_text
+            assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in main_text
+            print("COUNCIL_MAIN_ROOM_USER_COPY=PASS")
 
             # The approved artwork stays pinned while the document content scrolls beneath it.
             initial_brand_metrics = brand.evaluate(
@@ -317,7 +302,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert initial_brand_metrics["imageBottom"] > initial_brand_metrics["imageTop"], initial_brand_metrics
             assert abs(initial_brand_metrics["left"]) <= 1, initial_brand_metrics
             assert abs(initial_brand_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, initial_brand_metrics
-            assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["headerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
+            assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
             assert initial_brand_metrics["firstVisibleContentTop"] is not None, initial_brand_metrics
             print("COUNCIL_LOGO_LAYOUT_TRACE=" + json.dumps(initial_brand_metrics, ensure_ascii=False, indent=2))
             # Strict zero-gap acceptance: the first visible semantic content
@@ -494,9 +479,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             preflight_details.locator("summary").click()
 
             # Runtime details now live in the Sidebar alongside the advanced diagnostics.
-            assert page.get_by_text("بوابة الإصدار:", exact=False).is_visible()
-            assert page.get_by_text("العقد:", exact=False).is_visible()
-            assert page.get_by_text("تنبيه الخصوصية:", exact=False).is_visible()
+            main_text = page.locator("body").inner_text()
+            assert "بوابة الإصدار:" not in main_text
+            assert "العقد:" not in main_text
+            assert "تنبيه الخصوصية:" not in main_text
+            assert "الخصوصية:" in main_text
             _open_sidebar(page)
             runtime_group = sidebar.locator('[data-testid="stExpander"]').filter(
                 has_text="🛠️ معلومات الإصدار والتشغيل (متقدم)"
