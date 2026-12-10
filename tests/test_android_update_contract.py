@@ -207,16 +207,12 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "BLOCKED_EMULATOR_SYSTEM_SERVER_UNSTABLE" in script
     assert "BLOCKED_EMULATOR_WEBVIEW_PROVIDER_MISSING" in script
     assert '"webviewupdate", "getCurrentWebViewPackage"' in script
-    assert workflow.count("target: default") == 1
-    assert workflow.count("target: google_apis") == 2
-    api26_matrix = workflow.split("- api-level: 26", 1)[1].split(
-        "- api-level: 35", 1
-    )[0]
-    api35_matrix = workflow.split("- api-level: 35", 1)[1]
-    assert "target: google_apis" in api26_matrix
-    assert "WebView system provider" in api26_matrix
-    assert "target: google_apis" in api35_matrix
-    assert "same WebView-capable Google APIs family proven by API 26 PASS" in api35_matrix
+    assert workflow.count('"target":"default"') == 1
+    assert workflow.count('"target":"google_apis"') == 3
+    api26_matrix = workflow.split('"api-level":26', 1)[1].split("}", 1)[0]
+    api35_matrix = workflow.split('"api-level":35', 1)[1].split("}", 1)[0]
+    assert '"target":"google_apis"' in api26_matrix
+    assert '"target":"google_apis"' in api35_matrix
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
     assert 'label.strip().casefold() == "wait"' in script
@@ -280,8 +276,8 @@ def test_api35_uses_kvm_and_waits_for_stable_services_without_tcg_restart():
     assert "wait_for_android_services(timeout_seconds=360, stable_seconds=60)" in script
     assert "prepare_api35_tcg_emulator" not in script
     assert "ro.hw_timeout_multiplier" not in script
-    assert "api-level: 35" in workflow
-    api35 = workflow.split('"api-level":35', 1)[1].split("]", 1)[0]
+    assert '"api-level":35' in workflow
+    api35 = workflow.split('"api-level":35', 1)[1].split("}", 1)[0]
     assert '"hardware-acceleration":true' in api35
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
 
