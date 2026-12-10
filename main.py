@@ -3671,9 +3671,9 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
         st.caption("المقاعد: ChatGPT 1 · Gemini 2 · Claude 3 · Grok 4 · Kimi 5 · أنت 6 · DeepSeek 7 · وكلاء إضافيون من 8")
         rounds = st.slider("عدد الجولات", 1, MAX_ROUNDS, max(1, min(rounds, MAX_ROUNDS)), 1)
         st.session_state.rounds = rounds
-        st.caption("🆓 سياسة عدم التكلفة: Gemini Free Tier وCloudflare Workers AI Free فقط بعد تأكيد كل خطة ونموذج معتمد؛ بقية واجهات API موقوفة احترازيًا. لا Local Engine ولا Paid fallback.")
-        if not gemini_free_tier_is_confirmed():
-            st.warning("إرسال Gemini API متوقف حاليًا حتى تأكيد أن مشروع Google AI Studio على Free Tier وغير مربوط بالفوترة.")
+        st.caption("🆓 سياسة عدم التكلفة: لا يُستدعى أي مزوّد إلا عند اختياره صراحةً واجتياز ضوابط التكلفة؛ لا تحويل إلى خدمات مدفوعة ولا محرك محلي.")
+        with st.expander("🔒 الخصوصية ومعلومات الاستخدام", expanded=False):
+            st.caption("لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة. راجع شروط المزوّد الذي تختاره قبل إرسال محتوى خاص.")
         cloudflare_seat = next(
             (seat for seat in seats if seat.key == "cloudflare_workers_ai"),
             None,
@@ -5288,7 +5288,6 @@ def _render_main_room_shell() -> None:
         """<style>
         :root {
             --council-header-clearance: 3.75rem;
-            --council-mobile-brand-height: clamp(148px, 38vw, 168px);
         }
         .block-container {
             padding-top: 0 !important;
@@ -5392,46 +5391,11 @@ def _render_main_room_shell() -> None:
             pointer-events: none;
         }
         @media (max-width: 768px) {
-            /* Keep the mobile room useful above the fold without removing the approved brand. */
-            div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
-                height: var(--council-mobile-brand-height);
-            }
-            .st-key-council-brand {
-                display: flex !important;
-                align-items: center;
-                justify-content: center;
-                height: var(--council-mobile-brand-height);
-                overflow: hidden;
-                background: linear-gradient(110deg, #030b25 0%, #07183b 55%, #171440 100%);
-            }
-            .st-key-council-brand [data-testid="stImage"] {
-                display: flex !important;
-                align-items: center;
-                justify-content: center;
-                width: 100% !important;
-                height: 100% !important;
-                margin: 0 !important;
-            }
-            .st-key-council-brand [data-testid="stImage"] img {
-                width: auto !important;
-                max-width: min(100%, 280px) !important;
-                height: 100% !important;
-                max-height: 100% !important;
-                margin: 0 auto !important;
-                object-fit: contain;
-            }
-            .st-key-council-brand .council-version-badge {
-                right: 0.65rem;
-                bottom: 0.45rem;
-                padding: 0.3rem 0.6rem;
-                font-size: 0.68rem;
-            }
-
-            /* Keep the mobile drawer below the compact fixed brand. */
+            /* Preserve the complete original full-width artwork on phones. */
             section[data-testid="stSidebar"] {
-                top: calc(var(--council-header-clearance) + var(--council-mobile-brand-height)) !important;
-                height: calc(100dvh - var(--council-header-clearance) - var(--council-mobile-brand-height)) !important;
-                max-height: calc(100dvh - var(--council-header-clearance) - var(--council-mobile-brand-height)) !important;
+                top: calc(var(--council-header-clearance) + 66.6667vw) !important;
+                height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
+                max-height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
             }
         }
         [data-testid="stCodeBlock"] {
@@ -7249,13 +7213,6 @@ def run_app() -> None:
                 f"لم تُعدّل حالات الجولات: {started_count} جولة STARTED، والمؤهل منها {eligible_count}. "
                 f"أسباب الاستبعاد: {reasons}. لم تُكتب أي بيانات بسبب هذا الفحص."
             )
-
-    st.caption("لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية؛ لا يوجد تحويل تلقائي إلى خدمات مدفوعة.")
-    st.caption(
-        "الخصوصية: لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة. "
-        "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google؛ "
-        "راجع شروط Google قبل إرسال محتوى خاص."
-    )
 
     # Explicit per-message provider selection. Empty selection means user-only
     # message persistence; no provider is called unless the operator selects it.
