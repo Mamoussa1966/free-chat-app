@@ -22,8 +22,10 @@ MAX_APK_BYTES = 30 * 1024 * 1024
 WAIT_SECONDS = 360
 UI_DUMP_TIMEOUT_SECONDS = 90
 UI_DUMP_READ_TIMEOUT_SECONDS = 30
+UI_DUMP_MIN_INTERVAL_SECONDS = 8
 UI_DUMP_PATH = "/data/local/tmp/ai-council-auto-update-window.xml"
 ARTIFACTS = ROOT / "artifacts" / "android-auto-update"
+_last_ui_dump_at = 0.0
 
 
 def command(args: list[str], *, timeout: int = 30, check: bool = True) -> str:
@@ -89,6 +91,11 @@ def installed_version_code() -> int | None:
 
 
 def dump_ui() -> tuple[str, ET.Element | None]:
+    global _last_ui_dump_at
+    remaining = UI_DUMP_MIN_INTERVAL_SECONDS - (time.monotonic() - _last_ui_dump_at)
+    if remaining > 0:
+        time.sleep(remaining)
+    adb("shell", "rm", "-f", UI_DUMP_PATH, check=False)
     adb(
         "shell",
         "uiautomator",
@@ -97,6 +104,7 @@ def dump_ui() -> tuple[str, ET.Element | None]:
         timeout=UI_DUMP_TIMEOUT_SECONDS,
         check=False,
     )
+    _last_ui_dump_at = time.monotonic()
     raw = adb("shell", "cat", UI_DUMP_PATH, timeout=UI_DUMP_READ_TIMEOUT_SECONDS, check=False)
     try:
         return raw, ET.fromstring(raw)
@@ -111,13 +119,16 @@ def clickable_node(
     if root is None:
         return None
     for node in root.iter("node"):
-        if node.attrib.get("clickable") != "true" or node.attrib.get("enabled") == "false":
+        if node.attrib.get("enabled") == "false":
             continue
         label = " ".join(
             part for part in (node.attrib.get("text", ""), node.attrib.get("content-desc", ""))
             if part
         ).strip()
-        if label and matcher(label.casefold()):
+        if label and matcher(label.casefold()) and node.attrib.get("bounds"):
+            # Android Settings may expose the switch label as a non-clickable
+            # TextView while the enclosing row handles the touch. Tapping the
+            # label's bounds correctly dispatches to that parent row.
             return node
     return None
 
@@ -240,6 +251,10 @@ def main() -> int:
         if api_level < 23:
             raise RuntimeError(f"Device API {api_level} is below the declared minSdk 23.")
         if api_level == 23:
+            # Dismiss the stock Android 6 Launcher3 first-run coach mark if present.
+            # This is a launcher-only onboarding overlay, not an install-consent screen.
+            adb("shell", "input", "tap", "800", "440", check=False)
+            time.sleep(2)
             # Android 6 uses the legacy global unknown-sources setting rather than
             # Android 8+'s per-source REQUEST_INSTALL_PACKAGES app-op.
             adb("shell", "settings", "put", "secure", "install_non_market_apps", "1")
@@ -272,7 +287,13 @@ def main() -> int:
             )
         report["previous_release_install"] = "PASS"
         adb("logcat", "-c", check=False)
-        adb("shell", "am", "start", "-n", MAIN_ACTIVITY, timeout=30)
+        adb("shell", "am", "start", "-W", "-n", MAIN_ACTIVITY, timeout=60)
+        launch_state = adb("shell", "dumpsys", "activity", "activities", check=False)
+        if PACKAGE not in launch_state or "MainActivity" not in launch_state:
+            raise RuntimeError(
+                "AI Council MainActivity did not remain in the foreground after launch. "
+                + launch_state[-3000:]
+            )
 
         permission_flow_pass = api_level < 26
         if api_level >= 26:

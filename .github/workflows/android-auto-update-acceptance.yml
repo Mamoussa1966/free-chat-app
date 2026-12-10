@@ -40,7 +40,9 @@ jobs:
             target: google_apis
           - api-level: 35
             arch: x86_64
-            target: google_atd
+            # The ATD image omits the full Settings/PackageInstaller UI required
+            # to verify the real user-consent flow. Use the full Google APIs image.
+            target: google_apis
     steps:
       - name: Check out the exact Production source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
