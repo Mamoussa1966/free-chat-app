@@ -54,6 +54,37 @@ jobs:
           set -o pipefail
           "$sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Prepare runner diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/android-api23-workers-tls
+          {
+            echo "runner_os=${RUNNER_OS:-unknown}"
+            echo "runner_arch=${RUNNER_ARCH:-unknown}"
+            uname -a
+            echo "--- KVM device ---"
+            if [ -c /dev/kvm ]; then
+              ls -l /dev/kvm
+              test -r /dev/kvm && echo "kvm_readable=true"
+              test -w /dev/kvm && echo "kvm_writable=true"
+            else
+              echo "kvm_device_present=false"
+            fi
+          } | tee artifacts/android-api23-workers-tls/runner-preflight.txt
+
+      - name: Enable KVM for Android API 23 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
       - name: Build isolated debug-only TLS probe APK
         shell: bash
         run: |
@@ -69,7 +100,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           emulator-boot-timeout: 900
-          disable-linux-hw-accel: true
+          disable-linux-hw-accel: false
           disable-animations: true
           script: python3 .github/scripts/verify_android_api23_worker_tls.py
 
