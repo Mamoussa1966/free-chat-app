@@ -10943,3 +10943,39 @@ The owner's handset update failure has not yet been attributed to a specific nat
 ### Cost and scope
 
 PR #245 changed the acceptance workflow only. No APK, Android application source, release asset, signer, Worker, Cloudflare configuration, Supabase configuration, secrets, permissions, billing, or production data changed. Strict $0 preserved; existing GitHub-hosted runners only. Owner release decision remains **PUBLIC BETA — GO**. This addendum does not reopen G9 or any unrelated acceptance gate.
+
+
+---
+
+## Owner follow-up — current Android download and continuation controls (2026-12-10)
+
+### Latest available Android package — no new APK was published
+At the inspected protected Production HEAD `9c1d4fca90692fae63b309e47c07dc61bdc0927e`, GitHub Releases reports `android-v1.0.16` as the latest public Android release; no later release is present. PR #245 changed the catalog acceptance workflow only and did not rebuild or republish the APK.
+
+- Release ID: `475969075`; tag `android-v1.0.16`; published `2026-12-09T23:40:50Z`; immutable.
+- Release page: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.16
+- Direct APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk
+- APK asset ID: `857780032`; package `com.mamoussa.aicouncil`; versionCode 16; size 2,184,621 bytes.
+- APK SHA-256: `fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0`.
+- Owner signing certificate SHA-256: `D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:5E:9A:22:88:CE:5C:33:45:61:93:44:27:9C:2E:54:D8`.
+- APK release/build source Production commit: `45739e6dda1137da2a9ddb3f07bd4651c14bf4e0`.
+
+### In-app update banner behavior
+The updater source inspected on Production HEAD `9c1d4fca90692fae63b309e47c07dc61bdc0927e` calls `hideBanner()` when latest release versionCode is less than or equal to the installed package versionCode. Therefore the banner disappearing is expected **if** the handset already has v1.0.16. The handset's installed version was not independently read; do not overstate this explanation as a handset-confirmed diagnosis. No uninstall is advised, and no new APK/source mutation is authorized or performed by this link/record request.
+
+### Reused exact evidence
+- PR #245 merged at the inspected Production HEAD `9c1d4fca90692fae63b309e47c07dc61bdc0927e`.
+- PR CI `48622136415` and PR visual acceptance `48622136288`: SUCCESS.
+- Post-merge catalog acceptance `48622510569`: SUCCESS; evidence artifact `16445155533`.
+- Exact-HEAD AI Council CI `48622510530`, HOTFIX164.15 `48622510601`, HOTFIX164.16 `48622510437`, HOTFIX164.17 `48622510355`: SUCCESS.
+- Browser-clicked APK and Android share fallback downloads matched the exact APK SHA-256 above.
+- Controlled Account collection `48622510370`: workflow execution SUCCESS; report remains `PARTIAL_UNVERIFIED`. No account-wide Free/$0 inference.
+- No successful test was rerun.
+
+### Daily protocol and independent report
+- Existing automation **AI Council Daily Progress** (`6b13ea528fa081918aa532e69c381463`) was updated in place at `2026-12-10T19:14:21.098344Z`. Schedule remains enabled, DAILY / Asia-Riyadh, report-only; next run `2026-12-11T09:00:00+03:00`. The added rule states that blanket prior delegation is not authorization for a new Production operation; current-task authorization must name the exact bounded operation. A request for a link or records does not authorize APK rebuild/publication/deployment.
+- Continuity Protocol addendum commit: `fc457c6117f940dc8af26c27223e235ec57cd696`; blob `31c65037ee624689586057db8f8ec6bda40ccbf1`.
+- Independent report: [`evidence/continuation/20261210-owner-followup-android-release-and-continuity.md`](https://github.com/Mamoussa1966/free-chat-app/blob/evidence/acceptance/20261202-1a9af6d-live-gate-review/evidence/continuation/20261210-owner-followup-android-release-and-continuity.md).
+- Report blob SHA-1: `35b95e1249b9a4d0e94ef7d75fecd72a31ed4344`; report SHA-256: `e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a`.
+
+No Production code, APK, release, Worker, Cloudflare, Supabase, secret, permission, billing, or user data was changed. Personal-memory write was unavailable in this session; no manual memory write is claimed. Repository evidence is the durable project record. Owner release decision remains **PUBLIC BETA — GO**; no closed or unrelated gate was reopened.
