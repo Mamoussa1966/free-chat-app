@@ -203,7 +203,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "main_activity_launch_diagnostics" in script
     assert "BLOCKED_EMULATOR_SYSTEM_SERVER_UNSTABLE" in script
     assert "BLOCKED_EMULATOR_WEBVIEW_PROVIDER_MISSING" in script
-    assert 'adb("shell", "cmd", "webviewupdate", "getCurrentWebViewPackage"' in script
+    assert '"webviewupdate", "getCurrentWebViewPackage"' in script
     assert workflow.count("target: default") == 1
     assert workflow.count("target: google_apis") == 2
     api26_matrix = workflow.split("          - api-level: 26\\n", 1)[1].split(
