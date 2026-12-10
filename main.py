@@ -3671,7 +3671,7 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
         st.caption("المقاعد: ChatGPT 1 · Gemini 2 · Claude 3 · Grok 4 · Kimi 5 · أنت 6 · DeepSeek 7 · وكلاء إضافيون من 8")
         rounds = st.slider("عدد الجولات", 1, MAX_ROUNDS, max(1, min(rounds, MAX_ROUNDS)), 1)
         st.session_state.rounds = rounds
-        st.caption("🆓 سياسة عدم التكلفة: لا يُستدعى أي مزوّد إلا عند اختياره صراحةً واجتياز ضوابط التكلفة؛ لا تحويل إلى خدمات مدفوعة ولا محرك محلي.")
+        st.caption("🆓 سياسة عدم التكلفة: Cloudflare Workers AI Free فقط بعد اجتياز ضوابط التكلفة؛ لا Local Engine ولا Paid fallback ولا تحويل إلى خدمات مدفوعة.")
         with st.expander("🔒 الخصوصية ومعلومات الاستخدام", expanded=False):
             st.caption("لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة. راجع شروط المزوّد الذي تختاره قبل إرسال محتوى خاص.")
         cloudflare_seat = next(
