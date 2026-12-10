@@ -10734,3 +10734,51 @@ This section supersedes the preceding PR #205 state that described the JKS and f
 - Read-only Controlled Account run [#48420579527](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48420579527) execution SUCCESS; artifact #16340619137 ZIP SHA-256 `e7e8d956f56a70cfbbef57e6ba3bd8bea4880fe62390be906db7cb6d86ec9d67`; embedded report SHA-256 `9b63d7bbe0b6c2b0b0dd00a624bc3b96b6be60f4d8261f6901cce3232a3d6d88`; classification **PARTIAL_UNVERIFIED**. Supabase Auth/PostgREST reads PASS; CAPTCHA enabled; signup remains enabled; leaked-password protection disabled. Cloudflare Worker health, active source mapping, deployment reconciliation and settings reads PASS. Billable Usage V2 returned HTTP 403/code 1171; Workers AI usage/cost remain UNVERIFIED; billing-profile and unpaid-invoice detail endpoints unavailable; account Free/$0 is not independently verified. No zero-usage/cost or Free-plan inference is permitted.
 - The read-only account report records an automatic Cloudflare Workers Builds deployment after the Production push: one active Worker version at 100% traffic mapped to exact Production SHA `6c4597c2...`; the Worker subtree's last source-change commit remains `56d17132a15305ed9a6af592c0e5d23458f162fb`. This was an automatic integration side effect of the Production push, not a manual Worker deployment; no Worker settings/secrets writes, provider inference, or manual Cloudflare actions occurred. Billing/usage remains unverified.
 - The immutable GitHub release [android-v1.0.15](https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.15) remains the source for both public pages. This completes the public Android download pointer update. Owner `PUBLIC BETA — GO` remains unchanged; unrelated gate classifications are not changed. Full evidence: [Issue #79 comment #7568005643](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7568005643).
+
+
+---
+
+## 2026-12-10 — PR #230 Android v1.0.16 public release and automatic-update acceptance
+
+### Production implementation and release — PASS
+
+- Protected Production branch read: `gitops-v0.4-final = 45739e6dda1137da2a9ddb3f07bd4651c14bf4e0`.
+- PR [#230](https://github.com/Mamoussa1966/free-chat-app/pull/230) is CLOSED / MERGED; exact feature head `ab38345823dbc62f280c7379afdc5cd641e9ccf1`; squash merge is the exact Production HEAD above.
+- PR #230 adds AndroidX WorkManager periodic update discovery every 12 hours on connected networks, alongside the existing foreground check (up to every six hours). The background worker downloads the candidate APK and detached SHA-256 into private app storage, and validates checksum, package ID, increasing version code, and exact equality with the installed owner signing certificate before preparing the update.
+- The pending APK/update metadata survives Activity/process recreation. A notification resumes the prepared update when notification permission is available; the cached update is resumed when the app next opens if notifications are denied.
+- Android's normal PackageInstaller confirmation remains mandatory. The app does not silently install or bypass user consent. WorkManager is best-effort and may be deferred by Doze, OEM battery policy, or force-stop.
+- First-upgrade bootstrap limitation: an existing v1.0.15 installation must open AI Council once to receive v1.0.16; v1.0.15 cannot run the new periodic WorkManager task before it is upgraded. Subsequent periodic background checks are scheduled by v1.0.16. iOS/iPadOS do not install APKs and continue using the hosted web app.
+- Exact Production Android build workflow [#48430961392](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48430961392) completed SUCCESS on the exact Production SHA.
+  - Release build/signing job `148757150902`: SUCCESS; non-debuggable Release variant, package identity, Zipalign, APK v1/v2 signature, and checksum validation passed.
+  - Android 15 emulator install/upgrade/launch job `148758196396`: SUCCESS.
+  - Public GitHub Release job `148763346959`: SUCCESS and ran after Android 15 acceptance.
+- APK identity: `com.mamoussa.aicouncil`, version `1.0.16`, versionCode `16`; `application-debuggable` absent.
+- Owner signing certificate SHA-256: `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`.
+- APK SHA-256: `fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0`.
+- Build artifact #16347835065 (`ai-council-android-54`) archive digest: `sha256:39c54b96686da68ebbdda957a974c5422c227301393bb9c99ce0583bbfcde8e5`.
+- Android 15 emulator artifact #16348126055 archive digest: `sha256:037c65c0f9d18eb8a71cc5f5d1165df929c62d4b6bea6619386181aa89786941`.
+- Immutable public release [android-v1.0.16](https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.16), release id `475969075`, published `2026-12-09T23:40:50Z`, non-draft and non-prerelease. APK asset #857780032; checksum sidecar #857780031; icon asset #857780028.
+- The earlier Issue #79 comment #7569436403 stated that the Android 15 job and publication were still pending at its recording time. The exact-run evidence above supersedes only those two interim statuses; no earlier successful evidence is reopened or repeated.
+
+### In-app automatic-update acceptance — NOT EXECUTED because emulator startup failed
+
+- Automatic-update acceptance workflow [#48432767692](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48432767692) ran on the same exact Production SHA and completed with workflow conclusion `failure`.
+- All three matrix jobs failed during GitHub-hosted emulator startup, before the acceptance script began:
+  - Android API 23 — job `148763500109`: `NOT_EXECUTED_EMULATOR_STARTUP_FAILURE`.
+  - Android API 26 — job `148763500179`: `NOT_EXECUTED_EMULATOR_STARTUP_FAILURE`.
+  - Android API 35 — job `148763499604`: `NOT_EXECUTED_EMULATOR_STARTUP_FAILURE`.
+- The job logs repeatedly report ADB `device 'emulator-5554' not found`, then connection refused on port 5554 and `Timeout waiting for emulator to boot`. The Python acceptance script `verify_android_auto_update.py` did not execute. No per-API acceptance artifacts exist because the `artifacts/android-auto-update/` directory was never created.
+- Classification: **`NOT_EXECUTED_EMULATOR_STARTUP_FAILURE`**, not an Android updater functional failure and not an updater PASS on APIs 23/26/35. The workflow-level failure is an infrastructure/bootstrap failure; no conclusion about app behavior at those APIs is supported.
+- Anti-repeat disposition: retain the successful build, signing, Android 15 emulator and public-release evidence. Do not rerun these passed jobs merely for a newer timestamp. Retry the API 23/26/35 acceptance matrix only after a concrete emulator image/runner configuration correction is implemented and recorded. Do not rerun unchanged jobs.
+- No Production code, release asset, public page, secret, permission, billing, Cloudflare, Supabase, Auth/RLS, provider configuration, or user data was modified during the evidence inspection/synchronization. No provider inference/API call or paid service was used.
+
+### Continuity policy and three-layer record synchronization
+
+- The Continuity Protocol now explicitly makes the session-start order: (1) Continuity Protocol, (2) Current State JSON, (3) Authoritative Baseline, (4) newest actual Issue #79 comment, then live Production and only task-relevant exact-SHA evidence.
+- Mandatory anti-repeat rules are explicit: do not reopen CLOSED/PASS gates absent new authoritative scope-matching regression evidence or explicit request; do not ask again for provided information; do not rerun successful tests without a concrete technical reason; omit unrelated history from pending work; require exact operation-specific authorization for Production mutations; report only new deltas; retain exact commit/PR/run/job/artifact/version/SHA-256 identifiers; classify runner startup failures as NOT_EXECUTED rather than application failures.
+- Existing daily automation **AI Council Daily Progress** (`6b13ea528fa081918aa532e69c381463`) was read and its prompt already enforces these rules and the correct read order. It remains enabled, DAILY / Asia-Riyadh, report-only; its prompt and schedule were not redundantly rewritten.
+- Standalone inspection report: `evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md`; SHA-256 `446405bdd013d0febf9c234f44a74fe48c7167fd511a30f6574f991b7a5b9a53`; report-create commit `a2a41a324e9d93fb92619822a194ace35674c65a`. It is bound to inspected Production SHA `45739e6dda1137da2a9ddb3f07bd4651c14bf4e0`.
+- Current State snapshot advanced to `2026-12-10.2`; Current State update commit `f8c9f9a2813dca248011e271e8bf2d6ea23a6885`; new JSON blob SHA `76681010fcaa55a57bad4323ff300d5de0499b0f`. It retains the previous action ledger and adds the exact PR/release/workflow/job/artifact/report IDs, matrix classification and repeat policy.
+- Continuity Protocol update commit: `040c97105d068c282a258344126bfd7230a007a7`; new blob SHA `c6b5e9878e83b79032eb0eea316f6a3d9899b001`.
+- Owner release decision remains **PUBLIC BETA — GO**. G9 remains **CLOSED — PASS WITH RECORDED RESIDUALS**. This Android-specific evidence update does not reopen or reclassify any unrelated or previously closed gate.
+- This baseline update is evidence-only; it does not change Production.
