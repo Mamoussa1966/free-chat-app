@@ -44,8 +44,9 @@ jobs:
             target: google_apis
           - api-level: 35
             arch: x86_64
-            # Full AOSP Settings/PackageInstaller UI without Google background services.
-            target: default
+            # API 35 AOSP/TCG lost ADB and system services before launching MainActivity.
+            # Use the same WebView-capable Google APIs family proven by API 26 PASS.
+            target: google_apis
     steps:
       - name: Check out the exact Production source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
