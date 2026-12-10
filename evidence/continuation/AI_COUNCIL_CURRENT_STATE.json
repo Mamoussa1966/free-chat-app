@@ -1,45 +1,38 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-10",
-  "snapshot_version": "2026-12-10.2",
+  "snapshot_version": "2026-12-10.4",
   "purpose": "PR #230 is merged at Production HEAD 45739e6dda1137da2a9ddb3f07bd4651c14bf4e0. Android v1.0.16 is built, signer/checksum verified, Android 15 install/upgrade/launch passed, and immutable public release published. The API 23/26/35 in-app auto-update matrix did not execute because all three GitHub-hosted emulators failed to boot before the test script. Strict $0 and read-only evidence recording preserved.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "f90ff41e2c543ef729b7df9e6411d67b066ca2d5",
+    "baseline_blob_sha_before_this_snapshot": "946943b0e58c1c9547824ccbf1f35e251d028b07",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7579895669,
+    "latest_issue_comment_before_this_snapshot": 7597541332,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "production_head": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
+      "production_head": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
       "production_branch_verified_from_github_ref": true,
-      "continuity_protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
-      "current_state_previous_blob_sha": "76681010fcaa55a57bad4323ff300d5de0499b0f",
-      "baseline_blob_sha": "f90ff41e2c543ef729b7df9e6411d67b066ca2d5",
-      "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f",
-      "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
-      "latest_issue_79_comment_id": 7579895669,
-      "android_build_run_id": 48430961392,
-      "android_auto_update_acceptance_run_id": 48432767692,
-      "no_tests_rerun": true,
-      "no_provider_calls": true,
-      "no_billing_probes": true,
-      "no_production_mutation": true,
-      "baseline_update_commit": "d6c433f00ece9ea2e76b53f12a853c5e03eabf4c",
-      "protocol_update_commit": "040c97105d068c282a258344126bfd7230a007a7",
-      "protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
-      "report_create_commit": "a2a41a324e9d93fb92619822a194ace35674c65a",
-      "current_state_prior_sync_commit": "b3973dd31625a4e8b2e46fd33d1db5df10b6b72a"
+      "continuity_protocol_blob_sha": "31c65037ee624689586057db8f8ec6bda40ccbf1",
+      "current_state_previous_blob_sha": "55973e3f4629f2585f1ef036f2ebd7082f48a223",
+      "baseline_blob_sha": "946943b0e58c1c9547824ccbf1f35e251d028b07",
+      "report_blob_sha": "35b95e1249b9a4d0e94ef7d75fecd72a31ed4344",
+      "report_sha256": "e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a",
+      "latest_issue_79_comment_id": 7597541332,
+      "production_mutation": false,
+      "tests_rerun": false,
+      "provider_api_calls": 0,
+      "paid_operations": 0
     },
     "latest_issue_79_comment_before_this_snapshot": 7579895669,
-    "baseline_update_commit": "0c9ff4b50fafdd863b1fd4da877a99609d82da22",
-    "continuity_protocol_update_commit": "f7d9ac68cf6aea78e416f8410c95e2167b6a9035",
+    "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
+    "continuity_protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
-    "daily_automation_updated_at": "2026-12-07T10:47:34.602242Z",
+    "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
     "latest_issue_79_comment_id": 7495417184,
@@ -55,24 +48,20 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
+    "head": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 230,
+    "latest_merged_pr": 245,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
+    "merge_commit": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-09T23:29:32Z",
+    "merged_at_utc": "2026-12-10T18:58:07Z",
     "commit_scope": [
-      "android/**",
-      ".github/workflows/android-apk.yml",
-      ".github/workflows/android-auto-update-acceptance.yml",
-      ".github/scripts/verify_android_auto_update.py",
-      "tests/android updater contracts and acceptance"
+      ".github/workflows/catalog-download-visual.yml"
     ],
-    "feature_head": "ab38345823dbc62f280c7379afdc5cd641e9ccf1",
-    "summary": "PR #230 adds WorkManager periodic checks every 12 hours on connected networks, downloads the candidate APK into private app storage, verifies SHA-256/package/version/owner signer, and resumes installation through Android PackageInstaller user confirmation. Foreground check remains. v1.0.15 installs must open the app once to bootstrap v1.0.16; after v1.0.16, background checks are scheduled. WorkManager may be deferred by Doze/OEM battery controls/force-stop. Android-only; iOS/iPadOS remain web app.",
-    "owner_authorization": "Owner delegated creation, merge and publication for the Android automatic-update objective in the immediately preceding task; this evidence sync itself makes no Production mutation.",
-    "previous_head": "6c4597c2acc0985304f7c67b180a361874f600e1"
+    "feature_head": "e8335c6c57b837fdc00a7265330ca31c16600194",
+    "summary": "PR #245 aligns the catalog download acceptance workflow with immutable APK android-v1.0.16. It changes workflow validation only; it does not rebuild or republish the APK.",
+    "owner_authorization": "PR #245 was merged for the scoped acceptance-workflow correction. Current policy requires explicit current-task authorization for each new Production operation.",
+    "previous_head": "cd8230fe37636dee0d2a17c53109181118ffc54b"
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -1051,6 +1040,65 @@
       "repeat_policy": "Do not repeat unchanged workflows, do not ask user for data/screenshots, and do not interpret this run as app failure or PASS.",
       "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
       "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f"
+    },
+    {
+      "key": "owner_android_release_link_and_continuity_controls_20261210",
+      "status": "COMPLETED_EVIDENCE_ONLY_NO_NEW_APK_OR_PRODUCTION_MUTATION",
+      "completed_on": "2026-12-10",
+      "requested_once": true,
+      "inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+      "latest_public_android_release": {
+        "tag": "android-v1.0.16",
+        "release_id": 475969075,
+        "published_at_utc": "2026-12-09T23:40:50Z",
+        "immutable": true,
+        "apk_asset_id": 857780032,
+        "package": "com.mamoussa.aicouncil",
+        "version_name": "1.0.16",
+        "version_code": 16,
+        "size_bytes": 2184621,
+        "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
+        "signer_certificate_sha256": "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:5E:9A:22:88:CE:5C:33:45:61:93:44:27:9C:2E:54:D8",
+        "release_url": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.16",
+        "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk",
+        "build_source_production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0"
+      },
+      "updater_button_disappearance": {
+        "source_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+        "behavior": "When latest release versionCode <= installed versionCode, AndroidUpdateManager calls hideBanner().",
+        "interpretation": "If installed version is 1.0.16, no update banner is expected because no newer release exists.",
+        "handset_installed_version": "NOT_INDEPENDENTLY_READ",
+        "diagnosis": "CODE_SUPPORTED_CONDITIONAL_EXPLANATION_NOT_HANDSET_CONFIRMED"
+      },
+      "merged_workflow_fix": {
+        "pr": 245,
+        "merge_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+        "scope": "Catalog Download Visual Acceptance workflow only; APK was not rebuilt or republished.",
+        "pr_ci_run": 48622136415,
+        "pr_visual_run": 48622136288,
+        "post_merge_catalog_run": 48622510569,
+        "artifact_id": 16445155533,
+        "post_merge_runs": {
+          "ai_council_ci": 48622510530,
+          "hotfix16415": 48622510601,
+          "hotfix16416": 48622510437,
+          "hotfix16417": 48622510355,
+          "controlled_account": 48622510370
+        },
+        "results": "All listed workflows SUCCESS; controlled-account report remains PARTIAL_UNVERIFIED."
+      },
+      "report": {
+        "path": "evidence/continuation/20261210-owner-followup-android-release-and-continuity.md",
+        "blob_sha": "35b95e1249b9a4d0e94ef7d75fecd72a31ed4344",
+        "sha256": "e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a",
+        "inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e"
+      },
+      "issue_79_comment_id": 7597541332,
+      "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
+      "protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
+      "automation_id": "6b13ea528fa081918aa532e69c381463",
+      "automation_updated_at": "2026-12-10T19:14:21.098344Z",
+      "repeat_policy": "Do not rebuild/release or rerun passed tests absent exact-operation authorization and a relevant technical reason."
     }
   ],
   "zero_cost_and_safety": {
@@ -1099,7 +1147,8 @@
     "exact_operation_production_authorization_required": true,
     "delta_only_reporting": true,
     "preserve_exact_evidence_identifiers": true,
-    "distinguish_infrastructure_failure_from_application_failure": true
+    "distinguish_infrastructure_failure_from_application_failure": true,
+    "broad_prior_delegation_is_not_authorization": true
   },
   "current_user_visible_summary": {
     "recorded_on": "2026-12-10",
@@ -1361,21 +1410,21 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7579895669,
+  "latest_issue_79_comment_id": 7597541332,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
     "status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
     "schedule": "DAILY — Asia/Riyadh",
     "next_run_time": "2026-12-11T09:00:00+03:00",
-    "prompt_updated_on": "2026-12-09; verified current at 2026-12-10",
+    "prompt_updated_on": "2026-12-10",
     "owner_confirmed_closures_included": true,
     "report_only": true,
-    "prompt_refresh": "Verified existing prompt already enforces Continuity Protocol + Current State first, then Baseline + newest Issue #79; never reopen closed gates; no repeated requests; no successful-test reruns without technical cause; no unrelated history; no Production writes without exact-operation authorization; delta-only; preserve exact identifiers and SHA-256; three evidence layers.",
-    "last_instruction_refresh": "Current owner rules remain present in existing enabled daily prompt; no schedule or permissions changed and no redundant prompt rewrite was needed.",
+    "prompt_refresh": "The enabled report-only daily task retains the mandatory read order, anti-repeat/closed-gate rules, delta-only reporting and exact-evidence requirements. An explicit clarification now states broad prior delegation is insufficient: current-task authorization must name the exact bounded Production operation; a link or documentation request does not authorize APK rebuild/publication/deployment.",
+    "last_instruction_refresh": "Updated existing automation prompt only; schedule, timezone, enabled status and report-only permissions preserved.",
     "prompt_updated_after_phase2": true,
     "prompt_updated_after_phase5": true,
-    "prompt_updated_at_utc": "2026-12-09T18:24:17.329202Z"
+    "prompt_updated_at_utc": "2026-12-10T19:14:21.098344Z"
   },
   "pr_169": {
     "status": "CLOSED_MERGED_POST_MERGE_CHECKS_SUCCESS",
@@ -2951,7 +3000,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7591688609,
+  "latest_issue_comment_id": 7597541332,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -3879,20 +3928,25 @@
   },
   "latest_record_sync": {
     "date": "2026-12-10",
-    "current_state_snapshot": "2026-12-10.3",
-    "baseline_update_commit": "057163ae812e531e4a8fb003ee93dfa7c32165fa",
-    "baseline_blob_sha": "ad8af74d14fcbe52fba2660280347ef543d28cbf",
-    "report_path": "evidence/continuation/20261210-android-v1.0.16-final-matrix-closure.md",
-    "report_commit": "5436c8f0b355348c3eb2ab3b5dd8df3a3061c978",
-    "report_blob_sha": "a697ee0ae91621e187f24dae74d9905bcffee94c",
-    "report_sha256": "97e0d68f3af15f5e48ac78697e966953e8d27d05eca998fa9b23295be3e65ad2",
-    "production_sha": "5d19781a3cc8a827ca9924f8253012cf57b3b60a",
-    "latest_issue_79_comment_id": 7591688609,
-    "current_state_previous_blob_sha": "0f77f901191a57182780551dddca4c20c74053de",
-    "current_state_report_commit": "5436c8f0b355348c3eb2ab3b5dd8df3a3061c978",
-    "current_state_sync_commit_before_hash_correction": "b04d55d033dbdfa598e1af6232481920fc1df690",
-    "continuity_protocol_update_commit": "87081e792257679afb28e4a1486667858d4d21fa",
-    "continuity_protocol_blob_sha": "03272168f264e16ab381fed535e025af9cfc8f66"
+    "current_state_snapshot": "2026-12-10.4",
+    "production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+    "latest_merged_pr": 245,
+    "report_path": "evidence/continuation/20261210-owner-followup-android-release-and-continuity.md",
+    "report_blob_sha": "35b95e1249b9a4d0e94ef7d75fecd72a31ed4344",
+    "report_sha256": "e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a",
+    "report_inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+    "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
+    "baseline_blob_sha": "946943b0e58c1c9547824ccbf1f35e251d028b07",
+    "continuity_protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
+    "continuity_protocol_blob_sha": "31c65037ee624689586057db8f8ec6bda40ccbf1",
+    "issue_79_comment_id": 7597541332,
+    "automation_id": "6b13ea528fa081918aa532e69c381463",
+    "automation_updated_at": "2026-12-10T19:14:21.098344Z",
+    "current_state_previous_blob_sha": "55973e3f4629f2585f1ef036f2ebd7082f48a223",
+    "no_tests_rerun": true,
+    "no_provider_calls": true,
+    "no_production_mutation_in_this_followup": true,
+    "personal_memory_write": "UNAVAILABLE_IN_SESSION_NOT_CLAIMED"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4178,5 +4232,64 @@
     "commit": "87081e792257679afb28e4a1486667858d4d21fa",
     "blob_sha": "03272168f264e16ab381fed535e025af9cfc8f66",
     "summary": "Superseded the stale Android API 23/26/35 all-NOT_EXECUTED paragraph with final API26 PASS, API23 TLS platform block, and API35 PASS evidence."
+  },
+  "latest_owner_followup": {
+    "key": "owner_android_release_link_and_continuity_controls_20261210",
+    "status": "COMPLETED_EVIDENCE_ONLY_NO_NEW_APK_OR_PRODUCTION_MUTATION",
+    "completed_on": "2026-12-10",
+    "requested_once": true,
+    "inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+    "latest_public_android_release": {
+      "tag": "android-v1.0.16",
+      "release_id": 475969075,
+      "published_at_utc": "2026-12-09T23:40:50Z",
+      "immutable": true,
+      "apk_asset_id": 857780032,
+      "package": "com.mamoussa.aicouncil",
+      "version_name": "1.0.16",
+      "version_code": 16,
+      "size_bytes": 2184621,
+      "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
+      "signer_certificate_sha256": "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:5E:9A:22:88:CE:5C:33:45:61:93:44:27:9C:2E:54:D8",
+      "release_url": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.16",
+      "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk",
+      "build_source_production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0"
+    },
+    "updater_button_disappearance": {
+      "source_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+      "behavior": "When latest release versionCode <= installed versionCode, AndroidUpdateManager calls hideBanner().",
+      "interpretation": "If installed version is 1.0.16, no update banner is expected because no newer release exists.",
+      "handset_installed_version": "NOT_INDEPENDENTLY_READ",
+      "diagnosis": "CODE_SUPPORTED_CONDITIONAL_EXPLANATION_NOT_HANDSET_CONFIRMED"
+    },
+    "merged_workflow_fix": {
+      "pr": 245,
+      "merge_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+      "scope": "Catalog Download Visual Acceptance workflow only; APK was not rebuilt or republished.",
+      "pr_ci_run": 48622136415,
+      "pr_visual_run": 48622136288,
+      "post_merge_catalog_run": 48622510569,
+      "artifact_id": 16445155533,
+      "post_merge_runs": {
+        "ai_council_ci": 48622510530,
+        "hotfix16415": 48622510601,
+        "hotfix16416": 48622510437,
+        "hotfix16417": 48622510355,
+        "controlled_account": 48622510370
+      },
+      "results": "All listed workflows SUCCESS; controlled-account report remains PARTIAL_UNVERIFIED."
+    },
+    "report": {
+      "path": "evidence/continuation/20261210-owner-followup-android-release-and-continuity.md",
+      "blob_sha": "35b95e1249b9a4d0e94ef7d75fecd72a31ed4344",
+      "sha256": "e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a",
+      "inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e"
+    },
+    "issue_79_comment_id": 7597541332,
+    "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
+    "protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
+    "automation_id": "6b13ea528fa081918aa532e69c381463",
+    "automation_updated_at": "2026-12-10T19:14:21.098344Z",
+    "repeat_policy": "Do not rebuild/release or rerun passed tests absent exact-operation authorization and a relevant technical reason."
   }
 }
