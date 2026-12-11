@@ -11073,3 +11073,27 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 - Strict $0 remains mandatory. Existing GitHub-hosted runners and public GitHub Releases were used; no paid runner, provider inference, paid fallback, or billing/plan modification.
 - Preserve the owner's separate release decision **PUBLIC BETA — GO**. This addendum reports current technical evidence; it does not reopen G9 or any previously closed gate and does not turn PARTIAL_UNVERIFIED account evidence into PASS.
 - Do not merge unrelated open PRs as a side effect of this updater task. Do not repeat successful exact-head checks absent source/configuration change or concrete regression.
+
+
+---
+
+## 2026-12-12 — Android API 23/26 emulator TCG root-cause and bounded CI repair
+
+### Root cause — confirmed from failed production acceptance logs
+- Post-publication updater acceptance [run #48883177397](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48883177397) completed FAILURE on exact Production SHA `4fa2846342cbb46878e4a9c65d01e5f7e88fd913`.
+- API 35 job PASS. API 23 and API 26 jobs failed before the acceptance Python script started.
+- Both emulator logs explicitly reported: `Software CPU emulation (-accel off) is not supported. A hardware CPU accelerator is required (or set ANDROID_I_WANT_MY_TCG=yes to force TCG software emulation).`
+- The workflow already set `disable-linux-hw-accel: true`, which launches with `-accel off`, but the API 23/26 step did not export `ANDROID_I_WANT_MY_TCG=yes`. Emulator exits before ADB registration; repeated `emulator-5554 not found` and boot timeout are downstream symptoms, not app failures.
+- No APK/runtime defect is inferred from those two failures. API 23's TLS trust-anchor classification remains an independent potential blocked outcome after the emulator reaches the app. TLS validation must not be bypassed.
+
+### Bounded CI-only repair PR #249 — OPEN / CI pending
+- PR: [#249](https://github.com/Mamoussa1966/free-chat-app/pull/249), branch `fix/ci-android-tcg-api23-api26-20261212`, head `9f687f42ea0d4b58fd0b9448df6885d27b4577c6`, based directly on Production `4fa2846342cbb46878e4a9c65d01e5f7e88fd913`.
+- Changes only `.github/workflows/android-auto-update-acceptance.yml` and `tests/test_android_update_contract.py`: explicitly set `ANDROID_I_WANT_MY_TCG=yes` only when `matrix.hardware-acceleration=false` (API 23/26); leave API 35 KVM path unchanged. Convert push matrix to explicit API 23/26/35 entries so merging the repair executes the full matrix on the production push, not API 35 only. Contract tests assert the TCG condition and full matrix.
+- PR is mergeable and has no review submissions or unresolved inline review threads. Required CI [run #48887933094](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48887933094) is **PENDING/QUEUED** at this checkpoint; do not merge until it succeeds. An earlier CI attempt [#48887719442](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48887719442) ran 1,314 tests successfully but failed one stale assertion in the API35 KVM contract after the matrix representation changed. That test was corrected on the latest PR head; the latest required run must decide acceptance.
+- Existing older PR #239 is not merged; it contains a broader stale API35 bootstrap and is not the bounded repair selected here. Do not merge it as a side effect.
+- After PR #249 CI passes and it is merged, the production push is configured to run all three API levels. Inspect each job's startup classification and actual acceptance result. API 23 may correctly report `BLOCKED_PLATFORM_TLS_TRUST_ANCHOR`; preserve it as BLOCKED, not PASS, and never weaken certificate validation.
+- No app source, APK, signer, release asset, TLS policy, secrets, permissions, Cloudflare, Supabase, billing, account setting, or user data changed. No paid runner/provider/API; strict $0 preserved.
+
+### Release / readiness status
+- Existing immutable Android v1.0.17 remains the public release. This CI-only PR does not rebuild or publish an APK.
+- Preserve the owner's separate **PUBLIC BETA — GO** decision. This evidence addendum does not convert incomplete Android API matrix or Cloudflare account-cost evidence to PASS.
