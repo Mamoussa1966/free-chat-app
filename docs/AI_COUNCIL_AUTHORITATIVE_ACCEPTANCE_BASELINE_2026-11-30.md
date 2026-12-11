@@ -11097,3 +11097,11 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 ### Release / readiness status
 - Existing immutable Android v1.0.17 remains the public release. This CI-only PR does not rebuild or publish an APK.
 - Preserve the owner's separate **PUBLIC BETA — GO** decision. This evidence addendum does not convert incomplete Android API matrix or Cloudflare account-cost evidence to PASS.
+
+
+### PR #249 latest-head synchronization — 2026-12-12
+- Latest PR head after CI contract alignment: `7d3dcee3b70f96d499f3c0e37c9f8b8bcd8e94a3`.
+- Latest CI runs for that head: push run [#48888305906](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48888305906) and PR run [#48888318222](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48888318222) are **IN_PROGRESS** at this synchronization. Both have completed checkout; dependency installation / CI setup is still running. The required check is not yet PASS.
+- Earlier failed attempts were used to fix stale test assertions only: #48887719442 had one API35 KVM contract assertion failure (1,314 passed, 3 skipped); #48887933094 had one stale dynamic-matrix assertion; #48888151227 had one stale JSON-matrix count assertion. The current head updates the test to match the static three-API matrix. Do not treat those prior failures as the current head's final result.
+- Latest PR remains OPEN and mergeable; no review submissions or inline review threads. Do not merge until the latest required CI run succeeds.
+- No Production source or settings have changed. Production remains `4fa2846342cbb46878e4a9c65d01e5f7e88fd913`; v1.0.17 remains the public APK. Strict $0 unchanged.
