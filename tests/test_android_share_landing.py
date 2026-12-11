@@ -7,9 +7,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 APP_LINK_HOST = "ai-council-share-page.onrender.com"
-APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk"
+APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk"
 LOGO_URL = "https://ai-council-share-page.onrender.com/ai_council_brand.png"
-ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/ai_council_icon_512.png"
+ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/ai_council_icon_512.png"
 LOGO_PATH = ROOT / "share/ai_council_brand.png"
 SIGNING_FINGERPRINT = (
     "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:"
@@ -59,11 +59,11 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
     page = (ROOT / "share/index.html").read_text(encoding="utf-8")
     version = (ROOT / "android/version.properties").read_text(encoding="utf-8")
 
-    # The immutable owner-signed v1.0.16 release is published and served
+    # The immutable owner-signed v1.0.17 release is published and served
     # by all public Android download entry points.
-    assert "appVersionCode=16" in version
-    assert "appVersionName=1.0.16" in version
-    assert "android-v1.0.16/app-debug.apk" in APK_URL
+    assert "appVersionCode=17" in version
+    assert "appVersionName=1.0.17" in version
+    assert "android-v1.0.17/app-debug.apk" in APK_URL
     assert ("android-v1.0." + "15") not in page
     assert 'rel="canonical" href="https://ai-council-share-page.onrender.com/"' in page
     assert 'property="og:image" content="' + LOGO_URL + '"' in page
@@ -77,7 +77,7 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
     assert '<div class="app-info">' in page
     assert "<h1>مجلس العقول</h1>" in page
     assert '<div class="english">AI Council</div>' in page
-    assert "الإصدار 1.0.16" in page
+    assert "الإصدار 1.0.17" in page
     assert "ملف APK الرسمي" in page
     assert 'window.location.replace(apkUrl)' in page
     assert 'var isAndroid = /Android/i.test(navigator.userAgent || "")' in page
