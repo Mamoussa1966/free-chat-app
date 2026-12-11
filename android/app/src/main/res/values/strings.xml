@@ -14,7 +14,7 @@
     <string name="update_downloading">جارٍ التحديث...</string>
     <string name="update_downloading_description">يتم تنزيل التحديث والتحقق من سلامته.</string>
     <string name="update_waiting_install_confirmation">تم تجهيز التحديث وفتح شاشة تثبيت Android. أكمل التأكيد لتثبيت الإصدار الجديد.</string>
-    <string name="update_allow_install_source">اسمح لـ AI Council بتثبيت التطبيقات من هذا المصدر؛ عند العودة إلى التطبيق سيُفتح تأكيد Android تلقائيًا.</string>
+    <string name="update_allow_install_source">اسمح لـ AI Council بتثبيت التطبيقات من هذا المصدر، ثم عُد إلى التطبيق واضغط «تثبيت التحديث» لفتح تأكيد Android.</string>
     <string name="update_settings_unavailable">تعذر فتح إعدادات تثبيت التطبيقات لهذا الجهاز.</string>
     <string name="update_allow_install_button">السماح بالتثبيت</string>
     <string name="update_ready">اكتمل تنزيل التحديث والتحقق من سلامته. اضغط تثبيت التحديث لإكمال التثبيت.</string>
