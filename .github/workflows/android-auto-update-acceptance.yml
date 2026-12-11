@@ -64,6 +64,9 @@ jobs:
           disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}
           disable-animations: false
           script: python3 .github/scripts/verify_android_auto_update.py
+        env:
+          # GitHub-hosted runners have no usable KVM for API 23/26; explicitly enable Android Emulator TCG.
+          ANDROID_I_WANT_MY_TCG: "yes"
 
       - name: Upload real auto-update acceptance evidence
         if: always()
