@@ -94,14 +94,19 @@ def test_default_conversation_view_collapses_heavy_technical_audits_in_sidebar()
 
 def test_main_room_explains_free_model_policy_without_provider_jargon():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" in source
-    assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" in source
-    assert "cloudflare_block = provider_zero_cost_policy_block_reason(cloudflare_seat)" in source
+    sidebar_start = source.index("def _render_sidebar(")
+    sidebar_end = source.index("def run_app()", sidebar_start)
+    sidebar = source[sidebar_start:sidebar_end]
+    assert "سياسة عدم التكلفة" in sidebar
+    assert "لا Local Engine ولا Paid fallback" in sidebar
+    assert "لا تحويل إلى خدمات مدفوعة" in sidebar
+    assert "cloudflare_block = provider_zero_cost_policy_block_reason(cloudflare_seat)" in sidebar
 
 def test_compact_privacy_notice_keeps_the_essential_user_warning():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in source
-    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" in source
+    assert "راجع شروط المزوّد الذي تختاره قبل إرسال محتوى خاص" in source
+    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" not in source
 
 def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
@@ -161,10 +166,11 @@ def test_operational_details_remain_in_advanced_sidebar_not_in_the_main_room():
     assert "Runtime checkout commit:" not in run_app
     assert "council-status-frame" not in run_app
     assert "لا Local Engine ولا Paid fallback" not in run_app
-    assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" in run_app
-    assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" in run_app
-    assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in run_app
-    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" in run_app
+    assert "سياسة عدم التكلفة" not in run_app
+    assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" not in run_app
+    assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" not in run_app
+    assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in run_app
+    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" not in run_app
 
 def test_pre_send_snapshot_has_a_compact_full_payload_copy_control():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
@@ -305,9 +311,10 @@ def test_council_brand_artwork_is_fixed_without_scroll_motion_or_cropping():
     assert wrapper in source
     assert "display: block !important;" in source
     assert wrapper + "::before" in source
-    assert "height: 66.6667vw;" in source
-    assert "height: calc(var(--council-header-clearance) + 66.6667vw);" not in source
+    assert "height: 66.6667vw;" in source  # Desktop keeps the original full-width artwork.
     assert "--council-header-clearance: 3.75rem;" in source
+    assert "--council-mobile-brand-height" not in source
+    assert "max-width: min(100%, 280px) !important;" not in source
     assert "top: var(--council-header-clearance) !important;" in source
     assert "top: calc(var(--council-header-clearance) + 66.6667vw) !important;" in source
     assert "height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;" in source
@@ -392,3 +399,18 @@ def test_phase3_integrated_evidence_dossier_is_selectable_and_read_only():
     assert "council_phase4_automated_evidence_" in source
     assert "حالة المراجعة البشرية" not in source
     assert "council_phase4_automated_evidence_" in source
+
+
+def test_account_cloudflare_and_privacy_details_are_sidebar_only():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar_start = source.index("def _render_sidebar(")
+    sidebar_end = source.index("def run_app()", sidebar_start)
+    sidebar = source[sidebar_start:sidebar_end]
+    run_app = source[source.index("def run_app()"):]
+
+    assert 'st.caption(f"🔐 الحساب:' in sidebar
+    assert 'إرسال Cloudflare Workers AI متوقف:' in sidebar
+    assert '🔒 الخصوصية ومعلومات الاستخدام' in sidebar
+    assert "🔐 الحساب:" not in run_app
+    assert "Cloudflare Workers AI" not in run_app
+    assert "Gemini Free Tier" not in run_app

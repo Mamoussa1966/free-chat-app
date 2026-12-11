@@ -3671,9 +3671,9 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
         st.caption("المقاعد: ChatGPT 1 · Gemini 2 · Claude 3 · Grok 4 · Kimi 5 · أنت 6 · DeepSeek 7 · وكلاء إضافيون من 8")
         rounds = st.slider("عدد الجولات", 1, MAX_ROUNDS, max(1, min(rounds, MAX_ROUNDS)), 1)
         st.session_state.rounds = rounds
-        st.caption("🆓 سياسة عدم التكلفة: Gemini Free Tier وCloudflare Workers AI Free فقط بعد تأكيد كل خطة ونموذج معتمد؛ بقية واجهات API موقوفة احترازيًا. لا Local Engine ولا Paid fallback.")
-        if not gemini_free_tier_is_confirmed():
-            st.warning("إرسال Gemini API متوقف حاليًا حتى تأكيد أن مشروع Google AI Studio على Free Tier وغير مربوط بالفوترة.")
+        st.caption("🆓 سياسة عدم التكلفة: Cloudflare Workers AI Free فقط بعد اجتياز ضوابط التكلفة؛ لا Local Engine ولا Paid fallback ولا تحويل إلى خدمات مدفوعة.")
+        with st.expander("🔒 الخصوصية ومعلومات الاستخدام", expanded=False):
+            st.caption("لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة. راجع شروط المزوّد الذي تختاره قبل إرسال محتوى خاص.")
         cloudflare_seat = next(
             (seat for seat in seats if seat.key == "cloudflare_workers_ai"),
             None,
@@ -4441,15 +4441,14 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
         models = tuple(model_candidates.get(seat.key) or ())
         block_reason = provider_zero_cost_policy_block_reason(seat)
         if block_reason:
-            st.warning(block_reason)
-            st.caption("لم يتم إرسال أي طلب إلى هذا المزود وفق سياسة عدم التكلفة.")
-        elif models:
-            st.caption("Verified zero-cost Free #1 → " + f"`{models[0]}`")
-        else:
-            st.caption("لا يوجد نموذج Gemini Free Tier معتمد أو لم يتم تأكيد طبقة المشروع المجانية.")
+            # Keep provider eligibility reasons in the sidebar's operator diagnostics;
+            # the participant-facing room shows only a concise availability state.
+            st.caption("هذا المزوّد غير متاح حاليًا.")
+        elif not models:
+            st.caption("لم يتم تهيئة هذا المزوّد بعد.")
         messages = [m for m in chat.get("messages", []) if m.get("seat") == seat.name]
         if block_reason and messages:
-            st.caption("الردود الظاهرة أدناه تاريخية؛ هذا المزود غير مؤهل للتنفيذ الحالي وفق سياسة عدم التكلفة.")
+            st.caption("تظهر هنا ردود محفوظة من جولات سابقة.")
         latest_result = _latest_seat_execution_result(chat, seat.key)
         if latest_result is not None:
             latest_status = _seat_execution_status(latest_result)
@@ -5391,7 +5390,7 @@ def _render_main_room_shell() -> None:
             pointer-events: none;
         }
         @media (max-width: 768px) {
-            /* Keep the mobile drawer below the complete fixed brand artwork. */
+            /* Preserve the complete original full-width artwork on phones. */
             section[data-testid="stSidebar"] {
                 top: calc(var(--council-header-clearance) + 66.6667vw) !important;
                 height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
@@ -7213,13 +7212,6 @@ def run_app() -> None:
                 f"لم تُعدّل حالات الجولات: {started_count} جولة STARTED، والمؤهل منها {eligible_count}. "
                 f"أسباب الاستبعاد: {reasons}. لم تُكتب أي بيانات بسبب هذا الفحص."
             )
-
-    st.caption("لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية؛ لا يوجد تحويل تلقائي إلى خدمات مدفوعة.")
-    st.caption(
-        "الخصوصية: لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة. "
-        "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google؛ "
-        "راجع شروط Google قبل إرسال محتوى خاص."
-    )
 
     # Explicit per-message provider selection. Empty selection means user-only
     # message persistence; no provider is called unless the operator selects it.

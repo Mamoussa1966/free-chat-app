@@ -191,13 +191,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert artwork_metrics["complete"], artwork_metrics
             assert artwork_metrics["naturalWidth"] >= 1400, artwork_metrics
             assert artwork_metrics["naturalHeight"] >= 900, artwork_metrics
-            assert artwork_metrics["renderedWidth"] >= artwork_metrics["viewportWidth"] - 4, artwork_metrics
-            assert abs(artwork_metrics["left"]) <= 4, artwork_metrics
-            assert abs(artwork_metrics["right"] - artwork_metrics["viewportWidth"]) <= 4, artwork_metrics
+            assert artwork_metrics["renderedWidth"] >= artwork_metrics["viewportWidth"] - 2, artwork_metrics
+            assert abs(artwork_metrics["left"]) <= 1, artwork_metrics
+            assert abs(artwork_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, artwork_metrics
             assert 1.40 <= artwork_metrics["aspectRatio"] <= 1.60, artwork_metrics
+            assert artwork_metrics["renderedHeight"] >= 220, artwork_metrics
             assert artwork_metrics["opacity"] >= 0.99, artwork_metrics
             assert artwork_metrics["filter"] == "none", artwork_metrics
-            assert artwork_metrics["renderedHeight"] >= 220, artwork_metrics
 
             # The main conversation page is a user surface, not the operator dashboard.
             # Keep the Streamlit sidebar toggle, but hide developer/share toolbar controls.
@@ -219,8 +219,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "وكلاء مهيؤون للإرسال المجاني:" not in main_text
             assert "نجاح آخر جولة:" not in main_text
             assert "لا Local Engine ولا Paid fallback" not in main_text
-            assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" in main_text
-            assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in main_text
+            assert "سياسة عدم التكلفة" not in main_text
+            assert "Cloudflare Workers AI" not in main_text
+            assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in main_text
             print("COUNCIL_MAIN_ROOM_USER_COPY=PASS")
 
             # The approved artwork stays pinned while the document content scrolls beneath it.
@@ -393,6 +394,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "sidebar": sidebar_bounds, "logo": logo_bounds
             }
             sidebar_text = sidebar.inner_text()
+            assert "سياسة عدم التكلفة" in sidebar_text
+            assert "Cloudflare Workers AI" in sidebar_text
+            assert "الخصوصية ومعلومات الاستخدام" in sidebar_text
             for expected in (
                 "🧪 التدقيقات الفنية",
                 "📚 سجل المحادثات",
@@ -492,7 +496,6 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "بوابة الإصدار:" not in main_text
             assert "العقد:" not in main_text
             assert "تنبيه الخصوصية:" not in main_text
-            assert "الخصوصية:" in main_text
             _open_sidebar(page)
             runtime_group = sidebar.locator('[data-testid="stExpander"]').filter(
                 has_text="🛠️ معلومات الإصدار والتشغيل (متقدم)"
