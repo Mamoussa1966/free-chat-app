@@ -316,7 +316,7 @@ def test_api35_uses_kvm_and_waits_for_stable_services_without_tcg_restart():
     api26 = workflow.split("api-level: 26", 1)[1].split("api-level: 35", 1)[0]
     assert "hardware-acceleration: true" in api23
     assert "hardware-acceleration: true" in api26
-    assert "Enable KVM group permissions for the API 35 emulator" in workflow
+    assert "Enable KVM group permissions for Android emulators" in workflow
 
 
 def test_periodic_work_acceptance_uses_workmanager_scheduler_log_evidence():
