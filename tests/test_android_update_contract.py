@@ -245,7 +245,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
         "first_use_install_button_tap_count",
         "legacy_source_update = previous_code < 17",
         "legacy_source_auto_opened_package_installer",
-        "previous_code <= 16",
+        "previous_code < 17",
         "allow from this source",
         "PackageInstaller",
         "uiautomator",
