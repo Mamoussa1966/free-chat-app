@@ -497,7 +497,11 @@ def main() -> int:
             )
         report["previous_apk_sha256"] = actual_sha
 
-        adb("install", "--no-streaming", str(apk_path), timeout=120)
+        # API 26 runs under TCG on hosted runners; the legacy base APK can
+        # take longer to stream and install than the default 120-second ADB
+        # command deadline. Extend only this harness operation on API 26.
+        install_timeout = 300 if api_level == 26 else 120
+        adb("install", "--no-streaming", str(apk_path), timeout=install_timeout)
         old_installed = installed_version_code()
         if old_installed != previous_code:
             raise RuntimeError(
