@@ -596,6 +596,11 @@ def main() -> int:
                     )
                 adb("shell", "input", "keyevent", "4")
                 time.sleep(4)
+                if not legacy_source_update:
+                    # The first tap only opened Android Settings; require a second,
+                    # separate tap on the ready button to start PackageInstaller.
+                    in_app_install_tapped = False
+                    report["in_app_update_install_button_tapped_by_test_device"] = False
                 permission_flow_pass = True
                 report["first_use_install_source_permission"] = "PASS"
             elif installer_opened_before_permission:
