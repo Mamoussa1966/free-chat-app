@@ -472,6 +472,11 @@ def main() -> int:
             # Android 6 uses the legacy global unknown-sources setting rather than
             # Android 8+'s per-source REQUEST_INSTALL_PACKAGES app-op.
             adb("shell", "settings", "put", "secure", "install_non_market_apps", "1")
+        elif api_level == 26:
+            # TCG-backed Android 8 needs PackageManager and ActivityManager to settle
+            # before the first APK install; emulator boot-complete alone is insufficient.
+            wait_for_android_services(timeout_seconds=600, stable_seconds=30)
+            report["api26_emulator_system_services_stable"] = "PASS"
         elif api_level >= 35:
             # KVM-backed API 35 needs stable services, not the TCG-only framework restart.
             prepare_api35_emulator()
@@ -497,7 +502,7 @@ def main() -> int:
             )
         report["previous_apk_sha256"] = actual_sha
 
-        adb("install", "--no-streaming", str(apk_path), timeout=120)
+        adb("install", "--no-streaming", str(apk_path), timeout=360)
         old_installed = installed_version_code()
         if old_installed != previous_code:
             raise RuntimeError(
