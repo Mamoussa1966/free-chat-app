@@ -219,8 +219,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "وكلاء مهيؤون للإرسال المجاني:" not in main_text
             assert "نجاح آخر جولة:" not in main_text
             assert "لا Local Engine ولا Paid fallback" not in main_text
-            assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" in main_text
-            assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in main_text
+            assert "سياسة عدم التكلفة" not in main_text
+            assert "Cloudflare Workers AI" not in main_text
+            assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in main_text
             print("COUNCIL_MAIN_ROOM_USER_COPY=PASS")
 
             # The approved artwork stays pinned while the document content scrolls beneath it.
@@ -393,6 +394,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "sidebar": sidebar_bounds, "logo": logo_bounds
             }
             sidebar_text = sidebar.inner_text()
+            assert "سياسة عدم التكلفة" in sidebar_text
+            assert "Cloudflare Workers AI" in sidebar_text
+            assert "الخصوصية ومعلومات الاستخدام" in sidebar_text
             for expected in (
                 "🧪 التدقيقات الفنية",
                 "📚 سجل المحادثات",
