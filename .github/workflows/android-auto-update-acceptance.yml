@@ -20,7 +20,6 @@ on:
   push:
     branches:
       - gitops-v0.4-final
-      - fix/android-api23-google-apis-api26-install-stability-20261212
     paths:
       - ".github/workflows/android-auto-update-acceptance.yml"
       - ".github/scripts/verify_android_auto_update.py"
