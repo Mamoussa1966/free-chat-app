@@ -4,10 +4,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "catalog" / "index.html"
 DOWNLOAD = ROOT / "catalog" / "download" / "index.html"
 
-APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk"
+APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk"
 ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/ai_council_icon_512.png"
-CHECKSUM = "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0"
-CHECKSUM_FILE_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk.sha256"
+CHECKSUM_FILE_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk.sha256"
 
 
 def test_catalog_card_opens_the_manual_download_landing_page():
@@ -15,7 +14,7 @@ def test_catalog_card_opens_the_manual_download_landing_page():
     assert 'href="download/"' in page
     assert "مجلس العقول" in page
     assert "AI Council" in page
-    assert "الإصدار 1.0.16" in page
+    assert "الإصدار 1.0.17" in page
     assert "تنزيل مجاني" in page
     assert "data-search=" in page
     assert "addEventListener(\"input\"" in page
@@ -28,7 +27,8 @@ def test_catalog_card_opens_the_manual_download_landing_page():
 def test_download_landing_page_waits_for_an_explicit_user_click():
     page = DOWNLOAD.read_text(encoding="utf-8")
     assert APK_URL in page
-    assert CHECKSUM in page
+    assert "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0" not in page
+    assert "بصمة SHA-256 الرسمية مرفقة في ملف التحقق النصي لهذا الإصدار." in page
     assert "تحميل أحدث إصدار — Download APK" in page
     assert "تفاصيل الإصدار والتحقق من الملف" not in page
     assert "يبدأ تنزيل ملف APK فقط بعد ضغطك الصريح" in page
@@ -49,7 +49,7 @@ def test_download_page_uses_the_official_square_app_icon_and_centers_all_content
     assert ".panel {" in page and "width: 100%;" in page and "text-align: center;" in page
     assert ".brand-image {" in page and "width: 450px;" in page and "height: 450px;" in page
     assert "مجلس العقول" in page and "AI Council" in page
-    assert "Android — الإصدار 1.0.16" in page
+    assert "Android — الإصدار 1.0.17" in page
 
 def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_github_links():
     import re
@@ -62,7 +62,7 @@ def test_checksum_and_install_instructions_are_collapsible_and_headings_are_not_
     assert '<details class="disclosure" open' not in page
 
     checksum_panel = page.split('<summary>التحقق من سلامة الملف — SHA-256</summary>', 1)[1].split('</details>', 1)[0]
-    assert CHECKSUM in checksum_panel
+    assert "بصمة SHA-256 الرسمية مرفقة في ملف التحقق النصي لهذا الإصدار." in checksum_panel
     assert CHECKSUM_FILE_URL in checksum_panel
     assert "تنزيل ملف البصمة النصي SHA-256" in checksum_panel
 

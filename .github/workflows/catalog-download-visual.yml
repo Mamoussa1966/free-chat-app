@@ -7,12 +7,13 @@ on:
     paths:
       - "catalog/download/index.html"
       - ".github/workflows/catalog-download-visual.yml"
-  push:
+  workflow_run:
+    workflows:
+      - "AI Council Android APK"
     branches:
       - gitops-v0.4-final
-    paths:
-      - "catalog/download/index.html"
-      - ".github/workflows/catalog-download-visual.yml"
+    types:
+      - completed
 
 permissions:
   contents: read
@@ -23,6 +24,7 @@ concurrency:
 
 jobs:
   chromium-visual-proof:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     name: Chromium / mobile, short-phone, desktop and live Render
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -30,6 +32,7 @@ jobs:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Python 3.11
@@ -60,7 +63,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           LIVE_URL: https://ai-council-app-catalog.onrender.com/download/
-          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           python - <<'PY'
           import json
@@ -86,7 +89,7 @@ jobs:
               # On the Production push, wait for Render's automatic deploy to
               # publish this exact layout before taking the public-page shots.
               ready = False
-              for attempt in range(36 if event == "push" else 1):
+              for attempt in range(36 if event != "pull_request" else 1):
                   response = page.goto(
                       f"{target}?visual_sha={sha}&attempt={attempt}",
                       wait_until="domcontentloaded",
@@ -102,7 +105,7 @@ jobs:
                   if response_ok and markers_ok:
                       ready = True
                       break
-                  if event != "push":
+                  if event == "pull_request":
                       break
                   time.sleep(10)
 
@@ -215,7 +218,7 @@ jobs:
               "source_sha": sha,
               "event": event,
               "target_url": target,
-              "rendered_live_page": event == "push",
+              "rendered_live_page": event != "pull_request",
               "screenshots": [f"catalog-download-{x['viewport_name']}.png" for x in reports],
               "checks": {
                   "no_horizontal_overflow": True,
@@ -237,7 +240,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: catalog-download-visual-${{ github.sha }}
+          name: catalog-download-visual-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           path: artifacts/catalog-download-visual/
           if-no-files-found: ignore
           compression-level: 0
@@ -245,14 +248,15 @@ jobs:
 
 
       - name: Download the actual public APK and validate its release digest
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts/apk-user-path
-          release_api="https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/android-v1.0.16"
-          apk_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk"
+          release_api="https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/android-v1.0.17"
+          apk_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk"
           checksum_url="${apk_url}.sha256"
 
           curl --fail --show-error --silent --location \
@@ -260,7 +264,7 @@ jobs:
             -H "Authorization: Bearer ${GH_TOKEN}" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             "${release_api}" -o artifacts/apk-user-path/release.json
-          jq -e '.draft == false and .prerelease == false and .immutable == true and .tag_name == "android-v1.0.16"' \
+          jq -e '.draft == false and .prerelease == false and .immutable == true and .tag_name == "android-v1.0.17"' \
             artifacts/apk-user-path/release.json >/dev/null
 
           asset_size="$(jq -r '.assets[] | select(.name == "app-debug.apk") | .size' artifacts/apk-user-path/release.json)"
@@ -295,6 +299,7 @@ jobs:
             | tee artifacts/apk-user-path/apk-integrity.txt
 
       - name: Verify APK package version and persistent owner certificate
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
@@ -308,7 +313,7 @@ jobs:
           aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
           apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$aapt" dump badging "$apk" | tee artifacts/apk-user-path/apk-badging.txt
-          grep -F "package: name='com.mamoussa.aicouncil' versionCode='16' versionName='1.0.16'" \
+          grep -F "package: name='com.mamoussa.aicouncil' versionCode='17' versionName='1.0.17'" \
             artifacts/apk-user-path/apk-badging.txt
           "$apksigner" verify --verbose --print-certs "$apk" | tee artifacts/apk-user-path/apk-signature.txt
           actual_cert="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}' \
@@ -317,14 +322,14 @@ jobs:
           test -n "$actual_cert"
           test "$actual_cert" = "$expected_cert"
           echo "PACKAGE_ID=com.mamoussa.aicouncil" >> artifacts/apk-user-path/apk-integrity.txt
-          echo "VERSION=1.0.16 (15)" >> artifacts/apk-user-path/apk-integrity.txt
+          echo "VERSION=1.0.17 (17)" >> artifacts/apk-user-path/apk-integrity.txt
           echo "OWNER_CERTIFICATE_SHA256=$actual_cert" >> artifacts/apk-user-path/apk-integrity.txt
           echo "APK_SIGNATURE=PASS" >> artifacts/apk-user-path/apk-integrity.txt
 
       - name: Click the live download button and test Android share fallback
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         env:
-          APK_URL: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk
+          APK_URL: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk
           CATALOG_ROOT: https://ai-council-app-catalog.onrender.com/
           SHARE_URL: https://ai-council-share-page.onrender.com/
           APP_URL: https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app
@@ -362,7 +367,7 @@ jobs:
               card.click()
               page.wait_for_url("**/download/", timeout=30000)
               assert "مجلس العقول" in page.locator("h1").inner_text()
-              assert page.locator(".version").inner_text().strip() == "Android — الإصدار 1.0.16"
+              assert page.locator(".version").inner_text().strip() == "Android — الإصدار 1.0.17"
               assert page.locator("a.download").get_attribute("href") == os.environ["APK_URL"]
               page.screenshot(path=str(root / "download-page-390x844.png"), full_page=True)
 
@@ -458,7 +463,7 @@ jobs:
               report["catalog"] = {
                   "status": response.status,
                   "card_opens_download_landing": True,
-                  "version": "1.0.16",
+                  "version": "1.0.17",
                   "button_download_sha256": clicked_sha,
                   "button_download_matches_release": True
               }

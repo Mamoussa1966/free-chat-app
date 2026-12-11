@@ -153,7 +153,7 @@ public final class UpdateCheckWorker extends Worker {
                 .putString(AndroidUpdateManager.PREF_PENDING_APK, apkFile.getAbsolutePath())
                 .putLong(AndroidUpdateManager.PREF_PENDING_VERSION_CODE, latestVersionCode)
                 .putString(AndroidUpdateManager.PREF_PENDING_VERSION_NAME, "1.0." + latestVersionCode)
-                .putBoolean(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP, false)
+                .putBoolean(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP, true)
                 .apply();
         postUpdateNotification(context, latestVersionCode);
         Log.i(TAG, "BACKGROUND_UPDATE_PREPARED versionCode=" + latestVersionCode);

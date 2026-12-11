@@ -43,11 +43,11 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert "          overwrite: true" in workflow
     assert "android-emulator-acceptance-${{ github.sha }}-${{ github.run_attempt }}" in workflow
     emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
-    assert 'versionCode=15' in emulator_script
+    assert 'versionCode=17' in emulator_script
     assert r"printf '%s  %s\n'" in emulator_script
     assert 'versionCode=16' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
-    assert 'IN_PLACE_UPDATE=v1.0.15_TO_v1.0.16_PASS' in emulator_script
+    assert 'IN_PLACE_UPDATE=v1.0.16_TO_v1.0.17_PASS' in emulator_script
 
 
 def test_android_version_file_is_the_single_release_version_source():
@@ -61,8 +61,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "16"
-    assert properties["appVersionName"] == "1.0.16"
+    assert properties["appVersionCode"] == "17"
+    assert properties["appVersionName"] == "1.0.17"
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -89,7 +89,6 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "session.commit(statusPendingIntent.getIntentSender())",
         "CHECK_INTERVAL_MS",
         "downloadAndPrepareUpdate();",
-        "installPendingUpdate(readyApk);",
         "resumePendingUpdate(pending)",
         "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
         "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
@@ -97,6 +96,24 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     for fragment in required_fragments:
         assert fragment in source
 
+    download_flow = source.split("private void downloadAndPrepareUpdate()", 1)[1].split(
+        "private void resumePendingUpdate(", 1
+    )[0]
+    resume_flow = source.split("private void resumePendingUpdate(", 1)[1].split(
+        "private void showPreparedUpdate()", 1
+    )[0]
+    click_flow = source.split("private void onUpdateClicked()", 1)[1].split(
+        "private void downloadAndPrepareUpdate()", 1
+    )[0]
+    assert ".putBoolean(PREF_PENDING_REQUIRES_TAP, true)" in download_flow
+    assert "installPendingUpdate(" not in download_flow
+    assert "installPendingUpdate(" not in resume_flow
+    assert "installPendingUpdate(pending)" in click_flow
+
+    worker_source = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java"
+    ).read_text(encoding="utf-8")
+    assert ".putBoolean(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP, true)" in worker_source
     assert "addJavascriptInterface(" not in source
     assert "http://" not in source
 
@@ -112,9 +129,9 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "UpdateCheckWorker.schedule(this)" in activity
     assert "POST_NOTIFICATIONS" in activity
     assert "notification_permission_asked" in activity
-    assert "update_waiting_install_confirmation" in (
-        ROOT / "android/app/src/main/res/values/strings.xml"
-    ).read_text(encoding="utf-8")
+    strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+    assert "update_waiting_install_confirmation" in strings
+    assert "update_install_aborted" in strings
 
 
 def test_package_installer_update_permission_and_status_receiver_are_declared():
@@ -154,6 +171,7 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "POST_NOTIFICATIONS" in worker
     assert "restorePendingUpdate()" in manager and "PREF_PENDING_REQUIRES_TAP" in manager
     assert "STATUS_SUCCESS" in receiver and "PREF_PENDING_APK" in receiver
+    assert "status == PackageInstaller.STATUS_FAILURE_ABORTED" in receiver
     assert "android.permission.POST_NOTIFICATIONS" in manifest
 
 
@@ -223,10 +241,17 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
         "hashlib.sha256",
         "installed_version_code",
         "REQUEST_INSTALL_PACKAGES",
-        "السماح بالتثبيت",
+        "first_use_install_button_tapped",
+        "first_use_install_button_tap_count",
+        "legacy_source_update = previous_code < 17",
+        "legacy_source_auto_opened_package_installer",
+        "previous_code < 17",
         "allow from this source",
         "PackageInstaller",
         "uiautomator",
+        "in_app_install_button = lambda label",
+        '"تثبيت التحديث"',
+        "in_app_update_install_button_tapped_by_test_device",
         "package_installer_confirmation_approved_by_test_device",
         "automatic_discovery_download_checksum_validation_and_user_confirmed_install",
     ):

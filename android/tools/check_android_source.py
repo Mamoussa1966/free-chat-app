@@ -89,8 +89,8 @@ for line in VERSION_PROPERTIES.read_text(encoding="utf-8").splitlines():
     if "=" in line and not line.strip().startswith("#"):
         key, value = line.split("=", 1)
         version_values[key.strip()] = value.strip()
-assert version_values.get("appVersionCode") == "16", "Automatic updater release must increment versionCode to 16."
-assert version_values.get("appVersionName") == "1.0.16", "Automatic updater release must be version 1.0.16."
+assert version_values.get("appVersionCode") == "17", "Automatic updater release must use versionCode 17."
+assert version_values.get("appVersionName") == "1.0.17", "Automatic updater release must be version 1.0.17."
 
 build_gradle = BUILD_GRADLE.read_text(encoding="utf-8")
 assert "release {" in build_gradle and "isDebuggable = false" in build_gradle
@@ -141,7 +141,26 @@ required_update_fragments = [
 for fragment in required_update_fragments:
     assert fragment in update_manager, f"Required safe update behavior missing: {fragment}"
 
+download_flow = update_manager.split("private void downloadAndPrepareUpdate()", 1)[1].split(
+    "private void resumePendingUpdate(", 1
+)[0]
+resume_flow = update_manager.split("private void resumePendingUpdate(", 1)[1].split(
+    "private void showPreparedUpdate()", 1
+)[0]
+click_flow = update_manager.split("private void onUpdateClicked()", 1)[1].split(
+    "private void downloadAndPrepareUpdate()", 1
+)[0]
+assert ".putBoolean(PREF_PENDING_REQUIRES_TAP, true)" in download_flow
+assert "installPendingUpdate(" not in download_flow, "Downloading an update must never open PackageInstaller."
+assert "installPendingUpdate(" not in resume_flow, "Activity resume must never open PackageInstaller."
+assert "installPendingUpdate(pending)" in click_flow, "Only the explicit update-button handler may start installation."
+
 worker_source = UPDATE_WORKER.read_text(encoding="utf-8")
+assert ".putBoolean(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP, true)" in worker_source
+receiver_source = UPDATE_RECEIVER.read_text(encoding="utf-8")
+assert "INSTALL_FAILED_ABORTED" in receiver_source
+assert "status == PackageInstaller.STATUS_FAILURE_ABORTED" in receiver_source
+assert "R.string.update_install_aborted" in receiver_source
 assert "androidx.work:work-runtime:2.10.1" in BUILD_GRADLE.read_text(encoding="utf-8")
 assert "UpdateCheckWorker.schedule(this)" in SOURCE.read_text(encoding="utf-8")
 assert "PeriodicWorkRequest" in worker_source and "12, TimeUnit.HOURS" in worker_source
@@ -169,6 +188,7 @@ print("ANDROID_RELEASE_NOT_DEBUGGABLE=PASS")
 print("ANDROID_TURNSTILE_WEBVIEW_POLICY=PASS")
 print("ANDROID_VISIBLE_LOAD_ERROR_AND_RETRY=PASS")
 print("ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS")
+print("ANDROID_UPDATER_EXPLICIT_USER_CONSENT=PASS")
 print("ANDROID_BACKGROUND_PERIODIC_UPDATE_POLICY=PASS")
 print("ANDROID_APP_LINK_MANIFEST_AND_ASSET_ASSOCIATION=PASS")
 print("ANDROID_APP_LINK_RELEASE_VERSION=PASS")
