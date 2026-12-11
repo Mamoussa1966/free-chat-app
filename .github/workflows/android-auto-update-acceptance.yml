@@ -31,8 +31,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Repair pushes test only API35; APK publication and manual runs test the full matrix.
-        include: ${{ fromJSON(github.event_name == 'push' && '[{"api-level":35,"arch":"x86_64","target":"google_apis","hardware-acceleration":true}]' || '[{"api-level":23,"arch":"x86","target":"default","hardware-acceleration":false},{"api-level":26,"arch":"x86","target":"google_apis","hardware-acceleration":false},{"api-level":35,"arch":"x86_64","target":"google_apis","hardware-acceleration":true}]') }}
+        # Run the full updater compatibility matrix for APK publication, CI repair pushes, and manual acceptance.
+        include:
+          - api-level: 23
+            arch: x86
+            target: default
+            hardware-acceleration: false
+          - api-level: 26
+            arch: x86
+            target: google_apis
+            hardware-acceleration: false
+          - api-level: 35
+            arch: x86_64
+            target: google_apis
+            hardware-acceleration: true
     steps:
       - name: Check out the exact Production source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,7 +78,7 @@ jobs:
           script: python3 .github/scripts/verify_android_auto_update.py
         env:
           # GitHub-hosted runners have no usable KVM for API 23/26; explicitly enable Android Emulator TCG.
-          ANDROID_I_WANT_MY_TCG: "yes"
+          ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}
 
       - name: Upload real auto-update acceptance evidence
         if: always()
