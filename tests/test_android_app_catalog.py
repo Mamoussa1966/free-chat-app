@@ -5,7 +5,7 @@ CATALOG = ROOT / "catalog" / "index.html"
 DOWNLOAD = ROOT / "catalog" / "download" / "index.html"
 
 APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk"
-ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/ai_council_icon_512.png"
+ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/ai_council_icon_512.png"
 CHECKSUM_FILE_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk.sha256"
 
 
