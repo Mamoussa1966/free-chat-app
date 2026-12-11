@@ -32,6 +32,7 @@ jobs:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Python 3.11
@@ -239,7 +240,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: catalog-download-visual-${{ github.sha }}
+          name: catalog-download-visual-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           path: artifacts/catalog-download-visual/
           if-no-files-found: ignore
           compression-level: 0
@@ -310,7 +311,7 @@ jobs:
           aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
           apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$aapt" dump badging "$apk" | tee artifacts/apk-user-path/apk-badging.txt
-          grep -F "package: name='com.mamoussa.aicouncil' versionCode='16' versionName='1.0.17'" \
+          grep -F "package: name='com.mamoussa.aicouncil' versionCode='17' versionName='1.0.17'" \
             artifacts/apk-user-path/apk-badging.txt
           "$apksigner" verify --verbose --print-certs "$apk" | tee artifacts/apk-user-path/apk-signature.txt
           actual_cert="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}' \
@@ -319,7 +320,7 @@ jobs:
           test -n "$actual_cert"
           test "$actual_cert" = "$expected_cert"
           echo "PACKAGE_ID=com.mamoussa.aicouncil" >> artifacts/apk-user-path/apk-integrity.txt
-          echo "VERSION=1.0.17 (15)" >> artifacts/apk-user-path/apk-integrity.txt
+          echo "VERSION=1.0.17 (17)" >> artifacts/apk-user-path/apk-integrity.txt
           echo "OWNER_CERTIFICATE_SHA256=$actual_cert" >> artifacts/apk-user-path/apk-integrity.txt
           echo "APK_SIGNATURE=PASS" >> artifacts/apk-user-path/apk-integrity.txt
 
