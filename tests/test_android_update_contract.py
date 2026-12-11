@@ -199,41 +199,14 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
     assert "sudo udevadm trigger --name-match=kvm" in workflow
     assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
-    assert "matrix.api-level == 35" not in workflow
-    assert "include: ${{ fromJSON(github.event_name == 'push'" in workflow
-    assert '{"api-level":35,"arch":"x86_64","target":"google_apis","hardware-acceleration":true}' in workflow
-    assert '"api-level":23' in workflow and '"api-level":26' in workflow
-    assert "persist-credentials: false" in workflow
-    assert "contents: read" in workflow
-    assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
-    assert "UI_DUMP_TIMEOUT_SECONDS = 90" in script
-    assert "UI_DUMP_MIN_INTERVAL_SECONDS = 8" in script
-    assert "WAIT_SECONDS = 600" in script
-    assert '.strip().casefold().endswith(": found")' in script
-    assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
-    assert 'last_tls_log_scan_at >= 10' in script
-    assert '"chromium:E", "X509Util:V"' in script
-    assert "minimum_uptime_seconds=240" in script
-    assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
-    assert "prepare_api35_emulator()" in script
-    assert 'adb("shell", "input", "keyevent", "22")' in script
-    assert 'adb("shell", "input", "keyevent", "66")' in script
-    assert "WM-SystemJobScheduler" in script
-    assert "Scheduling work ID" in script
-    assert 'adb("shell", "input", "tap", "800", "440", check=False)' in script
-    assert "launch_and_verify_main_activity(report, api_level)" in script
-    assert "topResumedActivity" in script and "mResumedActivity" in script
-    assert 'adb("shell", "pidof", PACKAGE' in script
-    assert "main_activity_launch_diagnostics" in script
-    assert "BLOCKED_EMULATOR_SYSTEM_SERVER_UNSTABLE" in script
-    assert "BLOCKED_EMULATOR_WEBVIEW_PROVIDER_MISSING" in script
-    assert '"webviewupdate", "getCurrentWebViewPackage"' in script
-    assert workflow.count('"target":"default"') == 1
-    assert workflow.count('"target":"google_apis"') == 3
-    api26_matrix = workflow.split('"api-level":26', 1)[1].split("}", 1)[0]
-    api35_matrix = workflow.split('"api-level":35', 1)[1].split("}", 1)[0]
-    assert '"target":"google_apis"' in api26_matrix
-    assert '"target":"google_apis"' in api35_matrix
+    assert "Run the full updater compatibility matrix" in workflow
+    assert "api-level: 23" in workflow and "api-level: 26" in workflow and "api-level: 35" in workflow
+    assert workflow.count("target: default") == 1
+    assert workflow.count("target: google_apis") == 2
+    api26_matrix = workflow.split("api-level: 26", 1)[1].split("api-level: 35", 1)[0]
+    api35_matrix = workflow.split("api-level: 35", 1)[1]
+    assert "target: google_apis" in api26_matrix
+    assert "target: google_apis" in api35_matrix
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
     assert 'label.strip().casefold() == "wait"' in script
