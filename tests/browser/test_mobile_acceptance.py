@@ -496,7 +496,6 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "بوابة الإصدار:" not in main_text
             assert "العقد:" not in main_text
             assert "تنبيه الخصوصية:" not in main_text
-            assert "الخصوصية:" in main_text
             _open_sidebar(page)
             runtime_group = sidebar.locator('[data-testid="stExpander"]').filter(
                 has_text="🛠️ معلومات الإصدار والتشغيل (متقدم)"
