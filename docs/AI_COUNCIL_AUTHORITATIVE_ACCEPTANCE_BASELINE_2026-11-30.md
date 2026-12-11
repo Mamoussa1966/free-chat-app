@@ -11037,3 +11037,39 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 - Owner supplied and confirmed the URL in the 2026-12-10 conversation. This is a durable reference record, not a claim of independent page revalidation.
 - Standalone record: [evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md](./evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md); SHA-256: `eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f`.
 - This is documentation-only on the evidence branch. No Production source, deployment, APK/release, service configuration, secret, permission, account, billing, or user data was changed; no workflow was rerun and no paid/provider operation occurred. Strict $0 preserved.
+
+
+---
+
+## 2026-12-12 — Android v1.0.17 explicit-consent updater fix and immutable Production release
+
+### Production implementation and public release — PASS
+- PR [#248](https://github.com/Mamoussa1966/free-chat-app/pull/248) is merged into protected `gitops-v0.4-final`.
+- Merge commit / inspected Production HEAD: `4fa2846342cbb46878e4a9c65d01e5f7e88fd913`.
+- The updater fix stages and verifies the APK but does not start PackageInstaller when a download completes or when MainActivity resumes. A fresh in-app Install update tap is required, followed by Android's own install confirmation. Legacy pending v1.0.16 state is migrated to the tap-required state. The existing SHA-256, package/version and owner-certificate checks remain.
+- Release [`android-v1.0.17`](https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.17), release ID `478877558`, was published immutable at `2026-12-11T21:50:12Z`, targeting the exact Production merge SHA above.
+- Public APK: [`app-debug.apk`](https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk); asset ID `867406570`; size 2,185,568 bytes; SHA-256 `d1c019b824c919d97e384ed55cffa6d148fe00c8e84657a40f0e668f5721242e`. The release includes its SHA-256 sidecar. Package is `com.mamoussa.aicouncil`, version `1.0.17`, versionCode `17`.
+
+### Exact-head validation
+- PR-head AI Council CI [#48868720044](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48868720044): SUCCESS.
+- PR-head Catalog Download Visual Acceptance [#48868719924](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48868719924): SUCCESS.
+- PR-head Android APK validation [#48868720002](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48868720002): SUCCESS.
+- Exact Production-push AI Council CI [#48881312642](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48881312642), HOTFIX164.15 [#48881312574](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48881312574), HOTFIX164.16 [#48881312498](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48881312498), HOTFIX164.17 [#48881312573](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48881312573), and Android APK workflow [#48881312492](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48881312492): SUCCESS on exact Production SHA `4fa2846342cbb46878e4a9c65d01e5f7e88fd913`.
+- The APK workflow's existing owner signing key preparation, Release lint/build, identity/alignment/signature/checksum checks, Android 15 install/upgrade, and immutable GitHub release publication all completed SUCCESS.
+- Post-publication live Catalog Download Visual Acceptance [#48883177390](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48883177390): SUCCESS on exact Production SHA. It validated mobile/short-phone/desktop layouts, fetched the actual public APK and its release digest, verified package version and persistent owner certificate, and exercised both the live download button and Android share fallback. Evidence artifacts: [visual proof #16572559847](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48883177390/artifacts/16572559847) and [download/user-path proof #16571914172](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48883177390/artifacts/16571914172).
+- Post-publication Android Automatic Update Acceptance [#48883177397](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48883177397) is running the full API 23/26/35 matrix against the exact Production SHA. API 35 is **PASS**: it installed public v1.0.16, discovered/downloaded/verified v1.0.17, observed and approved Android's install confirmation, verified installed versionCode 17, relaunched the updated app, and confirmed WorkManager periodic scheduling. Evidence [artifact #16574055457](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48883177397/artifacts/16574055457), SHA-256 `fbf6c93e4dc7ade87b6f266d858979a47cfb61f2355efa183f837dcc8b4c74a8`.
+- API 23 and API 26 jobs were still **IN_PROGRESS** at this checkpoint. Do not claim the full matrix closed; API 23's prior Streamlit WebView trust-anchor limitation remains distinct from the successful API 35 native updater path. No TLS validation bypass is permitted.
+- The separate push-triggered acceptance run [#48881312577](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48881312577) failed while running concurrently with the pre-publication Production push; it began at `2026-12-11T21:38:56Z`, whereas v1.0.17 was not published until `2026-12-11T21:50:12Z`. It remained on v1.0.16 and timed out before observing installer hand-off. Treat it as an early pre-publication smoke, not as a replacement for the dedicated post-publication `workflow_run` acceptance above. Preserve its failure evidence; do not relabel it PASS.
+
+### Current Cloudflare / account evidence on the same Production SHA
+- Read-only Controlled Account Acceptance [#48881312689](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48881312689), source SHA `4fa2846342cbb46878e4a9c65d01e5f7e88fd913`: workflow execution SUCCESS; embedded report remains **PARTIAL_UNVERIFIED**.
+- Cloudflare Worker deployment/source mapping and health are PASS: one active version at 100% traffic mapped to a successful official Workers Builds check for the exact Production SHA; health and service/release identity match.
+- Worker settings / Observability reads returned successfully, but Observability is disabled. This is read evidence, not a setting change.
+- Workers AI Analytics returned an estimate only; it is not a billing meter. Billable Usage V2 returned HTTP 403/code 1171 for usage and cost; Workers AI actual usage/cost remain **UNVERIFIED**. V1 is not covered; billing profile and unpaid-invoice detail were unavailable; empty subscription/history lists are not proof of zero charges or Free entitlement. The Worker `usage_model=standard` field does not establish the account plan.
+- Supabase Auth read status PASS: CAPTCHA enabled; signup remains enabled; HIBP leaked-password protection remains disabled; password minimum is at least 12 but not 14. Do not represent these residuals as changed or fully closed.
+- Evidence collection used read-only methods. No Worker/settings/traffic deployment, billing, secret, permission, Supabase/Auth/RLS/database, or account setting was changed; no provider inference or paid API was called. No secret or raw token was exported.
+
+### Cost and release disposition
+- Strict $0 remains mandatory. Existing GitHub-hosted runners and public GitHub Releases were used; no paid runner, provider inference, paid fallback, or billing/plan modification.
+- Preserve the owner's separate release decision **PUBLIC BETA — GO**. This addendum reports current technical evidence; it does not reopen G9 or any previously closed gate and does not turn PARTIAL_UNVERIFIED account evidence into PASS.
+- Do not merge unrelated open PRs as a side effect of this updater task. Do not repeat successful exact-head checks absent source/configuration change or concrete regression.
