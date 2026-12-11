@@ -5319,6 +5319,10 @@ def _render_main_room_shell() -> None:
             width: 100vw !important;
             max-width: 100vw !important;
             margin-left: calc(50% - 50vw) !important;
+            /* Streamlit header overlays the document; reserve its clearance before
+               placing the artwork in normal flow, so the logo never hides headings. */
+            padding-top: var(--council-header-clearance) !important;
+            box-sizing: border-box;
         }
         /* Hide right-side developer/share actions while preserving the header
            and its left-side sidebar toggle for participant and history access. */
