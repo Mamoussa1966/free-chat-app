@@ -224,104 +224,35 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in main_text
             print("COUNCIL_MAIN_ROOM_USER_COPY=PASS")
 
-            # The approved artwork stays pinned while the document content scrolls beneath it.
+            # The artwork must remain in document flow; fixed positioning can hide
+            # the page heading when Streamlit scrolls focused controls into view.
             initial_brand_metrics = brand.evaluate(
                 """element => {
-                    const rect = element.getBoundingClientRect();
-                    const imageRect = element.querySelector("img").getBoundingClientRect();
-                    const spacer = document.querySelector(
-                        'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
-                    );
-                    const style = window.getComputedStyle(element);
+                    const image = element.querySelector("img").getBoundingClientRect();
+                    const heading = document.querySelector('[data-testid="stMain"] .block-container h1');
+                    const headingRect = heading ? heading.getBoundingClientRect() : null;
                     return {
-                        top: rect.top,
-                        imageTop: imageRect.top,
-                        imageBottom: imageRect.bottom,
-                        left: imageRect.left,
-                        right: imageRect.right,
-                        position: style.position,
-                        zIndex: Number(style.zIndex),
-                        imageWidth: imageRect.width,
-                        imageHeight: imageRect.height,
-                        spacerHeight: spacer.getBoundingClientRect().height,
-                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height,
-                        firstVisibleContentTop: (() => {
-                            const next = Array.from(spacer.parentElement.children).find(child => {
-                                if (child === spacer || child.getBoundingClientRect().height <= 0) return false;
-                                return Boolean((child.innerText || "").trim())
-                                    || Boolean(child.querySelector("h1,h2,h3,p,button,input,textarea,img"));
-                            });
-                            if (!next) return null;
-                            const semantic = next.querySelector("h1,h2,h3,p,button,input,textarea,img");
-                            return semantic ? semantic.getBoundingClientRect().top : next.getBoundingClientRect().top;
-                        })(),
-                        spacerBottom: spacer.getBoundingClientRect().bottom,
-                        parentGap: window.getComputedStyle(spacer.parentElement).rowGap,
-                        parentGapRuleMatches: document.querySelectorAll('div[data-testid="stVerticalBlock"]:has(.st-key-council-brand)').length,
-                        layoutTrace: (() => {
-                            const describe = node => {
-                                const rect = node.getBoundingClientRect();
-                                const css = window.getComputedStyle(node);
-                                return {
-                                    tag: node.tagName,
-                                    testid: node.getAttribute("data-testid"),
-                                    className: String(node.className || "").slice(0, 160),
-                                    top: rect.top,
-                                    bottom: rect.bottom,
-                                    height: rect.height,
-                                    display: css.display,
-                                    position: css.position,
-                                    flexDirection: css.flexDirection,
-                                    gap: css.gap,
-                                    rowGap: css.rowGap,
-                                    marginTop: css.marginTop,
-                                    paddingTop: css.paddingTop,
-                                    children: Array.from(node.children).slice(0, 8).map(child => {
-                                        const childRect = child.getBoundingClientRect();
-                                        return {
-                                            tag: child.tagName,
-                                            testid: child.getAttribute("data-testid"),
-                                            className: String(child.className || "").slice(0, 100),
-                                            text: String(child.innerText || "").trim().slice(0, 160),
-                                            semanticTop: (() => {
-                                                const node = child.querySelector("h1,h2,h3,p,button,input,textarea,img");
-                                                return node ? node.getBoundingClientRect().top : null;
-                                            })(),
-                                            descendantTestIds: Array.from(child.querySelectorAll("[data-testid]")).slice(0, 5).map(node => node.getAttribute("data-testid")),
-                                            top: childRect.top,
-                                            bottom: childRect.bottom,
-                                            height: childRect.height
-                                        };
-                                    })
-                                };
-                            };
-                            const nodes = [];
-                            let node = spacer;
-                            while (node && nodes.length < 8) {
-                                nodes.push(describe(node));
-                                node = node.parentElement;
-                            }
-                            return nodes;
-                        })()
+                        position: window.getComputedStyle(element).position,
+                        zIndex: window.getComputedStyle(element).zIndex,
+                        imageTop: image.top,
+                        imageBottom: image.bottom,
+                        imageWidth: image.width,
+                        imageHeight: image.height,
+                        headingTop: headingRect ? headingRect.top : null,
+                        headingBottom: headingRect ? headingRect.bottom : null,
+                        viewportWidth: window.innerWidth,
+                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height
                     };
                 }"""
             )
-            assert initial_brand_metrics["position"] == "fixed", initial_brand_metrics
-            assert abs(initial_brand_metrics["top"] - initial_brand_metrics["headerHeight"]) <= 1, initial_brand_metrics
-            assert abs(initial_brand_metrics["imageTop"] - initial_brand_metrics["headerHeight"]) <= 1, initial_brand_metrics
+            assert initial_brand_metrics["position"] != "fixed", initial_brand_metrics
+            assert initial_brand_metrics["imageTop"] >= initial_brand_metrics["headerHeight"] - 1, initial_brand_metrics
             assert initial_brand_metrics["imageBottom"] > initial_brand_metrics["imageTop"], initial_brand_metrics
-            assert abs(initial_brand_metrics["left"]) <= 1, initial_brand_metrics
-            assert abs(initial_brand_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, initial_brand_metrics
-            assert abs(initial_brand_metrics["spacerHeight"] - initial_brand_metrics["imageHeight"]) <= 2, initial_brand_metrics
-            assert initial_brand_metrics["firstVisibleContentTop"] is not None, initial_brand_metrics
-            print("COUNCIL_LOGO_LAYOUT_TRACE=" + json.dumps(initial_brand_metrics, ensure_ascii=False, indent=2))
-            # Strict zero-gap acceptance: the first visible semantic content
-            # must begin at the exact spacer bottom; no 1px waiver is permitted.
-            assert initial_brand_metrics["parentGap"] == "0px", initial_brand_metrics
-            assert (
-                initial_brand_metrics["firstVisibleContentTop"]
-                == initial_brand_metrics["spacerBottom"]
-            ), initial_brand_metrics
+            assert initial_brand_metrics["headingTop"] is not None, initial_brand_metrics
+            assert initial_brand_metrics["headingTop"] >= initial_brand_metrics["imageBottom"] - 1, initial_brand_metrics
+            assert initial_brand_metrics["imageWidth"] >= initial_brand_metrics["viewportWidth"] - 2, initial_brand_metrics
+            print("COUNCIL_LOGO_FLOW_LAYOUT=PASS " + json.dumps(initial_brand_metrics, ensure_ascii=False))
+
             scroll_metrics = page.evaluate(
                 """() => {
                     const brandElement = document.querySelector(".st-key-council-brand");
@@ -337,51 +268,19 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     const scroller = ancestor && ancestor !== document.body
                         ? ancestor
                         : document.scrollingElement;
+                    const before = brandElement.getBoundingClientRect().top;
                     const target = Math.min(600, scroller.scrollHeight - scroller.clientHeight);
                     scroller.scrollTop = target;
                     return {
+                        before,
+                        after: brandElement.getBoundingClientRect().top,
                         scrollTop: scroller.scrollTop,
-                        maxScroll: scroller.scrollHeight - scroller.clientHeight,
-                        scrollContainer: scroller.getAttribute("data-testid") || scroller.tagName
+                        maxScroll: scroller.scrollHeight - scroller.clientHeight
                     };
                 }"""
             )
             assert scroll_metrics["scrollTop"] > 0, scroll_metrics
-            fixed_brand_metrics = brand.evaluate(
-                """element => {
-                    const rect = element.getBoundingClientRect();
-                    const image = element.querySelector("img").getBoundingClientRect();
-                    return {
-                        top: rect.top,
-                        imageTop: image.top,
-                        imageBottom: image.bottom,
-                        left: image.left,
-                        right: image.right,
-                        position: window.getComputedStyle(element).position,
-                        zIndex: Number(window.getComputedStyle(element).zIndex),
-                        imageWidth: image.width,
-                        imageHeight: image.height,
-                        viewportWidth: window.innerWidth,
-                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height
-                    };
-                }"""
-            )
-            assert fixed_brand_metrics["position"] == "fixed", fixed_brand_metrics
-            # Zero-motion contract: the fixed brand wrapper and both image
-            # edges must remain at exactly the same CSS-pixel coordinates.
-            # No sub-pixel tolerance is permitted for vertical logo movement.
-            assert fixed_brand_metrics["top"] == initial_brand_metrics["top"], {
-                **fixed_brand_metrics, "initial": initial_brand_metrics, "scroll": scroll_metrics
-            }
-            assert fixed_brand_metrics["imageTop"] == initial_brand_metrics["imageTop"], fixed_brand_metrics
-            assert fixed_brand_metrics["imageBottom"] == initial_brand_metrics["imageBottom"], fixed_brand_metrics
-            assert abs(fixed_brand_metrics["left"] - initial_brand_metrics["left"]) <= 0.5, fixed_brand_metrics
-            assert abs(fixed_brand_metrics["right"] - initial_brand_metrics["right"]) <= 0.5, fixed_brand_metrics
-            assert fixed_brand_metrics["zIndex"] >= 1000, fixed_brand_metrics
-            assert abs(fixed_brand_metrics["imageWidth"] - initial_brand_metrics["imageWidth"]) <= 0.5, fixed_brand_metrics
-            assert abs(fixed_brand_metrics["imageHeight"] - initial_brand_metrics["imageHeight"]) <= 0.5, fixed_brand_metrics
-            assert fixed_brand_metrics["imageWidth"] >= fixed_brand_metrics["viewportWidth"] - 2, fixed_brand_metrics
-            assert fixed_brand_metrics["imageHeight"] >= 220, fixed_brand_metrics
+            assert scroll_metrics["after"] < scroll_metrics["before"], scroll_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
             _open_sidebar(page)
