@@ -244,6 +244,9 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
         "allow from this source",
         "PackageInstaller",
         "uiautomator",
+        "in_app_install_button = lambda label",
+        '"تثبيت التحديث"',
+        "in_app_update_install_button_tapped_by_test_device",
         "package_installer_confirmation_approved_by_test_device",
         "automatic_discovery_download_checksum_validation_and_user_confirmed_install",
     ):
