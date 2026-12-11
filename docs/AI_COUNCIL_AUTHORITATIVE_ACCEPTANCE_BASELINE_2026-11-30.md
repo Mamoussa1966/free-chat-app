@@ -11105,3 +11105,25 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 - Earlier failed attempts were used to fix stale test assertions only: #48887719442 had one API35 KVM contract assertion failure (1,314 passed, 3 skipped); #48887933094 had one stale dynamic-matrix assertion; #48888151227 had one stale JSON-matrix count assertion. The current head updates the test to match the static three-API matrix. Do not treat those prior failures as the current head's final result.
 - Latest PR remains OPEN and mergeable; no review submissions or inline review threads. Do not merge until the latest required CI run succeeds.
 - No Production source or settings have changed. Production remains `4fa2846342cbb46878e4a9c65d01e5f7e88fd913`; v1.0.17 remains the public APK. Strict $0 unchanged.
+
+
+---
+
+## 2026-12-12 — PR #249 merged; corrected three-API Android acceptance running
+
+### Merge and Production verification
+- PR [#249](https://github.com/Mamoussa1966/free-chat-app/pull/249) squash-merged successfully at `8996bd12db2fc9de98e265f5302b3e6d0eaaa4bd`.
+- Production branch `gitops-v0.4-final` was re-read at the exact merge SHA above.
+- Latest PR-head required CI [#48888318222](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48888318222): SUCCESS; independent push run [#48888305906](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48888305906): SUCCESS. Full regression/package step, frozen identity contract, ZIP/SHA sidecar validation and artifact upload all passed.
+- PR had no review submissions or unresolved inline review threads; it was mergeable. Older PR #239 remains open/unmerged and was not merged.
+
+### Production-push updater matrix
+- The corrected workflow was re-read on Production and confirmed to include explicit API 23/26/35 matrix entries, conditional `ANDROID_I_WANT_MY_TCG=yes` for no-KVM jobs only, and unchanged API 35 KVM configuration.
+- Exact-Production-push Android Automatic Update Acceptance [run #48888529625](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48888529625) started on SHA `8996bd12db2fc9de98e265f5302b3e6d0eaaa4bd`. Jobs for API 23, API 26 and API 35 were all created and entered the updater acceptance step. All three emulator bootstrap/acceptance jobs were **IN_PROGRESS** at this checkpoint; no final pass/fail classification is claimed yet.
+- This run is the decision source for whether the explicit TCG fix resolves API 23/26 startup. If API 23 reaches the app and encounters the known TLS trust-anchor issue, preserve a BLOCKED classification; do not bypass certificate validation.
+
+### Release / safety / cost
+- Android APK and immutable `android-v1.0.17` were not rebuilt or republished. The merge changes CI workflow and contract tests only.
+- Production Android app code, signing material, TLS policy, secrets, permissions, Cloudflare, Supabase, billing, account settings and user data were not changed.
+- Strict $0 preserved: no paid runners, APIs, provider inference or external paid services.
+- Owner's **PUBLIC BETA — GO** decision remains separate from current technical acceptance evidence.
