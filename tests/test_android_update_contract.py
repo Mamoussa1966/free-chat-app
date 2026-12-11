@@ -241,6 +241,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
         "installed_version_code",
         "REQUEST_INSTALL_PACKAGES",
         "first_use_install_button_tapped",
+        "first_use_install_button_tap_count",
         "allow from this source",
         "PackageInstaller",
         "uiautomator",
