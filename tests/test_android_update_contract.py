@@ -171,6 +171,7 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "POST_NOTIFICATIONS" in worker
     assert "restorePendingUpdate()" in manager and "PREF_PENDING_REQUIRES_TAP" in manager
     assert "STATUS_SUCCESS" in receiver and "PREF_PENDING_APK" in receiver
+    assert "status == PackageInstaller.STATUS_FAILURE_ABORTED" in receiver
     assert "android.permission.POST_NOTIFICATIONS" in manifest
 
 
