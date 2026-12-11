@@ -8,6 +8,14 @@ on:
       - gitops-v0.4-final
     types:
       - completed
+  # Run the exact compatibility matrix against pull-request merge refs before Production merge.
+  pull_request:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - ".github/workflows/android-auto-update-acceptance.yml"
+      - ".github/scripts/verify_android_auto_update.py"
+      - "tests/test_android_update_contract.py"
   # Trigger once after the CI-only repair reaches Production.
   push:
     branches:
