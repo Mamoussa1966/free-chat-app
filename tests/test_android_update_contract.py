@@ -229,10 +229,10 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "BLOCKED_EMULATOR_WEBVIEW_PROVIDER_MISSING" in script
     assert '"webviewupdate", "getCurrentWebViewPackage"' in script
     assert workflow.count("target: default") == 0
-    assert workflow.count("target: google_apis") == 2
-    assert workflow.count("target: google_apis_playstore") == 1
+    assert workflow.count("target: google_apis") == 3
+    assert workflow.count("target: google_apis_playstore") == 0
     api23_matrix = workflow.split("api-level: 23", 1)[1].split("api-level: 26", 1)[0]
-    assert "target: google_apis_playstore" in api23_matrix
+    assert "target: google_apis" in api23_matrix
     assert "wait_for_android_services(timeout_seconds=600, stable_seconds=30)" in script
     assert 'adb("install", "--no-streaming", str(apk_path), timeout=360)' in script
     assert 'report["api26_emulator_system_services_stable"] = "PASS"' in script
