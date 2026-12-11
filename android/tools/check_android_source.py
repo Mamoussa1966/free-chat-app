@@ -159,6 +159,7 @@ worker_source = UPDATE_WORKER.read_text(encoding="utf-8")
 assert ".putBoolean(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP, true)" in worker_source
 receiver_source = UPDATE_RECEIVER.read_text(encoding="utf-8")
 assert "INSTALL_FAILED_ABORTED" in receiver_source
+assert "status == PackageInstaller.STATUS_FAILURE_ABORTED" in receiver_source
 assert "R.string.update_install_aborted" in receiver_source
 assert "androidx.work:work-runtime:2.10.1" in BUILD_GRADLE.read_text(encoding="utf-8")
 assert "UpdateCheckWorker.schedule(this)" in SOURCE.read_text(encoding="utf-8")
