@@ -5319,15 +5319,11 @@ def _render_main_room_shell() -> None:
             width: 100vw !important;
             max-width: 100vw !important;
             margin-left: calc(50% - 50vw) !important;
+            /* Streamlit header overlays the document; reserve its clearance before
+               placing the artwork in normal flow, so the logo never hides headings. */
+            padding-top: var(--council-header-clearance) !important;
+            box-sizing: border-box;
         }
-        /* Header clearance is already in page flow; reserve only the logo height. */
-        div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
-            content: "";
-            display: block;
-            width: 100%;
-            height: 66.6667vw;
-        }
-
         /* Hide right-side developer/share actions while preserving the header
            and its left-side sidebar toggle for participant and history access. */
         div[data-testid="stToolbarActions"],
@@ -5338,10 +5334,11 @@ def _render_main_room_shell() -> None:
             display: none !important;
         }
         .st-key-council-brand {
-            position: fixed !important;
-            top: var(--council-header-clearance) !important;
+            /* Keep the artwork in document flow so it cannot cover page headings. */
+            position: relative !important;
+            top: auto !important;
             left: 0 !important;
-            right: 0 !important;
+            right: auto !important;
             width: 100vw !important;
             max-width: 100vw !important;
             box-sizing: border-box;
@@ -5350,8 +5347,8 @@ def _render_main_room_shell() -> None:
             border: 0;
             border-radius: 0;
             background: var(--background-color, #fff);
-            z-index: 1000;
-            isolation: isolate;
+            z-index: auto;
+            isolation: auto;
         }
         .st-key-council-brand [data-testid="stImage"] {
             width: 100% !important;
@@ -5390,7 +5387,7 @@ def _render_main_room_shell() -> None:
             pointer-events: none;
         }
         @media (max-width: 768px) {
-            /* Preserve the complete original full-width artwork on phones. */
+            /* Keep the full-width artwork in normal flow on phones. */
             section[data-testid="stSidebar"] {
                 top: calc(var(--council-header-clearance) + 66.6667vw) !important;
                 height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
