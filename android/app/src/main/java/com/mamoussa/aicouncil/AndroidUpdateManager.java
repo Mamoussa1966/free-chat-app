@@ -241,8 +241,7 @@ public final class AndroidUpdateManager {
                         R.string.update_available,
                         availableVersionName
                 ));
-                // Keep the next launch eligible to retry until PackageInstaller
-                // accepts the verified package for installation.
+                // Keep discovery eligible until the user completes an explicit install.
                 preferences.edit().putLong(PREF_LAST_CHECK, 0L).apply();
                 downloadAndPrepareUpdate();
             } catch (Exception exception) {
@@ -302,21 +301,15 @@ public final class AndroidUpdateManager {
                         .putString(PREF_PENDING_APK, apkFile.getAbsolutePath())
                         .putLong(PREF_PENDING_VERSION_CODE, availableVersionCode)
                         .putString(PREF_PENDING_VERSION_NAME, availableVersionName)
-                        .putBoolean(PREF_PENDING_REQUIRES_TAP, false)
+                        // Staging an APK is not consent to install it. Only the explicit
+                        // button handler may clear this guard and open PackageInstaller.
+                        .putBoolean(PREF_PENDING_REQUIRES_TAP, true)
                         .apply();
                 keepForInstall = true;
 
-                File readyApk = apkFile;
                 mainHandler.post(() -> {
                     busy = false;
-                    if (activityResumed && canInstallPackages()) {
-                        // The system installer opens its own confirmation screen.
-                        installPendingUpdate(readyApk);
-                    } else if (activityResumed) {
-                        showInstallPermissionRequired();
-                    } else {
-                        showPreparedUpdate();
-                    }
+                    showPreparedUpdate();
                 });
             } catch (Exception exception) {
                 showUpdateFailure(exception);
@@ -340,29 +333,11 @@ public final class AndroidUpdateManager {
             return;
         }
 
-        SharedPreferences pendingPreferences = activity.getSharedPreferences(PREFS_NAME, Activity.MODE_PRIVATE);
-        if (pendingPreferences.getBoolean(PREF_PENDING_REQUIRES_TAP, false)) {
-            showPreparedUpdate();
-            return;
-        }
-
-        if (!canInstallPackages()) {
-            SharedPreferences preferences = activity.getSharedPreferences(
-                    PREFS_NAME,
-                    Activity.MODE_PRIVATE
-            );
-            // If Android terminates the Activity while Settings is open, the next
-            // launch checks again rather than treating this unconfirmed cache as final.
-            preferences.edit().putLong(PREF_LAST_CHECK, 0L).apply();
-            showInstallPermissionRequired();
-            return;
-        }
-
-        if (activityResumed) {
-            installPendingUpdate(apkFile);
-        } else {
-            showPreparedUpdate();
-        }
+        // Migrate legacy v1.0.16 pending state as well: opening or resuming the
+        // app must never reopen Android's installer without a fresh user tap.
+        activity.getSharedPreferences(PREFS_NAME, Activity.MODE_PRIVATE)
+                .edit().putBoolean(PREF_PENDING_REQUIRES_TAP, true).apply();
+        showPreparedUpdate();
     }
 
     private void showPreparedUpdate() {
