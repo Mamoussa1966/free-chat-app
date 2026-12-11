@@ -428,6 +428,7 @@ def main() -> int:
     previous_code = current_code - 1
     previous_name = f"{major}.{minor}.{previous_patch}"
     api_level = int(adb("shell", "getprop", "ro.build.version.sdk").strip())
+    legacy_source_update = previous_code < 17
     report: dict[str, object] = {
         "status": "IN_PROGRESS",
         "api_level": api_level,
@@ -436,8 +437,19 @@ def main() -> int:
         "from_version_code": previous_code,
         "to_version": current_name,
         "to_version_code": current_code,
-        "method": "in_app_release_discovery_download_checksum_signer_validation_explicit_button_tap_and_android_package_installer",
-        "user_action_policy": "The in-app Install update button and Android system confirmation are both explicit; no launch-time or background auto-install.",
+        "method": (
+            "legacy_v1_0_16_to_v1_0_17_transition_with_android_system_confirmation"
+            if legacy_source_update
+            else "in_app_release_discovery_download_checksum_signer_validation_explicit_button_tap_and_android_package_installer"
+        ),
+        "legacy_source_update": legacy_source_update,
+        "user_action_policy": (
+            "The legacy v1.0.16 source may open the Android installer during this one-time transition; "
+            "the system confirmation must still be observed and approved. The installed v1.0.17 target "
+            "contains the explicit-tap updater for subsequent releases."
+            if legacy_source_update
+            else "Both the in-app Install update tap and Android system confirmation are required; no launch-time or background auto-install."
+        ),
     }
 
     try:
@@ -494,64 +506,6 @@ def main() -> int:
         report["previous_release_install"] = "PASS"
         launch_and_verify_main_activity(report, api_level)
 
-        permission_flow_pass = api_level < 26
-        if api_level >= 26:
-            # The first tap may start the APK download if staging has not completed.
-            # In that case the same button reappears when ready and the next tap opens
-            # Android's per-source permission screen. Never tap PackageInstaller here.
-            source_switch = None
-            for attempt in range(3):
-                install_button_for_permission = wait_for_node(
-                    lambda label: label.strip() in {"install update", "تثبيت التحديث"},
-                    timeout_seconds=WAIT_SECONDS,
-                    description="the in-app Install update action before first-use source permission",
-                )
-                tap_node(install_button_for_permission)
-                report["first_use_install_button_tapped"] = True
-                report["first_use_install_button_tap_count"] = attempt + 1
-                try:
-                    source_switch = wait_for_node(
-                        lambda label: (
-                            "allow from this source" in label
-                            or "السماح من هذا المصدر" in label
-                            or "السماح من هذا التطبيق" in label
-                        ),
-                        timeout_seconds=30,
-                        description="Android's per-source install permission switch",
-                    )
-                    break
-                except RuntimeError:
-                    if attempt == 2:
-                        raise
-
-            if source_switch is None:
-                raise RuntimeError(
-                    "The in-app update button did not open Android's install-source settings."
-                )
-            report["first_use_install_source_settings_opened"] = True
-            if source_switch.attrib.get("checked") != "true":
-                tap_node(source_switch)
-                time.sleep(2)
-
-            appops = adb(
-                "shell", "appops", "get", PACKAGE, "REQUEST_INSTALL_PACKAGES", check=False
-            )
-            report["install_source_appop"] = appops.strip()
-            if "allow" not in appops.casefold():
-                raise RuntimeError(
-                    "Android's install-from-this-source permission did not become allowed: "
-                    + appops
-                )
-            adb("shell", "input", "keyevent", "4")
-            time.sleep(4)
-            permission_flow_pass = True
-            report["first_use_install_source_permission"] = "PASS"
-        else:
-            report["first_use_install_source_permission"] = "NOT_REQUIRED_BELOW_ANDROID_8"
-
-        if not permission_flow_pass:
-            raise RuntimeError("The Android install-source permission flow did not complete.")
-
         installer_markers = (
             "com.google.android.packageinstaller",
             "com.android.packageinstaller",
@@ -565,6 +519,97 @@ def main() -> int:
             "install update", "تثبيت التحديث"
         }
         in_app_install_tapped = False
+        legacy_source_auto_install_seen = False
+        permission_flow_pass = api_level < 26
+        if api_level >= 26:
+            # v1.0.16 may show "Allow install" and auto-open PackageInstaller after
+            # staging. v1.0.17+ requires the in-app Install update tap. Accept either
+            # source-permission handoff or a directly opened installer when permission
+            # was already granted, but preserve the version-specific consent assertion.
+            source_switch = None
+            installer_opened_before_permission = False
+            first_use_deadline = time.monotonic() + WAIT_SECONDS
+            first_use_taps = 0
+            install_action = lambda label: label.strip().casefold() in {
+                "install update", "تثبيت التحديث", "allow install", "السماح بالتثبيت"
+            }
+            source_permission_switch = lambda label: (
+                "allow from this source" in label
+                or "السماح من هذا المصدر" in label
+                or "السماح من هذا التطبيق" in label
+            )
+
+            while time.monotonic() < first_use_deadline:
+                try:
+                    action_node = wait_for_node(
+                        install_action,
+                        timeout_seconds=min(18, max(1, int(first_use_deadline - time.monotonic()))),
+                        description="the available in-app update or first-use permission action",
+                    )
+                    action_label = str(action_node.attrib.get("text", "")).strip().casefold()
+                    tap_node(action_node)
+                    first_use_taps += 1
+                    report["first_use_install_button_tapped"] = True
+                    report["first_use_install_button_tap_count"] = first_use_taps
+                    if (
+                        not legacy_source_update
+                        and action_label in {"install update", "تثبيت التحديث"}
+                    ):
+                        in_app_install_tapped = True
+                        report["in_app_update_install_button_tapped_by_test_device"] = True
+                except RuntimeError:
+                    pass
+
+                try:
+                    source_switch = wait_for_node(
+                        source_permission_switch,
+                        timeout_seconds=min(8, max(1, int(first_use_deadline - time.monotonic()))),
+                        description="Android's per-source install permission switch",
+                    )
+                    break
+                except RuntimeError:
+                    activity_state = adb(
+                        "shell", "dumpsys", "activity", "activities", check=False
+                    )
+                    resumed_line = resumed_activity_line(activity_state)
+                    if any(marker in resumed_line.casefold() for marker in installer_markers):
+                        installer_opened_before_permission = True
+                        if legacy_source_update:
+                            legacy_source_auto_install_seen = True
+                            report["legacy_source_auto_opened_package_installer"] = True
+                        break
+
+            if source_switch is not None:
+                report["first_use_install_source_settings_opened"] = True
+                if source_switch.attrib.get("checked") != "true":
+                    tap_node(source_switch)
+                    time.sleep(2)
+
+                appops = adb(
+                    "shell", "appops", "get", PACKAGE, "REQUEST_INSTALL_PACKAGES", check=False
+                )
+                report["install_source_appop"] = appops.strip()
+                if "allow" not in appops.casefold():
+                    raise RuntimeError(
+                        "Android's install-from-this-source permission did not become allowed: "
+                        + appops
+                    )
+                adb("shell", "input", "keyevent", "4")
+                time.sleep(4)
+                permission_flow_pass = True
+                report["first_use_install_source_permission"] = "PASS"
+            elif installer_opened_before_permission:
+                permission_flow_pass = True
+                report["first_use_install_source_permission"] = "ALREADY_ALLOWED"
+            else:
+                raise RuntimeError(
+                    "The app did not reach Android's install-source settings or PackageInstaller."
+                )
+        else:
+            report["first_use_install_source_permission"] = "NOT_REQUIRED_BELOW_ANDROID_8"
+
+        if not permission_flow_pass:
+            raise RuntimeError("The Android install-source permission flow did not complete.")
         confirmation_seen = False
         confirmation_tapped = False
         deadline = time.monotonic() + WAIT_SECONDS
@@ -591,6 +636,13 @@ def main() -> int:
             foreground_is_installer = any(
                 marker in resumed_line.casefold() for marker in installer_markers
             )
+            if (
+                foreground_is_installer
+                and legacy_source_update
+                and not in_app_install_tapped
+            ):
+                legacy_source_auto_install_seen = True
+                report["legacy_source_auto_opened_package_installer"] = True
             if api_level == 23:
                 # The API 23 AOSP image does not expose a usable UiAutomation launcher.
                 # Observe the actual installer activity without weakening TLS checks.
@@ -679,6 +731,7 @@ def main() -> int:
 
         final_version = installed_version_code()
         report["in_app_update_install_button_tapped_by_test_device"] = in_app_install_tapped
+        report["legacy_source_auto_opened_package_installer"] = legacy_source_auto_install_seen
         report["package_installer_confirmation_seen"] = confirmation_seen
         report["package_installer_confirmation_approved_by_test_device"] = confirmation_tapped
         report["installed_version_code_after_update"] = final_version
@@ -688,9 +741,14 @@ def main() -> int:
                 f"Expected versionCode={current_code}, found {final_version}. "
                 f"Last activity={last_activity[-5000:]}; last UI={last_ui[-5000:]}"
             )
-        if not in_app_install_tapped:
+        if legacy_source_update:
+            if not legacy_source_auto_install_seen:
+                raise RuntimeError(
+                    "The v1.0.16 transition did not reach PackageInstaller; the legacy source hand-off was not observed."
+                )
+        elif not in_app_install_tapped:
             raise RuntimeError(
-                "The updater did not expose the in-app Install update button for an explicit test-device tap."
+                "The v1.0.17+ updater did not expose the in-app Install update button for an explicit test-device tap."
             )
         if not confirmation_seen or not confirmation_tapped:
             raise RuntimeError(
