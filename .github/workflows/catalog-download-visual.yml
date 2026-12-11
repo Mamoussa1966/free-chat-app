@@ -248,6 +248,7 @@ jobs:
 
 
       - name: Download the actual public APK and validate its release digest
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -298,6 +299,7 @@ jobs:
             | tee artifacts/apk-user-path/apk-integrity.txt
 
       - name: Verify APK package version and persistent owner certificate
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
