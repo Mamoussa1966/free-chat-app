@@ -4441,15 +4441,14 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
         models = tuple(model_candidates.get(seat.key) or ())
         block_reason = provider_zero_cost_policy_block_reason(seat)
         if block_reason:
-            st.warning(block_reason)
-            st.caption("لم يتم إرسال أي طلب إلى هذا المزود وفق سياسة عدم التكلفة.")
-        elif models:
-            st.caption("Verified zero-cost Free #1 → " + f"`{models[0]}`")
-        else:
-            st.caption("لا يوجد نموذج Gemini Free Tier معتمد أو لم يتم تأكيد طبقة المشروع المجانية.")
+            # Keep provider eligibility reasons in the sidebar's operator diagnostics;
+            # the participant-facing room shows only a concise availability state.
+            st.caption("هذا المزوّد غير متاح حاليًا.")
+        elif not models:
+            st.caption("لم يتم تهيئة هذا المزوّد بعد.")
         messages = [m for m in chat.get("messages", []) if m.get("seat") == seat.name]
         if block_reason and messages:
-            st.caption("الردود الظاهرة أدناه تاريخية؛ هذا المزود غير مؤهل للتنفيذ الحالي وفق سياسة عدم التكلفة.")
+            st.caption("تظهر هنا ردود محفوظة من جولات سابقة.")
         latest_result = _latest_seat_execution_result(chat, seat.key)
         if latest_result is not None:
             latest_status = _seat_execution_status(latest_result)
