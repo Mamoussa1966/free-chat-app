@@ -240,7 +240,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
         "hashlib.sha256",
         "installed_version_code",
         "REQUEST_INSTALL_PACKAGES",
-        "السماح بالتثبيت",
+        "first_use_install_button_tapped",
         "allow from this source",
         "PackageInstaller",
         "uiautomator",
