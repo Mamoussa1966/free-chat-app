@@ -127,7 +127,7 @@ jobs:
           cp android/store-assets/ai_council_icon_512.png dist/ai_council_icon_512.png
 
           "$aapt" dump badging dist/app-debug.apk | tee dist/apk-badging.txt
-          grep -F "package: name='com.mamoussa.aicouncil' versionCode='16' versionName='1.0.16'" dist/apk-badging.txt
+          grep -F "package: name='com.mamoussa.aicouncil' versionCode='17' versionName='1.0.17'" dist/apk-badging.txt
           grep -F "application-label:'AI Council'" dist/apk-badging.txt
           if grep -q 'application-debuggable' dist/apk-badging.txt; then
             echo "APK_RELEASE_BLOCKED: application-debuggable is forbidden in a public release."
@@ -153,7 +153,7 @@ jobs:
           echo "APK_VARIANT=RELEASE" > dist/apk-build-attestation.txt
           echo "APK_DEBUGGABLE=false" >> dist/apk-build-attestation.txt
           echo "APK_PACKAGE=com.mamoussa.aicouncil" >> dist/apk-build-attestation.txt
-          echo "APK_VERSION=1.0.16 (16)" >> dist/apk-build-attestation.txt
+          echo "APK_VERSION=1.0.17 (17)" >> dist/apk-build-attestation.txt
           echo "APK_SIGNER_SHA256=$actual_cert" >> dist/apk-build-attestation.txt
           echo "APK_ZIPALIGN=PASS" >> dist/apk-build-attestation.txt
           sha256sum dist/app-debug.apk | tee dist/apk-sha256.txt
@@ -297,7 +297,7 @@ jobs:
           - SHA-256 checksum is attached as app-debug.apk.sha256.
           - Installed and launched on a clean Android 15 emulator before this release was published.
 
-          **Signing/update note:** Production uses the owner's persistent Android signing key. The v1.0.16 package is verified as an in-place update over the previous owner-signed v1.0.15 release on an Android 15 emulator. The app checks for updates on foreground launch and in the background every 12 hours, pre-downloads and verifies SHA-256, package/version and matching owner signing certificate, then opens Android's normal installation-confirmation screen when the user returns to the app. Android still requires the user to approve installation; the app never silently replaces itself.
+          **Signing/update note:** Production uses the owner's persistent Android signing key. The v1.0.17 package is verified as an in-place update over the previous owner-signed v1.0.16 release on an Android 15 emulator. The updater checks for new releases on foreground launch and in the background every 12 hours, pre-downloads and verifies SHA-256, package/version and the matching owner signing certificate, then stages the verified APK. It does not open PackageInstaller on launch, resume, or background completion. The user must press the in-app Install update button before Android's normal confirmation screen is opened; the app never silently or unexpectedly starts installation.
 
           **Google Play:** this APK is not listed in Google Play. It is distributed publicly at no charge through this GitHub Release.
           NOTES
