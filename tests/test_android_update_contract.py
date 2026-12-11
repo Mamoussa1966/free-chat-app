@@ -195,6 +195,115 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
     assert "Run the full updater compatibility matrix" in workflow
+    assert "api-level: 23" in workflow and "api-level: 26" in workflow and "api-level: 35" in workflow
+    assert "Enable KVM group permissions for the API 35 emulator" in workflow
+    assert "sudo udevadm trigger --name-match=kvm" in workflow
+    assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
+    assert "matrix.api-level == 35" not in workflow
+    assert "include: ${{ fromJSON(github.event_name == 'push'" in workflow
+    assert '{"api-level":35,"arch":"x86_64","target":"google_apis","hardware-acceleration":true}' in workflow
+    assert '"api-level":23' in workflow and '"api-level":26' in workflow
+    assert "persist-credentials: false" in workflow
+    assert "contents: read" in workflow
+    assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
+    assert "UI_DUMP_TIMEOUT_SECONDS = 90" in script
+    assert "UI_DUMP_MIN_INTERVAL_SECONDS = 8" in script
+    assert "WAIT_SECONDS = 600" in script
+    assert '.strip().casefold().endswith(": found")' in script
+    assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
+    assert 'last_tls_log_scan_at >= 10' in script
+    assert '"chromium:E", "X509Util:V"' in script
+    assert "minimum_uptime_seconds=240" in script
+    assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
+    assert "prepare_api35_emulator()" in script
+    assert 'adb("shell", "input", "keyevent", "22")' in script
+    assert 'adb("shell", "input", "keyevent", "66")' in script
+    assert "WM-SystemJobScheduler" in script
+    assert "Scheduling work ID" in script
+    assert 'adb("shell", "input", "tap", "800", "440", check=False)' in script
+    assert "launch_and_verify_main_activity(report, api_level)" in script
+    assert "topResumedActivity" in script and "mResumedActivity" in script
+    assert 'adb("shell", "pidof", PACKAGE' in script
+    assert "main_activity_launch_diagnostics" in script
+    assert "BLOCKED_EMULATOR_SYSTEM_SERVER_UNSTABLE" in script
+    assert "BLOCKED_EMULATOR_WEBVIEW_PROVIDER_MISSING" in script
+    assert '"webviewupdate", "getCurrentWebViewPackage"' in script
+    assert workflow.count('"target":"default"') == 1
+    assert workflow.count('"target":"google_apis"') == 3
+    api26_matrix = workflow.split('"api-level":26', 1)[1].split("}", 1)[0]
+    api35_matrix = workflow.split('"api-level":35', 1)[1].split("}", 1)[0]
+    assert '"target":"google_apis"' in api26_matrix
+    assert '"target":"google_apis"' in api35_matrix
+    assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
+    assert "system ui isn't responding" in script.casefold()
+    assert 'label.strip().casefold() == "wait"' in script
+
+    for fragment in (
+        "android-v{previous_name}",
+        "app-debug.apk.sha256",
+        "hashlib.sha256",
+        "installed_version_code",
+        "REQUEST_INSTALL_PACKAGES",
+        "first_use_install_button_tapped",
+        "first_use_install_button_tap_count",
+        "legacy_source_update = previous_code < 17",
+        "legacy_source_auto_opened_package_installer",
+        "previous_code < 17",
+        "allow from this source",
+        "PackageInstaller",
+        "uiautomator",
+        "in_app_install_button = lambda label",
+        '"تثبيت التحديث"',
+        "in_app_update_install_button_tapped_by_test_device",
+        "package_installer_confirmation_approved_by_test_device",
+        "automatic_discovery_download_checksum_validation_and_user_confirmed_install",
+    ):
+        assert fragment in script
+
+    # The smoke must use the app's updater and the Android system confirmation,
+    # never a direct adb upgrade that would bypass the behaviour being tested.
+    assert 'adb("install", "--no-streaming"' in script
+    assert 'adb("install", "-r"' not in script
+    assert 'adb("shell", "input", "tap"' in script
+
+
+def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_clickable():
+    script_path = ROOT / ".github/scripts/verify_android_auto_update.py"
+    spec = importlib.util.spec_from_file_location("verify_android_auto_update", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    root = ET.fromstring(
+        '<hierarchy><node class="android.widget.LinearLayout" clickable="true" '
+        'enabled="true" bounds="[0,400][1080,700]">'
+        '<node class="android.widget.TextView" text="Allow from this source" '
+        'clickable="false" enabled="true" bounds="[180,500][620,580]" />'
+        '</node></hierarchy>'
+    )
+    node = module.clickable_node(
+        root, lambda label: "allow from this source" in label
+    )
+    assert node is not None
+    assert node.attrib["text"] == "Allow from this source"
+    assert node.attrib["clickable"] == "false"
+
+
+def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_installer_evidence():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert 'if api_level == 23:' in script
+    assert "API 23 installer consent observed through resumed PackageInstaller" in script
+    assert 'ARTIFACTS / "package-installer-confirmation.png"' in script
+    assert "UIAutomator is unavailable in this system image" in script
+
+
+def test_api35_uses_kvm_and_waits_for_stable_services_without_tcg_restart():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/android-auto-update-acceptance.yml").read_text(encoding="utf-8")
+    assert "def prepare_api35_emulator()" in script
+    assert "wait_for_android_services(timeout_seconds=360, stable_seconds=60)" in script
+    assert "prepare_api35_tcg_emulator" not in script
+    assert "ro.hw_timeout_multiplier" not in script
     assert "api-level: 35" in workflow
     api35 = workflow.split("api-level: 35", 1)[1].split("steps:", 1)[0]
     assert "hardware-acceleration: true" in api35
