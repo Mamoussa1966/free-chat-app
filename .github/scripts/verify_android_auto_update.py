@@ -436,8 +436,8 @@ def main() -> int:
         "from_version_code": previous_code,
         "to_version": current_name,
         "to_version_code": current_code,
-        "method": "in_app_release_discovery_download_checksum_signer_validation_and_android_package_installer",
-        "user_action_policy": "Android system confirmation is explicitly required; no silent install.",
+        "method": "in_app_release_discovery_download_checksum_signer_validation_explicit_button_tap_and_android_package_installer",
+        "user_action_policy": "The in-app Install update button and Android system confirmation are both explicit; no launch-time or background auto-install.",
     }
 
     try:
@@ -545,6 +545,10 @@ def main() -> int:
         install_button = lambda label: label.strip() in {
             "install", "update", "install update", "update app", "تثبيت", "تحديث"
         }
+        in_app_install_button = lambda label: label.strip() in {
+            "install update", "تثبيت التحديث"
+        }
+        in_app_install_tapped = False
         confirmation_seen = False
         confirmation_tapped = False
         deadline = time.monotonic() + WAIT_SECONDS
@@ -626,6 +630,24 @@ def main() -> int:
                 raise_if_tls_trust_blocked(raw)
                 if recover_system_anr(root):
                     continue
+
+                # Staging a verified APK must not open PackageInstaller. Exercise
+                # the required explicit tap on AI Council's own update button first.
+                app_is_foreground = (
+                    PACKAGE.casefold() in resumed_line.casefold()
+                    and "mainactivity" in resumed_line.casefold()
+                )
+                if app_is_foreground and not in_app_install_tapped:
+                    app_button = clickable_node(root, in_app_install_button)
+                    if app_button is not None:
+                        (ARTIFACTS / "in-app-update-confirmation.xml").write_text(
+                            raw, encoding="utf-8"
+                        )
+                        tap_node(app_button)
+                        in_app_install_tapped = True
+                        report["in_app_update_install_button_tapped_by_test_device"] = True
+                        time.sleep(3)
+
                 if foreground_is_installer:
                     button = clickable_node(root, install_button)
                     if button is not None:
@@ -640,6 +662,7 @@ def main() -> int:
             time.sleep(2)
 
         final_version = installed_version_code()
+        report["in_app_update_install_button_tapped_by_test_device"] = in_app_install_tapped
         report["package_installer_confirmation_seen"] = confirmation_seen
         report["package_installer_confirmation_approved_by_test_device"] = confirmation_tapped
         report["installed_version_code_after_update"] = final_version
@@ -648,6 +671,10 @@ def main() -> int:
                 "The installed app did not reach the current release through its in-app updater. "
                 f"Expected versionCode={current_code}, found {final_version}. "
                 f"Last activity={last_activity[-5000:]}; last UI={last_ui[-5000:]}"
+            )
+        if not in_app_install_tapped:
+            raise RuntimeError(
+                "The updater did not expose the in-app Install update button for an explicit test-device tap."
             )
         if not confirmation_seen or not confirmation_tapped:
             raise RuntimeError(
