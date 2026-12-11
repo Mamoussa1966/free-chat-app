@@ -31,4 +31,5 @@
     <string name="update_background_notification_body">الإصدار %1$s جاهز. افتح التطبيق لإكمال التثبيت.</string>
     <string name="update_install_success">تم تثبيت تحديث AI Council.</string>
     <string name="update_install_failed">تعذر تثبيت التحديث</string>
+    <string name="update_install_aborted">أوقف Android جلسة التثبيت قبل اكتمالها. لم يتغير الإصدار المثبّت. اضغط «إعادة المحاولة» فقط عندما ترغب في متابعة التثبيت.</string>
 </resources>
