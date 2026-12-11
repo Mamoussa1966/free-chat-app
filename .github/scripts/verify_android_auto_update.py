@@ -496,12 +496,15 @@ def main() -> int:
 
         permission_flow_pass = api_level < 26
         if api_level >= 26:
-            allow_button = wait_for_node(
-                lambda label: "السماح بالتثبيت" in label or "allow install" in label,
+            # The app now asks for the first tap on its own Install update button.
+            # That tap opens Android's per-source permission screen, not PackageInstaller.
+            install_button_for_permission = wait_for_node(
+                lambda label: label.strip() in {"install update", "تثبيت التحديث"},
                 timeout_seconds=WAIT_SECONDS,
-                description="the updater's first-use allow-install-from-this-source action",
+                description="the in-app Install update action before first-use source permission",
             )
-            tap_node(allow_button)
+            tap_node(install_button_for_permission)
+            report["first_use_install_button_tapped"] = True
             report["first_use_install_source_settings_opened"] = True
 
             source_switch = wait_for_node(
