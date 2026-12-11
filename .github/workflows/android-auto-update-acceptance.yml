@@ -35,7 +35,7 @@ jobs:
         include:
           - api-level: 23
             arch: x86
-            target: default
+            target: google_apis
             hardware-acceleration: false
           - api-level: 26
             arch: x86
