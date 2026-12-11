@@ -193,11 +193,13 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert '".github/workflows/android-auto-update-acceptance.yml"' in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
-    assert "ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}" in workflow
+    assert "ANDROID_I_WANT_MY_TCG" not in workflow
+    assert workflow.count("hardware-acceleration: true") == 3
+    assert "test -c /dev/kvm" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
     assert "Run the full updater compatibility matrix" in workflow
     assert "api-level: 23" in workflow and "api-level: 26" in workflow and "api-level: 35" in workflow
-    assert "Enable KVM group permissions for the API 35 emulator" in workflow
+    assert "Enable KVM group permissions for Android emulators" in workflow
     assert "sudo udevadm trigger --name-match=kvm" in workflow
     assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
     assert "matrix.api-level == 35" not in workflow
@@ -310,6 +312,10 @@ def test_api35_uses_kvm_and_waits_for_stable_services_without_tcg_restart():
     assert "api-level: 35" in workflow
     api35 = workflow.split("api-level: 35", 1)[1].split("steps:", 1)[0]
     assert "hardware-acceleration: true" in api35
+    api23 = workflow.split("api-level: 23", 1)[1].split("api-level: 26", 1)[0]
+    api26 = workflow.split("api-level: 26", 1)[1].split("api-level: 35", 1)[0]
+    assert "hardware-acceleration: true" in api23
+    assert "hardware-acceleration: true" in api26
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
 
 
