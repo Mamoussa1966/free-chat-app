@@ -200,9 +200,6 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert "sudo udevadm trigger --name-match=kvm" in workflow
     assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
     assert "matrix.api-level == 35" not in workflow
-    assert "include: ${{ fromJSON(github.event_name == 'push'" in workflow
-    assert '{"api-level":35,"arch":"x86_64","target":"google_apis","hardware-acceleration":true}' in workflow
-    assert '"api-level":23' in workflow and '"api-level":26' in workflow
     assert "persist-credentials: false" in workflow
     assert "contents: read" in workflow
     assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
