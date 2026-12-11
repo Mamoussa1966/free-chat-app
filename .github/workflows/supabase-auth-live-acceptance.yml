@@ -23,6 +23,7 @@ on:
       - "supabase_streamlit_auth.py"
       - "supabase_browser_session_component/**"
       - "scripts/test_supabase_auth_postgrest_live.py"
+      - "scripts/test_cloudflare_worker_admin_non_operator_production_http.py"
       - ".github/workflows/supabase-auth-live-acceptance.yml"
 
 permissions:
@@ -98,3 +99,79 @@ jobs:
       - name: Run real Auth sign-in/refresh and PostgREST two-owner isolation
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.phase == 'auth-postgrest') || github.event_name == 'pull_request' }}
         run: PYTHONPATH=. python scripts/test_supabase_auth_postgrest_live.py
+
+  production-nonoperator-gate-config:
+    name: Verify production non-operator gate flag (boolean only)
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.repository == 'Mamoussa1966/free-chat-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'Mamoussa1966' &&
+      github.actor == 'Mamoussa1966' &&
+      github.event.pull_request.head.ref == 'test/production-cloudflare-nonoperator-http-20261130'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report only whether production gate is enabled
+        env:
+          PRODUCTION_GATE_FLAG: ${{ vars.PRODUCTION_NONOPERATOR_RPC_TEST_ENABLED }}
+        shell: bash
+        run: |
+          if [ "$PRODUCTION_GATE_FLAG" = "true" ]; then
+            echo "PRODUCTION_NONOPERATOR_GATE_FLAG=ENABLED"
+          else
+            echo "PRODUCTION_NONOPERATOR_GATE_FLAG=DISABLED_OR_MISSING"
+          fi
+
+  production-worker-admin-nonoperator-http:
+    name: Real production Worker Admin non-operator HTTP denial
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.repository == 'Mamoussa1966/free-chat-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'Mamoussa1966' &&
+      github.actor == 'Mamoussa1966' &&
+      github.event.pull_request.head.ref == 'test/production-cloudflare-nonoperator-http-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_PROD_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PROD_PUBLISHABLE_KEY }}
+      SUPABASE_TEST_USER_EMAIL: ${{ secrets.SUPABASE_PROD_NONOPERATOR_TEST_USER_EMAIL }}
+      SUPABASE_TEST_USER_PASSWORD: ${{ secrets.SUPABASE_PROD_NONOPERATOR_TEST_USER_PASSWORD }}
+    steps:
+      - name: Checkout source without persisted GitHub credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate production target and secret presence without printing values
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+
+          expected = "https://wzhsilufajemyqtednie.supabase.co"
+          configured = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+          required = (
+              "SUPABASE_URL",
+              "SUPABASE_PUBLISHABLE_KEY",
+              "SUPABASE_TEST_USER_EMAIL",
+              "SUPABASE_TEST_USER_PASSWORD",
+          )
+          missing = [name for name in required if not os.environ.get(name, "").strip()]
+          if missing:
+              print("PRODUCTION_RPC_TEST=BLOCKED; missing configured repository secrets: " + ", ".join(missing))
+              raise SystemExit(2)
+          if configured != expected:
+              raise SystemExit("PRODUCTION_RPC_TEST=FAIL; Supabase project URL is not the production allowlist")
+          key = os.environ["SUPABASE_PUBLISHABLE_KEY"].strip()
+          if not (key.startswith("sb_publishable_") or key.count(".") == 2):
+              raise SystemExit("PRODUCTION_RPC_TEST=FAIL; configured API key is not public/publishable")
+          print("PRODUCTION_RPC_TARGET=PASS; production URL pinned and secret values are present (values hidden)")
+          PY
+
+      - name: Install minimal HTTP dependency
+        run: python -m pip install "requests>=2.31,<3"
+
+      - name: Execute one no-op negative RPC probe against production
+        run: PYTHONPATH=. python scripts/test_cloudflare_worker_admin_non_operator_production_http.py
