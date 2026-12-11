@@ -12,9 +12,12 @@ class V216CompatibilityTests(unittest.TestCase):
             source = f.read()
         with open("providers.py", encoding="utf-8") as f:
             providers = f.read()
-        self.assertIn("Gemini Free Tier", source)
-        self.assertIn("Cloudflare Workers AI Free", source)
-        self.assertIn("لا Local Engine ولا Paid fallback", source)
+        sidebar_start = source.index("def _render_sidebar(")
+        sidebar_end = source.index("def run_app()", sidebar_start)
+        sidebar = source[sidebar_start:sidebar_end]
+        self.assertIn("سياسة عدم التكلفة", sidebar)
+        self.assertIn("Cloudflare Workers AI Free", sidebar)
+        self.assertIn("لا Local Engine ولا Paid fallback", sidebar)
         self.assertIn("provider_zero_cost_policy_block_reason", source)
         self.assertIn("GEMINI_API_ZERO_COST_CONFIRMED", providers)
         self.assertIn("GEMINI_ZERO_COST_MODEL_ALLOWLIST", providers)
