@@ -61,7 +61,9 @@ public final class UpdateInstallReceiver extends BroadcastReceiver {
 
         String detail = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
         String message;
-        if (detail != null && detail.toUpperCase(Locale.ROOT).contains("INSTALL_FAILED_ABORTED")) {
+        if (status == PackageInstaller.STATUS_FAILURE_ABORTED
+                || (detail != null
+                && detail.toUpperCase(Locale.ROOT).contains("INSTALL_FAILED_ABORTED"))) {
             message = context.getString(R.string.update_install_aborted);
         } else {
             message = context.getString(R.string.update_install_failed)
