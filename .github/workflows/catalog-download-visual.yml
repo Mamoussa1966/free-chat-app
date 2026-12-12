@@ -255,8 +255,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/apk-user-path
-          release_api="https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/android-v1.0.19"
-          apk_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.19/app-debug.apk"
+          release_api="https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/android-v1.0.20"
+          apk_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.20/app-debug.apk"
           checksum_url="${apk_url}.sha256"
 
           curl --fail --show-error --silent --location \
@@ -264,7 +264,7 @@ jobs:
             -H "Authorization: Bearer ${GH_TOKEN}" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             "${release_api}" -o artifacts/apk-user-path/release.json
-          jq -e '.draft == false and .prerelease == false and .immutable == true and .tag_name == "android-v1.0.19"' \
+          jq -e '.draft == false and .prerelease == false and .immutable == true and .tag_name == "android-v1.0.20"' \
             artifacts/apk-user-path/release.json >/dev/null
 
           asset_size="$(jq -r '.assets[] | select(.name == "app-debug.apk") | .size' artifacts/apk-user-path/release.json)"
@@ -313,7 +313,7 @@ jobs:
           aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
           apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$aapt" dump badging "$apk" | tee artifacts/apk-user-path/apk-badging.txt
-          grep -F "package: name='com.mamoussa.aicouncil' versionCode='19' versionName='1.0.19'" \
+          grep -F "package: name='com.mamoussa.aicouncil' versionCode='19' versionName='1.0.20'" \
             artifacts/apk-user-path/apk-badging.txt
           "$apksigner" verify --verbose --print-certs "$apk" | tee artifacts/apk-user-path/apk-signature.txt
           actual_cert="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}' \
@@ -322,14 +322,14 @@ jobs:
           test -n "$actual_cert"
           test "$actual_cert" = "$expected_cert"
           echo "PACKAGE_ID=com.mamoussa.aicouncil" >> artifacts/apk-user-path/apk-integrity.txt
-          echo "VERSION=1.0.19 (19)" >> artifacts/apk-user-path/apk-integrity.txt
+          echo "VERSION=1.0.20 (19)" >> artifacts/apk-user-path/apk-integrity.txt
           echo "OWNER_CERTIFICATE_SHA256=$actual_cert" >> artifacts/apk-user-path/apk-integrity.txt
           echo "APK_SIGNATURE=PASS" >> artifacts/apk-user-path/apk-integrity.txt
 
       - name: Click the live download button and test Android share fallback
         if: github.event_name != 'pull_request'
         env:
-          APK_URL: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.19/app-debug.apk
+          APK_URL: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.20/app-debug.apk
           CATALOG_ROOT: https://ai-council-app-catalog.onrender.com/
           SHARE_URL: https://ai-council-share-page.onrender.com/
           APP_URL: https://ai-council-streamlit-compat.electroplating-engineer.workers.dev
@@ -367,7 +367,7 @@ jobs:
               card.click()
               page.wait_for_url("**/download/", timeout=30000)
               assert "مجلس العقول" in page.locator("h1").inner_text()
-              assert page.locator(".version").inner_text().strip() == "Android — الإصدار 1.0.19"
+              assert page.locator(".version").inner_text().strip() == "Android — الإصدار 1.0.20"
               assert page.locator("a.download").get_attribute("href") == os.environ["APK_URL"]
               page.screenshot(path=str(root / "download-page-390x844.png"), full_page=True)
 
@@ -463,7 +463,7 @@ jobs:
               report["catalog"] = {
                   "status": response.status,
                   "card_opens_download_landing": True,
-                  "version": "1.0.19",
+                  "version": "1.0.20",
                   "button_download_sha256": clicked_sha,
                   "button_download_matches_release": True
               }
