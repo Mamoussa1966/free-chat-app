@@ -1,11 +1,11 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-12",
-  "snapshot_version": "2026-12-12.8",
+  "snapshot_version": "2026-12-12.9",
   "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. The isolated Cloudflare compatibility Proxy remains not deployed. PR #253 merged only the manual dispatch workflow; all five post-merge Production workflows completed successfully. PR #252 remains OPEN / UNMERGED with current-head source checks SUCCESS. Cloudflare write/deploy capability and Free/$0 entitlement are not verified.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
-    "evidence_branch": "evidence/continuation/20261212-android-api23-tls-acceptance",
+    "evidence_branch": "evidence/continuation/20261212-close-duplicate-billing-auto-read",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "2aa0367bd8a9eaff9658b90755a2e9f39cd28ead",
     "latest_issue_number": 79,
@@ -38,8 +38,8 @@
       "provider_api_calls": 0,
       "paid_operations": 0
     },
-    "latest_issue_79_comment_before_this_snapshot": 7652072137,
-    "baseline_update_commit": "9a978c9af99cd17f2688d21f95f61dd530aa0ef2",
+    "latest_issue_79_comment_before_this_snapshot": 7655165786,
+    "baseline_update_commit": "954398cb781d8289fc03de6444ef2e610fd4563e",
     "continuity_protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
     "current_state_previous_update_commit": "5c30856bac945de36ceef50d065199c9cd26e528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
@@ -51,15 +51,15 @@
     "report_sha256": "fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0",
     "latest_issue_comment_before_snapshot": 7598425430,
     "production_branch": "gitops-v0.4-final",
-    "production_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
+    "production_head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
     "baseline_blob_sha_after_sync": "2aa0367bd8a9eaff9658b90755a2e9f39cd28ead",
     "report_blob_sha": "ecec9ec3a982b3f3ab54e2c55b7088c999952c65",
     "report_commit": "6c5f502cf09a769018b731f8c5738c125331feff",
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
     "latest_issue_79_comment_after_sync": 7654173217,
-    "latest_evidence_report": "evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md",
-    "latest_evidence_report_commit": "d6eba40314497d546b0b20b7fda132a45a3e38dc",
-    "latest_issue_comment_after_sync": 7654173217
+    "latest_evidence_report": "evidence/continuation/20261212-owner-closed-repeated-billing-auto-read.md",
+    "latest_evidence_report_commit": "59bb1453f5c6f2b268225d0ff91960624e97e797",
+    "latest_issue_comment_after_sync": 7655165786
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -1250,7 +1250,7 @@
     "distinguish_infrastructure_failure_from_application_failure": true,
     "broad_prior_delegation_is_not_authorization": true
   },
-  "current_user_visible_summary": "Owner zero-cost/no-payment/no-bank-card attestation is accepted and must not be requested again. The automated Cloudflare account report remains PARTIAL_UNVERIFIED but does not override that owner statement. The isolated Worker workflow is active; PR #252 source checks are already green. Proxy is not yet deployed because the connected tools lack GitHub Actions dispatch and Cloudflare deploy write operations; one manual dispatch on the exact feature ref is the remaining control-plane action. API 23 remains not tested; API 26/API 35 PASS remains closed.",
+  "current_user_visible_summary": "The owner-directed repeated Cloudflare billing/account-cost automated read is CLOSED / NOT REQUIRED / DO NOT REPEAT. The owner-attested zero-cost/no-payment/no-bank-card statement is accepted. The existing independent account artifact remains PARTIAL_UNVERIFIED as historical telemetry only and does not override the owner attestation. Strict $0 remains in force; unrelated technical verification and CI remain unaffected.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1482,7 +1482,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7654871979,
+  "latest_issue_79_comment_id": 7655165786,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -4630,8 +4630,8 @@
       "deployment_blocker": "NO_CONNECTED_GITHUB_ACTIONS_WORKFLOW_DISPATCH_OR_CLOUDFLARE_DEPLOY_WRITE_TOOL"
     }
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
-  "report_sha256": "fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7655165786",
+  "report_sha256": "1cffb21192bcaf1bb7c1839a82506f06abe2c9bdaafd115ac8eaf098a407b8e1",
   "post_pr253_production_checks": {
     "head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
     "ai_council_ci": {
@@ -4658,21 +4658,43 @@
       "conclusion": "SUCCESS"
     }
   },
-  "latest_evidence_report": "evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md",
-  "latest_evidence_report_commit": "d6eba40314497d546b0b20b7fda132a45a3e38dc",
+  "latest_evidence_report": "evidence/continuation/20261212-owner-closed-repeated-billing-auto-read.md",
+  "latest_evidence_report_commit": "59bb1453f5c6f2b268225d0ff91960624e97e797",
   "owner_cost_attestation": {
     "status": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD",
     "statement_date": "Previously supplied; owner reiterates on 2026-12-12",
     "payment_made": false,
     "bank_card_or_payment_details_registered": false,
     "provenance": "Owner statement; not independently inferred",
-    "repeat_policy": "DO_NOT_REQUEST_AGAIN; DO_NOT_REPEAT_BILLING_OR_CARD_CHECK",
+    "repeat_policy": "DO_NOT_REQUEST_AGAIN; DO_NOT_REPEAT_BILLING_OR_CARD_CHECK; AUTOMATED_BILLING_ACCOUNT_COST_REREAD_CLOSED",
     "independent_controlled_account_report": {
       "run_id": 48990639737,
       "artifact_id": 16623827168,
       "classification": "PARTIAL_UNVERIFIED",
       "relationship": "Does not disprove or override owner attestation; represents incomplete independent telemetry only."
     },
-    "operating_constraint": "$0 only; no upgrade, paid plan, billing mutation, paid fallback, or knowingly billable operation."
+    "operating_constraint": "$0 only; no upgrade, paid plan, billing mutation, paid fallback, or knowingly billable operation.",
+    "automated_reread_step": "CLOSED_NOT_REQUIRED_DO_NOT_REPEAT"
+  },
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7655165786",
+  "closed_repeated_billing_auto_read": {
+    "status": "CLOSED_NOT_REQUIRED_DO_NOT_REPEAT",
+    "closed_on": "2026-12-12",
+    "owner_attestation": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD",
+    "authoritative_owner_comment_id": 7655020338,
+    "repeated_auto_read_as_acceptance_gate": "CANCELLED_PERMANENTLY",
+    "historical_controlled_account_read": {
+      "run_id": 48990639737,
+      "artifact_id": 16623827168,
+      "classification": "PARTIAL_UNVERIFIED",
+      "treatment": "HISTORICAL_ONLY_DO_NOT_RERUN_FOR_SAME_BILLING_CARD_CONFIRMATION"
+    },
+    "scope": "Only the duplicate billing/account-cost read step is closed; unrelated independent technical verification, CI, security and release checks are unaffected.",
+    "strict_cost_policy": "$0 only; no upgrade, paid plan, billing mutation, paid fallback, or knowingly billable operation.",
+    "report_path": "evidence/continuation/20261212-owner-closed-repeated-billing-auto-read.md",
+    "report_sha256": "1cffb21192bcaf1bb7c1839a82506f06abe2c9bdaafd115ac8eaf098a407b8e1",
+    "report_commit": "59bb1453f5c6f2b268225d0ff91960624e97e797",
+    "baseline_commit": "954398cb781d8289fc03de6444ef2e610fd4563e",
+    "issue_79_comment_id": 7655165786
   }
 }
