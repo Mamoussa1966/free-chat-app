@@ -303,6 +303,7 @@ def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_click
     assert node.attrib["clickable"] == "false"
 
 
+def test_api23_update_requires_staged_log_then_real_native_install_button_click():
     source = (ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java").read_text(encoding="utf-8")
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/android-auto-update-acceptance.yml").read_text(encoding="utf-8")
