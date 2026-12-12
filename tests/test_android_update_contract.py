@@ -43,11 +43,11 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert "          overwrite: true" in workflow
     assert "android-emulator-acceptance-${{ github.sha }}-${{ github.run_attempt }}" in workflow
     emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
-    assert 'versionCode=18' in emulator_script
+    assert 'versionCode=19' in emulator_script
     assert r"printf '%s  %s\n'" in emulator_script
-    assert 'versionCode=17' in emulator_script
+    assert 'versionCode=18' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
-    assert 'IN_PLACE_UPDATE=v1.0.17_TO_v1.0.18_PASS' in emulator_script
+    assert 'IN_PLACE_UPDATE=v1.0.18_TO_v1.0.19_PASS' in emulator_script
 
 
 def test_android_version_file_is_the_single_release_version_source():
@@ -61,8 +61,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "18"
-    assert properties["appVersionName"] == "1.0.18"
+    assert properties["appVersionCode"] == "19"
+    assert properties["appVersionName"] == "1.0.19"
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
