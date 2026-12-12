@@ -79,7 +79,9 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     ).read_text(encoding="utf-8")
 
     required_fragments = (
-        "/__updates/releases",
+        "AndroidUpdateRelay.RELEASES_API",
+        "AndroidUpdateRelay.validateAssetUrl",
+        "AndroidUpdateRelay.openHttpsStream",
         'MessageDigest.getInstance("SHA-256")',
         "getPackageArchiveInfo(",
         "versionCode(candidate) != expectedVersionCode",
@@ -88,10 +90,6 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
         "session.commit(statusPendingIntent.getIntentSender())",
         "CHECK_INTERVAL_MS",
-        "UPDATE_RELAY_HOST",
-        "validateUpdateRelayAssetUrl",
-        "/__updates/assets/",
-        "setInstanceFollowRedirects(false)",
         "downloadAndPrepareUpdate();",
         "resumePendingUpdate(pending)",
         "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
@@ -183,6 +181,27 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "STATUS_SUCCESS" in receiver and "PREF_PENDING_APK" in receiver
     assert "status == PackageInstaller.STATUS_FAILURE_ABORTED" in receiver
     assert "android.permission.POST_NOTIFICATIONS" in manifest
+
+
+def test_foreground_and_background_updaters_share_the_pinned_worker_transport():
+    root = Path(__file__).resolve().parents[1]
+    manager = (root / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java").read_text(encoding="utf-8")
+    worker = (root / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java").read_text(encoding="utf-8")
+    relay = (root / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateRelay.java").read_text(encoding="utf-8")
+
+    for name, updater in (("foreground", manager), ("background", worker)):
+        assert "AndroidUpdateRelay.RELEASES_API" in updater, f"{name} metadata path drifted from Worker relay"
+        assert "AndroidUpdateRelay.validateAssetUrl" in updater, f"{name} asset validator drifted from Worker relay"
+        assert "AndroidUpdateRelay.openHttpsStream" in updater, f"{name} HTTPS transport drifted from Worker relay"
+        assert "api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30" not in updater
+        assert "setInstanceFollowRedirects(true)" not in updater
+
+    assert 'ai-council-streamlit-compat.electroplating-engineer.workers.dev' in relay
+    assert '"/__updates/releases"' in relay
+    assert '"/__updates/assets/' in relay
+    assert "setInstanceFollowRedirects(false)" in relay
+    assert "setInstanceFollowRedirects(true)" not in relay
+    assert "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30" not in relay
 
 
 def test_live_android_auto_update_acceptance_runs_api23_only_after_release_success():
