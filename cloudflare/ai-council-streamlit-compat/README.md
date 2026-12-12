@@ -45,3 +45,8 @@ Stop without running the workflow if Cloudflare offers a paid upgrade, requests 
 5. Do not change the Android app's configured URL or publish a new APK as part of this Worker-only test.
 
 A Wrangler dry-run is not proof of deployment or proxy compatibility. Stop if Cloudflare requires an upgrade, payment method, paid feature, broad account permissions, or a production route. Preserve the strict $0 boundary.
+
+
+## Deployment record
+
+The share-auth redirect compatibility fix is pinned to the exact source commit `fa9b1d42686ee495e6e91104118731eb972413c3` for the isolated Worker deployment workflow. The deployment remains scoped to this Worker and its existing `workers.dev` endpoint.
