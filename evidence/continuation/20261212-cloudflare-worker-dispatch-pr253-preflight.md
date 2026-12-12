@@ -50,3 +50,17 @@ PR #252 remains OPEN / UNMERGED. PR #253 adds only the isolated deployment entry
 5. Adapt the API 23 probe to target this new Worker hostname and execute only the relevant API 23 acceptance. Do not repeat accepted API 26/API 35 checks. Do not change APK/app URL or Production routing until a separately accepted proof supports it.
 
 Owner release decision `PUBLIC BETA — GO` remains unchanged; this checkpoint adds no release decision or Production application change.
+
+
+## Superseding execution checkpoint — PR #253 merged (2026-12-12)
+
+The prior "PR #253 OPEN / CI PENDING" status above is superseded by this verified result:
+
+- PR [#253](https://github.com/Mamoussa1966/free-chat-app/pull/253) completed CI successfully on head `268a73a8ff7a0373ad969c9f83f65cdfdbca0bb6`; run [#48990376375](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990376375) SUCCESS. The run included the full regression/package suite, frozen identity contract, release ZIP/SHA verification and artifact upload.
+- PR #253 was squash-merged at `d4e2dcda7585015340d384c179a672db3ee1d1cc`. The Production branch was independently re-read at this exact SHA.
+- GitHub now recognizes `.github/workflows/cloudflare-streamlit-compat-deploy.yml` on the default branch as an **active** workflow, workflow ID `451232408`. This removes the default-branch prerequisite that previously blocked manual dispatch.
+- PR [#252](https://github.com/Mamoussa1966/free-chat-app/pull/252) remains OPEN / UNMERGED at head `be518bf61505aa8f2c660695d21096870302fcd9`; exact-head Worker check [#48988643155](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48988643155) and AI Council CI [#48988643148](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48988643148) remain SUCCESS.
+- Exact post-merge Production workflows on `d4e2dcda7585015340d384c179a672db3ee1d1cc`: HOTFIX164.15 [#48990639707](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639707), HOTFIX164.16 [#48990639685](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639685), and HOTFIX164.17 [#48990639716](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639716) are SUCCESS. AI Council CI [#48990640078](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990640078) and read-only Controlled Account Acceptance [#48990639737](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639737) are IN_PROGRESS at this checkpoint.
+- The merged Production change is only the manual deployment workflow file. It does not merge PR #252's Proxy source, alter application runtime, route traffic, change DNS, modify the old canary Worker, or change/rebuild/re-publish Android v1.0.17.
+- This merge does not deploy the Cloudflare Worker. No Cloudflare token or repository secret was created, changed or exposed; no Cloudflare write occurred. Strict $0/account entitlement remains `PARTIAL_UNVERIFIED`.
+- Compatibility Proxy remains NOT DEPLOYED; workers.dev endpoint, health, Streamlit redirects/cookies/XSRF/uploads/WebSocket and Android API 23 live acceptance remain NOT TESTED. Do not repeat existing API 26/API 35 checks.
