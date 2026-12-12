@@ -50,8 +50,8 @@
       "report_commit": "6c5f502cf09a769018b731f8c5738c125331feff",
       "baseline_update_commit": "fde5c7fe3a82369c1db60e1029643db0ecb095ec"
     },
-    "latest_issue_79_comment_before_this_snapshot": 7579895669,
-    "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
+    "latest_issue_79_comment_before_this_snapshot": 7638625042,
+    "baseline_update_commit": "6d9758d02728daeb051dd2a14e27593304b6ed33",
     "continuity_protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
@@ -59,11 +59,14 @@
     "continuity_protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
     "latest_issue_79_comment_id": 7598425430,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
-    "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
-    "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
+    "report_path": "evidence/continuation/20261212-android-auto-update-api23-api26-api35-final-reconciliation.md",
+    "report_sha256": "c7cb077c4e012c267b21e6a6882940ca22997784e000323a920334a0fb3c214a",
     "latest_issue_comment_before_snapshot": 7598425430,
     "production_branch": "gitops-v0.4-final",
-    "production_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405"
+    "production_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
+    "baseline_blob_sha_after_sync": "2aa0367bd8a9eaff9658b90755a2e9f39cd28ead",
+    "report_blob_sha": "ecec9ec3a982b3f3ab54e2c55b7088c999952c65",
+    "report_commit": "6c5f502cf09a769018b731f8c5738c125331feff"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
