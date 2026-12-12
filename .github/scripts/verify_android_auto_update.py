@@ -406,8 +406,13 @@ def tap_api23_in_app_update_button(
     while time.monotonic() < deadline:
         installer = foreground_installer_line(installer_markers)
         if installer:
-            report["in_app_update_install_button_tapped_by_test_device"] = tap_count > 0
-            report["api23_package_installer_opened_after_native_button_tap"] = tap_count > 0
+            if tap_count <= 0:
+                raise RuntimeError(
+                    "PackageInstaller appeared before the explicit in-app button tap; "
+                    "rejecting the update acceptance as unproven."
+                )
+            report["in_app_update_install_button_tapped_by_test_device"] = True
+            report["api23_package_installer_opened_after_native_button_tap"] = True
             report["api23_install_button_tap_count"] = tap_count
             report["api23_install_button_last_tap_px"] = last_tap
             report["api23_package_installer_resumed_activity"] = installer
