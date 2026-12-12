@@ -4,7 +4,10 @@ const SHARE_AUTH_ORIGIN = "https://share.streamlit.io";
 const SHARE_AUTH_PREFIX = "/_compat_upstream/share.streamlit.io";
 const SHARE_COOKIE_PREFIX = "__aic_share_";
 const SERVICE = "ai-council-streamlit-compat";
-const RELEASE = "api23-streamlit-compat-preflight.2-share-auth-proxy";
+const RELEASE = "api23-streamlit-compat.3-android-update-relay";
+const GITHUB_RELEASES_API = "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30";
+const ANDROID_RELEASE_TAG = /^android-v1\.0\.\d+$/;
+const ANDROID_RELEASE_ASSETS = new Set(["app-debug.apk", "app-debug.apk.sha256"]);
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 const HOP = ["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "host"];
 
@@ -110,6 +113,113 @@ function getCookies(headers) {
   return cookie ? [cookie] : [];
 }
 
+
+async function handleAndroidUpdateRequest(request, incoming, path) {
+  if (path === "/__updates/releases") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method Not Allowed", {
+        status: 405, headers: { allow: "GET, HEAD", "cache-control": "no-store" }
+      });
+    }
+    try {
+      const upstream = await fetch(GITHUB_RELEASES_API, {
+        method: "GET",
+        headers: {
+          "accept": "application/vnd.github+json",
+          "user-agent": "AI-Council-Android-Update-Relay"
+        }
+      });
+      if (!upstream.ok) {
+        return json({ ok: false, service: SERVICE, error: "release_metadata_unavailable" }, 502);
+      }
+      const releases = await upstream.json();
+      if (!Array.isArray(releases)) {
+        return json({ ok: false, service: SERVICE, error: "invalid_release_metadata" }, 502);
+      }
+      const safeReleases = releases
+        .filter(release => release
+          && release.draft === false
+          && release.prerelease === false
+          && release.immutable === true
+          && ANDROID_RELEASE_TAG.test(release.tag_name || "")
+          && Array.isArray(release.assets)
+          && [...ANDROID_RELEASE_ASSETS].every(name =>
+            release.assets.some(asset => asset && asset.name === name)))
+        .map(release => ({
+          draft: false,
+          prerelease: false,
+          tag_name: release.tag_name,
+          assets: release.assets
+            .filter(asset => ANDROID_RELEASE_ASSETS.has(asset.name))
+            .map(asset => ({
+              name: asset.name,
+              browser_download_url: incoming.origin + "/__updates/assets/" +
+                release.tag_name + "/" + asset.name
+            }))
+        }));
+      const headers = {
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-type": "application/json; charset=utf-8"
+      };
+      return new Response(
+        request.method === "HEAD" ? null : JSON.stringify(safeReleases),
+        { status: 200, headers }
+      );
+    } catch {
+      return json({ ok: false, service: SERVICE, error: "release_metadata_unavailable" }, 502);
+    }
+  }
+
+  const assetMatch = path.match(
+    /^\/__updates\/assets\/(android-v1\.0\.\d+)\/(app-debug\.apk(?:\.sha256)?)$/
+  );
+  if (assetMatch) {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method Not Allowed", {
+        status: 405, headers: { allow: "GET, HEAD", "cache-control": "no-store" }
+      });
+    }
+    const tag = assetMatch[1];
+    const assetName = assetMatch[2];
+    if (!ANDROID_RELEASE_TAG.test(tag) || !ANDROID_RELEASE_ASSETS.has(assetName)) {
+      return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
+    }
+    try {
+      const target = "https://github.com/Mamoussa1966/free-chat-app/releases/download/" +
+        tag + "/" + assetName;
+      const upstream = await fetch(target, {
+        method: "GET",
+        redirect: "follow",
+        headers: { "user-agent": "AI-Council-Android-Update-Relay" }
+      });
+      if (!upstream.ok) {
+        return json({ ok: false, service: SERVICE, error: "release_asset_unavailable" }, 502);
+      }
+      const headers = new Headers({
+        "cache-control": "public, max-age=31536000, immutable",
+        "x-content-type-options": "nosniff",
+        "content-type": assetName.endsWith(".sha256")
+          ? "text/plain; charset=utf-8"
+          : "application/vnd.android.package-archive"
+      });
+      const length = upstream.headers.get("content-length");
+      if (length && /^\d+$/.test(length)) headers.set("content-length", length);
+      return new Response(
+        request.method === "HEAD" ? null : upstream.body,
+        { status: 200, headers }
+      );
+    } catch {
+      return json({ ok: false, service: SERVICE, error: "release_asset_unavailable" }, 502);
+    }
+  }
+
+  if (path === "/__updates" || path.startsWith("/__updates/")) {
+    return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
+  }
+  return null;
+}
+
 export default {
   async fetch(request) {
     const incoming = new URL(request.url);
@@ -121,6 +231,8 @@ export default {
     }
 
     const path = incoming.pathname.replace(/\/+$/, "") || "/";
+    const updateResponse = await handleAndroidUpdateRequest(request, incoming, path);
+    if (updateResponse) return updateResponse;
     if (path === "/__compat_health") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response("Method Not Allowed", { status: 405, headers: { allow: "GET, HEAD", "cache-control": "no-store" } });
