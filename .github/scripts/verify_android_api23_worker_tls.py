@@ -117,6 +117,10 @@ def main() -> int:
                 "webview_health": health_line,
                 "streamlit_root": root_line,
                 "certificate_chain": cert_lines,
+                "nonfatal_subresource_ssl_blocks": [
+                    line for line in captured.splitlines()
+                    if "WEBVIEW_SUBRESOURCE_SSL_BLOCKED" in line
+                ],
                 "tls_trust_validation": "PASS",
                 "hostname_verification": "PASS",
                 "http_request_sent": True,
@@ -133,7 +137,7 @@ def main() -> int:
                 classification = "BLOCKED_TLS_HOSTNAME_VERIFICATION"
             elif "SSLHandshakeException" in captured:
                 classification = "TLS_HANDSHAKE_REJECTED"
-            elif "WebView SSL error" in captured:
+            elif "WebView main-frame SSL error" in captured:
                 classification = "WORKER_WEBVIEW_TLS_FAILED"
             elif "WebView main-frame HTTP" in captured:
                 classification = "WORKER_WEBVIEW_HTTP_FAILED"
