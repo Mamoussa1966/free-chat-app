@@ -11140,3 +11140,40 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 - API 23 automatic update acceptance remains NOT_YET_PROVEN at v1.0.19. No API 26/API 35 updater checks were reactivated; G9 and zero-cost/billing gates remain closed and unchanged. No production secrets, billing, permissions, DNS, or paid API settings were changed.
 - Detailed run and artifact evidence recorded in Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7659122629.
 
+
+
+---
+
+## 2026-12-13 — Android API 23 v1.0.19 → v1.0.20 root-cause reconciliation
+
+### Merged updater chain reviewed
+- Reviewed the relevant merged PRs: #225 (`5d7419f`), #230 (`45739e6`), #248 (`4fa2846`), #249 (`8996bd1`), #252 (`0691b87`), #255 (`0bb5e67`), #256 (`cf7cd4f`), #257 (`a664f91`), #258 (`39d2312`), #259 (`3c673ac`), #261 (`32ba2d0`), and #262 (`8bf9066`).
+- No Git merge overwrite/conflict was found. PR #255's merge commit has PR #256's merge commit as its parent; #257→#258→#259→#261→#262 are sequential.
+- A real transport divergence existed after #261: the foreground updater used the Worker relay while the periodic updater still used direct GitHub transport. PR #262 correctly unified both paths through `AndroidUpdateRelay`.
+- PR #248's explicit user-tap / PackageInstaller confirmation behavior remains the required consent contract. PR #249's TCG change is emulator bootstrap only. API 26/API 35 remain closed.
+
+### Confirmed false-negative in the Production API 23 run
+- Production run [#49028797608](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49028797608), artifact [#16640405983](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49028797608/artifacts/16640405983), tested source v1.0.19 → target v1.0.20.
+- The v1.0.19 source APK predates v1.0.20-only `UPDATE_STAGED` and `UPDATE_INSTALL_BUTTON_TAPPED` log markers. The harness incorrectly waited for those target-only markers from the old source APK, although its captured screenshot visibly showed the ready banner and native Install update button.
+- The harness also treated un-attributed Chromium/WebView `X509Util` warnings as native updater TLS failure. They do not identify the URL/client path and do not prove the fixed-host `HttpsURLConnection` relay failed.
+- Rechecking the retained 1080×1920 screenshot with PR #264's pixel detector yielded 21,978 matching pixels and button bounds `[794,1662,1037,1757]`. The old run therefore supports staged/download-ready state, but does not prove the button tap, PackageInstaller hand-off, user confirmation, or installed versionCode 20.
+
+### Separate WebView root blocker
+- Read-only diagnostic [#49036955862](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49036955862): Worker `/__compat_health` returned HTTP 200; Worker root `/` and direct Streamlit root/health returned HTTP 303 to Streamlit `/-/login` in a redirect loop.
+- This explains the blank WebView separately from native update transport. No Streamlit privacy/access setting or permission was changed.
+
+### Current selected repair and exact status
+- PR #263 was closed unmerged as a competing fixed-coordinate implementation.
+- PR #264 is the sole selected harness repair, head `67843f32d770bd3c0df089e71c224e94468fc0f8`, based on Production `8bf906668da930908507718617d35c145e015f0f`. It changes only the API 23 acceptance script, workflow and contract tests. It measures the native button from the screenshot, taps its measured bounds, treats WebView TLS warnings as diagnostics only, and rejects PackageInstaller appearing before an actual tap.
+- Exact-head CI [#49038498716](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49038498716): SUCCESS. No review submissions or unresolved review threads.
+- Candidate API 23 acceptance [#49038502269](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49038502269): IN_PROGRESS at this checkpoint. Do not classify API 23 as PASS until the run proves explicit tap, PackageInstaller hand-off, Android confirmation, installed versionCode 20 and relaunch.
+- PR #264 remains unmerged; Production remains `8bf906668da930908507718617d35c145e015f0f`.
+
+### Release and safety evidence
+- Immutable releases `android-v1.0.19` and `android-v1.0.20` exist. Production Android release run [#49027687941](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49027687941) passed owner-signature verification and Android 15 in-place upgrade.
+- Owner signing certificate SHA-256: `d5cb909317aba249fa3c64be5d219e795e9a2288ce5c3345619344279c2e54d8`.
+- v1.0.19 APK SHA-256: `20eda0fd1ebf5c7d68e9dd801255dc478023c8b43752c3e6bf3eea1397fc400c`.
+- v1.0.20 APK SHA-256: `d7b80f35658de66c2443faea59d622d593bf945f35963a196f1b13fccec9fac5`.
+- Detailed report: `evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md`; SHA-256 `5c9ba260e6312901bbaeadee116c49dac5afe5f8814771ed86cc431127c165d8`; evidence commit `3ac35968c600bbcd4c27bb156d96405e85c65e95`.
+- Matching Issue #79 comment: [#7661976101](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7661976101).
+- Strict $0 preserved. No paid provider/API, TLS bypass, Worker deployment/configuration, secret, permission, billing, DNS, or Production app-code change. G9 remains CLOSED; owner decision remains PUBLIC BETA — GO.
