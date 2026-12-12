@@ -4,7 +4,10 @@ const SHARE_AUTH_ORIGIN = "https://share.streamlit.io";
 const SHARE_AUTH_PREFIX = "/_compat_upstream/share.streamlit.io";
 const SHARE_COOKIE_PREFIX = "__aic_share_";
 const SERVICE = "ai-council-streamlit-compat";
-const RELEASE = "api23-streamlit-compat-preflight.2-share-auth-proxy";
+const RELEASE = "api23-streamlit-compat.3-android-update-relay";
+const GITHUB_RELEASES_API = "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30";
+const ANDROID_RELEASE_TAG = /^android-v1\\.0\\.\\d+$/;
+const ANDROID_RELEASE_ASSETS = new Set(["app-debug.apk", "app-debug.apk.sha256"]);
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 const HOP = ["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "host"];
 
