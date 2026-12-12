@@ -43,11 +43,11 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert "          overwrite: true" in workflow
     assert "android-emulator-acceptance-${{ github.sha }}-${{ github.run_attempt }}" in workflow
     emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
-    assert 'versionCode=18' in emulator_script
-    assert r"printf '%s  %s\n'" in emulator_script
     assert 'versionCode=19' in emulator_script
+    assert r"printf '%s  %s\n'" in emulator_script
+    assert 'versionCode=20' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
-    assert 'IN_PLACE_UPDATE=v1.0.18_TO_v1.0.19_PASS' in emulator_script
+    assert 'IN_PLACE_UPDATE=v1.0.19_TO_v1.0.20_PASS' in emulator_script
 
 
 def test_android_version_file_is_the_single_release_version_source():
@@ -61,8 +61,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "19"
-    assert properties["appVersionName"] == "1.0.19"
+    assert properties["appVersionCode"] == "20"
+    assert properties["appVersionName"] == "1.0.20"
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -79,7 +79,9 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     ).read_text(encoding="utf-8")
 
     required_fragments = (
-        "/__updates/releases",
+        "AndroidUpdateRelay.RELEASES_API",
+        "AndroidUpdateRelay.validateAssetUrl",
+        "AndroidUpdateRelay.openHttpsStream",
         'MessageDigest.getInstance("SHA-256")',
         "getPackageArchiveInfo(",
         "versionCode(candidate) != expectedVersionCode",
@@ -88,10 +90,6 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
         "session.commit(statusPendingIntent.getIntentSender())",
         "CHECK_INTERVAL_MS",
-        "UPDATE_RELAY_HOST",
-        "validateUpdateRelayAssetUrl",
-        "/__updates/assets/",
-        "setInstanceFollowRedirects(false)",
         "downloadAndPrepareUpdate();",
         "resumePendingUpdate(pending)",
         "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
@@ -183,6 +181,35 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "STATUS_SUCCESS" in receiver and "PREF_PENDING_APK" in receiver
     assert "status == PackageInstaller.STATUS_FAILURE_ABORTED" in receiver
     assert "android.permission.POST_NOTIFICATIONS" in manifest
+
+
+def test_foreground_and_background_updaters_share_the_pinned_worker_transport():
+    root = Path(__file__).resolve().parents[1]
+    manager = (root / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java").read_text(encoding="utf-8")
+    worker = (root / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java").read_text(encoding="utf-8")
+    relay = (root / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateRelay.java").read_text(encoding="utf-8")
+
+    for name, updater in (("foreground", manager), ("background", worker)):
+        assert "AndroidUpdateRelay.RELEASES_API" in updater, f"{name} metadata path drifted from Worker relay"
+        assert "AndroidUpdateRelay.validateAssetUrl" in updater, f"{name} asset validator drifted from Worker relay"
+        assert "AndroidUpdateRelay.openHttpsStream" in updater, f"{name} HTTPS transport drifted from Worker relay"
+        assert "api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30" not in updater
+        assert "github.com" not in updater
+        assert "setInstanceFollowRedirects(true)" not in updater
+
+    assert 'ai-council-streamlit-compat.electroplating-engineer.workers.dev' in relay
+    assert '"/__updates/releases"' in relay
+    assert '"/__updates/assets/' in relay
+    assert "setInstanceFollowRedirects(false)" in relay
+    assert "setInstanceFollowRedirects(true)" not in relay
+    assert "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30" not in relay
+    assert 'url.getPort() != -1' in relay
+    assert 'url.getUserInfo() != null' in relay
+    assert 'url.getQuery() != null' in relay
+    assert 'url.getRef() != null' in relay
+    assert '!HOST.equalsIgnoreCase(url.getHost())' in relay
+    assert '!expectedPath.equals(url.getPath())' in relay
+    assert 'expectedTag.matches("^android-v1\\\\.0\\\\.\\\\d+$")' in relay
 
 
 def test_live_android_auto_update_acceptance_runs_api23_only_after_release_success():
@@ -302,6 +329,25 @@ def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_click
     assert node.attrib["text"] == "Allow from this source"
     assert node.attrib["clickable"] == "false"
 
+
+def test_api23_update_requires_staged_log_then_real_native_install_button_click():
+    source = (ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java").read_text(encoding="utf-8")
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/android-auto-update-acceptance.yml").read_text(encoding="utf-8")
+    assert 'private static final String TAG = "AICouncilUpdater";' in source
+    assert "updateButton.setWidth(dp(136));" in source
+    assert "updateButton.setHeight(dp(48));" in source
+    assert 'Log.i(TAG, "UPDATE_STAGED versionCode=" + availableVersionCode);' in source
+    assert 'Log.i(TAG, "UPDATE_INSTALL_BUTTON_TAPPED versionCode=" + availableVersionCode);' in source
+    assert "def tap_api23_in_app_update_button(current_code: int" in script
+    assert 'staged_marker = f"UPDATE_STAGED versionCode={current_code}"' in script
+    assert 'tap_marker = f"UPDATE_INSTALL_BUTTON_TAPPED versionCode={current_code}"' in script
+    assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in script
+    assert 'tap_api23_in_app_update_button(current_code, report)' in script
+    assert 'api23-in-app-update-ready.png' in script
+    matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
+    assert matrix.count("api-level: 23") == 1
+    assert "api-level: 26" not in matrix and "api-level: 35" not in matrix
 
 def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_installer_evidence():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")

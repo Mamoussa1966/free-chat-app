@@ -13,6 +13,7 @@ SOURCE = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.j
 UPDATE_MANAGER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
 UPDATE_RECEIVER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateInstallReceiver.java"
 UPDATE_WORKER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java"
+UPDATE_RELAY = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateRelay.java"
 ASSET_LINKS = ROOT / "share/.well-known/assetlinks.json"
 VERSION_PROPERTIES = ROOT / "android/version.properties"
 BUILD_GRADLE = ROOT / "android/app/build.gradle.kts"
@@ -89,8 +90,8 @@ for line in VERSION_PROPERTIES.read_text(encoding="utf-8").splitlines():
     if "=" in line and not line.strip().startswith("#"):
         key, value = line.split("=", 1)
         version_values[key.strip()] = value.strip()
-assert version_values.get("appVersionCode") == "19", "Automatic updater release must use versionCode 19."
-assert version_values.get("appVersionName") == "1.0.19", "Automatic updater release must be version 1.0.19."
+assert version_values.get("appVersionCode") == "20", "Automatic updater release must use versionCode 20."
+assert version_values.get("appVersionName") == "1.0.20", "Automatic updater release must be version 1.0.20."
 
 build_gradle = BUILD_GRADLE.read_text(encoding="utf-8")
 assert "release {" in build_gradle and "isDebuggable = false" in build_gradle
@@ -131,11 +132,9 @@ assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-n
 
 update_manager = UPDATE_MANAGER.read_text(encoding="utf-8")
 required_update_fragments = [
-    "/__updates/releases",
-    "UPDATE_RELAY_HOST",
-    "validateUpdateRelayAssetUrl",
-    "/__updates/assets/",
-    "setInstanceFollowRedirects(false)",
+    "AndroidUpdateRelay.RELEASES_API",
+    "AndroidUpdateRelay.validateAssetUrl",
+    "AndroidUpdateRelay.openHttpsStream",
     'Pattern.compile("^android-v1\\\\.0\\\\.(\\\\d+)$")',
     'MessageDigest.getInstance("SHA-256")',
     "getPackageArchiveInfo(",
@@ -146,6 +145,28 @@ required_update_fragments = [
 ]
 for fragment in required_update_fragments:
     assert fragment in update_manager, f"Required safe update behavior missing: {fragment}"
+
+worker_source = UPDATE_WORKER.read_text(encoding="utf-8")
+relay_source = UPDATE_RELAY.read_text(encoding="utf-8")
+for path_name, updater_source in (("foreground", update_manager), ("background", worker_source)):
+    assert "AndroidUpdateRelay.RELEASES_API" in updater_source, (
+        f"{path_name} updater must use the shared Worker metadata endpoint."
+    )
+    assert "AndroidUpdateRelay.validateAssetUrl" in updater_source, (
+        f"{path_name} updater must use the shared Worker asset validator."
+    )
+    assert "AndroidUpdateRelay.openHttpsStream" in updater_source, (
+        f"{path_name} updater must use the shared Worker HTTPS transport."
+    )
+    assert "api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30" not in updater_source
+    assert "setInstanceFollowRedirects(true)" not in updater_source
+
+assert 'ai-council-streamlit-compat.electroplating-engineer.workers.dev' in relay_source
+assert '"/__updates/releases"' in relay_source
+assert '"/__updates/assets/' in relay_source
+assert "setInstanceFollowRedirects(false)" in relay_source
+assert "setInstanceFollowRedirects(true)" not in relay_source
+assert "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30" not in relay_source
 
 download_flow = update_manager.split("private void downloadAndPrepareUpdate()", 1)[1].split(
     "private void resumePendingUpdate(", 1

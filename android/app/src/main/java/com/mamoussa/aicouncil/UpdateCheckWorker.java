@@ -32,8 +32,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -44,8 +42,7 @@ import java.util.regex.Pattern;
 public final class UpdateCheckWorker extends Worker {
     private static final String TAG = "AICouncilUpdateWorker";
     private static final String WORK_NAME = "ai-council-background-update-check";
-    private static final String RELEASES_API =
-            "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30";
+    private static final String RELEASES_API = AndroidUpdateRelay.RELEASES_API;
     private static final Pattern RELEASE_TAG =
             Pattern.compile("^android-v1\\.0\\.(\\d+)$");
     private static final long MAX_APK_BYTES = 30L * 1024L * 1024L;
@@ -88,18 +85,21 @@ public final class UpdateCheckWorker extends Worker {
         JSONArray releases = new JSONArray(readHttpsText(RELEASES_API, 4 * 1024 * 1024));
         JSONObject latestRelease = null;
         long latestVersionCode = -1L;
+        String latestReleaseTag = null;
         for (int index = 0; index < releases.length(); index++) {
             JSONObject candidate = releases.getJSONObject(index);
             if (candidate.optBoolean("draft", true) || candidate.optBoolean("prerelease", true)) {
                 continue;
             }
-            Matcher tag = RELEASE_TAG.matcher(candidate.optString("tag_name", ""));
+            String candidateTag = candidate.optString("tag_name", "");
+            Matcher tag = RELEASE_TAG.matcher(candidateTag);
             if (!tag.matches()) {
                 continue;
             }
             long code = Long.parseLong(tag.group(1));
             if (code > latestVersionCode) {
                 latestVersionCode = code;
+                latestReleaseTag = candidateTag;
                 latestRelease = candidate;
             }
         }
@@ -130,9 +130,9 @@ public final class UpdateCheckWorker extends Worker {
             String name = asset.optString("name", "");
             String url = asset.optString("browser_download_url", "");
             if ("app-debug.apk".equals(name)) {
-                apkUrl = validateReleaseAssetUrl(url);
+                apkUrl = AndroidUpdateRelay.validateAssetUrl(url, latestReleaseTag, "app-debug.apk");
             } else if ("app-debug.apk.sha256".equals(name)) {
-                checksumUrl = validateReleaseAssetUrl(url);
+                checksumUrl = AndroidUpdateRelay.validateAssetUrl(url, latestReleaseTag, "app-debug.apk.sha256");
             }
         }
         if (apkUrl == null || checksumUrl == null) {
@@ -290,16 +290,6 @@ public final class UpdateCheckWorker extends Worker {
         manager.notify(NOTIFICATION_ID, notification);
     }
 
-    private String validateReleaseAssetUrl(String value) throws Exception {
-        URL url = new URL(value);
-        if (!"https".equalsIgnoreCase(url.getProtocol())
-                || !"github.com".equalsIgnoreCase(url.getHost())
-                || !url.getPath().contains("/releases/download/")) {
-            throw new IOException("The release asset URL is not an approved GitHub HTTPS asset.");
-        }
-        return value;
-    }
-
     private String readHttpsText(String url, int maximumBytes) throws Exception {
         return new String(readHttpsBytes(url, maximumBytes), java.nio.charset.StandardCharsets.UTF_8);
     }
@@ -322,25 +312,10 @@ public final class UpdateCheckWorker extends Worker {
     }
 
     private InputStream openHttpsStream(String value) throws Exception {
-        URL url = new URL(value);
-        String host = url.getHost().toLowerCase(Locale.ROOT);
-        if (!"https".equalsIgnoreCase(url.getProtocol())
-                || !("github.com".equals(host) || "api.github.com".equals(host))) {
-            throw new IOException("Update URL is not an approved GitHub HTTPS address.");
-        }
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setConnectTimeout(15000);
-        connection.setReadTimeout(30000);
-        connection.setInstanceFollowRedirects(true);
-        connection.setRequestProperty("User-Agent", "AI-Council-Android-Background-Updater");
-        connection.setRequestProperty("Accept", "application/vnd.github+json");
-        connection.setRequestMethod("GET");
-        int status = connection.getResponseCode();
-        if (status < 200 || status >= 300) {
-            connection.disconnect();
-            throw new IOException("GitHub update request failed with HTTP " + status + ".");
-        }
-        return new DisconnectingInputStream(connection, connection.getInputStream());
+        return AndroidUpdateRelay.openHttpsStream(
+                value,
+                "AI-Council-Android-Background-Updater"
+        );
     }
 
     private String sha256(File file) throws Exception {
@@ -359,21 +334,4 @@ public final class UpdateCheckWorker extends Worker {
         return result.toString();
     }
 
-    private static final class DisconnectingInputStream extends java.io.FilterInputStream {
-        private final HttpURLConnection connection;
-
-        DisconnectingInputStream(HttpURLConnection connection, InputStream input) {
-            super(input);
-            this.connection = connection;
-        }
-
-        @Override
-        public void close() throws IOException {
-            try {
-                super.close();
-            } finally {
-                connection.disconnect();
-            }
-        }
-    }
 }
