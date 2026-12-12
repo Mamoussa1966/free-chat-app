@@ -330,7 +330,7 @@ def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_click
     assert node.attrib["clickable"] == "false"
 
 
-def test_api23_update_requires_staged_log_then_real_native_install_button_click():
+def test_api23_update_uses_legacy_source_compatible_button_tap_and_packageinstaller_confirmation():
     source = (ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java").read_text(encoding="utf-8")
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/android-auto-update-acceptance.yml").read_text(encoding="utf-8")
@@ -340,11 +340,16 @@ def test_api23_update_requires_staged_log_then_real_native_install_button_click(
     assert 'Log.i(TAG, "UPDATE_STAGED versionCode=" + availableVersionCode);' in source
     assert 'Log.i(TAG, "UPDATE_INSTALL_BUTTON_TAPPED versionCode=" + availableVersionCode);' in source
     assert "def tap_api23_in_app_update_button(current_code: int" in script
-    assert 'staged_marker = f"UPDATE_STAGED versionCode={current_code}"' in script
-    assert 'tap_marker = f"UPDATE_INSTALL_BUTTON_TAPPED versionCode={current_code}"' in script
-    assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in script
+    helper = script.split("def api23_updater_log()", 1)[1].split("def capture_screenshot(", 1)[0]
+    assert 'f"{UPDATE_LOG_TAG}:V"' in helper
+    assert '"chromium:E"' not in helper and '"X509Util:V"' not in helper
+    assert 'report["api23_source_release_lacks_target_update_log_markers"] = True' in helper
+    assert 'time.monotonic() + 90' in helper
+    assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in helper
+    assert 'api23_in_app_install_tap_proof' in helper
     assert 'tap_api23_in_app_update_button(current_code, report)' in script
     assert 'api23-in-app-update-ready.png' in script
+    assert 'foreground_is_installer' in script
     matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
     assert matrix.count("api-level: 23") == 1
     assert "api-level: 26" not in matrix and "api-level: 35" not in matrix
