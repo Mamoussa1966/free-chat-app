@@ -95,6 +95,9 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     )
     for fragment in required_fragments:
         assert fragment in source
+    assert "UPDATE_RELAY_HOST" in source
+    assert "/__updates/releases" in source
+    assert "validateUpdateRelayAssetUrl" in source
 
     download_flow = source.split("private void downloadAndPrepareUpdate()", 1)[1].split(
         "private void resumePendingUpdate(", 1
@@ -216,6 +219,9 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "WAIT_SECONDS = 600" in script
     assert '.strip().casefold().endswith(": found")' in script
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
+    assert 'current_code == 19 and previous_code == 18' in script
+    assert '"BOOTSTRAP_REQUIRED"' in script
+    assert 'v1.0.19-to-v1.0.20' in script
     assert 'last_tls_log_scan_at >= 10' in script
     assert '"chromium:E", "X509Util:V"' in script
     assert "minimum_uptime_seconds=240" in script
