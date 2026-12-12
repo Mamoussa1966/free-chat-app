@@ -61,7 +61,7 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "17"
+    assert properties["appVersionCode"] == "18"
     assert properties["appVersionName"] == "1.0.18"
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
@@ -125,6 +125,12 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "updateManager.onResume()" in activity
     assert "updateManager.onPause()" in activity
     assert "WebView.setWebContentsDebuggingEnabled(false);" in activity
+    assert '"https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
+    assert '"ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
+    ssl_handler = activity.split("public void onReceivedSslError(", 1)[1].split("        });", 1)[0]
+    assert "handler.cancel();" in ssl_handler
+    assert "if (!mainFrameSslError)" in ssl_handler
+    assert "showLoadError(getString(R.string.ssl_error_message));" in ssl_handler
 
     assert "UpdateCheckWorker.schedule(this)" in activity
     assert "POST_NOTIFICATIONS" in activity
