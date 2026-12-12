@@ -188,8 +188,8 @@ public final class AndroidUpdateManager {
                         continue;
                     }
 
-                    String releaseTag = candidateRelease.optString("tag_name", "");
-                    Matcher candidateTag = RELEASE_TAG.matcher(releaseTag);
+                    String candidateReleaseTag = candidateRelease.optString("tag_name", "");
+                    Matcher candidateTag = RELEASE_TAG.matcher(candidateReleaseTag);
                     if (!candidateTag.matches()) {
                         continue;
                     }
@@ -206,6 +206,7 @@ public final class AndroidUpdateManager {
                     return;
                 }
 
+                String releaseTag = release.optString("tag_name", "");
                 PackageInfo installed = getPackageInfo(activity.getPackageName());
                 if (releaseVersionCode <= versionCode(installed)) {
                     hideBanner();
