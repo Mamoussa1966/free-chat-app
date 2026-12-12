@@ -43,7 +43,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Checks the public GitHub Release on app launch and offers a verified in-place APK update.
+ * Checks published Android releases through the fixed API 23-tested Worker relay.
  * Android's package installer performs the final signature check and asks the user to confirm.
  */
 public final class AndroidUpdateManager {
