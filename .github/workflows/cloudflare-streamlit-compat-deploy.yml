@@ -58,6 +58,7 @@ jobs:
           release_tag="android-v1.0.20"
           tmp_dir="$(mktemp -d)"
           trap 'rm -rf "$tmp_dir"' EXIT
+          failure=0
 
           request() {
             local name="$1"
@@ -70,27 +71,54 @@ jobs:
             printf '%s_HTTP_STATUS=%s\\n' "$name" "$status"
             printf '%s_CONTENT_TYPE=%s\\n' "$name" "$(awk 'BEGIN{IGNORECASE=1} /^content-type:/ {sub(/^[^:]*:[[:space:]]*/,""); gsub(/\\r/,""); value=$0} END{print value}' "$headers")"
             if [[ "$status" != "200" ]]; then
+              failure=1
               printf '%s_RESPONSE_BODY_BEGIN\\n' "$name"
               head -c 1600 "$output" || true
               printf '\\n%s_RESPONSE_BODY_END\\n' "$name"
-              return 1
+              return 0
             fi
+            return 0
           }
 
           request WORKER_HEALTH "$base_url/__compat_health" "$tmp_dir/health.json" "$tmp_dir/health.headers"
-          cat "$tmp_dir/health.json"
+          [[ -s "$tmp_dir/health.json" ]] && cat "$tmp_dir/health.json" || true
+
           request WORKER_ROOT "$base_url/" "$tmp_dir/root.body" "$tmp_dir/root.headers"
-          printf 'WORKER_ROOT_BODY_PREFIX='
-          head -c 500 "$tmp_dir/root.body" | tr '\\n' ' ' | cut -c 1-500
-          printf '\\n'
+          if [[ -s "$tmp_dir/root.body" ]]; then
+            printf 'WORKER_ROOT_BODY_PREFIX='
+            head -c 500 "$tmp_dir/root.body" | tr '\\n' ' ' | cut -c 1-500
+            printf '\\n'
+          fi
 
           request RELEASE_METADATA "$base_url/__updates/releases" "$tmp_dir/releases.json" "$tmp_dir/releases.headers"
-          jq -e --arg tag "$release_tag" '[.[] | select(.tag_name == $tag and .draft == false and .prerelease == false and ((.assets | map(.name)) | index("app-debug.apk")) != null and ((.assets | map(.name)) | index("app-debug.apk.sha256")) != null)] | length == 1' "$tmp_dir/releases.json" >/dev/null
+          if [[ -s "$tmp_dir/releases.json" ]]; then
+            if ! jq -e --arg tag "$release_tag" '[.[] | select(.tag_name == $tag and .draft == false and .prerelease == false and ((.assets | map(.name)) | index("app-debug.apk")) != null and ((.assets | map(.name)) | index("app-debug.apk.sha256")) != null)] | length == 1' "$tmp_dir/releases.json" >/dev/null; then
+              failure=1
+              printf 'RELEASE_METADATA_CONTRACT=FAIL\\n'
+              head -c 1600 "$tmp_dir/releases.json" || true
+              printf '\\n'
+            fi
+          else
+            failure=1
+          fi
 
           request APK_CHECKSUM "$base_url/__updates/assets/$release_tag/app-debug.apk.sha256" "$tmp_dir/app-debug.apk.sha256" "$tmp_dir/checksum.headers"
           request APK_BINARY "$base_url/__updates/assets/$release_tag/app-debug.apk" "$tmp_dir/app-debug.apk" "$tmp_dir/apk.headers"
-          expected="$(awk 'NR == 1 {print tolower($1)}' "$tmp_dir/app-debug.apk.sha256")"
-          actual="$(sha256sum "$tmp_dir/app-debug.apk" | awk '{print tolower($1)}')"
-          test -n "$expected"
-          test "$actual" = "$expected"
-          printf 'WORKER_APK_DOWNLOAD=PASS\\nWORKER_SHA256_MATCH=PASS\\nAPK_SHA256=%s\\n' "$actual"
+          if [[ -s "$tmp_dir/app-debug.apk.sha256" && -s "$tmp_dir/app-debug.apk" ]]; then
+            expected="$(awk 'NR == 1 {print tolower($1)}' "$tmp_dir/app-debug.apk.sha256")"
+            actual="$(sha256sum "$tmp_dir/app-debug.apk" | awk '{print tolower($1)}')"
+            if [[ -n "$expected" && "$actual" == "$expected" ]]; then
+              printf 'WORKER_APK_DOWNLOAD=PASS\\nWORKER_SHA256_MATCH=PASS\\nAPK_SHA256=%s\\n' "$actual"
+            else
+              failure=1
+              printf 'WORKER_SHA256_MATCH=FAIL\\nEXPECTED_SHA256=%s\\nACTUAL_SHA256=%s\\n' "$expected" "$actual"
+            fi
+          else
+            failure=1
+          fi
+
+          if [[ "$failure" != "0" ]]; then
+            echo "LIVE_WORKER_ACCEPTANCE=FAIL"
+            exit 1
+          fi
+          echo "LIVE_WORKER_ACCEPTANCE=PASS"
