@@ -190,3 +190,92 @@ test("share-auth Set-Cookie values are namespaced and Domain attributes are remo
     assert.match(cookie, /Secure/i);
   });
 });
+
+
+test("Android release metadata proxy exposes only immutable public APK releases and rewrites asset URLs", async () => {
+  await withFetch(async (request, init) => {
+    const requestUrl = typeof request === "string" ? request : request.url;
+    const requestHeaders = new Headers(init && init.headers ? init.headers : request.headers);
+    assert.equal(requestUrl, "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30");
+    assert.equal(requestHeaders.get("user-agent"), "AI-Council-Android-Update-Relay");
+    return Response.json([
+      {
+        draft: false, prerelease: false, immutable: true, tag_name: "android-v1.0.18",
+        assets: [
+          { name: "app-debug.apk", browser_download_url: "https://github.com/original.apk" },
+          { name: "app-debug.apk.sha256", browser_download_url: "https://github.com/original.sha256" },
+          { name: "other.zip", browser_download_url: "https://github.com/other.zip" }
+        ]
+      },
+      {
+        draft: false, prerelease: false, immutable: false, tag_name: "android-v1.0.19",
+        assets: [
+          { name: "app-debug.apk" }, { name: "app-debug.apk.sha256" }
+        ]
+      },
+      {
+        draft: true, prerelease: false, immutable: true, tag_name: "android-v1.0.20",
+        assets: [{ name: "app-debug.apk" }, { name: "app-debug.apk.sha256" }]
+      }
+    ]);
+  }, async () => {
+    const response = await worker.fetch(new Request(`${WORKER}/__updates/releases`));
+    assert.equal(response.status, 200);
+    const releases = await response.json();
+    assert.equal(releases.length, 1);
+    assert.deepEqual(releases[0].assets.map(asset => asset.name), [
+      "app-debug.apk", "app-debug.apk.sha256"
+    ]);
+    assert.equal(
+      releases[0].assets[0].browser_download_url,
+      `${WORKER}/__updates/assets/android-v1.0.18/app-debug.apk`
+    );
+  });
+});
+
+test("Android release asset proxy resolves an immutable GitHub asset ID and requests octet-stream", async () => {
+  await withFetch(async (url, init) => {
+    const requestUrl = String(url);
+    const headers = new Headers(init && init.headers ? init.headers : {});
+    if (requestUrl === "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/android-v1.0.18") {
+      assert.equal(headers.get("accept"), "application/vnd.github+json");
+      return Response.json({
+        draft: false, prerelease: false, immutable: true, tag_name: "android-v1.0.18",
+        assets: [{ id: 871293897, name: "app-debug.apk", state: "uploaded",
+          url: "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/assets/871293897" }]
+      });
+    }
+    assert.equal(requestUrl, "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/assets/871293897");
+    assert.equal(headers.get("accept"), "application/octet-stream");
+    assert.equal(init.redirect, "follow");
+    return new Response("APK_BYTES", {
+      status: 200,
+      headers: { "content-length": "9", "content-type": "application/octet-stream" }
+    });
+  }, async () => {
+    const response = await worker.fetch(new Request(
+      `${WORKER}/__updates/assets/android-v1.0.18/app-debug.apk`
+    ));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "application/vnd.android.package-archive");
+    assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
+    assert.equal(await response.text(), "APK_BYTES");
+  });
+});
+
+test("Android release proxy rejects arbitrary tags, assets, and methods before network access", async () => {
+  await withFetch(async () => { throw new Error("unexpected upstream fetch"); }, async () => {
+    const badTag = await worker.fetch(new Request(
+      `${WORKER}/__updates/assets/latest/app-debug.apk`
+    ));
+    const badAsset = await worker.fetch(new Request(
+      `${WORKER}/__updates/assets/android-v1.0.18/private.txt`
+    ));
+    const badMethod = await worker.fetch(new Request(
+      `${WORKER}/__updates/releases`, { method: "POST" }
+    ));
+    assert.equal(badTag.status, 404);
+    assert.equal(badAsset.status, 404);
+    assert.equal(badMethod.status, 405);
+  });
+});
