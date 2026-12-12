@@ -193,9 +193,11 @@ test("share-auth Set-Cookie values are namespaced and Domain attributes are remo
 
 
 test("Android release metadata proxy exposes only immutable public APK releases and rewrites asset URLs", async () => {
-  await withFetch(async (request) => {
-    assert.equal(request.url, "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30");
-    assert.equal(request.headers.get("user-agent"), "AI-Council-Android-Update-Relay");
+  await withFetch(async (request, init) => {
+    const requestUrl = typeof request === "string" ? request : request.url;
+    const requestHeaders = new Headers(init && init.headers ? init.headers : request.headers);
+    assert.equal(requestUrl, "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30");
+    assert.equal(requestHeaders.get("user-agent"), "AI-Council-Android-Update-Relay");
     return Response.json([
       {
         draft: false, prerelease: false, immutable: true, tag_name: "android-v1.0.18",
