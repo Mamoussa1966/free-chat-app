@@ -313,7 +313,7 @@ jobs:
           aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
           apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$aapt" dump badging "$apk" | tee artifacts/apk-user-path/apk-badging.txt
-          grep -F "package: name='com.mamoussa.aicouncil' versionCode='19' versionName='1.0.20'" \
+          grep -F "package: name='com.mamoussa.aicouncil' versionCode='20' versionName='1.0.20'" \
             artifacts/apk-user-path/apk-badging.txt
           "$apksigner" verify --verbose --print-certs "$apk" | tee artifacts/apk-user-path/apk-signature.txt
           actual_cert="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}' \
@@ -322,7 +322,7 @@ jobs:
           test -n "$actual_cert"
           test "$actual_cert" = "$expected_cert"
           echo "PACKAGE_ID=com.mamoussa.aicouncil" >> artifacts/apk-user-path/apk-integrity.txt
-          echo "VERSION=1.0.20 (19)" >> artifacts/apk-user-path/apk-integrity.txt
+          echo "VERSION=1.0.20 (20)" >> artifacts/apk-user-path/apk-integrity.txt
           echo "OWNER_CERTIFICATE_SHA256=$actual_cert" >> artifacts/apk-user-path/apk-integrity.txt
           echo "APK_SIGNATURE=PASS" >> artifacts/apk-user-path/apk-integrity.txt
 
