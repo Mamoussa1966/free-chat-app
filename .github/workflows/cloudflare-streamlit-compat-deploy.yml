@@ -55,6 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           base_url="https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"
+          worker_host="ai-council-streamlit-compat.electroplating-engineer.workers.dev"
           release_tag="android-v1.0.20"
           tmp_dir="$(mktemp -d)"
           trap 'rm -rf "$tmp_dir"' EXIT
@@ -66,52 +67,98 @@ jobs:
             local output="$3"
             local headers="$4"
             local status
-            status="$(curl --silent --show-error --location --connect-timeout 20 --max-time 180 \
+            status="$(curl --silent --show-error --connect-timeout 20 --max-time 180 \
               --dump-header "$headers" --output "$output" --write-out '%{http_code}' "$url")"
-            printf '%s_HTTP_STATUS=%s\\n' "$name" "$status"
-            printf '%s_CONTENT_TYPE=%s\\n' "$name" "$(awk 'BEGIN{IGNORECASE=1} /^content-type:/ {sub(/^[^:]*:[[:space:]]*/,""); gsub(/\\r/,""); value=$0} END{print value}' "$headers")"
+            printf '%s_HTTP_STATUS=%s\n' "$name" "$status"
+            printf '%s_CONTENT_TYPE=%s\n' "$name" "$(grep -i '^content-type:' "$headers" | tail -n 1 | sed -E 's/^[^:]*:[[:space:]]*//;s/\r$//' || true)"
             if [[ "$status" != "200" ]]; then
               failure=1
-              printf '%s_RESPONSE_BODY_BEGIN\\n' "$name"
+              printf '%s_LOCATION=%s\n' "$name" "$(grep -i '^location:' "$headers" | tail -n 1 | sed -E 's/^[^:]*:[[:space:]]*//;s/\r$//' || true)"
+              printf '%s_RESPONSE_BODY_BEGIN\n' "$name"
               head -c 1600 "$output" || true
-              printf '\\n%s_RESPONSE_BODY_END\\n' "$name"
-              return 0
+              printf '\n%s_RESPONSE_BODY_END\n' "$name"
+              return 1
             fi
             return 0
           }
 
-          request WORKER_HEALTH "$base_url/__compat_health" "$tmp_dir/health.json" "$tmp_dir/health.headers"
+          probe_root_redirect_chain() {
+            local url="$base_url/"
+            local cookies="$tmp_dir/root.cookies"
+            touch "$cookies"
+            for hop in $(seq 1 12); do
+              local headers="$tmp_dir/root-$hop.headers"
+              local body="$tmp_dir/root-$hop.body"
+              local status
+              status="$(curl --silent --show-error --connect-timeout 20 --max-time 60 \
+                --cookie "$cookies" --cookie-jar "$cookies" \
+                --dump-header "$headers" --output "$body" --write-out '%{http_code}' "$url")"
+              printf 'WORKER_ROOT_HOP_%s_HTTP_STATUS=%s\n' "$hop" "$status"
+              printf 'WORKER_ROOT_HOP_%s_HOST_PATH=%s\n' "$hop" \
+                "$(python3 -c 'import sys; from urllib.parse import urlsplit; u=urlsplit(sys.argv[1]); print(u.netloc + u.path)' "$url")"
+              if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
+                printf 'WORKER_ROOT_FINAL_CONTENT_TYPE=%s\n' "$(grep -i '^content-type:' "$headers" | tail -n 1 | sed -E 's/^[^:]*:[[:space:]]*//;s/\r$//' || true)"
+                printf 'WORKER_ROOT_BODY_PREFIX='
+                head -c 500 "$body" | tr '\n' ' ' | cut -c 1-500
+                printf '\n'
+                return 0
+              fi
+              if [[ ! "$status" =~ ^3[0-9][0-9]$ ]]; then
+                failure=1
+                printf 'WORKER_ROOT_FAILURE_BODY_BEGIN\n'
+                head -c 1200 "$body" || true
+                printf '\nWORKER_ROOT_FAILURE_BODY_END\n'
+                return 1
+              fi
+              local location next_url next_host
+              location="$(grep -i '^location:' "$headers" | tail -n 1 | sed -E 's/^[^:]*:[[:space:]]*//;s/\r$//' || true)"
+              if [[ -z "$location" ]]; then
+                failure=1
+                echo "WORKER_ROOT_REDIRECT_WITHOUT_LOCATION=FAIL"
+                return 1
+              fi
+              next_url="$(python3 -c 'import sys; from urllib.parse import urljoin; print(urljoin(sys.argv[1], sys.argv[2]))' "$url" "$location")"
+              next_host="$(python3 -c 'import sys; from urllib.parse import urlsplit; print(urlsplit(sys.argv[1]).netloc.lower())' "$next_url")"
+              printf 'WORKER_ROOT_HOP_%s_LOCATION_HOST_PATH=%s\n' "$hop" \
+                "$(python3 -c 'import sys; from urllib.parse import urlsplit; u=urlsplit(sys.argv[1]); print(u.netloc + u.path)' "$next_url")"
+              if [[ "$next_host" != "$worker_host" ]]; then
+                failure=1
+                echo "WORKER_ROOT_REDIRECT_ESCAPES_PINNED_HOST=FAIL"
+                return 1
+              fi
+              url="$next_url"
+            done
+            failure=1
+            echo "WORKER_ROOT_REDIRECT_LIMIT_EXCEEDED=FAIL"
+            return 1
+          }
+
+          request WORKER_HEALTH "$base_url/__compat_health" "$tmp_dir/health.json" "$tmp_dir/health.headers" || true
           [[ -s "$tmp_dir/health.json" ]] && cat "$tmp_dir/health.json" || true
+          probe_root_redirect_chain || true
 
-          request WORKER_ROOT "$base_url/" "$tmp_dir/root.body" "$tmp_dir/root.headers"
-          if [[ -s "$tmp_dir/root.body" ]]; then
-            printf 'WORKER_ROOT_BODY_PREFIX='
-            head -c 500 "$tmp_dir/root.body" | tr '\\n' ' ' | cut -c 1-500
-            printf '\\n'
-          fi
-
-          request RELEASE_METADATA "$base_url/__updates/releases" "$tmp_dir/releases.json" "$tmp_dir/releases.headers"
+          request RELEASE_METADATA "$base_url/__updates/releases" "$tmp_dir/releases.json" "$tmp_dir/releases.headers" || true
           if [[ -s "$tmp_dir/releases.json" ]]; then
             if ! jq -e --arg tag "$release_tag" '[.[] | select(.tag_name == $tag and .draft == false and .prerelease == false and ((.assets | map(.name)) | index("app-debug.apk")) != null and ((.assets | map(.name)) | index("app-debug.apk.sha256")) != null)] | length == 1' "$tmp_dir/releases.json" >/dev/null; then
               failure=1
-              printf 'RELEASE_METADATA_CONTRACT=FAIL\\n'
+              printf 'RELEASE_METADATA_CONTRACT=FAIL\n'
               head -c 1600 "$tmp_dir/releases.json" || true
-              printf '\\n'
+              printf '\n'
             fi
           else
             failure=1
           fi
 
-          request APK_CHECKSUM "$base_url/__updates/assets/$release_tag/app-debug.apk.sha256" "$tmp_dir/app-debug.apk.sha256" "$tmp_dir/checksum.headers"
-          request APK_BINARY "$base_url/__updates/assets/$release_tag/app-debug.apk" "$tmp_dir/app-debug.apk" "$tmp_dir/apk.headers"
+          request APK_CHECKSUM "$base_url/__updates/assets/$release_tag/app-debug.apk.sha256" "$tmp_dir/app-debug.apk.sha256" "$tmp_dir/checksum.headers" || true
+          request APK_BINARY "$base_url/__updates/assets/$release_tag/app-debug.apk" "$tmp_dir/app-debug.apk" "$tmp_dir/apk.headers" || true
           if [[ -s "$tmp_dir/app-debug.apk.sha256" && -s "$tmp_dir/app-debug.apk" ]]; then
             expected="$(awk 'NR == 1 {print tolower($1)}' "$tmp_dir/app-debug.apk.sha256")"
             actual="$(sha256sum "$tmp_dir/app-debug.apk" | awk '{print tolower($1)}')"
             if [[ -n "$expected" && "$actual" == "$expected" ]]; then
-              printf 'WORKER_APK_DOWNLOAD=PASS\\nWORKER_SHA256_MATCH=PASS\\nAPK_SHA256=%s\\n' "$actual"
+              printf 'WORKER_APK_DOWNLOAD=PASS\nWORKER_SHA256_MATCH=PASS\nAPK_SHA256=%s\n' "$actual"
             else
               failure=1
-              printf 'WORKER_SHA256_MATCH=FAIL\\nEXPECTED_SHA256=%s\\nACTUAL_SHA256=%s\\n' "$expected" "$actual"
+              printf 'WORKER_SHA256_MATCH=FAIL\nEXPECTED_SHA256=%s\nACTUAL_SHA256=%s\n' "$expected" "$actual"
             fi
           else
             failure=1
@@ -122,3 +169,4 @@ jobs:
             exit 1
           fi
           echo "LIVE_WORKER_ACCEPTANCE=PASS"
+
