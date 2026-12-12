@@ -452,6 +452,25 @@ def main() -> int:
         ),
     }
 
+    if current_code == 19 and current_name == "1.0.19":
+        report["status"] = "SKIPPED_BOOTSTRAP_RELEASE"
+        report["automatic_update_acceptance"] = "NOT_YET_PROVEN"
+        report["skip_reason"] = (
+            "v1.0.18 uses the legacy direct GitHub updater endpoint and cannot bootstrap through "
+            "the API 23-tested Worker relay. v1.0.19 is the one-time manually installed bootstrap."
+        )
+        report["next_required_transition"] = "1.0.19 -> 1.0.20"
+        report["scope_note"] = (
+            "This is not an automatic-update PASS. Run the real in-app updater acceptance "
+            "after v1.0.20 is published, with owner-signed v1.0.19 installed as the source."
+        )
+        (ARTIFACTS / "result.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+
     try:
         if api_level < 23:
             raise RuntimeError(f"Device API {api_level} is below the declared minSdk 23.")

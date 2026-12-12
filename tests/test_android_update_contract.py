@@ -45,9 +45,9 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
     assert 'versionCode=18' in emulator_script
     assert r"printf '%s  %s\n'" in emulator_script
-    assert 'versionCode=17' in emulator_script
+    assert 'versionCode=19' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
-    assert 'IN_PLACE_UPDATE=v1.0.17_TO_v1.0.18_PASS' in emulator_script
+    assert 'IN_PLACE_UPDATE=v1.0.18_TO_v1.0.19_PASS' in emulator_script
 
 
 def test_android_version_file_is_the_single_release_version_source():
@@ -61,8 +61,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "18"
-    assert properties["appVersionName"] == "1.0.18"
+    assert properties["appVersionCode"] == "19"
+    assert properties["appVersionName"] == "1.0.19"
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -79,7 +79,7 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     ).read_text(encoding="utf-8")
 
     required_fragments = (
-        "releases?per_page=30",
+        "/__updates/releases",
         'MessageDigest.getInstance("SHA-256")',
         "getPackageArchiveInfo(",
         "versionCode(candidate) != expectedVersionCode",
@@ -88,6 +88,10 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
         "session.commit(statusPendingIntent.getIntentSender())",
         "CHECK_INTERVAL_MS",
+        "UPDATE_RELAY_HOST",
+        "validateUpdateRelayAssetUrl",
+        "/__updates/assets/",
+        "setInstanceFollowRedirects(false)",
         "downloadAndPrepareUpdate();",
         "resumePendingUpdate(pending)",
         "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
@@ -267,6 +271,14 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "install_timeout = 300 if api_level == 26 else 120" in script
     assert 'adb("install", "-r"' not in script
     assert 'adb("shell", "input", "tap"' in script
+
+
+def test_v1_0_19_is_a_manual_bootstrap_not_an_automatic_update_pass():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert 'if current_code == 19 and current_name == "1.0.19":' in script
+    assert '"SKIPPED_BOOTSTRAP_RELEASE"' in script
+    assert '"NOT_YET_PROVEN"' in script
+    assert '"1.0.19 -> 1.0.20"' in script
 
 
 def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_clickable():
