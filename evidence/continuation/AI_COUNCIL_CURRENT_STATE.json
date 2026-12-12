@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-12",
-  "snapshot_version": "2026-12-12.2",
+  "snapshot_version": "2026-12-12.3",
   "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. A separately authorized Cloudflare Streamlit-compat Worker preflight was completed but provisioning was blocked before any Cloudflare write because no Cloudflare write channel is available and account Free/$0 status is unverified.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -1128,6 +1128,31 @@
       "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
       "issue_79_previous_comment_id": 7597541332,
       "repeat_policy": "Do not rebuild/publish or repeat successful tests without current exact-operation authorization and a concrete technical reason."
+    },
+    {
+      "key": "cloudflare_hello_world_worker_created_owner_reported_20261212",
+      "status": "OWNER_REPORTED_HELLO_WORLD_WORKER_CREATED_COMPAT_PROXY_NOT_DEPLOYED",
+      "completed_on": "2026-12-12",
+      "requested_once": true,
+      "owner_reported": true,
+      "worker_name": "ai-council-streamlit-compat",
+      "dashboard_service_url": "https://dash.cloudflare.com/1171975142d29fc55425b752629bb8bd/workers/services/view/ai-council-streamlit-compat/production",
+      "report_path": "evidence/continuation/20261212-cloudflare-hello-world-worker-owner-creation.md",
+      "evidence_commit": "f485e42905fc6b7a5affac7406fec833a12f91af",
+      "constraints": {
+        "strict_max_cost_usd": 0,
+        "no_existing_canary_changes": true,
+        "no_production_traffic_change": true,
+        "no_android_apk_change": true,
+        "no_tls_validation_bypass": true
+      },
+      "remaining": {
+        "github_connection": "NOT_CONNECTED",
+        "compatibility_proxy": "NOT_DEPLOYED",
+        "api23_acceptance": "NOT_TESTED",
+        "account_zero_cost_entitlement": "PARTIAL_UNVERIFIED"
+      },
+      "repeat_policy": "Do not repeat Worker creation. Only inspect the new Worker's Settings > Builds; do not connect, trigger a deployment or modify tokens/secrets until the $0 and least-privilege boundary is established."
     }
   ],
   "zero_cost_and_safety": {
@@ -1180,10 +1205,10 @@
     "broad_prior_delegation_is_not_authorization": true
   },
   "current_user_visible_summary": {
-    "recorded_on": "2026-12-10",
-    "production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
-    "latest_pr": 230,
-    "pr_state": "CLOSED_MERGED",
+    "recorded_on": "2026-12-12",
+    "production_sha": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
+    "latest_pr": 252,
+    "pr_state": "OPEN_UNMERGED",
     "android_release": {
       "version": "1.0.16",
       "version_code": 16,
@@ -1206,7 +1231,13 @@
     "g9": "CLOSED_PASS_WITH_RECORDED_RESIDUALS",
     "strict_zero_dollar": true,
     "no_provider_inference": true,
-    "no_production_mutation_during_evidence_sync": true
+    "no_production_mutation_during_evidence_sync": true,
+    "cloudflare_compat_worker": {
+      "name": "ai-council-streamlit-compat",
+      "state": "OWNER_REPORTED_HELLO_WORLD_WORKER_CREATED",
+      "compatibility_proxy": "NOT_DEPLOYED",
+      "account_cost_entitlement": "PARTIAL_UNVERIFIED"
+    }
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -4407,7 +4438,7 @@
     "repeat_policy": "Do not infer zero cost or Free entitlement from missing rows, HTTP 403/404 or estimate-only analytics. G9 remains closed."
   },
   "cloudflare_streamlit_compat_worker_execution_preflight": {
-    "status": "BLOCKED_BEFORE_CLOUDFLARE_WRITE",
+    "status": "OWNER_REPORTED_HELLO_WORLD_WORKER_CREATED_COMPAT_PROXY_NOT_DEPLOYED",
     "authorization": "Owner authorized creation and deployment of isolated Worker ai-council-streamlit-compat for API 23 compatibility testing only.",
     "intended_scope": {
       "worker_name": "ai-council-streamlit-compat",
@@ -4443,8 +4474,8 @@
       ]
     },
     "execution": {
-      "worker_created": false,
-      "worker_deployed": false,
+      "worker_created": true,
+      "worker_deployed": true,
       "existing_worker_changed": false,
       "cloudflare_credentials_changed": false,
       "billing_or_plan_changed": false,
@@ -4452,12 +4483,36 @@
       "apk_rebuilt_or_republished": false,
       "github_workflow_rerun": false,
       "provider_calls": 0,
-      "paid_operations": 0
+      "paid_operations": 0,
+      "deployed_code": "HELLO_WORLD_TEMPORARY",
+      "compatibility_proxy_deployed": false,
+      "github_repository_connected": false
     },
     "report": {
-      "path": "evidence/continuation/20261212-cloudflare-streamlit-compat-worker-execution-preflight.md",
-      "sha256": "bb1bcfee4e3e6e56d6561605a232c63c8bf4f5c88a9839825b6193cdd3159de2"
-    }
+      "path": "evidence/continuation/20261212-cloudflare-hello-world-worker-owner-creation.md",
+      "commit_sha": "f485e42905fc6b7a5affac7406fec833a12f91af",
+      "provenance": "OWNER_REPORTED_DASHBOARD_OBSERVATION"
+    },
+    "preflight_status": "BLOCKED_BEFORE_CLOUDFLARE_WRITE",
+    "owner_observation": {
+      "classification": "OWNER_REPORTED_DASHBOARD_OBSERVATION",
+      "date": "2026-12-12",
+      "dashboard_service_url": "https://dash.cloudflare.com/1171975142d29fc55425b752629bb8bd/workers/services/view/ai-council-streamlit-compat/production",
+      "observation": "After selecting Deploy on Cloudflare's Deploy Hello World page, the owner was redirected to the dedicated Worker service page.",
+      "worker_name": "ai-council-streamlit-compat",
+      "observed_starter": "Hello World",
+      "assistant_independently_inspected_dashboard": false
+    },
+    "acceptance": {
+      "compatibility_proxy": "NOT_DEPLOYED",
+      "workers_dev_endpoint": "NOT_YET_VERIFIED",
+      "health_route": "NOT_TESTED",
+      "streamlit_proxy": "NOT_TESTED",
+      "redirects_cookies_xsrf_upload_websocket": "NOT_TESTED",
+      "android_api23": "NOT_TESTED",
+      "account_zero_cost_entitlement": "PARTIAL_UNVERIFIED"
+    },
+    "next_safe_action": "Read-only inspection of this new Worker's Settings > Builds only. Do not Connect GitHub, reuse or modify the existing canary build token, trigger builds/deploys, enable previews, add secrets/bindings, or change billing/plan settings until zero-cost and token-scope requirements are satisfied."
   },
   "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7652289616",
   "report_sha256": "bb1bcfee4e3e6e56d6561605a232c63c8bf4f5c88a9839825b6193cdd3159de2"
