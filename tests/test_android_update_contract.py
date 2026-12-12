@@ -224,6 +224,9 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
     assert "\n  push:\n" not in workflow
     assert "workflow_dispatch:" in workflow
+    assert "pull_request:" in workflow
+    assert "github.event.pull_request.head.ref == 'fix/api23-update-acceptance-harness-v1.0.20-20261213'" in workflow
+    assert "branches:" in workflow and "- gitops-v0.4-final" in workflow
     assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
     assert "Install API 23 native-button screenshot detector" in workflow
     assert "python3 -m pip install --disable-pip-version-check pillow" in workflow
