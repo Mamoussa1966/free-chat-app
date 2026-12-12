@@ -79,7 +79,7 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     ).read_text(encoding="utf-8")
 
     required_fragments = (
-        "releases?per_page=30",
+        "RELEASES_API",
         'MessageDigest.getInstance("SHA-256")',
         "getPackageArchiveInfo(",
         "versionCode(candidate) != expectedVersionCode",

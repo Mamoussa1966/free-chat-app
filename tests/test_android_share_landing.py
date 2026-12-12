@@ -59,10 +59,10 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
     page = (ROOT / "share/index.html").read_text(encoding="utf-8")
     version = (ROOT / "android/version.properties").read_text(encoding="utf-8")
 
-    # The immutable owner-signed v1.0.18 release is published and served
-    # by all public Android download entry points.
-    assert "appVersionCode=18" in version
-    assert "appVersionName=1.0.18" in version
+    # The source build candidate is v1.0.19. Keep the public landing page pinned
+    # to the latest published immutable APK (v1.0.18) until v1.0.19 is released.
+    assert "appVersionCode=19" in version
+    assert "appVersionName=1.0.19" in version
     assert "android-v1.0.18/app-debug.apk" in APK_URL
     assert ("android-v1.0." + "15") not in page
     assert 'rel="canonical" href="https://ai-council-share-page.onrender.com/"' in page
