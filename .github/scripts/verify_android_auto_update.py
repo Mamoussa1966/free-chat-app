@@ -361,9 +361,9 @@ def find_api23_ready_button(path: Path) -> dict[str, object] | None:
                 # The Android native Button uses a neutral grey fill. The pale-blue
                 # banner background and dark WebView content are deliberately excluded.
                 if (
-                    190 <= red <= 235
-                    and abs(red - green) <= 8
-                    and abs(green - blue) <= 8
+                    abs(red - 214) <= 3
+                    and abs(green - 215) <= 3
+                    and abs(blue - 215) <= 3
                 ):
                     xs.append(x)
                     ys.append(y)
