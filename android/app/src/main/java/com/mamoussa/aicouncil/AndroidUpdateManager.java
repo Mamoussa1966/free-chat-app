@@ -47,8 +47,10 @@ import java.util.regex.Pattern;
  * Android's package installer performs the final signature check and asks the user to confirm.
  */
 public final class AndroidUpdateManager {
+    private static final String UPDATE_RELAY_HOST =
+            "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
     private static final String RELEASES_API =
-            "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30";
+            "https://" + UPDATE_RELAY_HOST + "/__updates/releases";
     private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
     private static final long MAX_APK_BYTES = 30L * 1024L * 1024L;
     private static final Pattern RELEASE_TAG = Pattern.compile("^android-v1\\.0\\.(\\d+)$");
@@ -186,9 +188,8 @@ public final class AndroidUpdateManager {
                         continue;
                     }
 
-                    Matcher candidateTag = RELEASE_TAG.matcher(
-                            candidateRelease.optString("tag_name", "")
-                    );
+                    String releaseTag = candidateRelease.optString("tag_name", "");
+                    Matcher candidateTag = RELEASE_TAG.matcher(releaseTag);
                     if (!candidateTag.matches()) {
                         continue;
                     }
@@ -223,9 +224,9 @@ public final class AndroidUpdateManager {
                     String name = asset.optString("name", "");
                     String url = asset.optString("browser_download_url", "");
                     if ("app-debug.apk".equals(name)) {
-                        apkUrl = validateGitHubReleaseAssetUrl(url);
+                        apkUrl = validateUpdateRelayAssetUrl(url, releaseTag, "app-debug.apk");
                     } else if ("app-debug.apk.sha256".equals(name)) {
-                        checksumUrl = validateGitHubReleaseAssetUrl(url);
+                        checksumUrl = validateUpdateRelayAssetUrl(url, releaseTag, "app-debug.apk.sha256");
                     }
                 }
 
@@ -561,34 +562,55 @@ public final class AndroidUpdateManager {
 
     private InputStream openHttpsStream(String urlText) throws Exception {
         URL url = new URL(urlText);
+        String path = url.getPath();
+        boolean approvedPath = "/__updates/releases".equals(path)
+                || path.matches(
+                        "^/__updates/assets/android-v1\\.0\\.\\d+/app-debug\\.apk(?:\\.sha256)?$"
+                );
         if (!"https".equalsIgnoreCase(url.getProtocol())
-                || !("github.com".equalsIgnoreCase(url.getHost())
-                || "api.github.com".equalsIgnoreCase(url.getHost()))) {
-            throw new IOException("Update URL is not an approved GitHub HTTPS address.");
+                || !UPDATE_RELAY_HOST.equalsIgnoreCase(url.getHost())
+                || url.getPort() != -1
+                || url.getUserInfo() != null
+                || url.getQuery() != null
+                || url.getRef() != null
+                || !approvedPath) {
+            throw new IOException("Update URL is not an approved Worker relay HTTPS address.");
         }
 
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(30000);
-        connection.setInstanceFollowRedirects(true);
+        connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("User-Agent", "AI-Council-Android-Updater");
-        connection.setRequestProperty("Accept", "application/vnd.github+json");
+        connection.setRequestProperty(
+                "Accept",
+                "application/json, application/vnd.android.package-archive, text/plain;q=0.9, */*;q=0.8"
+        );
         connection.setRequestMethod("GET");
 
         int status = connection.getResponseCode();
         if (status < 200 || status >= 300) {
             connection.disconnect();
-            throw new IOException("GitHub update request failed with HTTP " + status + ".");
+            throw new IOException("Worker update relay request failed with HTTP " + status + ".");
         }
         return new DisconnectingInputStream(connection, connection.getInputStream());
     }
 
-    private String validateGitHubReleaseAssetUrl(String value) throws Exception {
+    private String validateUpdateRelayAssetUrl(
+            String value,
+            String expectedTag,
+            String expectedAssetName
+    ) throws Exception {
         URL url = new URL(value);
+        String expectedPath = "/__updates/assets/" + expectedTag + "/" + expectedAssetName;
         if (!"https".equalsIgnoreCase(url.getProtocol())
-                || !"github.com".equalsIgnoreCase(url.getHost())
-                || !url.getPath().contains("/releases/download/")) {
-            throw new IOException("The release asset URL is not a GitHub HTTPS release asset.");
+                || !UPDATE_RELAY_HOST.equalsIgnoreCase(url.getHost())
+                || url.getPort() != -1
+                || url.getUserInfo() != null
+                || url.getQuery() != null
+                || url.getRef() != null
+                || !expectedPath.equals(url.getPath())) {
+            throw new IOException("The release asset URL is not an approved Worker relay asset.");
         }
         return value;
     }
