@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-council-streamlit-compat",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
+  "observability": {
+    "logs": { "enabled": false },
+    "traces": { "enabled": false }
+  }
+}
