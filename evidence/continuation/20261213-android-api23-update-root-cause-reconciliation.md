@@ -1,0 +1,68 @@
+# Android API 23 automatic-update root-cause reconciliation — 2026-12-13
+
+## Scope and authority
+
+- Protected Production branch: `gitops-v0.4-final`.
+- Production HEAD after merged PR #262: `8bf906668da930908507718617d35c145e015f0f`.
+- Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED_PASS_WITH_RECORDED_RESIDUALS`.
+- Strict $0. No paid APIs/providers, no TLS bypass, no changes to secrets, billing, permissions, Worker settings, DNS, or user data.
+
+## Relevant merged PR history reviewed
+
+| PR | Merge SHA | Relevant scope and finding |
+|---|---|---|
+| #225 | `5d7419fde0cfc965b2aae6861fa83bf2ac30d5c7` | Initial foreground automatic download and verified APK update flow. |
+| #230 | `45739e6dda1137da2a9ddb3f07bd4651c14bf4e0` | Added periodic WorkManager updates. Its background transport initially differed from the later foreground Worker relay. |
+| #248 | `4fa2846342cbb46878e4a9c65d01e5f7e88fd913` | Enforced explicit in-app install tap and Android PackageInstaller confirmation; staging alone is not consent. |
+| #249 | `8996bd12db2fc9de98e265f5302b3e6d0eaaa4bd` | Fixed API 23/26 TCG emulator startup by setting `ANDROID_I_WANT_MY_TCG=yes` for no-KVM jobs. This is runner setup, not app transport. |
+| #252 | `0691b876bcf01bffc5fa5769cb8c94ded7c68bfd` | Added isolated Streamlit compatibility Worker. |
+| #255 | `0bb5e67f9b2151428e9bb8684f9afced18efc5c6` | Added API 23 Worker TLS/WebView probe. It proves the Worker host TLS scope only; it does not prove that the upstream Streamlit app is publicly reachable or renders. |
+| #256 | `cf7cd4f65ffe260cac379574f4acdd04f0ae27e7` | Proxies Streamlit share-auth redirects/cookies through the Worker. The upstream login gate remains authoritative. |
+| #257 | `a664f9119b32164321043da5e03a05592438e851` | Routes Android MainActivity through the Worker and prepares v1.0.18. |
+| #258 | `39d231230af36378fc1a83934a0387371fc07433` | Moves updater acceptance after APK publication; intermediate workflow configuration was normalized by #259. |
+| #259 | `3c673acd85bada841d599479034158f1a864ab62` | Makes API 23 the only active updater acceptance row; API 26/API 35 remain closed. |
+| #261 | `32ba2d0f5e126b98305fa7f51aff611176233917` | Moves the foreground native updater to the Worker relay and creates v1.0.19 as the one-time bootstrap. Background periodic transport was still divergent at this point. |
+| #262 | `8bf906668da930908507718617d35c145e015f0f` | Unifies foreground and periodic transport through `AndroidUpdateRelay`, prepares and publishes v1.0.20, and adds API 23 evidence hooks. |
+
+The relevant merge ancestry is intact: PR #255's merge commit has PR #256's merge commit as its parent; PRs #257→#258→#259→#261→#262 are sequential. No Git merge overwrite/conflict was found in this chain. The material conflict was logical: after #261, foreground and periodic update paths used different transports until #262 unified them.
+
+## Confirmed API 23 false-negative in Production acceptance
+
+- Production API 23 run: [#49028797608](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49028797608).
+- Evidence artifact: [#16640405983](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49028797608/artifacts/16640405983).
+- Installed source was v1.0.19; target release was v1.0.20.
+- The source APK v1.0.19 predates the target-only `UPDATE_STAGED` and `UPDATE_INSTALL_BUTTON_TAPPED` log markers introduced for v1.0.20. The harness incorrectly waited for those markers from the old source APK, then classified the run as blocked even though its captured final screenshot visibly showed the ready-to-install banner and the native Install update button.
+- The screenshot is 1080×1920. The PR #264 pixel detector was independently checked against that exact artifact: 21,978 matching neutral-grey pixels; detected button bounds `[794, 1662, 1037, 1757]`. This confirms the detector finds the actual visible button in the retained screenshot.
+- The harness also treated un-attributed Chromium/WebView `X509Util` logcat warnings as a native updater TLS failure. Those warnings do not identify the URL or client path and are not evidence that the fixed-host `HttpsURLConnection` used by `AndroidUpdateRelay` failed.
+- Reclassification of the old run: the download/stage state is supported by the screenshot; the old run did not prove the button tap, PackageInstaller hand-off, user confirmation, or final installed versionCode 20. Therefore it is a harness false-negative for staging, not a completed API 23 update acceptance.
+
+## Separate hosted WebView root issue
+
+- Read-only diagnostic run: [#49036955862](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49036955862).
+- The Worker local health endpoint `/__compat_health` returned HTTP 200, while Worker root `/` redirected HTTP 303 to Streamlit `/-/login` in a redirect loop. The direct Streamlit root and `/_stcore/health` also returned HTTP 303 to login.
+- This explains the blank WebView independently of the native update relay. The Worker can serve `/__updates/releases` and `/__updates/assets/...` while the upstream app page remains login-gated.
+- No Streamlit visibility/privacy or account permission was changed. Do not claim the hosted UI is fixed by the updater PR.
+
+## Current bounded repair
+
+- PR #263 was closed unmerged as a competing fixed-coordinate tap implementation.
+- PR #264 is the selected harness-only repair: [PR #264](https://github.com/Mamoussa1966/free-chat-app/pull/264), current head `67843f32d770bd3c0df089e71c224e94468fc0f8`, based on Production `8bf906668da930908507718617d35c145e015f0f`.
+- It changes only the API 23 acceptance script, its workflow, and contract tests. It detects the visible native button from screenshot pixels, taps its measured bounds, treats WebView TLS warnings as diagnostics only, and requires PackageInstaller to become foreground only after a real tap. A guard rejects PackageInstaller appearing before that tap.
+- Exact-head CI run [#49038498716](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49038498716): SUCCESS. No review submissions or unresolved review threads.
+- Candidate API 23 acceptance run [#49038502269](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49038502269): IN_PROGRESS at this checkpoint. Do not call API 23 automatic-update acceptance PASS until the run proves: explicit button tap, PackageInstaller hand-off, Android confirmation, installed versionCode 20, and relaunch.
+- Older candidate runs #49038222776 and #49038480806 belong to superseded PR heads; #49038502269 is the selected current-head run.
+
+## Published release evidence
+
+- Immutable GitHub releases `android-v1.0.19` and `android-v1.0.20` exist.
+- Owner signing certificate SHA-256: `d5cb909317aba249fa3c64be5d219e795e9a2288ce5c3345619344279c2e54d8`.
+- v1.0.19 APK SHA-256: `20eda0fd1ebf5c7d68e9dd801255dc478023c8b43752c3e6bf3eea1397fc400c`.
+- v1.0.20 APK SHA-256: `d7b80f35658de66c2443faea59d622d593bf945f35963a196f1b13fccec9fac5`.
+- Production Android release workflow [#49027687941](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49027687941) passed owner-signature verification and Android 15 in-place install/upgrade. This is not a substitute for API 23 in-app acceptance.
+
+## Disposition
+
+- Production remains at `8bf906668da930908507718617d35c145e015f0f`; PR #264 has not been merged.
+- API 23 acceptance remains pending. Merge PR #264 only after the selected API 23 run is conclusive and all required checks pass; then verify the Production-triggered API 23 acceptance on the merge SHA.
+- API 26/API 35 gates remain closed. G9 and owner `PUBLIC BETA — GO` remain unchanged.
+- No TLS bypass, paid API/provider, Worker deployment/configuration change, secret, permission, billing, DNS, or Production app-code change was made in this reconciliation.
