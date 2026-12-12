@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run an API 23 TLS-only trust/hostname probe; deliberately send no HTTP request."""
+"""Run Android API 23 TLS trust + real WebView smoke checks against the isolated Worker."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APK = ROOT / "tests/android_tls_probe/app/build/outputs/apk/debug/app-debug.apk"
-ARTIFACT_DIR = ROOT / "artifacts/android-api23-workers-tls"
+ARTIFACT_DIR = ROOT / "artifacts/android-api23-workers-webview"
 PACKAGE = "com.mamoussa.aicouncil.tlsprobe"
 ACTIVITY = f"{PACKAGE}/.TlsProbeActivity"
-HOST = "ai-council-cloudflare-canary.electroplating-engineer.workers.dev"
+HOST = "ai-council-streamlit-compat.electroplating-engineer.workers.dev"
 TAG = "AI_COUNCIL_TLS_PROBE"
 
 
@@ -47,12 +47,12 @@ def find_booted_emulator(devices: str) -> str:
 def main() -> int:
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     report: dict[str, object] = {
-        "schema": "ai-council-android-api23-workers-tls-probe/v1",
+        "schema": "ai-council-android-api23-workers-webview-probe/v2",
         "host": HOST,
         "api_level": 23,
-        "probe_scope": "TCP connect + TLS handshake + default HTTPS hostname verifier only",
-        "http_request_sent": False,
-        "worker_http_invocation_expected": False,
+        "probe_scope": "platform TLS handshake + default hostname verifier + Android WebView GET health and Streamlit root",
+        "http_request_sent": True,
+        "worker_http_invocation_expected": True,
         "custom_trust_manager": False,
         "custom_ca_installed": False,
         "tls_validation_bypassed": False,
@@ -74,7 +74,7 @@ def main() -> int:
             "-n", ACTIVITY,
         ])
 
-        deadline = time.monotonic() + 90
+        deadline = time.monotonic() + 150
         captured = ""
         while time.monotonic() < deadline:
             captured = run(
@@ -86,7 +86,7 @@ def main() -> int:
                 break
             time.sleep(2)
 
-        report["probe_log"] = captured[-16000:]
+        report["probe_log"] = captured[-20000:]
         if "RESULT=PASS" in captured:
             result_line = next(
                 (line for line in captured.splitlines() if "RESULT=PASS" in line),
@@ -96,17 +96,35 @@ def main() -> int:
                 (line for line in captured.splitlines() if "TLS_HANDSHAKE_PASS" in line),
                 "",
             )
+            health_line = next(
+                (line for line in captured.splitlines() if "WEBVIEW_HEALTH_PASS" in line),
+                "",
+            )
+            root_line = next(
+                (line for line in captured.splitlines() if "WEBVIEW_ROOT_PASS" in line),
+                "",
+            )
             cert_lines = [
                 line for line in captured.splitlines()
                 if re.search(r"AI_COUNCIL_TLS_PROBE.*CERT_\d+", line)
             ]
+            if not all((handshake_line, health_line, root_line)):
+                raise RuntimeError("Terminal PASS was missing one or more required TLS/WebView evidence lines.")
             report.update({
                 "status": "PASS",
                 "result_line": result_line,
                 "handshake": handshake_line,
+                "webview_health": health_line,
+                "streamlit_root": root_line,
                 "certificate_chain": cert_lines,
+                "nonfatal_subresource_ssl_blocks": [
+                    line for line in captured.splitlines()
+                    if "WEBVIEW_SUBRESOURCE_SSL_BLOCKED" in line
+                ],
                 "tls_trust_validation": "PASS",
                 "hostname_verification": "PASS",
+                "http_request_sent": True,
+                "worker_http_invocation_expected": True,
             })
         elif "RESULT=FAIL" in captured:
             result_line = next(
@@ -119,10 +137,22 @@ def main() -> int:
                 classification = "BLOCKED_TLS_HOSTNAME_VERIFICATION"
             elif "SSLHandshakeException" in captured:
                 classification = "TLS_HANDSHAKE_REJECTED"
-            elif "SocketTimeoutException" in captured:
-                classification = "TLS_CONNECT_OR_HANDSHAKE_TIMEOUT"
+            elif "WebView main-frame SSL error" in captured:
+                classification = "WORKER_WEBVIEW_TLS_FAILED"
+            elif "WebView main-frame HTTP" in captured:
+                classification = "WORKER_WEBVIEW_HTTP_FAILED"
+            elif "WebView main-frame error" in captured:
+                classification = "WORKER_WEBVIEW_NETWORK_FAILED"
+            elif "Streamlit root navigation/readiness timed out" in captured:
+                classification = "STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"
+            elif "Streamlit WebView root element" in captured:
+                classification = "STREAMLIT_WEBVIEW_ROOT_NOT_READY"
+            elif "health response did not match" in captured:
+                classification = "WORKER_HEALTH_IDENTITY_MISMATCH"
+            elif "External top-level navigation blocked" in captured:
+                classification = "WORKER_EXTERNAL_REDIRECT"
             else:
-                classification = "TLS_PROBE_FAILED"
+                classification = "API23_WEBVIEW_PROBE_FAILED"
             report.update({
                 "status": classification,
                 "result_line": result_line,
@@ -130,7 +160,7 @@ def main() -> int:
             raise RuntimeError(result_line or classification)
         else:
             report["status"] = "NOT_EXECUTED_PROBE_TIMEOUT"
-            raise RuntimeError("TLS probe did not emit a terminal result within 90 seconds.")
+            raise RuntimeError("API 23 TLS/WebView probe did not emit a terminal result within 150 seconds.")
 
     except Exception as error:
         report["error"] = f"{type(error).__name__}: {error}"
