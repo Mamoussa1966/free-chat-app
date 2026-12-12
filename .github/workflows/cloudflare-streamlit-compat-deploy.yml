@@ -50,23 +50,47 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN"
           npm run deploy
 
-      - name: Live release-asset relay download and SHA-256 acceptance
+      - name: Diagnose live Worker root and verify current Android release relay
         shell: bash
         run: |
           set -euo pipefail
           base_url="https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"
+          release_tag="android-v1.0.20"
           tmp_dir="$(mktemp -d)"
           trap 'rm -rf "$tmp_dir"' EXIT
-          curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
-            --connect-timeout 20 --max-time 180 \
-            "$base_url/__updates/assets/android-v1.0.18/app-debug.apk.sha256" \
-            -o "$tmp_dir/app-debug.apk.sha256"
-          curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
-            --connect-timeout 20 --max-time 180 \
-            "$base_url/__updates/assets/android-v1.0.18/app-debug.apk" \
-            -o "$tmp_dir/app-debug.apk"
-          expected="$(awk '{print $1}' "$tmp_dir/app-debug.apk.sha256")"
-          actual="$(sha256sum "$tmp_dir/app-debug.apk" | awk '{print $1}')"
+
+          request() {
+            local name="$1"
+            local url="$2"
+            local output="$3"
+            local headers="$4"
+            local status
+            status="$(curl --silent --show-error --location --connect-timeout 20 --max-time 180 \
+              --dump-header "$headers" --output "$output" --write-out '%{http_code}' "$url")"
+            printf '%s_HTTP_STATUS=%s\\n' "$name" "$status"
+            printf '%s_CONTENT_TYPE=%s\\n' "$name" "$(awk 'BEGIN{IGNORECASE=1} /^content-type:/ {sub(/^[^:]*:[[:space:]]*/,""); gsub(/\\r/,""); value=$0} END{print value}' "$headers")"
+            if [[ "$status" != "200" ]]; then
+              printf '%s_RESPONSE_BODY_BEGIN\\n' "$name"
+              head -c 1600 "$output" || true
+              printf '\\n%s_RESPONSE_BODY_END\\n' "$name"
+              return 1
+            fi
+          }
+
+          request WORKER_HEALTH "$base_url/__compat_health" "$tmp_dir/health.json" "$tmp_dir/health.headers"
+          cat "$tmp_dir/health.json"
+          request WORKER_ROOT "$base_url/" "$tmp_dir/root.body" "$tmp_dir/root.headers"
+          printf 'WORKER_ROOT_BODY_PREFIX='
+          head -c 500 "$tmp_dir/root.body" | tr '\\n' ' ' | cut -c 1-500
+          printf '\\n'
+
+          request RELEASE_METADATA "$base_url/__updates/releases" "$tmp_dir/releases.json" "$tmp_dir/releases.headers"
+          jq -e --arg tag "$release_tag" '[.[] | select(.tag_name == $tag and .draft == false and .prerelease == false and ((.assets | map(.name)) | index("app-debug.apk")) != null and ((.assets | map(.name)) | index("app-debug.apk.sha256")) != null)] | length == 1' "$tmp_dir/releases.json" >/dev/null
+
+          request APK_CHECKSUM "$base_url/__updates/assets/$release_tag/app-debug.apk.sha256" "$tmp_dir/app-debug.apk.sha256" "$tmp_dir/checksum.headers"
+          request APK_BINARY "$base_url/__updates/assets/$release_tag/app-debug.apk" "$tmp_dir/app-debug.apk" "$tmp_dir/apk.headers"
+          expected="$(awk 'NR == 1 {print tolower($1)}' "$tmp_dir/app-debug.apk.sha256")"
+          actual="$(sha256sum "$tmp_dir/app-debug.apk" | awk '{print tolower($1)}')"
           test -n "$expected"
           test "$actual" = "$expected"
           printf 'WORKER_APK_DOWNLOAD=PASS\\nWORKER_SHA256_MATCH=PASS\\nAPK_SHA256=%s\\n' "$actual"
