@@ -11250,3 +11250,17 @@ All five automatic post-merge workflows have completed successfully on the exact
 
 The manual-only deployment workflow is active in the default branch (workflow ID `451232408`). PR #252 remains OPEN / UNMERGED. The compatibility proxy is still NOT DEPLOYED; no Cloudflare write or secret mutation occurred. Android API 23 against the new Worker remains NOT TESTED. Existing API 26/API 35 PASS evidence remains unchanged and no retest was run.
 - Latest standalone evidence update commit: `d03e2c42f04e3ffea4037775e9f09f8a044dbcea`.
+
+
+---
+
+## 2026-12-12 — Owner-reported per-Worker token handoff; deployment remains blocked by strict $0 evidence
+
+- The owner reports creating a Cloudflare token scoped to `ai-council-streamlit-compat` with `Individual Workers Editor` permission and saving it as GitHub Actions secret `CLOUDFLARE_API_TOKEN`. The secret value was not read or exposed. The workflow consumes the token value; a separate Token ID is not a workflow input. Correctness of the saved secret value remains owner-reported, not independently inspectable.
+- Production `gitops-v0.4-final` was re-read at `d4e2dcda7585015340d384c179a672db3ee1d1cc`. Manual-only deployment workflow ID `451232408` is active and only permits branch `cloudflare/streamlit-compat-api23-20261212`.
+- PR #252 remains OPEN / UNMERGED at `be518bf61505aa8f2c660695d21096870302fcd9`; its existing Worker contract/dry-run run #48988643155 and AI Council CI run #48988643148 are SUCCESS. No manual `workflow_dispatch` run was found for the feature head; the compatibility Proxy remains NOT DEPLOYED.
+- The existing Production Controlled Account run #48990639737 (artifact #16623827168, artifact digest `sha256:c84853839476ef924b30139e587c36c9612d35ecf953fc3389829f6e477507b3`) was inspected without rerunning it. Its classification is `PARTIAL_UNVERIFIED`: subscription/billing-history result sets are empty but do not establish Free/$0; billing-profile and invoice detail are unavailable (404); billable usage/cost v2 are denied (403/code 1171); V1 coverage is false; Worker `usage_model=standard` is explicitly not an account-plan indicator.
+- The strict $0 condition therefore remains unverified. No deployment was dispatched. No Cloudflare write, billing/plan change, DNS/traffic change, app/APK change, provider inference, or paid operation occurred. Existing canary and API 26/API 35 PASS results remain untouched; API 23 against the new Worker remains NOT TESTED.
+- No GitHub workflow-dispatch or Cloudflare write/deploy integration is exposed by the connected tools. Metered browser automation was not used.
+- Detailed evidence report: `evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md`; report SHA-256 `b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46`; evidence commit `7bbcca738bc145089be023e22e952f557936f077`.
+- This is an execution boundary record only. It does not alter the owner release decision or reopen any previously closed gate.
