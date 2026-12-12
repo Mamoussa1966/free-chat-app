@@ -445,7 +445,7 @@ def main() -> int:
         "legacy_source_update": legacy_source_update,
         "user_action_policy": (
             "The legacy v1.0.16 source may open the Android installer during this one-time transition; "
-            "the system confirmation must still be observed and approved. The installed v1.0.17 target "
+            "the system confirmation must still be observed and approved. The installed v1.0.18 target "
             "contains the explicit-tap updater for subsequent releases."
             if legacy_source_update
             else "Both the in-app Install update tap and Android system confirmation are required; no launch-time or background auto-install."
