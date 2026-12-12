@@ -37,10 +37,11 @@ test("proxy target remains fixed even when a client supplies an external URL par
   });
 });
 
-test("same-origin and referer headers are mapped to the fixed upstream while public host is retained", async () => {
+test("same-origin and forwarded host headers match the pinned upstream", async () => {
   await withFetch(async (request) => {
     assert.equal(request.headers.get("origin"), UPSTREAM);
-    assert.equal(request.headers.get("x-forwarded-host"), new URL(WORKER).host);
+    assert.equal(request.headers.get("x-forwarded-host"), new URL(UPSTREAM).host);
+    assert.equal(request.headers.get("x-forwarded-proto"), "https");
     assert.equal(request.headers.get("referer"), `${UPSTREAM}/chat/123`);
     assert.equal(request.headers.get("cookie"), "session=abc");
     return new Response("ok");
@@ -136,7 +137,9 @@ test("share-auth route is pinned to share.streamlit.io and restores the fixed ap
     assert.equal(target.origin, "https://share.streamlit.io");
     assert.equal(target.pathname, "/-/auth/app");
     assert.equal(target.searchParams.get("redirect_uri"), `${UPSTREAM}/`);
-    assert.equal(request.headers.get("origin"), UPSTREAM);
+    assert.equal(request.headers.get("origin"), "https://share.streamlit.io");
+    assert.equal(request.headers.get("x-forwarded-host"), "share.streamlit.io");
+    assert.equal(request.headers.get("x-forwarded-proto"), "https");
     return new Response(null, {
       status: 302,
       headers: { location: `${UPSTREAM}/?auth=complete` },
