@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-12",
-  "snapshot_version": "2026-12-12.4",
-  "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. The isolated Cloudflare compatibility Proxy remains not deployed. PR #253 merged only the manual dispatch workflow; all five post-merge Production workflows completed successfully. PR #252 remains OPEN / UNMERGED with current-head source checks SUCCESS. Cloudflare write/deploy capability and Free/$0 entitlement are not verified.",
+  "snapshot_version": "2026-12-12.5",
+  "purpose": "API 23 now passes strict TLS, WebView Health, and Streamlit root readiness against isolated compatibility Worker version 69f1b079-7b2f-47b5-a143-4e872d22fda4. Android v1.0.18 owner-signed Release APK has built and passed package/signature/checksum verification; Android 15 install/upgrade/launch remains in progress. Public v1.0.18 Release and in-app API 23 updater acceptance are not yet proven. API 26/API 35 gates remain closed. Owner zero-cost attestation stands; billing/card reread is closed and must not be repeated.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/continuation/20261212-android-api23-tls-acceptance",
@@ -10,36 +10,31 @@
     "baseline_blob_sha_before_this_snapshot": "2aa0367bd8a9eaff9658b90755a2e9f39cd28ead",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7638625042,
-    "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
+    "precedence": "Production HEAD 39d231230af36378fc1a83934a0387371fc07433; PR #258 merged. Owner release decision PUBLIC BETA — GO remains separate from technical gate results. Owner zero-cost/no-payment/no-bank-card attestation remains accepted; do not repeat billing/card reread.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/continuation/20261212-android-api23-tls-acceptance",
-      "evidence_report_commit": "7bbcca738bc145089be023e22e952f557936f077",
+      "evidence_report_commit": "fa020e2eec6fb900e0c6cfac206f256a803034ce",
       "production_branch": "gitops-v0.4-final",
-      "production_head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
+      "production_head": "39d231230af36378fc1a83934a0387371fc07433",
       "production_branch_verified_from_github_branch_ref": true,
-      "latest_issue_79_comment_before_sync": 7654173217,
-      "manual_deploy_workflow_id": 451232408,
-      "manual_deploy_workflow_state": "active",
-      "pr252_head": "be518bf61505aa8f2c660695d21096870302fcd9",
-      "pr252_state": "OPEN_UNMERGED",
-      "pr252_worker_contract_run": 48988643155,
-      "pr252_ai_council_ci_run": 48988643148,
-      "controlled_account_run": 48990639737,
-      "controlled_account_artifact": 16623827168,
-      "controlled_account_classification": "PARTIAL_UNVERIFIED",
-      "account_zero_cost_status": "NOT_ESTABLISHED",
-      "workflow_dispatch_run_found": false,
-      "cloudflare_write_channel_available": false,
-      "github_workflow_dispatch_action_available": false,
-      "deployment_performed": false,
-      "no_production_mutation": true,
+      "latest_issue_79_comment": 7657491769,
+      "worker_version_id": "69f1b079-7b2f-47b5-a143-4e872d22fda4",
+      "api23_webview_run": 49008750937,
+      "api23_webview_status": "PASS",
+      "apk_release_run": 49009160472,
+      "apk_release_job": "SUCCESS",
+      "android15_job": 150744450923,
+      "android15_status": "IN_PROGRESS",
+      "public_release": "NOT_YET_PUBLISHED",
+      "auto_update_api23": "NOT_YET_PROVEN",
+      "no_production_mutation_outside_merged_prs": true,
       "provider_api_calls": 0,
       "paid_operations": 0
     },
-    "latest_issue_79_comment_before_this_snapshot": 7652072137,
-    "baseline_update_commit": "9a978c9af99cd17f2688d21f95f61dd530aa0ef2",
+    "latest_issue_79_comment_before_this_snapshot": 7657491769,
+    "baseline_update_commit": "f1ce819c3a5b98a4e239a39fe722d132d47a5229",
     "continuity_protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
     "current_state_previous_update_commit": "5c30856bac945de36ceef50d065199c9cd26e528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
@@ -56,7 +51,7 @@
     "report_blob_sha": "ecec9ec3a982b3f3ab54e2c55b7088c999952c65",
     "report_commit": "6c5f502cf09a769018b731f8c5738c125331feff",
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
-    "latest_issue_79_comment_after_sync": 7654173217,
+    "latest_issue_79_comment_after_sync": 7657491769,
     "latest_evidence_report": "evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md",
     "latest_evidence_report_commit": "d6eba40314497d546b0b20b7fda132a45a3e38dc",
     "latest_issue_comment_after_sync": 7654173217
@@ -69,21 +64,22 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
+    "head": "39d231230af36378fc1a83934a0387371fc07433",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 253,
+    "latest_merged_pr": 258,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
+    "merge_commit": "39d231230af36378fc1a83934a0387371fc07433",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-12T15:18:53Z",
+    "merged_at_utc": "2026-12-12T18:26:50Z",
     "commit_scope": [
-      ".github/workflows/cloudflare-streamlit-compat-deploy.yml"
+      ".github/workflows/android-auto-update-acceptance.yml",
+      "tests/test_android_update_contract.py"
     ],
     "feature_head": "e8335c6c57b837fdc00a7265330ca31c16600194",
-    "summary": "PR #253 adds one manual-only deployment workflow for the isolated ai-council-streamlit-compat Worker. It checks out only the dedicated PR #252 feature branch, runs contract tests and Wrangler dry-run, then deploys only the Worker when manually dispatched with the per-Worker GitHub secret. No app/runtime source or production traffic changed.",
+    "summary": "PR #258 corrects Android automatic-update acceptance timing: no premature push trigger; run only after successful AI Council Android APK workflow; remove job-level matrix expression; retain API 26/API 35 profiles but exclude them from current execution. API 23 remains the only active updater acceptance target.",
     "owner_authorization": "PR #245 was merged for the scoped acceptance-workflow correction. Current policy requires explicit current-task authorization for each new Production operation.",
-    "previous_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
-    "merge_commit_sha": "d4e2dcda7585015340d384c179a672db3ee1d1cc"
+    "previous_head": "a664f9119b32164321043da5e03a05592438e851",
+    "merge_commit_sha": "39d231230af36378fc1a83934a0387371fc07433"
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -1250,7 +1246,7 @@
     "distinguish_infrastructure_failure_from_application_failure": true,
     "broad_prior_delegation_is_not_authorization": true
   },
-  "current_user_visible_summary": "Owner zero-cost/no-payment/no-bank-card attestation is accepted and must not be requested again. The automated Cloudflare account report remains PARTIAL_UNVERIFIED but does not override that owner statement. The isolated Worker workflow is active; PR #252 source checks are already green. Proxy is not yet deployed because the connected tools lack GitHub Actions dispatch and Cloudflare deploy write operations; one manual dispatch on the exact feature ref is the remaining control-plane action. API 23 remains not tested; API 26/API 35 PASS remains closed.",
+  "current_user_visible_summary": "Isolated Worker ai-council-streamlit-compat version 69f1b079-7b2f-47b5-a143-4e872d22fda4 is deployed; API 23 real WebView smoke passes TLS trust, hostname verification, Health, and Streamlit #root readiness. PR #257 merged and v1.0.18 owner-signed APK built with minSdk 23; build/signature/checksum PASS. Android 15 install/upgrade/launch is still in progress, so public Release and the post-release API23 in-app updater acceptance are not yet proven. PR #258 merged; corrected workflow only runs after successful APK publication, API 26/35 stay excluded/closed. Owner $0/no-payment/no-card attestation remains accepted; repeated billing reread remains CLOSED — DO NOT REPEAT.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1482,7 +1478,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7654871979,
+  "latest_issue_79_comment_id": 7657491769,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2309,7 +2305,7 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "d6c433f00ece9ea2e76b53f12a853c5e03eabf4c",
+  "baseline_update_commit": "f1ce819c3a5b98a4e239a39fe722d132d47a5229",
   "continuity_protocol_update_commit": "040c97105d068c282a258344126bfd7230a007a7",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -4630,8 +4626,8 @@
       "deployment_blocker": "NO_CONNECTED_GITHUB_ACTIONS_WORKFLOW_DISPATCH_OR_CLOUDFLARE_DEPLOY_WRITE_TOOL"
     }
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
-  "report_sha256": "fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7657491769",
+  "report_sha256": "9e4b7fa45d81c1112b942c6b16c6f749010a7b1a7ab87285c8834a22ce330664",
   "post_pr253_production_checks": {
     "head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
     "ai_council_ci": {
@@ -4658,8 +4654,8 @@
       "conclusion": "SUCCESS"
     }
   },
-  "latest_evidence_report": "evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md",
-  "latest_evidence_report_commit": "d6eba40314497d546b0b20b7fda132a45a3e38dc",
+  "latest_evidence_report": "evidence/continuation/20261212-android-api23-v1.0.18-progress.md",
+  "latest_evidence_report_commit": "fa020e2eec6fb900e0c6cfac206f256a803034ce",
   "owner_cost_attestation": {
     "status": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD",
     "statement_date": "Previously supplied; owner reiterates on 2026-12-12",
@@ -4676,32 +4672,92 @@
     "operating_constraint": "$0 only; no upgrade, paid plan, billing mutation, paid fallback, or knowingly billable operation."
   },
   "latest_api23_webview_checkpoint": {
-    "status": "WEBVIEW_ROOT_NOT_PROVEN",
-    "production_commit_observed": "0bb5e67f9b2151428e9bb8684f9afced18efc5c6",
-    "merged_pr": 255,
+    "status": "PASS",
+    "worker_name": "ai-council-streamlit-compat",
     "worker_url": "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev",
-    "deployed_worker_version_id": "f66f7371-5a7c-46de-8ffc-6a99bf9b7ede",
-    "tls_probe": {
-      "run_id": 48997329031,
-      "conclusion": "SUCCESS",
-      "artifact_id": 16627054368,
-      "sha256": "841d6698dfbc67c72ce0de634cb95d3a7401ad3f5900ad2001326aafeae9e916"
-    },
+    "deployed_worker_version_id": "69f1b079-7b2f-47b5-a143-4e872d22fda4",
+    "deployment_workflow_run": 49008750830,
+    "deployment_conclusion": "SUCCESS",
+    "worker_contract_tests": 13,
+    "wrangler_dry_run": "PASS",
     "webview_probe": {
-      "run_id": 48999981566,
-      "conclusion": "FAILURE",
-      "classification": "NOT_EXECUTED_PROBE_TIMEOUT",
-      "artifact_id": 16628230308,
-      "sha256": "1af7109fd7d5975ee998467d6b9f22160bd5b4fda9cd33075e1dda56d95f39db",
-      "health_pass": true,
-      "root_pass": false
+      "run_id": 49008750937,
+      "conclusion": "SUCCESS",
+      "artifact_id": 16631152583,
+      "sha256": "a946bb9801e149f0d8da3fd4834e034d4a2d224f0a5bb0524bc684de332cd1de",
+      "status": "PASS",
+      "tls_trust_validation": "PASS",
+      "default_hostname_verification": "PASS",
+      "health": "PASS",
+      "streamlit_root": "#root PASS",
+      "http_request_sent": true,
+      "terminal_result": "RESULT=PASS"
     },
-    "report_path": "evidence/continuation/20261212-api23-webview-root-not-proven.md",
-    "report_sha256": "ee9f580d7231e93653c4a4e9b571eaf33ae214823d5a1096c0ec0648c5c907e7",
-    "apk_rebuilt_or_published": false,
-    "api26_api35": "PASS_CLOSED_NOT_REPEATED",
+    "tls_bypass": "NOT_USED",
+    "optional_subresource_tls_error": "CANCELLED_BY_PLATFORM_NONFATAL_MAIN_ROOT_PASS",
+    "report_path": "evidence/continuation/20261212-android-api23-v1.0.18-progress.md",
+    "report_sha256": "9e4b7fa45d81c1112b942c6b16c6f749010a7b1a7ab87285c8834a22ce330664",
     "owner_zero_cost_attestation": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD",
-    "duplicate_billing_card_reread": "CLOSED_NOT_REQUIRED_DO_NOT_REPEAT",
-    "next_action": "Advance the exact dedicated Worker deploy branch to merged PR #255 source; run its push-triggered tests/dry-run/deploy; verify new Worker version; rerun API 23 WebView once and require root readiness PASS."
+    "duplicate_billing_card_reread": "CLOSED_NOT_REQUIRED_DO_NOT_REPEAT"
+  },
+  "post_pr255_worker_execution": {
+    "status": "DEPLOYED_AND_API23_WEBVIEW_ROOT_PASS",
+    "worker_version_id": "69f1b079-7b2f-47b5-a143-4e872d22fda4",
+    "deployment_run": 49008750830,
+    "api23_webview_run": 49008750937,
+    "previous_tls_only_deployment": "SUPERSEDED_BY_THIS_VERSION",
+    "existing_production_worker_changed": false,
+    "dns_or_custom_domain_changed": false,
+    "production_app_url_changed_by_worker_deployment": false,
+    "report_path": "evidence/continuation/20261212-android-api23-v1.0.18-progress.md"
+  },
+  "android_auto_update_v1_0_18": {
+    "status": "SIGNED_RELEASE_BUILD_PASS_ANDROID15_ACCEPTANCE_IN_PROGRESS",
+    "production_sha": "a664f9119b32164321043da5e03a05592438e851",
+    "merged_pr": 257,
+    "version_name": "1.0.18",
+    "version_code": 18,
+    "package": "com.mamoussa.aicouncil",
+    "min_sdk": 23,
+    "debuggable": false,
+    "release_workflow_run": 49009160472,
+    "release_build_job": 150743848710,
+    "release_build_conclusion": "SUCCESS",
+    "owner_signing_key_preparation": "SUCCESS",
+    "signer_sha256": "D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8",
+    "artifact_id": 16632295004,
+    "artifact_archive_sha256": "33ef63c810529f4873c491893a3aa160f495455e0ef7d398e09bc18c8a6d978d",
+    "apk_sha256": "73967cbfa0557692f485b37629aea781f985568dcefee38384621e8e9b57a9f5",
+    "android15_job_id": 150744450923,
+    "android15_status": "IN_PROGRESS",
+    "public_release_tag": "android-v1.0.18",
+    "public_release_status": "NOT_YET_PUBLISHED",
+    "auto_update_api23_status": "NOT_YET_PROVEN",
+    "previous_auto_update_runs": {
+      "49009158910": "PREMATURE_PUSH_TRIGGER_FAILURE",
+      "49009424041": "PREMATURE_PUSH_TRIGGER_FAILURE"
+    },
+    "next_action": "Wait for current production Android APK workflow to finish. If success, verify public android-v1.0.18 release and let corrected workflow_run trigger run the API23-only in-app update acceptance."
+  },
+  "android_auto_update_acceptance_workflow_repair": {
+    "pr": 258,
+    "state": "MERGED",
+    "merge_commit": "39d231230af36378fc1a83934a0387371fc07433",
+    "ci_run": 49009866696,
+    "ci_conclusion": "SUCCESS",
+    "production_head": "39d231230af36378fc1a83934a0387371fc07433",
+    "trigger": "workflow_run after successful AI Council Android APK completion on gitops-v0.4-final",
+    "premature_push_trigger": "REMOVED",
+    "job_level_matrix_condition": "REMOVED",
+    "active_api_levels": [
+      23
+    ],
+    "excluded_api_levels": [
+      26,
+      35
+    ],
+    "historical_api26_api35_profiles_retained": true,
+    "api35_kvm_contract_retained": true,
+    "api26_api35_acceptance": "PASS_CLOSED_NOT_REPEATED"
   }
 }
