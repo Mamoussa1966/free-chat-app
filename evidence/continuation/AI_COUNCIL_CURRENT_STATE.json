@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-12",
-  "snapshot_version": "2026-12-12.3",
-  "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. A separately authorized Cloudflare Streamlit-compat Worker preflight was completed but provisioning was blocked before any Cloudflare write because no Cloudflare write channel is available and account Free/$0 status is unverified.",
+  "snapshot_version": "2026-12-12.4",
+  "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. The isolated Cloudflare compatibility proxy is not deployed; PR #252 source checks pass, and PR #253 adds a bounded manual-dispatch entry point but its CI is pending. Cloudflare write/deploy capability and Free/$0 entitlement are not verified.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/continuation/20261212-android-api23-tls-acceptance",
@@ -33,13 +33,13 @@
       "latest_issue_79_comment_after_sync": 7652289616
     },
     "latest_issue_79_comment_before_this_snapshot": 7652072137,
-    "baseline_update_commit": "6d9758d02728daeb051dd2a14e27593304b6ed33",
+    "baseline_update_commit": "520154a3537df0c5453bb79a696433c5868b9935",
     "continuity_protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
     "current_state_previous_update_commit": "5c30856bac945de36ceef50d065199c9cd26e528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
-    "latest_issue_79_comment_id": 7652072137,
+    "latest_issue_79_comment_id": 7654106341,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261212-android-auto-update-api23-api26-api35-final-reconciliation.md",
     "report_sha256": "c7cb077c4e012c267b21e6a6882940ca22997784e000323a920334a0fb3c214a",
@@ -49,8 +49,10 @@
     "baseline_blob_sha_after_sync": "2aa0367bd8a9eaff9658b90755a2e9f39cd28ead",
     "report_blob_sha": "ecec9ec3a982b3f3ab54e2c55b7088c999952c65",
     "report_commit": "6c5f502cf09a769018b731f8c5738c125331feff",
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7652072137",
-    "latest_issue_79_comment_after_sync": 7652289616
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654106341",
+    "latest_issue_79_comment_after_sync": 7654106341,
+    "latest_evidence_report": "evidence/continuation/20261212-cloudflare-worker-dispatch-pr253-preflight.md",
+    "latest_evidence_report_commit": "d94a2c500b7e7b3fea23bf3df5a08c766ff28caf"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -1204,41 +1206,7 @@
     "distinguish_infrastructure_failure_from_application_failure": true,
     "broad_prior_delegation_is_not_authorization": true
   },
-  "current_user_visible_summary": {
-    "recorded_on": "2026-12-12",
-    "production_sha": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
-    "latest_pr": 252,
-    "pr_state": "OPEN_UNMERGED",
-    "android_release": {
-      "version": "1.0.16",
-      "version_code": 16,
-      "release_tag": "android-v1.0.16",
-      "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
-      "signer_certificate_sha256": "D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8",
-      "publication": "PASS",
-      "build_run": 48430961392,
-      "android15_job": 148758196396
-    },
-    "auto_update_acceptance": {
-      "workflow_run": 48432767692,
-      "workflow_conclusion": "failure",
-      "api23": "NOT_EXECUTED_EMULATOR_STARTUP_FAILURE",
-      "api26": "NOT_EXECUTED_EMULATOR_STARTUP_FAILURE",
-      "api35": "NOT_EXECUTED_EMULATOR_STARTUP_FAILURE",
-      "classification": "Emulators failed to boot; acceptance script never started. No application functional failure inferred."
-    },
-    "owner_release_decision": "PUBLIC BETA — GO",
-    "g9": "CLOSED_PASS_WITH_RECORDED_RESIDUALS",
-    "strict_zero_dollar": true,
-    "no_provider_inference": true,
-    "no_production_mutation_during_evidence_sync": true,
-    "cloudflare_compat_worker": {
-      "name": "ai-council-streamlit-compat",
-      "state": "OWNER_REPORTED_HELLO_WORLD_WORKER_CREATED",
-      "compatibility_proxy": "NOT_DEPLOYED",
-      "account_cost_entitlement": "PARTIAL_UNVERIFIED"
-    }
-  },
+  "current_user_visible_summary": "Production unchanged at 4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405. PR #252 current-head Worker check and AI Council CI passed; PR #253 adds the one-file manual dispatch workflow and its AI Council CI is pending. No proxy deployment, Cloudflare write, APK/app traffic change, secret/permission/billing change, provider call or paid operation occurred. Account-wide Free/$0 remains PARTIAL_UNVERIFIED; new Worker API23 acceptance NOT_TESTED.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1470,7 +1438,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7653128451,
+  "latest_issue_79_comment_id": 7654106341,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3060,7 +3028,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7653128451,
+  "latest_issue_comment_id": 7654106341,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4508,11 +4476,59 @@
       "android_api23": "NOT_TESTED",
       "account_zero_cost_entitlement": "PARTIAL_UNVERIFIED"
     },
-    "next_safe_action": "Read-only inspection of this new Worker's Settings > Builds only. Do not Connect GitHub, reuse or modify the existing canary build token, trigger builds/deploys, enable previews, add secrets/bindings, or change billing/plan settings until zero-cost and token-scope requirements are satisfied.",
+    "next_safe_action": "Wait for PR #253 exact-head CI success; merge only the one-file dispatch workflow if accepted. The proxy remains isolated on PR #252 and unmerged. A Cloudflare per-Worker Editor token must be placed into the GitHub Actions secret without sharing it in chat, and strict $0 entitlement must not be assumed. Dispatch and Android API 23 live acceptance remain pending.",
     "baseline_update_commit": "1eb6e1c6f092e8bce10d01a37cd1f6a1d2eb22c6",
     "issue_79_comment_id": 7653128451,
-    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7653128451"
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7653128451",
+    "github_dispatch_preparation": {
+      "status": "PR253_OPEN_CI_PENDING",
+      "production_branch": "gitops-v0.4-final",
+      "production_sha": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
+      "pr252": {
+        "url": "https://github.com/Mamoussa1966/free-chat-app/pull/252",
+        "state": "OPEN_UNMERGED",
+        "base_sha": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
+        "head_sha": "be518bf61505aa8f2c660695d21096870302fcd9",
+        "changed_files": 7,
+        "worker_check_run": 48988643155,
+        "worker_check_conclusion": "SUCCESS",
+        "ai_council_ci_run": 48988643148,
+        "ai_council_ci_conclusion": "SUCCESS"
+      },
+      "pr253": {
+        "url": "https://github.com/Mamoussa1966/free-chat-app/pull/253",
+        "branch": "ops/cloudflare-compat-dispatch-20261212",
+        "state": "OPEN_UNMERGED",
+        "changed_files": [
+          ".github/workflows/cloudflare-streamlit-compat-deploy.yml"
+        ],
+        "head_sha": "268a73a8ff7a0373ad969c9f83f65cdfdbca0bb6",
+        "ai_council_ci_run": 48990376375,
+        "ai_council_ci_status": "PENDING",
+        "deployment_workflow_trigger": "workflow_dispatch",
+        "deploy_ref_guard": "cloudflare/streamlit-compat-api23-20261212"
+      },
+      "manual_dispatch_default_branch_requirement": {
+        "status": "CONFIRMED",
+        "default_branch": "gitops-v0.4-final",
+        "workflow_file_absent_from_default_branch": true,
+        "documentation": "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow"
+      },
+      "available_tool_capabilities": {
+        "cloudflare_write_deploy_integration": false,
+        "github_workflow_dispatch_action": false,
+        "github_repository_secret_write_action": false,
+        "metered_browser_automation_used": false
+      },
+      "no_deployment_claimed": true,
+      "worker_proxy_status": "NOT_DEPLOYED",
+      "api23_status": "NOT_TESTED_AGAINST_NEW_WORKER",
+      "report_path": "evidence/continuation/20261212-cloudflare-worker-dispatch-pr253-preflight.md",
+      "report_commit": "d94a2c500b7e7b3fea23bf3df5a08c766ff28caf",
+      "baseline_addendum_commit": "520154a3537df0c5453bb79a696433c5868b9935",
+      "issue_79_comment_id": 7654106341
+    }
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7653128451",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654106341",
   "report_sha256": "bb1bcfee4e3e6e56d6561605a232c63c8bf4f5c88a9839825b6193cdd3159de2"
 }
