@@ -81,19 +81,45 @@ function resolveUpstreamTarget(incoming) {
   return { target, isShareAuth };
 }
 
-function rewriteRequestCookies(cookieHeader, isShareAuth) {
+function rewriteRequestCookies(cookieHeader, isShareAuth, isAppAuthCallback = false) {
   if (!cookieHeader) return "";
-  const filtered = cookieHeader.split(";").map(part => part.trim()).filter(part => {
+  const parts = cookieHeader.split(";").map(part => part.trim()).filter(part => part.includes("="));
+  const nameOf = part => part.slice(0, part.indexOf("=")).trim();
+  const unnamespace = part => {
     const equals = part.indexOf("=");
-    const name = equals < 0 ? part : part.slice(0, equals);
-    return isShareAuth ? name.startsWith(SHARE_COOKIE_PREFIX) : !name.startsWith(SHARE_COOKIE_PREFIX);
-  }).map(part => {
-    if (!isShareAuth) return part;
-    const equals = part.indexOf("=");
-    const name = part.slice(0, equals);
+    const name = nameOf(part);
     return `${name.slice(SHARE_COOKIE_PREFIX.length)}${part.slice(equals)}`;
-  });
-  return filtered.join("; ");
+  };
+
+  if (isShareAuth) {
+    return parts
+      .filter(part => nameOf(part).startsWith(SHARE_COOKIE_PREFIX))
+      .map(unnamespace)
+      .join("; ");
+  }
+
+  if (isAppAuthCallback) {
+    // Streamlit's /-/login endpoint completes the Share Auth handoff. The browser
+    // stores Share Auth cookies on the public Worker host under this namespace, so
+    // the callback must receive those cookies under their original names. Restrict
+    // this un-namespacing to the exact fixed-upstream callback; all other app routes
+    // continue to exclude Share Auth cookies.
+    const merged = new Map();
+    for (const part of parts) {
+      const name = nameOf(part);
+      if (!name.startsWith(SHARE_COOKIE_PREFIX)) merged.set(name, part);
+    }
+    for (const part of parts) {
+      const name = nameOf(part);
+      if (name.startsWith(SHARE_COOKIE_PREFIX)) {
+        const restored = unnamespace(part);
+        merged.set(nameOf(restored), restored);
+      }
+    }
+    return [...merged.values()].join("; ");
+  }
+
+  return parts.filter(part => !nameOf(part).startsWith(SHARE_COOKIE_PREFIX)).join("; ");
 }
 
 function namespaceShareCookie(cookie) {
@@ -272,18 +298,20 @@ export default {
 
     try {
       const { target, isShareAuth } = resolveUpstreamTarget(incoming);
+      const isAppAuthCallback = !isShareAuth
+        && target.origin === UPSTREAM_ORIGIN
+        && target.pathname === "/-/login";
       const websocket = request.headers.get("upgrade")?.toLowerCase() === "websocket";
       const headers = new Headers(request.headers);
       for (const name of HOP) headers.delete(name);
-      // Match the direct browser request semantics. Navigation GETs have no Origin;
-      // do not manufacture one or add proxy-host headers for Streamlit's app router.
-      // When a browser sends Origin (XHR/WebSocket), map it to the fixed target origin.
-      if (request.headers.has("origin")) headers.set("origin", target.origin);
-      else headers.delete("origin");
-      headers.delete("forwarded");
-      headers.delete("x-forwarded-host");
-      headers.delete("x-forwarded-proto");
-      const filteredCookies = rewriteRequestCookies(headers.get("cookie"), isShareAuth);
+      headers.set("origin", UPSTREAM_ORIGIN);
+      headers.set("x-forwarded-host", incoming.host);
+      headers.set("x-forwarded-proto", incoming.protocol.slice(0, -1));
+      const filteredCookies = rewriteRequestCookies(
+        headers.get("cookie"),
+        isShareAuth,
+        isAppAuthCallback
+      );
       if (filteredCookies) headers.set("cookie", filteredCookies);
       else headers.delete("cookie");
       const referer = headers.get("referer");
