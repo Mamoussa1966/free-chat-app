@@ -12,11 +12,11 @@ permissions:
 
 jobs:
   probe:
-    name: Read-only Worker / upstream HTTP comparison
+    name: Read-only Worker / upstream HTTP comparison with browser-like cookies
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Compare public endpoints without exposing cookies or query strings
+      - name: Compare public endpoints and redact all response cookies
         shell: bash
         run: |
           set -euo pipefail
@@ -27,22 +27,24 @@ jobs:
           probe() {
             local name="$1"
             local url="$2"
+            local jar="$3"
             curl --silent --show-error --location --max-redirs 8 \
               --connect-timeout 15 --max-time 50 \
               --user-agent "AI-Council-ReadOnly-Origin-Diagnostic/1.0" \
+              --cookie "$jar" --cookie-jar "$jar" \
               --dump-header "diagnostic/${name}.headers" \
               --output "diagnostic/${name}.body" \
               --write-out '%{http_code}\t%{content_type}\t%{num_redirects}\t%{size_download}\t%{remote_ip}\n' \
               "$url" > "diagnostic/${name}.meta" || echo "CURL_EXIT=$?" > "diagnostic/${name}.curl-error"
           }
 
-          probe worker_root "$WORKER/"
-          probe upstream_root "$UPSTREAM/"
-          probe worker_health "$WORKER/__compat_health"
-          probe worker_css "$WORKER/-/build/assets/subdomain-CaQ_fr4L.css"
-          probe upstream_css "$UPSTREAM/-/build/assets/subdomain-CaQ_fr4L.css"
-          probe worker_js "$WORKER/-/build/assets/tooltip-DmtfnmdT.js"
-          probe upstream_js "$UPSTREAM/-/build/assets/tooltip-DmtfnmdT.js"
+          probe worker_root "$WORKER/" /tmp/worker-cookies.txt
+          probe upstream_root "$UPSTREAM/" /tmp/upstream-cookies.txt
+          probe worker_health "$WORKER/__compat_health" /tmp/worker-health-cookies.txt
+          probe worker_css "$WORKER/-/build/assets/subdomain-CaQ_fr4L.css" /tmp/worker-css-cookies.txt
+          probe upstream_css "$UPSTREAM/-/build/assets/subdomain-CaQ_fr4L.css" /tmp/upstream-css-cookies.txt
+          probe worker_js "$WORKER/-/build/assets/tooltip-DmtfnmdT.js" /tmp/worker-js-cookies.txt
+          probe upstream_js "$UPSTREAM/-/build/assets/tooltip-DmtfnmdT.js" /tmp/upstream-js-cookies.txt
 
           python3 - <<'PY'
           from html.parser import HTMLParser
@@ -67,25 +69,33 @@ jobs:
                   return f"{p.scheme}://{p.netloc}{p.path}"
               return p.path or value.split("?", 1)[0]
 
+          lines = []
           for name in ("worker_root", "upstream_root", "worker_health",
                        "worker_css", "upstream_css", "worker_js", "upstream_js"):
               meta = (ROOT / f"{name}.meta").read_text().strip() if (ROOT / f"{name}.meta").exists() else "NO_META"
-              print(f"ENDPOINT {name} meta={meta}")
-              for line in (ROOT / f"{name}.headers").read_text(errors="replace").splitlines() if (ROOT / f"{name}.headers").exists() else []:
-                  if line.startswith("HTTP/"):
-                      print(f"  {line}")
-                  elif line.lower().startswith(("content-type:", "content-length:", "content-encoding:", "server:")):
-                      print(f"  {line}")
-                  elif line.lower().startswith("location:"):
-                      print(f"  Location: {safe_url(line.split(':', 1)[1].strip())}")
-              if (ROOT / f"{name}.curl-error").exists():
-                  print(f"  ERROR {(ROOT / f'{name}.curl-error').read_text().strip()}")
+              lines.append(f"ENDPOINT {name} meta={meta}")
+              headers_file = ROOT / f"{name}.headers"
+              if headers_file.exists():
+                  for line in headers_file.read_text(errors="replace").splitlines():
+                      if line.startswith("HTTP/"):
+                          lines.append(f"  {line}")
+                      elif line.lower().startswith(("content-type:", "content-length:", "content-encoding:", "server:")):
+                          lines.append(f"  {line}")
+                      elif line.lower().startswith("location:"):
+                          lines.append(f"  Location: {safe_url(line.split(':', 1)[1].strip())}")
+                      elif line.lower().startswith("set-cookie:"):
+                          first = line.split(":", 1)[1].strip().split(";", 1)[0]
+                          cookie_name = first.split("=", 1)[0]
+                          lines.append(f"  Set-Cookie name={cookie_name} value=<redacted>")
+              err = ROOT / f"{name}.curl-error"
+              if err.exists():
+                  lines.append(f"  ERROR {err.read_text().strip()}")
               body_path = ROOT / f"{name}.body"
               if not body_path.exists():
                   continue
               body = body_path.read_text(errors="replace")
               if name.endswith("_root"):
-                  print("  BODY_FLAGS " + " ".join([
+                  lines.append("  BODY_FLAGS " + " ".join([
                       f"404={('404 Not Found' in body)}",
                       f"app_error={('Unexpected Application Error' in body)}",
                       f"css_preload_error={('Unable to preload CSS' in body)}",
@@ -97,18 +107,25 @@ jobs:
                   try:
                       parser.feed(body)
                       for tag, key, value in parser.items[:35]:
-                          print(f"  ASSET {tag}.{key}={safe_url(value)}")
+                          lines.append(f"  ASSET {tag}.{key}={safe_url(value)}")
                   except Exception as exc:
-                      print(f"  HTML_PARSE_ERROR {type(exc).__name__}")
+                      lines.append(f"  HTML_PARSE_ERROR {type(exc).__name__}")
               else:
-                  print(f"  BODY_BYTES={len(body.encode())} BODY_PREFIX={re.sub(r'\\s+', ' ', body[:100])[:100]}")
+                  lines.append(f"  BODY_BYTES={len(body.encode())} BODY_PREFIX={re.sub(r'\\s+', ' ', body[:100])[:100]}")
+          report = "\\n".join(lines) + "\\n"
+          print(report)
+          (ROOT / "report.txt").write_text(report, encoding="utf-8")
           PY
 
-      - name: Upload diagnostic metadata only
+          # Response bodies and raw headers may contain session cookies. Keep only
+          # sanitized metadata and the report; cookie jars are stored outside artifacts.
+          rm -f diagnostic/*.headers diagnostic/*.body diagnostic/*.curl-error
+
+      - name: Upload sanitized diagnostics only
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: worker-streamlit-root-diagnostic
+          name: worker-streamlit-root-diagnostic-sanitized
           path: diagnostic/
           retention-days: 3
           compression-level: 0
