@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-12",
-  "snapshot_version": "2026-12-12.8",
+  "snapshot_version": "2026-12-12.4",
   "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. The isolated Cloudflare compatibility Proxy remains not deployed. PR #253 merged only the manual dispatch workflow; all five post-merge Production workflows completed successfully. PR #252 remains OPEN / UNMERGED with current-head source checks SUCCESS. Cloudflare write/deploy capability and Free/$0 entitlement are not verified.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -4674,5 +4674,34 @@
       "relationship": "Does not disprove or override owner attestation; represents incomplete independent telemetry only."
     },
     "operating_constraint": "$0 only; no upgrade, paid plan, billing mutation, paid fallback, or knowingly billable operation."
+  },
+  "latest_api23_webview_checkpoint": {
+    "status": "WEBVIEW_ROOT_NOT_PROVEN",
+    "production_commit_observed": "0bb5e67f9b2151428e9bb8684f9afced18efc5c6",
+    "merged_pr": 255,
+    "worker_url": "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev",
+    "deployed_worker_version_id": "f66f7371-5a7c-46de-8ffc-6a99bf9b7ede",
+    "tls_probe": {
+      "run_id": 48997329031,
+      "conclusion": "SUCCESS",
+      "artifact_id": 16627054368,
+      "sha256": "841d6698dfbc67c72ce0de634cb95d3a7401ad3f5900ad2001326aafeae9e916"
+    },
+    "webview_probe": {
+      "run_id": 48999981566,
+      "conclusion": "FAILURE",
+      "classification": "NOT_EXECUTED_PROBE_TIMEOUT",
+      "artifact_id": 16628230308,
+      "sha256": "1af7109fd7d5975ee998467d6b9f22160bd5b4fda9cd33075e1dda56d95f39db",
+      "health_pass": true,
+      "root_pass": false
+    },
+    "report_path": "evidence/continuation/20261212-api23-webview-root-not-proven.md",
+    "report_sha256": "ee9f580d7231e93653c4a4e9b571eaf33ae214823d5a1096c0ec0648c5c907e7",
+    "apk_rebuilt_or_published": false,
+    "api26_api35": "PASS_CLOSED_NOT_REPEATED",
+    "owner_zero_cost_attestation": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD",
+    "duplicate_billing_card_reread": "CLOSED_NOT_REQUIRED_DO_NOT_REPEAT",
+    "next_action": "Advance the exact dedicated Worker deploy branch to merged PR #255 source; run its push-triggered tests/dry-run/deploy; verify new Worker version; rerun API 23 WebView once and require root readiness PASS."
   }
 }
