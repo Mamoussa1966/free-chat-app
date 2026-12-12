@@ -233,16 +233,24 @@ test("Android release metadata proxy exposes only immutable public APK releases 
   });
 });
 
-test("Android release asset proxy fetches only the fixed repository and immutable asset path", async () => {
+test("Android release asset proxy resolves an immutable GitHub asset ID and requests octet-stream", async () => {
   await withFetch(async (url, init) => {
-    assert.equal(
-      String(url),
-      "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.18/app-debug.apk"
-    );
+    const requestUrl = String(url);
+    const headers = new Headers(init && init.headers ? init.headers : {});
+    if (requestUrl === "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/android-v1.0.18") {
+      assert.equal(headers.get("accept"), "application/vnd.github+json");
+      return Response.json({
+        draft: false, prerelease: false, immutable: true, tag_name: "android-v1.0.18",
+        assets: [{ id: 871293897, name: "app-debug.apk", state: "uploaded",
+          url: "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/assets/871293897" }]
+      });
+    }
+    assert.equal(requestUrl, "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/assets/871293897");
+    assert.equal(headers.get("accept"), "application/octet-stream");
     assert.equal(init.redirect, "follow");
     return new Response("APK_BYTES", {
       status: 200,
-      headers: { "content-length": "9" }
+      headers: { "content-length": "9", "content-type": "application/octet-stream" }
     });
   }, async () => {
     const response = await worker.fetch(new Request(
