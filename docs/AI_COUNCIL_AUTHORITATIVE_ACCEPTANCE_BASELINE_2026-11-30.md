@@ -11127,3 +11127,16 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 - Production Android app code, signing material, TLS policy, secrets, permissions, Cloudflare, Supabase, billing, account settings and user data were not changed.
 - Strict $0 preserved: no paid runners, APIs, provider inference or external paid services.
 - Owner's **PUBLIC BETA — GO** decision remains separate from current technical acceptance evidence.
+
+
+## 2026-12-12 — Android API 23 updater relay root repair / v1.0.19 bootstrap
+
+- Clean Production-based PR #261 was merged to `gitops-v0.4-final`; Production HEAD is `32ba2d0f5e126b98305fa7f51aff611176233917`. PR #260 was closed unmerged because it reverted the approved Worker origin, downgraded version metadata and reopened closed API gates.
+- Android native updater now routes metadata, APK and SHA-256 downloads through the already-deployed, API 23-tested `ai-council-streamlit-compat` Worker at `electroplating-engineer.workers.dev`. The client is restricted to the fixed HTTPS host/routes and disables redirects while retaining system TLS/hostname validation.
+- Source version is `versionCode=19`, `versionName=1.0.19`. Installed v1.0.18 still uses the legacy GitHub updater and cannot bootstrap to the Worker; therefore v1.0.19 is a one-time manual bootstrap. The first actual automatic update acceptance transition is v1.0.19 → v1.0.20.
+- PR #261 checks: 1,316 passed, 3 skipped; CI push and PR-event runs succeeded; Worker/Wrangler contract passed; mobile/desktop/Render Chromium acceptance passed; PR APK build and package verification passed. PR Android 15 fresh-install job also passed.
+- Production Android workflow run `49020597210`: persistent owner signing key preparation succeeded; Release lint/build and APK identity/alignment/checksum verification succeeded; `OWNER_CERTIFICATE_MATCH=PASS`. Owner signer SHA-256 is `d5cb909317aba249fa3c64be5d219e795e9a2288ce5c3345619344279c2e54d8`. APK SHA-256: `20eda0fd1ebf5c7d68e9dd801255dc478023c8b43752c3e6bf3eea1397fc400c`. Artifact digest: `sha256:edf9e27b25f527a624ba7cc1013b7d254c44e940def524fbf55dd7d1be06deda`.
+- Production `Install, upgrade, and launch APK on Android 15 Emulator` job is still in progress at this checkpoint. Public release tag `android-v1.0.19` has not yet been created; publishing is workflow-gated on successful owner-signed v1.0.18 → v1.0.19 in-place upgrade and launch.
+- API 23 automatic update acceptance remains NOT_YET_PROVEN at v1.0.19. No API 26/API 35 updater checks were reactivated; G9 and zero-cost/billing gates remain closed and unchanged. No production secrets, billing, permissions, DNS, or paid API settings were changed.
+- Detailed run and artifact evidence recorded in Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7659122629.
+
