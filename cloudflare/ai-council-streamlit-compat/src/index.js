@@ -197,7 +197,8 @@ async function handleAndroidUpdateRequest(request, incoming, path) {
         } }
       );
       if (!releaseResponse.ok) {
-        return json({ ok: false, service: SERVICE, error: "release_asset_unavailable" }, 502);
+        return json({ ok: false, service: SERVICE, error: "release_asset_unavailable",
+          stage: "release_lookup", upstream_status: releaseResponse.status }, 502);
       }
       const release = await releaseResponse.json();
       if (!release || release.draft !== false || release.prerelease !== false
@@ -218,7 +219,9 @@ async function handleAndroidUpdateRequest(request, incoming, path) {
         }
       });
       if (!upstream.ok || (upstream.headers.get("content-type") || "").includes("application/json")) {
-        return json({ ok: false, service: SERVICE, error: "release_asset_unavailable" }, 502);
+        return json({ ok: false, service: SERVICE, error: "release_asset_unavailable",
+          stage: "asset_fetch", upstream_status: upstream.status,
+          upstream_content_type: upstream.headers.get("content-type") || "unknown" }, 502);
       }
       const headers = new Headers({
         "cache-control": "public, max-age=31536000, immutable",
@@ -233,8 +236,9 @@ async function handleAndroidUpdateRequest(request, incoming, path) {
         request.method === "HEAD" ? null : upstream.body,
         { status: 200, headers }
       );
-    } catch {
-      return json({ ok: false, service: SERVICE, error: "release_asset_unavailable" }, 502);
+    } catch (error) {
+      return json({ ok: false, service: SERVICE, error: "release_asset_unavailable",
+        stage: "exception", error_name: error && error.name ? error.name : "Error" }, 502);
     }
   }
 
