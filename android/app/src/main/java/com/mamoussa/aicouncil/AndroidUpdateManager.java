@@ -103,8 +103,8 @@ public final class AndroidUpdateManager {
         updateButton = new Button(activity);
         updateButton.setText(R.string.update_install_button);
         // Keep the API 23 acceptance tap target at a fixed, accessible size.
-        updateButton.setMinWidth(dp(136));
-        updateButton.setMinHeight(dp(48));
+        updateButton.setWidth(dp(136));
+        updateButton.setHeight(dp(48));
         updateButton.setOnClickListener(view -> onUpdateClicked());
         banner.addView(
                 updateButton,
