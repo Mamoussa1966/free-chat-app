@@ -95,9 +95,20 @@ jobs:
                         stAppCount: document.querySelectorAll('[data-testid="stApp"]').length,
                         sidebarCount: document.querySelectorAll('[data-testid="stSidebar"]').length,
                         iframeCount: document.querySelectorAll('iframe').length,
+                        iframeDetails: Array.from(document.querySelectorAll('iframe')).map(x => ({
+                          src: (() => { try { const u = new URL(x.src); return u.origin + u.pathname; } catch { return ''; } })(),
+                          title: x.title || '', name: x.name || ''
+                        })),
                         scriptCount: document.scripts.length,
                         stylesheetCount: document.querySelectorAll('link[rel="stylesheet"]').length
                       })""")
+                      rec["frames"] = [{
+                        "url": safe_url(frame.url),
+                        "name": frame.name,
+                        "is_main": frame == page.main_frame,
+                        "body_text": (frame.locator("body").inner_text(timeout=5000) if frame.locator("body").count() else "")[:600]
+                      } for frame in page.frames[:12]]
+                      page.screenshot(path=f"diagnostic/{name}-390x844.png", full_page=True)
                       rec["final_url"] = safe_url(page.url)
                   except Exception as error:
                       rec["dom_error"] = f"{type(error).__name__}: {str(error)[:300]}"
