@@ -1,4 +1,4 @@
-name: Android API 23 workers.dev TLS trust probe
+name: Android API 23 workers.dev WebView compatibility probe
 
 on:
   pull_request:
@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   api23-tls-trust:
-    name: Android API 23 system trust-store and hostname verification
+    name: Android API 23 platform TLS trust and WebView acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -67,7 +67,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p artifacts/android-api23-workers-tls
+          mkdir -p artifacts/android-api23-workers-webview
           {
             echo "runner_os=${RUNNER_OS:-unknown}"
             echo "runner_arch=${RUNNER_ARCH:-unknown}"
@@ -80,7 +80,7 @@ jobs:
             else
               echo "kvm_device_present=false"
             fi
-          } | tee artifacts/android-api23-workers-tls/runner-preflight.txt
+          } | tee artifacts/android-api23-workers-webview/runner-preflight.txt
 
       - name: Enable KVM for Android API 23 emulator
         shell: bash
@@ -93,13 +93,13 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
           ls -l /dev/kvm
 
-      - name: Build isolated debug-only TLS probe APK
+      - name: Build isolated debug-only TLS and WebView probe APK
         shell: bash
         run: |
           set -euo pipefail
           gradle --no-daemon :app:assembleDebug -p tests/android_tls_probe
 
-      - name: Run TLS handshake on Android 6 API 23
+      - name: Run Android 23 WebView health and Streamlit root smoke
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 23
@@ -112,12 +112,12 @@ jobs:
           disable-animations: true
           script: python3 .github/scripts/verify_android_api23_worker_tls.py
 
-      - name: Upload Android 6 TLS evidence
+      - name: Upload Android 23 WebView evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-api23-workers-tls-${{ github.run_id }}-${{ github.run_attempt }}
-          path: artifacts/android-api23-workers-tls/
+          name: android-api23-workers-webview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/android-api23-workers-webview/
           if-no-files-found: warn
           compression-level: 0
           retention-days: 14
