@@ -58,6 +58,7 @@ jobs:
           worker_host="ai-council-streamlit-compat.electroplating-engineer.workers.dev"
           release_tag="android-v1.0.20"
           tmp_dir="$(mktemp -d)"
+          mkdir -p cloudflare/ai-council-streamlit-compat/artifacts/worker-browser
           trap 'rm -rf "$tmp_dir"' EXIT
           failure=0
 
@@ -98,6 +99,8 @@ jobs:
                 "$(python3 -c 'import sys; from urllib.parse import urlsplit; u=urlsplit(sys.argv[1]); print(u.netloc + u.path)' "$url")"
               if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
                 printf 'WORKER_ROOT_FINAL_CONTENT_TYPE=%s\n' "$(grep -i '^content-type:' "$headers" | tail -n 1 | sed -E 's/^[^:]*:[[:space:]]*//;s/\r$//' || true)"
+                cp "$body" cloudflare/ai-council-streamlit-compat/artifacts/worker-browser/worker-root-final.html
+                cp "$headers" cloudflare/ai-council-streamlit-compat/artifacts/worker-browser/worker-root-final.headers
                 printf 'WORKER_ROOT_BODY_PREFIX='
                 head -c 500 "$body" | tr '\n' ' ' | cut -c 1-500
                 printf '\n'
@@ -221,6 +224,38 @@ jobs:
               except Exception as exc:
                   navigation_error = str(exc)[:1500]
 
+              worker_html = page.content()
+              (root / "worker-browser-dom.html").write_text(worker_html, encoding="utf-8")
+              worker_scripts = page.locator("script[src]").evaluate_all("(nodes) => nodes.map(node => node.src).slice(0, 100)")
+              worker_styles = page.locator('link[rel="stylesheet"][href]').evaluate_all("(nodes) => nodes.map(node => node.href).slice(0, 100)")
+
+              upstream_page = context.new_page()
+              upstream_response = None
+              upstream_error = None
+              try:
+                  upstream_response = upstream_page.goto(
+                      "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/",
+                      wait_until="domcontentloaded",
+                      timeout=60000
+                  )
+                  upstream_page.wait_for_timeout(10000)
+              except Exception as exc:
+                  upstream_error = str(exc)[:1500]
+              upstream_text = ""
+              try:
+                  upstream_text = upstream_page.locator("body").inner_text(timeout=5000)
+              except Exception:
+                  pass
+              (root / "upstream-browser-dom.html").write_text(upstream_page.content(), encoding="utf-8")
+              upstream_page.screenshot(path=str(root / "upstream-direct-first-view-390x844.png"), full_page=True)
+              upstream_diagnostics = {
+                  "status": upstream_response.status if upstream_response else None,
+                  "error": upstream_error,
+                  "url": upstream_page.url,
+                  "title": upstream_page.title(),
+                  "visible_text": upstream_text[:5000]
+              }
+
               page.screenshot(path=str(root / "worker-hosted-app-first-view-390x844.png"), full_page=True)
               frame_diagnostics = []
               sidebar_frame = None
@@ -249,6 +284,10 @@ jobs:
                   "navigation_error": navigation_error,
                   "final_url": page.url,
                   "title": page.title(),
+                  "worker_html_prefix": worker_html[:16000],
+                  "worker_scripts": worker_scripts,
+                  "worker_stylesheets": worker_styles,
+                  "direct_upstream": upstream_diagnostics,
                   "visible_text_sample": "\\n---FRAME---\\n".join(visible_text)[:8000],
                   "frame_diagnostics": frame_diagnostics,
                   "streamlit_sidebar_found": sidebar_frame is not None,
@@ -275,6 +314,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: worker-browser-render-\${{ github.sha }}
-          path: artifacts/worker-browser/
+          path: cloudflare/ai-council-streamlit-compat/artifacts/worker-browser/
           if-no-files-found: ignore
 
