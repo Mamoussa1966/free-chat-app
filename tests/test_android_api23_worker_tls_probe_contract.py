@@ -80,3 +80,16 @@ def test_api23_tls_probe_parses_whitespace_delimited_adb_device_rows():
     assert "emulator_serial = find_booted_emulator(devices)" in runner
     assert '["adb", "-s", emulator_serial, "install", "-r", str(APK)]' in runner
     assert '"\\tdevice" not in devices' not in runner
+
+
+def test_api23_tls_probe_targets_only_the_isolated_compatibility_worker():
+    source = PROBE.read_text(encoding="utf-8")
+    runner = RUNNER.read_text(encoding="utf-8")
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+
+    expected_host = "ai-council-streamlit-compat.electroplating-engineer.workers.dev"
+    assert expected_host in source
+    assert f'HOST = "{expected_host}"' in runner
+    assert "push:" in workflow
+    assert "cloudflare/streamlit-compat-api23-20261212" in workflow
+    assert 'api-level: 23' in workflow

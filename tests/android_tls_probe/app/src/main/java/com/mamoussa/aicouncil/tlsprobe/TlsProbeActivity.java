@@ -24,7 +24,7 @@ import javax.net.ssl.SSLSocketFactory;
 public final class TlsProbeActivity extends Activity {
     private static final String TAG = "AI_COUNCIL_TLS_PROBE";
     private static final String HOST =
-            "ai-council-cloudflare-canary.electroplating-engineer.workers.dev";
+            "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
     private TextView output;
 
     @Override

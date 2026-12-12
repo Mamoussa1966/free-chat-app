@@ -15,7 +15,7 @@ APK = ROOT / "tests/android_tls_probe/app/build/outputs/apk/debug/app-debug.apk"
 ARTIFACT_DIR = ROOT / "artifacts/android-api23-workers-tls"
 PACKAGE = "com.mamoussa.aicouncil.tlsprobe"
 ACTIVITY = f"{PACKAGE}/.TlsProbeActivity"
-HOST = "ai-council-cloudflare-canary.electroplating-engineer.workers.dev"
+HOST = "ai-council-streamlit-compat.electroplating-engineer.workers.dev"
 TAG = "AI_COUNCIL_TLS_PROBE"
 
 
