@@ -36,9 +36,9 @@ import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final String APP_URL =
-            "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
+            "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev";
     private static final String APP_HOST =
-            "free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
+            "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
     private static final String SUPABASE_AUTH_HOST =
             "wzhsilufajemyqtednie.supabase.co";
     private static final int FILE_CHOOSER_REQUEST = 4101;
