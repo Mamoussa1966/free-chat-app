@@ -49,10 +49,7 @@ import java.util.regex.Pattern;
  */
 public final class AndroidUpdateManager {
     private static final String TAG = "AICouncilUpdater";
-    private static final String UPDATE_RELAY_HOST =
-            "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
-    private static final String RELEASES_API =
-            "https://" + UPDATE_RELAY_HOST + "/__updates/releases";
+    private static final String RELEASES_API = AndroidUpdateRelay.RELEASES_API;
     private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
     private static final long MAX_APK_BYTES = 30L * 1024L * 1024L;
     private static final Pattern RELEASE_TAG = Pattern.compile("^android-v1\\.0\\.(\\d+)$");
@@ -569,39 +566,10 @@ public final class AndroidUpdateManager {
     }
 
     private InputStream openHttpsStream(String urlText) throws Exception {
-        URL url = new URL(urlText);
-        String path = url.getPath();
-        boolean approvedPath = "/__updates/releases".equals(path)
-                || path.matches(
-                        "^/__updates/assets/android-v1\\.0\\.\\d+/app-debug\\.apk(?:\\.sha256)?$"
-                );
-        if (!"https".equalsIgnoreCase(url.getProtocol())
-                || !UPDATE_RELAY_HOST.equalsIgnoreCase(url.getHost())
-                || url.getPort() != -1
-                || url.getUserInfo() != null
-                || url.getQuery() != null
-                || url.getRef() != null
-                || !approvedPath) {
-            throw new IOException("Update URL is not an approved Worker relay HTTPS address.");
-        }
-
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setConnectTimeout(15000);
-        connection.setReadTimeout(30000);
-        connection.setInstanceFollowRedirects(false);
-        connection.setRequestProperty("User-Agent", "AI-Council-Android-Updater");
-        connection.setRequestProperty(
-                "Accept",
-                "application/json, application/vnd.android.package-archive, text/plain;q=0.9, */*;q=0.8"
+        return AndroidUpdateRelay.openHttpsStream(
+                urlText,
+                "AI-Council-Android-Updater"
         );
-        connection.setRequestMethod("GET");
-
-        int status = connection.getResponseCode();
-        if (status < 200 || status >= 300) {
-            connection.disconnect();
-            throw new IOException("Worker update relay request failed with HTTP " + status + ".");
-        }
-        return new DisconnectingInputStream(connection, connection.getInputStream());
     }
 
     private String validateUpdateRelayAssetUrl(
@@ -609,18 +577,7 @@ public final class AndroidUpdateManager {
             String expectedTag,
             String expectedAssetName
     ) throws Exception {
-        URL url = new URL(value);
-        String expectedPath = "/__updates/assets/" + expectedTag + "/" + expectedAssetName;
-        if (!"https".equalsIgnoreCase(url.getProtocol())
-                || !UPDATE_RELAY_HOST.equalsIgnoreCase(url.getHost())
-                || url.getPort() != -1
-                || url.getUserInfo() != null
-                || url.getQuery() != null
-                || url.getRef() != null
-                || !expectedPath.equals(url.getPath())) {
-            throw new IOException("The release asset URL is not an approved Worker relay asset.");
-        }
-        return value;
+        return AndroidUpdateRelay.validateAssetUrl(value, expectedTag, expectedAssetName);
     }
 
     private PackageInfo getPackageInfo(String packageName) throws PackageManager.NameNotFoundException {
@@ -679,21 +636,5 @@ public final class AndroidUpdateManager {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 
-    private static final class DisconnectingInputStream extends java.io.FilterInputStream {
-        private final HttpURLConnection connection;
 
-        DisconnectingInputStream(HttpURLConnection connection, InputStream input) {
-            super(input);
-            this.connection = connection;
-        }
-
-        @Override
-        public void close() throws IOException {
-            try {
-                super.close();
-            } finally {
-                connection.disconnect();
-            }
-        }
-    }
 }
