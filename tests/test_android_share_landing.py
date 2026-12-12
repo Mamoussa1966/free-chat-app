@@ -61,7 +61,7 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
 
     # The immutable owner-signed v1.0.19 release is published and served
     # by all public Android download entry points.
-    assert "appVersionCode=18" in version
+    assert "appVersionCode=19" in version
     assert "appVersionName=1.0.19" in version
     assert "android-v1.0.19/app-debug.apk" in APK_URL
     assert ("android-v1.0." + "15") not in page
