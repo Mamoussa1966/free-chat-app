@@ -11236,3 +11236,17 @@ The previous statement that PR #253 was OPEN / CI PENDING is superseded:
 - The dispatch-workflow merge does not deploy the Worker or merge PR #252. No Cloudflare token/secret, Worker setting, billing/plan setting, DNS, production application source/traffic or APK was changed. No paid operation or provider call occurred.
 - Cloudflare compatibility Proxy remains NOT DEPLOYED and API 23 against the new Worker remains NOT TESTED. Account Free/$0 status remains `PARTIAL_UNVERIFIED`; no repeated billing inspection was requested.
 - Evidence detail: `evidence/continuation/20261212-cloudflare-worker-dispatch-pr253-preflight.md`, updated evidence commit `ec9a671256e118dc6345643f78b229fd30e24d15`.
+
+
+### Final post-merge validation — Production SHA `d4e2dcda7585015340d384c179a672db3ee1d1cc`
+
+All five automatic post-merge workflows have completed successfully on the exact new Production SHA:
+
+- AI Council CI [#48990640078](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990640078): SUCCESS.
+- Read-only Controlled Account Acceptance [#48990639737](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639737): workflow execution SUCCESS. Its embedded account classification was not inspected in this checkpoint; preserve Cloudflare Free/Paid and account-wide $0 as `PARTIAL_UNVERIFIED` rather than inferring a result from the job conclusion.
+- HOTFIX164.15 [#48990639707](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639707): SUCCESS.
+- HOTFIX164.16 [#48990639685](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639685): SUCCESS.
+- HOTFIX164.17 [#48990639716](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639716): SUCCESS.
+
+The manual-only deployment workflow is active in the default branch (workflow ID `451232408`). PR #252 remains OPEN / UNMERGED. The compatibility proxy is still NOT DEPLOYED; no Cloudflare write or secret mutation occurred. Android API 23 against the new Worker remains NOT TESTED. Existing API 26/API 35 PASS evidence remains unchanged and no retest was run.
+- Latest standalone evidence update commit: `d03e2c42f04e3ffea4037775e9f09f8a044dbcea`.
