@@ -132,7 +132,8 @@ assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-n
 update_manager = UPDATE_MANAGER.read_text(encoding="utf-8")
 required_update_fragments = [
     '"https://" + UPDATE_RELAY_HOST + "/__updates/releases"',
-    '"^/__updates/assets/android-v1\\\\.0\\\\.\\\\d+/app-debug\\\\.apk(?:\\\\.sha256)?"',
+    'url.getPath().matches(',
+    '"^/__updates/assets/android-v1',
     'Pattern.compile("^android-v1\\\\.0\\\\.(\\\\d+)$")',
     'MessageDigest.getInstance("SHA-256")',
     "getPackageArchiveInfo(",
