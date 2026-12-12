@@ -11169,3 +11169,9 @@ The exact Production AI Council CI run [#48897610696](https://github.com/Mamouss
 - No Worker source/settings/traffic, Cloudflare billing, Supabase/Auth/RLS/database, secrets, permissions, signing material, user data, or account settings changed. No paid provider/API/runner/service or inference was used; strict $0 preserved.
 - Owner release decision remains **PUBLIC BETA — GO**. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. No closed gate was reopened.
 
+
+
+### Standalone acceptance report integrity
+- Report: `evidence/continuation/20261212-android-auto-update-api23-api26-api35-final-reconciliation.md`.
+- GitHub blob SHA: `ecec9ec3a982b3f3ab54e2c55b7088c999952c65`.
+- Independently computed report SHA-256: `c7cb077c4e012c267b21e6a6882940ca22997784e000323a920334a0fb3c214a`.
