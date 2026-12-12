@@ -11222,3 +11222,17 @@ The exact Production AI Council CI run [#48897610696](https://github.com/Mamouss
 - Existing `ai-council-cloudflare-canary`, Production app/runtime/traffic, DNS, immutable Android v1.0.17, TLS validation, credentials, secrets, permissions, data and billing were not changed. No provider calls or paid operations occurred.
 - Standalone report: `evidence/continuation/20261212-cloudflare-worker-dispatch-pr253-preflight.md`; evidence commit `d94a2c500b7e7b3fea23bf3df5a08c766ff28caf`.
 - Owner release decision `PUBLIC BETA — GO` remains unchanged; this is CI-control-plane preparation only, not a deployment or Android acceptance result.
+
+
+### Superseding dispatch-workflow checkpoint — PR #253 merged
+
+The previous statement that PR #253 was OPEN / CI PENDING is superseded:
+
+- PR [#253](https://github.com/Mamoussa1966/free-chat-app/pull/253) passed exact-head AI Council CI [#48990376375](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990376375) and was squash-merged at `d4e2dcda7585015340d384c179a672db3ee1d1cc`.
+- Production branch `gitops-v0.4-final` was re-read at that exact SHA. The merge changes only `.github/workflows/cloudflare-streamlit-compat-deploy.yml`.
+- GitHub Actions now returns the deploy workflow as `active`, workflow ID `451232408`. Its only trigger is manual `workflow_dispatch`, with an exact-ref guard for `cloudflare/streamlit-compat-api23-20261212`.
+- Exact post-merge Production runs HOTFIX164.15 [#48990639707](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639707), HOTFIX164.16 [#48990639685](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639685), and HOTFIX164.17 [#48990639716](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639716) are SUCCESS. AI Council CI [#48990640078](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990640078) and read-only Controlled Account Acceptance [#48990639737](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639737) are IN_PROGRESS at this checkpoint.
+- PR #252 remains OPEN / UNMERGED at `be518bf61505aa8f2c660695d21096870302fcd9`; its exact-head Worker checks [#48988643155](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48988643155) and AI Council CI [#48988643148](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48988643148) are SUCCESS.
+- The dispatch-workflow merge does not deploy the Worker or merge PR #252. No Cloudflare token/secret, Worker setting, billing/plan setting, DNS, production application source/traffic or APK was changed. No paid operation or provider call occurred.
+- Cloudflare compatibility Proxy remains NOT DEPLOYED and API 23 against the new Worker remains NOT TESTED. Account Free/$0 status remains `PARTIAL_UNVERIFIED`; no repeated billing inspection was requested.
+- Evidence detail: `evidence/continuation/20261212-cloudflare-worker-dispatch-pr253-preflight.md`, updated evidence commit `ec9a671256e118dc6345643f78b229fd30e24d15`.
