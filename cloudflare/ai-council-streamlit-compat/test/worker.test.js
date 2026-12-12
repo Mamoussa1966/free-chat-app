@@ -114,3 +114,79 @@ test("upstream failures return a sanitized 502", async () => {
     });
   });
 });
+
+test("Streamlit share-auth redirect is rewritten onto the isolated Worker with a proxied callback", async () => {
+  const shareUrl = "https://share.streamlit.io/-/auth/app?redirect_uri="
+    + encodeURIComponent(`${UPSTREAM}/`);
+  await withFetch(async () => new Response(null, {
+    status: 302,
+    headers: { location: shareUrl },
+  }), async () => {
+    const response = await worker.fetch(new Request(`${WORKER}/`));
+    const location = new URL(response.headers.get("location"));
+    assert.equal(location.origin, WORKER);
+    assert.equal(location.pathname, `/_compat_upstream/share.streamlit.io/-/auth/app`);
+    assert.equal(location.searchParams.get("redirect_uri"), `${WORKER}/`);
+  });
+});
+
+test("share-auth route is pinned to share.streamlit.io and restores the fixed app callback", async () => {
+  await withFetch(async request => {
+    const target = new URL(request.url);
+    assert.equal(target.origin, "https://share.streamlit.io");
+    assert.equal(target.pathname, "/-/auth/app");
+    assert.equal(target.searchParams.get("redirect_uri"), `${UPSTREAM}/`);
+    assert.equal(request.headers.get("origin"), UPSTREAM);
+    return new Response(null, {
+      status: 302,
+      headers: { location: `${UPSTREAM}/?auth=complete` },
+    });
+  }, async () => {
+    const response = await worker.fetch(new Request(
+      `${WORKER}/_compat_upstream/share.streamlit.io/-/auth/app?redirect_uri=`
+        + encodeURIComponent(`${WORKER}/`)
+    ));
+    assert.equal(response.headers.get("location"), `${WORKER}/?auth=complete`);
+  });
+});
+
+test("share-auth cookies are namespaced and never forwarded to the app upstream", async () => {
+  await withFetch(async request => {
+    assert.equal(request.headers.get("cookie"), "share_session=xyz");
+    return new Response("share ok");
+  }, async () => {
+    const response = await worker.fetch(new Request(
+      `${WORKER}/_compat_upstream/share.streamlit.io/-/auth/app`,
+      { headers: { cookie: "app_session=abc; __aic_share_share_session=xyz" } }
+    ));
+    assert.equal(response.status, 200);
+  });
+});
+
+test("app upstream requests do not receive isolated share-auth cookies", async () => {
+  await withFetch(async request => {
+    assert.equal(request.headers.get("cookie"), "app_session=abc");
+    return new Response("app ok");
+  }, async () => {
+    const response = await worker.fetch(new Request(`${WORKER}/api`, {
+      headers: { cookie: "app_session=abc; __aic_share_share_session=xyz" },
+    }));
+    assert.equal(response.status, 200);
+  });
+});
+
+test("share-auth Set-Cookie values are namespaced and Domain attributes are removed", async () => {
+  await withFetch(async () => {
+    const headers = new Headers();
+    headers.append("set-cookie", "share_session=xyz; Domain=streamlit.io; Path=/; Secure; HttpOnly; SameSite=Lax");
+    return new Response(null, { status: 302, headers });
+  }, async () => {
+    const response = await worker.fetch(new Request(`${WORKER}/_compat_upstream/share.streamlit.io/-/auth/app`));
+    const cookie = response.headers.get("set-cookie") || "";
+    assert.match(cookie, /__aic_share_share_session=xyz/);
+    assert.doesNotMatch(cookie, /Domain=streamlit.io/i);
+    assert.match(cookie, /Path=\//i);
+    assert.match(cookie, /HttpOnly/i);
+    assert.match(cookie, /Secure/i);
+  });
+});
