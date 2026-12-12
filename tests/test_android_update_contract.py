@@ -403,6 +403,7 @@ def test_api23_webview_tls_messages_are_diagnostic_only_for_native_updater():
     assert "unattributed_webview_tls_warning_observed" in api23_branch
     assert "raise AcceptanceBlocked" not in api23_branch
     assert "no WebView X509Util message is treated as an updater transport failure" in script
+    assert "last_webview_tls_scan_at >= 10" in script
 
 
 def test_android_service_wait_rejects_the_literal_not_found_state():
