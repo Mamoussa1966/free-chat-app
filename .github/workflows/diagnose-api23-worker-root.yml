@@ -1,0 +1,86 @@
+name: Diagnose API 23 Worker and Streamlit root response
+
+on:
+  push:
+    branches:
+      - diagnostics/api23-upstream-vs-worker-root-20261213
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Compare pinned Streamlit origin and Worker app root
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out diagnostic commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Probe both fixed HTTPS origins without changing either service
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/worker-root-diagnostic
+          python3 - <<'PY'
+          import json
+          import re
+          import subprocess
+          from pathlib import Path
+
+          targets = {
+              "streamlit_root": "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/",
+              "worker_root": "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev/",
+              "streamlit_health": "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/_stcore/health",
+              "worker_health": "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev/_stcore/health",
+              "worker_compat_health": "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev/__compat_health",
+          }
+          output = Path("artifacts/worker-root-diagnostic")
+          report = {"schema": "api23-worker-upstream-root-diagnostic/v1", "probes": {}}
+          for name, url in targets.items():
+              body = output / f"{name}.body"
+              cmd = [
+                  "curl", "--silent", "--show-error", "--location",
+                  "--connect-timeout", "15", "--max-time", "45",
+                  "--max-redirs", "8", "--output", str(body),
+                  "--write-out", "%{http_code}\n%{url_effective}\n%{content_type}\n%{size_download}\n",
+                  url,
+              ]
+              result = subprocess.run(cmd, text=True, capture_output=True, check=False)
+              fields = (result.stdout or "").splitlines()
+              status = fields[0] if len(fields) > 0 else "000"
+              final_url = fields[1] if len(fields) > 1 else ""
+              content_type = fields[2] if len(fields) > 2 else ""
+              size = fields[3] if len(fields) > 3 else "0"
+              raw = body.read_text(encoding="utf-8", errors="replace") if body.exists() else ""
+              title = re.search(r"<title[^>]*>(.*?)</title>", raw, re.I | re.S)
+              report["probes"][name] = {
+                  "requested_url": url,
+                  "http_status": status,
+                  "final_url": final_url,
+                  "content_type": content_type,
+                  "body_bytes": size,
+                  "curl_exit_code": result.returncode,
+                  "html_title": re.sub(r"\s+", " ", title.group(1)).strip()[:180] if title else "",
+                  "contains_unexpected_application_error": "Unexpected Application Error" in raw,
+                  "contains_not_found_text": bool(re.search(r"404 Not Found|Not Found", raw, re.I)),
+                  "contains_streamlit_root_marker": bool(re.search(r"id=[\"']root[\"']|class=[\"'][^\"]*stApp", raw, re.I)),
+                  "body_prefix": re.sub(r"\s+", " ", raw[:500]).strip(),
+              }
+              if body.exists():
+                  body.unlink()
+          (output / "result.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          print(json.dumps(report, indent=2, ensure_ascii=False))
+          PY
+
+      - name: Upload sanitized root-response diagnosis
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api23-worker-root-diagnostic-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/worker-root-diagnostic/result.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
