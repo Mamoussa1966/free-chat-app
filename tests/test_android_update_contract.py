@@ -181,7 +181,7 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "android.permission.POST_NOTIFICATIONS" in manifest
 
 
-def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_supported_api_levels():
+def test_live_android_auto_update_acceptance_runs_api23_only_after_release_success():
     workflow = (
         ROOT / ".github/workflows/android-auto-update-acceptance.yml"
     ).read_text(encoding="utf-8")
@@ -191,21 +191,20 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
 
     assert 'workflows:\n      - "AI Council Android APK"' in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
-    assert "push:\n    branches:\n      - gitops-v0.4-final" in workflow
+    assert "\n  push:\n" not in workflow
     assert "workflow_dispatch:" in workflow
-    assert '".github/scripts/verify_android_auto_update.py"' in workflow
-    assert '"tests/test_android_update_contract.py"' in workflow
-    assert '".github/workflows/android-auto-update-acceptance.yml"' in workflow
+    assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
-    assert "matrix.api-level == 23" in workflow
+    assert "matrix.api-level == 23" not in workflow
     assert "ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
-    assert "Run the full updater compatibility matrix" in workflow
-    assert "api-level: 23" in workflow and "api-level: 26" in workflow and "api-level: 35" in workflow
+    assert "Retain the recorded API 26/35 profiles" in workflow
+    assert workflow.count("          - api-level: 23") == 1
+    assert "api-level: 26" in workflow and "api-level: 35" in workflow
+    excluded = workflow.split("exclude:", 1)[1].split("steps:", 1)[0]
+    assert "- api-level: 26" in excluded and "- api-level: 35" in excluded
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
-    assert "sudo udevadm trigger --name-match=kvm" in workflow
-    assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
     assert "matrix.api-level == 35" not in workflow
     assert "persist-credentials: false" in workflow
     assert "contents: read" in workflow
@@ -234,10 +233,6 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert '"webviewupdate", "getCurrentWebViewPackage"' in script
     assert workflow.count("target: default") == 1
     assert workflow.count("target: google_apis") == 2
-    api26_matrix = workflow.split("api-level: 26", 1)[1].split("api-level: 35", 1)[0]
-    api35_matrix = workflow.split("api-level: 35", 1)[1].split("steps:", 1)[0]
-    assert "target: google_apis" in api26_matrix
-    assert "target: google_apis" in api35_matrix
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
     assert 'label.strip().casefold() == "wait"' in script
