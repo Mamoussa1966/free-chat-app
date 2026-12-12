@@ -378,8 +378,8 @@ def tap_api23_in_app_update_button(current_code: int, report: dict[str, object])
 
     size_output = adb("shell", "wm", "size")
     density_output = adb("shell", "wm", "density")
-    size_matches = re.findall(r"(?:Physical|Override) size:\\s*(\\d+)x(\\d+)", size_output)
-    density_matches = re.findall(r"(?:Physical|Override) density:\\s*(\\d+)", density_output)
+    size_matches = re.findall(r"(?:Physical|Override) size:\s*(\d+)x(\d+)", size_output)
+    density_matches = re.findall(r"(?:Physical|Override) density:\s*(\d+)", density_output)
     if not size_matches or not density_matches:
         raise RuntimeError(
             "Could not derive API 23 display geometry for the native Install update button. "
