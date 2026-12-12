@@ -463,7 +463,7 @@ jobs:
               report["catalog"] = {
                   "status": response.status,
                   "card_opens_download_landing": True,
-                  "version": "1.0.17",
+                  "version": "1.0.19",
                   "button_download_sha256": clicked_sha,
                   "button_download_matches_release": True
               }
