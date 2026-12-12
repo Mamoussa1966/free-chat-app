@@ -37,11 +37,12 @@ test("proxy target remains fixed even when a client supplies an external URL par
   });
 });
 
-test("same-origin and referer headers are mapped to the fixed upstream while public host is retained", async () => {
+test("same-origin and referer headers are mapped to the fixed upstream and forwarded host is pinned", async () => {
   await withFetch(async (request) => {
     assert.equal(request.headers.get("origin"), UPSTREAM);
-    assert.equal(request.headers.get("x-forwarded-host"), new URL(WORKER).host);
+    assert.equal(request.headers.get("x-forwarded-host"), new URL(UPSTREAM).host);
     assert.equal(request.headers.get("x-forwarded-proto"), "https");
+    assert.equal(request.headers.get("forwarded"), null);
     assert.equal(request.headers.get("referer"), `${UPSTREAM}/chat/123`);
     assert.equal(request.headers.get("cookie"), "session=abc");
     return new Response("ok");
@@ -86,7 +87,8 @@ test("WebSocket upgrade is forwarded for Streamlit transport without a hop-by-ho
     assert.equal(request.method, "GET");
     assert.equal(request.headers.get("upgrade"), "websocket");
     assert.equal(request.headers.get("connection"), null);
-    assert.equal(request.headers.get("origin"), UPSTREAM);
+    assert.equal(request.headers.get("origin"), null);
+    assert.equal(request.headers.get("x-forwarded-host"), new URL(UPSTREAM).host);
     return new Response("upgrade forwarded", { status: 200 });
   }, async () => {
     const request = new Request(`${WORKER}/_stcore/stream`, {
@@ -137,8 +139,8 @@ test("share-auth route is pinned to share.streamlit.io and restores the fixed ap
     assert.equal(target.origin, "https://share.streamlit.io");
     assert.equal(target.pathname, "/-/auth/app");
     assert.equal(target.searchParams.get("redirect_uri"), `${UPSTREAM}/`);
-    assert.equal(request.headers.get("origin"), UPSTREAM);
-    assert.equal(request.headers.get("x-forwarded-host"), new URL(WORKER).host);
+    assert.equal(request.headers.get("origin"), null);
+    assert.equal(request.headers.get("x-forwarded-host"), "share.streamlit.io");
     assert.equal(request.headers.get("x-forwarded-proto"), "https");
     return new Response(null, {
       status: 302,
