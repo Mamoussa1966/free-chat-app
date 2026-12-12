@@ -11278,3 +11278,16 @@ The manual-only deployment workflow is active in the default branch (workflow ID
 - The assistant's connected tools expose no GitHub Actions dispatch or Cloudflare deploy write operation, so no manual dispatch/deployment was executed. The remaining control-plane action is one manual Run workflow on exact ref `cloudflare/streamlit-compat-api23-20261212`; this is a tooling limitation, not a billing/card verification request.
 - Compatibility Proxy remains NOT DEPLOYED; Android API 23 against it remains NOT TESTED. Existing API 26/API 35 PASS evidence is unchanged and must not be repeated.
 - Detailed correction report: `evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md`; SHA-256 `fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0`; report commit `d6eba40314497d546b0b20b7fda132a45a3e38dc`.
+
+
+---
+
+## 2026-12-12 — Android API 23 WebView partial result; root page NOT PROVEN
+
+- Isolated Worker endpoint: `https://ai-council-streamlit-compat.electroplating-engineer.workers.dev`; deployed Version ID `f66f7371-5a7c-46de-8ffc-6a99bf9b7ede`.
+- API 23 TLS-only workflow #48997329031: SUCCESS; artifact #16627054368; SHA-256 `841d6698dfbc67c72ce0de634cb95d3a7401ad3f5900ad2001326aafeae9e916`. Platform TLS 1.2 trust and default hostname verification PASS.
+- Real WebView workflow #48999981566: FAILURE / functional result NOT PROVEN; artifact #16628230308, SHA-256 `1af7109fd7d5975ee998467d6b9f22160bd5b4fda9cd33075e1dda56d95f39db`. Artifact confirms `TLS_HANDSHAKE_PASS` and `WEBVIEW_HEALTH_PASS`, but has no root-start/commit/readiness or terminal PASS line; harness ended `NOT_EXECUTED_PROBE_TIMEOUT`. This is not a TLS trust failure and not an application acceptance PASS.
+- PR #255 merged at `0bb5e67f9b2151428e9bb8684f9afced18efc5c6`; its merged source includes share-auth redirect proxy and cookie hardening changes that post-date deployed Worker Version ID `f66f7371-5a7c-46de-8ffc-6a99bf9b7ede`. The updated Worker source has not yet been redeployed/proven live.
+- Next bounded technical step: update the dedicated exact-ref deploy branch so its push-triggered workflow can run Worker contract tests + Wrangler dry-run and deploy only `ai-council-streamlit-compat`; then perform one API 23 WebView rerun against the new version and require `WEBVIEW_ROOT_PASS` + `RESULT=PASS` as well as TLS and health evidence.
+- No APK rebuild/publication, app URL change, DNS/traffic change, existing canary change, secret/permission/billing mutation, provider call, or paid operation occurred. API 26/API 35 PASS and owner cost attestation remain closed; repeated billing/card reread remains CLOSED — DO NOT REPEAT.
+- Standalone report: [`evidence/continuation/20261212-api23-webview-root-not-proven.md`](../20261212-api23-webview-root-not-proven.md); SHA-256 `ee9f580d7231e93653c4a4e9b571eaf33ae214823d5a1096c0ec0648c5c907e7`.
