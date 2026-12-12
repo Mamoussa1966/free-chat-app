@@ -37,12 +37,11 @@ test("proxy target remains fixed even when a client supplies an external URL par
   });
 });
 
-test("same-origin header maps to the fixed upstream without synthetic proxy host headers", async () => {
+test("same-origin and referer headers are mapped to the fixed upstream while public host is retained", async () => {
   await withFetch(async (request) => {
     assert.equal(request.headers.get("origin"), UPSTREAM);
-    assert.equal(request.headers.get("x-forwarded-host"), null);
-    assert.equal(request.headers.get("x-forwarded-proto"), null);
-    assert.equal(request.headers.get("forwarded"), null);
+    assert.equal(request.headers.get("x-forwarded-host"), new URL(WORKER).host);
+    assert.equal(request.headers.get("x-forwarded-proto"), "https");
     assert.equal(request.headers.get("referer"), `${UPSTREAM}/chat/123`);
     assert.equal(request.headers.get("cookie"), "session=abc");
     return new Response("ok");
@@ -87,7 +86,7 @@ test("WebSocket upgrade is forwarded for Streamlit transport without a hop-by-ho
     assert.equal(request.method, "GET");
     assert.equal(request.headers.get("upgrade"), "websocket");
     assert.equal(request.headers.get("connection"), null);
-    assert.equal(request.headers.get("origin"), null);
+    assert.equal(request.headers.get("origin"), UPSTREAM);
     return new Response("upgrade forwarded", { status: 200 });
   }, async () => {
     const request = new Request(`${WORKER}/_stcore/stream`, {
@@ -138,9 +137,9 @@ test("share-auth route is pinned to share.streamlit.io and restores the fixed ap
     assert.equal(target.origin, "https://share.streamlit.io");
     assert.equal(target.pathname, "/-/auth/app");
     assert.equal(target.searchParams.get("redirect_uri"), `${UPSTREAM}/`);
-    assert.equal(request.headers.get("origin"), null);
-    assert.equal(request.headers.get("x-forwarded-host"), null);
-    assert.equal(request.headers.get("x-forwarded-proto"), null);
+    assert.equal(request.headers.get("origin"), UPSTREAM);
+    assert.equal(request.headers.get("x-forwarded-host"), new URL(WORKER).host);
+    assert.equal(request.headers.get("x-forwarded-proto"), "https");
     return new Response(null, {
       status: 302,
       headers: { location: `${UPSTREAM}/?auth=complete` },
@@ -164,6 +163,31 @@ test("share-auth cookies are namespaced and never forwarded to the app upstream"
       { headers: { cookie: "app_session=abc; __aic_share_share_session=xyz" } }
     ));
     assert.equal(response.status, 200);
+  });
+});
+
+test("the exact Streamlit login callback restores namespaced Share Auth cookies and prefers them over stale app duplicates", async () => {
+  await withFetch(async request => {
+    assert.equal(new URL(request.url).origin, UPSTREAM);
+    assert.equal(new URL(request.url).pathname, "/-/login");
+    assert.equal(
+      request.headers.get("cookie"),
+      "_streamlit_csrf=share-csrf; streamlit_session=share-session; proxy-tracking-id=app-tracking"
+    );
+    return new Response("login callback accepted");
+  }, async () => {
+    const response = await worker.fetch(new Request(`${WORKER}/-/login`, {
+      headers: {
+        cookie: [
+          "streamlit_session=stale-app-session",
+          "proxy-tracking-id=app-tracking",
+          "__aic_share__streamlit_csrf=share-csrf",
+          "__aic_share_streamlit_session=share-session"
+        ].join("; ")
+      }
+    }));
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "login callback accepted");
   });
 });
 
