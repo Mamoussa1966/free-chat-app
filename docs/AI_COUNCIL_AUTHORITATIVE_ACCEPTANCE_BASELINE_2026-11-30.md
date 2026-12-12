@@ -11292,3 +11292,19 @@ The manual-only deployment workflow is active in the default branch (workflow ID
 - No account reread, workflow rerun, provider call, Cloudflare/Worker/DNS/traffic write, secret/permission change, Production write, deployment, APK change, or PR merge was performed.
 - Production HEAD was re-read as `d4e2dcda7585015340d384c179a672db3ee1d1cc`; PR #252 remains OPEN / UNMERGED. This is documentation-only and does not alter production.
 - Standalone closure report: `evidence/continuation/20261212-owner-closed-repeated-billing-auto-read.md`; SHA-256 `1cffb21192bcaf1bb7c1839a82506f06abe2c9bdaafd115ac8eaf098a407b8e1`; report commit `59bb1453f5c6f2b268225d0ff91960624e97e797`.
+
+---
+
+## 2026-12-12 — Isolated compatibility Worker deployed; Android API 23 TLS trust PASS; WebView smoke in progress
+
+- Production `gitops-v0.4-final` HEAD was re-read as `5c6d90382ae364255fec519d0078c7fc982f57bc`.
+- PR #252 (isolated `ai-council-streamlit-compat` Worker source/tests) is MERGED at `0691b876bcf01bffc5fa5769cb8c94ded7c68bfd`.
+- PR #254 (manual-only account reads and exact-branch Worker deploy workflow) is MERGED at `5c6d90382ae364255fec519d0078c7fc982f57bc`.
+- Deployment workflow #48997329032 completed SUCCESS from exact branch `cloudflare/streamlit-compat-api23-20261212`, source head `22531b45e9e6334aab8752f69f493258f0398f31`. It passed all eight isolated Worker contract tests, Wrangler dry-run, and deployment of only `ai-council-streamlit-compat`.
+- Deployed endpoint: `https://ai-council-streamlit-compat.electroplating-engineer.workers.dev`; Cloudflare Version ID `f66f7371-5a7c-46de-8ffc-6a99bf9b7ede`.
+- Android API 23 TLS-only probe #48997329031 completed SUCCESS. Artifact #16627054368, SHA-256 `841d6698dfbc67c72ce0de634cb95d3a7401ad3f5900ad2001326aafeae9e916`. Evidence confirms TLS 1.2, platform trust validation PASS, default HTTPS hostname verification PASS, and three-certificate peer chain. This probe deliberately sent no HTTP request; it proves TLS transport only, not WebView/proxy behavior.
+- PR #255 is open at head `e6d4bd138a001002772e0c244a1c6db82f6722fc`, adding a separate API 23 WebView smoke test for synthetic unauthenticated GETs to `/__compat_health` and `/`. AI Council CI #48999981587 is SUCCESS. API 23 WebView run #48999981566 remains IN_PROGRESS; do not merge PR #255 until the Android emulator check reaches a terminal result and its artifact is inspected.
+- The WebView smoke test does not yet establish full Streamlit session continuity, WebSockets, cookies, XSRF, uploads, or signed APK compatibility. No Android app URL/APK change is included in this Worker test phase.
+- No change was made to the existing `ai-council-cloudflare-canary`, production DNS/routes/traffic, Android APK, signing keys, secrets, permissions, billing settings, or production app URL. No paid API/provider call, Workers AI inference, paid upgrade, or paid fallback was used.
+- Owner cost attestation remains `OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD`. The repeated automated billing/card reread remains `CLOSED_NOT_REQUIRED_DO_NOT_REPEAT`; do not reopen or repeat it. Historical account telemetry `PARTIAL_UNVERIFIED` remains historical and does not override the owner attestation or reopen G9.
+- Standalone evidence report: `evidence/continuation/20261212-api23-worker-deploy-tls-pass-webview-pending.md`; SHA-256 `f210e09c79842ca775f2a2f6aa139668874d597c68e626cdea7adac210cd093a`; evidence commit `02bdedd5f689c16d05d07c440686e7ca9c21ca8c`.
