@@ -365,10 +365,16 @@ def test_api23_update_uses_visible_native_button_and_proves_package_installer_ha
     assert "abs(blue - 215) <= 3" in script
     assert "def tap_api23_in_app_update_button(" in script
     assert "foreground_installer_line(installer_markers)" in script
+    assert "recent_package_installer_activity_event" in script
     assert "if tap_count <= 0:" in script
     assert "PackageInstaller appeared before the explicit in-app button tap" in script
     assert "api23_package_installer_opened_after_native_button_tap" in script
     assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in script
+    assert "if last_button is not None and tap_count == 0:" in script
+    assert "handoff_deadline = time.monotonic() + 60" in script
+    assert "next_tap_at" not in script
+    assert "api23-current-screen.png" in script
+    assert "ready_screenshot_path.write_bytes(screen_path.read_bytes())" in script
     assert "tap_api23_in_app_update_button(current_code, report, installer_markers)" in script
     assert 'api23-in-app-update-ready.png' in script
     assert "staged_marker =" not in script and "tap_marker =" not in script
@@ -378,6 +384,23 @@ def test_api23_update_uses_visible_native_button_and_proves_package_installer_ha
     matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
     assert matrix.count("api-level: 23") == 1
     assert "api-level: 26" not in matrix and "api-level: 35" not in matrix
+
+
+def test_resumed_activity_line_prefers_the_last_current_activity_record():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert "matches = [" in script
+    assert 'return matches[-1] if matches else ""' in script
+
+
+def test_api23_button_tap_cannot_be_reused_as_package_installer_confirmation():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    tap_helper = script.split("def tap_api23_in_app_update_button(", 1)[1].split("\n\ndef ", 1)[0]
+    assert "tap_count == 0" in tap_helper
+    assert "time.sleep(0.5)" in tap_helper
+    assert "No second tap was sent" in tap_helper
+    assert "api23_package_installer_activity_event" in tap_helper
+    assert "confirmation_tapped = True" in script
+    assert "package_installer_confirmation_approved_by_test_device" in script
 
 def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_installer_evidence():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")

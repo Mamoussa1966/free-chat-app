@@ -200,11 +200,12 @@ def wait_for_node(
 
 
 def resumed_activity_line(activity_state: str) -> str:
-    """Return only the ActivityManager's actual top/resumed activity record."""
-    for line in activity_state.splitlines():
-        if "mResumedActivity" in line or "topResumedActivity" in line:
-            return line.strip()
-    return ""
+    """Return the last top/resumed record, which is the current foreground Activity."""
+    matches = [
+        line.strip() for line in activity_state.splitlines()
+        if "mResumedActivity" in line or "topResumedActivity" in line
+    ]
+    return matches[-1] if matches else ""
 
 
 def collect_android_launch_diagnostics() -> dict[str, str]:
@@ -383,25 +384,51 @@ def foreground_installer_line(installer_markers: tuple[str, ...]) -> str:
     return ""
 
 
+def recent_package_installer_activity_event(
+    installer_markers: tuple[str, ...], previous_activity_log: str
+) -> str:
+    """Return a new ActivityManager START/Displayed event for PackageInstaller."""
+    current_log = adb(
+        "logcat", "-d", "-t", "1000", "-s",
+        "ActivityManager:I", "ActivityTaskManager:I", check=False
+    )
+    previous_lines = set(previous_activity_log.splitlines())
+    for line in reversed(current_log.splitlines()):
+        folded = line.casefold()
+        if line in previous_lines:
+            continue
+        if not any(marker in folded for marker in installer_markers):
+            continue
+        if "start u0" in folded or "displayed " in folded:
+            return line.strip()
+    return ""
+
+
 def tap_api23_in_app_update_button(
     current_code: int,
     report: dict[str, object],
     installer_markers: tuple[str, ...],
 ) -> None:
-    """Tap the visible native ready button and require the PackageInstaller hand-off.
+    """Tap the ready button exactly once and hand confirmation to the separate installer step.
 
     v1.0.19 is the installed source APK and predates v1.0.20's updater log markers.
-    The installed source therefore cannot emit UPDATE_STAGED or
-    UPDATE_INSTALL_BUTTON_TAPPED. Detect the native button on screen, tap its measured
-    bounds, and prove the real hand-off by observing the foreground PackageInstaller.
+    The source therefore cannot emit UPDATE_STAGED or UPDATE_INSTALL_BUTTON_TAPPED.
+    Preserve the first ready-state screenshot, issue one tap only, and stop tapping as soon
+    as ActivityManager reports the PackageInstaller hand-off. Never let a retry tap confirm
+    the Android installer screen accidentally.
     """
     deadline = time.monotonic() + WAIT_SECONDS
-    screenshot_path = ARTIFACTS / "api23-in-app-update-ready.png"
+    screen_path = ARTIFACTS / "api23-current-screen.png"
+    ready_screenshot_path = ARTIFACTS / "api23-in-app-update-ready.png"
+    previous_activity_log = adb(
+        "logcat", "-d", "-t", "1000", "-s",
+        "ActivityManager:I", "ActivityTaskManager:I", check=False
+    )
     tap_count = 0
     last_resumed = ""
     last_button: dict[str, object] | None = None
     last_tap: list[int] | None = None
-    next_tap_at = 0.0
+    handoff_deadline: float | None = None
 
     while time.monotonic() < deadline:
         installer = foreground_installer_line(installer_markers)
@@ -420,37 +447,61 @@ def tap_api23_in_app_update_button(
             capture_screenshot(ARTIFACTS / "api23-after-in-app-install-tap.png")
             return
 
+        installer_event = recent_package_installer_activity_event(
+            installer_markers, previous_activity_log
+        )
+        if installer_event:
+            if tap_count <= 0:
+                raise RuntimeError(
+                    "PackageInstaller ActivityManager event appeared before the explicit "
+                    "in-app button tap; rejecting the update acceptance as unproven."
+                )
+            report["in_app_update_install_button_tapped_by_test_device"] = True
+            report["api23_package_installer_opened_after_native_button_tap"] = True
+            report["api23_package_installer_activity_event"] = installer_event
+            report["api23_install_button_tap_count"] = tap_count
+            report["api23_install_button_last_tap_px"] = last_tap
+            report["api23_ready_button_observation"] = last_button
+            capture_screenshot(ARTIFACTS / "api23-package-installer-opened.png")
+            return
+
         state = adb("shell", "dumpsys", "activity", "activities", check=False)
         last_resumed = resumed_activity_line(state)
         app_is_foreground = (
             PACKAGE.casefold() in last_resumed.casefold()
             and "mainactivity" in last_resumed.casefold()
         )
-        if app_is_foreground:
-            if not capture_screenshot(screenshot_path):
+        if app_is_foreground and tap_count == 0:
+            if not capture_screenshot(screen_path):
                 raise RuntimeError("Could not capture API 23 screen while locating the native update button.")
-            last_button = find_api23_ready_button(screenshot_path)
-            now = time.monotonic()
-            if last_button is not None and now >= next_tap_at:
+            last_button = find_api23_ready_button(screen_path)
+            if last_button is not None:
+                ready_screenshot_path.write_bytes(screen_path.read_bytes())
                 x1, y1, x2, y2 = last_button["bounds_px"]
                 tap_x = (int(x1) + int(x2)) // 2
                 tap_y = (int(y1) + int(y2)) // 2
                 adb("shell", "input", "tap", str(tap_x), str(tap_y))
-                tap_count += 1
+                tap_count = 1
                 last_tap = [tap_x, tap_y]
-                next_tap_at = now + 3.0
+                handoff_deadline = time.monotonic() + 60
                 report["api23_ready_button_observed"] = True
-                report["api23_ready_button_screenshot"] = str(screenshot_path.relative_to(ROOT))
+                report["api23_ready_button_screenshot"] = str(ready_screenshot_path.relative_to(ROOT))
                 report["api23_ready_button_observation"] = last_button
                 report["api23_install_button_tap_count"] = tap_count
                 report["api23_install_button_last_tap_px"] = last_tap
-        time.sleep(1)
+
+        if handoff_deadline is not None and time.monotonic() >= handoff_deadline:
+            raise RuntimeError(
+                "The single explicit tap did not produce a detectable PackageInstaller hand-off "
+                "within 60 seconds. No second tap was sent, to prevent accidentally approving "
+                f"the system confirmation screen. last_resumed={last_resumed}; "
+                f"last_button={last_button}; last_tap={last_tap}."
+            )
+        time.sleep(0.5)
 
     raise RuntimeError(
-        "API 23 did not open Android PackageInstaller after the acceptance harness tapped "
-        "the visible native update button. No WebView X509Util message is treated as an "
-        "updater transport failure because it does not identify the failing URL or client path. "
-        f"taps={tap_count}; last_resumed={last_resumed}; "
+        "API 23 did not expose the native ready button and PackageInstaller hand-off within "
+        f"the acceptance deadline. taps={tap_count}; last_resumed={last_resumed}; "
         f"last_button={last_button}; last_tap={last_tap}."
     )
 
@@ -760,9 +811,9 @@ def main() -> int:
         if not permission_flow_pass:
             raise RuntimeError("The Android install-source permission flow did not complete.")
         if api_level == 23:
-            # Android 6's AOSP image lacks a reliable UiAutomation tree. Wait for the
-            # app's ready-state log, tap the native button's fixed bounds, and require
-            # its real click listener to log the explicit user action before PackageInstaller.
+            # Android 6's AOSP image lacks a reliable UiAutomation tree. Detect the
+            # rendered native ready button, issue one measured tap, and require a
+            # distinct PackageInstaller hand-off before the separate confirmation step.
             tap_api23_in_app_update_button(current_code, report, installer_markers)
             in_app_install_tapped = True
         confirmation_seen = False
@@ -779,13 +830,7 @@ def main() -> int:
             last_activity = adb(
                 "shell", "dumpsys", "activity", "activities", check=False
             )
-            resumed_line = next(
-                (
-                    line for line in last_activity.splitlines()
-                    if "mResumedActivity" in line or "topResumedActivity" in line
-                ),
-                "",
-            )
+            resumed_line = resumed_activity_line(last_activity)
             foreground_is_installer = any(
                 marker in resumed_line.casefold() for marker in installer_markers
             )
