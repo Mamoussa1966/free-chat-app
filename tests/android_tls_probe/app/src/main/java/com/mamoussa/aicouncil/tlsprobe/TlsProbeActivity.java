@@ -1,11 +1,15 @@
 package com.mamoussa.aicouncil.tlsprobe;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.webkit.SslErrorHandler;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -39,6 +43,10 @@ public final class TlsProbeActivity extends Activity {
     private WebView webView;
     private int rootPollAttempts = 0;
     private boolean terminal = false;
+    private boolean rootCheckStarted = false;
+    private boolean rootNavigationStarted = false;
+    private boolean rootNavigationCommitted = false;
+    private int lastLoggedProgressBucket = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -122,6 +130,25 @@ public final class TlsProbeActivity extends Activity {
         webView.getSettings().setDomStorageEnabled(true);
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                if (isWorkerUrl(url) && isRootPath(url)) {
+                    rootNavigationStarted = true;
+                    emit("WEBVIEW_ROOT_START host=" + HOST + " url=" + url);
+                }
+            }
+
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                super.onPageCommitVisible(view, url);
+                if (isWorkerUrl(url) && isRootPath(url)) {
+                    rootNavigationCommitted = true;
+                    emit("WEBVIEW_ROOT_COMMIT host=" + HOST + " url=" + url);
+                    startRootCheck(view);
+                }
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!isWorkerUrl(request.getUrl().toString())) {
                     finishFail("External top-level navigation blocked: "
@@ -150,6 +177,14 @@ public final class TlsProbeActivity extends Activity {
             }
 
             @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel();
+                finishFail("WebView SSL error primary="
+                        + (error == null ? "unknown" : error.getPrimaryError())
+                        + " url=" + (error == null ? "unknown" : error.getUrl()), true);
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 if (terminal || !isWorkerUrl(url)) return;
                 String path = Uri.parse(url).getPath();
@@ -163,14 +198,40 @@ public final class TlsProbeActivity extends Activity {
                                         && value.contains("ok")
                                         && value.contains("true")) {
                                     emit("WEBVIEW_HEALTH_PASS endpoint=" + HEALTH_URL);
+                                    rootPollAttempts = 0;
+                                    rootCheckStarted = false;
+                                    rootNavigationStarted = false;
+                                    rootNavigationCommitted = false;
+                                    lastLoggedProgressBucket = -1;
                                     view.loadUrl(BASE_URL + "/");
+                                    mainHandler.postDelayed(() -> {
+                                        if (!terminal) {
+                                            finishFail("Streamlit root navigation/readiness timed out"
+                                                    + " url=" + view.getUrl()
+                                                    + " progress=" + view.getProgress()
+                                                    + " page_started=" + rootNavigationStarted
+                                                    + " page_committed=" + rootNavigationCommitted, true);
+                                        }
+                                    }, 75000);
                                 } else {
                                     finishFail("Compatibility health response did not match service identity: "
                                             + value, true);
                                 }
                             });
                 } else if ("/".equals(path) || path == null || path.isEmpty()) {
-                    verifyStreamlitRoot(view);
+                    startRootCheck(view);
+                }
+            }
+        });
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int progress) {
+                super.onProgressChanged(view, progress);
+                if (terminal || !isWorkerUrl(view.getUrl()) || !isRootPath(view.getUrl())) return;
+                int bucket = (progress / 25) * 25;
+                if (bucket != lastLoggedProgressBucket) {
+                    lastLoggedProgressBucket = bucket;
+                    emit("WEBVIEW_ROOT_PROGRESS progress=" + progress + " url=" + view.getUrl());
                 }
             }
         });
@@ -179,11 +240,22 @@ public final class TlsProbeActivity extends Activity {
         webView.loadUrl(HEALTH_URL);
     }
 
+    private boolean isRootPath(String url) {
+        String path = Uri.parse(url).getPath();
+        return path == null || path.isEmpty() || "/".equals(path);
+    }
+
+    private void startRootCheck(WebView view) {
+        if (terminal || rootCheckStarted) return;
+        rootCheckStarted = true;
+        verifyStreamlitRoot(view);
+    }
+
     private void verifyStreamlitRoot(WebView view) {
         if (terminal) return;
         view.evaluateJavascript(
                 "(function(){return !!(document.querySelector('#root')"
-                        + " && document.readyState === 'complete');})()",
+                        + " && document.readyState !== 'loading');})()",
                 value -> {
                     if (terminal) return;
                     if ("true".equals(value)) {
@@ -198,7 +270,7 @@ public final class TlsProbeActivity extends Activity {
                                     + " streamlit_root=PASS");
                             terminal = true;
                         });
-                    } else if (++rootPollAttempts < 20) {
+                    } else if (++rootPollAttempts < 30) {
                         mainHandler.postDelayed(() -> verifyStreamlitRoot(view), 1500);
                     } else {
                         finishFail("Streamlit WebView root element did not become ready", true);
