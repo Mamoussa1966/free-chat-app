@@ -1,6 +1,13 @@
 name: AI Council Android Automatic Update Acceptance
 
 on:
+  # Re-run only API 23 when its acceptance harness changes on Production.
+  push:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - ".github/scripts/verify_android_auto_update.py"
+      - ".github/workflows/android-auto-update-acceptance.yml"
   workflow_run:
     workflows:
       - "AI Council Android APK"
