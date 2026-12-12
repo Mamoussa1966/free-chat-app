@@ -194,6 +194,7 @@ def test_foreground_and_background_updaters_share_the_pinned_worker_transport():
         assert "AndroidUpdateRelay.validateAssetUrl" in updater, f"{name} asset validator drifted from Worker relay"
         assert "AndroidUpdateRelay.openHttpsStream" in updater, f"{name} HTTPS transport drifted from Worker relay"
         assert "api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30" not in updater
+        assert "github.com" not in updater
         assert "setInstanceFollowRedirects(true)" not in updater
 
     assert 'ai-council-streamlit-compat.electroplating-engineer.workers.dev' in relay
@@ -202,6 +203,13 @@ def test_foreground_and_background_updaters_share_the_pinned_worker_transport():
     assert "setInstanceFollowRedirects(false)" in relay
     assert "setInstanceFollowRedirects(true)" not in relay
     assert "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30" not in relay
+    assert 'url.getPort() != -1' in relay
+    assert 'url.getUserInfo() != null' in relay
+    assert 'url.getQuery() != null' in relay
+    assert 'url.getRef() != null' in relay
+    assert '!HOST.equalsIgnoreCase(url.getHost())' in relay
+    assert '!expectedPath.equals(url.getPath())' in relay
+    assert 'expectedTag.matches("^android-v1\\\\.0\\\\.\\\\d+$")' in relay
 
 
 def test_live_android_auto_update_acceptance_runs_api23_only_after_release_success():
