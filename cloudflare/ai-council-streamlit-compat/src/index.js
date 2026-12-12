@@ -186,14 +186,38 @@ async function handleAndroidUpdateRequest(request, incoming, path) {
       return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
     }
     try {
-      const target = "https://github.com/Mamoussa1966/free-chat-app/releases/download/" +
-        tag + "/" + assetName;
-      const upstream = await fetch(target, {
+      // Resolve the immutable release asset through GitHub's REST asset API.
+      // browser_download_url can traverse GitHub's release CDN redirect path,
+      // which is not a reliable upstream for Cloudflare Worker subrequests.
+      const releaseResponse = await fetch(
+        "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/" + tag,
+        { headers: {
+          "accept": "application/vnd.github+json",
+          "user-agent": "AI-Council-Android-Update-Relay"
+        } }
+      );
+      if (!releaseResponse.ok) {
+        return json({ ok: false, service: SERVICE, error: "release_asset_unavailable" }, 502);
+      }
+      const release = await releaseResponse.json();
+      if (!release || release.draft !== false || release.prerelease !== false
+          || release.immutable !== true || release.tag_name !== tag || !Array.isArray(release.assets)) {
+        return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
+      }
+      const asset = release.assets.find(item => item && item.name === assetName && item.state === "uploaded");
+      if (!asset || !Number.isInteger(asset.id) || typeof asset.url !== "string"
+          || asset.url !== "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/assets/" + asset.id) {
+        return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
+      }
+      const upstream = await fetch(asset.url, {
         method: "GET",
         redirect: "follow",
-        headers: { "user-agent": "AI-Council-Android-Update-Relay" }
+        headers: {
+          "accept": "application/octet-stream",
+          "user-agent": "AI-Council-Android-Update-Relay"
+        }
       });
-      if (!upstream.ok) {
+      if (!upstream.ok || (upstream.headers.get("content-type") || "").includes("application/json")) {
         return json({ ok: false, service: SERVICE, error: "release_asset_unavailable" }, 502);
       }
       const headers = new Headers({

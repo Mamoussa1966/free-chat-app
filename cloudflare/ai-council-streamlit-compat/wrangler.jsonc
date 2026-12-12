@@ -4,6 +4,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-12",
   "workers_dev": true,
+  "preview_urls": false,
   "observability": {
     "logs": { "enabled": false },
     "traces": { "enabled": false }

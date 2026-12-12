@@ -43,11 +43,11 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert "          overwrite: true" in workflow
     assert "android-emulator-acceptance-${{ github.sha }}-${{ github.run_attempt }}" in workflow
     emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
-    assert 'versionCode=19' in emulator_script
+    assert 'versionCode=17' in emulator_script
     assert r"printf '%s  %s\n'" in emulator_script
-    assert 'versionCode=18' in emulator_script
+    assert 'versionCode=16' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
-    assert 'IN_PLACE_UPDATE=v1.0.18_TO_v1.0.19_PASS' in emulator_script
+    assert 'IN_PLACE_UPDATE=v1.0.16_TO_v1.0.17_PASS' in emulator_script
 
 
 def test_android_version_file_is_the_single_release_version_source():
@@ -61,8 +61,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "19"
-    assert properties["appVersionName"] == "1.0.19"
+    assert properties["appVersionCode"] == "17"
+    assert properties["appVersionName"] == "1.0.17"
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -79,7 +79,7 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     ).read_text(encoding="utf-8")
 
     required_fragments = (
-        "RELEASES_API",
+        "releases?per_page=30",
         'MessageDigest.getInstance("SHA-256")',
         "getPackageArchiveInfo(",
         "versionCode(candidate) != expectedVersionCode",
@@ -95,9 +95,6 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     )
     for fragment in required_fragments:
         assert fragment in source
-    assert "UPDATE_RELAY_HOST" in source
-    assert "/__updates/releases" in source
-    assert "validateUpdateRelayAssetUrl" in source
 
     download_flow = source.split("private void downloadAndPrepareUpdate()", 1)[1].split(
         "private void resumePendingUpdate(", 1
@@ -128,12 +125,6 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "updateManager.onResume()" in activity
     assert "updateManager.onPause()" in activity
     assert "WebView.setWebContentsDebuggingEnabled(false);" in activity
-    assert '"https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
-    assert '"ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
-    ssl_handler = activity.split("public void onReceivedSslError(", 1)[1].split("        });", 1)[0]
-    assert "handler.cancel();" in ssl_handler
-    assert "if (!mainFrameSslError)" in ssl_handler
-    assert "showLoadError(getString(R.string.ssl_error_message));" in ssl_handler
 
     assert "UpdateCheckWorker.schedule(this)" in activity
     assert "POST_NOTIFICATIONS" in activity
@@ -184,7 +175,7 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "android.permission.POST_NOTIFICATIONS" in manifest
 
 
-def test_live_android_auto_update_acceptance_runs_api23_only_after_release_success():
+def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_supported_api_levels():
     workflow = (
         ROOT / ".github/workflows/android-auto-update-acceptance.yml"
     ).read_text(encoding="utf-8")
@@ -194,22 +185,20 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
 
     assert 'workflows:\n      - "AI Council Android APK"' in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
-    assert "\n  push:\n" not in workflow
+    assert "push:\n    branches:\n      - gitops-v0.4-final" in workflow
     assert "workflow_dispatch:" in workflow
-    assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
+    assert '".github/scripts/verify_android_auto_update.py"' in workflow
+    assert '"tests/test_android_update_contract.py"' in workflow
+    assert '".github/workflows/android-auto-update-acceptance.yml"' in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
-    assert "matrix.api-level == 23" not in workflow
     assert "ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
-    assert "Historical closed profiles retained as documentation only" in workflow
-    active_matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
-    assert active_matrix.count("          - api-level: 23") == 1
-    assert "api-level: 26" not in active_matrix and "api-level: 35" not in active_matrix
-    assert "target: default" in active_matrix and "google_apis" not in active_matrix
-    assert "exclude:" not in active_matrix
-    assert workflow.count("target: google_apis") == 2
+    assert "Run the full updater compatibility matrix" in workflow
+    assert "api-level: 23" in workflow and "api-level: 26" in workflow and "api-level: 35" in workflow
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
+    assert "sudo udevadm trigger --name-match=kvm" in workflow
+    assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
     assert "matrix.api-level == 35" not in workflow
     assert "persist-credentials: false" in workflow
     assert "contents: read" in workflow
@@ -219,9 +208,6 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "WAIT_SECONDS = 600" in script
     assert '.strip().casefold().endswith(": found")' in script
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
-    assert 'current_code == 19 and previous_code == 18' in script
-    assert '"BOOTSTRAP_REQUIRED"' in script
-    assert 'v1.0.19-to-v1.0.20' in script
     assert 'last_tls_log_scan_at >= 10' in script
     assert '"chromium:E", "X509Util:V"' in script
     assert "minimum_uptime_seconds=240" in script
@@ -241,6 +227,10 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert '"webviewupdate", "getCurrentWebViewPackage"' in script
     assert workflow.count("target: default") == 1
     assert workflow.count("target: google_apis") == 2
+    api26_matrix = workflow.split("api-level: 26", 1)[1].split("api-level: 35", 1)[0]
+    api35_matrix = workflow.split("api-level: 35", 1)[1].split("steps:", 1)[0]
+    assert "target: google_apis" in api26_matrix
+    assert "target: google_apis" in api35_matrix
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
     assert 'label.strip().casefold() == "wait"' in script

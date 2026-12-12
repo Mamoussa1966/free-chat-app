@@ -445,7 +445,7 @@ def main() -> int:
         "legacy_source_update": legacy_source_update,
         "user_action_policy": (
             "The legacy v1.0.16 source may open the Android installer during this one-time transition; "
-            "the system confirmation must still be observed and approved. The installed v1.0.18 target "
+            "the system confirmation must still be observed and approved. The installed v1.0.17 target "
             "contains the explicit-tap updater for subsequent releases."
             if legacy_source_update
             else "Both the in-app Install update tap and Android system confirmation are required; no launch-time or background auto-install."
@@ -453,14 +453,6 @@ def main() -> int:
     }
 
     try:
-        if current_code == 19 and previous_code == 18:
-            raise AcceptanceBlocked(
-                "v1.0.19 is the one-time API 23 updater bootstrap: v1.0.18 predates the "
-                "workers.dev relay and cannot discover this release on API 23. Install "
-                "the owner-signed v1.0.19 APK once; automatic-update acceptance begins "
-                "with the v1.0.19-to-v1.0.20 transition.",
-                "BOOTSTRAP_REQUIRED",
-            )
         if api_level < 23:
             raise RuntimeError(f"Device API {api_level} is below the declared minSdk 23.")
         if api_level == 23:
@@ -849,7 +841,7 @@ def main() -> int:
         if isinstance(error, AcceptanceBlocked):
             report["functional_test_classification"] = error.classification
         report["error"] = str(error)
-        return_code = 0 if isinstance(error, AcceptanceBlocked) and error.classification == "BOOTSTRAP_REQUIRED" else 1
+        return_code = 1
     finally:
         capture_evidence(report)
 

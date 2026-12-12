@@ -36,9 +36,9 @@ import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final String APP_URL =
-            "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev";
+            "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
     private static final String APP_HOST =
-            "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
+            "free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
     private static final String SUPABASE_AUTH_HOST =
             "wzhsilufajemyqtednie.supabase.co";
     private static final int FILE_CHOOSER_REQUEST = 4101;
@@ -54,7 +54,6 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileChooserCallback;
     private PermissionRequest pendingAudioRequest;
     private boolean mainFrameLoadFailed = false;
-    private String currentMainFrameUrl;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -210,7 +209,6 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
-                currentMainFrameUrl = url;
                 mainFrameLoadFailed = false;
                 errorPanel.setVisibility(View.GONE);
                 progressBar.setProgress(0);
@@ -268,16 +266,7 @@ public final class MainActivity extends Activity {
                     SslErrorHandler handler,
                     SslError error
             ) {
-                String failingUrl = error == null ? null : error.getUrl();
-                boolean mainFrameSslError = failingUrl != null
-                        && (failingUrl.equals(currentMainFrameUrl)
-                        || failingUrl.equals(view.getUrl()));
                 handler.cancel();
-                if (!mainFrameSslError) {
-                    // Reject untrusted subresources without covering a successfully loaded app
-                    // with the full-screen main-frame network error panel.
-                    return;
-                }
                 mainFrameLoadFailed = true;
                 showLoadError(getString(R.string.ssl_error_message));
             }

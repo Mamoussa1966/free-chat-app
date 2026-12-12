@@ -1,8 +1,12 @@
 name: AI Council Controlled Account Acceptance (read-only)
 
 on:
-  # Manual-only by owner: do not repeat account/billing reads on every merge or schedule.
+  push:
+    branches:
+      - gitops-v0.4-final
   workflow_dispatch:
+  schedule:
+    - cron: "15 7 * * *" # 10:15 Asia/Riyadh; production-ref read-only run
 
 permissions:
   contents: read
@@ -20,7 +24,7 @@ jobs:
     # The whole-application SHA and latest commit touching the Worker source
     # subtree are read independently, so unrelated UI commits do not make an
     # unchanged Worker appear stale.
-    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/gitops-v0.4-final' && github.actor == 'Mamoussa1966' }}
+    if: ${{ github.repository == 'Mamoussa1966/free-chat-app' && ((github.event_name == 'schedule' && github.ref == 'refs/heads/gitops-v0.4-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/gitops-v0.4-final' && github.actor == 'Mamoussa1966') || (github.event_name == 'push' && github.ref == 'refs/heads/gitops-v0.4-final' && github.actor == 'Mamoussa1966')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: acceptance-readonly

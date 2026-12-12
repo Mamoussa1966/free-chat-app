@@ -89,8 +89,8 @@ for line in VERSION_PROPERTIES.read_text(encoding="utf-8").splitlines():
     if "=" in line and not line.strip().startswith("#"):
         key, value = line.split("=", 1)
         version_values[key.strip()] = value.strip()
-assert version_values.get("appVersionCode") == "19", "Automatic updater release must use versionCode 19."
-assert version_values.get("appVersionName") == "1.0.19", "Automatic updater release must be version 1.0.19."
+assert version_values.get("appVersionCode") == "17", "Automatic updater release must use versionCode 17."
+assert version_values.get("appVersionName") == "1.0.17", "Automatic updater release must be version 1.0.17."
 
 build_gradle = BUILD_GRADLE.read_text(encoding="utf-8")
 assert "release {" in build_gradle and "isDebuggable = false" in build_gradle
@@ -98,8 +98,6 @@ assert "isMinifyEnabled = false" in build_gradle
 assert "WebView.setWebContentsDebuggingEnabled(false);" in SOURCE.read_text(encoding="utf-8")
 
 source = SOURCE.read_text(encoding="utf-8")
-assert '"https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in source
-assert '"ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in source
 required_source_fragments = [
     'private static final String APP_URL =',
     'private static final String APP_HOST =',
@@ -131,9 +129,7 @@ assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-n
 
 update_manager = UPDATE_MANAGER.read_text(encoding="utf-8")
 required_update_fragments = [
-    '"https://" + UPDATE_RELAY_HOST + "/__updates/releases"',
-    'url.getPath().matches(',
-    '"^/__updates/assets/android-v1',
+    "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30",
     'Pattern.compile("^android-v1\\\\.0\\\\.(\\\\d+)$")',
     'MessageDigest.getInstance("SHA-256")',
     "getPackageArchiveInfo(",

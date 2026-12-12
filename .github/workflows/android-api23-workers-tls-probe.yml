@@ -9,6 +9,14 @@ on:
       - ".github/scripts/verify_android_api23_worker_tls.py"
       - ".github/workflows/android-api23-workers-tls-probe.yml"
       - "tests/test_android_api23_worker_tls_probe_contract.py"
+  push:
+    branches:
+      - cloudflare/streamlit-compat-api23-20261212
+    paths:
+      - "tests/android_tls_probe/**"
+      - ".github/scripts/verify_android_api23_worker_tls.py"
+      - ".github/workflows/android-api23-workers-tls-probe.yml"
+      - "tests/test_android_api23_worker_tls_probe_contract.py"
   workflow_dispatch:
 
 permissions:

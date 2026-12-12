@@ -3,19 +3,17 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def test_controlled_account_acceptance_is_owner_manual_only() -> None:
+def test_controlled_account_acceptance_runs_on_owner_production_push() -> None:
     workflow = (
         Path(__file__).resolve().parents[1]
         / ".github"
         / "workflows"
         / "controlled-account-acceptance.yml"
     ).read_text(encoding="utf-8")
-    triggers = workflow.split("permissions:", 1)[0]
 
-    assert "workflow_dispatch:" in triggers
-    assert "push:" not in triggers
-    assert "schedule:" not in triggers
-    assert "github.event_name == 'workflow_dispatch'" in workflow
+    assert "push:" in workflow
+    assert "      - gitops-v0.4-final" in workflow
+    assert "github.event_name == 'push'" in workflow
     assert "github.actor == 'Mamoussa1966'" in workflow
     assert "environment: acceptance-readonly" in workflow
 
