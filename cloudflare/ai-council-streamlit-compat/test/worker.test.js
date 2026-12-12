@@ -222,74 +222,85 @@ test("share-auth Set-Cookie values are namespaced and Domain attributes are remo
 });
 
 
-test("Android release metadata proxy exposes only immutable public APK releases and rewrites asset URLs", async () => {
-  await withFetch(async (request, init) => {
-    const requestUrl = typeof request === "string" ? request : request.url;
-    const requestHeaders = new Headers(init && init.headers ? init.headers : request.headers);
-    assert.equal(requestUrl, "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30");
-    assert.equal(requestHeaders.get("user-agent"), "AI-Council-Android-Update-Relay");
-    return Response.json([
-      {
-        draft: false, prerelease: false, immutable: true, tag_name: "android-v1.0.18",
-        assets: [
-          { name: "app-debug.apk", browser_download_url: "https://github.com/original.apk" },
-          { name: "app-debug.apk.sha256", browser_download_url: "https://github.com/original.sha256" },
-          { name: "other.zip", browser_download_url: "https://github.com/other.zip" }
-        ]
-      },
-      {
-        draft: false, prerelease: false, immutable: false, tag_name: "android-v1.0.19",
-        assets: [
-          { name: "app-debug.apk" }, { name: "app-debug.apk.sha256" }
-        ]
-      },
-      {
-        draft: true, prerelease: false, immutable: true, tag_name: "android-v1.0.20",
-        assets: [{ name: "app-debug.apk" }, { name: "app-debug.apk.sha256" }]
-      }
-    ]);
+test("Android release metadata reads public Atom feed and exposes only stable versioned APKs", async () => {
+  const atom = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<feed xmlns="http://www.w3.org/2005/Atom">',
+    '<entry><id>tag:github.com,2008:Repository/319539287/android-v1.0.20</id>',
+    '<link rel="alternate" type="text/html" href="https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.20"/></entry>',
+    '<entry><id>tag:github.com,2008:Repository/319539287/android-v1.0.19</id>',
+    '<link rel="alternate" type="text/html" href="https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.19"/></entry>',
+    '<entry><id>tag:github.com,2008:Repository/319539287/android-v1.0.21-rc.1</id>',
+    '<link rel="alternate" type="text/html" href="https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.21-rc.1"/></entry>',
+    '</feed>'
+  ].join("");
+  await withFetch(async (url, init) => {
+    assert.equal(String(url), "https://github.com/Mamoussa1966/free-chat-app/releases.atom");
+    assert.equal(init.redirect, undefined);
+    assert.match(new Headers(init.headers).get("accept"), /application\\/atom\\+xml/);
+    return new Response(atom, {
+      status: 200,
+      headers: { "content-type": "application/atom+xml; charset=utf-8" }
+    });
   }, async () => {
-    const response = await worker.fetch(new Request(`${WORKER}/__updates/releases`));
+    const response = await worker.fetch(new Request(WORKER + "/__updates/releases"));
     assert.equal(response.status, 200);
     const releases = await response.json();
-    assert.equal(releases.length, 1);
+    assert.deepEqual(releases.map(release => release.tag_name), [
+      "android-v1.0.20", "android-v1.0.19"
+    ]);
     assert.deepEqual(releases[0].assets.map(asset => asset.name), [
       "app-debug.apk", "app-debug.apk.sha256"
     ]);
     assert.equal(
       releases[0].assets[0].browser_download_url,
-      `${WORKER}/__updates/assets/android-v1.0.18/app-debug.apk`
+      WORKER + "/__updates/assets/android-v1.0.20/app-debug.apk"
     );
   });
 });
 
-test("Android release asset proxy resolves an immutable GitHub asset ID and requests octet-stream", async () => {
+test("Android release asset proxy follows only the pinned GitHub release-assets redirect", async () => {
+  const sourceUrl = "https://github.com/Mamoussa1966/free-chat-app/releases/download/"
+    + "android-v1.0.20/app-debug.apk";
+  const signedUrl = "https://release-assets.githubusercontent.com/github-production-release-asset/"
+    + "319539287/9fcd?se=2026-12-14&sig=redacted";
   await withFetch(async (url, init) => {
-    const requestUrl = String(url);
-    const headers = new Headers(init && init.headers ? init.headers : {});
-    if (requestUrl === "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/android-v1.0.18") {
-      assert.equal(headers.get("accept"), "application/vnd.github+json");
-      return Response.json({
-        draft: false, prerelease: false, immutable: true, tag_name: "android-v1.0.18",
-        assets: [{ id: 871293897, name: "app-debug.apk", state: "uploaded",
-          url: "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/assets/871293897" }]
+    assert.equal(init.redirect, "manual");
+    assert.equal(new Headers(init.headers).get("accept"), "application/octet-stream");
+    if (String(url) === sourceUrl) {
+      return new Response(null, {
+        status: 302,
+        headers: { location: signedUrl }
       });
     }
-    assert.equal(requestUrl, "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/assets/871293897");
-    assert.equal(headers.get("accept"), "application/octet-stream");
-    assert.equal(init.redirect, "follow");
+    assert.equal(String(url), signedUrl);
     return new Response("APK_BYTES", {
       status: 200,
       headers: { "content-length": "9", "content-type": "application/octet-stream" }
     });
   }, async () => {
     const response = await worker.fetch(new Request(
-      `${WORKER}/__updates/assets/android-v1.0.18/app-debug.apk`
+      WORKER + "/__updates/assets/android-v1.0.20/app-debug.apk"
     ));
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("content-type"), "application/vnd.android.package-archive");
     assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
     assert.equal(await response.text(), "APK_BYTES");
+  });
+});
+
+test("Android release asset proxy rejects redirects outside the GitHub release asset host", async () => {
+  await withFetch(async () => new Response(null, {
+    status: 302,
+    headers: { location: "https://attacker.example/payload.apk" }
+  }), async () => {
+    const response = await worker.fetch(new Request(
+      WORKER + "/__updates/assets/android-v1.0.20/app-debug.apk"
+    ));
+    assert.equal(response.status, 502);
+    const body = await response.json();
+    assert.equal(body.stage, "asset_redirect_rejected");
+    assert.equal(body.redirect_host, "attacker.example");
   });
 });
 
