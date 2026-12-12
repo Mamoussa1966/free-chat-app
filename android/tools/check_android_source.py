@@ -89,7 +89,7 @@ for line in VERSION_PROPERTIES.read_text(encoding="utf-8").splitlines():
     if "=" in line and not line.strip().startswith("#"):
         key, value = line.split("=", 1)
         version_values[key.strip()] = value.strip()
-assert version_values.get("appVersionCode") == "18", "Automatic updater release must use versionCode 18."
+assert version_values.get("appVersionCode") == "19", "Automatic updater release must use versionCode 19."
 assert version_values.get("appVersionName") == "1.0.18", "Automatic updater release must be version 1.0.18."
 
 build_gradle = BUILD_GRADLE.read_text(encoding="utf-8")
