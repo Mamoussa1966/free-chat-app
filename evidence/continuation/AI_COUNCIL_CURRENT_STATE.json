@@ -1,13 +1,13 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-12",
-  "snapshot_version": "2026-12-12.9",
-  "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. The isolated Cloudflare compatibility Proxy remains not deployed. PR #253 merged only the manual dispatch workflow; all five post-merge Production workflows completed successfully. PR #252 remains OPEN / UNMERGED with current-head source checks SUCCESS. Cloudflare write/deploy capability and Free/$0 entitlement are not verified.",
+  "snapshot_version": "2026-12-12.10",
+  "purpose": "The isolated ai-council-streamlit-compat Worker is deployed on its dedicated workers.dev endpoint. Android API 23 TLS trust and hostname verification passed on the new Worker. PR #255 adds a real Android WebView health/root smoke test and remains open while workflow #48999981566 runs. No APK URL change or public APK release has occurred. Strict $0 and owner-attested no-payment/no-card constraints remain; repeated billing auto-read is closed and must not recur.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
-    "evidence_branch": "evidence/continuation/20261212-close-duplicate-billing-auto-read",
+    "evidence_branch": "evidence/continuation/20261212-api23-worker-tls-and-webview",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "2aa0367bd8a9eaff9658b90755a2e9f39cd28ead",
+    "baseline_blob_sha_before_this_snapshot": "40ec60906e15b80e96771ee1a78bb62344129325",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7638625042,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
@@ -69,21 +69,15 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
+    "head": "5c6d90382ae364255fec519d0078c7fc982f57bc",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 253,
+    "latest_merged_pr": 254,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
-    "merge_method": "squash",
-    "merged_at_utc": "2026-12-12T15:18:53Z",
-    "commit_scope": [
-      ".github/workflows/cloudflare-streamlit-compat-deploy.yml"
-    ],
-    "feature_head": "e8335c6c57b837fdc00a7265330ca31c16600194",
-    "summary": "PR #253 adds one manual-only deployment workflow for the isolated ai-council-streamlit-compat Worker. It checks out only the dedicated PR #252 feature branch, runs contract tests and Wrangler dry-run, then deploys only the Worker when manually dispatched with the per-Worker GitHub secret. No app/runtime source or production traffic changed.",
-    "owner_authorization": "PR #245 was merged for the scoped acceptance-workflow correction. Current policy requires explicit current-task authorization for each new Production operation.",
-    "previous_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
-    "merge_commit_sha": "d4e2dcda7585015340d384c179a672db3ee1d1cc"
+    "merge_commit": "5c6d90382ae364255fec519d0078c7fc982f57bc",
+    "merged_at_utc": "2026-12-12T16:16:21Z",
+    "preceding_worker_source_pr": 252,
+    "preceding_worker_source_merge": "0691b876bcf01bffc5fa5769cb8c94ded7c68bfd",
+    "summary": "PR #252 added the isolated ai-council-streamlit-compat Worker and contract tests. PR #254 added the guarded exact-branch deployment workflow. Production app URL/APK, existing ai-council-cloudflare-canary, DNS/routes and production traffic were not changed."
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -1199,6 +1193,22 @@
       "report_path": "evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md",
       "report_sha256": "fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0",
       "report_commit": "d6eba40314497d546b0b20b7fda132a45a3e38dc"
+    },
+    {
+      "key": "android_api23_worker_webview_smoke_pr255_20261212",
+      "status": "OPEN_CHECK_IN_PROGRESS",
+      "completed_on": "2026-12-12",
+      "pr": 255,
+      "head_sha": "e6d4bd138a001002772e0c244a1c6db82f6722fc",
+      "ci_run": 48999981587,
+      "ci_conclusion": "SUCCESS",
+      "api23_webview_run": 48999981566,
+      "api23_webview_status": "IN_PROGRESS",
+      "scope": "synthetic unauthenticated WebView GET health endpoint and Streamlit root",
+      "do_not_merge_until_terminal": true,
+      "do_not_repeat_api26_api35": true,
+      "no_app_url_or_apk_change": true,
+      "strict_max_cost_usd": 0
     }
   ],
   "zero_cost_and_safety": {
@@ -2309,7 +2319,7 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "d6c433f00ece9ea2e76b53f12a853c5e03eabf4c",
+  "baseline_update_commit": "d27d7d5cd52884a1968fce9398dc0b0c8cf10849",
   "continuity_protocol_update_commit": "040c97105d068c282a258344126bfd7230a007a7",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -4658,8 +4668,8 @@
       "conclusion": "SUCCESS"
     }
   },
-  "latest_evidence_report": "evidence/continuation/20261212-owner-closed-repeated-billing-auto-read.md",
-  "latest_evidence_report_commit": "59bb1453f5c6f2b268225d0ff91960624e97e797",
+  "latest_evidence_report": "evidence/continuation/20261212-api23-worker-deploy-tls-pass-webview-pending.md",
+  "latest_evidence_report_commit": "02bdedd5f689c16d05d07c440686e7ca9c21ca8c",
   "owner_cost_attestation": {
     "status": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD",
     "statement_date": "Previously supplied; owner reiterates on 2026-12-12",
@@ -4696,5 +4706,56 @@
     "report_commit": "59bb1453f5c6f2b268225d0ff91960624e97e797",
     "baseline_commit": "954398cb781d8289fc03de6444ef2e610fd4563e",
     "issue_79_comment_id": 7655165786
-  }
+  },
+  "post_pr252_worker_deployment": {
+    "status": "SUCCESS",
+    "workflow_run_id": 48997329032,
+    "workflow_run_url": "https://github.com/Mamoussa1966/free-chat-app/actions/runs/48997329032",
+    "source_branch": "cloudflare/streamlit-compat-api23-20261212",
+    "source_sha": "22531b45e9e6334aab8752f69f493258f0398f31",
+    "worker_name": "ai-council-streamlit-compat",
+    "worker_url": "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev",
+    "cloudflare_version_id": "f66f7371-5a7c-46de-8ffc-6a99bf9b7ede",
+    "contract_tests": "8/8 PASS",
+    "wrangler_dry_run": "PASS",
+    "only_isolated_worker_deployed": true,
+    "existing_canary_unchanged": true,
+    "production_app_url_unchanged": true,
+    "apk_changed": false,
+    "dns_routes_or_production_traffic_changed": false
+  },
+  "android_api23_tls_probe": {
+    "status": "PASS",
+    "workflow_run_id": 48997329031,
+    "workflow_run_url": "https://github.com/Mamoussa1966/free-chat-app/actions/runs/48997329031",
+    "artifact_id": 16627054368,
+    "artifact_sha256": "841d6698dfbc67c72ce0de634cb95d3a7401ad3f5900ad2001326aafeae9e916",
+    "host": "ai-council-streamlit-compat.electroplating-engineer.workers.dev",
+    "tls_protocol": "TLSv1.2",
+    "platform_trust_validation": "PASS",
+    "default_hostname_verification": "PASS",
+    "peer_certificate_chain_count": 3,
+    "http_request_sent": false,
+    "custom_trust_manager": false,
+    "custom_ca_installed": false,
+    "tls_validation_bypassed": false,
+    "interpretation": "Transport/TLS acceptance only; no HTTP/WebView proxy compatibility claim."
+  },
+  "android_api23_webview_smoke_pr255": {
+    "status": "OPEN_CHECK_IN_PROGRESS",
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/255",
+    "head_sha": "e6d4bd138a001002772e0c244a1c6db82f6722fc",
+    "ai_council_ci_run": 48999981587,
+    "ai_council_ci_conclusion": "SUCCESS",
+    "api23_webview_run": 48999981566,
+    "api23_webview_conclusion": "IN_PROGRESS",
+    "merge_authorized_by_owner": true,
+    "merge_condition": "Do not merge until API 23 WebView run is terminal and artifact confirms health endpoint and Streamlit root pass.",
+    "scope": "Synthetic unauthenticated GET /__compat_health and / through Android API 23 WebView. Not full Streamlit session, WebSocket, cookies, XSRF, upload or signed APK acceptance.",
+    "app_url_changed": false,
+    "apk_rebuilt": false,
+    "apk_published": false
+  },
+  "latest_evidence_report_sha256": "f210e09c79842ca775f2a2f6aa139668874d597c68e626cdea7adac210cd093a",
+  "latest_issue_79_comment_before_this_snapshot": 7655165786
 }
