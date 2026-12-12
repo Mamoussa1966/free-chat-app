@@ -232,7 +232,7 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "BLOCKED_EMULATOR_WEBVIEW_PROVIDER_MISSING" in script
     assert '"webviewupdate", "getCurrentWebViewPackage"' in script
     assert workflow.count("target: default") == 1
-    assert "target: google_apis" not in workflow
+    assert workflow.count("target: google_apis") == 2
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
     assert "system ui isn't responding" in script.casefold()
     assert 'label.strip().casefold() == "wait"' in script
