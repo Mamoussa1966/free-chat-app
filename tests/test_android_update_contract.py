@@ -365,6 +365,8 @@ def test_api23_update_uses_visible_native_button_and_proves_package_installer_ha
     assert "abs(blue - 215) <= 3" in script
     assert "def tap_api23_in_app_update_button(" in script
     assert "foreground_installer_line(installer_markers)" in script
+    assert "if tap_count <= 0:" in script
+    assert "PackageInstaller appeared before the explicit in-app button tap" in script
     assert "api23_package_installer_opened_after_native_button_tap" in script
     assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in script
     assert "tap_api23_in_app_update_button(current_code, report, installer_markers)" in script
