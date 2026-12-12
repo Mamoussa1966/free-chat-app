@@ -224,23 +224,44 @@ jobs:
               except Exception as exc:
                   navigation_error = str(exc)[:1500]
 
-              worker_html = page.content()
-              (root / "worker-browser-dom.html").write_text(worker_html, encoding="utf-8")
-              worker_scripts = page.locator("script[src]").evaluate_all("(nodes) => nodes.map(node => node.src).slice(0, 100)")
-              worker_styles = page.locator('link[rel="stylesheet"][href]').evaluate_all("(nodes) => nodes.map(node => node.href).slice(0, 100)")
-
               upstream_page = context.new_page()
               upstream_response = None
               upstream_error = None
+              wake_button_clicked = False
+              wake_button_error = None
+              initial_upstream_text = ""
               try:
                   upstream_response = upstream_page.goto(
                       "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/",
                       wait_until="domcontentloaded",
                       timeout=60000
                   )
-                  upstream_page.wait_for_timeout(10000)
+                  upstream_page.wait_for_timeout(5000)
+                  initial_upstream_text = upstream_page.locator("body").inner_text(timeout=5000)
+                  if "gone to sleep" in initial_upstream_text.lower():
+                      wake_button = upstream_page.get_by_text(
+                          "Yes, get this app back up!", exact=False
+                      )
+                      if wake_button.count():
+                          wake_button.first.click(timeout=15000)
+                          wake_button_clicked = True
+                          upstream_page.wait_for_timeout(10000)
               except Exception as exc:
-                  upstream_error = str(exc)[:1500]
+                  if upstream_error is None:
+                      upstream_error = str(exc)[:1500]
+                  else:
+                      wake_button_error = str(exc)[:1000]
+
+              # Streamlit can take a short time to restart after the public wake action.
+              for _ in range(12):
+                  try:
+                      candidate_text = upstream_page.locator("body").inner_text(timeout=5000)
+                  except Exception:
+                      candidate_text = ""
+                  if candidate_text and "gone to sleep" not in candidate_text.lower():
+                      break
+                  upstream_page.wait_for_timeout(5000)
+
               upstream_text = ""
               try:
                   upstream_text = upstream_page.locator("body").inner_text(timeout=5000)
@@ -249,12 +270,28 @@ jobs:
               (root / "upstream-browser-dom.html").write_text(upstream_page.content(), encoding="utf-8")
               upstream_page.screenshot(path=str(root / "upstream-direct-first-view-390x844.png"), full_page=True)
               upstream_diagnostics = {
-                  "status": upstream_response.status if upstream_response else None,
-                  "error": upstream_error,
-                  "url": upstream_page.url,
-                  "title": upstream_page.title(),
-                  "visible_text": upstream_text[:5000]
+                  "initial_status": upstream_response.status if upstream_response else None,
+                  "initial_error": upstream_error,
+                  "initial_visible_text": initial_upstream_text[:3000],
+                  "wake_button_clicked": wake_button_clicked,
+                  "wake_button_error": wake_button_error,
+                  "final_url": upstream_page.url,
+                  "final_title": upstream_page.title(),
+                  "final_visible_text": upstream_text[:5000],
+                  "still_sleeping": "gone to sleep" in upstream_text.lower()
               }
+
+              # Re-open the Worker after the upstream wake attempt, then inspect
+              # the final browser document and the actual rendered Streamlit UI.
+              try:
+                  response = page.goto(report["url"], wait_until="domcontentloaded", timeout=60000)
+                  page.wait_for_timeout(15000)
+              except Exception as exc:
+                  navigation_error = str(exc)[:1500]
+              worker_html = page.content()
+              (root / "worker-browser-dom.html").write_text(worker_html, encoding="utf-8")
+              worker_scripts = page.locator("script[src]").evaluate_all("(nodes) => nodes.map(node => node.src).slice(0, 100)")
+              worker_styles = page.locator('link[rel="stylesheet"][href]').evaluate_all("(nodes) => nodes.map(node => node.href).slice(0, 100)")
 
               page.screenshot(path=str(root / "worker-hosted-app-first-view-390x844.png"), full_page=True)
               frame_diagnostics = []
@@ -313,7 +350,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: worker-browser-render-\${{ github.sha }}
+          name: worker-browser-render-${{ github.sha }}
           path: cloudflare/ai-council-streamlit-compat/artifacts/worker-browser/
           if-no-files-found: ignore
 
