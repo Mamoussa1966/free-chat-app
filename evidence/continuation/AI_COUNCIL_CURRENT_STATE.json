@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-12",
-  "snapshot_version": "2026-12-12.5",
-  "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. The isolated Cloudflare compatibility Proxy remains not deployed. PR #253 added the manual-only Worker dispatch workflow to Production at  d4e2dcda7585015340d384c179a672db3ee1d1cc; three post-merge acceptance workflows are successful while AI Council CI and read-only Controlled Account Acceptance remain in progress.",
+  "snapshot_version": "2026-12-12.6",
+  "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. The isolated Cloudflare compatibility Proxy remains not deployed. PR #253 merged only the manual dispatch workflow; all five post-merge Production workflows completed successfully. PR #252 remains OPEN / UNMERGED with current-head source checks SUCCESS. Cloudflare write/deploy capability and Free/$0 entitlement are not verified.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/continuation/20261212-android-api23-tls-acceptance",
@@ -33,13 +33,13 @@
       "latest_issue_79_comment_after_sync": 7652289616
     },
     "latest_issue_79_comment_before_this_snapshot": 7652072137,
-    "baseline_update_commit": "6d426fb0c4313a7a41f9bab116cc48ebff0e5a39",
+    "baseline_update_commit": "9a978c9af99cd17f2688d21f95f61dd530aa0ef2",
     "continuity_protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
     "current_state_previous_update_commit": "5c30856bac945de36ceef50d065199c9cd26e528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "c6b5e9878e83b79032eb0eea316f6a3d9899b001",
-    "latest_issue_79_comment_id": 7654151348,
+    "latest_issue_79_comment_id": 7654173217,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261212-android-auto-update-api23-api26-api35-final-reconciliation.md",
     "report_sha256": "c7cb077c4e012c267b21e6a6882940ca22997784e000323a920334a0fb3c214a",
@@ -49,10 +49,11 @@
     "baseline_blob_sha_after_sync": "2aa0367bd8a9eaff9658b90755a2e9f39cd28ead",
     "report_blob_sha": "ecec9ec3a982b3f3ab54e2c55b7088c999952c65",
     "report_commit": "6c5f502cf09a769018b731f8c5738c125331feff",
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654151348",
-    "latest_issue_79_comment_after_sync": 7654151348,
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
+    "latest_issue_79_comment_after_sync": 7654173217,
     "latest_evidence_report": "evidence/continuation/20261212-cloudflare-worker-dispatch-pr253-preflight.md",
-    "latest_evidence_report_commit": "ec9a671256e118dc6345643f78b229fd30e24d15"
+    "latest_evidence_report_commit": "d03e2c42f04e3ffea4037775e9f09f8a044dbcea",
+    "latest_issue_comment_after_sync": 7654173217
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -1206,7 +1207,7 @@
     "distinguish_infrastructure_failure_from_application_failure": true,
     "broad_prior_delegation_is_not_authorization": true
   },
-  "current_user_visible_summary": "Production is now d4e2dcda7585015340d384c179a672db3ee1d1cc after merging only the manual-only Cloudflare Worker dispatch workflow. PR #252 remains open/unmerged with proxy source checks green. The dispatch workflow is active on the default branch, but the Cloudflare proxy has not been deployed: no Cloudflare write or GitHub secret/dispatch capability exists in the connected tools. Three post-merge HOTFIX gates passed; AI Council CI and the read-only account evidence run remain in progress. Account-wide Free/$0 remains PARTIAL_UNVERIFIED; API 23 against the new Worker NOT_TESTED.",
+  "current_user_visible_summary": "Production HEAD is d4e2dcda7585015340d384c179a672db3ee1d1cc after a one-file manual-only Cloudflare Worker dispatch workflow merge. All five post-merge workflows succeeded. PR #252 remains open/unmerged with Worker contract and dry-run CI green. Workflow ID 451232408 is active. The Cloudflare Proxy has NOT been deployed: no Cloudflare write channel or GitHub secret/dispatch action is available; the account's Free/$0 status remains PARTIAL_UNVERIFIED. The owner-reported Worker remains Hello World. API23 against the new Worker is NOT TESTED.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1438,7 +1439,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7654151348,
+  "latest_issue_79_comment_id": 7654173217,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3028,7 +3029,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7654151348,
+  "latest_issue_comment_id": 7654173217,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4476,12 +4477,12 @@
       "android_api23": "NOT_TESTED",
       "account_zero_cost_entitlement": "PARTIAL_UNVERIFIED"
     },
-    "next_safe_action": "Re-read the two in-progress exact-Production runs when continuing. For actual Worker deployment, use the active manual workflow only after the account's strict $0 condition and an individual-Worker Editor token are satisfied and stored as GitHub Actions secret CLOUDFLARE_API_TOKEN. The token must not be shared in chat. Then dispatch only ref cloudflare/streamlit-compat-api23-20261212; verify endpoint/health and Streamlit behavior before a new API 23-only acceptance. Do not change PR #252 merge state, APK or app traffic.",
+    "next_safe_action": "Actual deployment still requires a verified strict-$0 account state and an Individual Worker Editor token for ai-council-streamlit-compat stored only as GitHub Actions secret CLOUDFLARE_API_TOKEN. Never request/paste the token in chat. Once owner-side secret setup and permission/cost checks are completed, manually dispatch active workflow ID 451232408 on exact ref cloudflare/streamlit-compat-api23-20261212. Then verify endpoint/health, redirects/cookies/XSRF/uploads/WebSocket and run API 23 only; do not alter app URL/APK/Production routing.",
     "baseline_update_commit": "1eb6e1c6f092e8bce10d01a37cd1f6a1d2eb22c6",
-    "issue_79_comment_id": 7654151348,
+    "issue_79_comment_id": 7654173217,
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7653128451",
     "github_dispatch_preparation": {
-      "status": "PR253_MERGED_WORKFLOW_ACTIVE_POSTMERGE_CI_IN_PROGRESS",
+      "status": "PR253_MERGED_WORKFLOW_ACTIVE_POSTMERGE_CHECKS_ALL_SUCCESS",
       "production_branch": "gitops-v0.4-final",
       "production_sha": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
       "pr252": {
@@ -4513,11 +4514,12 @@
         "production_postmerge_runs": {
           "ai_council_ci": {
             "run_id": 48990640078,
-            "status": "IN_PROGRESS"
+            "status": "SUCCESS"
           },
           "controlled_account_read_only": {
             "run_id": 48990639737,
-            "status": "IN_PROGRESS"
+            "status": "SUCCESS",
+            "embedded_classification": "NOT_INSPECTED"
           },
           "hotfix164_15": {
             "run_id": 48990639707,
@@ -4553,19 +4555,23 @@
       "baseline_addendum_commit": "520154a3537df0c5453bb79a696433c5868b9935",
       "issue_79_comment_id": 7654106341
     },
-    "report_commit": "ec9a671256e118dc6345643f78b229fd30e24d15"
+    "report_commit": "d03e2c42f04e3ffea4037775e9f09f8a044dbcea",
+    "baseline_addendum_commit": "9a978c9af99cd17f2688d21f95f61dd530aa0ef2"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654151348",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
   "report_sha256": "bb1bcfee4e3e6e56d6561605a232c63c8bf4f5c88a9839825b6193cdd3159de2",
   "post_pr253_production_checks": {
     "head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
     "ai_council_ci": {
       "run_id": 48990640078,
-      "status": "IN_PROGRESS"
+      "status": "SUCCESS"
     },
     "controlled_account_read_only": {
       "run_id": 48990639737,
-      "status": "IN_PROGRESS"
+      "status": "SUCCESS",
+      "workflow_execution": "SUCCESS",
+      "embedded_classification": "NOT_INSPECTED_IN_THIS_CHECKPOINT",
+      "account_zero_cost_status": "PARTIAL_UNVERIFIED"
     },
     "hotfix164_15": {
       "run_id": 48990639707,
