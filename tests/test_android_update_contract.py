@@ -198,6 +198,7 @@ def test_live_android_auto_update_acceptance_exercises_the_system_installer_on_s
     assert '".github/workflows/android-auto-update-acceptance.yml"' in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
+    assert "matrix.api-level == 23" in workflow
     assert "ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
     assert "Run the full updater compatibility matrix" in workflow
