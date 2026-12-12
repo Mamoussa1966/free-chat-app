@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-12",
-  "snapshot_version": "2026-12-12.7",
+  "snapshot_version": "2026-12-12.8",
   "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. The isolated Cloudflare compatibility Proxy remains not deployed. PR #253 merged only the manual dispatch workflow; all five post-merge Production workflows completed successfully. PR #252 remains OPEN / UNMERGED with current-head source checks SUCCESS. Cloudflare write/deploy capability and Free/$0 entitlement are not verified.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -48,7 +48,7 @@
     "latest_issue_79_comment_id": 7654173217,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261212-android-auto-update-api23-api26-api35-final-reconciliation.md",
-    "report_sha256": "b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46",
+    "report_sha256": "fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0",
     "latest_issue_comment_before_snapshot": 7598425430,
     "production_branch": "gitops-v0.4-final",
     "production_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
@@ -57,8 +57,8 @@
     "report_commit": "6c5f502cf09a769018b731f8c5738c125331feff",
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
     "latest_issue_79_comment_after_sync": 7654173217,
-    "latest_evidence_report": "evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md",
-    "latest_evidence_report_commit": "7bbcca738bc145089be023e22e952f557936f077",
+    "latest_evidence_report": "evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md",
+    "latest_evidence_report_commit": "d6eba40314497d546b0b20b7fda132a45a3e38dc",
     "latest_issue_comment_after_sync": 7654173217
   },
   "owner_release_decision": {
@@ -1184,6 +1184,21 @@
       "report_path": "evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md",
       "report_sha256": "b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46",
       "do_not_repeat_successful_checks": true
+    },
+    {
+      "key": "owner_zero_cost_no_card_attestation_accepted_20261212",
+      "status": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_CARD_ACCEPTED_DO_NOT_REPEAT",
+      "completed_on": "2026-12-12",
+      "owner_reiterated": true,
+      "payment_made": false,
+      "bank_card_or_payment_details_registered": false,
+      "provenance": "Owner statement; accepted as owner-attested evidence, not independent billing instrumentation.",
+      "independent_account_report": "PARTIAL_UNVERIFIED; does not override owner statement.",
+      "do_not_request_again": true,
+      "do_not_repeat_billing_check": true,
+      "report_path": "evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md",
+      "report_sha256": "fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0",
+      "report_commit": "d6eba40314497d546b0b20b7fda132a45a3e38dc"
     }
   ],
   "zero_cost_and_safety": {
@@ -1235,7 +1250,7 @@
     "distinguish_infrastructure_failure_from_application_failure": true,
     "broad_prior_delegation_is_not_authorization": true
   },
-  "current_user_visible_summary": "Owner reports the per-Worker Cloudflare token is saved as CLOUDFLARE_API_TOKEN. The active manual deployment workflow and PR #252 source checks are ready, but the existing exact-Production Controlled Account artifact remains PARTIAL_UNVERIFIED (billing profile/invoice detail 404, billable usage/cost v2 403 code 1171, V1 coverage false). Strict $0 is not established, so no deployment was dispatched. API 23 against the new Worker remains NOT TESTED; API 26/API 35 PASS evidence remains unchanged.",
+  "current_user_visible_summary": "Owner zero-cost/no-payment/no-bank-card attestation is accepted and must not be requested again. The automated Cloudflare account report remains PARTIAL_UNVERIFIED but does not override that owner statement. The isolated Worker workflow is active; PR #252 source checks are already green. Proxy is not yet deployed because the connected tools lack GitHub Actions dispatch and Cloudflare deploy write operations; one manual dispatch on the exact feature ref is the remaining control-plane action. API 23 remains not tested; API 26/API 35 PASS remains closed.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1467,7 +1482,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7654173217,
+  "latest_issue_79_comment_id": 7654871979,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -4503,9 +4518,9 @@
       "streamlit_proxy": "NOT_TESTED",
       "redirects_cookies_xsrf_upload_websocket": "NOT_TESTED",
       "android_api23": "NOT_TESTED",
-      "account_zero_cost_entitlement": "PARTIAL_UNVERIFIED"
+      "account_zero_cost_entitlement": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD; INDEPENDENT_ACCOUNT_REPORT_PARTIAL_UNVERIFIED"
     },
-    "next_safe_action": "Actual deployment still requires a verified strict-$0 account state and an Individual Worker Editor token for ai-council-streamlit-compat stored only as GitHub Actions secret CLOUDFLARE_API_TOKEN. Never request/paste the token in chat. Once owner-side secret setup and permission/cost checks are completed, manually dispatch active workflow ID 451232408 on exact ref cloudflare/streamlit-compat-api23-20261212. Then verify endpoint/health, redirects/cookies/XSRF/uploads/WebSocket and run API 23 only; do not alter app URL/APK/Production routing.",
+    "next_safe_action": "Do not ask for another billing/card confirmation. The owner-attested zero-cost statement is accepted. The remaining action is one manual GitHub Actions dispatch using active workflow ID 451232408 on exact ref cloudflare/streamlit-compat-api23-20261212; connected tools currently lack a workflow-dispatch write action. After dispatch, inspect run and deploy result. Keep strict $0; do not proceed through paid prompts or upgrade.",
     "baseline_update_commit": "1eb6e1c6f092e8bce10d01a37cd1f6a1d2eb22c6",
     "issue_79_comment_id": 7654173217,
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7653128451",
@@ -4603,18 +4618,20 @@
         "V1 billable-usage dataset reports covered=false.",
         "Worker usage_model=standard is not an account-plan indicator."
       ],
-      "strict_zero_cost_gate": "NOT_ESTABLISHED",
+      "strict_zero_cost_gate": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD; INDEPENDENT_ACCOUNT_REPORT_PARTIAL_UNVERIFIED",
       "deployment_status": "NOT_DISPATCHED",
       "github_workflow_dispatch_action_available": false,
       "cloudflare_write_deploy_integration_available": false,
       "metered_browser_automation_used": false,
-      "report_path": "evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md",
-      "report_sha256": "b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46",
-      "report_commit": "7bbcca738bc145089be023e22e952f557936f077"
+      "report_path": "evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md",
+      "report_sha256": "fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0",
+      "report_commit": "d6eba40314497d546b0b20b7fda132a45a3e38dc",
+      "repeat_billing_or_card_confirmation": "DO_NOT_REQUEST_AGAIN",
+      "deployment_blocker": "NO_CONNECTED_GITHUB_ACTIONS_WORKFLOW_DISPATCH_OR_CLOUDFLARE_DEPLOY_WRITE_TOOL"
     }
   },
   "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
-  "report_sha256": "b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46",
+  "report_sha256": "fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0",
   "post_pr253_production_checks": {
     "head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
     "ai_council_ci": {
@@ -4641,6 +4658,21 @@
       "conclusion": "SUCCESS"
     }
   },
-  "latest_evidence_report": "evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md",
-  "latest_evidence_report_commit": "7bbcca738bc145089be023e22e952f557936f077"
+  "latest_evidence_report": "evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md",
+  "latest_evidence_report_commit": "d6eba40314497d546b0b20b7fda132a45a3e38dc",
+  "owner_cost_attestation": {
+    "status": "OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD",
+    "statement_date": "Previously supplied; owner reiterates on 2026-12-12",
+    "payment_made": false,
+    "bank_card_or_payment_details_registered": false,
+    "provenance": "Owner statement; not independently inferred",
+    "repeat_policy": "DO_NOT_REQUEST_AGAIN; DO_NOT_REPEAT_BILLING_OR_CARD_CHECK",
+    "independent_controlled_account_report": {
+      "run_id": 48990639737,
+      "artifact_id": 16623827168,
+      "classification": "PARTIAL_UNVERIFIED",
+      "relationship": "Does not disprove or override owner attestation; represents incomplete independent telemetry only."
+    },
+    "operating_constraint": "$0 only; no upgrade, paid plan, billing mutation, paid fallback, or knowingly billable operation."
+  }
 }
