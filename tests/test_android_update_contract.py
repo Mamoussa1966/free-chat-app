@@ -303,7 +303,7 @@ def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_click
     assert node.attrib["clickable"] == "false"
 
 
-def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_installer_evidence():
+def test_api23_update_requires_staged_log_then_real_native_install_button_click():\n    source = (ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java").read_text(encoding="utf-8")\n    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")\n    assert 'private static final String TAG = "AICouncilUpdater";' in source\n    assert "updateButton.setWidth(dp(136));" in source\n    assert "updateButton.setHeight(dp(48));" in source\n    assert 'Log.i(TAG, "UPDATE_STAGED versionCode=" + availableVersionCode);' in source\n    assert 'Log.i(TAG, "UPDATE_INSTALL_BUTTON_TAPPED versionCode=" + availableVersionCode);' in source\n    assert "def tap_api23_in_app_update_button(current_code: int" in script\n    assert 'staged_marker = f"UPDATE_STAGED versionCode={current_code}"' in script\n    assert 'tap_marker = f"UPDATE_INSTALL_BUTTON_TAPPED versionCode={current_code}"' in script\n    assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in script\n    assert 'tap_api23_in_app_update_button(current_code, report)' in script\n    assert 'api23-in-app-update-ready.png' in script\n    assert "installed_version_code()" in script\n\ndef test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_installer_evidence():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     assert 'if api_level == 23:' in script
     assert "API 23 installer consent observed through resumed PackageInstaller" in script
