@@ -765,6 +765,7 @@ def main() -> int:
         deadline = time.monotonic() + WAIT_SECONDS
         last_activity = ""
         last_ui = ""
+        last_webview_tls_scan_at = 0.0
         while time.monotonic() < deadline:
             installed = installed_version_code()
             if installed == current_code:
@@ -794,10 +795,14 @@ def main() -> int:
                 # WebView TLS warnings are independent of the native updater's fixed-host
                 # HttpsURLConnection. Keep them as diagnostics only: they do not identify
                 # the failed URL or client path and must never cancel a verified APK update.
-                recent_logcat = adb(
-                    "logcat", "-d", "-t", "300", "-s",
-                    "chromium:E", "X509Util:V", check=False
-                )
+                # No WebView X509Util message is treated as an updater transport failure.
+                recent_logcat = ""
+                if time.monotonic() - last_webview_tls_scan_at >= 10:
+                    recent_logcat = adb(
+                        "logcat", "-d", "-t", "300", "-s",
+                        "chromium:E", "X509Util:V", check=False
+                    )
+                    last_webview_tls_scan_at = time.monotonic()
                 if (
                     "Trust anchor for certification path not found" in recent_logcat
                     or "CERTIFICATE_VERIFY_FAILED" in recent_logcat
