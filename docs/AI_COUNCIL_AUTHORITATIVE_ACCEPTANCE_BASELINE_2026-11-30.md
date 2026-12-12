@@ -11278,3 +11278,17 @@ The manual-only deployment workflow is active in the default branch (workflow ID
 - The assistant's connected tools expose no GitHub Actions dispatch or Cloudflare deploy write operation, so no manual dispatch/deployment was executed. The remaining control-plane action is one manual Run workflow on exact ref `cloudflare/streamlit-compat-api23-20261212`; this is a tooling limitation, not a billing/card verification request.
 - Compatibility Proxy remains NOT DEPLOYED; Android API 23 against it remains NOT TESTED. Existing API 26/API 35 PASS evidence is unchanged and must not be repeated.
 - Detailed correction report: `evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md`; SHA-256 `fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0`; report commit `d6eba40314497d546b0b20b7fda132a45a3e38dc`.
+
+
+---
+
+## 2026-12-12 — Owner-directed closure of repeated automated billing/account-cost read
+
+- **Disposition: CLOSED — NOT REQUIRED — DO NOT REPEAT.** The owner has confirmed zero cost, no payment, and no bank-card/payment details registered. Accept this as `OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD`; the authoritative owner confirmation is Issue #79 comment [#7655020338](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7655020338).
+- Retire the repeated automated read/check of Cloudflare billing, card, or account-cost fields as an acceptance prerequisite. Do not rerun the same read, ask the owner to restate the attestation, or hold work for this duplicate step.
+- Preserve existing read-only Controlled Account run #48990639737 / artifact #16623827168 as historical `PARTIAL_UNVERIFIED`. That classification describes incomplete independent account telemetry and does not disprove or override the owner's statement. Do not relabel it PASS, and do not rerun it merely to repeat the same billing/card check.
+- This closure applies only to the duplicated billing/account-cost reread. It does not suspend independent technical verification for other distinct purposes or disable unrelated CI, release, security, or operational checks.
+- Strict $0 remains mandatory: no upgrade, paid plan, billing mutation, paid fallback, or knowingly billable operation.
+- No account reread, workflow rerun, provider call, Cloudflare/Worker/DNS/traffic write, secret/permission change, Production write, deployment, APK change, or PR merge was performed.
+- Production HEAD was re-read as `d4e2dcda7585015340d384c179a672db3ee1d1cc`; PR #252 remains OPEN / UNMERGED. This is documentation-only and does not alter production.
+- Standalone closure report: `evidence/continuation/20261212-owner-closed-repeated-billing-auto-read.md`; SHA-256 `1cffb21192bcaf1bb7c1839a82506f06abe2c9bdaafd115ac8eaf098a407b8e1`; report commit `59bb1453f5c6f2b268225d0ff91960624e97e797`.
