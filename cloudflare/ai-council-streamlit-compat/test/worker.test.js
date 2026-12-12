@@ -237,7 +237,7 @@ test("Android release metadata reads public Atom feed and exposes only stable ve
   await withFetch(async (url, init) => {
     assert.equal(String(url), "https://github.com/Mamoussa1966/free-chat-app/releases.atom");
     assert.equal(init.redirect, undefined);
-    assert.match(new Headers(init.headers).get("accept"), /application\\/atom\\+xml/);
+    assert.ok((new Headers(init.headers).get("accept") || "").includes("application/atom+xml"));
     return new Response(atom, {
       status: 200,
       headers: { "content-type": "application/atom+xml; charset=utf-8" }
