@@ -24,6 +24,12 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'getPeerCertificates()' in source
     assert 'WEBVIEW_HEALTH_PASS' in source
     assert 'WEBVIEW_ROOT_PASS' in source
+    assert 'onPageCommitVisible' in source
+    assert 'WEBVIEW_ROOT_START' in source
+    assert 'WEBVIEW_ROOT_COMMIT' in source
+    assert 'Streamlit root navigation/readiness timed out' in source
+    assert 'onReceivedSslError' in source
+    assert "document.readyState !== 'loading'" in source
     assert 'RESULT=PASS worker_http_invocation_expected=true' in source
     assert 'RESULT=FAIL' in source
 
@@ -59,6 +65,9 @@ def test_api23_webview_probe_uses_kvm_and_preserves_runner_diagnostics():
     assert "disable-linux-hw-accel: false" in workflow
     assert "disable-linux-hw-accel: true" not in workflow
     assert "runner-preflight.txt" in workflow
+    assert "WebView health and Streamlit root smoke" in workflow
+    assert "android-api23-workers-webview" in workflow
+    assert "artifacts/android-api23-workers-webview" in runner
 
 
 def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
@@ -67,6 +76,8 @@ def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     assert 'elif "SSLPeerUnverifiedException" in captured:' in runner
     assert 'elif "SSLHandshakeException" in captured:' in runner
     assert '"TLS_HANDSHAKE_REJECTED"' in runner
+    assert '"WORKER_WEBVIEW_TLS_FAILED"' in runner
+    assert '"STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"' in runner
     assert '"WORKER_WEBVIEW_HTTP_FAILED"' in runner
     assert '"WORKER_WEBVIEW_NETWORK_FAILED"' in runner
 
