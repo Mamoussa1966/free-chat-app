@@ -46,6 +46,7 @@ public final class TlsProbeActivity extends Activity {
     private boolean rootCheckStarted = false;
     private boolean rootNavigationStarted = false;
     private boolean rootNavigationCommitted = false;
+    private String currentMainFrameUrl;
     private int lastLoggedProgressBucket = -1;
 
     @Override
@@ -132,6 +133,7 @@ public final class TlsProbeActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
+                currentMainFrameUrl = url;
                 if (isWorkerUrl(url) && isRootPath(url)) {
                     rootNavigationStarted = true;
                     emit("WEBVIEW_ROOT_START host=" + HOST + " url=" + url);
@@ -178,10 +180,21 @@ public final class TlsProbeActivity extends Activity {
 
             @Override
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                String failingUrl = error == null ? null : error.getUrl();
+                boolean mainFrameSslError = failingUrl != null
+                        && (failingUrl.equals(currentMainFrameUrl)
+                        || failingUrl.equals(view.getUrl()));
+                int primaryError = error == null ? -1 : error.getPrimaryError();
                 handler.cancel();
-                finishFail("WebView SSL error primary="
-                        + (error == null ? "unknown" : error.getPrimaryError())
-                        + " url=" + (error == null ? "unknown" : error.getUrl()), true);
+                if (!mainFrameSslError) {
+                    emit("WEBVIEW_SUBRESOURCE_SSL_BLOCKED primary=" + primaryError
+                            + " url=" + (failingUrl == null ? "unknown" : failingUrl)
+                            + " main_frame_url=" + (currentMainFrameUrl == null
+                            ? "unknown" : currentMainFrameUrl));
+                    return;
+                }
+                finishFail("WebView main-frame SSL error primary=" + primaryError
+                        + " url=" + failingUrl, true);
             }
 
             @Override
