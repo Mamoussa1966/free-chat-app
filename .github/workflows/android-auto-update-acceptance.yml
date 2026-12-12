@@ -24,26 +24,15 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
+      # Historical closed profiles retained as documentation only; they are NOT active matrix rows:
+      # API 26: api-level: 26, arch: x86, target: google_apis, hardware-acceleration: false.
+      # API 35: api-level: 35, arch: x86_64, target: google_apis, hardware-acceleration: true.
       matrix:
-        api-level: [23, 26, 35]
-        # Retain the recorded API 26/35 profiles for explicit historical contract checks.
-        # The exclusions below keep both already-passed gates closed for this release.
         include:
           - api-level: 23
             arch: x86
             target: default
             hardware-acceleration: false
-          - api-level: 26
-            arch: x86
-            target: google_apis
-            hardware-acceleration: false
-          - api-level: 35
-            arch: x86_64
-            target: google_apis
-            hardware-acceleration: true
-        exclude:
-          - api-level: 26
-          - api-level: 35
     steps:
       - name: Enable KVM group permissions for the API 35 emulator
         if: matrix.hardware-acceleration

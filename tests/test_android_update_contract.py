@@ -199,11 +199,13 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "matrix.api-level == 23" not in workflow
     assert "ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
-    assert "Retain the recorded API 26/35 profiles" in workflow
-    assert workflow.count("          - api-level: 23") == 1
-    assert "api-level: 26" in workflow and "api-level: 35" in workflow
-    excluded = workflow.split("exclude:", 1)[1].split("steps:", 1)[0]
-    assert "- api-level: 26" in excluded and "- api-level: 35" in excluded
+    assert "Historical closed profiles retained as documentation only" in workflow
+    active_matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
+    assert active_matrix.count("          - api-level: 23") == 1
+    assert "api-level: 26" not in active_matrix and "api-level: 35" not in active_matrix
+    assert "target: default" in active_matrix and "google_apis" not in active_matrix
+    assert "exclude:" not in active_matrix
+    assert workflow.count("target: google_apis") == 2
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
     assert "matrix.api-level == 35" not in workflow
     assert "persist-credentials: false" in workflow
