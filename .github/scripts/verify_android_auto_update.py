@@ -765,9 +765,6 @@ def main() -> int:
         deadline = time.monotonic() + WAIT_SECONDS
         last_activity = ""
         last_ui = ""
-        tls_trust_error_first_seen: float | None = None
-        last_tls_log_scan_at = 0.0
-
         while time.monotonic() < deadline:
             installed = installed_version_code()
             if installed == current_code:
@@ -794,40 +791,19 @@ def main() -> int:
                 legacy_source_auto_install_seen = True
                 report["legacy_source_auto_opened_package_installer"] = True
             if api_level == 23:
-                # The API 23 AOSP image does not expose a usable UiAutomation launcher.
-                # Observe the actual installer activity without weakening TLS checks.
-                last_ui = (
-                    "API 23 installer consent observed through resumed PackageInstaller "
-                    "activity; accessibility tree intentionally not used."
+                # WebView TLS warnings are independent of the native updater's fixed-host
+                # HttpsURLConnection. Keep them as diagnostics only: they do not identify
+                # the failed URL or client path and must never cancel a verified APK update.
+                recent_logcat = adb(
+                    "logcat", "-d", "-t", "300", "-s",
+                    "chromium:E", "X509Util:V", check=False
                 )
-                recent_logcat = ""
-                if time.monotonic() - last_tls_log_scan_at >= 10:
-                    recent_logcat = adb(
-                        "logcat", "-d", "-t", "300", "-s",
-                        "chromium:E", "X509Util:V", check=False
-                    )
-                    last_tls_log_scan_at = time.monotonic()
-                tls_trust_error = (
+                if (
                     "Trust anchor for certification path not found" in recent_logcat
                     or "CERTIFICATE_VERIFY_FAILED" in recent_logcat
-                )
-                if tls_trust_error:
-                    report["platform_tls_trust_anchor_observed"] = True
-                    if tls_trust_error_first_seen is None:
-                        tls_trust_error_first_seen = time.monotonic()
-                if (
-                    tls_trust_error_first_seen is not None
-                    and time.monotonic() - tls_trust_error_first_seen >= 60
-                    and not foreground_is_installer
                 ):
-                    raise AcceptanceBlocked(
-                        "Android API 23 WebView cannot validate the hosted AI Council page "
-                        "TLS chain (Trust anchor for certification path not found), and "
-                        "no PackageInstaller activity opened within 60 seconds. The updater "
-                        "cannot be accepted on this trust store without a legitimate CA "
-                        "trust update; certificate validation was not bypassed.",
-                        "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR",
-                    )
+                    report["unattributed_webview_tls_warning_observed"] = True
+                    report["unattributed_webview_tls_log_excerpt"] = recent_logcat[-3000:]
                 if foreground_is_installer:
                     confirmation_seen = True
                     if not confirmation_tapped:
