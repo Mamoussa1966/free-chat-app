@@ -13,7 +13,7 @@ if [[ "${GITHUB_EVENT_NAME:-}" == "push" && "${GITHUB_REF:-}" == "refs/heads/git
   printf '%s  %s\n' "$old_sha" artifacts/android-emulator/v1.0.18.apk | sha256sum --check -
   adb install --no-streaming artifacts/android-emulator/v1.0.18.apk
   adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/old-package-state.txt
-  grep -F "versionCode=19" artifacts/android-emulator/old-package-state.txt
+  grep -F "versionCode=18" artifacts/android-emulator/old-package-state.txt
   echo "UPGRADE_SOURCE=v1.0.18_OWNER_SIGNED" > artifacts/android-emulator/emulator-result.txt
   adb install -r --no-streaming dist/app-debug.apk | tee artifacts/android-emulator/upgrade-install.txt
   grep -F "Success" artifacts/android-emulator/upgrade-install.txt
