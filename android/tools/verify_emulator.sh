@@ -6,8 +6,8 @@ cd "$repo_root"
 mkdir -p artifacts/android-emulator
 
 if [[ "${GITHUB_EVENT_NAME:-}" == "push" && "${GITHUB_REF:-}" == "refs/heads/gitops-v0.4-final" ]]; then
-  old_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk"
-  old_sha="d1c019b824c919d97e384ed55cffa6d148fe00c8e84657a40f0e668f5721242e"
+  old_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.18/app-debug.apk"
+  old_sha="73967cbfa0557692f485b37629aea781f985568dcefee38384621e8e9b57a9f5"
   curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
     --connect-timeout 20 --max-time 180 "$old_url" -o artifacts/android-emulator/v1.0.17.apk
   printf '%s  %s\n' "$old_sha" artifacts/android-emulator/v1.0.17.apk | sha256sum --check -
