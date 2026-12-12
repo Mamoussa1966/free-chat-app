@@ -62,12 +62,26 @@ jobs:
                       "console_errors": [],
                       "page_errors": [],
                   }
-                  page.on("response", lambda response, rec=rec: rec["responses"].append({
-                      "url": safe_url(response.url),
-                      "status": response.status,
-                      "resource_type": response.request.resource_type,
-                      "content_type": response.headers.get("content-type","")
-                  }) if len(rec["responses"]) < 250 else None)
+                  def record_response(response, rec=rec):
+                      if len(rec["responses"]) >= 250:
+                          return
+                      header_items = response.headers_array()
+                      locations = [h["value"] for h in header_items if h["name"].lower() == "location"]
+                      cookie_names = []
+                      for header in header_items:
+                          if header["name"].lower() == "set-cookie":
+                              first = header["value"].split(";", 1)[0]
+                              if "=" in first:
+                                  cookie_names.append(first.split("=", 1)[0].strip())
+                      rec["responses"].append({
+                          "url": safe_url(response.url),
+                          "status": response.status,
+                          "resource_type": response.request.resource_type,
+                          "content_type": response.headers.get("content-type",""),
+                          "location": safe_url(locations[-1]) if locations else None,
+                          "set_cookie_names": cookie_names
+                      })
+                  page.on("response", record_response)
                   page.on("requestfailed", lambda request, rec=rec: rec["failed_requests"].append({
                       "url": safe_url(request.url),
                       "resource_type": request.resource_type,
