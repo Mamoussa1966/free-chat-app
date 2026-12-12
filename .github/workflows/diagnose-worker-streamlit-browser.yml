@@ -1,0 +1,143 @@
+name: Diagnostic — browser comparison of Worker and Streamlit root
+
+on:
+  push:
+    branches:
+      - diagnostics/worker-streamlit-root-20261213
+    paths:
+      - ".github/workflows/diagnose-worker-streamlit-browser.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Compare browser render and subresource requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install Chromium
+        run: |
+          python -m pip install --disable-pip-version-check "playwright==1.64.1"
+          python -m playwright install --with-deps chromium
+
+      - name: Compare origin and Worker in real Chromium contexts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p diagnostic
+          python - <<'PY'
+          import json
+          import re
+          from urllib.parse import urlsplit
+          from playwright.sync_api import sync_playwright
+
+          targets = {
+              "worker": "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev/",
+              "upstream": "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/",
+          }
+          report = {"schema": "worker-streamlit-browser-diagnostic/v1", "targets": {}}
+
+          def safe_url(value):
+              try:
+                  p = urlsplit(value)
+                  return f"{p.scheme}://{p.netloc}{p.path}"
+              except Exception:
+                  return "<unavailable>"
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              for name, target in targets.items():
+                  context = browser.new_context(viewport={"width":390,"height":844}, ignore_https_errors=False)
+                  page = context.new_page()
+                  rec = {
+                      "requested_url": safe_url(target),
+                      "responses": [],
+                      "failed_requests": [],
+                      "console_errors": [],
+                      "page_errors": [],
+                  }
+                  page.on("response", lambda response, rec=rec: rec["responses"].append({
+                      "url": safe_url(response.url),
+                      "status": response.status,
+                      "resource_type": response.request.resource_type,
+                      "content_type": response.headers.get("content-type","")
+                  }) if len(rec["responses"]) < 250 else None)
+                  page.on("requestfailed", lambda request, rec=rec: rec["failed_requests"].append({
+                      "url": safe_url(request.url),
+                      "resource_type": request.resource_type,
+                      "failure": (request.failure or "")[:240]
+                  }) if len(rec["failed_requests"]) < 100 else None)
+                  page.on("console", lambda msg, rec=rec: rec["console_errors"].append(
+                      re.sub(r"https?://[^\\s'\\\"]+", lambda m: safe_url(m.group(0)), msg.text)[:500]
+                  ) if msg.type == "error" and len(rec["console_errors"]) < 100 else None)
+                  page.on("pageerror", lambda error, rec=rec: rec["page_errors"].append(str(error)[:500])
+                          if len(rec["page_errors"]) < 50 else None)
+                  try:
+                      response = page.goto(target, wait_until="domcontentloaded", timeout=60000)
+                      rec["initial_status"] = response.status if response else None
+                      rec["final_url"] = safe_url(page.url)
+                  except Exception as error:
+                      rec["navigation_error"] = f"{type(error).__name__}: {str(error)[:400]}"
+                  try:
+                      page.wait_for_timeout(25000)
+                      rec["title"] = page.title()
+                      rec["dom"] = page.evaluate("""() => ({
+                        readyState: document.readyState,
+                        bodyText: (document.body?.innerText || '').replace(/\\s+/g,' ').slice(0,700),
+                        bodyBytes: document.body?.innerHTML?.length || 0,
+                        rootCount: document.querySelectorAll('#root').length,
+                        stAppCount: document.querySelectorAll('[data-testid="stApp"]').length,
+                        sidebarCount: document.querySelectorAll('[data-testid="stSidebar"]').length,
+                        iframeCount: document.querySelectorAll('iframe').length,
+                        scriptCount: document.scripts.length,
+                        stylesheetCount: document.querySelectorAll('link[rel="stylesheet"]').length
+                      })""")
+                      rec["final_url"] = safe_url(page.url)
+                  except Exception as error:
+                      rec["dom_error"] = f"{type(error).__name__}: {str(error)[:300]}"
+                  rec["response_summary"] = {
+                      "count": len(rec["responses"]),
+                      "http_2xx": sum(1 for x in rec["responses"] if 200 <= x["status"] < 300),
+                      "http_3xx": sum(1 for x in rec["responses"] if 300 <= x["status"] < 400),
+                      "http_4xx_5xx": sum(1 for x in rec["responses"] if x["status"] >= 400),
+                  }
+                  rec["error_responses"] = [x for x in rec["responses"] if x["status"] >= 400][:50]
+                  rec["key_responses"] = [x for x in rec["responses"] if (
+                      x["resource_type"] in ("document","stylesheet","script","xhr","fetch","websocket")
+                  )][:100]
+                  report["targets"][name] = rec
+                  context.close()
+              browser.close()
+
+          with open("diagnostic/browser-report.json","w",encoding="utf-8") as f:
+              json.dump(report,f,ensure_ascii=False,indent=2)
+          for name, rec in report["targets"].items():
+              print("TARGET", name, json.dumps({
+                  "requested_url":rec.get("requested_url"),
+                  "initial_status":rec.get("initial_status"),
+                  "final_url":rec.get("final_url"),
+                  "title":rec.get("title"),
+                  "dom":rec.get("dom"),
+                  "response_summary":rec.get("response_summary"),
+                  "failed_requests":rec.get("failed_requests",[])[:20],
+                  "page_errors":rec.get("page_errors",[])[:20],
+                  "console_errors":rec.get("console_errors",[])[:20],
+                  "error_responses":rec.get("error_responses",[])[:30],
+                  "key_responses":rec.get("key_responses",[])[:80]
+              },ensure_ascii=False))
+          PY
+
+      - name: Upload browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: worker-streamlit-browser-diagnostic
+          path: diagnostic/browser-report.json
+          retention-days: 3
+          compression-level: 0
