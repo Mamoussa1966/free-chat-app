@@ -225,6 +225,8 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "\n  push:\n" not in workflow
     assert "workflow_dispatch:" in workflow
     assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
+    assert "Install API 23 native-button screenshot detector" in workflow
+    assert "python3 -m pip install --disable-pip-version-check pillow" in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
     assert "matrix.api-level == 23" not in workflow
@@ -247,8 +249,14 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "WAIT_SECONDS = 600" in script
     assert '.strip().casefold().endswith(": found")' in script
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
-    assert 'last_tls_log_scan_at >= 10' in script
     assert '"chromium:E", "X509Util:V"' in script
+    assert "find_api23_ready_button" in script
+    assert "foreground_installer_line" in script
+    assert "api23_package_installer_opened_after_native_button_tap" in script
+    assert "The installed source therefore cannot emit UPDATE_STAGED" in script
+    assert "do not identify" in script
+    assert "staged_deadline" not in script
+    assert "tls_first_seen" not in script
     assert "minimum_uptime_seconds=240" in script
     assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
     assert "prepare_api35_emulator()" in script
