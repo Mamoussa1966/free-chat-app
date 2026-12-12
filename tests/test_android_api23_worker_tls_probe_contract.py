@@ -29,6 +29,9 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'WEBVIEW_ROOT_COMMIT' in source
     assert 'Streamlit root navigation/readiness timed out' in source
     assert 'onReceivedSslError' in source
+    assert 'WEBVIEW_SUBRESOURCE_SSL_BLOCKED' in source
+    assert 'WebView main-frame SSL error' in source
+    assert 'failingUrl.equals(currentMainFrameUrl)' in source
     assert "document.readyState !== 'loading'" in source
     assert 'RESULT=PASS worker_http_invocation_expected=true' in source
     assert 'RESULT=FAIL' in source
@@ -78,6 +81,8 @@ def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     assert 'elif "SSLHandshakeException" in captured:' in runner
     assert '"TLS_HANDSHAKE_REJECTED"' in runner
     assert '"WORKER_WEBVIEW_TLS_FAILED"' in runner
+    assert '"nonfatal_subresource_ssl_blocks"' in runner
+    assert '"WEBVIEW_SUBRESOURCE_SSL_BLOCKED"' in runner
     assert '"STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"' in runner
     assert '"WORKER_WEBVIEW_HTTP_FAILED"' in runner
     assert '"WORKER_WEBVIEW_NETWORK_FAILED"' in runner
