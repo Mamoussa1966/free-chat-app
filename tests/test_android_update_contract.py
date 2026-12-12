@@ -229,7 +229,10 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "python3 -m pip install --disable-pip-version-check pillow" in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
-    assert "matrix.api-level == 23" not in workflow
+    active_matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
+    assert active_matrix.count("          - api-level: 23") == 1
+    assert "api-level: 26" not in active_matrix and "api-level: 35" not in active_matrix
+    assert "matrix.api-level == 23" not in workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
     assert "ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
     assert "Historical closed profiles retained as documentation only" in workflow
@@ -338,7 +341,7 @@ def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_click
     assert node.attrib["clickable"] == "false"
 
 
-def test_api23_update_requires_staged_log_then_real_native_install_button_click():
+def test_api23_update_uses_visible_native_button_and_proves_package_installer_handoff():
     source = (ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java").read_text(encoding="utf-8")
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/android-auto-update-acceptance.yml").read_text(encoding="utf-8")
@@ -347,12 +350,18 @@ def test_api23_update_requires_staged_log_then_real_native_install_button_click(
     assert "updateButton.setHeight(dp(48));" in source
     assert 'Log.i(TAG, "UPDATE_STAGED versionCode=" + availableVersionCode);' in source
     assert 'Log.i(TAG, "UPDATE_INSTALL_BUTTON_TAPPED versionCode=" + availableVersionCode);' in source
-    assert "def tap_api23_in_app_update_button(current_code: int" in script
-    assert 'staged_marker = f"UPDATE_STAGED versionCode={current_code}"' in script
-    assert 'tap_marker = f"UPDATE_INSTALL_BUTTON_TAPPED versionCode={current_code}"' in script
+    assert "def find_api23_ready_button(path: Path)" in script
+    assert "from PIL import Image" in script
+    assert "def tap_api23_in_app_update_button(" in script
+    assert "foreground_installer_line(installer_markers)" in script
+    assert "api23_package_installer_opened_after_native_button_tap" in script
     assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in script
-    assert 'tap_api23_in_app_update_button(current_code, report)' in script
+    assert "tap_api23_in_app_update_button(current_code, report, installer_markers)" in script
     assert 'api23-in-app-update-ready.png' in script
+    assert "staged_marker =" not in script and "tap_marker =" not in script
+    assert "The installed source therefore cannot emit UPDATE_STAGED" in script
+    assert "Install API 23 native-button screenshot detector" in workflow
+    assert "python3 -m pip install --disable-pip-version-check pillow" in workflow
     matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
     assert matrix.count("api-level: 23") == 1
     assert "api-level: 26" not in matrix and "api-level: 35" not in matrix
@@ -360,7 +369,8 @@ def test_api23_update_requires_staged_log_then_real_native_install_button_click(
 def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_installer_evidence():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     assert 'if api_level == 23:' in script
-    assert "API 23 installer consent observed through resumed PackageInstaller" in script
+    assert "api23_package_installer_opened_after_native_button_tap" in script
+    assert "foreground_installer_line(installer_markers)" in script
     assert 'ARTIFACTS / "package-installer-confirmation.png"' in script
     assert "UIAutomator is unavailable in this system image" in script
 
@@ -386,11 +396,13 @@ def test_periodic_work_acceptance_uses_workmanager_scheduler_log_evidence():
     assert "workmanager_deadline = time.monotonic() + 90" in script
 
 
-def test_api23_tls_trust_anchor_failure_is_reported_as_blocked_not_pass_or_generic_failure():
+def test_api23_webview_tls_messages_are_diagnostic_only_for_native_updater():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
-    assert "Trust anchor for certification path not found" in script
-    assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
-    assert "certificate validation was not bypassed" in script
+    api23_branch = script.split("            if api_level == 23:", 1)[1].split("            else:\\n                raw, root = dump_ui()", 1)[0]
+    assert "Trust anchor for certification path not found" in api23_branch
+    assert "unattributed_webview_tls_warning_observed" in api23_branch
+    assert "raise AcceptanceBlocked" not in api23_branch
+    assert "no WebView X509Util message is treated as an updater transport failure" in script
 
 
 def test_android_service_wait_rejects_the_literal_not_found_state():
