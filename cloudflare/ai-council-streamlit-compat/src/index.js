@@ -105,16 +105,18 @@ function rewriteRequestCookies(cookieHeader, isShareAuth, isAppAuthCallback = fa
     // this un-namespacing to the exact fixed-upstream callback; all other app routes
     // continue to exclude Share Auth cookies.
     const merged = new Map();
-    for (const part of parts) {
-      const name = nameOf(part);
-      if (!name.startsWith(SHARE_COOKIE_PREFIX)) merged.set(name, part);
-    }
+    // Share Auth cookies are authoritative for the callback; insert them first
+    // and retain only non-conflicting ordinary app cookies afterwards.
     for (const part of parts) {
       const name = nameOf(part);
       if (name.startsWith(SHARE_COOKIE_PREFIX)) {
         const restored = unnamespace(part);
         merged.set(nameOf(restored), restored);
       }
+    }
+    for (const part of parts) {
+      const name = nameOf(part);
+      if (!name.startsWith(SHARE_COOKIE_PREFIX) && !merged.has(name)) merged.set(name, part);
     }
     return [...merged.values()].join("; ");
   }
