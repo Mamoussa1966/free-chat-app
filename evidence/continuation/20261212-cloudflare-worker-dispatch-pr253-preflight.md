@@ -64,3 +64,16 @@ The prior "PR #253 OPEN / CI PENDING" status above is superseded by this verifie
 - The merged Production change is only the manual deployment workflow file. It does not merge PR #252's Proxy source, alter application runtime, route traffic, change DNS, modify the old canary Worker, or change/rebuild/re-publish Android v1.0.17.
 - This merge does not deploy the Cloudflare Worker. No Cloudflare token or repository secret was created, changed or exposed; no Cloudflare write occurred. Strict $0/account entitlement remains `PARTIAL_UNVERIFIED`.
 - Compatibility Proxy remains NOT DEPLOYED; workers.dev endpoint, health, Streamlit redirects/cookies/XSRF/uploads/WebSocket and Android API 23 live acceptance remain NOT TESTED. Do not repeat existing API 26/API 35 checks.
+
+
+## Final post-merge CI checkpoint
+
+All five post-merge workflows on Production SHA `d4e2dcda7585015340d384c179a672db3ee1d1cc` have now completed execution:
+
+- AI Council CI [#48990640078](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990640078): SUCCESS.
+- Read-only Controlled Account Acceptance [#48990639737](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639737): workflow execution SUCCESS. Its embedded account classification was not inspected in this checkpoint; retain the existing Cloudflare Free/Paid and account-wide $0 status as `PARTIAL_UNVERIFIED`. Do not infer $0 from workflow execution success.
+- HOTFIX164.15 [#48990639707](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639707): SUCCESS.
+- HOTFIX164.16 [#48990639685](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639685): SUCCESS.
+- HOTFIX164.17 [#48990639716](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48990639716): SUCCESS.
+
+The active manual dispatch workflow is registered as ID `451232408`. PR #252 remains open/unmerged. No Cloudflare deployment, token creation, GitHub secret mutation, Worker setting change or Android API 23 request was performed.
