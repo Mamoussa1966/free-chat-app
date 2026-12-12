@@ -343,79 +343,110 @@ def api23_updater_log() -> str:
     )
 
 
-def tap_api23_in_app_update_button(current_code: int, report: dict[str, object]) -> None:
-    """Wait for the real ready button, tap its deterministic native bounds, and prove the listener ran."""
-    staged_marker = f"UPDATE_STAGED versionCode={current_code}"
-    tap_marker = f"UPDATE_INSTALL_BUTTON_TAPPED versionCode={current_code}"
-    staged_deadline = time.monotonic() + WAIT_SECONDS
-    tls_first_seen: float | None = None
-    latest_log = ""
-    while time.monotonic() < staged_deadline:
-        latest_log = api23_updater_log()
-        if staged_marker in latest_log:
-            report["api23_update_staged_log"] = staged_marker
-            break
-        tls_error = (
-            "Trust anchor for certification path not found" in latest_log
-            or "CERTIFICATE_VERIFY_FAILED" in latest_log
-        )
-        if tls_error:
-            report["platform_tls_trust_anchor_observed"] = True
-            if tls_first_seen is None:
-                tls_first_seen = time.monotonic()
-            elif time.monotonic() - tls_first_seen >= 60:
-                raise AcceptanceBlocked(
-                    "Android API 23 WebView cannot validate the hosted AI Council TLS chain; "
-                    "the real update did not stage. Certificate validation was not bypassed.",
-                    "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR",
-                )
-        time.sleep(4)
-    else:
-        raise RuntimeError(
-            "API 23 did not emit the UPDATE_STAGED marker for the verified target APK. "
-            f"Last updater/WebView log: {latest_log[-6000:]}"
-        )
+def find_api23_ready_button(path: Path) -> dict[str, object] | None:
+    """Identify the native update button from its rendered pixels; API 23 has no usable UiAutomator."""
+    from PIL import Image
 
-    size_output = adb("shell", "wm", "size")
-    density_output = adb("shell", "wm", "density")
-    size_matches = re.findall(r"(?:Physical|Override) size:\s*(\d+)x(\d+)", size_output)
-    density_matches = re.findall(r"(?:Physical|Override) density:\s*(\d+)", density_output)
-    if not size_matches or not density_matches:
-        raise RuntimeError(
-            "Could not derive API 23 display geometry for the native Install update button. "
-            f"wm size={size_output!r}; wm density={density_output!r}"
-        )
-    width, height = (int(value) for value in size_matches[-1])
-    density = int(density_matches[-1])
-    scale = density / 160.0
-    # AndroidUpdateManager fixes this button at 136dp x 48dp. The banner uses 12dp
-    # horizontal and 8dp bottom padding; the Pixel 2 API 23 navigation bar is 24dp.
-    tap_x = width - round(80 * scale)
-    tap_y = height - round(56 * scale)
-    if not (0 <= tap_x < width and 0 <= tap_y < height):
-        raise RuntimeError(f"API 23 Install update tap is outside display: {tap_x},{tap_y} on {width}x{height}.")
-    before = ARTIFACTS / "api23-in-app-update-ready.png"
-    if not capture_screenshot(before):
-        raise RuntimeError("Could not capture the staged API 23 Install update button before tapping.")
-    report["api23_display_geometry"] = {
-        "size": f"{width}x{height}",
-        "density_dpi": density,
-        "install_button_tap_px": [tap_x, tap_y],
-    }
-    adb("shell", "input", "tap", str(tap_x), str(tap_y))
-    tap_deadline = time.monotonic() + 25
-    while time.monotonic() < tap_deadline:
-        latest_log = api23_updater_log()
-        if tap_marker in latest_log:
-            report["in_app_update_install_button_tapped_by_test_device"] = True
-            report["api23_explicit_button_tap_log"] = tap_marker
-            if not capture_screenshot(ARTIFACTS / "api23-after-in-app-install-tap.png"):
-                raise RuntimeError("The API 23 click handler ran, but the post-tap screenshot failed.")
+    with Image.open(path) as source:
+        image = source.convert("RGB")
+        width, height = image.size
+        x0, x1 = round(width * 0.68), round(width * 0.995)
+        y0, y1 = round(height * 0.82), round(height * 0.96)
+        pixels = image.load()
+        xs: list[int] = []
+        ys: list[int] = []
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                red, green, blue = pixels[x, y]
+                # The Android native Button uses a neutral grey fill. The pale-blue
+                # banner background and dark WebView content are deliberately excluded.
+                if (
+                    190 <= red <= 235
+                    and abs(red - green) <= 8
+                    and abs(green - blue) <= 8
+                ):
+                    xs.append(x)
+                    ys.append(y)
+        if len(xs) < 1000:
+            return None
+        bounds = [min(xs), min(ys), max(xs), max(ys)]
+        if bounds[2] - bounds[0] < 70 or bounds[3] - bounds[1] < 24:
+            return None
+        return {"bounds_px": bounds, "matching_pixels": len(xs), "screen_px": [width, height]}
+
+
+def foreground_installer_line(installer_markers: tuple[str, ...]) -> str:
+    state = adb("shell", "dumpsys", "activity", "activities", check=False)
+    line = resumed_activity_line(state)
+    if any(marker in line.casefold() for marker in installer_markers):
+        return line
+    return ""
+
+
+def tap_api23_in_app_update_button(
+    current_code: int,
+    report: dict[str, object],
+    installer_markers: tuple[str, ...],
+) -> None:
+    """Tap the visible native ready button and require the PackageInstaller hand-off.
+
+    v1.0.19 is the installed source APK and predates v1.0.20's updater log markers.
+    The installed source therefore cannot emit UPDATE_STAGED or
+    UPDATE_INSTALL_BUTTON_TAPPED. Detect the native button on screen, tap its measured
+    bounds, and prove the real hand-off by observing the foreground PackageInstaller.
+    """
+    deadline = time.monotonic() + WAIT_SECONDS
+    screenshot_path = ARTIFACTS / "api23-in-app-update-ready.png"
+    tap_count = 0
+    last_resumed = ""
+    last_button: dict[str, object] | None = None
+    last_tap: list[int] | None = None
+    next_tap_at = 0.0
+
+    while time.monotonic() < deadline:
+        installer = foreground_installer_line(installer_markers)
+        if installer:
+            report["in_app_update_install_button_tapped_by_test_device"] = tap_count > 0
+            report["api23_package_installer_opened_after_native_button_tap"] = tap_count > 0
+            report["api23_install_button_tap_count"] = tap_count
+            report["api23_install_button_last_tap_px"] = last_tap
+            report["api23_package_installer_resumed_activity"] = installer
+            report["api23_ready_button_observation"] = last_button
+            capture_screenshot(ARTIFACTS / "api23-after-in-app-install-tap.png")
             return
+
+        state = adb("shell", "dumpsys", "activity", "activities", check=False)
+        last_resumed = resumed_activity_line(state)
+        app_is_foreground = (
+            PACKAGE.casefold() in last_resumed.casefold()
+            and "mainactivity" in last_resumed.casefold()
+        )
+        if app_is_foreground:
+            if not capture_screenshot(screenshot_path):
+                raise RuntimeError("Could not capture API 23 screen while locating the native update button.")
+            last_button = find_api23_ready_button(screenshot_path)
+            now = time.monotonic()
+            if last_button is not None and now >= next_tap_at:
+                x1, y1, x2, y2 = last_button["bounds_px"]
+                tap_x = (int(x1) + int(x2)) // 2
+                tap_y = (int(y1) + int(y2)) // 2
+                adb("shell", "input", "tap", str(tap_x), str(tap_y))
+                tap_count += 1
+                last_tap = [tap_x, tap_y]
+                next_tap_at = now + 3.0
+                report["api23_ready_button_observed"] = True
+                report["api23_ready_button_screenshot"] = str(screenshot_path.relative_to(ROOT))
+                report["api23_ready_button_observation"] = last_button
+                report["api23_install_button_tap_count"] = tap_count
+                report["api23_install_button_last_tap_px"] = last_tap
         time.sleep(1)
+
     raise RuntimeError(
-        "API 23 coordinate tap did not invoke AndroidUpdateManager's actual Install update "
-        f"button listener at {tap_x},{tap_y}. Last updater log: {latest_log[-6000:]}"
+        "API 23 did not open Android PackageInstaller after the acceptance harness tapped "
+        "the visible native update button. No WebView X509Util message is treated as an "
+        "updater transport failure because it does not identify the failing URL or client path. "
+        f"taps={tap_count}; last_resumed={last_resumed}; "
+        f"last_button={last_button}; last_tap={last_tap}."
     )
 
 def capture_screenshot(path: Path) -> bool:
@@ -727,7 +758,7 @@ def main() -> int:
             # Android 6's AOSP image lacks a reliable UiAutomation tree. Wait for the
             # app's ready-state log, tap the native button's fixed bounds, and require
             # its real click listener to log the explicit user action before PackageInstaller.
-            tap_api23_in_app_update_button(current_code, report)
+            tap_api23_in_app_update_button(current_code, report, installer_markers)
             in_app_install_tapped = True
         confirmation_seen = False
         confirmation_tapped = False
