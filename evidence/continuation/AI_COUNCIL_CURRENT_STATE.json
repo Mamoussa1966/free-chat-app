@@ -9,7 +9,7 @@
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "40ec60906e15b80e96771ee1a78bb62344129325",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7638625042,
+    "latest_issue_comment_before_this_snapshot": 7655961242,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -1492,7 +1492,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7655165786,
+  "latest_issue_79_comment_id": 7655961242,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2319,7 +2319,7 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "d27d7d5cd52884a1968fce9398dc0b0c8cf10849",
+  "baseline_update_commit": "8072f93874dd226cfa384104f766e90f7096a3cc",
   "continuity_protocol_update_commit": "040c97105d068c282a258344126bfd7230a007a7",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -4640,7 +4640,7 @@
       "deployment_blocker": "NO_CONNECTED_GITHUB_ACTIONS_WORKFLOW_DISPATCH_OR_CLOUDFLARE_DEPLOY_WRITE_TOOL"
     }
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7655165786",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7655961242",
   "report_sha256": "1cffb21192bcaf1bb7c1839a82506f06abe2c9bdaafd115ac8eaf098a407b8e1",
   "post_pr253_production_checks": {
     "head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
@@ -4757,5 +4757,5 @@
     "apk_published": false
   },
   "latest_evidence_report_sha256": "f210e09c79842ca775f2a2f6aa139668874d597c68e626cdea7adac210cd093a",
-  "latest_issue_79_comment_before_this_snapshot": 7655165786
+  "latest_issue_79_comment_before_this_snapshot": 7655961242
 }
