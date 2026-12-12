@@ -11175,3 +11175,18 @@ The exact Production AI Council CI run [#48897610696](https://github.com/Mamouss
 - Report: `evidence/continuation/20261212-android-auto-update-api23-api26-api35-final-reconciliation.md`.
 - GitHub blob SHA: `ecec9ec3a982b3f3ab54e2c55b7088c999952c65`.
 - Independently computed report SHA-256: `c7cb077c4e012c267b21e6a6882940ca22997784e000323a920334a0fb3c214a`.
+
+
+---
+
+## 2026-12-12 — Authorized Streamlit-compat Worker provisioning preflight (blocked before write)
+
+- Owner explicitly authorized creation and deployment of an isolated Cloudflare Worker `ai-council-streamlit-compat` for API 23 compatibility testing, constrained to a `workers.dev` test endpoint only. The existing `ai-council-cloudflare-canary`, production Android traffic and immutable `android-v1.0.17` release must remain unchanged.
+- The preflight confirmed that the existing Worker is health-only and the earlier API 23 raw TLS PASS to its `workers.dev` endpoint proves only TLS/hostname verification; it did not send HTTP or test proxying Streamlit.
+- The current account report [#48897610793](https://github.com/Mamoussa1966/free-chat-app/actions/runs/48897610793) remains `PARTIAL_UNVERIFIED`; account Workers Free/paid status and account-wide cost remain unverified.
+- Cloudflare's current published limits show Workers Free: 100,000 requests/day and 10 ms CPU per invocation; Workers Paid starts at $5/month; Workers Builds Free includes 3,000 build minutes/month. Published pricing does not establish this account's plan. Cloudflare's Create Worker API requires Workers Admin or Workers Scripts Write, and role guidance says creating a new Worker requires product-level Admin. [Pricing](https://developers.cloudflare.com/workers/platform/pricing/), [limits](https://developers.cloudflare.com/workers/platform/limits/), [Builds limits](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/), [Create Worker API](https://developers.cloudflare.com/api/workers/methods/create/), [roles](https://developers.cloudflare.com/workers/authorization/workers/).
+- The current session has no Cloudflare account write/deploy integration. The repository's existing controlled-account workflow uses a read-only Cloudflare token; the existing Worker Admin gateway documentation limits the per-Worker Editor role to existing Workers and keeps operator enrollment/Production activation separately gated. No credentials were requested or changed.
+- **Outcome: BLOCKED BEFORE ANY CLOUDFLARE WRITE.** No Worker was created or deployed; no account, Worker, token, operator, billing, plan, DNS, production traffic, APK, app source or secret changed. No paid browser automation, provider call, Actions rerun or paid operation was used. Strict $0 preserved.
+- Do not try to create the Worker through the Individual Workers Editor gateway; that role cannot create a new Worker. Resume only after a supported Cloudflare dashboard/management write path is connected and the account's zero-cost plan/billing eligibility is independently established.
+- Standalone report: [`evidence/continuation/20261212-cloudflare-streamlit-compat-worker-execution-preflight.md`](https://github.com/Mamoussa1966/free-chat-app/blob/evidence/continuation/20261212-android-api23-tls-acceptance/evidence/continuation/20261212-cloudflare-streamlit-compat-worker-execution-preflight.md); SHA-256 `529c9c9cadafe5cdebcd12b51c070d681c4d695c4d52f4fe0fe33c945206ba97`.
+- This evidence addendum does not reopen G9, alter the owner `PUBLIC BETA — GO` decision, modify the previous API 26/API 35 PASS evidence, or reclassify the API 23 updater result.
