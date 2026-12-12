@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -47,6 +48,7 @@ import java.util.regex.Pattern;
  * Android's package installer performs the final signature check and asks the user to confirm.
  */
 public final class AndroidUpdateManager {
+    private static final String TAG = "AICouncilUpdater";
     private static final String UPDATE_RELAY_HOST =
             "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
     private static final String RELEASES_API =
@@ -100,6 +102,9 @@ public final class AndroidUpdateManager {
 
         updateButton = new Button(activity);
         updateButton.setText(R.string.update_install_button);
+        // Keep the API 23 acceptance tap target at a fixed, accessible size.
+        updateButton.setMinWidth(dp(136));
+        updateButton.setMinHeight(dp(48));
         updateButton.setOnClickListener(view -> onUpdateClicked());
         banner.addView(
                 updateButton,
@@ -260,6 +265,7 @@ public final class AndroidUpdateManager {
 
         File pending = pendingUpdateApk;
         if (pending != null && pending.exists()) {
+            Log.i(TAG, "UPDATE_INSTALL_BUTTON_TAPPED versionCode=" + availableVersionCode);
             if (!canInstallPackages()) {
                 requestInstallSourcePermission();
             } else {
@@ -348,6 +354,7 @@ public final class AndroidUpdateManager {
             bannerText.setText(R.string.update_ready);
             updateButton.setEnabled(true);
             updateButton.setText(R.string.update_install_button);
+            Log.i(TAG, "UPDATE_STAGED versionCode=" + availableVersionCode);
         });
     }
 
