@@ -45,3 +45,13 @@ Stop without running the workflow if Cloudflare offers a paid upgrade, requests 
 5. Do not change the Android app's configured URL or publish a new APK as part of this Worker-only test.
 
 A Wrangler dry-run is not proof of deployment or proxy compatibility. Stop if Cloudflare requires an upgrade, payment method, paid feature, broad account permissions, or a production route. Preserve the strict $0 boundary.
+
+
+## Android update relay (API 23 TLS compatibility)
+
+The same isolated Worker exposes two fixed, read-only endpoints for Android's native update manager:
+
+- `GET /__updates/releases` reads the public GitHub Releases API from Cloudflare and returns only immutable, published, non-prerelease `android-v1.0.X` releases that contain both the APK and SHA-256 sidecar.
+- `GET /__updates/assets/{tag}/{asset}` serves only `app-debug.apk` or `app-debug.apk.sha256` for a validated Android release tag, proxying the fixed repository asset URL. It is not an open proxy.
+
+The Android client still verifies the APK SHA-256, package identity, monotonically increasing version, and exact installed owner signer before showing the explicit Install update action. Android's native PackageInstaller confirmation remains mandatory. The Worker does not install an APK, bypass TLS, or expose any private repository, token, secret, or provider API. All client-facing requests use the same API 23-tested `workers.dev` host; Cloudflare performs the upstream GitHub requests server-side.
