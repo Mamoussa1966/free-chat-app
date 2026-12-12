@@ -50,6 +50,10 @@ jobs:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
+      - name: Install API 23 native-button screenshot detector
+        if: matrix.api-level == 23
+        run: python3 -m pip install --disable-pip-version-check pillow
+
       - name: Install, launch, and verify the in-app automatic updater
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
