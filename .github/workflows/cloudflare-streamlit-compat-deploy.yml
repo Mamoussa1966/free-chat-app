@@ -2,6 +2,9 @@ name: Deploy isolated Cloudflare Streamlit compatibility Worker
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - cloudflare/streamlit-compat-api23-20261212
 
 permissions:
   contents: read
