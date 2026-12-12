@@ -1,50 +1,54 @@
 {
   "schema": "ai-council-current-operational-state/v1",
-  "snapshot_date": "2026-12-10",
-  "snapshot_version": "2026-12-10.7",
-  "purpose": "Final synchronization of the owner-confirmed canonical AI Council App Catalog download/share URL; latest Issue #79 comment and evidence-only commit IDs recorded. No Production mutation.",
+  "snapshot_date": "2026-12-12",
+  "snapshot_version": "2026-12-12.1",
+  "purpose": "Superseding Android automatic-update acceptance reconciliation on Production 4b0311ba; API 26 and API 35 PASS, API 23 remains blocked by verified WebView TLS trust-anchor failure. Evidence-only; no production app or account mutation.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
-    "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
+    "evidence_branch": "evidence/continuation/20261212-android-api23-tls-acceptance",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "946943b0e58c1c9547824ccbf1f35e251d028b07",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7597541332,
+    "latest_issue_comment_before_this_snapshot": 7638625042,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
-      "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "evidence_branch_head_before_sync": "cd415e577181f16923be91cfb412b6cce6c22169",
+      "evidence_branch": "evidence/continuation/20261212-android-api23-tls-acceptance",
+      "evidence_branch_base": "7000cefc4bcedf115dd6b498d11c8bc5236ce8bc",
       "production_branch": "gitops-v0.4-final",
-      "production_head": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+      "production_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
       "production_branch_verified_from_github_ref": true,
-      "latest_issue_79_comment_before_sync": 7597657954,
-      "baseline_blob_sha_before_sync": "80f8d61c2e1d418bd193f9b84824a2231bd2a0cf",
-      "continuity_protocol_blob_sha_before_sync": "eeb7ca9e321b42a48f9e1d27915e87054f2fae81",
-      "current_state_blob_sha_before_sync": "f7bd8de4b8f4e7ca512247783b0488c8518c5acd",
+      "latest_issue_79_comment_before_sync": 7638625042,
+      "baseline_blob_sha_before_sync": "e923e4b51ac5cdbee3f9a22b1fb9eeb42665890d",
+      "current_state_blob_sha_before_sync": "c84282e8e31976f3ab0aab4ed2055c7699d922e4",
+      "exact_production_acceptance_run": 48897610783,
+      "exact_production_ai_council_ci": 48897610696,
+      "exact_production_hotfix_runs": [
+        48897610796,
+        48897610687,
+        48897610825
+      ],
+      "read_only_account_run": 48897610793,
       "open_prs_checked": [
         {
-          "number": 239,
+          "number": 250,
           "state": "OPEN",
-          "head_sha": "c7a76b53c57557e5116adbdd8dc2e4853b2aceaa",
-          "unrelated_to_link_reference": true
+          "head_sha": "6fed533af806d4e9f72358245eaad583c1bd3a88",
+          "ci_run": 48894903474,
+          "acceptance_run": 48894903576,
+          "merge_authorized": false
         }
       ],
-      "latest_merged_pr_at_production": 245,
       "documentation_only": true,
       "production_mutation": false,
-      "workflows_dispatched_or_rerun": false,
+      "apk_rebuilt_or_republished": false,
+      "worker_or_account_mutation": false,
       "provider_api_calls": 0,
       "paid_operations": 0,
-      "report_path": "evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md",
-      "report_sha256": "eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f",
-      "latest_issue_79_comment_id": 7598425430,
-      "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7598425430",
-      "canonical_link_records_commit": "5681889584b97428da684e111f1c3e375de088e1",
-      "production_head_rechecked_after_records": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
-      "pr239_status": "OPEN; no submitted reviews or inline review threads; PR-head AI Council CI run 48566051637 SUCCESS; Dependabot Python Compatibility run 48566051601 SKIPPED.",
-      "latest_cloudflare_reference": "Existing Current State G9 residual remains PARTIAL_UNVERIFIED on report Production SHA 0adccfcd8a321ef0ace7748c83f29140eb346b99; no new Cloudflare probe or test was run for this URL-reference task."
+      "report_path": "evidence/continuation/20261212-android-auto-update-api23-api26-api35-final-reconciliation.md",
+      "report_commit": "6c5f502cf09a769018b731f8c5738c125331feff",
+      "baseline_update_commit": "fde5c7fe3a82369c1db60e1029643db0ecb095ec"
     },
     "latest_issue_79_comment_before_this_snapshot": 7579895669,
     "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
@@ -57,7 +61,9 @@
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
     "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
-    "latest_issue_comment_before_snapshot": 7598425430
+    "latest_issue_comment_before_snapshot": 7598425430,
+    "production_branch": "gitops-v0.4-final",
+    "production_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -67,20 +73,21 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+    "head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 245,
+    "latest_merged_pr": 251,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+    "merge_commit": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-10T18:58:07Z",
+    "merged_at_utc": "2026-12-11T23:24:46Z",
     "commit_scope": [
-      ".github/workflows/catalog-download-visual.yml"
+      ".github/scripts/verify_android_auto_update.py",
+      "tests/test_android_update_contract.py"
     ],
     "feature_head": "e8335c6c57b837fdc00a7265330ca31c16600194",
-    "summary": "PR #245 aligns the catalog download acceptance workflow with immutable APK android-v1.0.16. It changes workflow validation only; it does not rebuild or republish the APK.",
+    "summary": "PR #251 extends only the API 26 previous-release APK install timeout from 120 to 300 seconds and updates its contract assertion; it does not change app source or APK.",
     "owner_authorization": "PR #245 was merged for the scoped acceptance-workflow correction. Current policy requires explicit current-task authorization for each new Production operation.",
-    "previous_head": "cd8230fe37636dee0d2a17c53109181118ffc54b"
+    "previous_head": "8996bd12db2fc9de98e265f5302b3e6d0eaaa4bd"
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -4361,5 +4368,55 @@
       "report_path": "evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md",
       "report_sha256": "eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f"
     }
+  },
+  "android_auto_update_acceptance": {
+    "status": "PARTIAL_PASS_API26_API35_BLOCKED_API23_TLS_TRUST_ANCHOR",
+    "production_sha": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
+    "immutable_release": "android-v1.0.17",
+    "run_id": 48897610783,
+    "api23": {
+      "status": "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR",
+      "previous_release_install": "PASS",
+      "main_activity_launch": "PASS",
+      "webview_error": "Trust anchor for certification path not found",
+      "artifact_id": 16580648581,
+      "artifact_sha256": "eab663897c8b1d5cb9abcaa1a5844291eb00a7ac47e12487b1491262374de501"
+    },
+    "api26": {
+      "status": "PASS",
+      "version_transition": "1.0.16 -> 1.0.17",
+      "installed_version_code": 17,
+      "artifact_id": 16582640668,
+      "artifact_digest": "sha256:55c79a189e6ed1cfc29b2bf98241645797b10174ce900f7500b221c814882ee4"
+    },
+    "api35": {
+      "status": "PASS",
+      "version_transition": "1.0.16 -> 1.0.17",
+      "installed_version_code": 17,
+      "artifact_ids": [
+        16582370433,
+        16582578640
+      ]
+    },
+    "open_pr250": {
+      "status": "OPEN_UNMERGED",
+      "head_sha": "6fed533af806d4e9f72358245eaad583c1bd3a88",
+      "ci_run": 48894903474,
+      "acceptance_run": 48894903576,
+      "api23": "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR",
+      "api26": "PASS",
+      "api35": "PASS",
+      "merge_policy": "Do not merge until a legitimate API 23 trust-chain resolution or a separately approved bounded acceptance decision exists."
+    },
+    "repeat_policy": "Do not repeat API 26 or API 35 PASS tests absent relevant source/configuration change or concrete regression. Do not weaken TLS validation or hostname verification."
+  },
+  "latest_readonly_account_evidence": {
+    "run_id": 48897610793,
+    "execution": "SUCCESS",
+    "report_classification": "PARTIAL_UNVERIFIED",
+    "report_sha256": "b2d18d7ebe6bb2e8d1e45345b4e7fbf7c378364e07dbc269fb3ff382a42b4e13",
+    "artifact_id": 16581041856,
+    "artifact_digest": "sha256:9ea8e230a210386cd6dc69639de4c38533307744c0ba717bbc46c200e419e9ad",
+    "repeat_policy": "Do not infer zero cost or Free entitlement from missing rows, HTTP 403/404 or estimate-only analytics. G9 remains closed."
   }
 }
