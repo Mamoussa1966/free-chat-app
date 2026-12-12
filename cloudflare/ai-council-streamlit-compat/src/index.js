@@ -306,9 +306,13 @@ export default {
       const websocket = request.headers.get("upgrade")?.toLowerCase() === "websocket";
       const headers = new Headers(request.headers);
       for (const name of HOP) headers.delete(name);
-      headers.set("origin", UPSTREAM_ORIGIN);
-      headers.set("x-forwarded-host", incoming.host);
-      headers.set("x-forwarded-proto", incoming.protocol.slice(0, -1));
+      // Preserve browser navigation semantics: ordinary document GETs have no Origin.
+      // The fixed upstream host is used for forwarded routing, not the public proxy host.
+      if (request.headers.has("origin")) headers.set("origin", target.origin);
+      else headers.delete("origin");
+      headers.set("x-forwarded-host", target.host);
+      headers.set("x-forwarded-proto", target.protocol.slice(0, -1));
+      headers.delete("forwarded");
       const filteredCookies = rewriteRequestCookies(
         headers.get("cookie"),
         isShareAuth,
