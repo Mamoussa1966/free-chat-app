@@ -73,6 +73,22 @@ jobs:
                       "resource_type": request.resource_type,
                       "failure": (request.failure or "")[:240]
                   }) if len(rec["failed_requests"]) < 100 else None)
+                  def record_relevant_request(request, rec=rec):
+                      path = urlsplit(request.url).path
+                      if path in ("/", "/-/login") or path.startswith(("/api/v2/app/", "/api/v1/app/")):
+                          headers = request.headers
+                          cookie_names = [part.strip().split("=",1)[0] for part in headers.get("cookie","").split(";") if "=" in part]
+                          rec.setdefault("critical_requests", []).append({
+                              "url": safe_url(request.url),
+                              "resource_type": request.resource_type,
+                              "origin": safe_url(headers.get("origin","")) if headers.get("origin") else None,
+                              "referer": safe_url(headers.get("referer","")) if headers.get("referer") else None,
+                              "cookie_names": cookie_names,
+                              "sec_fetch_site": headers.get("sec-fetch-site"),
+                              "sec_fetch_mode": headers.get("sec-fetch-mode"),
+                              "sec_fetch_dest": headers.get("sec-fetch-dest")
+                          })
+                  page.on("request", record_relevant_request)
                   page.on("console", lambda msg, rec=rec: rec["console_errors"].append(
                       re.sub(r"https?://[^\\s'\\\"]+", lambda m: safe_url(m.group(0)), msg.text)[:500]
                   ) if msg.type == "error" and len(rec["console_errors"]) < 100 else None)
@@ -108,6 +124,10 @@ jobs:
                         "is_main": frame == page.main_frame,
                         "body_text": (frame.locator("body").inner_text(timeout=5000) if frame.locator("body").count() else "")[:600]
                       } for frame in page.frames[:12]]
+                      rec["cookies"] = [{
+                        "name": item["name"], "domain": item["domain"], "path": item["path"],
+                        "secure": item["secure"], "httpOnly": item["httpOnly"], "sameSite": item["sameSite"]
+                      } for item in context.cookies()]
                       page.screenshot(path=f"diagnostic/{name}-390x844.png", full_page=True)
                       rec["final_url"] = safe_url(page.url)
                   except Exception as error:
@@ -149,6 +169,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: worker-streamlit-browser-diagnostic
-          path: diagnostic/browser-report.json
+          path: diagnostic/
           retention-days: 3
           compression-level: 0
