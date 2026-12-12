@@ -59,9 +59,9 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
     page = (ROOT / "share/index.html").read_text(encoding="utf-8")
     version = (ROOT / "android/version.properties").read_text(encoding="utf-8")
 
-    # The immutable owner-signed v1.0.20 release is published and served
-    # by all public Android download entry points.
-    assert "appVersionCode=19" in version
+    # The next owner-signed v1.0.20 release will be served by all
+    # public Android download entry points after its Production gate passes.
+    assert "appVersionCode=20" in version
     assert "appVersionName=1.0.20" in version
     assert "android-v1.0.20/app-debug.apk" in APK_URL
     assert ("android-v1.0." + "15") not in page
