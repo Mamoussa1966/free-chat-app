@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
-  "snapshot_date": "2026-12-10",
-  "snapshot_version": "2026-12-10.7",
+  "snapshot_date": "2026-12-13",
+  "snapshot_version": "2026-12-13.1",
   "purpose": "Final synchronization of the owner-confirmed canonical AI Council App Catalog download/share URL; latest Issue #79 comment and evidence-only commit IDs recorded. No Production mutation.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -67,20 +67,22 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+    "head": "8bf906668da930908507718617d35c145e015f0f",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 245,
+    "latest_merged_pr": 262,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+    "merge_commit": "8bf906668da930908507718617d35c145e015f0f",
     "merge_method": "squash",
-    "merged_at_utc": "2026-12-10T18:58:07Z",
+    "merged_at_utc": "2026-12-12T21:20:21Z",
     "commit_scope": [
-      ".github/workflows/catalog-download-visual.yml"
+      "Android v1.0.20 release metadata and catalog/share assets",
+      "shared AndroidUpdateRelay for foreground and periodic update paths",
+      "API 23 update evidence hooks and acceptance workflow"
     ],
-    "feature_head": "e8335c6c57b837fdc00a7265330ca31c16600194",
-    "summary": "PR #245 aligns the catalog download acceptance workflow with immutable APK android-v1.0.16. It changes workflow validation only; it does not rebuild or republish the APK.",
-    "owner_authorization": "PR #245 was merged for the scoped acceptance-workflow correction. Current policy requires explicit current-task authorization for each new Production operation.",
-    "previous_head": "cd8230fe37636dee0d2a17c53109181118ffc54b"
+    "feature_head": "ac78c09b54e46f054aa49743e3e96347373c6922",
+    "summary": "PR #262 unified native foreground and periodic updater transport through the fixed API 23 Worker relay and prepared immutable Android v1.0.20. API 23 in-app acceptance was later found to have a harness false-negative; see the 2026-12-13 reconciliation.",
+    "previous_head": "32ba2d0f5e126b98305fa7f51aff611176233917",
+    "owner_authorization": "Current owner message authorizes scoped creation, merge and deployment for the Android update goal; secrets, billing, permissions and Cloudflare account settings remain protected."
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -553,6 +555,24 @@
       "shared_context_bridge": "DEFERRED — current live strict path requires a distinct DeepSeek source; DeepSeek remains blocked by free-only policy",
       "no_fallback": "selected-seat dispatch explicit; Gemini identity mismatch terminal; post-merge code passed",
       "no_secret_or_billing_mutation": true
+    },
+    "android_api23_update_acceptance": {
+      "status": "IN_PROGRESS_NOT_YET_PASS",
+      "scope": "Actual in-app transition from owner-signed v1.0.19 to owner-signed v1.0.20 on Android API 23, including button tap, PackageInstaller hand-off, Android confirmation, installed versionCode 20 and relaunch.",
+      "current_production_sha": "8bf906668da930908507718617d35c145e015f0f",
+      "source_version": "1.0.19",
+      "target_version": "1.0.20",
+      "prior_run_id": 49028797608,
+      "prior_artifact_id": 16640405983,
+      "prior_run_classification": "HARNESS_FALSE_NEGATIVE_FOR_STAGING; screenshot proves ready banner/button, but no tap or PackageInstaller proof",
+      "selected_repair_pr": 264,
+      "selected_repair_head": "67843f32d770bd3c0df089e71c224e94468fc0f8",
+      "ci_run_id": 49038498716,
+      "ci_conclusion": "SUCCESS",
+      "selected_api23_run_id": 49038502269,
+      "selected_api23_run_status": "IN_PROGRESS",
+      "repeat_policy": "Do not repeat successful CI or API26/API35 tests. Reuse existing screenshot and Worker evidence. Wait for the selected API23 run; inspect its artifact only if it fails or completes.",
+      "next_required_delta": "Selected API23 run conclusion and artifact. If PASS, merge PR #264 and verify Production-triggered API23 acceptance on the merge SHA."
     }
   },
   "user_action_ledger": [
@@ -1134,6 +1154,45 @@
       "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
       "issue_79_previous_comment_id": 7597541332,
       "repeat_policy": "Do not rebuild/publish or repeat successful tests without current exact-operation authorization and a concrete technical reason."
+    },
+    {
+      "key": "android_api23_v1_0_19_to_v1_0_20_root_cause_reconciliation_20261213",
+      "status": "ROOT_CAUSE_CONFIRMED_HARNESS_REPAIR_CI_PASS_API23_ACCEPTANCE_IN_PROGRESS",
+      "requested_once": true,
+      "do_not_request_again": true,
+      "completed_on": "2026-12-13",
+      "production_sha": "8bf906668da930908507718617d35c145e015f0f",
+      "reviewed_merged_prs": [
+        225,
+        230,
+        248,
+        249,
+        252,
+        255,
+        256,
+        257,
+        258,
+        259,
+        261,
+        262
+      ],
+      "pr264": {
+        "state": "OPEN",
+        "head": "67843f32d770bd3c0df089e71c224e94468fc0f8",
+        "ci_run": 49038498716,
+        "ci_conclusion": "SUCCESS"
+      },
+      "pr263": {
+        "state": "CLOSED_UNMERGED",
+        "reason": "Superseded fixed-coordinate alternative."
+      },
+      "api23_run_id": 49038502269,
+      "api23_status": "IN_PROGRESS",
+      "report": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
+      "report_sha256": "5c9ba260e6312901bbaeadee116c49dac5afe5f8814771ed86cc431127c165d8",
+      "issue79_comment_id": 7661976101,
+      "next_required_delta": "Selected API23 run conclusion/artifact; then merge PR #264 only after proof and required checks pass, followed by exact Production API23 acceptance.",
+      "no_repeat_policy": "Do not repeat successful CI or closed API26/API35 tests; do not request any user-supplied token, billing, screenshot, or setup data."
     }
   ],
   "zero_cost_and_safety": {
@@ -1186,33 +1245,24 @@
     "broad_prior_delegation_is_not_authorization": true
   },
   "current_user_visible_summary": {
-    "recorded_on": "2026-12-10",
-    "production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
-    "latest_pr": 230,
-    "pr_state": "CLOSED_MERGED",
-    "android_release": {
-      "version": "1.0.16",
-      "version_code": 16,
-      "release_tag": "android-v1.0.16",
-      "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
-      "signer_certificate_sha256": "D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8",
-      "publication": "PASS",
-      "build_run": 48430961392,
-      "android15_job": 148758196396
-    },
-    "auto_update_acceptance": {
-      "workflow_run": 48432767692,
-      "workflow_conclusion": "failure",
-      "api23": "NOT_EXECUTED_EMULATOR_STARTUP_FAILURE",
-      "api26": "NOT_EXECUTED_EMULATOR_STARTUP_FAILURE",
-      "api35": "NOT_EXECUTED_EMULATOR_STARTUP_FAILURE",
-      "classification": "Emulators failed to boot; acceptance script never started. No application functional failure inferred."
-    },
+    "recorded_on": "2026-12-13",
+    "production_sha": "8bf906668da930908507718617d35c145e015f0f",
+    "latest_merged_pr": 262,
+    "android_releases": [
+      "android-v1.0.19",
+      "android-v1.0.20"
+    ],
+    "android15_release_result": "PASS",
+    "api23_auto_update": "IN_PROGRESS_NOT_YET_PROVEN",
+    "root_cause": "API23 harness false-negative: source v1.0.19 cannot emit v1.0.20-only log markers; un-attributed WebView X509Util warnings were misclassified as native updater TLS failures.",
+    "selected_repair_pr": 264,
+    "selected_repair_ci": "SUCCESS",
+    "selected_api23_run_id": 49038502269,
+    "separate_webview_issue": "Worker root and direct Streamlit root/health redirect to login; this is separate from the native updater relay.",
     "owner_release_decision": "PUBLIC BETA — GO",
     "g9": "CLOSED_PASS_WITH_RECORDED_RESIDUALS",
     "strict_zero_dollar": true,
-    "no_provider_inference": true,
-    "no_production_mutation_during_evidence_sync": true
+    "production_pr264_merge": false
   },
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
@@ -1445,7 +1495,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7597657954,
+  "latest_issue_79_comment_id": 7661976101,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2272,7 +2322,7 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "d6c433f00ece9ea2e76b53f12a853c5e03eabf4c",
+  "baseline_update_commit": "85a80bfd497eb40409d1abb35fe4471eee3de2f5",
   "continuity_protocol_update_commit": "040c97105d068c282a258344126bfd7230a007a7",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -3035,7 +3085,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7597657954,
+  "latest_issue_comment_id": 7661976101,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4361,5 +4411,111 @@
       "report_path": "evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md",
       "report_sha256": "eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f"
     }
+  },
+  "android_api23_update_root_cause_reconciliation_2026_12_13": {
+    "production_sha": "8bf906668da930908507718617d35c145e015f0f",
+    "reviewed_merged_prs": [
+      225,
+      230,
+      248,
+      249,
+      252,
+      255,
+      256,
+      257,
+      258,
+      259,
+      261,
+      262
+    ],
+    "no_git_merge_overwrite_found": true,
+    "logical_drift": "PR #261 routed foreground updater through Worker while periodic updater still used direct GitHub; PR #262 unified both paths via AndroidUpdateRelay.",
+    "harness_root_causes": [
+      "The v1.0.19 source APK cannot emit v1.0.20-only UPDATE_STAGED / UPDATE_INSTALL_BUTTON_TAPPED markers; the old API23 harness incorrectly required them.",
+      "Unattributed Chromium/WebView X509Util logcat warnings were classified as native updater TLS failures without proving URL/client path."
+    ],
+    "prior_run_id": 49028797608,
+    "prior_artifact_id": 16640405983,
+    "screenshot_detector_validation": {
+      "screen_px": [
+        1080,
+        1920
+      ],
+      "matching_pixels": 21978,
+      "bounds_px": [
+        794,
+        1662,
+        1037,
+        1757
+      ]
+    },
+    "separate_webview_root_blocker": {
+      "diagnostic_run_id": 49036955862,
+      "worker_health": "HTTP 200",
+      "worker_root": "HTTP 303 redirect loop to Streamlit /-/login",
+      "direct_streamlit_root_and_health": "HTTP 303 redirect to login",
+      "classification": "SEPARATE_HOSTED_UI_ACCESS_BLOCKER; not native updater transport",
+      "privacy_or_permission_changed": false
+    },
+    "selected_repair": {
+      "pr": 264,
+      "head": "67843f32d770bd3c0df089e71c224e94468fc0f8",
+      "state": "OPEN",
+      "changed_files": 3,
+      "ci_run": 49038498716,
+      "ci_conclusion": "SUCCESS",
+      "reviews": 0,
+      "unresolved_review_threads": 0
+    },
+    "superseded_competing_pr": {
+      "pr": 263,
+      "state": "CLOSED_UNMERGED",
+      "reason": "Fixed-coordinate tap implementation superseded by screenshot-measured native button detection and PackageInstaller hand-off proof."
+    },
+    "current_api23_run": {
+      "run_id": 49038502269,
+      "status": "IN_PROGRESS"
+    },
+    "releases": {
+      "v1_0_19": {
+        "tag": "android-v1.0.19",
+        "apk_sha256": "20eda0fd1ebf5c7d68e9dd801255dc478023c8b43752c3e6bf3eea1397fc400c"
+      },
+      "v1_0_20": {
+        "tag": "android-v1.0.20",
+        "apk_sha256": "d7b80f35658de66c2443faea59d622d593bf945f35963a196f1b13fccec9fac5"
+      }
+    },
+    "owner_signer_certificate_sha256": "d5cb909317aba249fa3c64be5d219e795e9a2288ce5c3345619344279c2e54d8",
+    "android15_release_workflow_run": 49027687941,
+    "android15_result": "PASS",
+    "api23_result": "NOT_YET_PROVEN",
+    "evidence_report": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
+    "evidence_report_sha256": "5c9ba260e6312901bbaeadee116c49dac5afe5f8814771ed86cc431127c165d8",
+    "evidence_report_commit": "3ac35968c600bbcd4c27bb156d96405e85c65e95",
+    "issue79_comment_id": 7661976101,
+    "production_mutation_from_pr264": false,
+    "worker_settings_changed": false,
+    "secrets_permissions_billing_changed": false,
+    "tls_bypass": false,
+    "api26_api35_reopened": false,
+    "g9_reopened": false,
+    "strict_zero_dollar": true
+  },
+  "latest_task": {
+    "key": "android_api23_v1_0_19_to_v1_0_20_root_cause_reconciliation_20261213",
+    "status": "ROOT_CAUSE_CONFIRMED_HARNESS_REPAIR_CI_PASS_API23_ACCEPTANCE_IN_PROGRESS",
+    "owner_authorized_scope": "Create, merge and deploy scoped Android updater repair needed for API23 v1.0.19→v1.0.20 acceptance; no secret, billing, account permission or Cloudflare account-setting changes.",
+    "production_sha": "8bf906668da930908507718617d35c145e015f0f",
+    "selected_pr": 264,
+    "selected_pr_head": "67843f32d770bd3c0df089e71c224e94468fc0f8",
+    "selected_api23_run_id": 49038502269,
+    "next_required_delta": "Wait for selected API23 run. Do not merge until its result is conclusive; on PASS merge PR #264 then verify the Production-triggered API23 run. On failure inspect its artifact and repair only the proven issue.",
+    "report_path": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
+    "report_sha256": "5c9ba260e6312901bbaeadee116c49dac5afe5f8814771ed86cc431127c165d8",
+    "issue_79_comment_id": 7661976101,
+    "no_user_input_required": true,
+    "no_api26_api35_retest": true,
+    "no_closed_gate_reopen": true
   }
 }
