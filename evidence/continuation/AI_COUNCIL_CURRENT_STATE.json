@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-12",
-  "snapshot_version": "2026-12-12.6",
+  "snapshot_version": "2026-12-12.7",
   "purpose": "Android v1.0.17 updater acceptance remains PASS on API 26/35 and BLOCKED on API 23. The isolated Cloudflare compatibility Proxy remains not deployed. PR #253 merged only the manual dispatch workflow; all five post-merge Production workflows completed successfully. PR #252 remains OPEN / UNMERGED with current-head source checks SUCCESS. Cloudflare write/deploy capability and Free/$0 entitlement are not verified.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -15,22 +15,28 @@
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/continuation/20261212-android-api23-tls-acceptance",
-      "evidence_branch_head_before_sync": "6fc68319d276829ca4cf63b1fb44fdd502f03673",
+      "evidence_report_commit": "7bbcca738bc145089be023e22e952f557936f077",
       "production_branch": "gitops-v0.4-final",
-      "production_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
+      "production_head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
       "production_branch_verified_from_github_branch_ref": true,
-      "latest_issue_79_comment_before_sync": 7652072137,
-      "controlled_account_run": 48897610793,
+      "latest_issue_79_comment_before_sync": 7654173217,
+      "manual_deploy_workflow_id": 451232408,
+      "manual_deploy_workflow_state": "active",
+      "pr252_head": "be518bf61505aa8f2c660695d21096870302fcd9",
+      "pr252_state": "OPEN_UNMERGED",
+      "pr252_worker_contract_run": 48988643155,
+      "pr252_ai_council_ci_run": 48988643148,
+      "controlled_account_run": 48990639737,
+      "controlled_account_artifact": 16623827168,
       "controlled_account_classification": "PARTIAL_UNVERIFIED",
-      "no_cloudflare_write_channel_available": true,
-      "no_cloudflare_write_attempted": true,
+      "account_zero_cost_status": "NOT_ESTABLISHED",
+      "workflow_dispatch_run_found": false,
+      "cloudflare_write_channel_available": false,
+      "github_workflow_dispatch_action_available": false,
+      "deployment_performed": false,
       "no_production_mutation": true,
-      "no_apk_rebuild_or_republication": true,
       "provider_api_calls": 0,
-      "paid_operations": 0,
-      "report_path": "evidence/continuation/20261212-cloudflare-streamlit-compat-worker-execution-preflight.md",
-      "report_sha256": "bb1bcfee4e3e6e56d6561605a232c63c8bf4f5c88a9839825b6193cdd3159de2",
-      "latest_issue_79_comment_after_sync": 7652289616
+      "paid_operations": 0
     },
     "latest_issue_79_comment_before_this_snapshot": 7652072137,
     "baseline_update_commit": "9a978c9af99cd17f2688d21f95f61dd530aa0ef2",
@@ -42,7 +48,7 @@
     "latest_issue_79_comment_id": 7654173217,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261212-android-auto-update-api23-api26-api35-final-reconciliation.md",
-    "report_sha256": "c7cb077c4e012c267b21e6a6882940ca22997784e000323a920334a0fb3c214a",
+    "report_sha256": "b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46",
     "latest_issue_comment_before_snapshot": 7598425430,
     "production_branch": "gitops-v0.4-final",
     "production_head": "4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405",
@@ -51,8 +57,8 @@
     "report_commit": "6c5f502cf09a769018b731f8c5738c125331feff",
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
     "latest_issue_79_comment_after_sync": 7654173217,
-    "latest_evidence_report": "evidence/continuation/20261212-cloudflare-worker-dispatch-pr253-preflight.md",
-    "latest_evidence_report_commit": "d03e2c42f04e3ffea4037775e9f09f8a044dbcea",
+    "latest_evidence_report": "evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md",
+    "latest_evidence_report_commit": "7bbcca738bc145089be023e22e952f557936f077",
     "latest_issue_comment_after_sync": 7654173217
   },
   "owner_release_decision": {
@@ -1156,6 +1162,28 @@
         "account_zero_cost_entitlement": "PARTIAL_UNVERIFIED"
       },
       "repeat_policy": "Do not repeat Worker creation. Only inspect the new Worker's Settings > Builds; do not connect, trigger a deployment or modify tokens/secrets until the $0 and least-privilege boundary is established."
+    },
+    {
+      "key": "cloudflare_worker_token_saved_cost_gate_20261212",
+      "status": "OWNER_REPORTED_TOKEN_AND_SECRET_SAVED_DEPLOYMENT_BLOCKED_ZERO_COST_UNVERIFIED",
+      "completed_on": "2026-12-12",
+      "requested_once": true,
+      "owner_reported": true,
+      "secret_name": "CLOUDFLARE_API_TOKEN",
+      "token_value_read_or_exposed": false,
+      "token_id_required": false,
+      "token_scope_expected": "ai-council-streamlit-compat / Individual Workers Editor",
+      "exact_production_sha": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
+      "workflow_id": 451232408,
+      "pr252_head": "be518bf61505aa8f2c660695d21096870302fcd9",
+      "controlled_account_run_id": 48990639737,
+      "controlled_account_artifact_id": 16623827168,
+      "controlled_account_classification": "PARTIAL_UNVERIFIED",
+      "reason": "No authoritative evidence establishes Cloudflare Free/Paid plan and zero cost; billable usage v2 returns 403/code 1171 and V1 coverage is false.",
+      "deployment_performed": false,
+      "report_path": "evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md",
+      "report_sha256": "b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46",
+      "do_not_repeat_successful_checks": true
     }
   ],
   "zero_cost_and_safety": {
@@ -1207,7 +1235,7 @@
     "distinguish_infrastructure_failure_from_application_failure": true,
     "broad_prior_delegation_is_not_authorization": true
   },
-  "current_user_visible_summary": "Production HEAD is d4e2dcda7585015340d384c179a672db3ee1d1cc after a one-file manual-only Cloudflare Worker dispatch workflow merge. All five post-merge workflows succeeded. PR #252 remains open/unmerged with Worker contract and dry-run CI green. Workflow ID 451232408 is active. The Cloudflare Proxy has NOT been deployed: no Cloudflare write channel or GitHub secret/dispatch action is available; the account's Free/$0 status remains PARTIAL_UNVERIFIED. The owner-reported Worker remains Hello World. API23 against the new Worker is NOT TESTED.",
+  "current_user_visible_summary": "Owner reports the per-Worker Cloudflare token is saved as CLOUDFLARE_API_TOKEN. The active manual deployment workflow and PR #252 source checks are ready, but the existing exact-Production Controlled Account artifact remains PARTIAL_UNVERIFIED (billing profile/invoice detail 404, billable usage/cost v2 403 code 1171, V1 coverage false). Strict $0 is not established, so no deployment was dispatched. API 23 against the new Worker remains NOT TESTED; API 26/API 35 PASS evidence remains unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -4556,10 +4584,37 @@
       "issue_79_comment_id": 7654106341
     },
     "report_commit": "d03e2c42f04e3ffea4037775e9f09f8a044dbcea",
-    "baseline_addendum_commit": "9a978c9af99cd17f2688d21f95f61dd530aa0ef2"
+    "baseline_addendum_commit": "9a978c9af99cd17f2688d21f95f61dd530aa0ef2",
+    "latest_token_handoff_review": {
+      "date": "2026-12-12",
+      "owner_reported_token_created": true,
+      "owner_reported_github_secret_saved": true,
+      "secret_name": "CLOUDFLARE_API_TOKEN",
+      "token_value_read_or_exposed": false,
+      "token_id_required_by_workflow": false,
+      "secret_value_correctness": "OWNER_REPORTED_NOT_INDEPENDENTLY_VERIFIED",
+      "controlled_account_run_id": 48990639737,
+      "controlled_account_artifact_id": 16623827168,
+      "controlled_account_artifact_sha256": "c84853839476ef924b30139e587c36c9612d35ecf953fc3389829f6e477507b3",
+      "controlled_account_classification": "PARTIAL_UNVERIFIED",
+      "reasons": [
+        "Billing profile and unpaid-invoice details unavailable (404).",
+        "Billable usage/cost v2 reads denied (403, code 1171).",
+        "V1 billable-usage dataset reports covered=false.",
+        "Worker usage_model=standard is not an account-plan indicator."
+      ],
+      "strict_zero_cost_gate": "NOT_ESTABLISHED",
+      "deployment_status": "NOT_DISPATCHED",
+      "github_workflow_dispatch_action_available": false,
+      "cloudflare_write_deploy_integration_available": false,
+      "metered_browser_automation_used": false,
+      "report_path": "evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md",
+      "report_sha256": "b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46",
+      "report_commit": "7bbcca738bc145089be023e22e952f557936f077"
+    }
   },
   "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7654173217",
-  "report_sha256": "bb1bcfee4e3e6e56d6561605a232c63c8bf4f5c88a9839825b6193cdd3159de2",
+  "report_sha256": "b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46",
   "post_pr253_production_checks": {
     "head": "d4e2dcda7585015340d384c179a672db3ee1d1cc",
     "ai_council_ci": {
@@ -4585,5 +4640,7 @@
       "run_id": 48990639716,
       "conclusion": "SUCCESS"
     }
-  }
+  },
+  "latest_evidence_report": "evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md",
+  "latest_evidence_report_commit": "7bbcca738bc145089be023e22e952f557936f077"
 }
