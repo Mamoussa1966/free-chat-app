@@ -131,7 +131,7 @@ assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-n
 
 update_manager = UPDATE_MANAGER.read_text(encoding="utf-8")
 required_update_fragments = [
-    "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30",
+    "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev/__updates/releases",
     'Pattern.compile("^android-v1\\\\.0\\\\.(\\\\d+)$")',
     'MessageDigest.getInstance("SHA-256")',
     "getPackageArchiveInfo(",
