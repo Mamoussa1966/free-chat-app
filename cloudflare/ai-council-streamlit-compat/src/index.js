@@ -275,14 +275,14 @@ export default {
       const websocket = request.headers.get("upgrade")?.toLowerCase() === "websocket";
       const headers = new Headers(request.headers);
       for (const name of HOP) headers.delete(name);
-      // The upstream app router validates the pinned app host. Sending the public
-      // workers.dev hostname as X-Forwarded-Host makes Streamlit resolve the proxy
-      // host instead of the configured app and returns its router 404 page.
-      // Preserve the origin/host of the fixed upstream selected above; no client
-      // supplied host or URL is forwarded.
-      headers.set("origin", target.origin);
-      headers.set("x-forwarded-host", target.host);
-      headers.set("x-forwarded-proto", target.protocol.slice(0, -1));
+      // Match the direct browser request semantics. Navigation GETs have no Origin;
+      // do not manufacture one or add proxy-host headers for Streamlit's app router.
+      // When a browser sends Origin (XHR/WebSocket), map it to the fixed target origin.
+      if (request.headers.has("origin")) headers.set("origin", target.origin);
+      else headers.delete("origin");
+      headers.delete("forwarded");
+      headers.delete("x-forwarded-host");
+      headers.delete("x-forwarded-proto");
       const filteredCookies = rewriteRequestCookies(headers.get("cookie"), isShareAuth);
       if (filteredCookies) headers.set("cookie", filteredCookies);
       else headers.delete("cookie");
