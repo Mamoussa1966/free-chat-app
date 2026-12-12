@@ -60,6 +60,7 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
 
 def test_api23_webview_probe_uses_kvm_and_preserves_runner_diagnostics():
     workflow = WORKFLOW.read_text(encoding="utf-8")
+    runner = RUNNER.read_text(encoding="utf-8")
     assert "Enable KVM for Android API 23 emulator" in workflow
     assert "test -r /dev/kvm && test -w /dev/kvm" in workflow
     assert "disable-linux-hw-accel: false" in workflow
