@@ -1,6 +1,10 @@
 const UPSTREAM = "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
+const UPSTREAM_ORIGIN = new URL(UPSTREAM).origin;
+const SHARE_AUTH_ORIGIN = "https://share.streamlit.io";
+const SHARE_AUTH_PREFIX = "/_compat_upstream/share.streamlit.io";
+const SHARE_COOKIE_PREFIX = "__aic_share_";
 const SERVICE = "ai-council-streamlit-compat";
-const RELEASE = "api23-streamlit-compat-preflight.1";
+const RELEASE = "api23-streamlit-compat-preflight.2-share-auth-proxy";
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 const HOP = ["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "host"];
 
@@ -10,12 +14,94 @@ function json(body, status = 200) {
   }});
 }
 
-function rewriteLocation(location, publicOrigin) {
+function mapTargetToPublicUrl(target, publicOrigin) {
+  if (target.origin === UPSTREAM_ORIGIN) {
+    return `${publicOrigin}${target.pathname}${target.search}${target.hash}`;
+  }
+  if (target.origin === SHARE_AUTH_ORIGIN) {
+    return `${publicOrigin}${SHARE_AUTH_PREFIX}${target.pathname}${target.search}${target.hash}`;
+  }
+  return null;
+}
+
+function rewriteEmbeddedRedirectUri(value, publicOrigin) {
+  try {
+    const target = new URL(value);
+    return mapTargetToPublicUrl(target, publicOrigin) || value;
+  } catch {
+    return value;
+  }
+}
+
+function rewriteLocation(location, publicOrigin, sourceOrigin = UPSTREAM_ORIGIN) {
   if (!location) return location;
   try {
-    const target = new URL(location, UPSTREAM);
-    return target.origin === UPSTREAM ? `${publicOrigin}${target.pathname}${target.search}${target.hash}` : location;
-  } catch { return location; }
+    const base = sourceOrigin === SHARE_AUTH_ORIGIN ? SHARE_AUTH_ORIGIN : UPSTREAM;
+    const target = new URL(location, base);
+    for (const [key, value] of target.searchParams.entries()) {
+      if (key === "redirect_uri") {
+        target.searchParams.set(key, rewriteEmbeddedRedirectUri(value, publicOrigin));
+      }
+    }
+    return mapTargetToPublicUrl(target, publicOrigin) || location;
+  } catch {
+    return location;
+  }
+}
+
+function mapPublicUrlToTarget(value, publicOrigin) {
+  try {
+    const parsed = new URL(value);
+    if (parsed.origin !== publicOrigin) return value;
+    if (parsed.pathname === SHARE_AUTH_PREFIX || parsed.pathname.startsWith(`${SHARE_AUTH_PREFIX}/`)) {
+      const path = parsed.pathname.slice(SHARE_AUTH_PREFIX.length) || "/";
+      return `${SHARE_AUTH_ORIGIN}${path}${parsed.search}${parsed.hash}`;
+    }
+    return `${UPSTREAM_ORIGIN}${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return value;
+  }
+}
+
+function resolveUpstreamTarget(incoming) {
+  const isShareAuth = incoming.pathname === SHARE_AUTH_PREFIX
+    || incoming.pathname.startsWith(`${SHARE_AUTH_PREFIX}/`);
+  const path = isShareAuth
+    ? (incoming.pathname.slice(SHARE_AUTH_PREFIX.length) || "/")
+    : incoming.pathname;
+  const target = new URL(`${path}${incoming.search}`, isShareAuth ? SHARE_AUTH_ORIGIN : UPSTREAM);
+  for (const [key, value] of target.searchParams.entries()) {
+    if (key === "redirect_uri") {
+      target.searchParams.set(key, mapPublicUrlToTarget(value, incoming.origin));
+    }
+  }
+  return { target, isShareAuth };
+}
+
+function rewriteRequestCookies(cookieHeader, isShareAuth) {
+  if (!cookieHeader) return "";
+  const filtered = cookieHeader.split(";").map(part => part.trim()).filter(part => {
+    const equals = part.indexOf("=");
+    const name = equals < 0 ? part : part.slice(0, equals);
+    return isShareAuth ? name.startsWith(SHARE_COOKIE_PREFIX) : !name.startsWith(SHARE_COOKIE_PREFIX);
+  }).map(part => {
+    if (!isShareAuth) return part;
+    const equals = part.indexOf("=");
+    const name = part.slice(0, equals);
+    return `${name.slice(SHARE_COOKIE_PREFIX.length)}${part.slice(equals)}`;
+  });
+  return filtered.join("; ");
+}
+
+function namespaceShareCookie(cookie) {
+  const parts = cookie.split(";");
+  const first = parts[0] || "";
+  const equals = first.indexOf("=");
+  if (equals <= 0) return cookie;
+  const name = first.slice(0, equals).trim();
+  const value = first.slice(equals + 1);
+  parts[0] = `${SHARE_COOKIE_PREFIX}${name}=${value}`;
+  return parts.filter(part => !part.trim().toLowerCase().startsWith("domain=")).join(";");
 }
 
 function getCookies(headers) {
@@ -45,18 +131,23 @@ export default {
     }
 
     try {
-      const target = new URL(`${incoming.pathname}${incoming.search}`, UPSTREAM);
+      const { target, isShareAuth } = resolveUpstreamTarget(incoming);
       const websocket = request.headers.get("upgrade")?.toLowerCase() === "websocket";
       const headers = new Headers(request.headers);
       for (const name of HOP) headers.delete(name);
       headers.set("origin", UPSTREAM);
       headers.set("x-forwarded-host", incoming.host);
       headers.set("x-forwarded-proto", incoming.protocol.slice(0, -1));
+      const filteredCookies = rewriteRequestCookies(headers.get("cookie"), isShareAuth);
+      if (filteredCookies) headers.set("cookie", filteredCookies);
+      else headers.delete("cookie");
       const referer = headers.get("referer");
       if (referer) {
         try {
           const ref = new URL(referer);
-          if (ref.host === incoming.host) headers.set("referer", `${UPSTREAM}${ref.pathname}${ref.search}${ref.hash}`);
+          if (ref.origin === incoming.origin) {
+            headers.set("referer", mapPublicUrlToTarget(ref.toString(), incoming.origin));
+          }
         } catch { headers.delete("referer"); }
       }
       if (websocket) {
@@ -75,11 +166,18 @@ export default {
 
       const responseHeaders = new Headers(upstream.headers);
       const location = responseHeaders.get("location");
-      if (location) responseHeaders.set("location", rewriteLocation(location, incoming.origin));
+      if (location) responseHeaders.set("location", rewriteLocation(location, incoming.origin, target.origin));
       const cookies = getCookies(responseHeaders);
       if (cookies.length) {
         responseHeaders.delete("set-cookie");
-        for (const cookie of cookies) responseHeaders.append("set-cookie", cookie.replace(/;\s*domain=(?:"[^"]+"|[^;]*)/gi, ""));
+        for (const cookie of cookies) {
+          responseHeaders.append(
+            "set-cookie",
+            isShareAuth
+              ? namespaceShareCookie(cookie)
+              : cookie.replace(/;\s*domain=(?:"[^"]+"|[^;]*)/gi, "")
+          );
+        }
       }
       return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
     } catch {

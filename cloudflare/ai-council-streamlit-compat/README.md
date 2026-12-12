@@ -6,12 +6,12 @@ This is a separate, test-only reverse proxy intended to check whether Android AP
 
 - Worker name: `ai-council-streamlit-compat`.
 - Only accepts HTTPS requests on a `*.workers.dev` hostname.
-- The upstream origin is pinned in source to `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`; client-supplied hosts or URL parameters cannot change it.
+- The app upstream is pinned in source to `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`. The only additional upstream host is the fixed Streamlit share-auth origin `https://share.streamlit.io`, reachable only through the reserved `/_compat_upstream/share.streamlit.io/` path; client-supplied hosts or URL parameters cannot change either destination.
 - No custom domain, route, production DNS, production app URL, Android APK, release asset, signer, or current `ai-council-cloudflare-canary` modification.
 - No secrets, environment variables, KV, D1, R2, Durable Objects, provider APIs, Workers AI, or database access.
 - No body transformation, user-data persistence, or request/response logging.
 - WebSocket upgrade requests are forwarded to the fixed upstream and a 101 response is returned directly.
-- Upstream `Location` and cookie `Domain` values are rewritten to the isolated `workers.dev` origin so session navigation/cookies can remain on that host.
+- App and share-auth redirects are rewritten to the isolated `workers.dev` origin. Share-auth cookies are separately namespaced, and are filtered from app-origin requests; app cookies are filtered from share-auth requests. Cookie `Domain` attributes are removed without weakening Secure/HttpOnly/SameSite flags.
 - TLS and hostname validation remain enabled on the Android client; this code does not add a custom trust manager or accept invalid certificates.
 - Observability logs/traces are disabled in the Worker config.
 
@@ -39,8 +39,8 @@ Stop without running the workflow if Cloudflare offers a paid upgrade, requests 
 ## Acceptance after isolated deployment
 
 1. `GET /__compat_health` returns `200`, `ok: true`, and the exact service/release identity.
-2. `GET /` loads the Streamlit landing page through the fixed upstream.
-3. Verify redirects, browser cookies, XSRF-protected requests, file upload and WebSocket session continuity.
+2. `GET /` follows the Streamlit app redirect and fixed `share.streamlit.io` auth handoff through the Worker origin.
+3. Verify namespaced share-auth cookies, app cookies, XSRF-protected requests, file upload and WebSocket session continuity.
 4. Run the API 23 WebView acceptance against the new `workers.dev` hostname with default system trust and hostname verification. Do not repeat API 26/API 35 PASS tests.
 5. Do not change the Android app's configured URL or publish a new APK as part of this Worker-only test.
 
