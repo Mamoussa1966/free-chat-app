@@ -49,3 +49,24 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
           npm run deploy
+
+      - name: Live release-asset relay download and SHA-256 acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          base_url="https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
+            --connect-timeout 20 --max-time 180 \
+            "$base_url/__updates/assets/android-v1.0.18/app-debug.apk.sha256" \
+            -o "$tmp_dir/app-debug.apk.sha256"
+          curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
+            --connect-timeout 20 --max-time 180 \
+            "$base_url/__updates/assets/android-v1.0.18/app-debug.apk" \
+            -o "$tmp_dir/app-debug.apk"
+          expected="$(awk '{print $1}' "$tmp_dir/app-debug.apk.sha256")"
+          actual="$(sha256sum "$tmp_dir/app-debug.apk" | awk '{print $1}')"
+          test -n "$expected"
+          test "$actual" = "$expected"
+          printf 'WORKER_APK_DOWNLOAD=PASS\\nWORKER_SHA256_MATCH=PASS\\nAPK_SHA256=%s\\n' "$actual"
