@@ -25,7 +25,9 @@ permissions:
 jobs:
   automatic-update:
     name: Auto-update previous release to current release on Android API ${{ matrix.api-level }}
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    # API 26 and API 35 have recorded PASS acceptance and remain closed. Re-run only API 23,
+    # the minimum supported level, for the compatibility-Worker URL transition.
+    if: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && matrix.api-level == 23 }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:

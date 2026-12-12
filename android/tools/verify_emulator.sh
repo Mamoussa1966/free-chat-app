@@ -6,18 +6,18 @@ cd "$repo_root"
 mkdir -p artifacts/android-emulator
 
 if [[ "${GITHUB_EVENT_NAME:-}" == "push" && "${GITHUB_REF:-}" == "refs/heads/gitops-v0.4-final" ]]; then
-  old_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk"
-  old_sha="fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0"
+  old_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/app-debug.apk"
+  old_sha="d1c019b824c919d97e384ed55cffa6d148fe00c8e84657a40f0e668f5721242e"
   curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
-    --connect-timeout 20 --max-time 180 "$old_url" -o artifacts/android-emulator/v1.0.16.apk
-  printf '%s  %s\n' "$old_sha" artifacts/android-emulator/v1.0.16.apk | sha256sum --check -
-  adb install --no-streaming artifacts/android-emulator/v1.0.16.apk
+    --connect-timeout 20 --max-time 180 "$old_url" -o artifacts/android-emulator/v1.0.17.apk
+  printf '%s  %s\n' "$old_sha" artifacts/android-emulator/v1.0.17.apk | sha256sum --check -
+  adb install --no-streaming artifacts/android-emulator/v1.0.17.apk
   adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/old-package-state.txt
-  grep -F "versionCode=16" artifacts/android-emulator/old-package-state.txt
-  echo "UPGRADE_SOURCE=v1.0.16_OWNER_SIGNED" > artifacts/android-emulator/emulator-result.txt
+  grep -F "versionCode=17" artifacts/android-emulator/old-package-state.txt
+  echo "UPGRADE_SOURCE=v1.0.17_OWNER_SIGNED" > artifacts/android-emulator/emulator-result.txt
   adb install -r --no-streaming dist/app-debug.apk | tee artifacts/android-emulator/upgrade-install.txt
   grep -F "Success" artifacts/android-emulator/upgrade-install.txt
-  echo "IN_PLACE_UPDATE=v1.0.16_TO_v1.0.17_PASS" >> artifacts/android-emulator/emulator-result.txt
+  echo "IN_PLACE_UPDATE=v1.0.17_TO_v1.0.18_PASS" >> artifacts/android-emulator/emulator-result.txt
 else
   adb install --no-streaming dist/app-debug.apk | tee artifacts/android-emulator/upgrade-install.txt
   grep -F "Success" artifacts/android-emulator/upgrade-install.txt
@@ -42,7 +42,7 @@ test "$launched" = "1"
 adb shell dumpsys activity activities > artifacts/android-emulator/activity-state.txt
 grep -E 'mResumedActivity|topResumedActivity' artifacts/android-emulator/activity-state.txt | grep -F 'com.mamoussa.aicouncil'
 adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/installed-package-state.txt
-grep -F "versionCode=17" artifacts/android-emulator/installed-package-state.txt
+grep -F "versionCode=18" artifacts/android-emulator/installed-package-state.txt
 adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt
 adb shell pm get-app-links com.mamoussa.aicouncil > artifacts/android-emulator/app-links.txt || true
 adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt
