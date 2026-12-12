@@ -4,7 +4,7 @@ const SHARE_AUTH_ORIGIN = "https://share.streamlit.io";
 const SHARE_AUTH_PREFIX = "/_compat_upstream/share.streamlit.io";
 const SHARE_COOKIE_PREFIX = "__aic_share_";
 const SERVICE = "ai-council-streamlit-compat";
-const RELEASE = "api23-streamlit-compat-preflight.1";
+const RELEASE = "api23-streamlit-compat-preflight.2-share-auth-proxy";
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 const HOP = ["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "host"];
 
@@ -101,7 +101,7 @@ function namespaceShareCookie(cookie) {
   const name = first.slice(0, equals).trim();
   const value = first.slice(equals + 1);
   parts[0] = `${SHARE_COOKIE_PREFIX}${name}=${value}`;
-  return parts.filter(part => !/^\\s*domain=/i.test(part)).join(";");
+  return parts.filter(part => !part.trim().toLowerCase().startsWith("domain=")).join(";");
 }
 
 function getCookies(headers) {
@@ -170,7 +170,7 @@ export default {
       const cookies = getCookies(responseHeaders);
       if (cookies.length) {
         responseHeaders.delete("set-cookie");
-for (const cookie of cookies) {
+        for (const cookie of cookies) {
           responseHeaders.append(
             "set-cookie",
             isShareAuth
