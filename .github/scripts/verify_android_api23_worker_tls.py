@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APK = ROOT / "tests/android_tls_probe/app/build/outputs/apk/debug/app-debug.apk"
-ARTIFACT_DIR = ROOT / "artifacts/android-api23-workers-tls"
+ARTIFACT_DIR = ROOT / "artifacts/android-api23-workers-webview"
 PACKAGE = "com.mamoussa.aicouncil.tlsprobe"
 ACTIVITY = f"{PACKAGE}/.TlsProbeActivity"
 HOST = "ai-council-streamlit-compat.electroplating-engineer.workers.dev"
@@ -133,10 +133,14 @@ def main() -> int:
                 classification = "BLOCKED_TLS_HOSTNAME_VERIFICATION"
             elif "SSLHandshakeException" in captured:
                 classification = "TLS_HANDSHAKE_REJECTED"
+            elif "WebView SSL error" in captured:
+                classification = "WORKER_WEBVIEW_TLS_FAILED"
             elif "WebView main-frame HTTP" in captured:
                 classification = "WORKER_WEBVIEW_HTTP_FAILED"
             elif "WebView main-frame error" in captured:
                 classification = "WORKER_WEBVIEW_NETWORK_FAILED"
+            elif "Streamlit root navigation/readiness timed out" in captured:
+                classification = "STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"
             elif "Streamlit WebView root element" in captured:
                 classification = "STREAMLIT_WEBVIEW_ROOT_NOT_READY"
             elif "health response did not match" in captured:
