@@ -11190,3 +11190,18 @@ The exact Production AI Council CI run [#48897610696](https://github.com/Mamouss
 - Do not try to create the Worker through the Individual Workers Editor gateway; that role cannot create a new Worker. Resume only after a supported Cloudflare dashboard/management write path is connected and the account's zero-cost plan/billing eligibility is independently established.
 - Standalone report: [`evidence/continuation/20261212-cloudflare-streamlit-compat-worker-execution-preflight.md`](https://github.com/Mamoussa1966/free-chat-app/blob/evidence/continuation/20261212-android-api23-tls-acceptance/evidence/continuation/20261212-cloudflare-streamlit-compat-worker-execution-preflight.md); SHA-256 `bb1bcfee4e3e6e56d6561605a232c63c8bf4f5c88a9839825b6193cdd3159de2`.
 - This evidence addendum does not reopen G9, alter the owner `PUBLIC BETA — GO` decision, modify the previous API 26/API 35 PASS evidence, or reclassify the API 23 updater result.
+
+
+---
+
+## 2026-12-12 — Owner-reported creation of isolated Hello World Worker
+
+- The owner reports that Cloudflare redirected to the service page for `ai-council-streamlit-compat` after selecting **Deploy** on the `Deploy Hello World` screen:
+  `https://dash.cloudflare.com/1171975142d29fc55425b752629bb8bd/workers/services/view/ai-council-streamlit-compat/production`.
+- Classification: `OWNER_REPORTED_HELLO_WORLD_WORKER_CREATED`. The Cloudflare dashboard was not independently inspected by the assistant. The deployed starter is the temporary Hello World Worker, not the Streamlit compatibility proxy.
+- GitHub connection, compatibility proxy deployment, the Worker `workers.dev` endpoint, health route, Streamlit redirects/cookies/XSRF/uploads/WebSocket, and Android API 23 acceptance are not yet verified or tested.
+- Cloudflare account Free/Paid eligibility and account-wide zero-cost status remain `PARTIAL_UNVERIFIED`. Creation/navigation of the Worker service page is not evidence of a Free plan, zero usage, or zero account-wide cost.
+- Strict boundary remains $0. Do not connect GitHub, use or modify the existing `ai-council-cloudflare-canary` build token, run a build/deploy, enable previews, add secrets/bindings, or change billing/plan settings before the account-cost and least-privilege conditions are established.
+- Existing public Android v1.0.17, Production branch, app source, TLS validation, custom domains, DNS and production traffic remain out of scope. No API 26/API 35 checks are repeated.
+- Evidence note: `evidence/continuation/20261212-cloudflare-hello-world-worker-owner-creation.md`; report commit `f485e42905fc6b7a5affac7406fec833a12f91af`.
+- Current state snapshot: `2026-12-12.3`. Production snapshot remains `gitops-v0.4-final` at `4b0311ba75a5d4e30ca80a45c0c1a6962b1fc405`. PR #252 remains OPEN / UNMERGED; its exact-head Worker contract/dry-run CI and AI Council CI are SUCCESS.
