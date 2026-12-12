@@ -193,18 +193,18 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
     assert "\n  push:\n" not in workflow
     assert "workflow_dispatch:" in workflow
-    assert '".github/scripts/verify_android_auto_update.py"' in workflow
-    assert '"tests/test_android_update_contract.py"' in workflow
-    assert '".github/workflows/android-auto-update-acceptance.yml"' in workflow
+    assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
     assert "matrix.api-level == 23" not in workflow
     assert "ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
-    assert "API 23 is the only active gate" in workflow
+    assert "Retain the recorded API 26/35 profiles" in workflow
     assert workflow.count("          - api-level: 23") == 1
-    assert "api-level: 26" not in workflow and "api-level: 35" not in workflow
-    assert "Enable KVM group permissions for the API 35 emulator" not in workflow
+    assert "api-level: 26" in workflow and "api-level: 35" in workflow
+    excluded = workflow.split("exclude:", 1)[1].split("steps:", 1)[0]
+    assert "- api-level: 26" in excluded and "- api-level: 35" in excluded
+    assert "Enable KVM group permissions for the API 35 emulator" in workflow
     assert "matrix.api-level == 35" not in workflow
     assert "persist-credentials: false" in workflow
     assert "contents: read" in workflow
