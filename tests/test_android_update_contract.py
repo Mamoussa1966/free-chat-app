@@ -352,6 +352,9 @@ def test_api23_update_uses_visible_native_button_and_proves_package_installer_ha
     assert 'Log.i(TAG, "UPDATE_INSTALL_BUTTON_TAPPED versionCode=" + availableVersionCode);' in source
     assert "def find_api23_ready_button(path: Path)" in script
     assert "from PIL import Image" in script
+    assert "abs(red - 214) <= 3" in script
+    assert "abs(green - 215) <= 3" in script
+    assert "abs(blue - 215) <= 3" in script
     assert "def tap_api23_in_app_update_button(" in script
     assert "foreground_installer_line(installer_markers)" in script
     assert "api23_package_installer_opened_after_native_button_tap" in script
