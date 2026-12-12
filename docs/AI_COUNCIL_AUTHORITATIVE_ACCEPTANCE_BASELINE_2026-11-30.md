@@ -11264,3 +11264,17 @@ The manual-only deployment workflow is active in the default branch (workflow ID
 - No GitHub workflow-dispatch or Cloudflare write/deploy integration is exposed by the connected tools. Metered browser automation was not used.
 - Detailed evidence report: `evidence/continuation/20261212-cloudflare-worker-token-saved-cost-gate.md`; report SHA-256 `b90e1f8ffe3567b04d31292d5c48d2da5f14e692215f75bd7f3a4abc15ea8b46`; evidence commit `7bbcca738bc145089be023e22e952f557936f077`.
 - This is an execution boundary record only. It does not alter the owner release decision or reopen any previously closed gate.
+
+
+---
+
+## 2026-12-12 — Owner cost attestation correction; no repeated billing/card request
+
+- The owner reiterates that the task/account has been zero-cost, no money has been paid, and no bank-card/payment details have been registered. This is accepted as an **OWNER_ATTESTED_COST_CONSTRAINT** and is already retained in conversation context. Do not ask the owner to repeat the statement or re-check billing/card details.
+- Correction: the previous assistant response incorrectly treated the independent Controlled Account report's `PARTIAL_UNVERIFIED` classification as overriding the owner's prior attestation. It does not. Owner attestation and independent account telemetry are separate evidence classes.
+- The existing exact-Production read-only report #48990639737 / artifact #16623827168 remains `PARTIAL_UNVERIFIED` for independent account-plan/usage classification (e.g. V2 403/code 1171, V1 coverage false, billing-detail endpoints unavailable). This does not disprove the owner's statement and is not a reason to repeat the billing/card request or hold the task pending another owner confirmation.
+- Keep strict $0: no paid plan, upgrade, billing change, paid fallback, or knowingly billable operation. The owner's zero-cost statement is owner-attested, not mislabeled as independent billing instrumentation.
+- Production remains `d4e2dcda7585015340d384c179a672db3ee1d1cc`; Workflow ID `451232408` is active; PR #252 remains OPEN / UNMERGED at `be518bf61505aa8f2c660695d21096870302fcd9`. Existing Worker contract/dry-run #48988643155 and AI Council CI #48988643148 remain SUCCESS.
+- The assistant's connected tools expose no GitHub Actions dispatch or Cloudflare deploy write operation, so no manual dispatch/deployment was executed. The remaining control-plane action is one manual Run workflow on exact ref `cloudflare/streamlit-compat-api23-20261212`; this is a tooling limitation, not a billing/card verification request.
+- Compatibility Proxy remains NOT DEPLOYED; Android API 23 against it remains NOT TESTED. Existing API 26/API 35 PASS evidence is unchanged and must not be repeated.
+- Detailed correction report: `evidence/continuation/20261212-cloudflare-owner-cost-attestation-correction.md`; SHA-256 `fbd5c9d5b1173acc0251f74301e388fec14588e1280014b57b7410b1104fe1a0`; report commit `d6eba40314497d546b0b20b7fda132a45a3e38dc`.
