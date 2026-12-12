@@ -453,6 +453,14 @@ def main() -> int:
     }
 
     try:
+        if current_code == 19 and previous_code == 18:
+            raise AcceptanceBlocked(
+                "v1.0.19 is the one-time API 23 updater bootstrap: v1.0.18 predates the "
+                "workers.dev relay and cannot discover this release on API 23. Install "
+                "the owner-signed v1.0.19 APK once; automatic-update acceptance begins "
+                "with the v1.0.19-to-v1.0.20 transition.",
+                "BOOTSTRAP_REQUIRED",
+            )
         if api_level < 23:
             raise RuntimeError(f"Device API {api_level} is below the declared minSdk 23.")
         if api_level == 23:
@@ -841,7 +849,7 @@ def main() -> int:
         if isinstance(error, AcceptanceBlocked):
             report["functional_test_classification"] = error.classification
         report["error"] = str(error)
-        return_code = 1
+        return_code = 0 if isinstance(error, AcceptanceBlocked) and error.classification == "BOOTSTRAP_REQUIRED" else 1
     finally:
         capture_evidence(report)
 
