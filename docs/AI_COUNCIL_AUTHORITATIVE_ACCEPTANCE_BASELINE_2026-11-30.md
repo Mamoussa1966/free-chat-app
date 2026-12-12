@@ -11291,3 +11291,35 @@ The manual-only deployment workflow is active in the default branch (workflow ID
 - Next bounded technical step: update the dedicated exact-ref deploy branch so its push-triggered workflow can run Worker contract tests + Wrangler dry-run and deploy only `ai-council-streamlit-compat`; then perform one API 23 WebView rerun against the new version and require `WEBVIEW_ROOT_PASS` + `RESULT=PASS` as well as TLS and health evidence.
 - No APK rebuild/publication, app URL change, DNS/traffic change, existing canary change, secret/permission/billing mutation, provider call, or paid operation occurred. API 26/API 35 PASS and owner cost attestation remain closed; repeated billing/card reread remains CLOSED — DO NOT REPEAT.
 - Standalone report: [`evidence/continuation/20261212-api23-webview-root-not-proven.md`](../20261212-api23-webview-root-not-proven.md); SHA-256 `ee9f580d7231e93653c4a4e9b571eaf33ae214823d5a1096c0ec0648c5c907e7`.
+
+
+---
+
+## 2026-12-12 Addendum — API 23 Worker/WebView acceptance and v1.0.18 release checkpoint
+
+**Production HEAD:** `39d231230af36378fc1a83934a0387371fc07433` on `gitops-v0.4-final` (PR #258 merge).
+
+### Isolated Worker and API 23 WebView
+- Dedicated `ai-council-streamlit-compat` Worker deployed only to its workers.dev endpoint: https://ai-council-streamlit-compat.electroplating-engineer.workers.dev
+- Deployed Cloudflare Version ID: `69f1b079-7b2f-47b5-a143-4e872d22fda4`.
+- Deploy workflow #49008750830 SUCCESS; 13 contract tests PASS; Wrangler dry-run PASS; isolated Worker deploy PASS.
+- Real API 23 WebView workflow #49008750937 SUCCESS. Artifact #16631152583 SHA-256 `a946bb9801e149f0d8da3fd4834e034d4a2d224f0a5bb0524bc684de332cd1de`. Result: TLS trust validation PASS, default hostname verification PASS, WebView Health PASS, Streamlit root #root PASS, HTTP request sent, terminal RESULT=PASS. No TLS bypass/custom trust anchor. An optional untrusted external subresource was cancelled and did not fail main-root acceptance.
+
+### Android v1.0.18 production release
+- PR #257 MERGED at `a664f9119b32164321043da5e03a05592438e851`; application version 1.0.18, versionCode 18, minSdk 23.
+- Production Android APK workflow #49009160472 Release build job #150743848710 SUCCESS. Persistent owner signing-key preparation, Release lint/build, non-debuggable flag, package identity, alignment, signer, checksum and upload checks all PASS.
+- APK artifact #16632295004 SHA-256 `33ef63c810529f4873c491893a3aa160f495455e0ef7d398e09bc18c8a6d978d`; APK SHA-256 `73967cbfa0557692f485b37629aea781f985568dcefee38384621e8e9b57a9f5`; owner signer SHA-256 `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`.
+- At this checkpoint Android 15 install/upgrade/launch job #150744450923 is IN_PROGRESS. Public tag/release `android-v1.0.18` is not yet present. Do not represent the Release as published until job success and the actual release/tag/assets are verified.
+
+### Post-release automatic-update workflow correction
+- Early auto-update runs #49009158910 and #49009424041 failed prematurely on the push event before the APK release existed; the old job-level conditional also referenced the matrix context too early. These are workflow-order/condition failures, not an application updater result.
+- PR #258 removes the premature push trigger, binds acceptance to successful completion of the `AI Council Android APK` workflow, removes the invalid job-level matrix expression, retains historical API 26/API 35 profiles and KVM proof, and explicitly excludes API 26 and API 35 from this execution. Only API 23 is active; closed API 26/35 gates remain closed.
+- PR #258 CI #49009866696 SUCCESS; PR #258 MERGED at `39d231230af36378fc1a83934a0387371fc07433`.
+- API 23 in-app updater transition v1.0.17→v1.0.18 remains NOT YET PROVEN; it must run only after the APK publication workflow completes successfully and the public Release exists.
+
+### Safety and owner attestation
+- Owner attestation `OWNER_ATTESTED_ZERO_COST_NO_PAYMENT_OR_BANK_CARD` remains accepted. Repeated billing/card reread is CLOSED — NOT REQUIRED — DO NOT REPEAT.
+- No billing, payment method, plan, API secret, repository permission, DNS, old Production Worker, custom domain/routing or provider inference changed. No PR debug-signed APK was distributed. Strict $0 scope remains in force.
+
+Evidence report: `evidence/continuation/20261212-android-api23-v1.0.18-progress.md`; SHA-256 `9e4b7fa45d81c1112b942c6b16c6f749010a7b1a7ab87285c8834a22ce330664`; report commit `fa020e2eec6fb900e0c6cfac206f256a803034ce`.
+Issue #79 progress comment: [#7657491769](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7657491769).
