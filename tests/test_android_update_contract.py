@@ -222,7 +222,12 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
 
     assert 'workflows:\n      - "AI Council Android APK"' in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
-    assert "\n  push:\n" not in workflow
+    assert "\n  push:\n" in workflow
+    push_trigger = workflow.split("\n  push:\n", 1)[1].split("\n  workflow_run:", 1)[0]
+    assert "- gitops-v0.4-final" in push_trigger
+    assert '".github/scripts/verify_android_auto_update.py"' in push_trigger
+    assert '".github/workflows/android-auto-update-acceptance.yml"' in push_trigger
+    assert "android-apk.yml" not in push_trigger
     assert "workflow_dispatch:" in workflow
     assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
