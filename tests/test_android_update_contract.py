@@ -405,7 +405,7 @@ def test_api23_webview_tls_messages_are_diagnostic_only_for_native_updater():
     assert "Trust anchor for certification path not found" in api23_branch
     assert "unattributed_webview_tls_warning_observed" in api23_branch
     assert "raise AcceptanceBlocked" not in api23_branch
-    assert "no WebView X509Util message is treated as an updater transport failure" in script.casefold()
+    assert "no webview x509util message is treated as an updater transport failure" in script.casefold()
     assert "last_webview_tls_scan_at >= 10" in script
 
 
