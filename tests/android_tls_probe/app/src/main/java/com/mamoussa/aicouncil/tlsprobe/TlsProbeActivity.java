@@ -141,6 +141,8 @@ public final class TlsProbeActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUserAgentString(settings.getUserAgentString());
+        emit("WEBVIEW_RUNTIME api=" + android.os.Build.VERSION.SDK_INT
+                + " engine=" + browserEngine(settings.getUserAgentString()));
         android.webkit.CookieManager cookieManager = android.webkit.CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
@@ -286,6 +288,7 @@ public final class TlsProbeActivity extends Activity {
                     safe = safe.replaceAll("[\\r\\n]", " ");
                     if (safe.length() > 280) safe = safe.substring(0, 280);
                     emit("WEBVIEW_JS_ERROR target=" + activeSmokeTarget
+                            + " source=" + safeScriptSource(message.sourceId())
                             + " line=" + message.lineNumber() + " message=" + safe);
                     return true;
                 }
@@ -394,6 +397,32 @@ public final class TlsProbeActivity extends Activity {
                         }
                     }
                 });
+    }
+
+    private static String browserEngine(String userAgent) {
+        if (userAgent == null) return "unknown";
+        int start = userAgent.indexOf("Chrome/");
+        if (start < 0) return "unknown";
+        int end = userAgent.indexOf(' ', start);
+        if (end < 0) end = userAgent.length();
+        return userAgent.substring(start, end).replaceAll("[^A-Za-z0-9./_-]", "");
+    }
+
+    private static String safeScriptSource(String sourceId) {
+        if (sourceId == null || sourceId.trim().isEmpty()) return "inline";
+        try {
+            Uri uri = Uri.parse(sourceId);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (host == null || (!"https".equalsIgnoreCase(scheme)
+                    && !"http".equalsIgnoreCase(scheme))) {
+                return "non-http-source";
+            }
+            String path = uri.getPath();
+            return host + (path == null ? "/" : path);
+        } catch (Exception ignored) {
+            return "unknown";
+        }
     }
 
     private boolean isWorkerUrl(String value) {
