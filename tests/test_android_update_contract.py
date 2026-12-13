@@ -573,6 +573,9 @@ def test_android_api29_instrumented_signer_compatibility_runs_only_api29():
     workflow = (
         ROOT / ".github" / "workflows" / "android-api29-in-app-update-diagnostic.yml"
     ).read_text(encoding="utf-8")
+    emulator_script = (
+        ROOT / ".github/scripts/run_android_api29_signer_test.sh"
+    ).read_text(encoding="utf-8")
     gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
     instrumented_test = (
         ROOT / "android/app/src/androidTest/java/com/mamoussa/aicouncil/"
@@ -586,7 +589,9 @@ def test_android_api29_instrumented_signer_compatibility_runs_only_api29():
     assert "AndroidUpdateManager.signatures(installed)" in instrumented_test
     assert "assertEquals(candidateSigners[0], installedSigners[0])" in instrumented_test
     assert "api-level: 29" in workflow
-    assert "connectedDebugAndroidTest" in workflow
+    assert "bash .github/scripts/run_android_api29_signer_test.sh" in workflow
+    assert "connectedDebugAndroidTest" in emulator_script
+    assert "ANDROID_API29_DEVICE_READY=PASS" in emulator_script
     assert "api-level: 23" not in workflow
     assert "api-level: 26" not in workflow
     assert "api-level: 35" not in workflow
