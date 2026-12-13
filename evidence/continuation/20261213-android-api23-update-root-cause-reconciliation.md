@@ -120,3 +120,13 @@ The exact run proves the signed, already-published v1.0.19 source APK upgraded i
 - Live JobScheduler dump contains two registered WorkManager SystemJobService entries; periodic background update work PASS.
 - The same unattributed WebView X509Util warning is recorded as diagnostic only. Native updater acceptance passed without relaxing TLS or hostname verification.
 - This closes the additional Production push recheck. No more API 23 rerun is required. The exact Production commit and functional updater acceptance are PASS.
+
+
+---
+
+## Supplemental clarification from latest Issue #79 review — 2026-12-13
+
+- The former PackageInstaller acceptance harness also used DPAD focus movement. On the API 23 system confirmation screen that focus movement selected CANCEL rather than the rendered INSTALL action. The corrected harness reads the actual rendered INSTALL label from the screenshot, locates its pixel bounds, and taps that measured target; it does not depend on DPAD focus order. The successful Production artifact records the measured installer INSTALL-label bounds and confirmation result.
+- The final Production API 23 run proves the updater transaction and that MainActivity relaunched/resumed. It also captured a black post-relaunch WebView screen. The earlier read-only hosted-page diagnostic #49036955862 showed HTTP 303 redirects from Worker/Streamlit root paths to Streamlit /-/login. These observations are consistent with a separate hosted-content access/rendering residual, but do not by themselves prove every cause of the black screen. Do not describe the WebView page content as fixed or infer it is part of the native APK update failure.
+- The native updater result remains PASS on Production SHA ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd; the separate WebView page content remains a distinct unresolved item. No access/privacy setting was changed.
+- Latest Issue #79 clarification: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669259912
