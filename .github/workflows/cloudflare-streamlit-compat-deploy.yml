@@ -4,7 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - cloudflare/streamlit-compat-api23-20261212
+      - gitops-v0.4-final
+    paths:
+      - "cloudflare/ai-council-streamlit-compat/**"
+      - ".github/workflows/cloudflare-streamlit-compat-deploy.yml"
 
 permissions:
   contents: read
@@ -15,17 +18,17 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/cloudflare/streamlit-compat-api23-20261212'
+    if: github.ref == 'refs/heads/gitops-v0.4-final'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: cloudflare/ai-council-streamlit-compat
     steps:
-      - name: Checkout isolated Worker branch
+      - name: Checkout production source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: cloudflare/streamlit-compat-api23-20261212
+          ref: gitops-v0.4-final
           persist-credentials: false
 
       - name: Verify toolchain

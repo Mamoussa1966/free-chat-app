@@ -5,7 +5,7 @@ const SHARE_AUTH_PREFIX = "/_compat_upstream/share.streamlit.io";
 const SHARE_COOKIE_PREFIX = "__aic_share_";
 const SERVICE = "ai-council-streamlit-compat";
 const RELEASE = "api23-streamlit-compat.3-android-update-relay";
-const GITHUB_RELEASES_API = "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases?per_page=30";
+const GITHUB_RELEASES_FEED = "https://github.com/Mamoussa1966/free-chat-app/releases.atom";
 const ANDROID_RELEASE_TAG = /^android-v1\.0\.\d+$/;
 const ANDROID_RELEASE_ASSETS = new Set(["app-debug.apk", "app-debug.apk.sha256"]);
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
@@ -81,19 +81,47 @@ function resolveUpstreamTarget(incoming) {
   return { target, isShareAuth };
 }
 
-function rewriteRequestCookies(cookieHeader, isShareAuth) {
+function rewriteRequestCookies(cookieHeader, isShareAuth, isAppAuthCallback = false) {
   if (!cookieHeader) return "";
-  const filtered = cookieHeader.split(";").map(part => part.trim()).filter(part => {
+  const parts = cookieHeader.split(";").map(part => part.trim()).filter(part => part.includes("="));
+  const nameOf = part => part.slice(0, part.indexOf("=")).trim();
+  const unnamespace = part => {
     const equals = part.indexOf("=");
-    const name = equals < 0 ? part : part.slice(0, equals);
-    return isShareAuth ? name.startsWith(SHARE_COOKIE_PREFIX) : !name.startsWith(SHARE_COOKIE_PREFIX);
-  }).map(part => {
-    if (!isShareAuth) return part;
-    const equals = part.indexOf("=");
-    const name = part.slice(0, equals);
+    const name = nameOf(part);
     return `${name.slice(SHARE_COOKIE_PREFIX.length)}${part.slice(equals)}`;
-  });
-  return filtered.join("; ");
+  };
+
+  if (isShareAuth) {
+    return parts
+      .filter(part => nameOf(part).startsWith(SHARE_COOKIE_PREFIX))
+      .map(unnamespace)
+      .join("; ");
+  }
+
+  if (isAppAuthCallback) {
+    // Streamlit's /-/login endpoint completes the Share Auth handoff. The browser
+    // stores Share Auth cookies on the public Worker host under this namespace, so
+    // the callback must receive those cookies under their original names. Restrict
+    // this un-namespacing to the exact fixed-upstream callback; all other app routes
+    // continue to exclude Share Auth cookies.
+    const merged = new Map();
+    // Share Auth cookies are authoritative for the callback; insert them first
+    // and retain only non-conflicting ordinary app cookies afterwards.
+    for (const part of parts) {
+      const name = nameOf(part);
+      if (name.startsWith(SHARE_COOKIE_PREFIX)) {
+        const restored = unnamespace(part);
+        merged.set(nameOf(restored), restored);
+      }
+    }
+    for (const part of parts) {
+      const name = nameOf(part);
+      if (!name.startsWith(SHARE_COOKIE_PREFIX) && !merged.has(name)) merged.set(name, part);
+    }
+    return [...merged.values()].join("; ");
+  }
+
+  return parts.filter(part => !nameOf(part).startsWith(SHARE_COOKIE_PREFIX)).join("; ");
 }
 
 function namespaceShareCookie(cookie) {
@@ -114,6 +142,101 @@ function getCookies(headers) {
 }
 
 
+async function fetchPublishedAndroidReleaseTags() {
+  const response = await fetch(GITHUB_RELEASES_FEED, {
+    method: "GET",
+    headers: {
+      "accept": "application/atom+xml, application/xml;q=0.9, */*;q=0.1",
+      "user-agent": "AI-Council-Android-Update-Relay"
+    }
+  });
+  if (!response.ok) {
+    return {
+      ok: false,
+      status: response.status,
+      contentType: response.headers.get("content-type") || "unknown",
+      rateLimitRemaining: response.headers.get("x-ratelimit-remaining") || "unknown"
+    };
+  }
+  const contentType = response.headers.get("content-type") || "";
+  if (!/atom|xml/i.test(contentType) || /html/i.test(contentType)) {
+    return { ok: false, status: 502, contentType, reason: "unexpected_feed_content_type" };
+  }
+  const xml = await response.text();
+  const tags = new Set();
+  const linkPattern = /<link\b[^>]*\bhref=["']https:\/\/github\.com\/Mamoussa1966\/free-chat-app\/releases\/tag\/(android-v1\.0\.\d+)["'][^>]*>/gi;
+  const idPattern = /<id>tag:github\.com,2008:Repository\/\d+\/(android-v1\.0\.\d+)<\/id>/gi;
+  for (const match of xml.matchAll(linkPattern)) {
+    if (ANDROID_RELEASE_TAG.test(match[1])) tags.add(match[1]);
+  }
+  for (const match of xml.matchAll(idPattern)) {
+    if (ANDROID_RELEASE_TAG.test(match[1])) tags.add(match[1]);
+  }
+  const orderedTags = [...tags].sort((left, right) => {
+    const leftVersion = Number(left.slice("android-v1.0.".length));
+    const rightVersion = Number(right.slice("android-v1.0.".length));
+    return rightVersion - leftVersion;
+  });
+  return { ok: true, tags: orderedTags };
+}
+
+function safeReleaseAssetRedirect(location) {
+  try {
+    const target = new URL(location);
+    return target.protocol === "https:"
+      && target.hostname === "release-assets.githubusercontent.com"
+      && target.port === ""
+      && target.username === ""
+      && target.password === ""
+      && target.pathname.startsWith("/github-production-release-asset/");
+  } catch {
+    return false;
+  }
+}
+
+async function fetchPublicReleaseAsset(tag, assetName) {
+  const sourceUrl = "https://github.com/Mamoussa1966/free-chat-app/releases/download/"
+    + tag + "/" + assetName;
+  const headers = {
+    "accept": "application/octet-stream",
+    "user-agent": "AI-Council-Android-Update-Relay"
+  };
+  let upstream = await fetch(sourceUrl, {
+    method: "GET",
+    redirect: "manual",
+    headers
+  });
+
+  if (upstream.status >= 300 && upstream.status < 400) {
+    const location = upstream.headers.get("location");
+    if (!location || !safeReleaseAssetRedirect(location)) {
+      return {
+        ok: false,
+        status: upstream.status,
+        stage: "asset_redirect_rejected",
+        redirectHost: location ? (() => { try { return new URL(location).host; } catch { return "invalid"; } })() : "missing"
+      };
+    }
+    upstream = await fetch(location, {
+      method: "GET",
+      redirect: "manual",
+      headers
+    });
+  }
+
+  const contentType = upstream.headers.get("content-type") || "unknown";
+  if (!upstream.ok || /application\/json|text\/html/i.test(contentType)
+      || (upstream.status >= 300 && upstream.status < 400)) {
+    return {
+      ok: false,
+      status: upstream.status,
+      stage: "asset_fetch",
+      contentType
+    };
+  }
+  return { ok: true, response: upstream };
+}
+
 async function handleAndroidUpdateRequest(request, incoming, path) {
   if (path === "/__updates/releases") {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -122,43 +245,30 @@ async function handleAndroidUpdateRequest(request, incoming, path) {
       });
     }
     try {
-      const upstream = await fetch(GITHUB_RELEASES_API, {
-        method: "GET",
-        headers: {
-          "accept": "application/vnd.github+json",
-          "user-agent": "AI-Council-Android-Update-Relay"
-        }
-      });
-      if (!upstream.ok) {
-        return json({ ok: false, service: SERVICE, error: "release_metadata_unavailable" }, 502);
+      const feedResult = await fetchPublishedAndroidReleaseTags();
+      if (!feedResult.ok) {
+        return json({
+          ok: false,
+          service: SERVICE,
+          error: "release_metadata_unavailable",
+          stage: "release_feed",
+          upstream_status: feedResult.status,
+          upstream_content_type: feedResult.contentType || "unknown",
+          upstream_rate_limit_remaining: feedResult.rateLimitRemaining || "unknown",
+          reason: feedResult.reason || "upstream_feed_error"
+        }, 502);
       }
-      const releases = await upstream.json();
-      if (!Array.isArray(releases)) {
-        return json({ ok: false, service: SERVICE, error: "invalid_release_metadata" }, 502);
-      }
-      const safeReleases = releases
-        .filter(release => release
-          && release.draft === false
-          && release.prerelease === false
-          && release.immutable === true
-          && ANDROID_RELEASE_TAG.test(release.tag_name || "")
-          && Array.isArray(release.assets)
-          && [...ANDROID_RELEASE_ASSETS].every(name =>
-            release.assets.some(asset => asset && asset.name === name)))
-        .map(release => ({
-          draft: false,
-          prerelease: false,
-          tag_name: release.tag_name,
-          assets: release.assets
-            .filter(asset => ANDROID_RELEASE_ASSETS.has(asset.name))
-            .map(asset => ({
-              name: asset.name,
-              browser_download_url: incoming.origin + "/__updates/assets/" +
-                release.tag_name + "/" + asset.name
-            }))
-        }));
+      const safeReleases = feedResult.tags.map(tag => ({
+        draft: false,
+        prerelease: false,
+        tag_name: tag,
+        assets: [...ANDROID_RELEASE_ASSETS].map(name => ({
+          name,
+          browser_download_url: incoming.origin + "/__updates/assets/" + tag + "/" + name
+        }))
+      }));
       const headers = {
-        "cache-control": "no-store",
+        "cache-control": "public, max-age=120",
         "x-content-type-options": "nosniff",
         "content-type": "application/json; charset=utf-8"
       };
@@ -166,8 +276,14 @@ async function handleAndroidUpdateRequest(request, incoming, path) {
         request.method === "HEAD" ? null : JSON.stringify(safeReleases),
         { status: 200, headers }
       );
-    } catch {
-      return json({ ok: false, service: SERVICE, error: "release_metadata_unavailable" }, 502);
+    } catch (error) {
+      return json({
+        ok: false,
+        service: SERVICE,
+        error: "release_metadata_unavailable",
+        stage: "feed_exception",
+        error_name: error && error.name ? error.name : "Error"
+      }, 502);
     }
   }
 
@@ -186,43 +302,19 @@ async function handleAndroidUpdateRequest(request, incoming, path) {
       return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
     }
     try {
-      // Resolve the immutable release asset through GitHub's REST asset API.
-      // browser_download_url can traverse GitHub's release CDN redirect path,
-      // which is not a reliable upstream for Cloudflare Worker subrequests.
-      const releaseResponse = await fetch(
-        "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/tags/" + tag,
-        { headers: {
-          "accept": "application/vnd.github+json",
-          "user-agent": "AI-Council-Android-Update-Relay"
-        } }
-      );
-      if (!releaseResponse.ok) {
-        return json({ ok: false, service: SERVICE, error: "release_asset_unavailable",
-          stage: "release_lookup", upstream_status: releaseResponse.status }, 502);
+      const result = await fetchPublicReleaseAsset(tag, assetName);
+      if (!result.ok) {
+        return json({
+          ok: false,
+          service: SERVICE,
+          error: "release_asset_unavailable",
+          stage: result.stage,
+          upstream_status: result.status,
+          upstream_content_type: result.contentType || "unknown",
+          redirect_host: result.redirectHost || "not_applicable"
+        }, 502);
       }
-      const release = await releaseResponse.json();
-      if (!release || release.draft !== false || release.prerelease !== false
-          || release.immutable !== true || release.tag_name !== tag || !Array.isArray(release.assets)) {
-        return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
-      }
-      const asset = release.assets.find(item => item && item.name === assetName && item.state === "uploaded");
-      if (!asset || !Number.isInteger(asset.id) || typeof asset.url !== "string"
-          || asset.url !== "https://api.github.com/repos/Mamoussa1966/free-chat-app/releases/assets/" + asset.id) {
-        return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
-      }
-      const upstream = await fetch(asset.url, {
-        method: "GET",
-        redirect: "follow",
-        headers: {
-          "accept": "application/octet-stream",
-          "user-agent": "AI-Council-Android-Update-Relay"
-        }
-      });
-      if (!upstream.ok || (upstream.headers.get("content-type") || "").includes("application/json")) {
-        return json({ ok: false, service: SERVICE, error: "release_asset_unavailable",
-          stage: "asset_fetch", upstream_status: upstream.status,
-          upstream_content_type: upstream.headers.get("content-type") || "unknown" }, 502);
-      }
+      const upstream = result.response;
       const headers = new Headers({
         "cache-control": "public, max-age=31536000, immutable",
         "x-content-type-options": "nosniff",
@@ -237,8 +329,13 @@ async function handleAndroidUpdateRequest(request, incoming, path) {
         { status: 200, headers }
       );
     } catch (error) {
-      return json({ ok: false, service: SERVICE, error: "release_asset_unavailable",
-        stage: "exception", error_name: error && error.name ? error.name : "Error" }, 502);
+      return json({
+        ok: false,
+        service: SERVICE,
+        error: "release_asset_unavailable",
+        stage: "asset_exception",
+        error_name: error && error.name ? error.name : "Error"
+      }, 502);
     }
   }
 
@@ -272,13 +369,24 @@ export default {
 
     try {
       const { target, isShareAuth } = resolveUpstreamTarget(incoming);
+      const isAppAuthCallback = !isShareAuth
+        && target.origin === UPSTREAM_ORIGIN
+        && target.pathname === "/-/login";
       const websocket = request.headers.get("upgrade")?.toLowerCase() === "websocket";
       const headers = new Headers(request.headers);
       for (const name of HOP) headers.delete(name);
-      headers.set("origin", UPSTREAM);
-      headers.set("x-forwarded-host", incoming.host);
-      headers.set("x-forwarded-proto", incoming.protocol.slice(0, -1));
-      const filteredCookies = rewriteRequestCookies(headers.get("cookie"), isShareAuth);
+      // Preserve browser navigation semantics: ordinary document GETs have no Origin.
+      // The fixed upstream host is used for forwarded routing, not the public proxy host.
+      if (request.headers.has("origin")) headers.set("origin", target.origin);
+      else headers.delete("origin");
+      headers.set("x-forwarded-host", target.host);
+      headers.set("x-forwarded-proto", target.protocol.slice(0, -1));
+      headers.delete("forwarded");
+      const filteredCookies = rewriteRequestCookies(
+        headers.get("cookie"),
+        isShareAuth,
+        isAppAuthCallback
+      );
       if (filteredCookies) headers.set("cookie", filteredCookies);
       else headers.delete("cookie");
       const referer = headers.get("referer");
