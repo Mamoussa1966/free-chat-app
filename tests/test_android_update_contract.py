@@ -159,7 +159,10 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "POST_NOTIFICATIONS" in activity
     assert "notification_permission_asked" in activity
     assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
-    assert "stApp=true" in activity and "notFound=false" in activity
+    assert "var app=!!document.querySelector('.stApp')" in activity
+    assert "body.indexOf('Unexpected Application Error')" in activity
+    assert "body.indexOf('404 Not Found')" in activity
+    assert "return 'stApp='+(app?'true':'false')+';notFound='+(notFound?'true':'false')" in activity
     strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
     assert "update_waiting_install_confirmation" in strings
     assert "update_install_aborted" in strings
