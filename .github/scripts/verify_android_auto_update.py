@@ -430,6 +430,56 @@ def inspect_api23_installer_confirmation_screen(path: Path) -> dict[str, object]
         }
 
 
+
+def find_api23_installer_install_button(path: Path) -> dict[str, object] | None:
+    """Locate the rendered right-hand INSTALL label on API 23's native PackageInstaller screen.
+
+    The AOSP confirmation screen places CANCEL on the left and INSTALL on the right.
+    Use the actual rendered accent-colour text, not DPAD focus order or a guessed
+    screen coordinate, so a focus move can never turn the acceptance action into CANCEL.
+    """
+    from PIL import Image
+
+    with Image.open(path) as source:
+        image = source.convert("RGB")
+        width, height = image.size
+        # Restrict detection to the lower-right action row. This excludes the app
+        # heading, body text, left-side CANCEL action, and Android navigation bar.
+        button_x0 = round(width * 0.58)
+        button_x1 = round(width * 0.96)
+        button_y0 = round(height * 0.84)
+        button_y1 = round(height * 0.94)
+        pixels = image.load()
+        xs: list[int] = []
+        ys: list[int] = []
+        for y in range(button_y0, button_y1):
+            for x in range(button_x0, button_x1):
+                red, green, blue = pixels[x, y]
+                # Android 6's native PackageInstaller uses teal (#009688) action
+                # labels; include antialiased edge pixels while rejecting grey UI.
+                if (
+                    green >= 95
+                    and red <= 130
+                    and blue <= 210
+                    and green >= red * 1.45
+                    and green >= blue * 1.02
+                ):
+                    xs.append(x)
+                    ys.append(y)
+
+        if len(xs) < 120:
+            return None
+        bounds = [min(xs), min(ys), max(xs), max(ys)]
+        label_width = bounds[2] - bounds[0]
+        label_height = bounds[3] - bounds[1]
+        if not (25 <= label_width <= 190 and 8 <= label_height <= 50):
+            return None
+        return {
+            "bounds_px": bounds,
+            "matching_pixels": len(xs),
+            "screen_px": [width, height],
+        }
+
 def foreground_installer_line(installer_markers: tuple[str, ...]) -> str:
     state = adb("shell", "dumpsys", "activity", "activities", check=False)
     line = resumed_activity_line(state)
@@ -926,16 +976,32 @@ def main() -> int:
                     if confirmation_seen and not confirmation_action_sent:
                         # This input is sent only after a new ActivityManager Displayed
                         # event and a non-blank screenshot of the actual installer UI.
-                        adb("shell", "input", "keyevent", "22")
-                        time.sleep(0.75)
-                        adb("shell", "input", "keyevent", "66")
+                        installer_button = find_api23_installer_install_button(
+                            ARTIFACTS / "api23-package-installer-confirmation.png"
+                        )
+                        if installer_button is None:
+                            raise RuntimeError(
+                                "The rendered API 23 PackageInstaller screen was visible, "
+                                "but its right-hand INSTALL action could not be identified. "
+                                "No system confirmation input was sent."
+                            )
+                        button_x1, button_y1, button_x2, button_y2 = (
+                            int(value) for value in installer_button["bounds_px"]
+                        )
+                        install_x = (button_x1 + button_x2) // 2
+                        install_y = (button_y1 + button_y2) // 2
+                        # Tap the measured INSTALL label itself. DPAD_RIGHT + ENTER
+                        # previously focused CANCEL on this API 23 image and aborted.
+                        adb("shell", "input", "tap", str(install_x), str(install_y))
                         confirmation_action_sent = True
                         report["api23_package_installer_confirmation_input_sent_by_test_device"] = True
+                        report["api23_package_installer_install_button_observation"] = installer_button
+                        report["api23_package_installer_install_tap_px"] = [install_x, install_y]
                         if not capture_screenshot(
                             ARTIFACTS / "api23-package-installer-after-confirmation-input.png"
                         ):
                             raise RuntimeError(
-                                "The PackageInstaller confirmation input was sent, "
+                                "The PackageInstaller INSTALL tap was sent, "
                                 "but the post-input screenshot could not be captured."
                             )
                         time.sleep(1)

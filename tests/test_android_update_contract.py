@@ -410,6 +410,22 @@ def test_api23_button_tap_cannot_be_reused_as_package_installer_confirmation():
     assert "confirmation_tapped = True" in script
     assert "package_installer_confirmation_approved_by_test_device" in script
 
+
+def test_api23_confirmation_taps_rendered_install_action_not_dpad_cancel():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert "def find_api23_installer_install_button(path: Path)" in script
+    assert "button_x0 = round(width * 0.58)" in script
+    assert "button_y0 = round(height * 0.84)" in script
+    assert "green >= red * 1.45" in script
+    assert "green >= blue * 1.02" in script
+    assert "right-hand INSTALL action" in script
+    assert 'adb("shell", "input", "tap", str(install_x), str(install_y))' in script
+    assert "api23_package_installer_install_button_observation" in script
+    assert "api23_package_installer_install_tap_px" in script
+    assert 'adb("shell", "input", "keyevent", "22")' not in script
+    assert 'adb("shell", "input", "keyevent", "66")' not in script
+
+
 def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_installer_evidence():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     assert 'if api_level == 23:' in script
