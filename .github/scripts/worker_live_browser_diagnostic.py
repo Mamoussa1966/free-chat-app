@@ -1,0 +1,197 @@
+"""Anonymous browser comparison for the live Streamlit upstream and its Worker proxy.
+
+No login, secrets, cookies from a user profile, form submissions, or AI requests are used.
+Only URL host/path, status codes, cookie *names*, and boolean UI markers are recorded.
+Query-string values and response bodies are never written to logs or artifacts.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
+
+from playwright.sync_api import sync_playwright
+
+UPSTREAM = "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
+WORKER = "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev/"
+OUT = Path("artifacts/worker-live-browser")
+OUT.mkdir(parents=True, exist_ok=True)
+
+
+def safe_url(value: str) -> dict[str, object]:
+    parsed = urlsplit(value)
+    return {
+        "host": parsed.hostname or "",
+        "path": parsed.path or "/",
+        "query_keys": sorted({key for key, _ in parse_qsl(parsed.query, keep_blank_values=True)}),
+    }
+
+
+def cookie_names(header: str) -> list[str]:
+    names: list[str] = []
+    for item in header.split(";"):
+        name, sep, _value = item.strip().partition("=")
+        if sep and name:
+            names.append(name)
+    return sorted(set(names))
+
+
+def inspect_target(browser, label: str, start_url: str) -> dict[str, object]:
+    context = browser.new_context(
+        viewport={"width": 412, "height": 915},
+        device_scale_factor=1,
+        is_mobile=True,
+        has_touch=True,
+    )
+    page = context.new_page()
+    events: list[dict[str, object]] = []
+    result: dict[str, object] = {
+        "target": label,
+        "start": safe_url(start_url),
+        "navigation": {},
+        "responses": events,
+        "request_failures": [],
+        "app_brand_visible": False,
+        "brand_image_loaded": False,
+        "unexpected_application_error": False,
+        "not_found_text": False,
+        "final_url": {},
+        "title_present": False,
+        "auth_route_reached": False,
+    }
+
+    def on_response(response) -> None:
+        request = response.request
+        if request.resource_type not in ("document", "xhr", "fetch") and response.status < 300:
+            return
+        if len(events) >= 100:
+            return
+        item: dict[str, object] = {
+            "request": safe_url(request.url),
+            "status": response.status,
+            "resource_type": request.resource_type,
+            "navigation": request.is_navigation_request(),
+        }
+        location = response.headers.get("location")
+        if location:
+            base = urlsplit(request.url)
+            from urllib.parse import urljoin
+            item["redirect"] = safe_url(urljoin(request.url, location))
+        set_cookie = response.headers.get("set-cookie", "")
+        if set_cookie:
+            item["set_cookie_names"] = cookie_names(set_cookie)
+        events.append(item)
+
+    def on_request_failed(request) -> None:
+        if len(result["request_failures"]) < 50:
+            result["request_failures"].append({
+                "request": safe_url(request.url),
+                "resource_type": request.resource_type,
+            })
+
+    page.on("response", on_response)
+    page.on("requestfailed", on_request_failed)
+
+    try:
+        try:
+            response = page.goto(start_url, wait_until="domcontentloaded", timeout=60_000)
+            if response is not None:
+                result["navigation"] = {
+                    "status": response.status,
+                    "resource_type": response.request.resource_type,
+                }
+        except Exception as exc:
+            # Intentionally omit exception text: browser exceptions can contain full URLs.
+            result["navigation"] = {
+                "error_type": type(exc).__name__,
+            }
+
+        try:
+            page.locator(".st-key-council-brand img").wait_for(state="visible", timeout=45_000)
+            result["app_brand_visible"] = True
+            image_state = page.locator(".st-key-council-brand img").first.evaluate(
+                "img => ({complete: img.complete, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight})"
+            )
+            result["brand_image_loaded"] = bool(
+                image_state["complete"] and image_state["naturalWidth"] > 0
+            )
+            result["brand_image"] = image_state
+        except Exception:
+            pass
+
+        try:
+            body_text = page.locator("body").inner_text(timeout=5_000)
+        except Exception:
+            body_text = ""
+        result["unexpected_application_error"] = "Unexpected Application Error" in body_text
+        result["not_found_text"] = "404 Not Found" in body_text
+        result["final_url"] = safe_url(page.url)
+        result["auth_route_reached"] = (
+            result["final_url"]["path"] == "/-/login"
+            or str(result["final_url"]["path"]).startswith("/-/auth/")
+        )
+        try:
+            result["title_present"] = bool(page.title().strip())
+        except Exception:
+            pass
+
+        if not result["app_brand_visible"] or result["unexpected_application_error"] or result["not_found_text"]:
+            page.screenshot(path=str(OUT / f"{label}-failure.png"), full_page=True)
+    finally:
+        context.close()
+
+    return result
+
+
+def main() -> int:
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        try:
+            upstream = inspect_target(browser, "upstream", UPSTREAM)
+            worker = inspect_target(browser, "worker", WORKER)
+        finally:
+            browser.close()
+
+    if worker["unexpected_application_error"] or worker["not_found_text"]:
+        finding = "WORKER_BROWSER_404"
+    elif worker["app_brand_visible"] and worker["brand_image_loaded"]:
+        finding = "WORKER_COUNCIL_BRAND_RENDERED"
+    elif worker["auth_route_reached"] or upstream["auth_route_reached"]:
+        finding = "AUTH_HANDOFF_REACHED_BUT_COUNCIL_NOT_RENDERED"
+    elif upstream["app_brand_visible"] and not worker["app_brand_visible"]:
+        finding = "WORKER_PROXY_REGRESSION"
+    else:
+        finding = "HOSTED_COUNCIL_CONTENT_NOT_PROVEN"
+
+    report = {
+        "schema": "ai-council-worker-live-browser-diagnostic/v1",
+        "finding": finding,
+        "upstream": upstream,
+        "worker": worker,
+        "scope": "anonymous fresh Chromium contexts; no stored user session or credentials",
+    }
+    report_path = OUT / "result.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "finding": finding,
+        "upstream_navigation": upstream.get("navigation"),
+        "upstream_final_url": upstream.get("final_url"),
+        "upstream_app_brand_visible": upstream.get("app_brand_visible"),
+        "upstream_unexpected_application_error": upstream.get("unexpected_application_error"),
+        "worker_navigation": worker.get("navigation"),
+        "worker_final_url": worker.get("final_url"),
+        "worker_app_brand_visible": worker.get("app_brand_visible"),
+        "worker_brand_image_loaded": worker.get("brand_image_loaded"),
+        "worker_unexpected_application_error": worker.get("unexpected_application_error"),
+        "worker_not_found_text": worker.get("not_found_text"),
+        "worker_auth_route_reached": worker.get("auth_route_reached"),
+        "report": str(report_path),
+    }, ensure_ascii=False, indent=2))
+
+    if finding == "WORKER_BROWSER_404":
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
