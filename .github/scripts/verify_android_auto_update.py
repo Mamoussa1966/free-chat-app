@@ -930,7 +930,7 @@ def main() -> int:
                         time.sleep(0.75)
                         adb("shell", "input", "keyevent", "66")
                         confirmation_action_sent = True
-                        report["api23_package_installer_confirmation_input_sent"] = True
+                        report["api23_package_installer_confirmation_input_sent_by_test_device"] = True
                         if not capture_screenshot(
                             ARTIFACTS / "api23-package-installer-after-confirmation-input.png"
                         ):
