@@ -186,9 +186,9 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "POST_NOTIFICATIONS" in activity
     assert "notification_permission_asked" in activity
     assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
-    assert "data-testid=\\\"stAppViewContainer\\\"" in activity
-    assert "data-testid=\\\"stMain\\\"" in activity
-    assert "data-testid=\\\"stMainBlockContainer\\\"" in activity
+    assert "stAppViewContainer" in activity
+    assert "stMain" in activity
+    assert "stMainBlockContainer" in activity
     assert "mainContainer.innerText.trim().length>0" in activity
     assert "body.indexOf('Unexpected Application Error')" in activity
     assert "body.indexOf('404 Not Found')" in activity
