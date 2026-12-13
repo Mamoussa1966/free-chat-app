@@ -60,6 +60,14 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'IN_PLACE_UPDATE=android-v${previous_version_name}_TO_android-v${release_version_name}_PASS' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
     assert 'adb shell dumpsys activity exit-info com.mamoussa.aicouncil' in emulator_script
+    assert 'native_app_host="$(sed -n' in emulator_script
+    assert 'adb shell dumpsys connectivity' in emulator_script
+    assert "grep -q 'INTERNET'" in emulator_script
+    assert "grep -q 'VALIDATED'" in emulator_script
+    assert 'adb shell ping -c 1 -W 3 "$native_app_host"' in emulator_script
+    assert 'ANDROID_NETWORK_VALIDATED=PASS' in emulator_script
+    assert 'STREAMLIT_HOST_DNS_RESOLUTION=PASS' in emulator_script
+    assert emulator_script.index('ANDROID_NETWORK_VALIDATED=PASS') < emulator_script.index('adb shell am start -n com.mamoussa.aicouncil/.MainActivity')
 
 
 def test_android_version_file_is_the_single_release_version_source():
