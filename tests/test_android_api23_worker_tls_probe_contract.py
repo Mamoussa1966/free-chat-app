@@ -92,7 +92,7 @@ def test_api23_webview_probe_uses_kvm_and_preserves_runner_diagnostics():
     assert "disable-linux-hw-accel: false" in workflow
     assert "disable-linux-hw-accel: true" not in workflow
     assert "runner-preflight.txt" in workflow
-    assert "Worker health and AI Council app-content smoke" in workflow
+    assert "API 23 TLS and app-content capability diagnostic" in workflow
     assert "android-api23-workers-webview" in workflow
     assert "artifacts/android-api23-workers-webview" in runner
 
