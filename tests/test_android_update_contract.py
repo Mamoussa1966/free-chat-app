@@ -646,8 +646,15 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
         ROOT
         / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
     ).read_text(encoding="utf-8")
-    assert "in_main_activity && /reportedDrawn=true/" in script
-    assert "in_main_activity && /firstWindowDrawn=true/" in script
+    assert "adb shell am start -W -n com.mamoussa.aicouncil/.MainActivity" in script
+    assert "Status: ok" in script
+    assert "Activity: com.mamoussa.aicouncil/.MainActivity" in script
+    assert "topResumedActivity=ActivityRecord" in script
+    assert "in_main_activity && /reportedDrawn=true/" not in script
+    assert "in_activity && /reportedDrawn=true/" in script
+    assert "in_activity && /firstWindowDrawn=true/" in script
+    assert "in_activity && /state=RESUMED/" in script
+    assert "ui_drawn=0" in script
     assert "windows=" not in script
     assert "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN" in script
     assert 'STREAMLIT_DOM_ACCEPTANCE="stApp=true;notFound=false"' in script
@@ -655,6 +662,11 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert 'STREAMLIT_DOM_ACCEPTANCE=PASS' in script
     assert 'android-emulator/webview-acceptance-log.txt' in script
     assert 'document.querySelector(\'.stApp\')' in activity
+    assert "MAIN_ACTIVITY_ON_CREATE sdk=" in activity
+    assert "MAIN_ACTIVITY_ON_RESUME" in activity
+    assert "MAIN_ACTIVITY_ON_PAUSE" in activity
+    assert "WEBVIEW_MAIN_FRAME_STARTED host=" in activity
+    assert "WEBVIEW_MAIN_FRAME_FINISHED host=" in activity
     assert "probeStreamlitDom(view, checkedUrl, 0)" in activity
     assert "targetView.postDelayed(" in activity
     assert "attempt >= 30" in activity
