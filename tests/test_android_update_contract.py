@@ -547,3 +547,21 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "webViewModuleSupportCheckStarted = false" in activity
     assert "حدّث Android System WebView أو Google Chrome" in strings
     assert "web_load_open_browser" in strings
+
+
+def test_android_api29_real_in_app_update_diagnostic_runs_only_api29():
+    workflow = (
+        ROOT / ".github" / "workflows" / "android-api29-in-app-update-diagnostic.yml"
+    ).read_text(encoding="utf-8")
+    assert "name: Android 10 API 29 In-App Update Diagnostic" in workflow
+    assert "pull_request:" in workflow
+    assert "workflow_dispatch:" in workflow
+    assert "api-level: 29" in workflow
+    assert "target: default" in workflow
+    assert "arch: x86" in workflow
+    assert 'ANDROID_I_WANT_MY_TCG: "yes"' in workflow
+    assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
+    assert "artifacts/android-auto-update/" in workflow
+    assert "api-level: 23" not in workflow
+    assert "api-level: 26" not in workflow
+    assert "api-level: 35" not in workflow
