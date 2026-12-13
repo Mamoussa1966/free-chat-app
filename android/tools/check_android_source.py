@@ -104,8 +104,9 @@ assert "isMinifyEnabled = false" in build_gradle
 assert "WebView.setWebContentsDebuggingEnabled(false);" in SOURCE.read_text(encoding="utf-8")
 
 source = SOURCE.read_text(encoding="utf-8")
-assert '"https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in source
-assert '"ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in source
+assert '"https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in source
+assert '"free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in source
+assert "ai-council-streamlit-compat.electroplating-engineer.workers.dev" not in source
 required_source_fragments = [
     'private static final String APP_URL =',
     'private static final String APP_HOST =',
