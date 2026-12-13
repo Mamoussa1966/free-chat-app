@@ -683,3 +683,5 @@ Owner-confirmed source: conversation dated 2026-12-10. Standalone evidence note:
 - Do not rebuild/re-publish v1.0.20 based solely on this harness fix. Do not rerun the successful PR-head API23 run, existing API26/API35 gates, or unrelated acceptance suites without changed source or concrete regression.
 - API 26/API35 and G9 remain closed; owner release decision remains PUBLIC BETA — GO. Hosted WebView 303 login redirect remains a separately classified UI-access issue; no privacy/access setting changes were made.
 - Strict $0; no paid APIs/providers, secrets, billing, permissions, Worker deployment/settings, TLS bypass, DNS, database or user-data changes. No user action is required for the native updater acceptance proof.
+
+- Matching latest Issue #79 checkpoint for the Android API 23 updater result: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669228691.
