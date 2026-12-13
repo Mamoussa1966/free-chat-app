@@ -74,8 +74,48 @@ for attempt in $(seq 1 60); do
   sleep 2
 done
 test "$launched" = "1"
-adb shell dumpsys activity activities > artifacts/android-emulator/activity-state.txt
+
+# ActivityManager can report MainActivity as resumed before its first application
+# window is drawn. The previous acceptance captured immediately at that point,
+# producing a black screenshot while WebView was still starting. Require both a
+# drawn MainActivity window and the native Streamlit DOM probe before PASS.
+ui_drawn=0
+streamlit_dom_ready=0
+for attempt in $(seq 1 150); do
+  adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-latest.txt
+  if grep -F "reportedDrawn=true" artifacts/android-emulator/activity-state-latest.txt >/dev/null \
+      && grep -F "com.mamoussa.aicouncil/com.mamoussa.aicouncil.MainActivity" artifacts/android-emulator/activity-state-latest.txt >/dev/null \
+      && grep -F "windows=[Window{" artifacts/android-emulator/activity-state-latest.txt >/dev/null; then
+    ui_drawn=1
+  fi
+
+  if (( attempt % 5 == 0 )); then
+    adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/webview-acceptance-log.txt
+    if grep -F 'STREAMLIT_DOM_ACCEPTANCE="stApp=true;notFound=false"' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null; then
+      streamlit_dom_ready=1
+    fi
+  fi
+
+  if [[ "$ui_drawn" == "1" && "$streamlit_dom_ready" == "1" ]]; then
+    break
+  fi
+  sleep 2
+done
+
+mv artifacts/android-emulator/activity-state-latest.txt artifacts/android-emulator/activity-state.txt
+if [[ "$ui_drawn" != "1" || "$streamlit_dom_ready" != "1" ]]; then
+  echo "ANDROID_APP_WINDOW_DRAWN=$([[ "$ui_drawn" == "1" ]] && echo PASS || echo FAIL)" >> artifacts/android-emulator/emulator-result.txt
+  echo "STREAMLIT_DOM_ACCEPTANCE=$([[ "$streamlit_dom_ready" == "1" ]] && echo PASS || echo FAIL)" >> artifacts/android-emulator/emulator-result.txt
+  adb shell dumpsys window windows > artifacts/android-emulator/window-manager-state.txt || true
+  adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt
+  adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png || true
+  echo "ANDROID_EMULATOR_BLOCKED: MainActivity resume was not sufficient; a drawn window and successful native Streamlit DOM probe are required."
+  exit 1
+fi
+
 grep -E 'mResumedActivity|topResumedActivity' artifacts/android-emulator/activity-state.txt | grep -F 'com.mamoussa.aicouncil'
+echo "ANDROID_APP_WINDOW_DRAWN=PASS" >> artifacts/android-emulator/emulator-result.txt
+echo "STREAMLIT_DOM_ACCEPTANCE=PASS" >> artifacts/android-emulator/emulator-result.txt
 adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/installed-package-state.txt
 grep -F "versionCode=$release_version_code" artifacts/android-emulator/installed-package-state.txt
 adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt
@@ -83,11 +123,13 @@ adb shell pm get-app-links com.mamoussa.aicouncil > artifacts/android-emulator/a
 adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt
 grep -F "androidx.work.impl.background.systemjob.SystemJobService" artifacts/android-emulator/background-work-schedule.txt
 echo "BACKGROUND_PERIODIC_UPDATE_WORK=REGISTERED" >> artifacts/android-emulator/emulator-result.txt
-adb shell uiautomator dump /sdcard/ai-council-window.xml >/dev/null 2>&1 || true
-adb pull /sdcard/ai-council-window.xml artifacts/android-emulator/window-hierarchy.xml >/dev/null 2>&1 || true
+adb shell uiautomator dump /sdcard/ai-council-window.xml >/dev/null 2>&1
+adb pull /sdcard/ai-council-window.xml artifacts/android-emulator/window-hierarchy.xml >/dev/null
+test -s artifacts/android-emulator/window-hierarchy.xml
 adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png
 test -s artifacts/android-emulator/installed-app-first-view.png
-adb logcat -d -t 5000 > artifacts/android-emulator/logcat.txt
+cp artifacts/android-emulator/webview-acceptance-log.txt artifacts/android-emulator/webview-acceptance-log-final.txt
+adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt
 if grep -A 10 "FATAL EXCEPTION" artifacts/android-emulator/logcat.txt | grep -F "com.mamoussa.aicouncil" >/dev/null; then
   echo "ANDROID_RUNTIME_FATAL_EXCEPTION=FAIL"
   exit 1
