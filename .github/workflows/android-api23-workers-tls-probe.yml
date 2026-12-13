@@ -1,4 +1,4 @@
-name: Android API 23 workers.dev WebView compatibility probe
+name: Android API 23 Worker TLS and WebView capability diagnostic
 
 on:
   pull_request:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   api23-tls-trust:
-    name: Android API 23 platform TLS trust and WebView acceptance
+    name: API 23 TLS and app-content capability diagnostic (blockers retained)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -91,7 +91,7 @@ jobs:
           set -euo pipefail
           gradle --no-daemon :app:assembleDebug -p tests/android_tls_probe
 
-      - name: Run Android 23 WebView health and Streamlit root smoke
+      - name: Run API 23 Worker TLS and app-content compatibility diagnostic
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 23
