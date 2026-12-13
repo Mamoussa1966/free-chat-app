@@ -11627,7 +11627,7 @@ This addendum supersedes the earlier PR #274 state above for the current head on
 - **Live proof boundary:** owner-confirmed screen display is owner-attested. No independent live Streamlit runtime SHA/process attestation was captured. The exact dashboard click was not observed; only the resulting displayed version is confirmed. Do not overstate provenance.
 - **No APK rebuild/reinstall/version bump was required.** No Production source/configuration change occurred in this documentation transaction; no provider/API calls, Cloudflare/Worker changes, secret/permission/TLS/DNS/billing/account/data mutations, or paid operations. Strict $0.
 - **No further owner action:** do not ask for another screenshot, same-scope confirmation, APK download/reinstall, or the same tests. Do not reopen API23/API26/API35/G9 or any other closed gate.
-- **Standalone report:** `evidence/continuation/20261214-android-version-badge-live-confirmation.md`; SHA-256 `607e681c5220f2b2162393069d38e9f79716faafb0711f0f247fa17fa2306123`; report commit `4f0b13d26b48f4c1a93c9848df9e2cd62e04c256`; SHA-256 sidecar commit `9ac2b11dca13321cbaaf52e90f8d1920872109a7`.
+- **Standalone report:** `evidence/continuation/20261214-android-version-badge-live-confirmation.md`; SHA-256 `327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f`; report commit `4f0b13d26b48f4c1a93c9848df9e2cd62e04c256`; SHA-256 sidecar commit `9ac2b11dca13321cbaaf52e90f8d1920872109a7`.
 - Issue #79 receives the matching owner-confirmed closure comment; Current State is synchronized to that comment and this exact Production SHA.
 
 ## OWNER-MANDATED CONTINUATION RULES — 2026-12-14
