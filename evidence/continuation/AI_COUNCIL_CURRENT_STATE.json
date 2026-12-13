@@ -47,8 +47,8 @@
       "latest_cloudflare_reference": "Existing Current State G9 residual remains PARTIAL_UNVERIFIED on report Production SHA 0adccfcd8a321ef0ace7748c83f29140eb346b99; no new Cloudflare probe or test was run for this URL-reference task."
     },
     "latest_issue_79_comment_before_this_snapshot": 7579895669,
-    "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
-    "continuity_protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
+    "baseline_update_commit": "10b81964a97001c996750e2eca28caad8d0d4306",
+    "continuity_protocol_update_commit": "c56c184ff37fcc59fa87729f73990c3c4f084623",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -56,12 +56,12 @@
     "latest_issue_79_comment_id": 7682981064,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
-    "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
+    "report_sha256": "327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f",
     "latest_issue_comment_before_snapshot": 7598425430,
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7682981064",
-    "latest_baseline_blob_sha_after_sync": "cdcad95a14bc8726400dc35217220f232afa8e7f",
-    "latest_continuity_protocol_blob_sha_after_sync": "ba4f7028b717f0b97b60434acfe1e3a247041d67",
-    "evidence_branch_head_before_current_state_write": "b294f8c99ae577fab639ec6e047ed0ffbdd04e2d",
+    "latest_baseline_blob_sha_after_sync": "ed40823cf1893c8861a842095a4705082e5e1b4f",
+    "latest_continuity_protocol_blob_sha_after_sync": "c75890c0ef26c8609e55c2763e91872a0d60ac54",
+    "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7682981064",
     "latest_report_path": "evidence/continuation/20261214-android-version-badge-live-confirmation.md",
     "latest_report_sha256": "327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f",
@@ -72,7 +72,8 @@
     "production_mutation": false,
     "workflows_dispatched_or_rerun": false,
     "provider_api_calls": 0,
-    "paid_operations": 0
+    "paid_operations": 0,
+    "report_sidecar_commit": "841ece486106249da6d901868ee69fa7e7377c67"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -4670,9 +4671,11 @@
     "report_path": "evidence/continuation/20261214-android-version-badge-live-confirmation.md",
     "report_sha256": "327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f",
     "report_commit": "4f0b13d26b48f4c1a93c9848df9e2cd62e04c256",
-    "report_sidecar_commit": "9ac2b11dca13321cbaaf52e90f8d1920872109a7",
+    "report_sidecar_commit": "841ece486106249da6d901868ee69fa7e7377c67",
     "issue79_comment_id": 7682981064,
-    "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7682981064"
+    "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7682981064",
+    "baseline_update_commit": "10b81964a97001c996750e2eca28caad8d0d4306",
+    "continuity_protocol_update_commit": "c56c184ff37fcc59fa87729f73990c3c4f084623"
   },
   "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7682981064",
   "pr269_webview_compatibility_warning_2026_12_13": {
@@ -4823,10 +4826,10 @@
       "path": "evidence/continuation/20261214-android-version-badge-live-confirmation.md",
       "sha256": "327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f",
       "commit": "4f0b13d26b48f4c1a93c9848df9e2cd62e04c256",
-      "sidecar_commit": "9ac2b11dca13321cbaaf52e90f8d1920872109a7"
+      "sidecar_commit": "841ece486106249da6d901868ee69fa7e7377c67"
     },
-    "baseline_update_commit": "7cd2542cec014538ce5126f92760675db5fae222",
-    "continuity_protocol_update_commit": "b294f8c99ae577fab639ec6e047ed0ffbdd04e2d",
+    "baseline_update_commit": "10b81964a97001c996750e2eca28caad8d0d4306",
+    "continuity_protocol_update_commit": "c56c184ff37fcc59fa87729f73990c3c4f084623",
     "issue79_comment_id": 7682981064,
     "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7682981064",
     "no_apk_rebuild": true,
