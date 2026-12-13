@@ -228,15 +228,11 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
 
     assert 'workflows:\n      - "AI Council Android APK"' in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
-    assert "\n  push:\n" in workflow
-    push_trigger = workflow.split("\n  push:\n", 1)[1].split("\n  workflow_run:", 1)[0]
-    assert "- gitops-v0.4-final" in push_trigger
-    assert "verify_android_auto_update.py" in push_trigger
-    assert "android-auto-update-acceptance.yml" in push_trigger
-    assert "android-apk.yml" not in push_trigger
+    assert "\\n  workflow_run:\\n" in workflow
     assert "workflow_dispatch:" in workflow
-    assert "pull_request:" in workflow
-    assert "github.event.pull_request.head.ref == 'fix/api23-update-acceptance-harness-v1.0.20-20261213'" in workflow
+    assert "\\n  push:\\n" not in workflow
+    assert "\\n  pull_request:\\n" not in workflow
+    assert "Do not race the APK build with a push-triggered test" in workflow
     assert "branches:" in workflow and "- gitops-v0.4-final" in workflow
     assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
     assert "Install API 23 native-button screenshot detector" in workflow
