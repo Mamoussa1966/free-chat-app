@@ -175,6 +175,13 @@ if [[ "$ui_drawn" != "1" || "$streamlit_dom_ready" != "1" ]]; then
   adb shell dumpsys window windows > artifacts/android-emulator/window-manager-state.txt || true
   adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt
   adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png || true
+  # Preserve root-cause evidence for an Activity that resumes but never gets a
+  # first window draw. This distinguishes app exit/crash from an overloaded emulator.
+  adb shell dumpsys activity exit-info com.mamoussa.aicouncil > artifacts/android-emulator/application-exit-info.txt 2>&1 || true
+  adb shell dumpsys cpuinfo > artifacts/android-emulator/system-cpuinfo.txt 2>&1 || true
+  adb shell dumpsys meminfo com.mamoussa.aicouncil > artifacts/android-emulator/application-memory-info.txt 2>&1 || true
+  adb shell cmd webviewupdate getCurrentWebViewPackage > artifacts/android-emulator/webview-provider.txt 2>&1 || true
+  adb shell ps -A > artifacts/android-emulator/process-list.txt 2>&1 || true
   echo "ANDROID_EMULATOR_BLOCKED: current MainActivity draw state and native Streamlit DOM readiness must both pass."
   exit 1
 fi
