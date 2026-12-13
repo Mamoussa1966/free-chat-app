@@ -11566,3 +11566,20 @@ This addendum supersedes the earlier PR #274 state above for the current head on
 - Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7680375313
 - PR #274 remains open/unmerged; Production remains `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; release v1.0.23; v1.0.24 unpublished. Physical `STATUS_FAILURE_ABORTED` remains unattributed until the post-release owner-signed PackageInstaller E2E flow.
 - Strict $0; no Cloudflare/Worker/secrets/permissions/TLS/DNS/billing/account/data changes. API23/API26/API35/G9 closure decisions unchanged.
+
+
+---
+
+## ANDROID ROOT-CAUSE MERGE CHECKPOINT — 2026-12-13 21:31Z
+
+- PR #274 was squash-merged on exact head `ba172c2e00c4684681561151dd7dc970aad28edc` at merge commit `bf9f50fa9c8d7b19222847861306924935f78d9c`. Protected Production branch `gitops-v0.4-final` was reread at this exact merge commit.
+- Root-cause reconciliation: PR #257 caused the Android WebView 404 by routing every API level through the compatibility Worker; PR #271 had already corrected it in Production (API24+ native Streamlit UI, API23 compatibility Worker; update traffic remains on the Worker relay). PR #205 foreground and PR #225 WorkManager update paths had duplicated signer metadata extraction; PR #274 now centralizes their strict one-matching-signer policy. PR #261/#262's foreground/background relay divergence was already fixed by #262. PR #264's API23 INSTALL-vs-CANCEL acceptance correction remains closed. PR #266 canonical Worker source-of-truth correction was not the WebView 404 cause. PR #268/#269 API23 module-warning lifecycle correction remains closed. PR #272/#273 catalog version assertions/trigger correction remains in place.
+- No Git textual merge conflict was found in the relevant chain; the defects were behavioral: a globally misrouted UI origin, duplicated signer paths, and historical acceptance-harness false positives/false negatives.
+- Exact PR-head checks on `ba172c2e...`: AI Council CI #49165389664 and push CI #49165387946 SUCCESS; native Streamlit #49165389531 SUCCESS; catalog #49165389637 SUCCESS; Android APK lint/build/package verification SUCCESS in #49165389651; Android15 emulator job #151244234838 SUCCESS; API29 signer instrumentation #49165389554 SUCCESS (2/2, no failures/skips).
+- Android15 artifact #16697757950 SHA-256 `308d7273a92d8259d970a4974ad7dcc3d8c4b622b4b207afd12de5901dd6bd1f`; exact app Activity resumed/drawn; network and native-host DNS validated; Streamlit root/main/content and AI Council title present; `notFound=false`. Screenshot inspected, not black or 404.
+- API29 signer artifact #16698330315 SHA-256 `672be94b2797aee21d7280c24632f25bbd03518d33a6e51d8a520996ebbae5ee`; test status PASSED, 2/2; archive signer metadata and strict legacy fallback/single signer policy passed.
+- Immediately after merge, Production push workflows started on exact merge commit: Android APK #49166574218; AI Council CI #49166574240; Catalog Visual #49166574287; HOTFIX164.15 #49166574338; HOTFIX164.16 #49166574344; HOTFIX164.17 #49166574274. They were IN_PROGRESS at this checkpoint. Public release remains v1.0.23; v1.0.24 is not yet published.
+- The new protected owner-signed Android 10/API29 in-app PackageInstaller acceptance workflow is configured to trigger only after successful Production APK workflow completion. It has not yet run. Physical handset `STATUS_FAILURE_ABORTED` remains UNATTRIBUTED until a real owner-signed PackageInstaller callback is examined; PackageManager signer tests alone do not prove transaction success or identify the OEM-specific cause.
+- Strict $0; no paid provider/API, Cloudflare/Worker account configuration, TLS/DNS policy, secret/token/permission, billing/account, or user-data changes. API23/API26/API35/G9 frozen closure dispositions unchanged. Disposable PR-signed APKs must not be distributed.
+- Durable detail: `evidence/continuation/20261213-pr274-merged-production-promotion.md` (commit `86d241d1b59166f886f0694f4723603e4632cf2b`, Git blob SHA `35b380b99b976bb5d8b957327b418ad2a1011366`).
+
