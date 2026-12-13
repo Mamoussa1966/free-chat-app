@@ -507,7 +507,15 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
         / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
     ).read_text(encoding="utf-8")
     strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+    updater_script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
 
+    on_page_started = activity.split("public void onPageStarted", 1)[1].split("@Override", 1)[0]
+    assert "webViewModuleSupportCheckStarted = false" in on_page_started
+    assert "webViewModuleSupportBlocked = false" in on_page_started
+    assert "if (!checkedUrl.equals(currentMainFrameUrl))" in activity
+    assert "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=VISIBLE" in activity
+    assert "api23_webview_compatibility_warning" in updater_script
+    assert "api23-webview-compatibility-panel.png" in updater_script
     assert "webViewModuleSupportCheckStarted" in activity
     assert "webViewModuleSupportBlocked" in activity
     assert "view.evaluateJavascript(" in activity
