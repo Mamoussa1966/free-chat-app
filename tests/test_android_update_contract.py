@@ -157,6 +157,9 @@ def test_package_installer_update_permission_and_status_receiver_are_declared():
     assert 'android:name=".UpdateInstallReceiver"' in manifest
     assert 'android:exported="false"' in manifest
     assert "PackageInstaller.STATUS_PENDING_USER_ACTION" in receiver
+    assert "version_match = re.fullmatch(r\"1\\\\.0\\\\.(\\\\d+)\"" in checker
+    assert "version_code == version_match.group(1)" in checker
+    assert '"20"' not in checker and '"1.0.20"' not in checker
     assert "ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS" in checker
 
 
