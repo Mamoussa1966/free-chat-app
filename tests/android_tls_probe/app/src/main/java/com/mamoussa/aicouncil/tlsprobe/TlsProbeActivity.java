@@ -36,6 +36,9 @@ public final class TlsProbeActivity extends Activity {
     private static final String TAG = "AI_COUNCIL_TLS_PROBE";
     private static final String HOST =
             "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
+    private static final String DIRECT_UPSTREAM_HOST =
+            "free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
+    private static final String DIRECT_UPSTREAM_URL = "https://" + DIRECT_UPSTREAM_HOST;
     private static final String BASE_URL = "https://" + HOST;
     private static final String HEALTH_URL = BASE_URL + "/__compat_health";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -48,6 +51,8 @@ public final class TlsProbeActivity extends Activity {
     private boolean rootNavigationCommitted = false;
     private String currentMainFrameUrl;
     private int lastLoggedProgressBucket = -1;
+    private String activeSmokeTarget = "worker";
+    private boolean directUpstreamControlStarted = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -144,37 +149,43 @@ public final class TlsProbeActivity extends Activity {
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
                 currentMainFrameUrl = url;
-                if (isWorkerUrl(url) && isRootPath(url)) {
+                if (isSmokeUrl(url) && isRootPath(url)) {
                     rootNavigationStarted = true;
-                    emit("WEBVIEW_ROOT_START host=" + HOST + " url=" + url);
+                    emit("WEBVIEW_ROOT_START target=" + activeSmokeTarget
+                            + " host=" + Uri.parse(url).getHost());
                 }
             }
 
             @Override
             public void onPageCommitVisible(WebView view, String url) {
                 super.onPageCommitVisible(view, url);
-                if (isWorkerUrl(url) && isRootPath(url)) {
+                if (isSmokeUrl(url) && isRootPath(url)) {
                     rootNavigationCommitted = true;
-                    emit("WEBVIEW_ROOT_COMMIT host=" + HOST + " url=" + url);
+                    emit("WEBVIEW_ROOT_COMMIT target=" + activeSmokeTarget
+                            + " host=" + Uri.parse(url).getHost());
                     startRootCheck(view);
                 }
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                if (!isWorkerUrl(request.getUrl().toString())) {
-                    finishFail("External top-level navigation blocked: "
-                            + request.getUrl(), true);
-                    return true;
+                String requestedUrl = request.getUrl().toString();
+                if (isSafeInternalFrame(requestedUrl) || isSmokeUrl(requestedUrl)) {
+                    return false;
                 }
-                return false;
+                Uri blocked = request.getUrl();
+                finishFail("External top-level navigation blocked host="
+                        + (blocked == null ? "unknown" : blocked.getHost())
+                        + " scheme=" + (blocked == null ? "unknown" : blocked.getScheme()), true);
+                return true;
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request,
                                         WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    finishFail("WebView main-frame error code=" + error.getErrorCode()
+                    finishFail("WebView main-frame error target=" + activeSmokeTarget
+                            + " code=" + error.getErrorCode()
                             + " description=" + error.getDescription(), true);
                 } else {
                     Uri failed = request.getUrl();
@@ -190,8 +201,10 @@ public final class TlsProbeActivity extends Activity {
                 if (response.getStatusCode() >= 400) {
                     Uri failed = request.getUrl();
                     if (request.isForMainFrame()) {
-                        finishFail("WebView main-frame HTTP " + response.getStatusCode()
-                                + " url=" + request.getUrl(), true);
+                        finishFail("WebView main-frame HTTP target=" + activeSmokeTarget
+                                + " status=" + response.getStatusCode()
+                                + " host=" + (failed == null ? "unknown" : failed.getHost())
+                                + " path=" + (failed == null ? "unknown" : failed.getPath()), true);
                     } else {
                         emit("WEBVIEW_SUBRESOURCE_HTTP_ERROR status=" + response.getStatusCode()
                                 + " host=" + (failed == null ? "unknown" : failed.getHost())
@@ -209,21 +222,25 @@ public final class TlsProbeActivity extends Activity {
                 int primaryError = error == null ? -1 : error.getPrimaryError();
                 handler.cancel();
                 if (!mainFrameSslError) {
+                    Uri failed = failingUrl == null ? null : Uri.parse(failingUrl);
                     emit("WEBVIEW_SUBRESOURCE_SSL_BLOCKED primary=" + primaryError
-                            + " url=" + (failingUrl == null ? "unknown" : failingUrl)
-                            + " main_frame_url=" + (currentMainFrameUrl == null
-                            ? "unknown" : currentMainFrameUrl));
+                            + " host=" + (failed == null ? "unknown" : failed.getHost())
+                            + " path=" + (failed == null ? "unknown" : failed.getPath())
+                            + " main_frame_host=" + (currentMainFrameUrl == null
+                            ? "unknown" : Uri.parse(currentMainFrameUrl).getHost()));
                     return;
                 }
-                finishFail("WebView main-frame SSL error primary=" + primaryError
-                        + " url=" + failingUrl, true);
+                Uri failed = failingUrl == null ? null : Uri.parse(failingUrl);
+                finishFail("WebView main-frame SSL error target=" + activeSmokeTarget
+                        + " primary=" + primaryError + " host="
+                        + (failed == null ? "unknown" : failed.getHost()), true);
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                if (terminal || !isWorkerUrl(url)) return;
+                if (terminal || !isSmokeUrl(url)) return;
                 String path = Uri.parse(url).getPath();
-                if ("/__compat_health".equals(path)) {
+                if (isWorkerUrl(url) && "/__compat_health".equals(path)) {
                     view.evaluateJavascript(
                             "(function(){return document.body ? document.body.innerText : '';})()",
                             value -> {
@@ -260,13 +277,30 @@ public final class TlsProbeActivity extends Activity {
         });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
+                if (message != null
+                        && message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                    String safe = message.message() == null ? "" : message.message();
+                    safe = safe.replaceAll("(?i)(https?://|wss?://)[^\\s\\\"'<>]+", "$1[redacted-url]");
+                    safe = safe.replaceAll("[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}", "[redacted]");
+                    safe = safe.replaceAll("[\\r\\n]", " ");
+                    if (safe.length() > 280) safe = safe.substring(0, 280);
+                    emit("WEBVIEW_JS_ERROR target=" + activeSmokeTarget
+                            + " line=" + message.lineNumber() + " message=" + safe);
+                    return true;
+                }
+                return super.onConsoleMessage(message);
+            }
+
+            @Override
             public void onProgressChanged(WebView view, int progress) {
                 super.onProgressChanged(view, progress);
-                if (terminal || !isWorkerUrl(view.getUrl()) || !isRootPath(view.getUrl())) return;
+                if (terminal || !isSmokeUrl(view.getUrl()) || !isRootPath(view.getUrl())) return;
                 int bucket = (progress / 25) * 25;
                 if (bucket != lastLoggedProgressBucket) {
                     lastLoggedProgressBucket = bucket;
-                    emit("WEBVIEW_ROOT_PROGRESS progress=" + progress + " url=" + view.getUrl());
+                    emit("WEBVIEW_ROOT_PROGRESS target=" + activeSmokeTarget
+                            + " progress=" + progress + " host=" + Uri.parse(view.getUrl()).getHost());
                 }
             }
         });
@@ -306,6 +340,11 @@ public final class TlsProbeActivity extends Activity {
                         + "+';password='+(passwordInput?'1':'0')+';login_button='+(loginButton?'1':'0')"
                         + "+';ready_state='+document.readyState"
                         + "+';title='+encodeURIComponent(document.title)"
+                        + "+';generic_root='+(document.querySelector('#root')?'1':'0')"
+                        + "+';body_len='+(document.body?(document.body.innerText||'').length:0)"
+                        + "+';html_len='+(document.documentElement?document.documentElement.outerHTML.length:0)"
+                        + "+';scripts='+encodeURIComponent(Array.prototype.slice.call(document.scripts).map(function(s){try{var u=new URL(s.src,location.href);return u.host+u.pathname;}catch(e){return 'inline';}}).slice(0,12).join('|'))"
+                        + "+';body_preview='+encodeURIComponent((document.body?(document.body.innerText||''):'').replace(/\\s+/g,' ').slice(0,160))"
                         + "+';h1='+encodeURIComponent(headings.map(function(h){return (h.innerText||h.textContent||'').trim();}).join('|').slice(0,240));"
                         + "})()",
                 value -> {
@@ -313,20 +352,38 @@ public final class TlsProbeActivity extends Activity {
                     if (value != null
                             && (value.contains("mode=APP_ROOM") || value.contains("mode=AUTH_REQUIRED"))) {
                         final String readiness = value.replaceAll("[\\r\\n]", " ");
-                        emit("WEBVIEW_APP_CONTENT_PASS host=" + HOST + " " + readiness);
-                        emit("RESULT=PASS worker_http_invocation_expected=true"
-                                + " http_request_sent=true"
-                                + " tls_trust_validation=PASS"
-                                + " hostname_verification=PASS"
-                                + " webview_health=PASS"
-                                + " streamlit_app_content=PASS");
-                        terminal = true;
+                        if ("worker".equals(activeSmokeTarget)) {
+                            emit("WEBVIEW_APP_CONTENT_PASS target=worker host=" + HOST + " " + readiness);
+                            emit("RESULT=PASS worker_http_invocation_expected=true"
+                                    + " http_request_sent=true"
+                                    + " tls_trust_validation=PASS"
+                                    + " hostname_verification=PASS"
+                                    + " webview_health=PASS"
+                                    + " streamlit_app_content=PASS");
+                            terminal = true;
+                        } else {
+                            emit("WEBVIEW_DIRECT_UPSTREAM_CONTROL_PASS host="
+                                    + DIRECT_UPSTREAM_HOST + " " + readiness);
+                            finishFail("Worker content did not render but direct Streamlit upstream did", true);
+                        }
                     } else if (++rootPollAttempts < 30) {
                         mainHandler.postDelayed(() -> verifyStreamlitRoot(view), 1500);
                     } else {
-                        emit("WEBVIEW_APP_CONTENT_DIAGNOSTIC "
-                                + (value == null ? "evaluation=null" : value));
-                        finishFail("Streamlit WebView did not render the AI Council room or sign-in form", true);
+                        emit("WEBVIEW_APP_CONTENT_DIAGNOSTIC target=" + activeSmokeTarget
+                                + " " + (value == null ? "evaluation=null" : value));
+                        if ("worker".equals(activeSmokeTarget) && !directUpstreamControlStarted) {
+                            directUpstreamControlStarted = true;
+                            activeSmokeTarget = "direct";
+                            rootPollAttempts = 0;
+                            rootCheckStarted = false;
+                            rootNavigationStarted = false;
+                            rootNavigationCommitted = false;
+                            lastLoggedProgressBucket = -1;
+                            emit("WEBVIEW_DIRECT_UPSTREAM_CONTROL_START host=" + DIRECT_UPSTREAM_HOST);
+                            view.loadUrl(DIRECT_UPSTREAM_URL + "/");
+                        } else {
+                            finishFail("Neither Worker nor direct Streamlit upstream rendered the AI Council room or sign-in form", true);
+                        }
                     }
                 });
     }
@@ -335,6 +392,27 @@ public final class TlsProbeActivity extends Activity {
         Uri uri = Uri.parse(value);
         return "https".equalsIgnoreCase(uri.getScheme())
                 && HOST.equalsIgnoreCase(uri.getHost());
+    }
+
+    private boolean isSmokeUrl(String value) {
+        if (value == null) return false;
+        Uri uri = Uri.parse(value);
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (!"https".equalsIgnoreCase(scheme) || host == null) return false;
+        String normalized = host.toLowerCase(Locale.ROOT);
+        return HOST.equalsIgnoreCase(normalized)
+                || DIRECT_UPSTREAM_HOST.equalsIgnoreCase(normalized)
+                || normalized.equals("share.streamlit.io")
+                || normalized.endsWith(".streamlit.io")
+                || normalized.endsWith(".streamlit.app")
+                || normalized.equals("challenges.cloudflare.com")
+                || normalized.equals("wzhsilufajemyqtednie.supabase.co");
+    }
+
+    private boolean isSafeInternalFrame(String value) {
+        return "about:blank".equalsIgnoreCase(value)
+                || "about:srcdoc".equalsIgnoreCase(value);
     }
 
     private void finishFail(String message, boolean httpRequestSent) {

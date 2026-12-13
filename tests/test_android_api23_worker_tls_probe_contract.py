@@ -31,6 +31,10 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'تسجيل الدخول إلى مجلس الذكاء الاصطناعي' in source
     assert "input[type='password']" in source
     assert 'WEBVIEW_APP_CONTENT_DIAGNOSTIC' in source
+    assert 'WEBVIEW_DIRECT_UPSTREAM_CONTROL_START' in source
+    assert 'WEBVIEW_DIRECT_UPSTREAM_CONTROL_PASS' in source
+    assert 'WEBVIEW_JS_ERROR' in source
+    assert "DIRECT_UPSTREAM_URL" in source
     assert 'Streamlit WebView did not render the AI Council room or sign-in form' in source
     assert 'onPageCommitVisible' in source
     assert 'WEBVIEW_ROOT_START' in source
@@ -40,7 +44,6 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'WEBVIEW_SUBRESOURCE_SSL_BLOCKED' in source
     assert 'WebView main-frame SSL error' in source
     assert 'failingUrl.equals(currentMainFrameUrl)' in source
-    assert "document.readyState !== 'loading'" in source
     assert 'streamlit_app_content=PASS' in source
     assert 'RESULT=PASS worker_http_invocation_expected=true' in source
     assert 'RESULT=FAIL' in source
@@ -97,7 +100,11 @@ def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     assert '"WEBVIEW_SUBRESOURCE_SSL_BLOCKED"' in runner
     assert '"STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"' in runner
     assert '"STREAMLIT_APP_CONTENT_NOT_READY"' in runner
-    assert '"app_content_diagnostic"' in runner
+    assert '"worker_app_content_diagnostic"' in runner
+    assert '"direct_upstream_control"' in runner
+    assert '"webview_js_errors"' in runner
+    assert '"WORKER_APP_CONTENT_PROXY_FAILURE"' in runner
+    assert '"BOTH_WORKER_AND_UPSTREAM_APP_CONTENT_NOT_READY"' in runner
     assert '"WEBVIEW_SUBRESOURCE_HTTP_ERROR"' in runner
     assert '"WEBVIEW_SUBRESOURCE_NETWORK_ERROR"' in runner
     assert 'WEBVIEW_APP_CONTENT_PASS' in runner

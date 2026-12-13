@@ -50,7 +50,7 @@ def main() -> int:
         "schema": "ai-council-android-api23-workers-webview-probe/v2",
         "host": HOST,
         "api_level": 23,
-        "probe_scope": "platform TLS + default hostname verifier + Worker health + AI Council room or Supabase sign-in UI",
+        "probe_scope": "API 23 TLS + Worker app content, with one direct Streamlit WebView control if Worker content stays blank",
         "http_request_sent": True,
         "worker_http_invocation_expected": True,
         "custom_trust_manager": False,
@@ -145,6 +145,10 @@ def main() -> int:
                 classification = "WORKER_WEBVIEW_NETWORK_FAILED"
             elif "Streamlit root navigation/readiness timed out" in captured:
                 classification = "STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"
+            elif "WEBVIEW_DIRECT_UPSTREAM_CONTROL_PASS" in captured:
+                classification = "WORKER_APP_CONTENT_PROXY_FAILURE"
+            elif "Neither Worker nor direct Streamlit upstream rendered" in captured:
+                classification = "BOTH_WORKER_AND_UPSTREAM_APP_CONTENT_NOT_READY"
             elif "Streamlit WebView did not render the AI Council room or sign-in form" in captured:
                 classification = "STREAMLIT_APP_CONTENT_NOT_READY"
             elif "health response did not match" in captured:
@@ -160,7 +164,20 @@ def main() -> int:
             report.update({
                 "status": classification,
                 "result_line": result_line,
-                "app_content_diagnostic": content_diagnostic,
+                "worker_app_content_diagnostic": next(
+                    (line for line in captured.splitlines()
+                     if "WEBVIEW_APP_CONTENT_DIAGNOSTIC target=worker" in line),
+                    "",
+                ),
+                "direct_upstream_control": next(
+                    (line for line in captured.splitlines()
+                     if "WEBVIEW_DIRECT_UPSTREAM_CONTROL_PASS" in line
+                     or "WEBVIEW_DIRECT_UPSTREAM_CONTROL_START" in line),
+                    "",
+                ),
+                "webview_js_errors": [
+                    line for line in captured.splitlines() if "WEBVIEW_JS_ERROR" in line
+                ],
                 "subresource_http_errors": [
                     line for line in captured.splitlines()
                     if "WEBVIEW_SUBRESOURCE_HTTP_ERROR" in line
