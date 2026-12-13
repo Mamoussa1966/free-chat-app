@@ -11269,3 +11269,21 @@ This update supersedes the preceding 2026-12-13 checkpoint that still showed the
 - Strict $0 maintained. No paid API/service/credits, provider inference, secret/scope/permission/account/billing/DNS/privacy changes, unrelated PR merge or production setting mutation occurred.
 
 **Final Android disposition for this defect:** `API23_WEBVIEW_COMPATIBILITY_WARNING_VISIBILITY = PASS / CLOSED`; `ANDROID_V1.0.21_TO_V1.0.22_API23_RELEASE_ACCEPTANCE = PASS`. No additional source patch or repeat test is justified absent a concrete regression.
+
+
+---
+
+## FINAL AUTHORITATIVE UPDATE — Android v1.0.22 Worker-origin 404 / v1.0.23 resolution (2026-12-13)
+
+This addendum is independent of, and does not reopen, the prior API 23 warning-visibility closure.
+
+- Root cause is confirmed: merged PR #257 changed the Android WebView UI origin from native Streamlit Community Cloud to the compatibility Worker for all Android versions. The proxied Worker origin can return HTTP 200 while React Router renders `Unexpected Application Error — 404 Not Found`. Diagnostic PR #270 and run #49124574605 reproduced the issue. It is a hosted UI-origin/proxy regression, not APK signature/install/update or TLS-policy failure.
+- PR #271 merged the root fix at `28835c51a3b945584543d65de4291c0117f1f303`: API 24+ uses native Streamlit host; API 23 retains Worker compatibility fallback; Android updater metadata/APK/checksum relay continues using Worker separately.
+- Native-host Chromium acceptance #49126917873 / job #151120729740 passed with HTTP 200, title `AI Council — Free Cascade · Streamlit`, root/shell present, and no Unexpected Application Error.
+- Production Android 15 build/install/upgrade/publication workflow #49128041977 passed. Immutable owner-signed Android v1.0.23 / versionCode 23 published; APK SHA-256 `543853b128700e4df9cc6c3f06e9a270f583157e4070dd932e7a31e530c8f7c0`, size 2,188,559 bytes. API 23 in-app update acceptance to v1.0.23 #49129104287 passed; it does not claim native Streamlit rendering on API 23.
+- A stale `1.0.20` assertion in the live catalog test was corrected by PR #272, merged at `0f335e7a90d60b3362ef9d4fb4afad03f77dc7ca`. PR #273 added a bounded Production push trigger for that live test and merged at `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`.
+- Exact Production HEAD at this checkpoint is `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`. Production CI, HOTFIX164.15, HOTFIX164.16 and HOTFIX164.17 checks passed. The Production catalog live path #49131664254 had passed responsive page validation, actual APK download/SHA-256, package/version and owner-certificate checks; its final click/share/hosted-app real-user-path step was still IN_PROGRESS. Do not claim that full job PASS until its completed result is fetched.
+- The physical Android 10 handset launch remains unobserved; code routing directs API 24+ devices (including Android 10/API 29) to the native Streamlit origin. The user should validate the installed v1.0.23 on the handset before this is described as a physical-device PASS.
+- API 26, API 35 and G9 remain closed. No Cloudflare source/route/configuration, TLS policy, secrets, permissions, DNS, billing/account settings or user data changed. Strict $0 preserved. No paid APIs or AI provider calls occurred.
+
+Standalone investigation: `evidence/continuation/20261213-android-worker-origin-404-root-cause-and-v1.0.23-resolution.md`.

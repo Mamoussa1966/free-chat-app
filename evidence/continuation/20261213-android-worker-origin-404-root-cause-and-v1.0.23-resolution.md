@@ -1,0 +1,68 @@
+# Android v1.0.22 Worker-origin 404 — root-cause investigation and v1.0.23 resolution
+
+**Date:** 2026-12-13 (UTC)  
+**Repository:** `Mamoussa1966/free-chat-app`  
+**Production branch:** `gitops-v0.4-final`  
+**Production HEAD at evidence checkpoint:** `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`
+
+## Final engineering disposition
+
+The React page `Unexpected Application Error — 404 Not Found` shown after launching Android v1.0.22 was a **hosted UI-origin regression**, not an APK signing, package install, updater, or TLS validation failure.
+
+The regression was introduced by merged PR #257, which changed the Android WebView app entry point from the native Streamlit Community Cloud origin to the compatibility Worker origin for every Android version. The compatibility Worker is suitable for the API 23 HTTPS compatibility/update relay, but its proxied browser origin does not correctly serve the React/Streamlit client route. It can return HTTP 200 while React Router renders an application-level 404.
+
+PR #271 corrected the architecture and merged the fix into Production. Android API 24+ now loads the UI from the native Streamlit hostname. API 23 retains the tested Worker fallback because its legacy WebView platform trust/JavaScript capabilities differ. The Android updater continues using the Worker independently for release metadata, APK and checksum retrieval. The public immutable Android v1.0.23 APK was built and published from the PR #271 merge.
+
+## Root-cause chain and historical PR review
+
+- **PR #202** restored Android WebView loading and Turnstile handling for Streamlit/Cloudflare navigation.
+- **PR #256** added compatibility-Worker proxying for the fixed Streamlit Share Auth redirect/callback origin, with cookie namespacing and redirect rewriting.
+- **PR #257** then moved the Android UI WebView's `APP_URL` and `APP_HOST` to the Worker. This was intended to avoid API 23 platform trust issues, but applied the proxy origin to newer Android WebViews too. This introduced the root mismatch.
+- **PR #268** added a one-shot JavaScript-module capability probe and legacy-engine fallback. It did not repair the proxied UI origin.
+- **PR #269** rearmed the probe on each main-frame navigation and rejected stale callbacks. It fixed the lost API 23 compatibility warning after redirects, not the application-level 404. The API 23 warning-visibility PASS remains valid for its narrow acceptance scope.
+- **PR #270** added a sanitized anonymous-browser diagnostic. Production reproduced the distinction: the Worker root returned HTTP 200 while the page body contained `Unexpected Application Error` and `404 Not Found`; the native Streamlit route and replay of the Worker-generated post-callback session against the native host did not reproduce that React Router error. This isolated the defect to the proxied browser origin/host handling, rather than a missing APK, bad package signature, or invalid user credential.
+- **PR #271** restored the native Streamlit app host for Android API 24+ and kept the Worker only for API 23 fallback and updater relay. It merged at `28835c51a3b945584543d65de4291c0117f1f303`, directly based on previous Production HEAD `78119f9e5e13e7a9938fc51d87d7300d301ea4a6`. The merge was linear; the relevant PR had no submitted review submissions or unresolved review threads.
+- **PR #272** removed the stale `1.0.20` hardcoded version assertion from the live catalog workflow, deriving the expected version from `android/version.properties`. It changed test workflow code only and merged at `0f335e7a90d60b3362ef9d4fb4afad03f77dc7ca`.
+- **PR #273** added a narrowly scoped Production push trigger for the catalog download visual acceptance, so test/workflow-only changes also verify the already-published live APK/share path without forcing a new APK build. It merged at `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`.
+
+## Implementation now in Production
+
+PR #271 introduced separate constants and API-aware selectors in `android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java`:
+
+- Android API 24 and later: `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app`.
+- Android API 23: `https://ai-council-streamlit-compat.electroplating-engineer.workers.dev`.
+- Update discovery and APK/checksum download: continues through the compatibility Worker relay.
+
+All initial load, retry, external-browser action, WebView host validation, permission-origin validation and compatibility probing use the API-aware app URL/host. The UI origin and update relay are now separate.
+
+## Verification and release evidence
+
+- PR #271 native-host acceptance workflow **#49126917873** / job `151120729740`: SUCCESS. A fresh anonymous Chromium context followed the native Streamlit redirect chain and recorded HTTP 200, title `AI Council — Free Cascade · Streamlit`, root element present, Streamlit shell present, and `unexpected_application_error=false`. Evidence artifact #16681456445.
+- PR #271 CI #49126917874 and catalog visual acceptance #49126917882: SUCCESS.
+- Production Android APK workflow #49128041977: SUCCESS. Release lint/signature/package job #151124344084, Android 15 install/upgrade/relaunch job #151124853305, and immutable release publication job #151127647539: SUCCESS.
+- Public immutable release `android-v1.0.23`, `versionCode=23`, published 2026-12-13T15:39:56Z. Package `com.mamoussa.aicouncil`; APK size 2,188,559 bytes; APK SHA-256 `543853b128700e4df9cc6c3f06e9a270f583157e4070dd932e7a31e530c8f7c0`.
+- Release URL: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.23
+- Direct APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.23/app-debug.apk
+- Production API 23 post-release updater acceptance #49129104287 / job #151127736359: SUCCESS. This validates the in-app update path to v1.0.23 on API 23; it does not claim that API 23 can render the current Streamlit UI. The previously closed API 23 compatibility warning remains the safe fallback.
+- A separate Production catalog workflow had previously failed because it still expected the old display version `1.0.20`; the actual APK download, asset digest, package and owner certificate checks had already passed. PR #272 corrected this stale test and the PR CI/visual checks passed (#49131151101 and #49131151099).
+- PR #273 and its PR CI/visual checks passed (#49131442703 and #49131442705). After merge, the Production push acceptance #49131664254 began against exact Production HEAD `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`. At the evidence checkpoint, its responsive live page, APK fetch/SHA-256, package/version and persistent owner certificate steps were PASS; the final browser click/share/hosted-app real-user-path step was still IN_PROGRESS. Do not mislabel that final workflow as completed PASS until its final job conclusion is fetched.
+- Production CI, HOTFIX164.15, HOTFIX164.16 and HOTFIX164.17 push checks on `e3bfd29d1d08476959b8c3771d9dd373fcd222a6` completed SUCCESS.
+
+## Important scope distinctions and non-actions
+
+- The PR #269 API 23 gate proves visibility of the native compatibility warning and external-browser action on an unsupported old WebView; it does not prove Streamlit UI rendering on API 23.
+- API 23 keeps the legacy Worker fallback. Android API 26, API 35 and G9 were not reopened.
+- Automated evidence covers the native-origin Chromium browser acceptance and Android 15 emulator release acceptance, plus API 23 updater acceptance. A physical Android 10 handset launch has not been independently observed in this evidence set; the new API-aware code routes Android 10/API 29 to the native Streamlit origin, but handset confirmation remains distinct from emulator/browser evidence.
+- No Cloudflare Worker source, route, deployment instruction, DNS, TLS policy, custom CA, trust store, secret, token, permission, account setting or billing setting was changed by PRs #271–#273. No AI provider request or paid service/credit was used. Strict $0 was preserved.
+- No APK rebuild was performed for the test-only PRs #272 or #273; the released v1.0.23 binary remains the immutable artifact from PR #271.
+
+## Final status
+
+- Android v1.0.22 Worker-origin React Router 404: **ROOT CAUSE IDENTIFIED**.
+- Android API 24+ WebView UI origin fix: **MERGED / IN PRODUCTION**.
+- Android API 23 compatibility fallback: **UNCHANGED; prior narrow warning-visibility PASS retained**.
+- Android v1.0.23: **PUBLISHED / OWNER-SIGNED**.
+- API 23 updater to v1.0.23: **PASS**.
+- Physical Android 10 handset confirmation: **NOT YET CAPTURED**.
+- Final Production catalog real-user-path job #49131664254: **final click/share step IN_PROGRESS at evidence checkpoint**.
+- Strict zero-cost and no-Cloudflare-account-change boundaries: **PRESERVED**.
