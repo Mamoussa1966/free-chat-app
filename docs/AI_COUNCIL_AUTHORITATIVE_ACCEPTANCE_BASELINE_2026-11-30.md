@@ -11415,3 +11415,27 @@ The physical handset's STATUS_FAILURE_ABORTED / INSTALL_FAILED_ABORTED remains *
 - Do not distribute any PR artifact signed by temporary CI material.
 - After all exact-head gates pass, the official protected Production workflow must use the persistent owner signing key and pass in-place upgrade validation over v1.0.23.
 - API23/API26/API35/G9 closed decisions remain unchanged. Strict $0; no Cloudflare, Worker, TLS, DNS, secrets, permissions, billing, account, or user-data changes.
+
+
+---
+
+## EXACT-HEAD UPDATE — 2026-12-13 (bounded Android 15 poll correction)
+
+- Current PR #274 head: `c166cf66afb8c4cc8ce9ae990afce48f652e42b5`; Production/base unchanged: `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`.
+- The prior Android 15 run #49153259480 was cancelled when this correction superseded its commit. The prior run had remained in the emulator step longer than earlier Android 15 jobs; its per-call timeout (20 seconds) was multiplied by 180 attempts, contradicting its six-minute comment and allowing an over-one-hour theoretical wait.
+- New current-head correction: Android 15 launch polling now uses 90 attempts, a 3-second maximum per dumpsys query, and a 2-second interval. Worst-case polling window is 450 seconds (7.5 minutes). The source-contract test now asserts both limits.
+
+### Current-head run states
+- AI Council CI pull_request #49155057000: **COMPLETED**.
+- AI Council CI push #49155053703: **COMPLETED**; this is a second event-triggered run on the same commit.
+- Native Streamlit-origin #49155057103: **SUCCESS**.
+- Catalog visual #49155057005: **SUCCESS**.
+- API29 signer instrumentation #49155057046: **IN_PROGRESS**. Parent-head run #49153259704 independently completed SUCCESS, 2/2 tests; current workflow was retriggered because the contract test file changed, not because signer implementation changed.
+- Android APK/Android15 #49155056985: **IN_PROGRESS**. Build step is currently running; Android15 emulator step has not yet started for this head.
+- Superseded Android15 run #49153259480 is **CANCELLED** and is not a PASS/FAIL result for the application.
+
+### Decision / safeguards
+- PR #274 remains OPEN / UNMERGED. No Production deployment or v1.0.24 release.
+- Native Streamlit origin and Catalog Visual checks on this exact head already passed. Exact-head CI, API29 workflow, Android APK build, and Android15 gate remain in progress.
+- Physical handset PackageInstaller STATUS_FAILURE_ABORTED remains UNATTRIBUTED; do not infer the API23 automation defect or the API29 signer helper is its cause.
+- API23/API26/API35/G9 closed decisions unchanged. Strict $0. No paid APIs, Worker/Cloudflare, TLS, DNS, secrets, permissions, billing, or user-data changes.
