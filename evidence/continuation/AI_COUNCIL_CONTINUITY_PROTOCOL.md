@@ -701,3 +701,30 @@ Owner-confirmed source: conversation dated 2026-12-10. Standalone evidence note:
 - Final Production API 23 PASS / closure: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669256047.
 
 - Latest Issue #79 clarification for the final API 23 PASS and separate black WebView / login redirect residual: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669259912.
+
+
+---
+
+## 10. OWNER-MANDATED DAILY CONTINUATION RULES — 2026-12-14
+
+These are mandatory operating rules, not optional style guidance:
+
+1. **Read order:** Continuity Protocol first; Current State second; then authoritative Baseline; then newest actual Issue #79 comment; then live Production HEAD and relevant exact-SHA evidence.
+2. **Closed gates:** never reopen a closed gate unless new authoritative evidence proves a scope-matching regression or the owner explicitly asks to review it.
+3. **No repeated requests:** never ask the owner again for information, evidence, screenshots, reports, configuration, decisions, IDs, or SHAs already supplied for the same scope.
+4. **No needless retests:** do not repeat successful tests, CI, browser checks, emulators, or read-only checks without a concrete technical reason (relevant source/configuration/input change, failed check requiring correction, or reproducible regression). Record the reason first.
+5. **No historical backlog:** do not show unrelated historical PRs, closed gates, superseded findings, completed steps, old residuals, or stale state snapshots as pending work.
+6. **Exact Production authorization:** no Production change, merge, release, deployment, workflow dispatch/rerun, account/DB/Auth/RLS/Worker/traffic/billing/secret/permission/DNS/TLS mutation without explicit authorization naming that exact bounded operation.
+7. **Historical separation:** never convert old records into new tasks. The newest synchronized checkpoint governs; historical material remains audit history unless new evidence makes it relevant.
+8. **Delta-only reporting:** display only new changes, status changes, decisions, outcomes, and evidence provenance. Do not repeat the project timeline in every follow-up.
+9. **Evidence identity:** preserve exact commit, PR, release, run, job, artifact, file/blob, report, and SHA-256 identifiers. Never upgrade owner-attested evidence into independent verification.
+
+The daily report-only automation `AI Council Daily Progress` (ID `6b13ea528fa081918aa532e69c381463`) was updated to carry these clarifications and the latest closure checkpoint. Its existing DAILY / Asia-Riyadh schedule and report-only boundary remain unchanged.
+
+## 11. OWNER-CONFIRMED ANDROID BADGE CLOSURE — 2026-12-14
+
+The owner confirmed that the actual AI Council UI now displays **1.0.24**. The stale Streamlit version-badge issue is closed as `CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24`, based on Production PR #275 merge/HEAD `1c608133288e23b55ff4f22313339097a1a0f587`.
+
+The fix removes the cached module-global version and reads `android/version.properties` on each `_render_main_room_shell()` render. No new APK or APK reinstall is necessary. The owner's screen confirmation is owner-attested; no independent runtime process SHA is claimed. Do not request another screenshot/confirmation, do not rerun successful checks without a real regression, and do not reopen unrelated closed gates.
+
+Standalone report: `evidence/continuation/20261214-android-version-badge-live-confirmation.md`; SHA-256: `607e681c5220f2b2162393069d38e9f79716faafb0711f0f247fa17fa2306123`.
