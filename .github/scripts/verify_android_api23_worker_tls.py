@@ -131,29 +131,37 @@ def main() -> int:
                 (line for line in captured.splitlines() if "RESULT=FAIL" in line),
                 "",
             )
-            if "Trust anchor for certification path not found" in captured:
+            # Only classify the Worker leg from evidence emitted before the direct-upstream
+            # control starts. A TLS failure on Streamlit's separate host must not be
+            # mislabeled as a Worker TLS failure after the Worker handshake passed.
+            worker_capture = captured.split("WEBVIEW_DIRECT_UPSTREAM_CONTROL_START", 1)[0]
+            if "Trust anchor for certification path not found" in worker_capture:
                 classification = "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR"
-            elif "SSLPeerUnverifiedException" in captured:
+            elif "SSLPeerUnverifiedException" in worker_capture:
                 classification = "BLOCKED_TLS_HOSTNAME_VERIFICATION"
-            elif "SSLHandshakeException" in captured:
+            elif "SSLHandshakeException" in worker_capture:
                 classification = "TLS_HANDSHAKE_REJECTED"
-            elif "WebView main-frame SSL error" in captured:
+            elif "WebView main-frame SSL error target=worker" in worker_capture:
                 classification = "WORKER_WEBVIEW_TLS_FAILED"
-            elif "WebView main-frame HTTP" in captured:
+            elif "WebView main-frame HTTP target=worker" in worker_capture:
                 classification = "WORKER_WEBVIEW_HTTP_FAILED"
-            elif "WebView main-frame error" in captured:
+            elif "WebView main-frame error target=worker" in worker_capture:
                 classification = "WORKER_WEBVIEW_NETWORK_FAILED"
-            elif "Streamlit root navigation/readiness timed out" in captured:
+            elif "Streamlit root navigation/readiness timed out" in worker_capture:
                 classification = "STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"
             elif "WEBVIEW_DIRECT_UPSTREAM_CONTROL_PASS" in captured:
                 classification = "WORKER_APP_CONTENT_PROXY_FAILURE"
+            elif ("Neither Worker nor direct Streamlit upstream rendered" in captured
+                    and "WebView main-frame SSL error target=direct" in captured):
+                classification = "WORKER_APP_CONTENT_NOT_READY_DIRECT_UPSTREAM_TLS_BLOCKED"
+            elif ("WEBVIEW_APP_CONTENT_DIAGNOSTIC target=worker" in captured
+                    and "WEBVIEW_JS_ERROR target=worker" in captured):
+                classification = "WORKER_APP_JS_ERROR"
             elif "Neither Worker nor direct Streamlit upstream rendered" in captured:
                 classification = "BOTH_WORKER_AND_UPSTREAM_APP_CONTENT_NOT_READY"
-            elif "Streamlit WebView did not render the AI Council room or sign-in form" in captured:
-                classification = "STREAMLIT_APP_CONTENT_NOT_READY"
-            elif "health response did not match" in captured:
+            elif "health response did not match" in worker_capture:
                 classification = "WORKER_HEALTH_IDENTITY_MISMATCH"
-            elif "External top-level navigation blocked" in captured:
+            elif "External top-level navigation blocked" in worker_capture:
                 classification = "WORKER_EXTERNAL_REDIRECT"
             else:
                 classification = "API23_WEBVIEW_PROBE_FAILED"
@@ -164,10 +172,19 @@ def main() -> int:
             report.update({
                 "status": classification,
                 "result_line": result_line,
-                "worker_app_content_diagnostic": next(
+                "worker_tls_handshake": next(
                     (line for line in captured.splitlines()
-                     if "WEBVIEW_APP_CONTENT_DIAGNOSTIC target=worker" in line),
+                     if "TLS_HANDSHAKE_PASS" in line),
                     "",
+                ),
+                "webview_runtime": next(
+                    (line for line in captured.splitlines()
+                     if "WEBVIEW_RUNTIME" in line),
+                    "",
+                ),
+                "worker_app_content_diagnostic": content_diagnostic,
+                "direct_upstream_tls_blocked": (
+                    "WebView main-frame SSL error target=direct" in captured
                 ),
                 "direct_upstream_control": next(
                     (line for line in captured.splitlines()
