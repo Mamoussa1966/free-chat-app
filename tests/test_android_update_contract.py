@@ -158,6 +158,8 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "UpdateCheckWorker.schedule(this)" in activity
     assert "POST_NOTIFICATIONS" in activity
     assert "notification_permission_asked" in activity
+    assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
+    assert "stApp=true" in activity and "notFound=false" in activity
     strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
     assert "update_waiting_install_confirmation" in strings
     assert "update_install_aborted" in strings
@@ -175,6 +177,14 @@ def test_package_installer_update_permission_and_status_receiver_are_declared():
     assert 'android:name=".UpdateInstallReceiver"' in manifest
     assert 'android:exported="false"' in manifest
     assert "PackageInstaller.STATUS_PENDING_USER_ACTION" in receiver
+    assert "PACKAGE_INSTALL_CALLBACK" in receiver
+    assert "PACKAGE_INSTALL_PENDING_USER_ACTION" in receiver
+    assert "PACKAGE_INSTALL_CONFIRMATION_INTENT_MISSING" in receiver
+    assert "PACKAGE_INSTALL_SUCCESS" in receiver
+    assert "PACKAGE_INSTALL_FAILURE" in receiver
+    assert "EXTRA_STATUS_MESSAGE" in receiver
+    assert "statusMessagePresent=" in receiver
+    assert "INSTALL_FAILED_ABORTED" in receiver
     assert "version_match = re.fullmatch(r\"1\\.0\\.(\\d+)\"" in checker
     assert "version_code == version_match.group(1)" in checker
     assert '"20"' not in checker and '"1.0.20"' not in checker
@@ -616,6 +626,7 @@ def test_android_api29_instrumented_signer_compatibility_runs_only_api29():
     assert "legacyArchiveSignatureFallbackAndSingleSignerPolicyRemainStrict" in instrumented_test
     assert "AndroidUpdateSignatureVerifier.signatures(legacyArchive)" in instrumented_test
     assert "assertFalse(AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(" in instrumented_test
+    assert "legacyArchiveSignatureFallbackAndSingleSignerPolicyRemainStrict" in instrumented_test
     assert "api-level: 29" in workflow
     assert "bash .github/scripts/run_android_api29_signer_test.sh" in workflow
     assert "connectedDebugAndroidTest" in emulator_script
@@ -623,3 +634,21 @@ def test_android_api29_instrumented_signer_compatibility_runs_only_api29():
     assert "api-level: 23" not in workflow
     assert "api-level: 26" not in workflow
     assert "api-level: 35" not in workflow
+
+def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_activity():
+    script = (
+        ROOT / "android/tools/verify_emulator.sh"
+    ).read_text(encoding="utf-8")
+    activity = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    assert 'reportedDrawn=true' in script
+    assert 'windows=[Window{' in script
+    assert 'STREAMLIT_DOM_ACCEPTANCE="stApp=true;notFound=false"' in script
+    assert 'ANDROID_APP_WINDOW_DRAWN=PASS' in script
+    assert 'STREAMLIT_DOM_ACCEPTANCE=PASS' in script
+    assert 'android-emulator/webview-acceptance-log.txt' in script
+    assert 'document.querySelector(\'.stApp\')' in activity
+    assert "body.indexOf('Unexpected Application Error')" in activity
+    assert "body.indexOf('404 Not Found')" in activity
