@@ -129,6 +129,8 @@ required_source_fragments = [
     'webViewModuleSupportCheckStarted = false;',
     'webViewModuleSupportBlocked',
     'logCompatibilityPanelVisibility(checkedUrl)',
+    'addOnGlobalLayoutListener(',
+    'removeOnGlobalLayoutListener(this)',
     'MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=',
     'getGlobalVisibleRect(panelBounds)',
     'getGlobalVisibleRect(warningBounds)',
