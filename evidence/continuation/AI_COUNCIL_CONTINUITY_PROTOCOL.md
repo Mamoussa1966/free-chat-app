@@ -699,3 +699,5 @@ Owner-confirmed source: conversation dated 2026-12-10. Standalone evidence note:
 - Strict $0 and all secret, permission, billing, Worker, privacy and user-data guardrails remain in force.
 
 - Final Production API 23 PASS / closure: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669256047.
+
+- Latest Issue #79 clarification for the final API 23 PASS and separate black WebView / login redirect residual: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669259912.
