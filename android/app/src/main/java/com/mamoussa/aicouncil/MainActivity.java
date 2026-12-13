@@ -277,211 +277,24 @@ public final class MainActivity extends Activity {
                     webViewModuleSupportCheckStarted = true;
                     final String checkedUrl = url;
                     view.evaluateJavascript(
-                            "(function(){return ('noModule' in document.createElement('script'));})()",
-                            result -> {
-                                // A redirect may have started while evaluateJavascript was pending.
-                                // Never let an obsolete page hide or replace the current page's warning.
-                                if (!checkedUrl.equals(currentMainFrameUrl)) {
-                                    return;
-                                }
-                                boolean modulesSupported = "true".equals(result);
-                                webViewModuleSupportBlocked = !modulesSupported;
-                                progressBar.setVisibility(View.GONE);
-                                if (modulesSupported) {
-                                    Log.i(
-                                            WEBVIEW_COMPAT_TAG,
-                                            "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN"
-                                    );
-                                    if (!mainFrameLoadFailed) {
-                                        errorPanel.setVisibility(View.GONE);
-                                    }
-                                } else {
-                                    errorDetails.setText(R.string.web_load_error_webview_too_old);
-                                    openBrowserButton.setVisibility(View.VISIBLE);
-                                    errorPanel.setVisibility(View.VISIBLE);
-                                    logCompatibilityPanelVisibility(checkedUrl);
-                                }
-
-                                // Streamlit mounts its .stApp root asynchronously after the
-                                // HTML onPageFinished callback. Poll only fixed DOM booleans and
-                                // stop immediately if this URL is no longer the active main frame.
-                                probeStreamlitDom(view, checkedUrl, 0);
-                            }
-                    );
-                }
-                if (!mainFrameLoadFailed && !webViewModuleSupportBlocked) {
-                    errorPanel.setVisibility(View.GONE);
-                }
-            }
-
-            @Override
-            public void onReceivedError(
-                    WebView view,
-                    WebResourceRequest request,
-                    WebResourceError error
-            ) {
-                super.onReceivedError(view, request, error);
-                if (request.isForMainFrame()) {
-                    mainFrameLoadFailed = true;
-                    showLoadError(
-                            getString(R.string.web_load_error_network)
-                                    + " ("
-                                    + error.getErrorCode()
-                                    + ")"
-                    );
-                }
-            }
-
-            @Override
-            public void onReceivedHttpError(
-                    WebView view,
-                    WebResourceRequest request,
-                    android.webkit.WebResourceResponse response
-            ) {
-                super.onReceivedHttpError(view, request, response);
-                if (request.isForMainFrame() && response.getStatusCode() >= 400) {
-                    mainFrameLoadFailed = true;
-                    showLoadError(
-                            getString(R.string.web_load_error_http)
-                                    + " ("
-                                    + response.getStatusCode()
-                                    + ")"
-                    );
-                }
-            }
-
-            @Override
-            public void onReceivedSslError(
-                    WebView view,
-                    SslErrorHandler handler,
-                    SslError error
-            ) {
-                String failingUrl = error == null ? null : error.getUrl();
-                boolean mainFrameSslError = failingUrl != null
-                        && (failingUrl.equals(currentMainFrameUrl)
-                        || failingUrl.equals(view.getUrl()));
-                handler.cancel();
-                if (!mainFrameSslError) {
-                    // Reject untrusted subresources without covering a successfully loaded app
-                    // with the full-screen main-frame network error panel.
-                    return;
-                }
-                mainFrameLoadFailed = true;
-                showLoadError(getString(R.string.ssl_error_message));
-            }
-        });
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                progressBar.setProgress(newProgress);
-                progressBar.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
-            }
-
-            @Override
-            public boolean onShowFileChooser(
-                    WebView view,
-                    ValueCallback<Uri[]> callback,
-                    FileChooserParams params
-            ) {
-                if (fileChooserCallback != null) {
-                    fileChooserCallback.onReceiveValue(null);
-                }
-                fileChooserCallback = callback;
-                try {
-                    Intent chooserIntent = params.createIntent();
-                    startActivityForResult(chooserIntent, FILE_CHOOSER_REQUEST);
-                    return true;
-                } catch (ActivityNotFoundException exception) {
-                    fileChooserCallback = null;
-                    Toast.makeText(
-                            MainActivity.this,
-                            R.string.file_picker_unavailable,
-                            Toast.LENGTH_LONG
-                    ).show();
-                    return false;
-                }
-            }
-
-            @Override
-            public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> handleWebPermissionRequest(request));
-            }
-
-            @Override
-            public void onPermissionRequestCanceled(PermissionRequest request) {
-                if (pendingAudioRequest == request) {
-                    pendingAudioRequest = null;
-                }
-            }
-        });
-
-        DownloadListener downloadListener = (url, userAgent, contentDisposition, mimeType, length) -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            } catch (ActivityNotFoundException exception) {
-                Toast.makeText(
-                        MainActivity.this,
-                        R.string.download_unavailable,
-                        Toast.LENGTH_LONG
-                ).show();
-            }
-        };
-        webView.setDownloadListener(downloadListener);
-    }
-
-    private void showLoadError(String message) {
-        progressBar.setVisibility(View.GONE);
-        if (openBrowserButton != null) {
-            openBrowserButton.setVisibility(View.GONE);
-        }
-        errorDetails.setText(message);
-        errorPanel.setVisibility(View.VISIBLE);
-    }
-
-    private void openAppInBrowser() {
-        try {
-            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getAppUrl()));
-            browserIntent.addCategory(Intent.CATEGORY_BROWSABLE);
-            startActivity(browserIntent);
-        } catch (ActivityNotFoundException exception) {
-            Toast.makeText(
-                    this,
-                    R.string.external_link_unavailable,
-                    Toast.LENGTH_LONG
-            ).show();
-        }
-    }
-
-    private void retryLoad() {
-        mainFrameLoadFailed = false;
-        webViewModuleSupportCheckStarted = false;
-        webViewModuleSupportBlocked = false;
-        if (openBrowserButton != null) {
-            openBrowserButton.setVisibility(View.GONE);
-        }
-        errorPanel.setVisibility(View.GONE);
-        progressBar.setProgress(0);
-        progressBar.setVisibility(View.VISIBLE);
-        webView.stopLoading();
-        webView.loadUrl(getAppUrl());
-    }
-
-    private void probeStreamlitDom(WebView targetView, String checkedUrl, int attempt) {
-        if (targetView == null || !checkedUrl.equals(currentMainFrameUrl)) {
-            return;
-        }
-        targetView.evaluateJavascript(
-                "(function(){"
-                        + "var root=!!document.querySelector('[data-testid=\\\"stAppViewContainer\\\"],.stAppViewContainer,.stApp');"
-                        + "var main=!!document.querySelector('[data-testid=\\\"stMain\\\"],.stMain');"
-                        + "var mainContainer=document.querySelector('[data-testid=\\\"stMainBlockContainer\\\"],.stMainBlockContainer');"
-                        + "var mainContent=!!mainContainer&&mainContainer.innerText.trim().length>0;"
-                        + "var body=document.body?document.body.innerText:'';"
-                        + "var notFound=body.indexOf('Unexpected Application Error')>=0"
-                        + "||body.indexOf('404 Not Found')>=0;"
+                            "(function(){"
+                        + "var docs=[document];"
+                        + "for(var i=0;i<window.frames.length;i++){try{var frameDoc=window.frames[i].document;if(frameDoc)docs.push(frameDoc);}catch(e){}}"
+                        + "var root=false,main=false,mainContent=false,appTitle=false,notFound=false;"
+                        + "for(var j=0;j<docs.length;j++){var d=docs[j];"
+                        + "root=root||!!d.querySelector('.stAppViewContainer,.stApp');"
+                        + "main=main||!!d.querySelector('.stMain');"
+                        + "var c=d.querySelector('.stMainBlockContainer');"
+                        + "mainContent=mainContent||!!c&&c.innerText.trim().length>0;"
+                        + "appTitle=appTitle||((d.title||'').indexOf('AI Council')>=0);"
+                        + "var pageText=d.body?d.body.innerText:'';"
+                        + "notFound=notFound||pageText.indexOf('Unexpected Application Error')>=0||pageText.indexOf('404 Not Found')>=0;}"
+                        + "var frames=document.getElementsByTagName('iframe');var hosts=[];"
+                        + "for(var k=0;k<frames.length&&k<8;k++){try{var a=document.createElement('a');a.href=frames[k].src;hosts.push(a.host||'unknown');}catch(e){hosts.push('unknown');}}"
+                        + "var docTitle=encodeURIComponent(document.title||'');"
                         + "return 'streamlitRoot='+(root?'true':'false')+';streamlitMain='+(main?'true':'false')"
-                        + "+';mainContent='+(mainContent?'true':'false')+';notFound='+(notFound?'true':'false');"
+                        + "+';mainContent='+(mainContent?'true':'false')+';appTitle='+(appTitle?'true':'false')"
+                        + "+';notFound='+(notFound?'true':'false')+';frameCount='+frames.length+';frameHosts='+hosts.join(',')+';docTitle='+docTitle+';accessibleDocuments='+docs.length+';readyState='+document.readyState;"
                         + "})()",
                 domResult -> {
                     if (!checkedUrl.equals(currentMainFrameUrl)) {
@@ -491,9 +304,10 @@ public final class MainActivity extends Activity {
                             && domResult.contains("streamlitRoot=true")
                             && domResult.contains("streamlitMain=true")
                             && domResult.contains("mainContent=true")
+                            && domResult.contains("appTitle=true")
                             && domResult.contains("notFound=false");
                     boolean errorPage = domResult != null && domResult.contains("notFound=true");
-                    if (rendered || errorPage || attempt >= 30) {
+                    if (rendered || errorPage || attempt >= 420) {
                         Log.i(
                                 WEBVIEW_COMPAT_TAG,
                                 "STREAMLIT_DOM_ACCEPTANCE=" + domResult + ";attempt=" + attempt
