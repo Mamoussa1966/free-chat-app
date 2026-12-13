@@ -90,8 +90,12 @@ for line in VERSION_PROPERTIES.read_text(encoding="utf-8").splitlines():
     if "=" in line and not line.strip().startswith("#"):
         key, value = line.split("=", 1)
         version_values[key.strip()] = value.strip()
-assert version_values.get("appVersionCode") == "20", "Automatic updater release must use versionCode 20."
-assert version_values.get("appVersionName") == "1.0.20", "Automatic updater release must be version 1.0.20."
+version_code = version_values.get("appVersionCode", "")
+version_name = version_values.get("appVersionName", "")
+assert version_code.isdigit(), "Android release versionCode must be numeric."
+version_match = re.fullmatch(r"1\\.0\\.(\\d+)", version_name)
+assert version_match, "Android release versionName must use the 1.0.N sequence."
+assert version_code == version_match.group(1), "Android versionCode must match the 1.0.N patch number."
 
 build_gradle = BUILD_GRADLE.read_text(encoding="utf-8")
 assert "release {" in build_gradle and "isDebuggable = false" in build_gradle
