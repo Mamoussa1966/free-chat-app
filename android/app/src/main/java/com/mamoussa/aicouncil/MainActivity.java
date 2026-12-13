@@ -269,10 +269,7 @@ public final class MainActivity extends Activity {
                                     errorDetails.setText(R.string.web_load_error_webview_too_old);
                                     openBrowserButton.setVisibility(View.VISIBLE);
                                     errorPanel.setVisibility(View.VISIBLE);
-                                    Log.i(
-                                            WEBVIEW_COMPAT_TAG,
-                                            "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=VISIBLE"
-                                    );
+                                    logCompatibilityPanelVisibility(checkedUrl);
                                 }
                             }
                     );
@@ -433,6 +430,50 @@ public final class MainActivity extends Activity {
         progressBar.setVisibility(View.VISIBLE);
         webView.stopLoading();
         webView.loadUrl(APP_URL);
+    }
+
+    private void logCompatibilityPanelVisibility(String checkedUrl) {
+        // API 23's AOSP image does not expose a reliable UiAutomation hierarchy.
+        // Verify the actual native Views after layout using their visible screen bounds.
+        errorPanel.post(() -> {
+            if (!checkedUrl.equals(currentMainFrameUrl)) {
+                return;
+            }
+
+            android.graphics.Rect panelBounds = new android.graphics.Rect();
+            android.graphics.Rect warningBounds = new android.graphics.Rect();
+            android.graphics.Rect browserBounds = new android.graphics.Rect();
+            boolean panelVisible = errorPanel.isShown()
+                    && errorPanel.getGlobalVisibleRect(panelBounds)
+                    && panelBounds.width() > 0
+                    && panelBounds.height() > 0;
+            boolean warningTextVisible = panelVisible
+                    && errorDetails.isShown()
+                    && errorDetails.getText().toString().equals(
+                            getString(R.string.web_load_error_webview_too_old)
+                    )
+                    && errorDetails.getGlobalVisibleRect(warningBounds)
+                    && warningBounds.width() > 0
+                    && warningBounds.height() > 0;
+            boolean browserActionVisible = panelVisible
+                    && openBrowserButton.isShown()
+                    && openBrowserButton.getText().toString().equals(
+                            getString(R.string.web_load_open_browser)
+                    )
+                    && openBrowserButton.getGlobalVisibleRect(browserBounds)
+                    && browserBounds.width() > 0
+                    && browserBounds.height() > 0;
+
+            String evidence = "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL="
+                    + (panelVisible && warningTextVisible && browserActionVisible
+                    ? "VISIBLE" : "NOT_VISIBLE")
+                    + "; WARNING_TEXT_VISIBLE=" + warningTextVisible
+                    + "; OPEN_BROWSER_VISIBLE=" + browserActionVisible
+                    + "; PANEL_BOUNDS=" + panelBounds.flattenToString()
+                    + "; WARNING_BOUNDS=" + warningBounds.flattenToString()
+                    + "; BROWSER_BOUNDS=" + browserBounds.flattenToString();
+            Log.i(WEBVIEW_COMPAT_TAG, evidence);
+        });
     }
 
     private boolean handleNavigation(Uri uri) {
