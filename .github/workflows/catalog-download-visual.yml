@@ -343,6 +343,7 @@ jobs:
         run: |
           set -euo pipefail
           app_version_name="$(awk -F= '$1 == "appVersionName" { print $2 }' android/version.properties)"
+          export APP_VERSION_NAME="$app_version_name"
           export APK_URL="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v${app_version_name}/app-debug.apk"
           python -m pip install --disable-pip-version-check "playwright==1.64.1"
           python -m playwright install --with-deps chromium
@@ -375,7 +376,7 @@ jobs:
               card.click()
               page.wait_for_url("**/download/", timeout=30000)
               assert "مجلس العقول" in page.locator("h1").inner_text()
-              assert page.locator(".version").inner_text().strip() == "Android — الإصدار 1.0.20"
+              assert page.locator(".version").inner_text().strip() == f"Android — الإصدار {os.environ['APP_VERSION_NAME']}"
               assert page.locator("a.download").get_attribute("href") == os.environ["APK_URL"]
               page.screenshot(path=str(root / "download-page-390x844.png"), full_page=True)
 
@@ -471,7 +472,7 @@ jobs:
               report["catalog"] = {
                   "status": response.status,
                   "card_opens_download_landing": True,
-                  "version": "1.0.20",
+                  "version": os.environ["APP_VERSION_NAME"],
                   "button_download_sha256": clicked_sha,
                   "button_download_matches_release": True
               }
