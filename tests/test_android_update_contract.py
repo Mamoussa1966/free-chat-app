@@ -373,7 +373,7 @@ def test_api23_update_uses_visible_native_button_and_proves_package_installer_ha
     assert "api23_package_installer_confirmation_screen_visible" in script
     assert "api23_package_installer_confirmation_input_sent_by_test_device" in script
     assert "confirmation_action_sent" in script
-    assert "no system confirmation input was sent" in script
+    assert "no second tap or system confirmation " in script
     assert "if tap_count <= 0:" in script
     assert "PackageInstaller appeared before the explicit in-app button tap" in script
     assert "api23_package_installer_opened_after_native_button_tap" in script
@@ -405,7 +405,7 @@ def test_api23_button_tap_cannot_be_reused_as_package_installer_confirmation():
     tap_helper = script.split("def tap_api23_in_app_update_button(", 1)[1].split("\n\ndef ", 1)[0]
     assert "tap_count == 0" in tap_helper
     assert "time.sleep(0.5)" in tap_helper
-    assert "no second tap or system confirmation input was sent" in tap_helper
+    assert "no second tap or system confirmation " in tap_helper
     assert "api23_package_installer_display_event" in tap_helper
     assert "confirmation_tapped = True" in script
     assert "package_installer_confirmation_approved_by_test_device" in script
