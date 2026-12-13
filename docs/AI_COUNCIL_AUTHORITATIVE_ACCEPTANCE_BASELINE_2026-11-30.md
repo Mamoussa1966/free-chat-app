@@ -11226,3 +11226,46 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 - The API 23 updater acceptance v1.0.19→v1.0.20 remains closed PASS; API 26/API 35 and G9 remain closed. Strict $0 maintained. No Worker deployment/configuration, Cloudflare account, secrets, permissions, billing, DNS, privacy, or TLS-policy change.
 - Standalone checkpoint report: `evidence/continuation/20261213-pr269-production-merge-and-api23-webview-compatibility-checkpoint.md`; SHA-256 `293e33087f76ed37d2646b8fb0a97ca6ac888f15c08dfaf9e42e9957df873baa`.
 - Next required delta only: await Production Android 15/release workflow; after successful publication, inspect its automatically triggered API 23 compatibility-warning acceptance. Do not rerun the closed updater gate or API 26/API 35.
+
+
+---
+
+## LATEST AUTHORITATIVE ANDROID ACCEPTANCE UPDATE — 2026-12-13 (PR #269 / v1.0.22)
+
+This update supersedes the preceding 2026-12-13 checkpoint that still showed the Production APK workflow and API 23 warning-visibility acceptance as pending. It closes only the Android API 23 warning-visibility and v1.0.21→v1.0.22 acceptance described below; it does not change the unrelated nine-gate, G9, API 26 or API 35 dispositions.
+
+### Production source and PR review
+
+- Production branch `gitops-v0.4-final` directly re-read at `78119f9e5e13e7a9938fc51d87d7300d301ea4a6`, the PR #269 merge commit.
+- PR #269 feature head: `33229bc234d5eeb1cec362426dd2d2ad04a8935f`; base was exact previous Production `537883259d3279c0dba70d05a6022aed59c0a325`; 11 files changed.
+- PR #269 review submissions: 0; unresolved review threads: 0. No Git merge-overwrite conflict was found. Exact-base compare shows the merge is a one-commit fast-forward from the previous Production HEAD.
+- Root defect: PR #268's one-shot JavaScript-module probe was not rearmed per main-frame navigation. A later `onPageStarted()` hid the native panel while the probe remained marked as started; stale asynchronous results could also arrive for an earlier URL.
+- PR #269 re-arms the probe on each main-frame navigation, runs it only for the configured Worker host/current URL, drops stale callbacks and verifies actual on-screen native panel/text/button bounds after layout.
+- PR-head CI #49108346916, Catalog Visual Acceptance #49108346903, and Android APK/Android 15 PR acceptance #49108346926 all PASS.
+
+### Production release and API 23 acceptance
+
+- Production Android APK workflow #49112497404: SUCCESS. APK signing/package verification and Android 15 in-place install/upgrade both PASS.
+- Public owner-signed release `android-v1.0.22` / `versionCode=22` published 2026-12-13T13:12:27Z. APK SHA-256: `b381ae3f5aee58affa32083589b1a7fafba2c7bd695f8e40f3c0857f130047d0`.
+- Production API 23 acceptance workflow [#49113870939](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49113870939), job `151079591476`, completed SUCCESS on exact Production HEAD `78119f9e5e13e7a9938fc51d87d7300d301ea4a6`.
+- The run installed v1.0.21 / versionCode 21, used the actual in-app release discovery/download/checksum/signer validation flow, tapped the native update button once, observed and confirmed the real Android PackageInstaller screen, installed v1.0.22 / versionCode 22, and relaunched MainActivity successfully.
+- The same run recorded `api23_webview_compatibility_warning=PASS` after relaunch. The native marker required exact unsupported-module classification, the actual warning string and the external-browser button to be visible; the screenshot was captured only after that marker.
+- Marker: `MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=VISIBLE; WARNING_TEXT_VISIBLE=true; OPEN_BROWSER_VISIBLE=true`. Panel bounds `0 63 1080 1794`; warning bounds `74 675 1006 1001`; browser button bounds `293 1127 786 1253`.
+- Periodic WorkManager background update evidence also PASS; two `SystemJobService` jobs were observed in JobScheduler.
+
+### Immutable evidence and report
+
+- Artifact #16676890915, name `android-auto-update-api-23-49113870939-1`, 2,734,637 bytes, SHA-256 `a0a2490c5886f8477b320dcd9100f114c11fd0df2af5a9a1eda6cf664eba64ca`.
+- `result.json` SHA-256: `a6707b1ad50d8230fb03f71836f1ab4f691a06dc04d7828b9a9e60ae191b7452`.
+- Captured `api23-webview-compatibility-panel.png` SHA-256: `f3fab2bfce56138e3744ce657e2a1fcdc64d8416ed6e8f6fec8a999c91d87d32`. The image visibly shows the Arabic compatibility warning, the Retry button and the external-browser action.
+- Standalone report: [`evidence/continuation/20261213-api23-webview-warning-visibility-acceptance.md`](../blob/evidence/acceptance/20261202-1a9af6d-live-gate-review/evidence/continuation/20261213-api23-webview-warning-visibility-acceptance.md); SHA-256: `84badfbffa9e8ef928a2aaad520a53e5b0d0f72aef68f9a03441c67a98e8b045`.
+
+### Residuals and non-actions
+
+- **The closed gate is warning visibility after redirects, not native rendering of Streamlit on Chrome/WebView 44.** The separate diagnostic still identifies missing JavaScript-module support (`module_support=0`) on that legacy engine. The expected safe fallback is the visible Arabic warning and external-browser action; this result does not claim the full Streamlit room renders in API 23 WebView.
+- An unattributed Chromium `X509Util` trust-anchor log line remains in the run. It does not identify the Worker main-frame request and is not classified as a Worker TLS failure. No TLS bypass, custom CA, weakened validation or trust-store modification was introduced.
+- PR #267 remains a separate open diagnostic PR; it was not merged. API 26, API 35 and G9 remain closed and were not reopened.
+- Cloudflare source-of-truth correction PR #266 remains separately verified by Production Worker deployment run #49099643096 (SUCCESS) from Production merge SHA `f9f5b3f6e39cc2283e32404db864fcef14c5812c`. This deployment record is not extended into an account-wide billing/usage attestation.
+- Strict $0 maintained. No paid API/service/credits, provider inference, secret/scope/permission/account/billing/DNS/privacy changes, unrelated PR merge or production setting mutation occurred.
+
+**Final Android disposition for this defect:** `API23_WEBVIEW_COMPATIBILITY_WARNING_VISIBILITY = PASS / CLOSED`; `ANDROID_V1.0.21_TO_V1.0.22_API23_RELEASE_ACCEPTANCE = PASS`. No additional source patch or repeat test is justified absent a concrete regression.
