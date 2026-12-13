@@ -83,14 +83,24 @@ ui_drawn=0
 streamlit_dom_ready=0
 for attempt in $(seq 1 150); do
   adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-latest.txt
-  if grep -F "reportedDrawn=true" artifacts/android-emulator/activity-state-latest.txt >/dev/null \
-      && grep -F "windows=[Window{" artifacts/android-emulator/activity-state-latest.txt | grep -F "com.mamoussa.aicouncil/com.mamoussa.aicouncil.MainActivity" >/dev/null; then
+  if awk '
+      /Hist[[:space:]]+#0: ActivityRecord/ {
+        in_main_activity = index($0, "com.mamoussa.aicouncil/.MainActivity") > 0
+      }
+      in_main_activity && /reportedDrawn=true/ { drawn = 1 }
+      in_main_activity && /windows=\\[Window\\{/ \
+          && index($0, "com.mamoussa.aicouncil/com.mamoussa.aicouncil.MainActivity") > 0 {
+        main_window = 1
+      }
+      END { exit !(drawn && main_window) }
+    ' artifacts/android-emulator/activity-state-latest.txt; then
     ui_drawn=1
   fi
 
   if (( attempt % 5 == 0 )); then
     adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/webview-acceptance-log.txt
-    if grep -F 'STREAMLIT_DOM_ACCEPTANCE="stApp=true;notFound=false"' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null; then
+    if grep -F 'MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null \
+        && grep -F 'STREAMLIT_DOM_ACCEPTANCE="stApp=true;notFound=false"' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null; then
       streamlit_dom_ready=1
     fi
   fi
