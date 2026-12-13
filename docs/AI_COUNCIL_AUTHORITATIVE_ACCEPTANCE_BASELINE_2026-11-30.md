@@ -11378,3 +11378,40 @@ This addendum supersedes older PR #274 run IDs and head SHAs above for the curre
 - PR #274 updated description: https://github.com/Mamoussa1966/free-chat-app/pull/274
 - Latest Issue #79 checkpoint comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7678628404
 - Standalone report on this evidence branch: `evidence/continuation/20261213-pr274-api29-pass-android15-pending.md`
+
+
+---
+
+## CURRENT ROOT-CAUSE REVIEW AND EXACT-HEAD CHECKPOINT — 2026-12-13
+
+This update supersedes the prior PR #274 checkpoint above for current execution state while preserving all closed historical gates.
+
+### Source refs
+- Production branch remains: `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`.
+- PR #274 remains OPEN / UNMERGED, head `266a19e4f6a8fda67a79e7822d718fcf71861256`, base `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`.
+- Evidence branch head before this update: `88c1a9f9bf5ab12b64253485c7af17d4e5b71704`.
+
+### Consolidated root causes from merged Android-path PRs
+- PR #202 established the native Streamlit WebView shell, error/retry UI, and Turnstile cookie behavior.
+- PR #252 introduced the separate API 23 Worker compatibility origin; #255/#256 expanded its TLS/share-auth behavior.
+- PR #257 misapplied that Worker to every Android API as the WebView UI origin. HTTP 200 from the proxy did not guarantee React Router success; the Streamlit frontend rendered the 404 error shell. PR #271 corrected the routing split (API24+ native Streamlit; API23 Worker fallback) while retaining Worker Relay for update assets. That correction is already in Production v1.0.23.
+- PR #205 foreground updater + #225 separate WorkManager updater left duplicate signer metadata paths; #248 explicit user-tap requirement and #261/#262 relay changes are retained. PR #274 centralizes signer extraction and exact single-owner-signer comparison in AndroidUpdateSignatureVerifier for both paths.
+- PR #264 previously corrected API23 acceptance automation that had used DPAD focus and could select CANCEL instead of INSTALL. Its screenshot-based INSTALL detection remains preserved; Production run #49129104287 demonstrates that API23 sequence only.
+- Earlier Android15 “success” #49128041977 was a false positive: artifact #16682551564 contains a black screenshot and no first-window draw proof. The next strict run #49151335001 exposed a separate harness stop condition: synchronous am start -W timed out before Activity/draw/DOM diagnosis. Current #266a19e4 head replaces it with an asynchronous launch and bounded exact-MainActivity polling plus failure snapshots/logs, without weakening drawn-window or Streamlit DOM requirements.
+
+### Exact-head checks
+- AI Council CI #49153259447: SUCCESS.
+- Native Streamlit-origin acceptance #49153259454: SUCCESS.
+- Catalog visual acceptance #49153259445: SUCCESS.
+- Android release APK build/package checks in #49153259480: SUCCESS for candidate v1.0.24 / versionCode 24, non-debuggable; PR job skips persistent owner signing secret, so its test-signed artifact is not distributable.
+- API29 signer instrumentation #49153259704: **SUCCESS**; 2/2 tests passed, 0 skipped, 0 failed. Artifact #16692583769, zip SHA256 `65fe53140a4dd5aef218152fc3458cc09d78433eb87794bc7b71731f1638da39`.
+- Android15 install/MainActivity/drawn-window/Streamlit DOM acceptance #49153259480: **IN_PROGRESS** at evidence capture time. No PASS claim is made unless the completed run artifact independently proves a non-black app screenshot, same-Activity top-resumed/drawn state, and `.stApp=true;notFound=false`.
+
+### PackageInstaller transaction attribution
+The physical handset's STATUS_FAILURE_ABORTED / INSTALL_FAILED_ABORTED remains **UNATTRIBUTED**. The earlier API29 diagnostic #49133783479 did not reach PackageInstaller: the app rejected a candidate with a disposable CI signer before installer settings/confirmation. API29 signer instrumentation verifies PackageManager archive metadata only. The historical API23 CANCEL-vs-INSTALL harness bug is not proof of the physical phone's cause. No unsafe bypass or automatic consent was added.
+
+### Release boundary
+- PR #274 remains OPEN / UNMERGED; Production stays at `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; public release remains v1.0.23 and v1.0.24 is unpublished.
+- Do not distribute any PR artifact signed by temporary CI material.
+- After all exact-head gates pass, the official protected Production workflow must use the persistent owner signing key and pass in-place upgrade validation over v1.0.23.
+- API23/API26/API35/G9 closed decisions remain unchanged. Strict $0; no Cloudflare, Worker, TLS, DNS, secrets, permissions, billing, account, or user-data changes.
