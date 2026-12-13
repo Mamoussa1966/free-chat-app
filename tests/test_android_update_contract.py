@@ -655,5 +655,10 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert 'STREAMLIT_DOM_ACCEPTANCE=PASS' in script
     assert 'android-emulator/webview-acceptance-log.txt' in script
     assert 'document.querySelector(\'.stApp\')' in activity
+    assert "probeStreamlitDom(view, checkedUrl, 0)" in activity
+    assert "targetView.postDelayed(" in activity
+    assert "attempt >= 30" in activity
+    assert "if (!checkedUrl.equals(currentMainFrameUrl))" in activity
+    assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
     assert "body.indexOf('Unexpected Application Error')" in activity
     assert "body.indexOf('404 Not Found')" in activity
