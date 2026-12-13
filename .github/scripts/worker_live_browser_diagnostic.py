@@ -13,6 +13,7 @@ from urllib.parse import parse_qsl, urlsplit
 from playwright.sync_api import sync_playwright
 
 UPSTREAM = "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
+UPSTREAM_HOST = "free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"
 WORKER = "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev/"
 OUT = Path("artifacts/worker-live-browser")
 OUT.mkdir(parents=True, exist_ok=True)
@@ -36,7 +37,7 @@ def cookie_names(header: str) -> list[str]:
     return sorted(set(names))
 
 
-def inspect_target(browser, label: str, start_url: str) -> dict[str, object]:
+def inspect_target(browser, label: str, start_url: str, mimic_forwarded_headers: bool = False) -> dict[str, object]:
     context = browser.new_context(
         viewport={"width": 412, "height": 915},
         device_scale_factor=1,
@@ -58,6 +59,9 @@ def inspect_target(browser, label: str, start_url: str) -> dict[str, object]:
         "final_url": {},
         "title_present": False,
         "auth_route_reached": False,
+        "mimic_forwarded_headers": mimic_forwarded_headers,
+        "cookies_after_navigation": [],
+        "document_response_headers": [],
     }
 
     def on_response(response) -> None:
@@ -72,6 +76,18 @@ def inspect_target(browser, label: str, start_url: str) -> dict[str, object]:
             "resource_type": request.resource_type,
             "navigation": request.is_navigation_request(),
         }
+        if request.is_navigation_request():
+            allowed_headers = (
+                "content-type", "cache-control", "server", "vary",
+                "x-frame-options", "content-security-policy", "cf-cache-status",
+                "x-content-type-options", "x-powered-by",
+            )
+            item["response_headers"] = {
+                key: response.headers[key]
+                for key in allowed_headers
+                if key in response.headers
+            }
+            result["document_response_headers"].append(item["response_headers"])
         location = response.headers.get("location")
         if location:
             base = urlsplit(request.url)
@@ -91,6 +107,17 @@ def inspect_target(browser, label: str, start_url: str) -> dict[str, object]:
 
     page.on("response", on_response)
     page.on("requestfailed", on_request_failed)
+
+    if mimic_forwarded_headers:
+        def add_proxy_forwarded_headers(route) -> None:
+            request_url = urlsplit(route.request.url)
+            headers = dict(route.request.headers)
+            if request_url.hostname == UPSTREAM_HOST:
+                headers["x-forwarded-host"] = UPSTREAM_HOST
+                headers["x-forwarded-proto"] = "https"
+                headers.pop("forwarded", None)
+            route.continue_(headers=headers)
+        page.route("**/*", add_proxy_forwarded_headers)
 
     try:
         try:
@@ -134,6 +161,25 @@ def inspect_target(browser, label: str, start_url: str) -> dict[str, object]:
             result["title_present"] = bool(page.title().strip())
         except Exception:
             pass
+        try:
+            cookie_rows = context.cookies([
+                UPSTREAM,
+                WORKER,
+                "https://share.streamlit.io/",
+            ])
+            result["cookies_after_navigation"] = [
+                {
+                    "name": cookie.get("name", ""),
+                    "domain": cookie.get("domain", ""),
+                    "path": cookie.get("path", ""),
+                    "secure": cookie.get("secure", False),
+                    "http_only": cookie.get("httpOnly", False),
+                    "same_site": cookie.get("sameSite", ""),
+                }
+                for cookie in cookie_rows
+            ]
+        except Exception:
+            result["cookies_after_navigation"] = []
 
         if not result["app_brand_visible"] or result["unexpected_application_error"] or result["not_found_text"]:
             page.screenshot(path=str(OUT / f"{label}-failure.png"), full_page=True)
@@ -148,6 +194,9 @@ def main() -> int:
         browser = playwright.chromium.launch(headless=True)
         try:
             upstream = inspect_target(browser, "upstream", UPSTREAM)
+            upstream_forwarded = inspect_target(
+                browser, "upstream-forwarded", UPSTREAM, mimic_forwarded_headers=True
+            )
             worker = inspect_target(browser, "worker", WORKER)
         finally:
             browser.close()
@@ -167,6 +216,7 @@ def main() -> int:
         "schema": "ai-council-worker-live-browser-diagnostic/v1",
         "finding": finding,
         "upstream": upstream,
+        "upstream_with_worker_forwarded_headers": upstream_forwarded,
         "worker": worker,
         "scope": "anonymous fresh Chromium contexts; no stored user session or credentials",
     }
@@ -178,6 +228,12 @@ def main() -> int:
         "upstream_final_url": upstream.get("final_url"),
         "upstream_app_brand_visible": upstream.get("app_brand_visible"),
         "upstream_unexpected_application_error": upstream.get("unexpected_application_error"),
+        "upstream_forwarded_final_url": upstream_forwarded.get("final_url"),
+        "upstream_forwarded_app_brand_visible": upstream_forwarded.get("app_brand_visible"),
+        "upstream_forwarded_unexpected_application_error": upstream_forwarded.get("unexpected_application_error"),
+        "upstream_cookie_names": [c["name"] for c in upstream.get("cookies_after_navigation", [])],
+        "upstream_forwarded_cookie_names": [c["name"] for c in upstream_forwarded.get("cookies_after_navigation", [])],
+        "worker_cookie_names": [c["name"] for c in worker.get("cookies_after_navigation", [])],
         "worker_navigation": worker.get("navigation"),
         "worker_final_url": worker.get("final_url"),
         "worker_app_brand_visible": worker.get("app_brand_visible"),
