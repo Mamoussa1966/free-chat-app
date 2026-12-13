@@ -64,33 +64,69 @@ adb logcat -c
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
   adb shell pm grant com.mamoussa.aicouncil android.permission.POST_NOTIFICATIONS || true
 fi
-adb shell am start -n com.mamoussa.aicouncil/.MainActivity | tee artifacts/android-emulator/activity-launch.txt
+adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt
+grep -F 'package:' artifacts/android-emulator/installed-package-path.txt
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.mamoussa.aicouncil > artifacts/android-emulator/resolved-launch-activity.txt
+cat artifacts/android-emulator/resolved-launch-activity.txt
+grep -F 'com.mamoussa.aicouncil/.MainActivity' artifacts/android-emulator/resolved-launch-activity.txt
+adb shell am start -W -n com.mamoussa.aicouncil/.MainActivity | tee artifacts/android-emulator/activity-launch.txt
+grep -F 'Status: ok' artifacts/android-emulator/activity-launch.txt
+grep -F 'Activity: com.mamoussa.aicouncil/.MainActivity' artifacts/android-emulator/activity-launch.txt
+
+# A successful am start response is not enough: require MainActivity itself to
+# remain the top-resumed activity before accepting any Activity/window evidence.
 launched=0
-for attempt in $(seq 1 60); do
-  if adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F 'com.mamoussa.aicouncil' >/dev/null; then
+for attempt in $(seq 1 90); do
+  adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-launch-latest.txt
+  if grep -F 'topResumedActivity=ActivityRecord' artifacts/android-emulator/activity-state-launch-latest.txt \
+      | grep -F 'com.mamoussa.aicouncil/.MainActivity' >/dev/null; then
     launched=1
+    cp artifacts/android-emulator/activity-state-launch-latest.txt artifacts/android-emulator/activity-state-launch.txt
     break
   fi
   sleep 2
 done
-test "$launched" = "1"
+if [[ "$launched" != "1" ]]; then
+  echo "ANDROID_MAIN_ACTIVITY_TOP_RESUMED=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt
+  adb shell dumpsys window windows > artifacts/android-emulator/window-manager-state.txt || true
+  adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png || true
+  echo "ANDROID_EMULATOR_BLOCKED: explicit MainActivity launch did not become the top-resumed activity."
+  exit 1
+fi
+echo "ANDROID_MAIN_ACTIVITY_TOP_RESUMED=PASS" >> artifacts/android-emulator/emulator-result.txt
 
-# ActivityManager can report MainActivity as resumed before its first application
-# window is drawn. The previous acceptance captured immediately at that point,
-# producing a black screenshot while WebView was still starting. Require both a
-# drawn MainActivity window and the native Streamlit DOM probe before PASS.
+# Require a single current snapshot proving the same MainActivity is top-resumed,
+# has state=RESUMED, reportedDrawn=true, and firstWindowDrawn=true. Do not retain
+# a stale PASS from an earlier iteration if Android returns to Home afterwards.
 ui_drawn=0
 streamlit_dom_ready=0
 for attempt in $(seq 1 150); do
+  ui_drawn=0
   adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-latest.txt
-  if awk '
-      /Hist[[:space:]]+#0: ActivityRecord/ {
-        in_main_activity = index($0, "com.mamoussa.aicouncil/.MainActivity") > 0
-      }
-      in_main_activity && /reportedDrawn=true/ { reported_drawn = 1 }
-      in_main_activity && /firstWindowDrawn=true/ { first_window_drawn = 1 }
-      END { exit !(reported_drawn && first_window_drawn) }
-    ' artifacts/android-emulator/activity-state-latest.txt; then
+  if grep -F 'topResumedActivity=ActivityRecord' artifacts/android-emulator/activity-state-latest.txt \
+      | grep -F 'com.mamoussa.aicouncil/.MainActivity' >/dev/null \
+      && awk '
+        function finish_record() {
+          if (in_activity && reported_drawn && first_window_drawn && activity_resumed) {
+            drawn = 1
+          }
+        }
+        /ActivityRecord\\{/ {
+          finish_record()
+          in_activity = index($0, "com.mamoussa.aicouncil/.MainActivity") > 0
+          reported_drawn = 0
+          first_window_drawn = 0
+          activity_resumed = 0
+        }
+        in_activity && /reportedDrawn=true/ { reported_drawn = 1 }
+        in_activity && /firstWindowDrawn=true/ { first_window_drawn = 1 }
+        in_activity && /state=RESUMED/ { activity_resumed = 1 }
+        END {
+          finish_record()
+          exit !drawn
+        }
+      ' artifacts/android-emulator/activity-state-latest.txt; then
     ui_drawn=1
   fi
 
@@ -112,10 +148,15 @@ mv artifacts/android-emulator/activity-state-latest.txt artifacts/android-emulat
 if [[ "$ui_drawn" != "1" || "$streamlit_dom_ready" != "1" ]]; then
   echo "ANDROID_APP_WINDOW_DRAWN=$([[ "$ui_drawn" == "1" ]] && echo PASS || echo FAIL)" >> artifacts/android-emulator/emulator-result.txt
   echo "STREAMLIT_DOM_ACCEPTANCE=$([[ "$streamlit_dom_ready" == "1" ]] && echo PASS || echo FAIL)" >> artifacts/android-emulator/emulator-result.txt
+  if grep -F 'MAIN_ACTIVITY_ON_CREATE' <(adb logcat -d -s AICouncilWebViewCompat:I) >/dev/null; then
+    echo "MAIN_ACTIVITY_ON_CREATE=PASS" >> artifacts/android-emulator/emulator-result.txt
+  else
+    echo "MAIN_ACTIVITY_ON_CREATE=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  fi
   adb shell dumpsys window windows > artifacts/android-emulator/window-manager-state.txt || true
   adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt
   adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png || true
-  echo "ANDROID_EMULATOR_BLOCKED: MainActivity resume was not sufficient; a drawn window and successful native Streamlit DOM probe are required."
+  echo "ANDROID_EMULATOR_BLOCKED: current MainActivity draw state and native Streamlit DOM readiness must both pass."
   exit 1
 fi
 
