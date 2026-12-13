@@ -5,19 +5,54 @@ repo_root="${GITHUB_WORKSPACE:-$(pwd)}"
 cd "$repo_root"
 mkdir -p artifacts/android-emulator
 
+release_version_code="$(awk -F= '$1 == "appVersionCode" { print $2 }' android/version.properties)"
+release_version_name="$(awk -F= '$1 == "appVersionName" { print $2 }' android/version.properties)"
+if [[ ! "$release_version_code" =~ ^[0-9]+$ ]]; then
+  echo "ANDROID_EMULATOR_BLOCKED: appVersionCode must be numeric."
+  exit 1
+fi
+if [[ ! "$release_version_name" =~ ^1\.0\.([0-9]+)$ ]]; then
+  echo "ANDROID_EMULATOR_BLOCKED: appVersionName must use the 1.0.N release sequence."
+  exit 1
+fi
+current_patch="${BASH_REMATCH[1]}"
+if [[ "$release_version_code" != "$current_patch" ]]; then
+  echo "ANDROID_EMULATOR_BLOCKED: appVersionCode must match the 1.0.N patch number."
+  exit 1
+fi
+
 if [[ "${GITHUB_EVENT_NAME:-}" == "push" && "${GITHUB_REF:-}" == "refs/heads/gitops-v0.4-final" ]]; then
-  old_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.19/app-debug.apk"
-  old_sha="20eda0fd1ebf5c7d68e9dd801255dc478023c8b43752c3e6bf3eea1397fc400c"
+  previous_version_code=$((release_version_code - 1))
+  previous_patch=$((current_patch - 1))
+  if (( previous_version_code < 1 || previous_patch < 1 )); then
+    echo "ANDROID_EMULATOR_BLOCKED: no sequential previous release exists."
+    exit 1
+  fi
+  previous_version_name="1.0.$previous_patch"
+  previous_tag="android-v$previous_version_name"
+  old_apk="artifacts/android-emulator/$previous_tag.apk"
+  old_checksum="artifacts/android-emulator/$previous_tag.apk.sha256"
+  old_url="https://github.com/Mamoussa1966/free-chat-app/releases/download/$previous_tag/app-debug.apk"
+  old_checksum_url="$old_url.sha256"
+
   curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
-    --connect-timeout 20 --max-time 180 "$old_url" -o artifacts/android-emulator/v1.0.19.apk
-  printf '%s  %s\n' "$old_sha" artifacts/android-emulator/v1.0.19.apk | sha256sum --check -
-  adb install --no-streaming artifacts/android-emulator/v1.0.19.apk
+    --connect-timeout 20 --max-time 180 "$old_url" -o "$old_apk"
+  curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
+    --connect-timeout 20 --max-time 60 "$old_checksum_url" -o "$old_checksum"
+  old_sha="$(tr -d '\r' < "$old_checksum" | awk 'NR == 1 { print $1 }')"
+  if [[ ! "$old_sha" =~ ^[[:xdigit:]]{64}$ ]]; then
+    echo "ANDROID_EMULATOR_BLOCKED: previous release checksum is malformed."
+    exit 1
+  fi
+  printf '%s  %s\n' "$old_sha" "$old_apk" | sha256sum --check -
+
+  adb install --no-streaming "$old_apk"
   adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/old-package-state.txt
-  grep -F "versionCode=19" artifacts/android-emulator/old-package-state.txt
-  echo "UPGRADE_SOURCE=v1.0.19_OWNER_SIGNED" > artifacts/android-emulator/emulator-result.txt
+  grep -F "versionCode=$previous_version_code" artifacts/android-emulator/old-package-state.txt
+  echo "UPGRADE_SOURCE=${previous_tag}_OWNER_SIGNED" > artifacts/android-emulator/emulator-result.txt
   adb install -r --no-streaming dist/app-debug.apk | tee artifacts/android-emulator/upgrade-install.txt
   grep -F "Success" artifacts/android-emulator/upgrade-install.txt
-  echo "IN_PLACE_UPDATE=v1.0.19_TO_v1.0.20_PASS" >> artifacts/android-emulator/emulator-result.txt
+  echo "IN_PLACE_UPDATE=android-v${previous_version_name}_TO_android-v${release_version_name}_PASS" >> artifacts/android-emulator/emulator-result.txt
 else
   adb install --no-streaming dist/app-debug.apk | tee artifacts/android-emulator/upgrade-install.txt
   grep -F "Success" artifacts/android-emulator/upgrade-install.txt
@@ -42,7 +77,7 @@ test "$launched" = "1"
 adb shell dumpsys activity activities > artifacts/android-emulator/activity-state.txt
 grep -E 'mResumedActivity|topResumedActivity' artifacts/android-emulator/activity-state.txt | grep -F 'com.mamoussa.aicouncil'
 adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/installed-package-state.txt
-grep -F "versionCode=20" artifacts/android-emulator/installed-package-state.txt
+grep -F "versionCode=$release_version_code" artifacts/android-emulator/installed-package-state.txt
 adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt
 adb shell pm get-app-links com.mamoussa.aicouncil > artifacts/android-emulator/app-links.txt || true
 adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt
