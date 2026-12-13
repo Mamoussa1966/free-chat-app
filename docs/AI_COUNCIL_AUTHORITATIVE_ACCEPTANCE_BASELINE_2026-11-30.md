@@ -11491,3 +11491,17 @@ This addendum supersedes the earlier PR #274 state above for the current head on
 - User-facing 404 correction is already in v1.0.23: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.23/app-debug.apk
 - Physical handset `STATUS_FAILURE_ABORTED` remains UNATTRIBUTED until the owner-signed API29 PackageInstaller workflow completes after a successful protected Production release.
 - Strict $0; no paid APIs, Cloudflare/Worker configuration, secrets, permissions, TLS, DNS, billing, account settings or user-data changes. API23/API26/API35/G9 closed decisions unchanged.
+
+
+---
+
+## CURRENT EXACT-HEAD UPDATE — 2026-12-13 (API29 signer instrumentation PASS)
+
+- PR #274 head: `04cbd6895803e3d49c3e9ae6d9fe5dd378120831`; Production remains `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`.
+- API29 instrumentation run #49158989121: **SUCCESS**; 2/2 passed, zero failures, zero skips. Test methods: `packageArchiveSignerMetadataMatchesInstalledPackage` and `legacyArchiveSignatureFallbackAndSingleSignerPolicyRemainStrict`. Artifact #16695057301; SHA-256 `bbef3e87e0f538776f08dd1a0633686ecda748babef895660ad90cbe28fbdda2`.
+- This verifies PackageManager signer metadata handling only; it does not prove PackageInstaller E2E or identify the historical physical handset `STATUS_FAILURE_ABORTED`.
+- AI Council CI #49158989149, Native Streamlit #49158989140 and Catalog Visual #49158989168: **SUCCESS**.
+- Android APK build job and KVM permission setup in #49158989167: **SUCCESS**. Its Android15 emulator acceptance remains IN_PROGRESS; the result must prove real app window draw and native Streamlit `.stApp=true;notFound=false` before merge.
+- Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7679795539
+- PR #274 remains OPEN / UNMERGED. Production remains unchanged; public release remains v1.0.23; v1.0.24 unpublished. Disposable PR artifacts are not distributable.
+- API23/API26/API35/G9 prior closed dispositions remain unchanged. Strict $0; no paid APIs, Cloudflare/Worker, secrets, permissions, TLS, DNS, billing, account or user-data changes.
