@@ -137,3 +137,10 @@ Exact-head checks:
 - Android10/API29 signer job #151236602161 in workflow #49163165372 still running at this checkpoint.
 
 Production remains at `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`, release v1.0.23. PR #274 is open/unmerged. Physical-device PackageInstaller STATUS_FAILURE_ABORTED remains unattributed pending owner-signed API29 end-to-end updater evidence after release. Strict $0. No Cloudflare/secrets/permissions/DNS/TLS/billing/account/user-data changes.
+
+
+## API29 exact-head instrumentation result — 2026-12-13
+
+Run #49163165372 completed SUCCESS on PR head `399fa29e666b03ee1357a900a24cd6cc4918a6d6`. Artifact #16697221043 SHA-256 `0e07f867aacf998d1f3eb245d49fc350b15f88963dbc9418fef9bf766e737821`. The downloaded raw `test-result.textproto` has `test_status: PASSED` for both instrumentation methods: `packageArchiveSignerMetadataMatchesInstalledPackage` and `legacyArchiveSignatureFallbackAndSingleSignerPolicyRemainStrict`; testlog reports `OK (2 tests)`.
+
+AI Council CI #49163165487 PASS (1,325 passed / 3 skipped), Native Streamlit #49163165352 PASS, Catalog Visual #49163165396 PASS, and Android Release build job #151236680779 PASS. Android15 emulator job #151237383196 remains in progress. No merge until its own screenshot and DOM criteria pass. Physical STATUS_FAILURE_ABORTED remains un-attributed until post-release owner-signed API29 PackageInstaller end-to-end acceptance.
