@@ -505,7 +505,6 @@ public final class AndroidUpdateManager {
         Log.i(TAG,
                 "UPDATE_SIGNER_METADATA sdk=" + Build.VERSION.SDK_INT
                         + " archiveFlags=" + archiveSigningFlags()
-                        + " archiveSigningInfo=" + (candidate.signingInfo != null)
                         + " archiveSignerCount=" + candidateSignatures.length
                         + " archiveLegacySignerCount="
                         + (candidate.signatures == null ? 0 : candidate.signatures.length)
