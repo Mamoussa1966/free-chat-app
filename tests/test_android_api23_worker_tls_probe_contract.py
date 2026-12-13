@@ -125,6 +125,10 @@ def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     assert 'WEBVIEW_APP_CONTENT_PASS' in runner
     assert "module_script_count=" in source
     assert "module_support=" in source
+    assert 'elif ("module_script_count=" in worker_capture' in runner
+    assert 'classification = "BLOCKED_UNSUPPORTED_WEBVIEW_MODULES"' in runner
+    assert 'if report["status"] == "BLOCKED_UNSUPPORTED_WEBVIEW_MODULES":' in runner
+    assert "API 23 WebView lacks native JavaScript module support" in runner
     assert '"streamlit_app_content"' in runner
     assert '"WORKER_WEBVIEW_HTTP_FAILED"' in runner
     assert '"WORKER_WEBVIEW_NETWORK_FAILED"' in runner
