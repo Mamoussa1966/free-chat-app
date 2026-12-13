@@ -112,7 +112,7 @@ for attempt in $(seq 1 150); do
             drawn = 1
           }
         }
-        /ActivityRecord\\{/ {
+        /ActivityRecord/ {
           finish_record()
           in_activity = index($0, "com.mamoussa.aicouncil/.MainActivity") > 0
           reported_drawn = 0
