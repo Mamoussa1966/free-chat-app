@@ -292,6 +292,28 @@ public final class MainActivity extends Activity {
                                     errorPanel.setVisibility(View.VISIBLE);
                                     logCompatibilityPanelVisibility(checkedUrl);
                                 }
+
+                                // Record only fixed, non-user-content DOM booleans. The Android
+                                // emulator acceptance waits for this marker so "Activity resumed"
+                                // cannot be mistaken for a rendered Streamlit page or a 404 shell.
+                                view.evaluateJavascript(
+                                        "(function(){"
+                                                + "var app=!!document.querySelector('.stApp,[data-testid=\\\"stApp\\\"]');"
+                                                + "var body=document.body?document.body.innerText:'';"
+                                                + "var notFound=body.indexOf('Unexpected Application Error')>=0"
+                                                + "||body.indexOf('404 Not Found')>=0;"
+                                                + "return 'stApp='+(app?'true':'false')+';notFound='+(notFound?'true':'false');"
+                                                + "})()",
+                                        domResult -> {
+                                            if (!checkedUrl.equals(currentMainFrameUrl)) {
+                                                return;
+                                            }
+                                            Log.i(
+                                                    WEBVIEW_COMPAT_TAG,
+                                                    "STREAMLIT_DOM_ACCEPTANCE=" + domResult
+                                            );
+                                        }
+                                );
                             }
                     );
                 }
