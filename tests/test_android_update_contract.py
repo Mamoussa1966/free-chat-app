@@ -186,10 +186,13 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "POST_NOTIFICATIONS" in activity
     assert "notification_permission_asked" in activity
     assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
-    assert "var app=!!document.querySelector('.stApp')" in activity
+    assert "data-testid=\\\"stAppViewContainer\\\"" in activity
+    assert "data-testid=\\\"stMain\\\"" in activity
+    assert "data-testid=\\\"stMainBlockContainer\\\"" in activity
+    assert "mainContainer.innerText.trim().length>0" in activity
     assert "body.indexOf('Unexpected Application Error')" in activity
     assert "body.indexOf('404 Not Found')" in activity
-    assert "return 'stApp='+(app?'true':'false')+';notFound='+(notFound?'true':'false')" in activity
+    assert "streamlitRoot=" in activity and "streamlitMain=" in activity and "mainContent=" in activity
     strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
     assert "update_waiting_install_confirmation" in strings
     assert "update_install_aborted" in strings
@@ -689,11 +692,11 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert "ui_drawn=0" in script
     assert "windows=" not in script
     assert "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN" in script
-    assert 'STREAMLIT_DOM_ACCEPTANCE="stApp=true;notFound=false"' in script
+    assert 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;notFound=false"' in script
     assert 'ANDROID_APP_WINDOW_DRAWN=PASS' in script
     assert 'STREAMLIT_DOM_ACCEPTANCE=PASS' in script
     assert 'android-emulator/webview-acceptance-log.txt' in script
-    assert 'document.querySelector(\'.stApp\')' in activity
+    assert "stAppViewContainer" in activity and "stMainBlockContainer" in activity
     assert "MAIN_ACTIVITY_ON_CREATE sdk=" in activity
     assert "MAIN_ACTIVITY_ON_RESUME" in activity
     assert "MAIN_ACTIVITY_ON_PAUSE" in activity
