@@ -37,6 +37,91 @@ def cookie_names(header: str) -> list[str]:
     return sorted(set(names))
 
 
+
+def replay_worker_cookie_session(browser, worker_context) -> dict[str, object]:
+    """Replay the post-callback session at the upstream origin without exposing cookie values."""
+    source_cookies = worker_context.cookies([WORKER])
+    selected: dict[str, dict[str, object]] = {}
+    for cookie in source_cookies:
+        name = str(cookie.get("name", ""))
+        if name == "__aic_share__streamlit_csrf":
+            selected["_streamlit_csrf"] = cookie
+        elif name in ("streamlit_session", "proxy-tracking-id"):
+            selected[name] = cookie
+
+    replay_context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)
+    page = replay_context.new_page()
+    events: list[dict[str, object]] = []
+    result: dict[str, object] = {
+        "cookie_names_replayed": sorted(selected.keys()),
+        "navigation": {},
+        "final_url": {},
+        "unexpected_application_error": False,
+        "not_found_text": False,
+        "title_present": False,
+    }
+
+    try:
+        replay_cookies = []
+        for name, cookie in selected.items():
+            replay_cookies.append({
+                "name": name,
+                "value": cookie["value"],
+                "url": UPSTREAM,
+                "path": "/",
+                "secure": bool(cookie.get("secure", True)),
+                "httpOnly": bool(cookie.get("httpOnly", False)),
+                "sameSite": cookie.get("sameSite", "Lax"),
+            })
+        if replay_cookies:
+            replay_context.add_cookies(replay_cookies)
+
+        def on_response(response) -> None:
+            request = response.request
+            if request.is_navigation_request() or request.resource_type in ("xhr", "fetch"):
+                if len(events) < 60:
+                    item: dict[str, object] = {
+                        "request": safe_url(request.url),
+                        "status": response.status,
+                        "resource_type": request.resource_type,
+                        "navigation": request.is_navigation_request(),
+                    }
+                    location = response.headers.get("location")
+                    if location:
+                        from urllib.parse import urljoin
+                        item["redirect"] = safe_url(urljoin(request.url, location))
+                    events.append(item)
+
+        page.on("response", on_response)
+        try:
+            response = page.goto(UPSTREAM, wait_until="domcontentloaded", timeout=30_000)
+            if response is not None:
+                result["navigation"] = {"status": response.status}
+        except Exception as exc:
+            result["navigation"] = {"error_type": type(exc).__name__}
+
+        try:
+            page.wait_for_timeout(8_000)
+            body = page.locator("body").inner_text(timeout=3_000)
+        except Exception:
+            body = ""
+        result["unexpected_application_error"] = "Unexpected Application Error" in body
+        result["not_found_text"] = "404 Not Found" in body
+        result["final_url"] = safe_url(page.url)
+        try:
+            result["title_present"] = bool(page.title().strip())
+        except Exception:
+            pass
+        result["responses"] = events
+        try:
+            result["streamlit_app_present"] = bool(page.locator(".stApp, [data-testid='stApp']").count())
+        except Exception:
+            result["streamlit_app_present"] = False
+    finally:
+        replay_context.close()
+
+    return result
+
 def inspect_target(browser, label: str, start_url: str, mimic_forwarded_headers: bool = False) -> dict[str, object]:
     context = browser.new_context(
         viewport={"width": 412, "height": 915},
@@ -166,6 +251,8 @@ def inspect_target(browser, label: str, start_url: str, mimic_forwarded_headers:
             result["title_present"] = bool(page.title().strip())
         except Exception:
             pass
+        if label == "worker":
+            result["cookie_replay_direct_to_upstream"] = replay_worker_cookie_session(browser, context)
         try:
             result["document_shape"] = page.evaluate("""() => {
                 const safe = value => {
@@ -288,7 +375,11 @@ def main() -> int:
         "upstream_document_shape": upstream.get("document_shape"),
         "upstream_forwarded_document_shape": upstream_forwarded.get("document_shape"),
         "worker_document_shape": worker.get("document_shape"),
+        "worker_cookie_replay_direct_to_upstream": worker.get("cookie_replay_direct_to_upstream"),
         "worker_page_error_types": worker.get("page_error_types"),
+        "worker_cookie_replay_final_url": (worker.get("cookie_replay_direct_to_upstream") or {}).get("final_url"),
+        "worker_cookie_replay_streamlit_app_present": (worker.get("cookie_replay_direct_to_upstream") or {}).get("streamlit_app_present"),
+        "worker_cookie_replay_unexpected_application_error": (worker.get("cookie_replay_direct_to_upstream") or {}).get("unexpected_application_error"),
         "report": str(report_path),
     }, ensure_ascii=False, indent=2))
 
