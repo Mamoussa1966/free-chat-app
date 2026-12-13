@@ -62,6 +62,10 @@ def inspect_target(browser, label: str, start_url: str, mimic_forwarded_headers:
         "mimic_forwarded_headers": mimic_forwarded_headers,
         "cookies_after_navigation": [],
         "document_response_headers": [],
+        "document_shape": {},
+        "resource_scripts": [],
+        "resource_stylesheets": [],
+        "page_error_types": [],
     }
 
     def on_response(response) -> None:
@@ -107,6 +111,7 @@ def inspect_target(browser, label: str, start_url: str, mimic_forwarded_headers:
 
     page.on("response", on_response)
     page.on("requestfailed", on_request_failed)
+    page.on("pageerror", lambda error: result["page_error_types"].append(type(error).__name__))
 
     if mimic_forwarded_headers:
         def add_proxy_forwarded_headers(route) -> None:
@@ -121,7 +126,7 @@ def inspect_target(browser, label: str, start_url: str, mimic_forwarded_headers:
 
     try:
         try:
-            response = page.goto(start_url, wait_until="domcontentloaded", timeout=60_000)
+            response = page.goto(start_url, wait_until="domcontentloaded", timeout=30_000)
             if response is not None:
                 result["navigation"] = {
                     "status": response.status,
@@ -134,7 +139,7 @@ def inspect_target(browser, label: str, start_url: str, mimic_forwarded_headers:
             }
 
         try:
-            page.locator(".st-key-council-brand img").wait_for(state="visible", timeout=45_000)
+            page.locator(".st-key-council-brand img").wait_for(state="visible", timeout=15_000)
             result["app_brand_visible"] = True
             image_state = page.locator(".st-key-council-brand img").first.evaluate(
                 "img => ({complete: img.complete, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight})"
@@ -161,6 +166,45 @@ def inspect_target(browser, label: str, start_url: str, mimic_forwarded_headers:
             result["title_present"] = bool(page.title().strip())
         except Exception:
             pass
+        try:
+            result["document_shape"] = page.evaluate("""() => {
+                const safe = value => {
+                    try {
+                        const u = new URL(value, window.location.href);
+                        return {host: u.hostname, path: u.pathname || "/"};
+                    } catch (_) { return {host: "", path: ""}; }
+                };
+                return {
+                    title: document.title,
+                    readyState: document.readyState,
+                    bodyChildren: Array.from(document.body.children).slice(0, 20).map(e => ({
+                        tag: e.tagName,
+                        id: e.id || "",
+                        classes: typeof e.className === "string" ? e.className.split(/\\s+/).filter(Boolean).slice(0, 8) : []
+                    })),
+                    streamlitApp: !!document.querySelector(".stApp, [data-testid='stApp']"),
+                    streamlitMain: !!document.querySelector("[data-testid='stMain']"),
+                    streamlitHeader: !!document.querySelector("[data-testid='stHeader']"),
+                    reactRoot: !!document.querySelector("#root"),
+                    scripts: Array.from(document.scripts).slice(0, 40).map(e => ({
+                        ...safe(e.src || window.location.href),
+                        type: e.type || "",
+                        module: e.type === "module"
+                    })),
+                    stylesheets: Array.from(document.querySelectorAll("link[rel='stylesheet']")).slice(0, 40).map(e => safe(e.href))
+                };
+            }""")
+        except Exception:
+            result["document_shape"] = {}
+        try:
+            result["resource_scripts"] = [
+                safe_url(entry["name"])
+                for entry in page.evaluate("""() => performance.getEntriesByType("resource")
+                    .filter(e => e.initiatorType === "script")
+                    .slice(0, 60).map(e => e.name)""")
+            ]
+        except Exception:
+            result["resource_scripts"] = []
         try:
             cookie_rows = context.cookies([
                 UPSTREAM,
@@ -241,6 +285,10 @@ def main() -> int:
         "worker_unexpected_application_error": worker.get("unexpected_application_error"),
         "worker_not_found_text": worker.get("not_found_text"),
         "worker_auth_route_reached": worker.get("auth_route_reached"),
+        "upstream_document_shape": upstream.get("document_shape"),
+        "upstream_forwarded_document_shape": upstream_forwarded.get("document_shape"),
+        "worker_document_shape": worker.get("document_shape"),
+        "worker_page_error_types": worker.get("page_error_types"),
         "report": str(report_path),
     }, ensure_ascii=False, indent=2))
 
