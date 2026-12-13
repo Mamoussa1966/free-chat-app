@@ -206,7 +206,7 @@ for attempt in $(seq 1 150); do
   if (( attempt % 5 == 0 )); then
     adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/webview-acceptance-log.txt
     if grep -F 'MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null \
-        && grep -F 'STREAMLIT_DOM_ACCEPTANCE="stApp=true;notFound=false"' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null; then
+        && grep -F 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;notFound=false"' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null; then
       streamlit_dom_ready=1
     fi
   fi
