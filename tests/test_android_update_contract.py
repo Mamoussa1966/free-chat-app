@@ -271,8 +271,8 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "minimum_uptime_seconds=240" in script
     assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
     assert "prepare_api35_emulator()" in script
-    assert 'adb("shell", "input", "keyevent", "22")' in script
-    assert 'adb("shell", "input", "keyevent", "66")' in script
+    assert "find_api23_installer_install_button" in script
+    assert 'adb("shell", "input", "tap", str(install_x), str(install_y))' in script
     assert "WM-SystemJobScheduler" in script
     assert "Scheduling work ID" in script
     assert 'adb("shell", "input", "tap", "800", "440", check=False)' in script
