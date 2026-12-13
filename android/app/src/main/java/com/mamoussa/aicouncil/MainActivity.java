@@ -435,15 +435,22 @@ public final class MainActivity extends Activity {
 
     private void logCompatibilityPanelVisibility(String checkedUrl) {
         // API 23's AOSP image does not expose a reliable UiAutomation hierarchy.
-        // Verify the actual native Views after layout using their visible screen bounds.
-        errorPanel.post(() -> {
-            if (!checkedUrl.equals(currentMainFrameUrl)) {
-                return;
-            }
+        // Observe the first completed layout pass, then verify the real native View bounds.
+        errorPanel.getViewTreeObserver().addOnGlobalLayoutListener(
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        android.view.ViewTreeObserver observer = errorPanel.getViewTreeObserver();
+                        if (observer.isAlive()) {
+                            observer.removeOnGlobalLayoutListener(this);
+                        }
+                        if (!checkedUrl.equals(currentMainFrameUrl)) {
+                            return;
+                        }
 
-            android.graphics.Rect panelBounds = new android.graphics.Rect();
-            android.graphics.Rect warningBounds = new android.graphics.Rect();
-            android.graphics.Rect browserBounds = new android.graphics.Rect();
+                        android.graphics.Rect panelBounds = new android.graphics.Rect();
+                        android.graphics.Rect warningBounds = new android.graphics.Rect();
+                        android.graphics.Rect browserBounds = new android.graphics.Rect();
             boolean panelVisible = errorPanel.isShown()
                     && errorPanel.getGlobalVisibleRect(panelBounds)
                     && panelBounds.width() > 0
@@ -473,8 +480,10 @@ public final class MainActivity extends Activity {
                     + "; PANEL_BOUNDS=" + panelBounds.flattenToString()
                     + "; WARNING_BOUNDS=" + warningBounds.flattenToString()
                     + "; BROWSER_BOUNDS=" + browserBounds.flattenToString();
-            Log.i(WEBVIEW_COMPAT_TAG, evidence);
-        });
+                        Log.i(WEBVIEW_COMPAT_TAG, evidence);
+                    }
+                }
+        );
     }
 
     private boolean handleNavigation(Uri uri) {
