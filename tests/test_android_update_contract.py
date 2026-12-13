@@ -86,7 +86,7 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "AndroidUpdateRelay.openHttpsStream",
         'MessageDigest.getInstance("SHA-256")',
         "getPackageArchiveInfo(",
-        "candidateArchiveSigningFlags",
+        "archiveSigningFlags()",
         "PackageManager.GET_SIGNING_CERTIFICATES",
         "PackageManager.GET_SIGNATURES",
         "versionCode(candidate) != expectedVersionCode",
