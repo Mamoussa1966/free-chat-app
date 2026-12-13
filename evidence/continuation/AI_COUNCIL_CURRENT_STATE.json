@@ -7,9 +7,9 @@
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "5e5fd3efaa24566c20932b0e698267d9dcbf0189",
+    "baseline_blob_sha_before_this_snapshot": "31ef425e3831674240d0d180dac34ac1ef7edc7c",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7664397269,
+    "latest_issue_comment_before_this_snapshot": 7669228691,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -52,7 +52,7 @@
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-    "continuity_protocol_blob_sha": "27c2cc3a2447cecc30123b4b86bdddd993ae5e23",
+    "continuity_protocol_blob_sha": "644578cec8b25bba889409b581f45858c71b1a6c",
     "latest_issue_79_comment_id": 7598425430,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
@@ -1507,7 +1507,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7661976101,
+  "latest_issue_79_comment_id": 7669228691,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3097,7 +3097,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7661976101,
+  "latest_issue_comment_id": 7669228691,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4024,17 +4024,15 @@
     "production_mutations": 0
   },
   "latest_record_sync": {
-    "date": "2026-12-10",
+    "date": "2026-12-13",
     "status": "SYNCHRONIZED_PROTOCOL_CURRENT_STATE_BASELINE_ISSUE79_AND_STANDALONE_REPORT",
-    "protocol_commit": "1c482329a83425712eb1f25ce86e1020e4e3e022",
-    "current_state_preceding_commit": "d9294a6d0828faef05c79bcf3af3ddbb49863709",
-    "baseline_commit": "6759c58bb20d87344911c229ff3941aab956a37d",
-    "issue_79_comment_id": 7597657954,
-    "report_path": "evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md",
-    "report_sha256": "885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0",
-    "report_blob_sha": "65e01ef07a7175a1d298a888d6e6ec05c1492d9b",
-    "production_sha_unchanged": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
-    "baseline_final_commit": "7f8f1f92cf60d83a30fdaab50c0d6fa8cda7d06e"
+    "production_sha": "ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd",
+    "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
+    "issue_79_comment_id": 7669228691,
+    "standalone_report_path": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
+    "standalone_report_sha256": "4426fd2502d5c707ee98dd7bf43587502d4088bd8ac3db784ee928e68572afe9",
+    "synchronization_commit": "7fdf9dba8a98bf60af5fbe890f60f88c7b91be1f",
+    "production_mutation_from_evidence_sync": false
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4611,9 +4609,10 @@
     "next_required_delta": "Inspect only Production push API23 run #49088431860. If it passes, record final exact-merge acceptance; if it fails, inspect only that run's failure artifact and fix the demonstrated issue. Do not rerun the already-passed PR-head acceptance or reopen API26/API35.",
     "report_path": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
     "report_sha256": "4426fd2502d5c707ee98dd7bf43587502d4088bd8ac3db784ee928e68572afe9",
-    "issue_79_comment_id": 7664397269,
+    "issue_79_comment_id": 7669228691,
     "no_user_input_required": true,
     "no_api26_api35_retest": true,
     "no_closed_gate_reopen": true
-  }
+  },
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669228691"
 }
