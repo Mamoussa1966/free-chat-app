@@ -83,12 +83,12 @@ else
   echo "MAIN_ACTIVITY_LAUNCH_REQUEST=COMMAND_ERROR" >> artifacts/android-emulator/emulator-result.txt
 fi
 
-# Give Android up to six minutes to attach the process and resume the exact app
+# Give Android a bounded launch window (up to 7.5 minutes worst case) to attach the process and resume the exact app
 # Activity. Polling is bounded; every failure path saves logs, window state and
 # a screenshot so a runner timeout cannot erase the diagnostic evidence.
 launched=0
-for attempt in $(seq 1 180); do
-  if timeout 20s adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-launch-latest.txt 2>/dev/null; then
+for attempt in $(seq 1 90); do
+  if timeout 3s adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-launch-latest.txt 2>/dev/null; then
     if grep -F 'topResumedActivity=ActivityRecord' artifacts/android-emulator/activity-state-launch-latest.txt | grep -F 'com.mamoussa.aicouncil/.MainActivity' >/dev/null; then
       launched=1
       cp artifacts/android-emulator/activity-state-launch-latest.txt artifacts/android-emulator/activity-state-launch.txt
