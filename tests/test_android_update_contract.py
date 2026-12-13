@@ -186,11 +186,11 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "POST_NOTIFICATIONS" in activity
     assert "notification_permission_asked" in activity
     assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
-assert "for attempt in $(seq 1 240)" in script
     assert "stAppViewContainer" in activity
     assert "stMain" in activity
     assert "stMainBlockContainer" in activity
-    assert "mainContainer.innerText.trim().length>0" in activity
+    assert "innerText.trim().length>0" in activity
+    assert "appTitle=" in activity
     assert "body.indexOf('Unexpected Application Error')" in activity
     assert "body.indexOf('404 Not Found')" in activity
     assert "streamlitRoot=" in activity and "streamlitMain=" in activity and "mainContent=" in activity
@@ -698,10 +698,11 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert 'STREAMLIT_DOM_ACCEPTANCE=PASS' in script
     assert 'android-emulator/webview-acceptance-log.txt' in script
     assert ".stAppViewContainer,.stApp" in activity
-assert ".stMain" in activity and ".stMainBlockContainer" in activity
-assert "AI Council" in activity and "appTitle=" in activity
-assert "frameCount=" in activity and "frameHosts=" in activity
-assert "accessibleDocuments=" in activity
+    assert ".stMain" in activity and ".stMainBlockContainer" in activity
+    assert "AI Council" in activity and "appTitle=" in activity
+    assert "frameCount=" in activity and "frameHosts=" in activity
+    assert "accessibleDocuments=" in activity
+    assert "for attempt in $(seq 1 240)" in script
     assert "MAIN_ACTIVITY_ON_CREATE sdk=" in activity
     assert "MAIN_ACTIVITY_ON_RESUME" in activity
     assert "MAIN_ACTIVITY_ON_PAUSE" in activity
