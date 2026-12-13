@@ -191,8 +191,8 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "stMainBlockContainer" in activity
     assert "innerText.trim().length>0" in activity
     assert "appTitle=" in activity
-    assert "body.indexOf('Unexpected Application Error')" in activity
-    assert "body.indexOf('404 Not Found')" in activity
+    assert "pageText.indexOf('Unexpected Application Error')" in activity
+    assert "pageText.indexOf('404 Not Found')" in activity
     assert "streamlitRoot=" in activity and "streamlitMain=" in activity and "mainContent=" in activity
     strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
     assert "update_waiting_install_confirmation" in strings
@@ -713,5 +713,5 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert "attempt >= 420" in activity
     assert "if (!checkedUrl.equals(currentMainFrameUrl))" in activity
     assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
-    assert "body.indexOf('Unexpected Application Error')" in activity
-    assert "body.indexOf('404 Not Found')" in activity
+    assert "pageText.indexOf('Unexpected Application Error')" in activity
+    assert "pageText.indexOf('404 Not Found')" in activity
