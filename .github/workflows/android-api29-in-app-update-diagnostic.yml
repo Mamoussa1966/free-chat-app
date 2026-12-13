@@ -53,6 +53,14 @@ jobs:
           yes | "$sdkmanager" --licenses >/dev/null
           set -o pipefail
           "$sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Generate launcher and store icons from the canonical logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv .android-venv
+          .android-venv/bin/python -m pip install --disable-pip-version-check pillow
+          .android-venv/bin/python android/tools/generate_icons.py
+          .android-venv/bin/python android/tools/check_android_source.py
       - name: Run real PackageManager archive-signing test on Android 10
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
