@@ -36,10 +36,12 @@ import android.net.http.SslError;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
+    // Streamlit Community Cloud resolves the hosted app from its native app hostname.
+    // Keep the UI on that origin; the compatibility Worker is reserved for update relay APIs.
     private static final String APP_URL =
-            "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev";
+            "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
     private static final String APP_HOST =
-            "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
+            "free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
     private static final String WEBVIEW_COMPAT_TAG = "AICouncilWebViewCompat";
     private static final String SUPABASE_AUTH_HOST =
             "wzhsilufajemyqtednie.supabase.co";
