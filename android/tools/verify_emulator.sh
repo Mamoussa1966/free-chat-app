@@ -174,7 +174,7 @@ echo "ANDROID_MAIN_ACTIVITY_TOP_RESUMED=PASS" >> artifacts/android-emulator/emul
 # a stale PASS from an earlier iteration if Android returns to Home afterwards.
 ui_drawn=0
 streamlit_dom_ready=0
-for attempt in $(seq 1 150); do
+for attempt in $(seq 1 240); do
   ui_drawn=0
   adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-latest.txt
   if grep -F 'topResumedActivity=ActivityRecord' artifacts/android-emulator/activity-state-latest.txt \
@@ -206,7 +206,7 @@ for attempt in $(seq 1 150); do
   if (( attempt % 5 == 0 )); then
     adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/webview-acceptance-log.txt
     if grep -F 'MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null \
-        && grep -F 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;notFound=false"' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null; then
+        && grep -F 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;appTitle=true;notFound=false"' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null; then
       streamlit_dom_ready=1
     fi
   fi
