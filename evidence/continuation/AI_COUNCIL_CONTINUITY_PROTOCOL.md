@@ -727,4 +727,4 @@ The owner confirmed that the actual AI Council UI now displays **1.0.24**. The s
 
 The fix removes the cached module-global version and reads `android/version.properties` on each `_render_main_room_shell()` render. No new APK or APK reinstall is necessary. The owner's screen confirmation is owner-attested; no independent runtime process SHA is claimed. Do not request another screenshot/confirmation, do not rerun successful checks without a real regression, and do not reopen unrelated closed gates.
 
-Standalone report: `evidence/continuation/20261214-android-version-badge-live-confirmation.md`; SHA-256: `607e681c5220f2b2162393069d38e9f79716faafb0711f0f247fa17fa2306123`.
+Standalone report: `evidence/continuation/20261214-android-version-badge-live-confirmation.md`; SHA-256: `327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f`.
