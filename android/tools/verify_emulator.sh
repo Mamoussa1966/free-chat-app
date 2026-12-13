@@ -87,12 +87,9 @@ for attempt in $(seq 1 150); do
       /Hist[[:space:]]+#0: ActivityRecord/ {
         in_main_activity = index($0, "com.mamoussa.aicouncil/.MainActivity") > 0
       }
-      in_main_activity && /reportedDrawn=true/ { drawn = 1 }
-      in_main_activity && /windows=\[Window\{/ && index($0, "com.mamoussa.aicouncil/com.mamoussa.aicouncil.MainActivity") > 0 {
-          && index($0, "com.mamoussa.aicouncil/com.mamoussa.aicouncil.MainActivity") > 0 {
-        main_window = 1
-      }
-      END { exit !(drawn && main_window) }
+      in_main_activity && /reportedDrawn=true/ { reported_drawn = 1 }
+      in_main_activity && /firstWindowDrawn=true/ { first_window_drawn = 1 }
+      END { exit !(reported_drawn && first_window_drawn) }
     ' artifacts/android-emulator/activity-state-latest.txt; then
     ui_drawn=1
   fi
