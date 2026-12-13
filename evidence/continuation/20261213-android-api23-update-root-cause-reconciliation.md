@@ -107,3 +107,16 @@ The exact run proves the signed, already-published v1.0.19 source APK upgraded i
 - API 26/API 35 remain closed and were not re-opened. G9 remains closed with its recorded residuals; owner decision remains `PUBLIC BETA — GO`.
 - The separate hosted WebView issue from run #49036955862 remains distinct: Worker health returned HTTP 200 while Worker/Streamlit page routes redirected HTTP 303 to Streamlit `/-/login`. It was not changed or claimed fixed by this native updater repair.
 - Strict $0 preserved. No paid API, provider inference, TLS bypass, Worker deployment/configuration mutation, secret, permission, billing, DNS, privacy, or user-data change occurred.
+
+
+---
+
+## Final Production-head API 23 acceptance — 2026-12-13
+
+- Production-triggered workflow [#49088431860](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49088431860) completed **SUCCESS** on exact Production SHA `ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd` at `2026-12-13T08:49:06Z`.
+- Acceptance job `150999198559`: SUCCESS. The emulator acceptance step, evidence upload, and job cleanup all completed successfully.
+- Final artifact [#16665731208](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49088431860/artifacts/16665731208), name `android-auto-update-api-23-49088431860-1`, size 2,485,965 bytes, SHA-256 `e2c354617384e1ba2927b13ebca0a9b1be8233ce675b95c3f937ecf42d410fec`.
+- The exact Production log reports status PASS, API level 23, source v1.0.19/versionCode 19, target v1.0.20/versionCode 20; native update button observed and tapped once; PackageInstaller Displayed event and rendered confirmation screen observed; PackageInstaller confirmation approved; target versionCode 20 installed; updated app relaunch PASS.
+- Live JobScheduler dump contains two registered WorkManager SystemJobService entries; periodic background update work PASS.
+- The same unattributed WebView X509Util warning is recorded as diagnostic only. Native updater acceptance passed without relaxing TLS or hostname verification.
+- This closes the additional Production push recheck. No more API 23 rerun is required. The exact Production commit and functional updater acceptance are PASS.
