@@ -186,10 +186,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    # GitHub-hosted Linux VMs do not expose KVM to this runner; Android Emulator
-    # requires explicit TCG software CPU emulation when hardware acceleration is absent.
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
+    # Android 15 UI acceptance must use the previously proven Google APIs + KVM
+    # configuration (PR #238/#240). TCG plus the ATD image caused system-service
+    # starvation and prevented the Activity window from being drawn.
     permissions:
       contents: read
     steps:
@@ -217,15 +216,27 @@ jobs:
           grep -F "APK_VARIANT=RELEASE" dist/apk-build-attestation.txt
           grep -F "APK_DEBUGGABLE=false" dist/apk-build-attestation.txt
 
+      - name: Enable KVM group permissions for the Android 15 release emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
       - name: Install and upgrade on a clean Android 15 emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 35
-          target: google_atd
+          target: google_apis
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           emulator-boot-timeout: 900
+          disable-linux-hw-accel: false
           disable-animations: false
           # android-emulator-runner splits multiline scripts into separate sh invocations.
           script: bash android/tools/verify_emulator.sh

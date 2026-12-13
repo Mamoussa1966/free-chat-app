@@ -84,6 +84,9 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Log.i(WEBVIEW_COMPAT_TAG,
+                "MAIN_ACTIVITY_ON_CREATE sdk=" + Build.VERSION.SDK_INT
+                        + " host=" + getAppHost());
 
         Window window = getWindow();
         window.setStatusBarColor(Color.rgb(20, 36, 59));
@@ -247,6 +250,9 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                String pageHost = Uri.parse(url).getHost();
+                Log.i(WEBVIEW_COMPAT_TAG,
+                        "WEBVIEW_MAIN_FRAME_STARTED host=" + (pageHost == null ? "none" : pageHost));
                 currentMainFrameUrl = url;
                 mainFrameLoadFailed = false;
                 // Every main-frame navigation can pass through another redirect/challenge page.
@@ -260,6 +266,9 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                String pageHost = Uri.parse(url).getHost();
+                Log.i(WEBVIEW_COMPAT_TAG,
+                        "WEBVIEW_MAIN_FRAME_FINISHED host=" + (pageHost == null ? "none" : pageHost));
                 progressBar.setProgress(100);
                 progressBar.setVisibility(View.GONE);
                 if (getAppHost().equals(Uri.parse(url).getHost())
@@ -292,6 +301,11 @@ public final class MainActivity extends Activity {
                                     errorPanel.setVisibility(View.VISIBLE);
                                     logCompatibilityPanelVisibility(checkedUrl);
                                 }
+
+                                // Streamlit mounts its .stApp root asynchronously after the
+                                // HTML onPageFinished callback. Poll only fixed DOM booleans and
+                                // stop immediately if this URL is no longer the active main frame.
+                                probeStreamlitDom(view, checkedUrl, 0);
                             }
                     );
                 }
@@ -451,6 +465,56 @@ public final class MainActivity extends Activity {
         progressBar.setVisibility(View.VISIBLE);
         webView.stopLoading();
         webView.loadUrl(getAppUrl());
+    }
+
+    private void probeStreamlitDom(WebView targetView, String checkedUrl, int attempt) {
+        if (targetView == null || !checkedUrl.equals(currentMainFrameUrl)) {
+            return;
+        }
+        targetView.evaluateJavascript(
+                "(function(){"
+                        + "var docs=[document];"
+                        + "for(var i=0;i<window.frames.length;i++){try{var frameDoc=window.frames[i].document;if(frameDoc)docs.push(frameDoc);}catch(e){}}"
+                        + "var root=false,main=false,mainContent=false,appTitle=false,notFound=false;"
+                        + "for(var j=0;j<docs.length;j++){var d=docs[j];"
+                        + "root=root||!!d.querySelector('.stAppViewContainer,.stApp');"
+                        + "main=main||!!d.querySelector('.stMain');"
+                        + "var c=d.querySelector('.stMainBlockContainer');"
+                        + "mainContent=mainContent||!!c&&c.innerText.trim().length>0;"
+                        + "appTitle=appTitle||((d.title||'').indexOf('AI Council')>=0);"
+                        + "var pageText=d.body?d.body.innerText:'';"
+                        + "notFound=notFound||pageText.indexOf('Unexpected Application Error')>=0||pageText.indexOf('404 Not Found')>=0;}"
+                        + "var frames=document.getElementsByTagName('iframe');var hosts=[];"
+                        + "for(var k=0;k<frames.length&&k<8;k++){try{var a=document.createElement('a');a.href=frames[k].src;hosts.push(a.host||'unknown');}catch(e){hosts.push('unknown');}}"
+                        + "var docTitle=encodeURIComponent(document.title||'');"
+                        + "return 'streamlitRoot='+(root?'true':'false')+';streamlitMain='+(main?'true':'false')"
+                        + "+';mainContent='+(mainContent?'true':'false')+';appTitle='+(appTitle?'true':'false')"
+                        + "+';notFound='+(notFound?'true':'false')+';frameCount='+frames.length+';frameHosts='+hosts.join(',')+';docTitle='+docTitle+';accessibleDocuments='+docs.length+';readyState='+document.readyState;"
+                        + "})()",
+                domResult -> {
+                    if (!checkedUrl.equals(currentMainFrameUrl)) {
+                        return;
+                    }
+                    boolean rendered = domResult != null
+                            && domResult.contains("streamlitRoot=true")
+                            && domResult.contains("streamlitMain=true")
+                            && domResult.contains("mainContent=true")
+                            && domResult.contains("appTitle=true")
+                            && domResult.contains("notFound=false");
+                    boolean errorPage = domResult != null && domResult.contains("notFound=true");
+                    if (rendered || errorPage || attempt >= 420) {
+                        Log.i(
+                                WEBVIEW_COMPAT_TAG,
+                                "STREAMLIT_DOM_ACCEPTANCE=" + domResult + ";attempt=" + attempt
+                        );
+                        return;
+                    }
+                    targetView.postDelayed(
+                            () -> probeStreamlitDom(targetView, checkedUrl, attempt + 1),
+                            1000L
+                    );
+                }
+        );
     }
 
     private void logCompatibilityPanelVisibility(String checkedUrl) {
@@ -648,6 +712,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Log.i(WEBVIEW_COMPAT_TAG, "MAIN_ACTIVITY_ON_RESUME");
         if (updateManager != null) {
             updateManager.onResume();
         }
@@ -655,6 +720,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        Log.i(WEBVIEW_COMPAT_TAG, "MAIN_ACTIVITY_ON_PAUSE");
         if (updateManager != null) {
             updateManager.onPause();
         }

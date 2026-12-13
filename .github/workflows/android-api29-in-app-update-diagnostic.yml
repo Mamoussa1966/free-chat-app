@@ -1,0 +1,87 @@
+name: Android 10 APK Signer Compatibility
+
+on:
+  pull_request:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "android/app/build.gradle.kts"
+      - "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
+      - "android/app/src/androidTest/**"
+      - ".github/workflows/android-api29-in-app-update-diagnostic.yml"
+      - "tests/test_android_update_contract.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-api29-signer-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android10-signer-compatibility:
+    name: Verify APK archive signer metadata on Android 10/API 29
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          gradle-version: "8.9"
+          cache-disabled: true
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(command -v sdkmanager)"
+          fi
+          set +o pipefail
+          yes | "$sdkmanager" --licenses >/dev/null
+          set -o pipefail
+          "$sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Generate launcher and store icons from the canonical logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv .android-venv
+          .android-venv/bin/python -m pip install --disable-pip-version-check pillow
+          .android-venv/bin/python android/tools/generate_icons.py
+          .android-venv/bin/python android/tools/check_android_source.py
+      - name: Run real PackageManager archive-signing test on Android 10
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 29
+          target: default
+          arch: x86
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          emulator-boot-timeout: 900
+          ram-size: 3072M
+          heap-size: 512M
+          disable-linux-hw-accel: true
+          disable-animations: true
+          # The emulator runner executes script lines as separate sh commands.
+          # Keep the loop and Gradle invocation in a checked-in Bash helper.
+          script: bash .github/scripts/run_android_api29_signer_test.sh
+      - name: Upload Android 10 instrumentation results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-api29-signer-compat-${{ github.run_id }}-${{ github.run_attempt }}
+          path: android/app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 14

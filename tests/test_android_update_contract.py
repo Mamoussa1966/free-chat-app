@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 import importlib.util
 import xml.etree.ElementTree as ET
 
@@ -34,6 +35,15 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'application-debuggable' in workflow
     assert 'Android 15 Emulator' in workflow
     assert "script: bash android/tools/verify_emulator.sh" in workflow
+    emulator_job = workflow.split("\n  emulator:", 1)[1].split("\n  publish:", 1)[0]
+    # Match the historically proven API 35 WebView/UI environment from PR #238/#240.
+    assert "Enable KVM group permissions for the Android 15 release emulator" in emulator_job
+    assert "sudo udevadm trigger --name-match=kvm" in emulator_job
+    assert "test -r /dev/kvm && test -w /dev/kvm" in emulator_job
+    assert "target: google_apis" in emulator_job
+    assert "target: google_atd" not in emulator_job
+    assert "disable-linux-hw-accel: false" in emulator_job
+    assert "ANDROID_I_WANT_MY_TCG" not in emulator_job
     # Animation toggling triggered an ADB system-service broken pipe after emulator boot.
     assert "disable-animations: false" in workflow
     # Re-running only the emulator job increments run_attempt; its build artifact
@@ -50,6 +60,23 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'grep -F "versionCode=$release_version_code"' in emulator_script
     assert 'IN_PLACE_UPDATE=android-v${previous_version_name}_TO_android-v${release_version_name}_PASS' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
+    assert 'adb shell dumpsys activity exit-info com.mamoussa.aicouncil' in emulator_script
+    assert 'native_app_host="$(sed -n' in emulator_script
+    assert 'adb shell dumpsys connectivity' in emulator_script
+    assert "grep -q 'INTERNET'" in emulator_script
+    assert "grep -q 'VALIDATED'" in emulator_script
+    assert 'adb shell ping -c 1 -W 3 "$native_app_host"' in emulator_script
+    assert 'ANDROID_NETWORK_VALIDATED=PASS' in emulator_script
+    assert 'STREAMLIT_HOST_DNS_RESOLUTION=PASS' in emulator_script
+    assert emulator_script.index('ANDROID_NETWORK_VALIDATED=PASS') < emulator_script.index('adb shell am start -n com.mamoussa.aicouncil/.MainActivity')
+    syntax_check = subprocess.run(
+        ["bash", "-n"],
+        input=emulator_script,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert syntax_check.returncode == 0, syntax_check.stderr
 
 
 def test_android_version_file_is_the_single_release_version_source():
@@ -85,9 +112,12 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "AndroidUpdateRelay.validateAssetUrl",
         "AndroidUpdateRelay.openHttpsStream",
         'MessageDigest.getInstance("SHA-256")',
-        "getPackageArchiveInfo(",
+        "AndroidUpdateSignatureVerifier.getArchivePackageInfo(",
+        "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(",
+        "AndroidUpdateSignatureVerifier.signatures(installed)",
+        "AndroidUpdateSignatureVerifier.signatures(candidate)",
+        "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)",
         "versionCode(candidate) != expectedVersionCode",
-        "currentSignatures[0].equals(candidateSignatures[0])",
         "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
         "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
         "session.commit(statusPendingIntent.getIntentSender())",
@@ -118,6 +148,17 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java"
     ).read_text(encoding="utf-8")
     assert ".putBoolean(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP, true)" in worker_source
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in worker_source
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in worker_source
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)" in worker_source
+    assert "getPackageArchiveInfo(" not in worker_source
+    signature_verifier = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateSignatureVerifier.java"
+    ).read_text(encoding="utf-8")
+    assert "PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES" in signature_verifier
+    assert "currentSigners != null && currentSigners.length > 0" in signature_verifier
+    assert "info.signatures == null ? new Signature[0] : info.signatures" in signature_verifier
+    assert "hasMatchingSingleSigner" in signature_verifier
     assert "addJavascriptInterface(" not in source
     assert "http://" not in source
 
@@ -144,6 +185,15 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "UpdateCheckWorker.schedule(this)" in activity
     assert "POST_NOTIFICATIONS" in activity
     assert "notification_permission_asked" in activity
+    assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
+    assert "stAppViewContainer" in activity
+    assert "stMain" in activity
+    assert "stMainBlockContainer" in activity
+    assert "innerText.trim().length>0" in activity
+    assert "appTitle=" in activity
+    assert "pageText.indexOf('Unexpected Application Error')" in activity
+    assert "pageText.indexOf('404 Not Found')" in activity
+    assert "streamlitRoot=" in activity and "streamlitMain=" in activity and "mainContent=" in activity
     strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
     assert "update_waiting_install_confirmation" in strings
     assert "update_install_aborted" in strings
@@ -161,6 +211,14 @@ def test_package_installer_update_permission_and_status_receiver_are_declared():
     assert 'android:name=".UpdateInstallReceiver"' in manifest
     assert 'android:exported="false"' in manifest
     assert "PackageInstaller.STATUS_PENDING_USER_ACTION" in receiver
+    assert "PACKAGE_INSTALL_CALLBACK" in receiver
+    assert "PACKAGE_INSTALL_PENDING_USER_ACTION" in receiver
+    assert "PACKAGE_INSTALL_CONFIRMATION_INTENT_MISSING" in receiver
+    assert "PACKAGE_INSTALL_SUCCESS" in receiver
+    assert "PACKAGE_INSTALL_FAILURE" in receiver
+    assert "EXTRA_STATUS_MESSAGE" in receiver
+    assert "statusMessagePresent=" in receiver
+    assert "INSTALL_FAILED_ABORTED" in receiver
     assert "version_match = re.fullmatch(r\"1\\.0\\.(\\d+)\"" in checker
     assert "version_code == version_match.group(1)" in checker
     assert '"20"' not in checker and '"1.0.20"' not in checker
@@ -184,7 +242,11 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "NetworkType.CONNECTED" in worker
     assert "downloadAndVerifyApk" in worker
     assert 'MessageDigest.getInstance("SHA-256")' in worker
-    assert "getPackageArchiveInfo(" in worker and "getApkContentsSigners()" in worker
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in worker
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in worker
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)" in worker
+    assert "getPackageArchiveInfo(" not in worker
+    assert "getApkContentsSigners()" not in worker
     assert "PREF_PENDING_APK" in worker and "NotificationManager" in worker
     assert "POST_NOTIFICATIONS" in worker
     assert "restorePendingUpdate()" in manager and "PREF_PENDING_REQUIRES_TAP" in manager
@@ -547,3 +609,109 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "webViewModuleSupportCheckStarted = false" in activity
     assert "حدّث Android System WebView أو Google Chrome" in strings
     assert "web_load_open_browser" in strings
+
+
+def test_android_archive_signer_lookup_uses_modern_and_legacy_metadata():
+    verifier = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateSignatureVerifier.java"
+    ).read_text(encoding="utf-8")
+    manager = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
+    ).read_text(encoding="utf-8")
+    worker = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java"
+    ).read_text(encoding="utf-8")
+    assert "PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES" in verifier
+    assert "currentSigners != null && currentSigners.length > 0" in verifier
+    assert "info.signatures == null ? new Signature[0] : info.signatures" in verifier
+    assert "installedSigners.length == 1" in verifier
+    assert "candidateSigners.length == 1" in verifier
+    assert "installedSigners[0].equals(candidateSigners[0])" in verifier
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in manager
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in manager
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)" in manager
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in worker
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in worker
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)" in worker
+    assert "UPDATE_SIGNER_METADATA" in manager
+    assert "BACKGROUND_UPDATE_SIGNER_METADATA" in worker
+
+
+def test_android_api29_instrumented_signer_compatibility_runs_only_api29():
+    workflow = (
+        ROOT / ".github" / "workflows" / "android-api29-in-app-update-diagnostic.yml"
+    ).read_text(encoding="utf-8")
+    emulator_script = (
+        ROOT / ".github/scripts/run_android_api29_signer_test.sh"
+    ).read_text(encoding="utf-8")
+    gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+    instrumented_test = (
+        ROOT / "android/app/src/androidTest/java/com/mamoussa/aicouncil/"
+        "AndroidUpdateSignerCompatibilityTest.java"
+    ).read_text(encoding="utf-8")
+    assert "androidx.test.runner.AndroidJUnitRunner" in gradle
+    assert 'androidTestImplementation("androidx.test:runner:1.6.2")' in gradle
+    assert 'androidTestImplementation("androidx.test.ext:junit:1.2.1")' in gradle
+    assert "AndroidUpdateSignatureVerifier.archiveSigningFlags()" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.installedPackageFlags()" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, archive)" in instrumented_test
+    assert "legacyArchiveSignatureFallbackAndSingleSignerPolicyRemainStrict" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.signatures(legacyArchive)" in instrumented_test
+    assert "assertFalse(AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(" in instrumented_test
+    assert "legacyArchiveSignatureFallbackAndSingleSignerPolicyRemainStrict" in instrumented_test
+    assert "api-level: 29" in workflow
+    assert "bash .github/scripts/run_android_api29_signer_test.sh" in workflow
+    assert "connectedDebugAndroidTest" in emulator_script
+    assert "ANDROID_API29_DEVICE_READY=PASS" in emulator_script
+    assert "api-level: 23" not in workflow
+    assert "api-level: 26" not in workflow
+    assert "api-level: 35" not in workflow
+
+def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_activity():
+    script = (
+        ROOT / "android/tools/verify_emulator.sh"
+    ).read_text(encoding="utf-8")
+    activity = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    assert "adb shell am start -n com.mamoussa.aicouncil/.MainActivity" in script
+    assert "adb shell am start -W" not in script
+    assert "MAIN_ACTIVITY_LAUNCH_REQUEST=DISPATCHED" in script
+    assert "for attempt in $(seq 1 90)" in script
+    assert "timeout 3s adb shell dumpsys activity activities" in script
+    assert "topResumedActivity=ActivityRecord" in script
+    assert "activity-start-debug.txt" in script
+    assert "application-exit-info.txt" in script
+    assert "in_main_activity && /reportedDrawn=true/" not in script
+    assert "in_activity && /reportedDrawn=true/" in script
+    assert "in_activity && /firstWindowDrawn=true/" in script
+    assert "in_activity && /state=RESUMED/" in script
+    assert "        /ActivityRecord/ {" in script
+    assert "ui_drawn=0" in script
+    assert "windows=" not in script
+    assert "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN" in script
+    assert 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;appTitle=true;notFound=false' in script
+    assert 'ANDROID_APP_WINDOW_DRAWN=PASS' in script
+    assert 'STREAMLIT_DOM_ACCEPTANCE=PASS' in script
+    assert 'android-emulator/webview-acceptance-log.txt' in script
+    assert ".stAppViewContainer,.stApp" in activity
+    assert ".stMain" in activity and ".stMainBlockContainer" in activity
+    assert "AI Council" in activity and "appTitle=" in activity
+    assert "frameCount=" in activity and "frameHosts=" in activity
+    assert "accessibleDocuments=" in activity
+    assert "for attempt in $(seq 1 240)" in script
+    assert "MAIN_ACTIVITY_ON_CREATE sdk=" in activity
+    assert "MAIN_ACTIVITY_ON_RESUME" in activity
+    assert "MAIN_ACTIVITY_ON_PAUSE" in activity
+    assert "WEBVIEW_MAIN_FRAME_STARTED host=" in activity
+    assert "WEBVIEW_MAIN_FRAME_FINISHED host=" in activity
+    assert "probeStreamlitDom(view, checkedUrl, 0)" in activity
+    assert "targetView.postDelayed(" in activity
+    assert "attempt >= 420" in activity
+    assert "if (!checkedUrl.equals(currentMainFrameUrl))" in activity
+    assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
+    assert "pageText.indexOf('Unexpected Application Error')" in activity
+    assert "pageText.indexOf('404 Not Found')" in activity

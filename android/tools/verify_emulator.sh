@@ -64,18 +64,185 @@ adb logcat -c
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
   adb shell pm grant com.mamoussa.aicouncil android.permission.POST_NOTIFICATIONS || true
 fi
-adb shell am start -n com.mamoussa.aicouncil/.MainActivity | tee artifacts/android-emulator/activity-launch.txt
+adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt
+grep -F 'package:' artifacts/android-emulator/installed-package-path.txt
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.mamoussa.aicouncil > artifacts/android-emulator/resolved-launch-activity.txt
+cat artifacts/android-emulator/resolved-launch-activity.txt
+grep -F 'com.mamoussa.aicouncil/.MainActivity' artifacts/android-emulator/resolved-launch-activity.txt
+
+# Android 15 may report sys.boot_completed before its active Internet network is
+# validated. The prior run launched Streamlit immediately after boot and captured
+# WebView ERROR_HOST_LOOKUP (-2); ConnectivityService only reported VALIDATED
+# minutes later. Require both an INTERNET+VALIDATED network and DNS resolution
+# for the exact native Streamlit host before first navigation.
+native_app_host="$(sed -n '/STREAMLIT_APP_HOST =/{n;s/^[[:space:]]*"\([^"]*\)".*/\1/p;}' android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java)"
+if [[ -z "$native_app_host" ]]; then
+  echo "ANDROID_EMULATOR_BLOCKED: could not resolve the native Streamlit host from MainActivity."
+  exit 1
+fi
+network_deadline=$((SECONDS + 300))
+network_stable_since=0
+network_ready=0
+while (( SECONDS < network_deadline )); do
+  timeout 10s adb shell dumpsys connectivity > artifacts/android-emulator/connectivity-before-launch.txt 2>&1 || true
+  connectivity_validated=0
+  if grep -q 'INTERNET' artifacts/android-emulator/connectivity-before-launch.txt \
+      && grep -q 'VALIDATED' artifacts/android-emulator/connectivity-before-launch.txt; then
+    connectivity_validated=1
+  fi
+
+  dns_probe="$(timeout 8s adb shell ping -c 1 -W 3 "$native_app_host" 2>&1 || true)"
+  printf '%s\n' "$dns_probe" > artifacts/android-emulator/native-host-dns-probe.txt
+  host_dns_resolved=0
+  if grep -Eiq '^PING[[:space:]].*\([0-9a-fA-F:.]+\)' artifacts/android-emulator/native-host-dns-probe.txt; then
+    host_dns_resolved=1
+  fi
+
+  if [[ "$connectivity_validated" == "1" && "$host_dns_resolved" == "1" ]]; then
+    if (( network_stable_since == 0 )); then
+      network_stable_since=$SECONDS
+    elif (( SECONDS - network_stable_since >= 10 )); then
+      network_ready=1
+      break
+    fi
+  else
+    network_stable_since=0
+  fi
+  sleep 5
+done
+if [[ "$network_ready" != "1" ]]; then
+  echo "ANDROID_NETWORK_VALIDATED=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  echo "STREAMLIT_HOST_DNS_RESOLUTION=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  adb shell getprop > artifacts/android-emulator/system-properties.txt 2>&1 || true
+  adb shell settings get global private_dns_mode > artifacts/android-emulator/private-dns-mode.txt 2>&1 || true
+  adb shell settings get global private_dns_specifier > artifacts/android-emulator/private-dns-specifier.txt 2>&1 || true
+  adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt 2>&1 || true
+  echo "ANDROID_EMULATOR_BLOCKED: Android Internet validation and native Streamlit host DNS were not stable before launch."
+  exit 1
+fi
+echo "ANDROID_NETWORK_VALIDATED=PASS" >> artifacts/android-emulator/emulator-result.txt
+echo "STREAMLIT_HOST_DNS_RESOLUTION=PASS" >> artifacts/android-emulator/emulator-result.txt
+
+# Do not use synchronous am start -W: on a cold Android 15/WebView boot it can
+# time out even though ActivityManager is still starting the requested Activity.
+# Dispatch explicitly, then decide from ActivityManager state, not from the wait result.
+launch_command_ok=1
+if ! adb shell am start -n com.mamoussa.aicouncil/.MainActivity > artifacts/android-emulator/activity-launch.txt 2>&1; then
+  launch_command_ok=0
+fi
+cat artifacts/android-emulator/activity-launch.txt
+if [[ "$launch_command_ok" == "1" ]]; then
+  echo "MAIN_ACTIVITY_LAUNCH_REQUEST=DISPATCHED" >> artifacts/android-emulator/emulator-result.txt
+else
+  echo "MAIN_ACTIVITY_LAUNCH_REQUEST=COMMAND_ERROR" >> artifacts/android-emulator/emulator-result.txt
+fi
+
+# Give Android a bounded launch window (up to 7.5 minutes worst case) to attach the process and resume the exact app
+# Activity. Polling is bounded; every failure path saves logs, window state and
+# a screenshot so a runner timeout cannot erase the diagnostic evidence.
 launched=0
-for attempt in $(seq 1 60); do
-  if adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F 'com.mamoussa.aicouncil' >/dev/null; then
-    launched=1
+for attempt in $(seq 1 90); do
+  if timeout 3s adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-launch-latest.txt 2>/dev/null; then
+    if grep -F 'topResumedActivity=ActivityRecord' artifacts/android-emulator/activity-state-launch-latest.txt | grep -F 'com.mamoussa.aicouncil/.MainActivity' >/dev/null; then
+      launched=1
+      cp artifacts/android-emulator/activity-state-launch-latest.txt artifacts/android-emulator/activity-state-launch.txt
+      break
+    fi
+  fi
+
+  if (( attempt % 15 == 0 )); then
+    adb logcat -d -s AICouncilWebViewCompat:I AndroidRuntime:E > artifacts/android-emulator/activity-start-debug.txt 2>/dev/null || true
+    echo "ANDROID_MAIN_ACTIVITY_START_WAIT attempt=$attempt"
+  fi
+  sleep 2
+done
+if [[ "$launched" != "1" ]]; then
+  echo "ANDROID_MAIN_ACTIVITY_TOP_RESUMED=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  adb shell dumpsys activity activities > artifacts/android-emulator/activity-state.txt || true
+  adb shell dumpsys window windows > artifacts/android-emulator/window-manager-state.txt || true
+  adb shell dumpsys activity exit-info com.mamoussa.aicouncil > artifacts/android-emulator/application-exit-info.txt 2>&1 || true
+  adb logcat -d -t 12000 > artifacts/android-emulator/logcat.txt || true
+  adb logcat -d -s AICouncilWebViewCompat:I AndroidRuntime:E > artifacts/android-emulator/activity-start-debug.txt 2>/dev/null || true
+  adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png || true
+  echo "ANDROID_EMULATOR_BLOCKED: MainActivity did not become top-resumed within the bounded launch window."
+  exit 1
+fi
+echo "ANDROID_MAIN_ACTIVITY_TOP_RESUMED=PASS" >> artifacts/android-emulator/emulator-result.txt
+
+# Require a single current snapshot proving the same MainActivity is top-resumed,
+# has state=RESUMED, reportedDrawn=true, and firstWindowDrawn=true. Do not retain
+# a stale PASS from an earlier iteration if Android returns to Home afterwards.
+ui_drawn=0
+streamlit_dom_ready=0
+for attempt in $(seq 1 240); do
+  ui_drawn=0
+  adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-latest.txt
+  if grep -F 'topResumedActivity=ActivityRecord' artifacts/android-emulator/activity-state-latest.txt \
+      | grep -F 'com.mamoussa.aicouncil/.MainActivity' >/dev/null \
+      && awk '
+        function finish_record() {
+          if (in_activity && reported_drawn && first_window_drawn && activity_resumed) {
+            drawn = 1
+          }
+        }
+        /ActivityRecord/ {
+          finish_record()
+          in_activity = index($0, "com.mamoussa.aicouncil/.MainActivity") > 0
+          reported_drawn = 0
+          first_window_drawn = 0
+          activity_resumed = 0
+        }
+        in_activity && /reportedDrawn=true/ { reported_drawn = 1 }
+        in_activity && /firstWindowDrawn=true/ { first_window_drawn = 1 }
+        in_activity && /state=RESUMED/ { activity_resumed = 1 }
+        END {
+          finish_record()
+          exit !drawn
+        }
+      ' artifacts/android-emulator/activity-state-latest.txt; then
+    ui_drawn=1
+  fi
+
+  if (( attempt % 5 == 0 )); then
+    adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/webview-acceptance-log.txt
+    if grep -F 'MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null \
+        && grep -F 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;appTitle=true;notFound=false' artifacts/android-emulator/webview-acceptance-log.txt >/dev/null; then
+      streamlit_dom_ready=1
+    fi
+  fi
+
+  if [[ "$ui_drawn" == "1" && "$streamlit_dom_ready" == "1" ]]; then
     break
   fi
   sleep 2
 done
-test "$launched" = "1"
-adb shell dumpsys activity activities > artifacts/android-emulator/activity-state.txt
+
+mv artifacts/android-emulator/activity-state-latest.txt artifacts/android-emulator/activity-state.txt
+if [[ "$ui_drawn" != "1" || "$streamlit_dom_ready" != "1" ]]; then
+  echo "ANDROID_APP_WINDOW_DRAWN=$([[ "$ui_drawn" == "1" ]] && echo PASS || echo FAIL)" >> artifacts/android-emulator/emulator-result.txt
+  echo "STREAMLIT_DOM_ACCEPTANCE=$([[ "$streamlit_dom_ready" == "1" ]] && echo PASS || echo FAIL)" >> artifacts/android-emulator/emulator-result.txt
+  if grep -F 'MAIN_ACTIVITY_ON_CREATE' <(adb logcat -d -s AICouncilWebViewCompat:I) >/dev/null; then
+    echo "MAIN_ACTIVITY_ON_CREATE=PASS" >> artifacts/android-emulator/emulator-result.txt
+  else
+    echo "MAIN_ACTIVITY_ON_CREATE=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  fi
+  adb shell dumpsys window windows > artifacts/android-emulator/window-manager-state.txt || true
+  adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt
+  adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png || true
+  # Preserve root-cause evidence for an Activity that resumes but never gets a
+  # first window draw. This distinguishes app exit/crash from an overloaded emulator.
+  adb shell dumpsys activity exit-info com.mamoussa.aicouncil > artifacts/android-emulator/application-exit-info.txt 2>&1 || true
+  adb shell dumpsys cpuinfo > artifacts/android-emulator/system-cpuinfo.txt 2>&1 || true
+  adb shell dumpsys meminfo com.mamoussa.aicouncil > artifacts/android-emulator/application-memory-info.txt 2>&1 || true
+  adb shell cmd webviewupdate getCurrentWebViewPackage > artifacts/android-emulator/webview-provider.txt 2>&1 || true
+  adb shell ps -A > artifacts/android-emulator/process-list.txt 2>&1 || true
+  echo "ANDROID_EMULATOR_BLOCKED: current MainActivity draw state and native Streamlit DOM readiness must both pass."
+  exit 1
+fi
+
 grep -E 'mResumedActivity|topResumedActivity' artifacts/android-emulator/activity-state.txt | grep -F 'com.mamoussa.aicouncil'
+echo "ANDROID_APP_WINDOW_DRAWN=PASS" >> artifacts/android-emulator/emulator-result.txt
+echo "STREAMLIT_DOM_ACCEPTANCE=PASS" >> artifacts/android-emulator/emulator-result.txt
 adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/installed-package-state.txt
 grep -F "versionCode=$release_version_code" artifacts/android-emulator/installed-package-state.txt
 adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt
@@ -83,11 +250,13 @@ adb shell pm get-app-links com.mamoussa.aicouncil > artifacts/android-emulator/a
 adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt
 grep -F "androidx.work.impl.background.systemjob.SystemJobService" artifacts/android-emulator/background-work-schedule.txt
 echo "BACKGROUND_PERIODIC_UPDATE_WORK=REGISTERED" >> artifacts/android-emulator/emulator-result.txt
-adb shell uiautomator dump /sdcard/ai-council-window.xml >/dev/null 2>&1 || true
-adb pull /sdcard/ai-council-window.xml artifacts/android-emulator/window-hierarchy.xml >/dev/null 2>&1 || true
+adb shell uiautomator dump /sdcard/ai-council-window.xml >/dev/null 2>&1
+adb pull /sdcard/ai-council-window.xml artifacts/android-emulator/window-hierarchy.xml >/dev/null
+test -s artifacts/android-emulator/window-hierarchy.xml
 adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png
 test -s artifacts/android-emulator/installed-app-first-view.png
-adb logcat -d -t 5000 > artifacts/android-emulator/logcat.txt
+cp artifacts/android-emulator/webview-acceptance-log.txt artifacts/android-emulator/webview-acceptance-log-final.txt
+adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt
 if grep -A 10 "FATAL EXCEPTION" artifacts/android-emulator/logcat.txt | grep -F "com.mamoussa.aicouncil" >/dev/null; then
   echo "ANDROID_RUNTIME_FATAL_EXCEPTION=FAIL"
   exit 1

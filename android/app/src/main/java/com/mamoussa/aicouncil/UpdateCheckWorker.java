@@ -213,10 +213,16 @@ public final class UpdateCheckWorker extends Worker {
     private void validateInstalledPackage(Context context, File apkFile, long expectedVersion)
             throws Exception {
         PackageManager manager = context.getPackageManager();
-        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
-        PackageInfo installed = manager.getPackageInfo(context.getPackageName(), flags);
-        PackageInfo candidate = manager.getPackageArchiveInfo(apkFile.getAbsolutePath(), flags);
+        // Keep the periodic updater on the exact same archive flags and signer fallback
+        // as the foreground button flow; do not allow the two update paths to drift.
+        PackageInfo installed = AndroidUpdateSignatureVerifier.getInstalledPackageInfo(
+                manager,
+                context.getPackageName()
+        );
+        PackageInfo candidate = AndroidUpdateSignatureVerifier.getArchivePackageInfo(
+                manager,
+                apkFile
+        );
         if (candidate == null || !context.getPackageName().equals(candidate.packageName)) {
             throw new IOException("The downloaded package is not AI Council.");
         }
@@ -224,10 +230,20 @@ public final class UpdateCheckWorker extends Worker {
                 || versionCode(candidate) <= versionCode(installed)) {
             throw new IOException("The downloaded package version is not a valid upgrade.");
         }
-        Signature[] installedSigners = signatures(installed);
-        Signature[] candidateSigners = signatures(candidate);
-        if (installedSigners.length != 1 || candidateSigners.length != 1
-                || !installedSigners[0].equals(candidateSigners[0])) {
+        Signature[] installedSigners = AndroidUpdateSignatureVerifier.signatures(installed);
+        Signature[] candidateSigners = AndroidUpdateSignatureVerifier.signatures(candidate);
+        Log.i(TAG,
+                "BACKGROUND_UPDATE_SIGNER_METADATA sdk=" + Build.VERSION.SDK_INT
+                        + " archiveFlags=" + AndroidUpdateSignatureVerifier.archiveSigningFlags()
+                        + " archiveSignerCount=" + candidateSigners.length
+                        + " archiveLegacySignerCount="
+                        + (candidate.signatures == null ? 0 : candidate.signatures.length)
+                        + " installedSignerCount=" + installedSigners.length
+        );
+        if (!AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)) {
+            Log.w(TAG, "BACKGROUND_UPDATE_SIGNER_MISMATCH installedSignerCount="
+                    + installedSigners.length + " candidateSignerCount="
+                    + candidateSigners.length);
             throw new IOException("The downloaded package signing certificate does not match.");
         }
     }
@@ -235,14 +251,6 @@ public final class UpdateCheckWorker extends Worker {
     private long versionCode(PackageInfo info) {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
                 ? info.getLongVersionCode() : info.versionCode;
-    }
-
-    @SuppressWarnings("deprecation")
-    private Signature[] signatures(PackageInfo info) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && info.signingInfo != null) {
-            return info.signingInfo.getApkContentsSigners();
-        }
-        return info.signatures == null ? new Signature[0] : info.signatures;
     }
 
     private void postUpdateNotification(Context context, long versionCode) {

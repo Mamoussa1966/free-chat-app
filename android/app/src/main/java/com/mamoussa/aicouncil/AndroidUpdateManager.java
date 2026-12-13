@@ -472,19 +472,19 @@ public final class AndroidUpdateManager {
 
     private void validateApkForInstalledPackage(File apkFile, long expectedVersionCode) throws Exception {
         PackageManager packageManager = activity.getPackageManager();
-        int signingFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                ? PackageManager.GET_SIGNING_CERTIFICATES
-                : PackageManager.GET_SIGNATURES;
-
-        PackageInfo candidate = packageManager.getPackageArchiveInfo(
-                apkFile.getAbsolutePath(),
-                signingFlags
+        // Both foreground and WorkManager flows use the same PackageManager signer rules.
+        PackageInfo candidate = AndroidUpdateSignatureVerifier.getArchivePackageInfo(
+                packageManager,
+                apkFile
         );
         if (candidate == null || !activity.getPackageName().equals(candidate.packageName)) {
             throw new IOException(activity.getString(R.string.update_wrong_package));
         }
 
-        PackageInfo installed = packageManager.getPackageInfo(activity.getPackageName(), signingFlags);
+        PackageInfo installed = AndroidUpdateSignatureVerifier.getInstalledPackageInfo(
+                packageManager,
+                activity.getPackageName()
+        );
         if (versionCode(candidate) != expectedVersionCode) {
             throw new IOException(activity.getString(R.string.update_version_mismatch));
         }
@@ -492,11 +492,20 @@ public final class AndroidUpdateManager {
             throw new IOException(activity.getString(R.string.update_not_newer));
         }
 
-        Signature[] currentSignatures = signatures(installed);
-        Signature[] candidateSignatures = signatures(candidate);
-        if (currentSignatures.length != 1
-                || candidateSignatures.length != 1
-                || !currentSignatures[0].equals(candidateSignatures[0])) {
+        Signature[] currentSignatures = AndroidUpdateSignatureVerifier.signatures(installed);
+        Signature[] candidateSignatures = AndroidUpdateSignatureVerifier.signatures(candidate);
+        Log.i(TAG,
+                "UPDATE_SIGNER_METADATA sdk=" + Build.VERSION.SDK_INT
+                        + " archiveFlags=" + AndroidUpdateSignatureVerifier.archiveSigningFlags()
+                        + " archiveSignerCount=" + candidateSignatures.length
+                        + " archiveLegacySignerCount="
+                        + (candidate.signatures == null ? 0 : candidate.signatures.length)
+                        + " installedSignerCount=" + currentSignatures.length
+        );
+        if (!AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)) {
+            Log.w(TAG, "UPDATE_SIGNER_MISMATCH installedSignerCount="
+                    + currentSignatures.length + " candidateSignerCount="
+                    + candidateSignatures.length);
             throw new IOException(activity.getString(R.string.update_signing_mismatch));
         }
     }
@@ -586,14 +595,6 @@ public final class AndroidUpdateManager {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
                 ? info.getLongVersionCode()
                 : info.versionCode;
-    }
-
-    @SuppressWarnings("deprecation")
-    private Signature[] signatures(PackageInfo info) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && info.signingInfo != null) {
-            return info.signingInfo.getApkContentsSigners();
-        }
-        return info.signatures == null ? new Signature[0] : info.signatures;
     }
 
     private String sha256(File file) throws Exception {
