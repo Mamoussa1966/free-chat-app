@@ -11520,3 +11520,19 @@ This addendum supersedes the earlier PR #274 state above for the current head on
 - Previous parent-head API29 instrumentation #49158989121 passed 2/2. Current-head signer run remains pending.
 - Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7679886107
 - PR #274 remains OPEN / UNMERGED. Production is unchanged at `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; public v1.0.23 remains current; v1.0.24 unpublished. Strict $0; no DNS/private-DNS/TLS/Worker/Cloudflare/secrets/permissions/account/billing/user-data changes. Previous API23/API26/API35/G9 closure decisions unchanged.
+
+
+---
+
+## ANDROID 15 STREAMLIT DOM SELECTOR ROOT CAUSE — 2026-12-13
+
+- PR #274 current exact head: `399fa29e666b03ee1357a900a24cd6cc4918a6d6`; Production remains `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; public release remains `android-v1.0.23`.
+- On parent head `6d738f5d67e54629ea303711abc829e992c853fc`, the Android15 emulator screenshot was the actual Streamlit AI Council app (not black, not Android Home and not a 404). MainActivity was top-resumed and its window drawn; main-frame navigation used the native Streamlit host; WebView module support was available; the acceptance probe still reported `stApp=false;notFound=false`.
+- Production `requirements.txt` pins `streamlit==1.66.1`. Upstream Streamlit 1.66.1 `AppView.tsx` renders root/main containers using `data-testid="stAppViewContainer"`, `data-testid="stMain"`, and `data-testid="stMainBlockContainer"`. Its current app DOM does not guarantee the legacy `.stApp` class. Thus the sole failed marker was an obsolete selector in the acceptance probe, a false-negative rather than app failure or HTTP 404.
+- PR #274 corrects this at the Java WebView probe: requires Streamlit root, main, nonempty main content, and `notFound=false`. The emulator acceptance grep expects all four exact boolean markers; contract tests assert the stable Streamlit test IDs and main content requirement.
+- A first CI run exposed only an over-escaped Python assertion (1 failed, 1,324 passed, 3 skipped); this was corrected in the next commit. The exact current head's AI Council CI run #49163165487 is SUCCESS: 1,325 passed, 3 skipped. Native Streamlit Origin #49163165352 and Catalog Visual #49163165396 are SUCCESS.
+- Android Release build job in run #49163165471 is SUCCESS; its API35 emulator job #151237383196 is still IN_PROGRESS at checkpoint. Android10/API29 signer instrumentation #49163165372 is still IN_PROGRESS at checkpoint. Do not merge until both exact-head results are inspected and successful, including the Android15 screenshot and DOM marker.
+- Issue #79 latest root-cause checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7680375313
+- Physical handset `STATUS_FAILURE_ABORTED` remains UNATTRIBUTED. PR #274's shared signer fix and API29 PackageManager test do not alone prove PackageInstaller E2E or attribute a physical OEM/system abort. Post-release owner-signed API29 updater/PackageInstaller acceptance is required after Production release.
+- PR #274 remains OPEN / UNMERGED; Production unchanged; v1.0.24 not published. PR artifacts signed with disposable CI material are never distributable.
+- Strict $0; no Cloudflare/Worker deployment or configuration, DNS/TLS changes, secrets, permissions, billing, account or user-data changes. API23/API26/API35/G9 prior closure decisions remain unchanged.
