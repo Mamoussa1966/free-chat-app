@@ -64,8 +64,6 @@ def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_ver
     assert "الإصدار {android_app_version}" in render_source
 
 
-
-
 def test_android_version_reader_observes_property_updates_between_renders(tmp_path, monkeypatch):
     import main
 
@@ -74,10 +72,10 @@ def test_android_version_reader_observes_property_updates_between_renders(tmp_pa
     version_path = android_dir / "version.properties"
     monkeypatch.setattr(main, "__file__", str(tmp_path / "main.py"))
 
-    version_path.write_text("appVersionCode=24\\nappVersionName=1.0.24\\n", encoding="utf-8")
+    version_path.write_text("appVersionCode=24\nappVersionName=1.0.24\n", encoding="utf-8")
     assert main._load_android_app_version() == "1.0.24"
 
-    version_path.write_text("appVersionCode=25\\nappVersionName=1.0.25\\n", encoding="utf-8")
+    version_path.write_text("appVersionCode=25\nappVersionName=1.0.25\n", encoding="utf-8")
     assert main._load_android_app_version() == "1.0.25"
 
 def test_release_guard_only_allows_the_exact_branded_app_entrypoint():
