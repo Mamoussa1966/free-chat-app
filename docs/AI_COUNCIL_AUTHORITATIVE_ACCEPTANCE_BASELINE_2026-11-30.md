@@ -11287,3 +11287,21 @@ This addendum is independent of, and does not reopen, the prior API 23 warning-v
 - API 26, API 35 and G9 remain closed. No Cloudflare source/route/configuration, TLS policy, secrets, permissions, DNS, billing/account settings or user data changed. Strict $0 preserved. No paid APIs or AI provider calls occurred.
 
 Standalone investigation: `evidence/continuation/20261213-android-worker-origin-404-root-cause-and-v1.0.23-resolution.md`.
+
+
+## Post-checkpoint finalization — 2026-12-13T16:06:14Z
+
+The Production Catalog Download Visual Acceptance workflow **#49131664254** completed **SUCCESS** on exact Production HEAD `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; job `151135931827` completed successfully.
+
+The completed real-user path recorded:
+
+- Catalog version `1.0.23` and download-page link matched the published release.
+- The live catalog download button downloaded the actual APK; its SHA-256 was `543853b128700e4df9cc6c3f06e9a270f583157e4070dd932e7a31e530c8f7c0`, identical to the published release APK.
+- Android share-page fallback initiated a download; its SHA-256 was the same `543853b128700e4df9cc6c3f06e9a270f583157e4070dd932e7a31e530c8f7c0`.
+- Package ID/version and persistent owner certificate checks passed.
+- The hosted app page title was `AI Council — Free Cascade · Streamlit`; a Streamlit frame was found and the mobile sidebar collapse action passed.
+- Access classification was `AUTH_REQUIRED` because the diagnostic used a fresh anonymous browser context and did not sign in. This confirms that no private user session was used; it is not evidence of a 404 and is not a test of an already-authenticated handset session.
+
+Evidence artifact #16683024167 (`android-apk-user-path-e3bfd29d1d08476959b8c3771d9dd373fcd222a6`), size 302,000 bytes, SHA-256 `0c64218a12e41eb7988914c9b58f3cb852cd9628349972e27c5e3fb7ea4bd2ab`. Catalog visual artifact #16682808659, size 919,270 bytes.
+
+**Final Production live catalog/download/share acceptance: PASS.** The physical Android 10 handset itself remains a separate owner-side confirmation; the API-aware code routes API 24+ to the native Streamlit origin, and the anonymous browser/Android 15/API23 CI results must not be relabeled as a physical Android 10 test.
