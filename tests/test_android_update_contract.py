@@ -516,6 +516,8 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert 'WARNING_TEXT_VISIBLE=true; OPEN_BROWSER_VISIBLE=true' in updater_script
     assert 'api23-webview-compatibility-panel.png' in updater_script
     assert 'logCompatibilityPanelVisibility(checkedUrl)' in activity
+    assert 'addOnGlobalLayoutListener(' in activity
+    assert 'removeOnGlobalLayoutListener(this)' in activity
     assert 'getGlobalVisibleRect(panelBounds)' in activity
     assert 'getGlobalVisibleRect(warningBounds)' in activity
     assert 'getGlobalVisibleRect(browserBounds)' in activity
@@ -524,6 +526,8 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert 'android.graphics.Rect' in activity
     assert 'visible-to-user' not in updater_script
     assert 'logCompatibilityPanelVisibility(checkedUrl)' in source_checker
+    assert 'addOnGlobalLayoutListener(' in source_checker
+    assert 'removeOnGlobalLayoutListener(this)' in source_checker
     assert 'MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=' in source_checker
     assert 'getGlobalVisibleRect(panelBounds)' in source_checker
     assert 'getGlobalVisibleRect(warningBounds)' in source_checker
