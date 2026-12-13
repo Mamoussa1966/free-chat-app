@@ -34,6 +34,15 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'application-debuggable' in workflow
     assert 'Android 15 Emulator' in workflow
     assert "script: bash android/tools/verify_emulator.sh" in workflow
+    emulator_job = workflow.split("\\n  emulator:", 1)[1].split("\\n  publish:", 1)[0]
+    # Match the historically proven API 35 WebView/UI environment from PR #238/#240.
+    assert "Enable KVM group permissions for the Android 15 release emulator" in emulator_job
+    assert "sudo udevadm trigger --name-match=kvm" in emulator_job
+    assert "test -r /dev/kvm && test -w /dev/kvm" in emulator_job
+    assert "target: google_apis" in emulator_job
+    assert "target: google_atd" not in emulator_job
+    assert "disable-linux-hw-accel: false" in emulator_job
+    assert "ANDROID_I_WANT_MY_TCG" not in emulator_job
     # Animation toggling triggered an ADB system-service broken pipe after emulator boot.
     assert "disable-animations: false" in workflow
     # Re-running only the emulator job increments run_attempt; its build artifact
@@ -50,6 +59,7 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'grep -F "versionCode=$release_version_code"' in emulator_script
     assert 'IN_PLACE_UPDATE=android-v${previous_version_name}_TO_android-v${release_version_name}_PASS' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
+    assert 'adb shell dumpsys activity exit-info com.mamoussa.aicouncil' in emulator_script
 
 
 def test_android_version_file_is_the_single_release_version_source():
