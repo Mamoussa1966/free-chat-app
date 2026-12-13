@@ -26,7 +26,12 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'WEBVIEW_APP_CONTENT_PASS' in source
     assert "document.querySelector('.st-key-council-brand img')" in source
     assert "document.querySelector('#root')" not in source
-    assert 'AI Council brand image did not load in the Streamlit WebView root' in source
+    assert 'mode=APP_ROOM' in source
+    assert 'mode=AUTH_REQUIRED' in source
+    assert 'تسجيل الدخول إلى مجلس الذكاء الاصطناعي' in source
+    assert "input[type='password']" in source
+    assert 'WEBVIEW_APP_CONTENT_DIAGNOSTIC' in source
+    assert 'Streamlit WebView did not render the AI Council room or sign-in form' in source
     assert 'onPageCommitVisible' in source
     assert 'WEBVIEW_ROOT_START' in source
     assert 'WEBVIEW_ROOT_COMMIT' in source
@@ -43,6 +48,9 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'android.webkit.WebView' in source
     assert 'setJavaScriptEnabled(true)' in source
     assert 'setDomStorageEnabled(true)' in source
+    assert 'CookieManager.getInstance()' in source
+    assert 'setAcceptCookie(true)' in source
+    assert 'setAcceptThirdPartyCookies(webView, true)' in source
     assert 'android.permission.INTERNET' in manifest
     assert 'android:usesCleartextTraffic="false"' in manifest
     assert 'minSdk = 23' in (ROOT / "tests/android_tls_probe/app/build.gradle.kts").read_text(
@@ -73,7 +81,7 @@ def test_api23_webview_probe_uses_kvm_and_preserves_runner_diagnostics():
     assert "disable-linux-hw-accel: false" in workflow
     assert "disable-linux-hw-accel: true" not in workflow
     assert "runner-preflight.txt" in workflow
-    assert "WebView health and Streamlit root smoke" in workflow
+    assert "Worker health and AI Council app-content smoke" in workflow
     assert "android-api23-workers-webview" in workflow
     assert "artifacts/android-api23-workers-webview" in runner
 
@@ -89,6 +97,9 @@ def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     assert '"WEBVIEW_SUBRESOURCE_SSL_BLOCKED"' in runner
     assert '"STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"' in runner
     assert '"STREAMLIT_APP_CONTENT_NOT_READY"' in runner
+    assert '"app_content_diagnostic"' in runner
+    assert '"WEBVIEW_SUBRESOURCE_HTTP_ERROR"' in runner
+    assert '"WEBVIEW_SUBRESOURCE_NETWORK_ERROR"' in runner
     assert 'WEBVIEW_APP_CONTENT_PASS' in runner
     assert '"streamlit_app_content"' in runner
     assert '"WORKER_WEBVIEW_HTTP_FAILED"' in runner

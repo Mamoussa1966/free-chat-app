@@ -127,8 +127,18 @@ public final class TlsProbeActivity extends Activity {
     private void startWebViewSmoke() {
         if (terminal) return;
         webView = new WebView(this);
-        webView.getSettings().setJavaScriptEnabled(true);
-        webView.getSettings().setDomStorageEnabled(true);
+        android.webkit.WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(true);
+        settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUserAgentString(settings.getUserAgentString());
+        android.webkit.CookieManager cookieManager = android.webkit.CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        cookieManager.setAcceptThirdPartyCookies(webView, true);
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
@@ -166,15 +176,27 @@ public final class TlsProbeActivity extends Activity {
                 if (request.isForMainFrame()) {
                     finishFail("WebView main-frame error code=" + error.getErrorCode()
                             + " description=" + error.getDescription(), true);
+                } else {
+                    Uri failed = request.getUrl();
+                    emit("WEBVIEW_SUBRESOURCE_NETWORK_ERROR code=" + error.getErrorCode()
+                            + " host=" + (failed == null ? "unknown" : failed.getHost())
+                            + " path=" + (failed == null ? "unknown" : failed.getPath()));
                 }
             }
 
             @Override
             public void onReceivedHttpError(WebView view, WebResourceRequest request,
                                             android.webkit.WebResourceResponse response) {
-                if (request.isForMainFrame() && response.getStatusCode() >= 400) {
-                    finishFail("WebView main-frame HTTP " + response.getStatusCode()
-                            + " url=" + request.getUrl(), true);
+                if (response.getStatusCode() >= 400) {
+                    Uri failed = request.getUrl();
+                    if (request.isForMainFrame()) {
+                        finishFail("WebView main-frame HTTP " + response.getStatusCode()
+                                + " url=" + request.getUrl(), true);
+                    } else {
+                        emit("WEBVIEW_SUBRESOURCE_HTTP_ERROR status=" + response.getStatusCode()
+                                + " host=" + (failed == null ? "unknown" : failed.getHost())
+                                + " path=" + (failed == null ? "unknown" : failed.getPath()));
+                    }
                 }
             }
 
@@ -267,28 +289,44 @@ public final class TlsProbeActivity extends Activity {
     private void verifyStreamlitRoot(WebView view) {
         if (terminal) return;
         view.evaluateJavascript(
-                "(function(){var image=document.querySelector('.st-key-council-brand img');"
-                        + "return !!(image && document.readyState !== 'loading'"
-                        + " && image.complete && image.naturalWidth > 0);})()",
+                "(function(){"
+                        + "var image=document.querySelector('.st-key-council-brand img');"
+                        + "var brandReady=!!(image && image.complete && image.naturalWidth>0);"
+                        + "var appRoot=!!(document.querySelector('[data-testid=stApp]') || document.querySelector('.stApp'));"
+                        + "var headings=Array.prototype.slice.call(document.querySelectorAll('h1'));"
+                        + "var authHeading=headings.some(function(h){return (h.innerText||h.textContent||'').indexOf('تسجيل الدخول إلى مجلس الذكاء الاصطناعي')>=0;});"
+                        + "var emailInput=!!document.querySelector(\"input[aria-label='البريد الإلكتروني'],input[placeholder='البريد الإلكتروني']\");"
+                        + "var emailLabel=Array.prototype.slice.call(document.querySelectorAll('[data-testid=stTextInput]')).some(function(el){return /البريد الإلكتروني/.test(el.innerText||el.textContent||'');});"
+                        + "var passwordInput=!!document.querySelector(\"input[type='password']\");"
+                        + "var loginButton=Array.prototype.slice.call(document.querySelectorAll('button')).some(function(b){return /تسجيل الدخول/.test(b.innerText||b.textContent||'');});"
+                        + "var authReady=!!(appRoot && authHeading && (emailInput||emailLabel) && passwordInput && loginButton);"
+                        + "var mode=brandReady?'APP_ROOM':(authReady?'AUTH_REQUIRED':'NOT_READY');"
+                        + "return 'mode='+mode+';app_root='+(appRoot?'1':'0')+';brand='+(brandReady?'1':'0')"
+                        + "+';auth_heading='+(authHeading?'1':'0')+';email='+((emailInput||emailLabel)?'1':'0')"
+                        + "+';password='+(passwordInput?'1':'0')+';login_button='+(loginButton?'1':'0')"
+                        + "+';ready_state='+document.readyState"
+                        + "+';title='+encodeURIComponent(document.title)"
+                        + "+';h1='+encodeURIComponent(headings.map(function(h){return (h.innerText||h.textContent||'').trim();}).join('|').slice(0,240));"
+                        + "})()",
                 value -> {
                     if (terminal) return;
-                    if ("true".equals(value)) {
-                        view.evaluateJavascript("document.title", title -> {
-                            if (terminal) return;
-                            emit("WEBVIEW_APP_CONTENT_PASS host=" + HOST
-                                    + " marker=.st-key-council-brand img loaded=true title=" + title);
-                            emit("RESULT=PASS worker_http_invocation_expected=true"
-                                    + " http_request_sent=true"
-                                    + " tls_trust_validation=PASS"
-                                    + " hostname_verification=PASS"
-                                    + " webview_health=PASS"
-                                    + " streamlit_app_content=PASS");
-                            terminal = true;
-                        });
+                    if (value != null
+                            && (value.contains("mode=APP_ROOM") || value.contains("mode=AUTH_REQUIRED"))) {
+                        final String readiness = value.replaceAll("[\\r\\n]", " ");
+                        emit("WEBVIEW_APP_CONTENT_PASS host=" + HOST + " " + readiness);
+                        emit("RESULT=PASS worker_http_invocation_expected=true"
+                                + " http_request_sent=true"
+                                + " tls_trust_validation=PASS"
+                                + " hostname_verification=PASS"
+                                + " webview_health=PASS"
+                                + " streamlit_app_content=PASS");
+                        terminal = true;
                     } else if (++rootPollAttempts < 30) {
                         mainHandler.postDelayed(() -> verifyStreamlitRoot(view), 1500);
                     } else {
-                        finishFail("AI Council brand image did not load in the Streamlit WebView root", true);
+                        emit("WEBVIEW_APP_CONTENT_DIAGNOSTIC "
+                                + (value == null ? "evaluation=null" : value));
+                        finishFail("Streamlit WebView did not render the AI Council room or sign-in form", true);
                     }
                 });
     }

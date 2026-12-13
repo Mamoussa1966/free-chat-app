@@ -50,7 +50,7 @@ def main() -> int:
         "schema": "ai-council-android-api23-workers-webview-probe/v2",
         "host": HOST,
         "api_level": 23,
-        "probe_scope": "platform TLS handshake + default hostname verifier + Android WebView GET health and Streamlit root",
+        "probe_scope": "platform TLS + default hostname verifier + Worker health + AI Council room or Supabase sign-in UI",
         "http_request_sent": True,
         "worker_http_invocation_expected": True,
         "custom_trust_manager": False,
@@ -145,7 +145,7 @@ def main() -> int:
                 classification = "WORKER_WEBVIEW_NETWORK_FAILED"
             elif "Streamlit root navigation/readiness timed out" in captured:
                 classification = "STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"
-            elif "AI Council brand image did not load" in captured:
+            elif "Streamlit WebView did not render the AI Council room or sign-in form" in captured:
                 classification = "STREAMLIT_APP_CONTENT_NOT_READY"
             elif "health response did not match" in captured:
                 classification = "WORKER_HEALTH_IDENTITY_MISMATCH"
@@ -153,9 +153,22 @@ def main() -> int:
                 classification = "WORKER_EXTERNAL_REDIRECT"
             else:
                 classification = "API23_WEBVIEW_PROBE_FAILED"
+            content_diagnostic = next(
+                (line for line in captured.splitlines() if "WEBVIEW_APP_CONTENT_DIAGNOSTIC" in line),
+                "",
+            )
             report.update({
                 "status": classification,
                 "result_line": result_line,
+                "app_content_diagnostic": content_diagnostic,
+                "subresource_http_errors": [
+                    line for line in captured.splitlines()
+                    if "WEBVIEW_SUBRESOURCE_HTTP_ERROR" in line
+                ],
+                "subresource_network_errors": [
+                    line for line in captured.splitlines()
+                    if "WEBVIEW_SUBRESOURCE_NETWORK_ERROR" in line
+                ],
             })
             raise RuntimeError(result_line or classification)
         else:
