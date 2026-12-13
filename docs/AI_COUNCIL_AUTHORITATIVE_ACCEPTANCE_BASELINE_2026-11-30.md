@@ -11536,3 +11536,17 @@ This addendum supersedes the earlier PR #274 state above for the current head on
 - Physical handset `STATUS_FAILURE_ABORTED` remains UNATTRIBUTED. PR #274's shared signer fix and API29 PackageManager test do not alone prove PackageInstaller E2E or attribute a physical OEM/system abort. Post-release owner-signed API29 updater/PackageInstaller acceptance is required after Production release.
 - PR #274 remains OPEN / UNMERGED; Production unchanged; v1.0.24 not published. PR artifacts signed with disposable CI material are never distributable.
 - Strict $0; no Cloudflare/Worker deployment or configuration, DNS/TLS changes, secrets, permissions, billing, account or user-data changes. API23/API26/API35/G9 prior closure decisions remain unchanged.
+
+
+---
+
+## EXACT-HEAD UPDATE — API29 SIGNER TEST PASSED — 2026-12-13
+
+- Current PR #274 exact head: `399fa29e666b03ee1357a900a24cd6cc4918a6d6`; Production: `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; public Android release: v1.0.23.
+- API29 instrumentation run #49163165372: SUCCESS. Artifact #16697221043, SHA-256 `0e07f867aacf998d1f3eb245d49fc350b15f88963dbc9418fef9bf766e737821`. The raw `test-result.textproto` says `test_status: PASSED`, with both `packageArchiveSignerMetadataMatchesInstalledPackage` and `legacyArchiveSignatureFallbackAndSingleSignerPolicyRemainStrict` passed; 2 tests, no failures/skips.
+- AI Council CI #49163165487: SUCCESS, 1,325 passed / 3 skipped. Native Streamlit #49163165352: SUCCESS. Catalog Visual #49163165396: SUCCESS. Android Release lint/build/package job #151236680779 in run #49163165471: SUCCESS.
+- Android15 emulator job #151237383196 in #49163165471 remains IN_PROGRESS at this checkpoint. Do not merge until its exact-head result and screenshot are inspected and pass the Streamlit root/main/non-empty-content/no-404 markers.
+- DOM false-negative root cause from previous Android15 artifact: Streamlit 1.66.1 uses `stAppViewContainer`, `stMain`, and `stMainBlockContainer`; legacy `.stApp` selector was incorrect. PR #274 now requires those real DOM markers plus main content and notFound=false.
+- Physical handset `STATUS_FAILURE_ABORTED` is still UNATTRIBUTED pending the post-release owner-signed API29 PackageInstaller end-to-end workflow. PackageManager signer instrumentation is not PackageInstaller evidence.
+- Issue #79 latest checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7680375313
+- PR #274 remains open/unmerged; Production unchanged; v1.0.24 not published. No disposable PR APK distribution. Strict $0; no Cloudflare/Worker, secrets, permissions, TLS, DNS, billing, account or user-data changes. API23/API26/API35/G9 closed decisions unchanged.
