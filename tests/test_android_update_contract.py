@@ -85,12 +85,12 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "AndroidUpdateRelay.validateAssetUrl",
         "AndroidUpdateRelay.openHttpsStream",
         'MessageDigest.getInstance("SHA-256")',
-        "getPackageArchiveInfo(",
-        "archiveSigningFlags()",
-        "PackageManager.GET_SIGNING_CERTIFICATES",
-        "PackageManager.GET_SIGNATURES",
+        "AndroidUpdateSignatureVerifier.getArchivePackageInfo(",
+        "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(",
+        "AndroidUpdateSignatureVerifier.signatures(installed)",
+        "AndroidUpdateSignatureVerifier.signatures(candidate)",
+        "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)",
         "versionCode(candidate) != expectedVersionCode",
-        "currentSignatures[0].equals(candidateSignatures[0])",
         "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
         "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
         "session.commit(statusPendingIntent.getIntentSender())",
@@ -121,6 +121,17 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java"
     ).read_text(encoding="utf-8")
     assert ".putBoolean(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP, true)" in worker_source
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in worker_source
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in worker_source
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)" in worker_source
+    assert "getPackageArchiveInfo(" not in worker_source
+    signature_verifier = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateSignatureVerifier.java"
+    ).read_text(encoding="utf-8")
+    assert "PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES" in signature_verifier
+    assert "currentSigners != null && currentSigners.length > 0" in signature_verifier
+    assert "info.signatures == null ? new Signature[0] : info.signatures" in signature_verifier
+    assert "hasMatchingSingleSigner" in signature_verifier
     assert "addJavascriptInterface(" not in source
     assert "http://" not in source
 
@@ -187,7 +198,11 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "NetworkType.CONNECTED" in worker
     assert "downloadAndVerifyApk" in worker
     assert 'MessageDigest.getInstance("SHA-256")' in worker
-    assert "getPackageArchiveInfo(" in worker and "getApkContentsSigners()" in worker
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in worker
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in worker
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)" in worker
+    assert "getPackageArchiveInfo(" not in worker
+    assert "getApkContentsSigners()" not in worker
     assert "PREF_PENDING_APK" in worker and "NotificationManager" in worker
     assert "POST_NOTIFICATIONS" in worker
     assert "restorePendingUpdate()" in manager and "PREF_PENDING_REQUIRES_TAP" in manager
@@ -553,20 +568,29 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
 
 
 def test_android_archive_signer_lookup_uses_modern_and_legacy_metadata():
-    source = (
-        ROOT
-        / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
+    verifier = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateSignatureVerifier.java"
     ).read_text(encoding="utf-8")
-    validation = source.split("private void validateApkForInstalledPackage(", 1)[1].split(
-        "private void startPackageInstall(", 1
-    )[0]
-    assert "PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES" in source
-    assert "archiveSigningFlags()" in validation
-    assert "currentSigners != null && currentSigners.length > 0" in source
-    assert "info.signatures == null ? new Signature[0] : info.signatures" in source
-    assert "currentSignatures[0].equals(candidateSignatures[0])" in validation
-    assert "UPDATE_SIGNER_METADATA" in validation
-    assert "UPDATE_SIGNER_MISMATCH" in validation
+    manager = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
+    ).read_text(encoding="utf-8")
+    worker = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java"
+    ).read_text(encoding="utf-8")
+    assert "PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES" in verifier
+    assert "currentSigners != null && currentSigners.length > 0" in verifier
+    assert "info.signatures == null ? new Signature[0] : info.signatures" in verifier
+    assert "installedSigners.length == 1" in verifier
+    assert "candidateSigners.length == 1" in verifier
+    assert "installedSigners[0].equals(candidateSigners[0])" in verifier
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in manager
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in manager
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)" in manager
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in worker
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in worker
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)" in worker
+    assert "UPDATE_SIGNER_METADATA" in manager
+    assert "BACKGROUND_UPDATE_SIGNER_METADATA" in worker
 
 
 def test_android_api29_instrumented_signer_compatibility_runs_only_api29():
@@ -584,10 +608,14 @@ def test_android_api29_instrumented_signer_compatibility_runs_only_api29():
     assert "androidx.test.runner.AndroidJUnitRunner" in gradle
     assert 'androidTestImplementation("androidx.test:runner:1.6.2")' in gradle
     assert 'androidTestImplementation("androidx.test.ext:junit:1.2.1")' in gradle
-    assert "AndroidUpdateManager.archiveSigningFlags()" in instrumented_test
-    assert "AndroidUpdateManager.signatures(archive)" in instrumented_test
-    assert "AndroidUpdateManager.signatures(installed)" in instrumented_test
-    assert "assertEquals(candidateSigners[0], installedSigners[0])" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.archiveSigningFlags()" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.installedPackageFlags()" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, archive)" in instrumented_test
+    assert "legacyArchiveSignatureFallbackAndSingleSignerPolicyRemainStrict" in instrumented_test
+    assert "AndroidUpdateSignatureVerifier.signatures(legacyArchive)" in instrumented_test
+    assert "assertFalse(AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(" in instrumented_test
     assert "api-level: 29" in workflow
     assert "bash .github/scripts/run_android_api29_signer_test.sh" in workflow
     assert "connectedDebugAndroidTest" in emulator_script
