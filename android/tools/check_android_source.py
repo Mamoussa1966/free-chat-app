@@ -163,8 +163,9 @@ required_update_fragments = [
     "AndroidUpdateRelay.openHttpsStream",
     'Pattern.compile("^android-v1\\\\.0\\\\.(\\\\d+)$")',
     'MessageDigest.getInstance("SHA-256")',
-    "getPackageArchiveInfo(",
-    "getApkContentsSigners()",
+    "AndroidUpdateSignatureVerifier.getArchivePackageInfo(",
+    "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(",
+    "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)",
     "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
     "session.commit(statusPendingIntent.getIntentSender())",
     "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
@@ -172,7 +173,33 @@ required_update_fragments = [
 for fragment in required_update_fragments:
     assert fragment in update_manager, f"Required safe update behavior missing: {fragment}"
 
+# Keep the platform-specific archive flags and legacy metadata fallback in the
+# single verifier shared by both foreground and WorkManager paths.
+signature_verifier = (
+    ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateSignatureVerifier.java"
+).read_text(encoding="utf-8")
+required_signer_fragments = [
+    "manager.getPackageArchiveInfo(apkFile.getAbsolutePath(), archiveSigningFlags())",
+    "PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES",
+    "getApkContentsSigners()",
+    "currentSigners != null && currentSigners.length > 0",
+    "info.signatures == null ? new Signature[0] : info.signatures",
+    "installedSigners.length == 1",
+    "candidateSigners.length == 1",
+    "installedSigners[0].equals(candidateSigners[0])",
+]
+for fragment in required_signer_fragments:
+    assert fragment in signature_verifier, f"Required shared signer behavior missing: {fragment}"
+
 worker_source = UPDATE_WORKER.read_text(encoding="utf-8")
+required_worker_signer_fragments = [
+    "AndroidUpdateSignatureVerifier.getArchivePackageInfo(",
+    "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(",
+    "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)",
+]
+for fragment in required_worker_signer_fragments:
+    assert fragment in worker_source, f"Background updater signer behavior missing: {fragment}"
+
 relay_source = UPDATE_RELAY.read_text(encoding="utf-8")
 for path_name, updater_source in (("foreground", update_manager), ("background", worker_source)):
     assert "AndroidUpdateRelay.RELEASES_API" in updater_source, (
