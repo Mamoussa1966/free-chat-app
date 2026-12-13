@@ -298,7 +298,7 @@ public final class MainActivity extends Activity {
                                 // cannot be mistaken for a rendered Streamlit page or a 404 shell.
                                 view.evaluateJavascript(
                                         "(function(){"
-                                                + "var app=!!document.querySelector('.stApp,[data-testid=\\\"stApp\\\"]');"
+                                                + "var app=!!document.querySelector('.stApp');"
                                                 + "var body=document.body?document.body.innerText:'';"
                                                 + "var notFound=body.indexOf('Unexpected Application Error')>=0"
                                                 + "||body.indexOf('404 Not Found')>=0;"
