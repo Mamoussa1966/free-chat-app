@@ -98,6 +98,7 @@ def test_api23_webview_probe_uses_kvm_and_preserves_runner_diagnostics():
 
 
 def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
+    source = PROBE.read_text(encoding="utf-8")
     runner = RUNNER.read_text(encoding="utf-8")
     assert 'if "Trust anchor for certification path not found" in worker_capture:' in runner
     assert 'elif "SSLPeerUnverifiedException" in worker_capture:' in runner
