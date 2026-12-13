@@ -63,9 +63,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "22"
-    assert properties["appVersionName"] == "1.0.22"
     assert properties["appVersionCode"] == properties["appVersionName"].split(".")[-1]
+    assert properties["appVersionName"].startswith("1.0.")
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -130,8 +129,13 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "updateManager.onResume()" in activity
     assert "updateManager.onPause()" in activity
     assert "WebView.setWebContentsDebuggingEnabled(false);" in activity
+    assert '"https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in activity
+    assert '"free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in activity
     assert '"https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
     assert '"ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
+    assert "Build.VERSION.SDK_INT <= Build.VERSION_CODES.M" in activity
+    assert "private String getAppUrl()" in activity
+    assert "private String getAppHost()" in activity
     ssl_handler = activity.split("public void onReceivedSslError(", 1)[1].split("        });", 1)[0]
     assert "handler.cancel();" in ssl_handler
     assert "if (!mainFrameSslError)" in ssl_handler
@@ -539,7 +543,7 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "'noModule' in document.createElement('script')" in activity
     assert "web_load_error_webview_too_old" in activity
     assert "openBrowserButton.setVisibility(View.VISIBLE)" in activity
-    assert "Intent.ACTION_VIEW, Uri.parse(APP_URL)" in activity
+    assert "Intent.ACTION_VIEW, Uri.parse(getAppUrl())" in activity
     assert "webViewModuleSupportCheckStarted = false" in activity
     assert "حدّث Android System WebView أو Google Chrome" in strings
     assert "web_load_open_browser" in strings

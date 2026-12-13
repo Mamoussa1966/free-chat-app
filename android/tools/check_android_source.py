@@ -104,11 +104,19 @@ assert "isMinifyEnabled = false" in build_gradle
 assert "WebView.setWebContentsDebuggingEnabled(false);" in SOURCE.read_text(encoding="utf-8")
 
 source = SOURCE.read_text(encoding="utf-8")
+assert '"https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in source
+assert '"free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in source
 assert '"https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in source
 assert '"ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in source
+assert "Build.VERSION.SDK_INT <= Build.VERSION_CODES.M" in source
 required_source_fragments = [
-    'private static final String APP_URL =',
-    'private static final String APP_HOST =',
+    'private static final String STREAMLIT_APP_URL =',
+    'private static final String STREAMLIT_APP_HOST =',
+    'private static final String API23_COMPAT_WORKER_APP_URL =',
+    'private static final String API23_COMPAT_WORKER_APP_HOST =',
+    'private String getAppUrl()',
+    'private String getAppHost()',
+    'webView.loadUrl(getAppUrl());',
     'settings.setJavaScriptEnabled(true)',
     'settings.setDomStorageEnabled(true)',
     'settings.setAllowFileAccess(false)',

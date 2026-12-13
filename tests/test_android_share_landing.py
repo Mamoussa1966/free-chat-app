@@ -7,7 +7,15 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 APP_LINK_HOST = "ai-council-share-page.onrender.com"
-APK_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.22/app-debug.apk"
+VERSION_PROPERTIES = {}
+for line in (ROOT / "android/version.properties").read_text(encoding="utf-8").splitlines():
+    if line.strip() and not line.lstrip().startswith("#") and "=" in line:
+        key, value = line.split("=", 1)
+        VERSION_PROPERTIES[key.strip()] = value.strip()
+APP_VERSION_CODE = VERSION_PROPERTIES["appVersionCode"]
+APP_VERSION_NAME = VERSION_PROPERTIES["appVersionName"]
+RELEASE_TAG = f"android-v{APP_VERSION_NAME}"
+APK_URL = f"https://github.com/Mamoussa1966/free-chat-app/releases/download/{RELEASE_TAG}/app-debug.apk"
 LOGO_URL = "https://ai-council-share-page.onrender.com/ai_council_brand.png"
 ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/ai_council_icon_512.png"
 LOGO_PATH = ROOT / "share/ai_council_brand.png"
@@ -59,11 +67,10 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
     page = (ROOT / "share/index.html").read_text(encoding="utf-8")
     version = (ROOT / "android/version.properties").read_text(encoding="utf-8")
 
-    # The next owner-signed v1.0.22 release will be served by all
-    # public Android download entry points after its Production gate passes.
-    assert "appVersionCode=22" in version
-    assert "appVersionName=1.0.22" in version
-    assert "android-v1.0.22/app-debug.apk" in APK_URL
+    # Public Android download entry points track android/version.properties.
+    assert f"appVersionCode={APP_VERSION_CODE}" in version
+    assert f"appVersionName={APP_VERSION_NAME}" in version
+    assert f"{RELEASE_TAG}/app-debug.apk" in APK_URL
     assert ("android-v1.0." + "15") not in page
     assert 'rel="canonical" href="https://ai-council-share-page.onrender.com/"' in page
     assert 'property="og:image" content="' + LOGO_URL + '"' in page
@@ -77,7 +84,7 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
     assert '<div class="app-info">' in page
     assert "<h1>مجلس العقول</h1>" in page
     assert '<div class="english">AI Council</div>' in page
-    assert "الإصدار 1.0.22" in page
+    assert f"الإصدار {APP_VERSION_NAME}" in page
     assert "ملف APK الرسمي" in page
     assert 'window.location.replace(apkUrl)' in page
     assert 'var isAndroid = /Android/i.test(navigator.userAgent || "")' in page
