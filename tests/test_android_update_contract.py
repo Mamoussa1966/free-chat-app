@@ -504,6 +504,7 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     ).read_text(encoding="utf-8")
     strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
     updater_script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    source_checker = (ROOT / "android/tools/check_android_source.py").read_text(encoding="utf-8")
 
     on_page_started = activity.split("public void onPageStarted", 1)[1].split("@Override", 1)[0]
     assert "webViewModuleSupportCheckStarted = false" in on_page_started
@@ -521,6 +522,12 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert 'OPEN_BROWSER_VISIBLE=' in activity
     assert 'android.graphics.Rect' in activity
     assert 'visible-to-user' not in updater_script
+    assert 'logCompatibilityPanelVisibility(checkedUrl)' in source_checker
+    assert 'MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=' in source_checker
+    assert 'getGlobalVisibleRect(panelBounds)' in source_checker
+    assert 'getGlobalVisibleRect(warningBounds)' in source_checker
+    assert 'getGlobalVisibleRect(browserBounds)' in source_checker
+    assert 'MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=VISIBLE' not in source_checker
     assert "webViewModuleSupportCheckStarted" in activity
     assert "webViewModuleSupportBlocked" in activity
     assert "view.evaluateJavascript(" in activity
