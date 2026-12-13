@@ -267,26 +267,28 @@ public final class TlsProbeActivity extends Activity {
     private void verifyStreamlitRoot(WebView view) {
         if (terminal) return;
         view.evaluateJavascript(
-                "(function(){return !!(document.querySelector('#root')"
-                        + " && document.readyState !== 'loading');})()",
+                "(function(){var image=document.querySelector('.st-key-council-brand img');"
+                        + "return !!(image && document.readyState !== 'loading'"
+                        + " && image.complete && image.naturalWidth > 0);})()",
                 value -> {
                     if (terminal) return;
                     if ("true".equals(value)) {
                         view.evaluateJavascript("document.title", title -> {
                             if (terminal) return;
-                            emit("WEBVIEW_ROOT_PASS host=" + HOST + " title=" + title);
+                            emit("WEBVIEW_APP_CONTENT_PASS host=" + HOST
+                                    + " marker=.st-key-council-brand img loaded=true title=" + title);
                             emit("RESULT=PASS worker_http_invocation_expected=true"
                                     + " http_request_sent=true"
                                     + " tls_trust_validation=PASS"
                                     + " hostname_verification=PASS"
                                     + " webview_health=PASS"
-                                    + " streamlit_root=PASS");
+                                    + " streamlit_app_content=PASS");
                             terminal = true;
                         });
                     } else if (++rootPollAttempts < 30) {
                         mainHandler.postDelayed(() -> verifyStreamlitRoot(view), 1500);
                     } else {
-                        finishFail("Streamlit WebView root element did not become ready", true);
+                        finishFail("AI Council brand image did not load in the Streamlit WebView root", true);
                     }
                 });
     }

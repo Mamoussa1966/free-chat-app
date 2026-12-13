@@ -100,22 +100,22 @@ def main() -> int:
                 (line for line in captured.splitlines() if "WEBVIEW_HEALTH_PASS" in line),
                 "",
             )
-            root_line = next(
-                (line for line in captured.splitlines() if "WEBVIEW_ROOT_PASS" in line),
+            app_content_line = next(
+                (line for line in captured.splitlines() if "WEBVIEW_APP_CONTENT_PASS" in line),
                 "",
             )
             cert_lines = [
                 line for line in captured.splitlines()
                 if re.search(r"AI_COUNCIL_TLS_PROBE.*CERT_\d+", line)
             ]
-            if not all((handshake_line, health_line, root_line)):
-                raise RuntimeError("Terminal PASS was missing one or more required TLS/WebView evidence lines.")
+            if not all((handshake_line, health_line, app_content_line)):
+                raise RuntimeError("Terminal PASS was missing TLS, health, or AI Council app-content evidence.")
             report.update({
                 "status": "PASS",
                 "result_line": result_line,
                 "handshake": handshake_line,
                 "webview_health": health_line,
-                "streamlit_root": root_line,
+                "streamlit_app_content": app_content_line,
                 "certificate_chain": cert_lines,
                 "nonfatal_subresource_ssl_blocks": [
                     line for line in captured.splitlines()
@@ -145,8 +145,8 @@ def main() -> int:
                 classification = "WORKER_WEBVIEW_NETWORK_FAILED"
             elif "Streamlit root navigation/readiness timed out" in captured:
                 classification = "STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"
-            elif "Streamlit WebView root element" in captured:
-                classification = "STREAMLIT_WEBVIEW_ROOT_NOT_READY"
+            elif "AI Council brand image did not load" in captured:
+                classification = "STREAMLIT_APP_CONTENT_NOT_READY"
             elif "health response did not match" in captured:
                 classification = "WORKER_HEALTH_IDENTITY_MISMATCH"
             elif "External top-level navigation blocked" in captured:

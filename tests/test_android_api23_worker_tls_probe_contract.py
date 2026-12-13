@@ -23,7 +23,10 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'socket.startHandshake()' in source
     assert 'getPeerCertificates()' in source
     assert 'WEBVIEW_HEALTH_PASS' in source
-    assert 'WEBVIEW_ROOT_PASS' in source
+    assert 'WEBVIEW_APP_CONTENT_PASS' in source
+    assert "document.querySelector('.st-key-council-brand img')" in source
+    assert "document.querySelector('#root')" not in source
+    assert 'AI Council brand image did not load in the Streamlit WebView root' in source
     assert 'onPageCommitVisible' in source
     assert 'WEBVIEW_ROOT_START' in source
     assert 'WEBVIEW_ROOT_COMMIT' in source
@@ -33,6 +36,7 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'WebView main-frame SSL error' in source
     assert 'failingUrl.equals(currentMainFrameUrl)' in source
     assert "document.readyState !== 'loading'" in source
+    assert 'streamlit_app_content=PASS' in source
     assert 'RESULT=PASS worker_http_invocation_expected=true' in source
     assert 'RESULT=FAIL' in source
 
@@ -84,6 +88,9 @@ def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     assert '"nonfatal_subresource_ssl_blocks"' in runner
     assert '"WEBVIEW_SUBRESOURCE_SSL_BLOCKED"' in runner
     assert '"STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"' in runner
+    assert '"STREAMLIT_APP_CONTENT_NOT_READY"' in runner
+    assert 'WEBVIEW_APP_CONTENT_PASS' in runner
+    assert '"streamlit_app_content"' in runner
     assert '"WORKER_WEBVIEW_HTTP_FAILED"' in runner
     assert '"WORKER_WEBVIEW_NETWORK_FAILED"' in runner
 

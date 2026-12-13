@@ -91,7 +91,7 @@ jobs:
           set -euo pipefail
           gradle --no-daemon :app:assembleDebug -p tests/android_tls_probe
 
-      - name: Run Android 23 WebView health and Streamlit root smoke
+      - name: Run Android 23 Worker health and AI Council app-content smoke
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 23
