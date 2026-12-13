@@ -243,6 +243,7 @@ public final class MainActivity extends Activity {
                 progressBar.setProgress(100);
                 progressBar.setVisibility(View.GONE);
                 if (APP_HOST.equals(Uri.parse(url).getHost())
+                        && url.equals(currentMainFrameUrl)
                         && !webViewModuleSupportCheckStarted) {
                     webViewModuleSupportCheckStarted = true;
                     final String checkedUrl = url;
