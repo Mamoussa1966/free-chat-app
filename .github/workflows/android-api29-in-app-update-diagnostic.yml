@@ -83,8 +83,8 @@ jobs:
             api_level=""
             boot_completed=""
             for attempt in $(seq 1 30); do
-              api_level="$(timeout 20s adb -s emulator-5554 shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\\r' || true)"
-              boot_completed="$(timeout 20s adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+              api_level="$(timeout 20s adb -s emulator-5554 shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || true)"
+              boot_completed="$(timeout 20s adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
               if [[ "$api_level" == "29" && "$boot_completed" == "1" ]]; then
                 echo "ANDROID_API29_DEVICE_READY=PASS"
                 break
