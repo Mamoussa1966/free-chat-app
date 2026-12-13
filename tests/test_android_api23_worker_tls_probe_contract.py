@@ -99,9 +99,9 @@ def test_api23_webview_probe_uses_kvm_and_preserves_runner_diagnostics():
 
 def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     runner = RUNNER.read_text(encoding="utf-8")
-    assert 'if "Trust anchor for certification path not found" in captured:' in runner
-    assert 'elif "SSLPeerUnverifiedException" in captured:' in runner
-    assert 'elif "SSLHandshakeException" in captured:' in runner
+    assert 'if "Trust anchor for certification path not found" in worker_capture:' in runner
+    assert 'elif "SSLPeerUnverifiedException" in worker_capture:' in runner
+    assert 'elif "SSLHandshakeException" in worker_capture:' in runner
     assert '"TLS_HANDSHAKE_REJECTED"' in runner
     assert '"WORKER_WEBVIEW_TLS_FAILED"' in runner
     assert 'worker_capture = captured.split("WEBVIEW_DIRECT_UPSTREAM_CONTROL_START", 1)[0]' in runner
