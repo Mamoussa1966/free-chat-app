@@ -75,3 +75,43 @@ PR #274 adds an owner-signed Android 10/API29 in-app update workflow, triggered 
 ## Safety and cost
 
 Strict $0. No paid API/provider calls. No Cloudflare or Worker configuration change, secret/token/permission mutation, billing/account change, DNS/TLS policy change, or user-data mutation occurred in this continuation. API 23, API 26, API 35 and G9 previously closed dispositions remain unchanged. Do not distribute any PR APK signed with disposable CI material; only the protected Production release can use the persistent owner signing key.
+
+
+---
+
+## POST-PUBLICATION ACCEPTANCE CHECKPOINT — 2026-12-13 21:46Z
+
+### Production release confirmed
+
+Production HEAD remains `bf9f50fa9c8d7b19222847861306924935f78d9c`.
+
+The protected Android Production workflow #49166574218 completed SUCCESS with all three jobs:
+- Release lint, signing and package verification #151247379428: SUCCESS.
+- Android 15 install/upgrade/launch/DOM acceptance #151248078110: SUCCESS.
+- Public GitHub Release publish #151248977853: SUCCESS.
+
+Immutable owner-signed release: [android-v1.0.24](https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.24), release ID `480829621`, APK asset `app-debug.apk`, 2,191,088 bytes, SHA-256 `f30a22e8cd5b2ad49c5938058589acc47c0cc7e763b81e83454bce54c206dc57`. Despite the legacy filename, build attestation records RELEASE variant, `debuggable=false`, package `com.mamoussa.aicouncil`, versionName `1.0.24`, versionCode 24, zipalign PASS, and owner certificate SHA-256 `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`.
+
+### Android 15 Production in-place upgrade
+
+Production artifact #16698910331; digest `sha256:23a4e54d72791b4d863f5461618e278e9184633606b13a39786d3453d0eadf21`.
+
+The captured emulator result confirms source release v1.0.23 / code 23, in-place update to v1.0.24 / code 24, validated network and native Streamlit host DNS, exact MainActivity top-resumed, app window drawn, actual Streamlit root/main/content DOM acceptance, and successful app relaunch. The WebView DOM marker has `streamlitRoot=true;streamlitMain=true;mainContent=true;appTitle=true;notFound=false`. The screenshot was inspected and shows the application UI, not a black screen or 404.
+
+### Catalog visual acceptance after publication
+
+The immediate push-triggered Catalog workflow #49166574287 failed because it requested the public v1.0.24 APK before the Android release job had published that version (HTTP 404 in the early race). This was a workflow ordering race, not a live catalog defect. The correctly sequenced post-release workflow #49167096721 completed SUCCESS on the exact Production SHA. Artifact #16698512184 digest `sha256:e4782c54a8a5742eeb0b446b89e9f1b51cdcafb1c529160685e2ba2d88a16b49`; user-path artifact #16698228562 digest `sha256:fe8653871bf0df148a19b3e6cb7ad968e65bc7e922bc3ef476251a3efc7cb8b8`. Live download, APK checksum/version/certificate and mobile/short-phone/desktop visual acceptance passed. Tested viewports: 390x844, 360x640 and 1365x900; no horizontal overflow; help/verification details closed by default.
+
+### Legacy API 23 workflow was automatically triggered
+
+An existing active workflow `.github/workflows/android-auto-update-acceptance.yml` still has a `workflow_run` trigger after every successful Production APK publication. Thus run #49167096708 executed automatically; it was not manually started. It tested the released v1.0.23-to-v1.0.24 update and completed SUCCESS. Artifact #16699200608 digest `sha256:b3b047ee78b1aed344062909c81b3670ccc8b07ff5426f71379728efd2fd3e39`. Its result records previous APK checksum validation, explicit in-app Install tap, visible PackageInstaller confirmation, measured INSTALL button tap (not DPAD focus), installed code 24, relaunch PASS and WorkManager job registration PASS. This incidental smoke run does not reopen or change the previously closed API23 compatibility/native-rendering acceptance disposition; the API23 compatibility warning remains the expected fallback. An unrelated unattributed WebView X509Util trust-anchor log is preserved as diagnostic only and is not evidence of updater TLS failure.
+
+### Android 10 / API 29 in-app update end-to-end — still pending
+
+Production-triggered run #49167096692, job #151249053178, is the dedicated API29 test of the exact published v1.0.23 → v1.0.24 owner-signed in-app updater and PackageInstaller flow. At this checkpoint the job remains IN_PROGRESS in its emulator execution step; no result artifact is yet available and job logs return BlobNotFound while the job is active. Therefore no API29 transaction PASS or FAIL is claimed.
+
+This is the relevant AOSP Android 10 PackageInstaller acceptance evidence for the previous physical handset `STATUS_FAILURE_ABORTED` report. Even a passing emulator transaction cannot prove the original OEM handset's exact cause without that handset's PackageInstaller callback/log evidence. The shared signer verifier has already passed its separate API29 PackageManager instrumentation 2/2, but that is not a substitute for this transaction.
+
+### Final scope
+
+The root 404 fix from PR #271 is already in released v1.0.23 and retained in v1.0.24. The PR #274 signer fix is in Production v1.0.24. Strict $0 remains in force. No paid API/provider calls, Cloudflare/Worker account or routing changes, TLS/DNS policy changes, secrets/tokens/permissions, billing/account changes, or user-data changes occurred. Previously closed API23/API26/API35/G9 gate dispositions were not changed. Only the pre-existing API23 post-release workflow ran automatically; it is recorded as an incidental smoke result, not a reopened gate.
