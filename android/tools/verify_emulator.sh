@@ -75,7 +75,7 @@ grep -F 'com.mamoussa.aicouncil/.MainActivity' artifacts/android-emulator/resolv
 # WebView ERROR_HOST_LOOKUP (-2); ConnectivityService only reported VALIDATED
 # minutes later. Require both an INTERNET+VALIDATED network and DNS resolution
 # for the exact native Streamlit host before first navigation.
-native_app_host="$(sed -n '/STREAMLIT_APP_HOST =/{n;s/^[[:space:]]*"\\([^"]*\\)".*/\\1/p;}' android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java)"
+native_app_host="$(sed -n '/STREAMLIT_APP_HOST =/{n;s/^[[:space:]]*"\([^"]*\)".*/\1/p;}' android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java)"
 if [[ -z "$native_app_host" ]]; then
   echo "ANDROID_EMULATOR_BLOCKED: could not resolve the native Streamlit host from MainActivity."
   exit 1
@@ -86,15 +86,15 @@ network_ready=0
 while (( SECONDS < network_deadline )); do
   timeout 10s adb shell dumpsys connectivity > artifacts/android-emulator/connectivity-before-launch.txt 2>&1 || true
   connectivity_validated=0
-  if grep -q 'INTERNET' artifacts/android-emulator/connectivity-before-launch.txt \\
+  if grep -q 'INTERNET' artifacts/android-emulator/connectivity-before-launch.txt \
       && grep -q 'VALIDATED' artifacts/android-emulator/connectivity-before-launch.txt; then
     connectivity_validated=1
   fi
 
   dns_probe="$(timeout 8s adb shell ping -c 1 -W 3 "$native_app_host" 2>&1 || true)"
-  printf '%s\\n' "$dns_probe" > artifacts/android-emulator/native-host-dns-probe.txt
+  printf '%s\n' "$dns_probe" > artifacts/android-emulator/native-host-dns-probe.txt
   host_dns_resolved=0
-  if grep -Eiq '^PING[[:space:]].*\\([0-9a-fA-F:.]+\\)' artifacts/android-emulator/native-host-dns-probe.txt; then
+  if grep -Eiq '^PING[[:space:]].*\([0-9a-fA-F:.]+\)' artifacts/android-emulator/native-host-dns-probe.txt; then
     host_dns_resolved=1
   fi
 
