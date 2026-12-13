@@ -245,7 +245,11 @@ assert "androidx.work:work-runtime:2.10.1" in BUILD_GRADLE.read_text(encoding="u
 assert "UpdateCheckWorker.schedule(this)" in SOURCE.read_text(encoding="utf-8")
 assert "PeriodicWorkRequest" in worker_source and "12, TimeUnit.HOURS" in worker_source
 assert "PREF_PENDING_APK" in worker_source and "MessageDigest.getInstance(\"SHA-256\")" in worker_source
-assert "getPackageArchiveInfo(" in worker_source and "getApkContentsSigners()" in worker_source
+assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in worker_source
+assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in worker_source
+assert "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)" in worker_source
+assert "getPackageArchiveInfo(" not in worker_source
+assert "getApkContentsSigners()" not in worker_source
 assert "POST_NOTIFICATIONS" in MANIFEST.read_text(encoding="utf-8")
 receiver_source = UPDATE_RECEIVER.read_text(encoding="utf-8")
 assert "PackageInstaller.STATUS_PENDING_USER_ACTION" in receiver_source
