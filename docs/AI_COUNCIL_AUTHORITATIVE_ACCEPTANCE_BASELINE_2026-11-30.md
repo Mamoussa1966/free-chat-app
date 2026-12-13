@@ -11195,3 +11195,16 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 - Strict $0 maintained. No paid API/provider, provider inference, TLS bypass, Worker deployment/account change, secret, permission, billing, DNS, privacy or user-data change occurred.
 
 - Matching latest Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669228691. Evidence synchronization commit before this link update: 7fdf9dba8a98bf60af5fbe890f60f88c7b91be1f.
+
+
+---
+
+## Final closure — API 23 updater acceptance on Production merge SHA (2026-12-13)
+
+- The earlier note that Production push acceptance #49088431860 was IN_PROGRESS is superseded. The exact run completed **SUCCESS** on Production SHA ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd at 2026-12-13T08:49:06Z.
+- Job #150999198559 completed SUCCESS. The final Production artifact is #16665731208, size 2,485,965 bytes, archive SHA-256 e2c354617384e1ba2927b13ebca0a9b1be8233ce675b95c3f937ecf42d410fec.
+- The exact Production log reports API23 PASS: v1.0.19/versionCode 19 → v1.0.20/versionCode 20; native update button detected and tapped once; PackageInstaller Displayed event and rendered confirmation observed; explicit PackageInstaller approval; target versionCode 20 installed; updated app relaunch PASS; two WorkManager SystemJobService registrations observed in JobScheduler; periodic background update work PASS.
+- Final classification: API 23 automatic-update acceptance is **PASS on the exact Production merge SHA**. PR #264 remains merged. No further API23 rerun is required absent a concrete regression or relevant source change.
+- Final standalone report path: evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md; final report SHA-256 7f810c4a04f7133dcbc69edf9325d6fd530bef90e6bbbf593dbfc03ecbbd5803.
+- Existing v1.0.20 immutable APK remains the current release; no APK rebuild, release replacement, Worker deployment or Cloudflare configuration change occurred.
+- Separate hosted WebView HTTP 303 → Streamlit /-/login remains outside this updater PASS. API26/API35 and G9 remain closed; owner release decision remains PUBLIC BETA — GO. Strict $0 and protected account boundaries remain unchanged.
