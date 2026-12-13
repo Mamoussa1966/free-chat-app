@@ -264,7 +264,7 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "find_api23_ready_button" in script
     assert "foreground_installer_line" in script
     assert "api23_package_installer_opened_after_native_button_tap" in script
-    assert "The installed source therefore cannot emit UPDATE_STAGED" in script
+    assert "source therefore cannot emit UPDATE_STAGED" in script
     assert "do not identify" in script
     assert "staged_deadline" not in script
     assert "tls_first_seen" not in script
@@ -365,20 +365,28 @@ def test_api23_update_uses_visible_native_button_and_proves_package_installer_ha
     assert "abs(blue - 215) <= 3" in script
     assert "def tap_api23_in_app_update_button(" in script
     assert "foreground_installer_line(installer_markers)" in script
-    assert "recent_package_installer_activity_event" in script
+    assert "recent_package_installer_displayed_event" in script
+    assert '"displayed " in folded' in script
+    assert '"start u0"' not in script
+    assert "inspect_api23_installer_confirmation_screen" in script
+    assert "installer_window_dark_sample_pixels" in script
+    assert "api23_package_installer_confirmation_screen_visible" in script
+    assert "api23_package_installer_confirmation_input_sent_by_test_device" in script
+    assert "confirmation_action_sent" in script
+    assert "no system confirmation input was sent" in script
     assert "if tap_count <= 0:" in script
     assert "PackageInstaller appeared before the explicit in-app button tap" in script
     assert "api23_package_installer_opened_after_native_button_tap" in script
     assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in script
-    assert "if last_button is not None and tap_count == 0:" in script
-    assert "handoff_deadline = time.monotonic() + 60" in script
+    assert "if app_is_foreground and tap_count == 0:" in script
+    assert "handoff_deadline = time.monotonic() + 90" in script
     assert "next_tap_at" not in script
     assert "api23-current-screen.png" in script
     assert "ready_screenshot_path.write_bytes(screen_path.read_bytes())" in script
     assert "tap_api23_in_app_update_button(current_code, report, installer_markers)" in script
     assert 'api23-in-app-update-ready.png' in script
     assert "staged_marker =" not in script and "tap_marker =" not in script
-    assert "The installed source therefore cannot emit UPDATE_STAGED" in script
+    assert "source therefore cannot emit UPDATE_STAGED" in script
     assert "Install API 23 native-button screenshot detector" in workflow
     assert "python3 -m pip install --disable-pip-version-check pillow" in workflow
     matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
@@ -397,8 +405,8 @@ def test_api23_button_tap_cannot_be_reused_as_package_installer_confirmation():
     tap_helper = script.split("def tap_api23_in_app_update_button(", 1)[1].split("\n\ndef ", 1)[0]
     assert "tap_count == 0" in tap_helper
     assert "time.sleep(0.5)" in tap_helper
-    assert "No second tap was sent" in tap_helper
-    assert "api23_package_installer_activity_event" in tap_helper
+    assert "no second tap or system confirmation input was sent" in tap_helper
+    assert "api23_package_installer_display_event" in tap_helper
     assert "confirmation_tapped = True" in script
     assert "package_installer_confirmation_approved_by_test_device" in script
 
@@ -407,7 +415,7 @@ def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_install
     assert 'if api_level == 23:' in script
     assert "api23_package_installer_opened_after_native_button_tap" in script
     assert "foreground_installer_line(installer_markers)" in script
-    assert 'ARTIFACTS / "package-installer-confirmation.png"' in script
+    assert 'ARTIFACTS / "api23-package-installer-confirmation.png"' in script
     assert "UIAutomator is unavailable in this system image" in script
 
 
