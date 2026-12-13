@@ -11601,3 +11601,15 @@ This addendum supersedes the earlier PR #274 state above for the current head on
 - Full report: `evidence/continuation/20261213-pr274-merged-production-promotion.md`; Git blob SHA `d6e863881674907b569cec5084040a105a41ea4b`; SHA-256 `0e7815b785b698ea13b14320e4d552c8e4502095101d21cc29d523cb021aee3e`.
 - Sidecar: `evidence/continuation/20261213-pr274-merged-production-promotion.md.sha256`; commit `52400048a6601f1f4baadea517a106e900f9339b`; blob `ba22b703ad4e7b625d7a5c0e45a69731ad5eed4e`.
 - Strict $0. No paid provider/API use, Cloudflare/Worker changes, secrets, permissions, DNS/TLS, billing/account or user-data changes. API23/API26/API35/G9 prior closed dispositions unchanged; API23 workflow run was automatic and informational only.
+
+## 2026-12-14 — stale Android release badge root-cause correction
+
+- Root cause: main.py previously loaded android/version.properties once at module import into the module-global ANDROID_APP_VERSION. Android release PRs #271 and #274 later advanced the version file to 1.0.23 and 1.0.24 without changing main.py; a long-lived Streamlit process could continue rendering the cached older value.
+- Relevant PR review: #246/#247 concern artwork positioning; #247's normal-flow correction remains intact. PRs #257/#271 concern the separate Android WebView UI origin. PRs #205/#225/#274 concern APK updater signer verification. None is a Git merge conflict causing the badge defect.
+- Corrective PR #275 merged by squash at Production commit 1c608133288e23b55ff4f22313339097a1a0f587. It removes the module-level snapshot and reads the validated version on each _render_main_room_shell() render.
+- Only main.py, tests/test_streamlit_app_icon.py, and tests/test_android_update_contract.py changed. No APK rebuild/version bump, provider API call, Cloudflare/Worker or account configuration, secrets, permissions, TLS/DNS, billing, or user data changes. Strict $0.
+- Exact-head PR CI #49177265301 and post-merge Production CI #49177407825 passed, each with 1,326 passed and 3 skipped. Native Streamlit-host acceptance #49177265339, post-merge mobile viewport #49177407793, and HOTFIX164.16 #49177407791 passed.
+- Production HEAD and source were reread; android/version.properties remains 1.0.24 and no ANDROID_APP_VERSION module global remains.
+- Live verification caveat: /healthz returned status ok, but an external page fetch failed while preloading a Streamlit CSS asset and did not return app DOM. Exact Streamlit runtime SHA and actual rendered badge on the user's handset are therefore still visually unverified; the service's health endpoint alone does not prove the badge text.
+- Detailed result and SHA-256 sidecar: evidence/continuation/20261214-stale-android-version-badge-root-cause.md and its .sha256 companion. Issue #79 comment #7682341580 records the initial root-cause checkpoint; the post-merge final checkpoint follows.
+
