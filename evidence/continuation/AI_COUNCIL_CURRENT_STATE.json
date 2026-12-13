@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-13",
-  "snapshot_version": "2026-12-13.3",
+  "snapshot_version": "2026-12-13.4",
   "purpose": "Final synchronization of the owner-confirmed canonical AI Council App Catalog download/share URL; latest Issue #79 comment and evidence-only commit IDs recorded. No Production mutation.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "ad8d692f20e09e3c9685691651bbadfaa0d7bb8c",
+    "baseline_blob_sha_before_this_snapshot": "0e4e14c3a716017d653134f3334eb4d364a3bfcb",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7669256047,
+    "latest_issue_comment_before_this_snapshot": 7669259912,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -52,7 +52,7 @@
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-    "continuity_protocol_blob_sha": "aeb44023338d11539fad4b13a150c6236a4d34d7",
+    "continuity_protocol_blob_sha": "80358e15c0b0a6a98484e7505a41ec28d11cd77c",
     "latest_issue_79_comment_id": 7598425430,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
@@ -1509,7 +1509,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7669256047,
+  "latest_issue_79_comment_id": 7669259912,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3099,7 +3099,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7669256047,
+  "latest_issue_comment_id": 7669259912,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4027,14 +4027,15 @@
   },
   "latest_record_sync": {
     "date": "2026-12-13",
-    "status": "SYNCHRONIZED_PROTOCOL_CURRENT_STATE_BASELINE_ISSUE79_AND_FINAL_ACCEPTANCE_REPORT",
+    "status": "SYNCHRONIZED_PROTOCOL_CURRENT_STATE_BASELINE_ISSUE79_FINAL_PRODUCTION_PASS_AND_WEBVIEW_RESIDUAL",
     "production_sha": "ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-    "issue_79_comment_id": 7669256047,
+    "issue_79_comment_id": 7669259912,
     "standalone_report_path": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
-    "standalone_report_sha256": "7f810c4a04f7133dcbc69edf9325d6fd530bef90e6bbbf593dbfc03ecbbd5803",
+    "standalone_report_sha256": "3a8d2bf6770c166d4e91f611846f085e92a7b5582bc22989adcebd31d734fe51",
     "final_api23_production_run_id": 49088431860,
     "final_api23_production_artifact_id": 16665731208,
+    "separate_webview_root_diagnostic_run_id": 49036955862,
     "strict_zero_dollar": true,
     "production_mutation_from_evidence_sync": false
   },
@@ -4460,7 +4461,8 @@
       "The v1.0.19 source APK cannot emit v1.0.20-only UPDATE_STAGED / UPDATE_INSTALL_BUTTON_TAPPED markers; the old API23 harness incorrectly required them.",
       "Unattributed Chromium/WebView X509Util warnings were incorrectly classified as native updater TLS failures without URL/client-path attribution.",
       "The old harness relied on WorkManager DEBUG scheduling log lines that are not consistently emitted on API23 rather than the live Android JobScheduler registration.",
-      "A PackageInstaller START/resumed event was not enough proof of a rendered consent UI; the corrected harness requires a fresh Displayed event, nonblank screenshot and rendered INSTALL action."
+      "A PackageInstaller START/resumed event was not enough proof of a rendered consent UI; the corrected harness requires a fresh Displayed event, nonblank screenshot and rendered INSTALL action.",
+      "The earlier PackageInstaller test used DPAD focus movement that selected CANCEL; PR #264 detects the rendered INSTALL label and taps its measured screen bounds instead."
     ],
     "prior_run_id": 49028797608,
     "prior_artifact_id": 16640405983,
@@ -4482,8 +4484,10 @@
       "worker_health": "HTTP 200",
       "worker_root": "HTTP 303 redirect to Streamlit /-/login",
       "direct_streamlit_root_and_health": "HTTP 303 redirect to login",
-      "classification": "SEPARATE_HOSTED_UI_ACCESS_BLOCKER; not native updater transport",
-      "privacy_or_permission_changed": false
+      "classification": "SEPARATE_HOSTED_UI_CONTENT_ACCESS_OR_RENDERING_RESIDUAL; HTTP303 to Streamlit /-/login observed; native updater PASS does not prove page content rendered",
+      "privacy_or_permission_changed": false,
+      "post_relaunch_screenshot_black": true,
+      "main_activity_resumed_after_relaunch": true
     },
     "selected_repair": {
       "pr": 264,
@@ -4539,8 +4543,8 @@
     "android15_result": "PASS",
     "api23_result": "PASS_ON_EXACT_PRODUCTION_MERGE_SHA",
     "evidence_report": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
-    "evidence_report_sha256": "7f810c4a04f7133dcbc69edf9325d6fd530bef90e6bbbf593dbfc03ecbbd5803",
-    "evidence_report_commit": "becc64b2b55cef55a39ec8d29fbdc206d341ffca",
+    "evidence_report_sha256": "3a8d2bf6770c166d4e91f611846f085e92a7b5582bc22989adcebd31d734fe51",
+    "evidence_report_commit": "6ba4138e7ee8da36e7f4ff53facad237bd7ad256",
     "issue79_comment_id": 7661976101,
     "production_mutation_from_pr264": false,
     "worker_settings_changed": false,
@@ -4618,7 +4622,8 @@
     "production_app_code_changed_by_pr264": false,
     "apk_rebuilt": false,
     "worker_deployed": false,
-    "final_acceptance_status": "CLOSED_PASS"
+    "final_acceptance_status": "CLOSED_PASS",
+    "latest_issue_comment_id": 7669259912
   },
   "latest_task": {
     "key": "android_api23_v1_0_19_to_v1_0_20_root_cause_reconciliation_20261213",
@@ -4635,11 +4640,12 @@
     "production_push_api23_artifact_id": 16665731208,
     "next_required_delta": "None for the native Android API23 updater acceptance. Do not repeat the successful API23 run or reopen API26/API35 absent a relevant source change or concrete regression. The hosted WebView HTTP303 login redirect remains a separate task.",
     "report_path": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
-    "report_sha256": "7f810c4a04f7133dcbc69edf9325d6fd530bef90e6bbbf593dbfc03ecbbd5803",
-    "issue_79_comment_id": 7669256047,
+    "report_sha256": "3a8d2bf6770c166d4e91f611846f085e92a7b5582bc22989adcebd31d734fe51",
+    "issue_79_comment_id": 7669259912,
     "no_user_input_required": true,
     "no_api26_api35_retest": true,
-    "no_closed_gate_reopen": true
+    "no_closed_gate_reopen": true,
+    "separate_webview_residual": "Black WebView screenshot after MainActivity resumed; Worker/Streamlit HTTP 303 to /-/login remains a distinct unresolved hosted-content issue."
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669256047"
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669259912"
 }
