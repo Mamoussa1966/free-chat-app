@@ -9,6 +9,8 @@
     <string name="web_load_error_network">تعذر الاتصال بالخدمة. تحقق من الإنترنت ثم اضغط إعادة المحاولة.</string>
     <string name="web_load_error_http">الخدمة أعادت خطأ أثناء التحميل. حاول مرة أخرى بعد قليل.</string>
     <string name="web_load_retry">إعادة المحاولة</string>
+    <string name="web_load_error_webview_too_old">إصدار مكوّن Android System WebView أو Chrome على هذا الجهاز قديم ولا يدعم وحدات JavaScript التي تحتاجها واجهة AI Council. حدّث Android System WebView أو Google Chrome من متجر Google Play، ثم عُد واضغط «إعادة المحاولة». ويمكنك أيضًا فتح AI Council في المتصفح.</string>
+    <string name="web_load_open_browser">فتح AI Council في المتصفح</string>
     <string name="update_available">يتوفر تحديث جديد من AI Council: الإصدار %1$s</string>
     <string name="update_install_button">تثبيت التحديث</string>
     <string name="update_downloading">جارٍ التحديث...</string>
