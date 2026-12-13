@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 import importlib.util
 import xml.etree.ElementTree as ET
 
@@ -68,6 +69,14 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'ANDROID_NETWORK_VALIDATED=PASS' in emulator_script
     assert 'STREAMLIT_HOST_DNS_RESOLUTION=PASS' in emulator_script
     assert emulator_script.index('ANDROID_NETWORK_VALIDATED=PASS') < emulator_script.index('adb shell am start -n com.mamoussa.aicouncil/.MainActivity')
+    syntax_check = subprocess.run(
+        ["bash", "-n"],
+        input=emulator_script,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert syntax_check.returncode == 0, syntax_check.stderr
 
 
 def test_android_version_file_is_the_single_release_version_source():
