@@ -472,19 +472,29 @@ public final class AndroidUpdateManager {
 
     private void validateApkForInstalledPackage(File apkFile, long expectedVersionCode) throws Exception {
         PackageManager packageManager = activity.getPackageManager();
-        int signingFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        int installedSigningFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
                 ? PackageManager.GET_SIGNING_CERTIFICATES
                 : PackageManager.GET_SIGNATURES;
+        // getPackageArchiveInfo() can leave signingInfo null on Android 9/10 when
+        // GET_SIGNING_CERTIFICATES is the only flag requested. Keep the legacy flag
+        // for APK-archive parsing so signatures() can safely fall back to info.signatures.
+        // This is a metadata compatibility fix, not a weaker trust rule: the exact
+        // installed and candidate signer certificates are still compared below.
+        int candidateArchiveSigningFlags =
+                installedSigningFlags | PackageManager.GET_SIGNATURES;
 
         PackageInfo candidate = packageManager.getPackageArchiveInfo(
                 apkFile.getAbsolutePath(),
-                signingFlags
+                candidateArchiveSigningFlags
         );
         if (candidate == null || !activity.getPackageName().equals(candidate.packageName)) {
             throw new IOException(activity.getString(R.string.update_wrong_package));
         }
 
-        PackageInfo installed = packageManager.getPackageInfo(activity.getPackageName(), signingFlags);
+        PackageInfo installed = packageManager.getPackageInfo(
+                activity.getPackageName(),
+                installedSigningFlags
+        );
         if (versionCode(candidate) != expectedVersionCode) {
             throw new IOException(activity.getString(R.string.update_version_mismatch));
         }
