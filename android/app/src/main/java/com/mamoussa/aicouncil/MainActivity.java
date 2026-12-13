@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.util.Log;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.SslErrorHandler;
@@ -39,6 +40,7 @@ public final class MainActivity extends Activity {
             "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev";
     private static final String APP_HOST =
             "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
+    private static final String WEBVIEW_COMPAT_TAG = "AICouncilWebViewCompat";
     private static final String SUPABASE_AUTH_HOST =
             "wzhsilufajemyqtednie.supabase.co";
     private static final int FILE_CHOOSER_REQUEST = 4101;
@@ -227,6 +229,10 @@ public final class MainActivity extends Activity {
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 currentMainFrameUrl = url;
                 mainFrameLoadFailed = false;
+                // Every main-frame navigation can pass through another redirect/challenge page.
+                // Re-arm the module probe so a later onPageStarted cannot hide the only warning.
+                webViewModuleSupportCheckStarted = false;
+                webViewModuleSupportBlocked = false;
                 errorPanel.setVisibility(View.GONE);
                 progressBar.setProgress(0);
                 progressBar.setVisibility(View.VISIBLE);
@@ -236,17 +242,37 @@ public final class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progressBar.setProgress(100);
                 progressBar.setVisibility(View.GONE);
-                if (!webViewModuleSupportCheckStarted) {
+                if (APP_HOST.equals(Uri.parse(url).getHost())
+                        && !webViewModuleSupportCheckStarted) {
                     webViewModuleSupportCheckStarted = true;
+                    final String checkedUrl = url;
                     view.evaluateJavascript(
                             "(function(){return ('noModule' in document.createElement('script'));})()",
                             result -> {
-                                if (!"true".equals(result)) {
-                                    webViewModuleSupportBlocked = true;
-                                    progressBar.setVisibility(View.GONE);
+                                // A redirect may have started while evaluateJavascript was pending.
+                                // Never let an obsolete page hide or replace the current page's warning.
+                                if (!checkedUrl.equals(currentMainFrameUrl)) {
+                                    return;
+                                }
+                                boolean modulesSupported = "true".equals(result);
+                                webViewModuleSupportBlocked = !modulesSupported;
+                                progressBar.setVisibility(View.GONE);
+                                if (modulesSupported) {
+                                    Log.i(
+                                            WEBVIEW_COMPAT_TAG,
+                                            "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN"
+                                    );
+                                    if (!mainFrameLoadFailed) {
+                                        errorPanel.setVisibility(View.GONE);
+                                    }
+                                } else {
                                     errorDetails.setText(R.string.web_load_error_webview_too_old);
                                     openBrowserButton.setVisibility(View.VISIBLE);
                                     errorPanel.setVisibility(View.VISIBLE);
+                                    Log.i(
+                                            WEBVIEW_COMPAT_TAG,
+                                            "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=VISIBLE"
+                                    );
                                 }
                             }
                     );
