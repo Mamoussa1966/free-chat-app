@@ -49,6 +49,18 @@ def adb(*args: str, timeout: int = 30, check: bool = True) -> str:
     return command(["adb", *args], timeout=timeout, check=check)
 
 
+
+def workmanager_jobscheduler_registration_lines(output: str) -> list[str]:
+    """Return live Android JobScheduler registrations owned by WorkManager."""
+    component = (
+        f"ComponentInfo{{{PACKAGE}/androidx.work.impl.background.systemjob.SystemJobService}}"
+    )
+    return [
+        line.strip()
+        for line in output.splitlines()
+        if component in line and re.search(r",jId=\d+", line)
+    ]
+
 def read_version_properties() -> tuple[int, str]:
     values: dict[str, str] = {}
     for line in (ROOT / "android" / "version.properties").read_text(encoding="utf-8").splitlines():
@@ -1101,8 +1113,10 @@ def main() -> int:
 
         workmanager_deadline = time.monotonic() + 90
         workmanager_log = ""
+        jobscheduler_dump = ""
         scheduled_lines: list[str] = []
         service_enabled_lines: list[str] = []
+        workmanager_job_lines: list[str] = []
         while time.monotonic() < workmanager_deadline:
             workmanager_log = adb("logcat", "-d", "-t", "6000", check=False)
             scheduled_lines = [
@@ -1114,21 +1128,32 @@ def main() -> int:
                 if "WM-Schedulers" in line
                 and "Created SystemJobScheduler and enabled SystemJobService" in line
             ]
-            if scheduled_lines and service_enabled_lines:
+            # Android 6 / WorkManager does not consistently emit the DEBUG
+            # "Scheduling work ID" line. The OS JobScheduler registry is the
+            # authoritative runtime evidence that WorkManager accepted the job.
+            jobscheduler_dump = adb(
+                "shell", "dumpsys", "jobscheduler", check=False
+            )
+            workmanager_job_lines = workmanager_jobscheduler_registration_lines(
+                jobscheduler_dump
+            )
+            if workmanager_job_lines:
                 break
             time.sleep(3)
         report["periodic_background_update_diagnostics"] = {
             "system_job_service_enabled": bool(service_enabled_lines),
             "system_job_service_initialization_log_lines": service_enabled_lines[-5:],
             "scheduler_log_lines": scheduled_lines[-5:],
+            "scheduler_log_lines_are_optional_diagnostics": True,
+            "jobscheduler_system_job_service_registered": bool(workmanager_job_lines),
+            "jobscheduler_system_job_service_job_count": len(workmanager_job_lines),
+            "jobscheduler_system_job_service_job_lines": workmanager_job_lines[-10:],
         }
-        if not scheduled_lines or not service_enabled_lines:
-            report["jobscheduler_dump_tail"] = adb(
-                "shell", "dumpsys", "jobscheduler", check=False
-            )[-8000:]
+        if not workmanager_job_lines:
+            report["jobscheduler_dump_tail"] = jobscheduler_dump[-8000:]
             raise RuntimeError(
-                "The updated app did not provide WorkManager SystemJobScheduler "
-                "registration evidence within 90 seconds."
+                "The updated app did not register an Android JobScheduler job for "
+                "WorkManager SystemJobService within 90 seconds."
             )
         report["periodic_background_update_work"] = "PASS"
 

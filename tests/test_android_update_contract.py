@@ -448,10 +448,16 @@ def test_api35_uses_kvm_and_waits_for_stable_services_without_tcg_restart():
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
 
 
-def test_periodic_work_acceptance_uses_workmanager_scheduler_log_evidence():
+def test_periodic_work_acceptance_uses_live_jobscheduler_registration_not_only_logs():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
-    assert "WM-SystemJobScheduler" in script
-    assert "Scheduling work ID" in script
+    assert "def workmanager_jobscheduler_registration_lines(output: str)" in script
+    assert "androidx.work.impl.background.systemjob.SystemJobService" in script
+    assert 're.search(r",jId=\\d+", line)' in script
+    assert "workmanager_jobscheduler_registration_lines(" in script
+    assert '"jobscheduler_system_job_service_registered": bool(workmanager_job_lines)' in script
+    assert '"scheduler_log_lines_are_optional_diagnostics": True' in script
+    assert "if not workmanager_job_lines:" in script
+    assert "Scheduling work ID" in script  # retained as supplementary diagnostics only
     assert "Created SystemJobScheduler and enabled SystemJobService" in script
     assert "workmanager_deadline = time.monotonic() + 90" in script
 
