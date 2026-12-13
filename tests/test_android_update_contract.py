@@ -516,12 +516,17 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=VISIBLE" in activity
     assert "api23_webview_compatibility_warning" in updater_script
     assert "api23-webview-compatibility-panel.png" in updater_script
-    assert 'compatibility_ui_xml, compatibility_root = dump_ui()' in updater_script
-    assert 'api23_webview_compatibility_warning_visible' in updater_script
-    assert 'api23_webview_browser_action_visible' in updater_script
-    assert 'visible-to-user' in updater_script
-    assert 'إصدار مكوّن Android System WebView أو Chrome على هذا الجهاز قديم' in updater_script
-    assert 'فتح AI Council في المتصفح' in updater_script
+    assert 'api23_webview_compatibility_warning' in updater_script
+    assert 'WARNING_TEXT_VISIBLE=true; OPEN_BROWSER_VISIBLE=true' in updater_script
+    assert 'api23-webview-compatibility-panel.png' in updater_script
+    assert 'logCompatibilityPanelVisibility(checkedUrl)' in activity
+    assert 'getGlobalVisibleRect(panelBounds)' in activity
+    assert 'getGlobalVisibleRect(warningBounds)' in activity
+    assert 'getGlobalVisibleRect(browserBounds)' in activity
+    assert 'WARNING_TEXT_VISIBLE=' in activity
+    assert 'OPEN_BROWSER_VISIBLE=' in activity
+    assert 'android.graphics.Rect' in activity
+    assert 'visible-to-user' not in updater_script
     assert "webViewModuleSupportCheckStarted" in activity
     assert "webViewModuleSupportBlocked" in activity
     assert "view.evaluateJavascript(" in activity
