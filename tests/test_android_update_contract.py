@@ -654,6 +654,7 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert "in_activity && /reportedDrawn=true/" in script
     assert "in_activity && /firstWindowDrawn=true/" in script
     assert "in_activity && /state=RESUMED/" in script
+    assert "        /ActivityRecord/ {" in script
     assert "ui_drawn=0" in script
     assert "windows=" not in script
     assert "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN" in script
