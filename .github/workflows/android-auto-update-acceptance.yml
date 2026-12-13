@@ -1,13 +1,8 @@
 name: AI Council Android Automatic Update Acceptance
 
 on:
-  # Re-run only API 23 when its acceptance harness changes on Production.
-  push:
-    branches:
-      - gitops-v0.4-final
-    paths:
-      - ".github/scripts/verify_android_auto_update.py"
-      - ".github/workflows/android-auto-update-acceptance.yml"
+  # Run API 23 acceptance only after the Production APK pipeline (including publication) succeeds.
+  # Do not race the APK build with a push-triggered test against the still-current previous release.
   workflow_run:
     workflows:
       - "AI Council Android APK"
@@ -15,15 +10,6 @@ on:
       - gitops-v0.4-final
     types:
       - completed
-  # Validate the API 23 harness correction against the already-published v1.0.20
-  # during this dedicated repair PR; do not require another APK build or release.
-  pull_request:
-    branches:
-      - gitops-v0.4-final
-    paths:
-      - ".github/scripts/verify_android_auto_update.py"
-      - ".github/workflows/android-auto-update-acceptance.yml"
-      - "tests/test_android_update_contract.py"
   # Permit an owner-triggered rerun without rebuilding or publishing an APK.
   workflow_dispatch:
 
@@ -33,9 +19,10 @@ permissions:
 jobs:
   automatic-update:
     name: Auto-update previous release to current release on Android API ${{ matrix.api-level }}
-    # Run only after the Android APK publication workflow succeeds, or on an explicit owner dispatch.
+    # A workflow_run is accepted only after the Android APK workflow finishes successfully.
+    # Manual owner dispatch remains available for a harness-only change after its target release exists.
     # Keep the already-passed API 26 and API 35 acceptance gates closed.
-    if: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'fix/api23-update-acceptance-harness-v1.0.20-20261213') }}
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:

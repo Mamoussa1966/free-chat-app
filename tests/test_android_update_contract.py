@@ -63,8 +63,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "21"
-    assert properties["appVersionName"] == "1.0.21"
+    assert properties["appVersionCode"] == "22"
+    assert properties["appVersionName"] == "1.0.22"
     assert properties["appVersionCode"] == properties["appVersionName"].split(".")[-1]
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
@@ -228,15 +228,11 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
 
     assert 'workflows:\n      - "AI Council Android APK"' in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
-    assert "\n  push:\n" in workflow
-    push_trigger = workflow.split("\n  push:\n", 1)[1].split("\n  workflow_run:", 1)[0]
-    assert "- gitops-v0.4-final" in push_trigger
-    assert "verify_android_auto_update.py" in push_trigger
-    assert "android-auto-update-acceptance.yml" in push_trigger
-    assert "android-apk.yml" not in push_trigger
+    assert "\n  workflow_run:\n" in workflow
     assert "workflow_dispatch:" in workflow
-    assert "pull_request:" in workflow
-    assert "github.event.pull_request.head.ref == 'fix/api23-update-acceptance-harness-v1.0.20-20261213'" in workflow
+    assert "\n  push:\n" not in workflow
+    assert "\n  pull_request:\n" not in workflow
+    assert "Do not race the APK build with a push-triggered test" in workflow
     assert "branches:" in workflow and "- gitops-v0.4-final" in workflow
     assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
     assert "Install API 23 native-button screenshot detector" in workflow
@@ -507,7 +503,36 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
         / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
     ).read_text(encoding="utf-8")
     strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+    updater_script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    source_checker = (ROOT / "android/tools/check_android_source.py").read_text(encoding="utf-8")
 
+    on_page_started = activity.split("public void onPageStarted", 1)[1].split("@Override", 1)[0]
+    assert "webViewModuleSupportCheckStarted = false" in on_page_started
+    assert "webViewModuleSupportBlocked = false" in on_page_started
+    assert "if (!checkedUrl.equals(currentMainFrameUrl))" in activity
+    assert "&& url.equals(currentMainFrameUrl)" in activity
+    assert "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=" in activity
+    assert 'api23_webview_compatibility_warning' in updater_script
+    assert 'WARNING_TEXT_VISIBLE=true; OPEN_BROWSER_VISIBLE=true' in updater_script
+    assert 'api23-webview-compatibility-panel.png' in updater_script
+    assert 'logCompatibilityPanelVisibility(checkedUrl)' in activity
+    assert 'addOnGlobalLayoutListener(' in activity
+    assert 'removeOnGlobalLayoutListener(this)' in activity
+    assert 'getGlobalVisibleRect(panelBounds)' in activity
+    assert 'getGlobalVisibleRect(warningBounds)' in activity
+    assert 'getGlobalVisibleRect(browserBounds)' in activity
+    assert 'WARNING_TEXT_VISIBLE=' in activity
+    assert 'OPEN_BROWSER_VISIBLE=' in activity
+    assert 'android.graphics.Rect' in activity
+    assert 'visible-to-user' not in updater_script
+    assert 'logCompatibilityPanelVisibility(checkedUrl)' in source_checker
+    assert 'addOnGlobalLayoutListener(' in source_checker
+    assert 'removeOnGlobalLayoutListener(this)' in source_checker
+    assert 'MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=' in source_checker
+    assert 'getGlobalVisibleRect(panelBounds)' in source_checker
+    assert 'getGlobalVisibleRect(warningBounds)' in source_checker
+    assert 'getGlobalVisibleRect(browserBounds)' in source_checker
+    assert 'MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=VISIBLE' not in source_checker
     assert "webViewModuleSupportCheckStarted" in activity
     assert "webViewModuleSupportBlocked" in activity
     assert "view.evaluateJavascript(" in activity

@@ -1111,6 +1111,42 @@ def main() -> int:
         if not resumed:
             raise RuntimeError("The updated application did not return to the resumed state.")
 
+        if api_level == 23:
+            # Chrome 44 may finish an intermediate redirect page before the final Worker
+            # response. Require the native shell to log that the unsupported-module panel
+            # was actually made visible on the final active page, not merely that Activity resumed.
+            compatibility_deadline = time.monotonic() + 45
+            compatibility_log = ""
+            compatibility_marker = (
+                "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=VISIBLE; "
+                "WARNING_TEXT_VISIBLE=true; OPEN_BROWSER_VISIBLE=true"
+            )
+            while time.monotonic() < compatibility_deadline:
+                compatibility_log = adb("logcat", "-d", "-t", "6000", check=False)
+                if compatibility_marker in compatibility_log:
+                    break
+                time.sleep(2)
+            report["api23_webview_compatibility_warning"] = (
+                "PASS" if compatibility_marker in compatibility_log else "FAIL"
+            )
+            report["api23_webview_compatibility_log_excerpt"] = [
+                line for line in compatibility_log.splitlines()
+                if "AICouncilWebViewCompat" in line
+            ][-10:]
+            if compatibility_marker not in compatibility_log:
+                raise RuntimeError(
+                    "API 23 legacy WebView did not report the user-visible "
+                    "unsupported-JavaScript-modules compatibility panel after relaunch."
+                )
+            compatibility_screenshot = ARTIFACTS / "api23-webview-compatibility-panel.png"
+            if not capture_screenshot(compatibility_screenshot):
+                raise RuntimeError(
+                    "API 23 compatibility warning was logged but its screenshot was not captured."
+                )
+            report["api23_webview_compatibility_panel_screenshot"] = str(
+                compatibility_screenshot.relative_to(ROOT)
+            )
+
         workmanager_deadline = time.monotonic() + 90
         workmanager_log = ""
         jobscheduler_dump = ""
