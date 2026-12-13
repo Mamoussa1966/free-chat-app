@@ -11346,3 +11346,35 @@ Because the in-app transaction has aborted, a supported bootstrap route is to in
 - APK SHA-256: `543853b128700e4df9cc6c3f06e9a270f583157e4070dd932e7a31e530c8f7c0`
 
 No Production source, Worker, Cloudflare account/route, TLS trust policy, DNS, secrets, permissions, account or billing setting was changed. Strict $0 preserved.
+
+
+---
+
+## CURRENT EXECUTION CHECKPOINT — PR #274 exact-head Android signer verification (2026-12-13T19:17Z)
+
+This addendum supersedes older PR #274 run IDs and head SHAs above for the current continuation. It does not change any historical closed gate.
+
+### Source and PR refs
+- Current Production branch `gitops-v0.4-final`: `e3bfd29d1d08476959b8c3771d9dd373fcd222a6` (re-read; unchanged).
+- Current PR #274 head: `2b7bbe97b7328fc4afe62df0944a35e491f7c60e`; base exactly matches Production; PR remains OPEN / UNMERGED.
+- PR #274 is a scoped Android fix and acceptance update. Its branch contains `AndroidUpdateSignatureVerifier`, shared by foreground `AndroidUpdateManager` and background `UpdateCheckWorker`, with exact single-owner-signer comparison retained. The physical PackageInstaller `STATUS_FAILURE_ABORTED` is still a separately un-attributed transaction failure.
+
+### Exact-head verification
+- AI Council CI #49151334745: SUCCESS.
+- Native Streamlit-origin acceptance #49151334719: SUCCESS.
+- Catalog visual acceptance #49151334721: SUCCESS.
+- Android Release build/package verification within #49151335001: SUCCESS; Android v1.0.24 / versionCode 24, non-debuggable, package identity/signature structure/zipalign/checksum validated. The PR artifact uses disposable CI signing material; do not distribute it as an update over the owner's installed APK.
+- Android 10/API 29 PackageManager instrumentation #49151334817: SUCCESS. The real emulator executed 2 tests, 0 skipped, 0 failed. Both archive signer metadata extraction and legacy-only fallback with strict multi-signer rejection passed. Artifact #16692685185; SHA-256 `c83e5b0ea1ff1f2d5f17eee6910b89dc4a7483c31d0c2bf2dcf2ab9ca04d257f`.
+- Android 15 install + exact MainActivity draw + native Streamlit DOM acceptance #49151335001: IN_PROGRESS at this checkpoint. No result/screenshot PASS is claimed. Prior-head run evidence showed only `EmptyHomeActivity` and a black screen; the new current-head harness now requires explicit MainActivity launch, top-resumed state and same-ActivityRecord `RESUMED` / drawn flags on the current poll, plus native `.stApp` and no 404/error shell.
+
+### Merge/release boundary
+- PR #274 stays OPEN / UNMERGED until Android 15 and required exact-head checks complete PASS.
+- Production remains on the previous unchanged HEAD; Android v1.0.23 remains the public release. v1.0.24 has not been published.
+- After all exact-head gates pass, release must use the protected Production workflow with the persistent owner signing key and pass in-place upgrade verification over v1.0.23 before public release. Never distribute the disposable PR test-signed APK.
+- API 23, API 26, API 35 and G9 closed dispositions are unchanged. API 29 instrumentation here is a scoped PR validation, not a reopening of unrelated acceptance gates.
+- Strict $0. No paid provider/API calls, Production source change, Cloudflare Worker/account/configuration/route change, secrets/tokens/permissions/billing/DNS/TLS mutation, or user-data change.
+
+### Durable evidence pointers
+- PR #274 updated description: https://github.com/Mamoussa1966/free-chat-app/pull/274
+- Latest Issue #79 checkpoint comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7678628404
+- Standalone report on this evidence branch: `evidence/continuation/20261213-pr274-api29-pass-android15-pending.md`
