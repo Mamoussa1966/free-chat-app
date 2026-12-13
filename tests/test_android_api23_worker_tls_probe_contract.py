@@ -111,7 +111,9 @@ def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     assert '"nonfatal_subresource_ssl_blocks"' in runner
     assert '"WEBVIEW_SUBRESOURCE_SSL_BLOCKED"' in runner
     assert '"STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"' in runner
-    assert '"STREAMLIT_APP_CONTENT_NOT_READY"' in runner
+    assert '"WORKER_APP_JS_ERROR"' in runner
+    assert '"WORKER_APP_CONTENT_NOT_READY_DIRECT_UPSTREAM_TLS_BLOCKED"' in runner
+    assert '"STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"' in runner
     assert '"worker_app_content_diagnostic"' in runner
     assert '"direct_upstream_control"' in runner
     assert '"webview_js_errors"' in runner
@@ -120,6 +122,8 @@ def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     assert '"WEBVIEW_SUBRESOURCE_HTTP_ERROR"' in runner
     assert '"WEBVIEW_SUBRESOURCE_NETWORK_ERROR"' in runner
     assert 'WEBVIEW_APP_CONTENT_PASS' in runner
+    assert "module_script_count=" in source
+    assert "module_support=" in source
     assert '"streamlit_app_content"' in runner
     assert '"WORKER_WEBVIEW_HTTP_FAILED"' in runner
     assert '"WORKER_WEBVIEW_NETWORK_FAILED"' in runner
