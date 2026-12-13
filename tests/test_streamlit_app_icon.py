@@ -42,7 +42,14 @@ def test_streamlit_page_favicon_uses_the_existing_council_brand_artwork():
 def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_version():
     main_source = (REPOSITORY_ROOT / "main.py").read_text(encoding="utf-8")
 
-    assert "ANDROID_APP_VERSION = _load_android_app_version()" in main_source
+    main_module = ast.parse(main_source, filename="main.py")
+    render_function = next(
+        node for node in main_module.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_render_main_room_shell"
+    )
+    render_source = ast.get_source_segment(main_source, render_function) or ""
+    assert "android_app_version = _load_android_app_version()" in render_source
+    assert "ANDROID_APP_VERSION" not in main_source
     version_properties = {}
     for line in (REPOSITORY_ROOT / "android/version.properties").read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.lstrip().startswith("#") and "=" in line:
@@ -54,8 +61,22 @@ def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_ver
     assert 'os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in main_source
     assert 'st.image(council_logo_path, width="stretch")' in main_source
     assert 'class="council-version-badge"' in main_source
-    assert "الإصدار {ANDROID_APP_VERSION}" in main_source
+    assert "الإصدار {android_app_version}" in render_source
 
+
+def test_android_version_reader_observes_property_updates_between_renders(tmp_path, monkeypatch):
+    import main
+
+    android_dir = tmp_path / "android"
+    android_dir.mkdir()
+    version_path = android_dir / "version.properties"
+    monkeypatch.setattr(main, "__file__", str(tmp_path / "main.py"))
+
+    version_path.write_text("appVersionCode=24\nappVersionName=1.0.24\n", encoding="utf-8")
+    assert main._load_android_app_version() == "1.0.24"
+
+    version_path.write_text("appVersionCode=25\nappVersionName=1.0.25\n", encoding="utf-8")
+    assert main._load_android_app_version() == "1.0.25"
 
 def test_release_guard_only_allows_the_exact_branded_app_entrypoint():
     import build_release
