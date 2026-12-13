@@ -11613,3 +11613,35 @@ This addendum supersedes the earlier PR #274 state above for the current head on
 - Live verification caveat: /healthz returned status ok, but an external page fetch failed while preloading a Streamlit CSS asset and did not return app DOM. Exact Streamlit runtime SHA and actual rendered badge on the user's handset are therefore still visually unverified; the service's health endpoint alone does not prove the badge text.
 - Detailed result and SHA-256 sidecar: evidence/continuation/20261214-stale-android-version-badge-root-cause.md and its .sha256 companion. Issue #79 comment #7682341580 records the initial root-cause checkpoint; the post-merge final checkpoint follows.
 
+
+
+---
+
+## 2026-12-14 — OWNER-CONFIRMED LIVE ANDROID VERSION BADGE CLOSURE
+
+- **Final owner-visible result:** the owner explicitly confirmed that the AI Council badge above the artwork now displays **1.0.24**. Classification: `CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24`. This closes the prior user-side visual-confirmation item.
+- **Inspected Production:** `gitops-v0.4-final` at `1c608133288e23b55ff4f22313339097a1a0f587`; verified from the live GitHub branch ref. PR #275 is merged at that exact SHA.
+- **Root cause:** `main.py` previously cached `_load_android_app_version()` at module import in global `ANDROID_APP_VERSION`. The long-running Streamlit process could keep the old value after `android/version.properties` advanced to 1.0.24. This was stale process/module state, not a Git merge conflict, APK mismatch, signer/updater defect, WebView-origin defect, or logo layout regression.
+- **Correction:** PR #275 removed the module-global snapshot and reads the validated version inside `_render_main_room_shell()` on every render. Production `android/version.properties` remains `appVersionCode=24` / `appVersionName=1.0.24`. Existing logo and PR #247 normal-flow layout were preserved.
+- **Exact evidence:** Production AI Council CI #49177407825 SUCCESS (1,326 passed / 3 skipped); exact PR CI #49177265301 SUCCESS (1,326 passed / 3 skipped); HOTFIX164.15 #49177407765, HOTFIX164.16 #49177407791, HOTFIX164.17 #49177407789, Mobile UI #49177407793, Voice smoke #49177407848, and Native Streamlit host acceptance #49177265339 all SUCCESS. Reuse these results; do not rerun without a relevant technical change or concrete regression.
+- **Live proof boundary:** owner-confirmed screen display is owner-attested. No independent live Streamlit runtime SHA/process attestation was captured. The exact dashboard click was not observed; only the resulting displayed version is confirmed. Do not overstate provenance.
+- **No APK rebuild/reinstall/version bump was required.** No Production source/configuration change occurred in this documentation transaction; no provider/API calls, Cloudflare/Worker changes, secret/permission/TLS/DNS/billing/account/data mutations, or paid operations. Strict $0.
+- **No further owner action:** do not ask for another screenshot, same-scope confirmation, APK download/reinstall, or the same tests. Do not reopen API23/API26/API35/G9 or any other closed gate.
+- **Standalone report:** `evidence/continuation/20261214-android-version-badge-live-confirmation.md`; SHA-256 `607e681c5220f2b2162393069d38e9f79716faafb0711f0f247fa17fa2306123`; report commit `4f0b13d26b48f4c1a93c9848df9e2cd62e04c256`; SHA-256 sidecar commit `9ac2b11dca13321cbaaf52e90f8d1920872109a7`.
+- Issue #79 receives the matching owner-confirmed closure comment; Current State is synchronized to that comment and this exact Production SHA.
+
+## OWNER-MANDATED CONTINUATION RULES — 2026-12-14
+
+The following rules are mandatory for every future daily continuation and task resumption:
+
+1. Read Continuity Protocol first, then Current State; only then read the authoritative Baseline and the newest actual comment on Issue #79. Verify live Production HEAD and relevant exact-SHA evidence before deciding what is needed.
+2. Never reopen a closed gate. Reconsider only when new authoritative, scope-matching regression evidence exists or the owner explicitly requests that gate's review.
+3. Never ask again for information, credentials/configuration facts, screenshots, reports, test IDs, commit SHAs, or decisions already supplied for the same scope.
+4. Never repeat successful tests or checks without a specific technical reason: a relevant source/configuration/input change, a failed check requiring correction, or a reproducible regression. State the reason before rerunning.
+5. Never present unrelated historical PRs, old residuals, superseded findings, closed gates, or completed work as pending tasks.
+6. Never mutate Production, merge, deploy, dispatch/rerun workflows, or change DB/Auth/RLS, Worker/traffic, billing, secrets, permissions, DNS/TLS, or account settings without explicit authorization for that exact bounded operation.
+7. Never convert old history or stale snapshots into current work. The latest synchronized Current State, Baseline addendum, newest actual Issue #79 comment, and current live GitHub refs determine what remains.
+8. Show only new material changes, status transitions, outcomes, and provenance. Do not replay the project timeline or provide a generic backlog.
+9. Preserve exact Production/feature/merge SHAs, PR numbers, release identifiers, workflow/test run IDs, artifact IDs, report paths, blob SHAs, and SHA-256 digests. Keep owner-attested observations distinct from independently observed evidence.
+
+These rules do not relax the strict $0 policy. Personal chat memory is supplemental; the repository protocol, Current State, Baseline, Issue #79, and SHA-256-bound result reports remain the durable project record.
