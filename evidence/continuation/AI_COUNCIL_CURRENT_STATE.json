@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-13",
-  "snapshot_version": "2026-12-13.1",
+  "snapshot_version": "2026-12-13.2",
   "purpose": "Final synchronization of the owner-confirmed canonical AI Council App Catalog download/share URL; latest Issue #79 comment and evidence-only commit IDs recorded. No Production mutation.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -1502,7 +1502,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7669259912,
+  "latest_issue_79_comment_id": 7672749710,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -4619,28 +4619,25 @@
     "latest_issue_comment_id": 7669259912
   },
   "latest_task": {
-    "key": "android_api23_v1_0_19_to_v1_0_20_root_cause_reconciliation_20261213",
-    "status": "CLOSED_PASS_API23_ACCEPTANCE_ON_EXACT_PRODUCTION_MERGE_SHA",
-    "owner_authorized_scope": "Create, merge and deploy scoped Android updater repair needed for API23 v1.0.19→v1.0.20 acceptance; no secret, billing, account permission or Cloudflare account-setting changes.",
-    "production_sha": "ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd",
-    "selected_pr": 264,
-    "selected_pr_head": "73e071892a746c36d645e00a93046475b5f35ada",
-    "selected_pr_merge_sha": "ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd",
-    "selected_api23_run_id": 49087422346,
-    "selected_api23_run_status": "SUCCESS",
-    "production_push_api23_run_id": 49088431860,
-    "production_push_api23_run_status": "SUCCESS",
-    "production_push_api23_artifact_id": 16665731208,
-    "next_required_delta": "None for the native Android API23 updater acceptance. Do not repeat the successful API23 run or reopen API26/API35 absent a relevant source change or concrete regression. The hosted WebView HTTP303 login redirect remains a separate task.",
-    "report_path": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
-    "report_sha256": "3a8d2bf6770c166d4e91f611846f085e92a7b5582bc22989adcebd31d734fe51",
-    "issue_79_comment_id": 7669259912,
+    "key": "android_api23_webview_compatibility_warning_pr269_20261213",
+    "status": "MERGED_PRODUCTION_ANDROID15_PENDING_API23_WARNING_ACCEPTANCE",
+    "owner_authorized_scope": "Root-cause remediation of API 23 WebView compatibility warning lifecycle, including scoped PR merge and Android release workflow; preserve $0 and protected account boundaries.",
+    "production_sha": "78119f9e5e13e7a9938fc51d87d7300d301ea4a6",
+    "selected_pr": 269,
+    "selected_pr_head": "33229bc234d5eeb1cec362426dd2d2ad04a8935f",
+    "selected_pr_merge_sha": "78119f9e5e13e7a9938fc51d87d7300d301ea4a6",
+    "production_android_apk_run": 49112497404,
+    "production_android15_job": 151075874359,
+    "api23_warning_acceptance": "WAIT_FOR_RELEASE_WORKFLOW",
+    "next_required_delta": "Wait for Production Android 15 job and v1.0.22 publication. Then verify the workflow_run-triggered API 23 compatibility warning acceptance. Do not repeat native updater acceptance or reopen API26/API35/G9.",
+    "report_path": "evidence/continuation/20261213-pr269-production-merge-and-api23-webview-compatibility-checkpoint.md",
+    "report_sha256": "293e33087f76ed37d2646b8fb0a97ca6ac888f15c08dfaf9e42e9957df873baa",
+    "issue79_comment_id": 7672749710,
     "no_user_input_required": true,
     "no_api26_api35_retest": true,
-    "no_closed_gate_reopen": true,
-    "separate_webview_residual": "Black WebView screenshot after MainActivity resumed; Worker/Streamlit HTTP 303 to /-/login remains a distinct unresolved hosted-content issue."
+    "no_closed_gate_reopen": true
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669259912",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -4758,5 +4755,6 @@
     "latest_issue_79_comment_id": 7672749710,
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
-  }
+  },
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
 }
