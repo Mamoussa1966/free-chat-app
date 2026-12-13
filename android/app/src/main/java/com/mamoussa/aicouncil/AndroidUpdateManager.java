@@ -475,17 +475,15 @@ public final class AndroidUpdateManager {
         int installedSigningFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
                 ? PackageManager.GET_SIGNING_CERTIFICATES
                 : PackageManager.GET_SIGNATURES;
-        // getPackageArchiveInfo() can leave signingInfo null on Android 9/10 when
-        // GET_SIGNING_CERTIFICATES is the only flag requested. Keep the legacy flag
-        // for APK-archive parsing so signatures() can safely fall back to info.signatures.
-        // This is a metadata compatibility fix, not a weaker trust rule: the exact
-        // installed and candidate signer certificates are still compared below.
-        int candidateArchiveSigningFlags =
-                installedSigningFlags | PackageManager.GET_SIGNATURES;
 
+        // getPackageArchiveInfo() has platform/OEM implementations that still read
+        // APK-archive signer metadata from GET_SIGNATURES after API 28. Request both
+        // flags for the candidate archive, while keeping the installed package query
+        // on the modern API. signatures() uses modern metadata when populated and
+        // falls back to the legacy archive field only when the modern list is empty.
         PackageInfo candidate = packageManager.getPackageArchiveInfo(
                 apkFile.getAbsolutePath(),
-                candidateArchiveSigningFlags
+                archiveSigningFlags()
         );
         if (candidate == null || !activity.getPackageName().equals(candidate.packageName)) {
             throw new IOException(activity.getString(R.string.update_wrong_package));
@@ -504,9 +502,22 @@ public final class AndroidUpdateManager {
 
         Signature[] currentSignatures = signatures(installed);
         Signature[] candidateSignatures = signatures(candidate);
+        Log.i(TAG,
+                "UPDATE_SIGNER_METADATA sdk=" + Build.VERSION.SDK_INT
+                        + " archiveFlags=" + archiveSigningFlags()
+                        + " archiveSigningInfo=" + (candidate.signingInfo != null)
+                        + " archiveSignerCount=" + candidateSignatures.length
+                        + " archiveLegacySignerCount="
+                        + (candidate.signatures == null ? 0 : candidate.signatures.length)
+                        + " installedSigningInfo=" + (installed.signingInfo != null)
+                        + " installedSignerCount=" + currentSignatures.length
+        );
         if (currentSignatures.length != 1
                 || candidateSignatures.length != 1
                 || !currentSignatures[0].equals(candidateSignatures[0])) {
+            Log.w(TAG, "UPDATE_SIGNER_MISMATCH installedSignerCount="
+                    + currentSignatures.length + " candidateSignerCount="
+                    + candidateSignatures.length);
             throw new IOException(activity.getString(R.string.update_signing_mismatch));
         }
     }
@@ -599,9 +610,22 @@ public final class AndroidUpdateManager {
     }
 
     @SuppressWarnings("deprecation")
-    private Signature[] signatures(PackageInfo info) {
+    static int archiveSigningFlags() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES
+                : PackageManager.GET_SIGNATURES;
+    }
+
+    @SuppressWarnings("deprecation")
+    static Signature[] signatures(PackageInfo info) {
+        if (info == null) {
+            return new Signature[0];
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && info.signingInfo != null) {
-            return info.signingInfo.getApkContentsSigners();
+            Signature[] currentSigners = info.signingInfo.getApkContentsSigners();
+            if (currentSigners != null && currentSigners.length > 0) {
+                return currentSigners;
+            }
         }
         return info.signatures == null ? new Signature[0] : info.signatures;
     }
