@@ -89,7 +89,7 @@ def _load_android_app_version() -> str:
     return version
 
 
-ANDROID_APP_VERSION = _load_android_app_version()
+
 HOTFIX_VERSION = "HOTFIX144"
 MAX_VOICE_BYTES = 8 * 1024 * 1024
 MAX_STORED_VOICE_ITEMS = 10
@@ -5283,6 +5283,9 @@ def _render_operational_evidence_cockpit(
 
 def _render_main_room_shell() -> None:
     """Render the owner's approved full-width AI Council brand artwork."""
+    # Read the Android release property on every Streamlit render.
+    # Avoid freezing this value in a long-lived module import.
+    android_app_version = _load_android_app_version()
     st.html(
         """<style>
         :root {
@@ -5407,8 +5410,8 @@ def _render_main_room_shell() -> None:
         st.markdown(
             (
                 f'<div class="council-version-badge" role="note" '
-                f'aria-label="إصدار AI Council {ANDROID_APP_VERSION}">'
-                f'الإصدار {ANDROID_APP_VERSION}</div>'
+                f'aria-label="إصدار AI Council {android_app_version}">'
+                f'الإصدار {android_app_version}</div>'
             ),
             unsafe_allow_html=True,
         )
