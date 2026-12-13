@@ -39,7 +39,11 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'Direct Streamlit upstream control timed out' in source
     assert 'WEBVIEW_JS_ERROR' in source
     assert "DIRECT_UPSTREAM_URL" in source
-    assert 'Streamlit WebView did not render the AI Council room or sign-in form' in source
+    assert 'Neither Worker nor direct Streamlit upstream rendered the AI Council room or sign-in form' in source
+    assert 'message.sourceId()' in source
+    assert 'safeScriptSource(message.sourceId())' in source
+    assert 'WEBVIEW_RUNTIME' in source
+    assert 'browserEngine(settings.getUserAgentString())' in source
     assert 'onPageCommitVisible' in source
     assert 'WEBVIEW_ROOT_START' in source
     assert 'WEBVIEW_ROOT_COMMIT' in source
@@ -100,6 +104,10 @@ def test_api23_failure_classification_distinguishes_tls_and_webview_failures():
     assert 'elif "SSLHandshakeException" in captured:' in runner
     assert '"TLS_HANDSHAKE_REJECTED"' in runner
     assert '"WORKER_WEBVIEW_TLS_FAILED"' in runner
+    assert 'worker_capture = captured.split("WEBVIEW_DIRECT_UPSTREAM_CONTROL_START", 1)[0]' in runner
+    assert 'WORKER_APP_CONTENT_NOT_READY_DIRECT_UPSTREAM_TLS_BLOCKED' in runner
+    assert '"direct_upstream_tls_blocked"' in runner
+    assert '"webview_runtime"' in runner
     assert '"nonfatal_subresource_ssl_blocks"' in runner
     assert '"WEBVIEW_SUBRESOURCE_SSL_BLOCKED"' in runner
     assert '"STREAMLIT_WEBVIEW_ROOT_NAVIGATION_TIMEOUT"' in runner
