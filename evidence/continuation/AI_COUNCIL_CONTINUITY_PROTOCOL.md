@@ -685,3 +685,15 @@ Owner-confirmed source: conversation dated 2026-12-10. Standalone evidence note:
 - Strict $0; no paid APIs/providers, secrets, billing, permissions, Worker deployment/settings, TLS bypass, DNS, database or user-data changes. No user action is required for the native updater acceptance proof.
 
 - Matching latest Issue #79 checkpoint for the Android API 23 updater result: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669228691.
+
+
+---
+
+## Final closure — Android API 23 updater (2026-12-13)
+
+- Production branch gitops-v0.4-final is at ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd. PR #264 is merged.
+- The exact Production API 23 acceptance run #49088431860 / job #150999198559 completed SUCCESS on that exact SHA. Artifact #16665731208 (SHA-256 e2c354617384e1ba2927b13ebca0a9b1be8233ce675b95c3f937ecf42d410fec). The run proves v1.0.19→v1.0.20, explicit in-app button tap and PackageInstaller approval, installed versionCode 20, relaunch PASS, and live JobScheduler registration for periodic work.
+- Task classification: CLOSED / PASS for Android API23 automatic-update acceptance on Production. Do not rerun the successful PR-head or Production-head acceptance without a concrete regression or relevant source change. Do not rebuild the already-published v1.0.20 APK based only on a harness-only PR.
+- Keep the separate hosted WebView login redirect issue separate; this updater PASS does not close it. API26/API35, G9 and PUBLIC BETA — GO are unchanged.
+- Final report: evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md; SHA-256 7f810c4a04f7133dcbc69edf9325d6fd530bef90e6bbbf593dbfc03ecbbd5803.
+- Strict $0 and all secret, permission, billing, Worker, privacy and user-data guardrails remain in force.
