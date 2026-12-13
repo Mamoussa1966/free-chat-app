@@ -11505,3 +11505,18 @@ This addendum supersedes the earlier PR #274 state above for the current head on
 - Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7679795539
 - PR #274 remains OPEN / UNMERGED. Production remains unchanged; public release remains v1.0.23; v1.0.24 unpublished. Disposable PR artifacts are not distributable.
 - API23/API26/API35/G9 prior closed dispositions remain unchanged. Strict $0; no paid APIs, Cloudflare/Worker, secrets, permissions, TLS, DNS, billing, account or user-data changes.
+
+
+---
+
+## ANDROID 15 NETWORK READINESS ROOT CAUSE — 2026-12-13
+
+- On exact PR head `04cbd6895803e3d49c3e9ae6d9fe5dd378120831`, run #49158989167 proved fresh install PASS, exact MainActivity top-resumed PASS, Android app window draw PASS, and only Streamlit DOM acceptance FAIL. Screenshot shows the native app's network error panel `(-2)`; MainActivity maps WebView `WebResourceError.getErrorCode()` directly into that panel. This is a host lookup error, not the old React Router 404.
+- WebView main-frame start/finish and JS module support succeeded for the correct native Streamlit host. The app process did not exit, Activity WindowManager draw was PASS, and CPU avg was about 26%; the previous CPU starvation theory does not explain this run.
+- Crucial timeline: first WebView navigation at `2026-12-13T20:24:19Z`; Android `ConnectivityService` did not report the active Wi-Fi as `VALIDATED` until `20:26:55Z`. Release acceptance script launched on `sys.boot_completed` alone and never awaited validated Internet or DNS for the target host.
+- Artifact #16695830253, `android-emulator-acceptance-6936b1918e99e7533de7e39348ba887ad686c5d0-1`, SHA-256 `4751120e1b82ee5cce837ab88dfd0a8011c006c39ee20fd54993147353633ff7`.
+- Corrective branch commits: `da25d6b7a6973e295ccbd4ad465732912ffc145e` adds prelaunch wait for INTERNET+VALIDATED and DNS resolution of the exact STREAMLIT_APP_HOST for 10 stable seconds, with connectivity/DNS diagnostics and bounded 300s timeout; `4a15029d6a70c7b384f2e4ecd82232dd1189e32f` fixes shell escaping; `6d738f5d67e54629ea303711abc829e992c853fc` locks Bash syntax via `bash -n` in the contract test.
+- Current PR head `6d738f5d67e54629ea303711abc829e992c853fc`. Runs #49160432031 (Android APK), #49160432016 (CI), #49160432023 (catalog), #49160431992 (API29 signer), and #49160432051 (native Streamlit origin) are pending/in progress; no current-head PASS claimed.
+- Previous parent-head API29 instrumentation #49158989121 passed 2/2. Current-head signer run remains pending.
+- Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7679886107
+- PR #274 remains OPEN / UNMERGED. Production is unchanged at `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; public v1.0.23 remains current; v1.0.24 unpublished. Strict $0; no DNS/private-DNS/TLS/Worker/Cloudflare/secrets/permissions/account/billing/user-data changes. Previous API23/API26/API35/G9 closure decisions unchanged.
