@@ -43,11 +43,13 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert "          overwrite: true" in workflow
     assert "android-emulator-acceptance-${{ github.sha }}-${{ github.run_attempt }}" in workflow
     emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
-    assert 'versionCode=19' in emulator_script
-    assert r"printf '%s  %s\n'" in emulator_script
-    assert 'versionCode=20' in emulator_script
+    assert "release_version_code=" in emulator_script
+    assert "release_version_name=" in emulator_script
+    assert "previous_version_code=$((release_version_code - 1))" in emulator_script
+    assert 'previous_tag="android-v$previous_version_name"' in emulator_script
+    assert 'grep -F "versionCode=$release_version_code"' in emulator_script
+    assert 'IN_PLACE_UPDATE=android-v${previous_version_name}_TO_android-v${release_version_name}_PASS' in emulator_script
     assert 'adb install -r --no-streaming dist/app-debug.apk' in emulator_script
-    assert 'IN_PLACE_UPDATE=v1.0.19_TO_v1.0.20_PASS' in emulator_script
 
 
 def test_android_version_file_is_the_single_release_version_source():
@@ -61,8 +63,9 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "20"
-    assert properties["appVersionName"] == "1.0.20"
+    assert properties["appVersionCode"] == "21"
+    assert properties["appVersionName"] == "1.0.21"
+    assert properties["appVersionCode"] == properties["appVersionName"].split(".")[-1]
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -154,6 +157,9 @@ def test_package_installer_update_permission_and_status_receiver_are_declared():
     assert 'android:name=".UpdateInstallReceiver"' in manifest
     assert 'android:exported="false"' in manifest
     assert "PackageInstaller.STATUS_PENDING_USER_ACTION" in receiver
+    assert "version_match = re.fullmatch(r\"1\\.0\\.(\\d+)\"" in checker
+    assert "version_code == version_match.group(1)" in checker
+    assert '"20"' not in checker and '"1.0.20"' not in checker
     assert "ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS" in checker
 
 
@@ -492,3 +498,23 @@ def test_api35_notification_prompt_is_pregranted_only_on_disposable_acceptance_e
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     assert "notification_permission_pregranted_for_test_before_first_launch" in script
     assert "This test is about package-install consent, not notification consent." in script
+
+
+
+def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_a_clear_fallback():
+    activity = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+
+    assert "webViewModuleSupportCheckStarted" in activity
+    assert "webViewModuleSupportBlocked" in activity
+    assert "view.evaluateJavascript(" in activity
+    assert "'noModule' in document.createElement('script')" in activity
+    assert "web_load_error_webview_too_old" in activity
+    assert "openBrowserButton.setVisibility(View.VISIBLE)" in activity
+    assert "Intent.ACTION_VIEW, Uri.parse(APP_URL)" in activity
+    assert "webViewModuleSupportCheckStarted = false" in activity
+    assert "حدّث Android System WebView أو Google Chrome" in strings
+    assert "web_load_open_browser" in strings

@@ -54,7 +54,10 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileChooserCallback;
     private PermissionRequest pendingAudioRequest;
     private boolean mainFrameLoadFailed = false;
+    private boolean webViewModuleSupportCheckStarted = false;
+    private boolean webViewModuleSupportBlocked = false;
     private String currentMainFrameUrl;
+    private Button openBrowserButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -110,6 +113,18 @@ public final class MainActivity extends Activity {
         retryButton.setOnClickListener(view -> retryLoad());
         errorPanel.addView(
                 retryButton,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+        );
+
+        openBrowserButton = new Button(this);
+        openBrowserButton.setText(R.string.web_load_open_browser);
+        openBrowserButton.setVisibility(View.GONE);
+        openBrowserButton.setOnClickListener(view -> openAppInBrowser());
+        errorPanel.addView(
+                openBrowserButton,
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -221,7 +236,22 @@ public final class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progressBar.setProgress(100);
                 progressBar.setVisibility(View.GONE);
-                if (!mainFrameLoadFailed) {
+                if (!webViewModuleSupportCheckStarted) {
+                    webViewModuleSupportCheckStarted = true;
+                    view.evaluateJavascript(
+                            "(function(){return ('noModule' in document.createElement('script'));})()",
+                            result -> {
+                                if (!"true".equals(result)) {
+                                    webViewModuleSupportBlocked = true;
+                                    progressBar.setVisibility(View.GONE);
+                                    errorDetails.setText(R.string.web_load_error_webview_too_old);
+                                    openBrowserButton.setVisibility(View.VISIBLE);
+                                    errorPanel.setVisibility(View.VISIBLE);
+                                }
+                            }
+                    );
+                }
+                if (!mainFrameLoadFailed && !webViewModuleSupportBlocked) {
                     errorPanel.setVisibility(View.GONE);
                 }
             }
@@ -344,12 +374,34 @@ public final class MainActivity extends Activity {
 
     private void showLoadError(String message) {
         progressBar.setVisibility(View.GONE);
+        if (openBrowserButton != null) {
+            openBrowserButton.setVisibility(View.GONE);
+        }
         errorDetails.setText(message);
         errorPanel.setVisibility(View.VISIBLE);
     }
 
+    private void openAppInBrowser() {
+        try {
+            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(APP_URL));
+            browserIntent.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(browserIntent);
+        } catch (ActivityNotFoundException exception) {
+            Toast.makeText(
+                    this,
+                    R.string.external_link_unavailable,
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+    }
+
     private void retryLoad() {
         mainFrameLoadFailed = false;
+        webViewModuleSupportCheckStarted = false;
+        webViewModuleSupportBlocked = false;
+        if (openBrowserButton != null) {
+            openBrowserButton.setVisibility(View.GONE);
+        }
         errorPanel.setVisibility(View.GONE);
         progressBar.setProgress(0);
         progressBar.setVisibility(View.VISIBLE);
