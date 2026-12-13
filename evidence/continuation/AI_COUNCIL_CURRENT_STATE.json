@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-13",
-  "snapshot_version": "2026-12-13.4",
+  "snapshot_version": "2026-12-13.1",
   "purpose": "Final synchronization of the owner-confirmed canonical AI Council App Catalog download/share URL; latest Issue #79 comment and evidence-only commit IDs recorded. No Production mutation.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -67,22 +67,15 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd",
+    "head": "78119f9e5e13e7a9938fc51d87d7300d301ea4a6",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 264,
+    "latest_merged_pr": 269,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd",
-    "merge_method": "squash",
-    "merged_at_utc": "2026-12-13T08:41:23Z",
-    "commit_scope": [
-      "API 23 acceptance harness correction",
-      "API 23 acceptance workflow trigger and exact-scope runner",
-      "Android update contract tests"
-    ],
-    "feature_head": "73e071892a746c36d645e00a93046475b5f35ada",
-    "summary": "PR #264 merged a harness-only correction. Exact PR-head API 23 acceptance proved the already-published v1.0.19 to v1.0.20 in-app update; the Production push-triggered API 23 recheck remains in progress.",
-    "previous_head": "8bf906668da930908507718617d35c145e015f0f",
-    "owner_authorization": "Owner authorized scoped creation, merge and deployment for the Android update goal; PR #264 was merged on GitHub. Secrets, billing, permissions and Cloudflare account settings remain protected."
+    "merge_commit": "78119f9e5e13e7a9938fc51d87d7300d301ea4a6",
+    "merged_at_utc": "2026-12-13T12:58:56Z",
+    "feature_head": "33229bc234d5eeb1cec362426dd2d2ad04a8935f",
+    "previous_head": "537883259d3279c0dba70d05a6022aed59c0a325",
+    "summary": "PR #269 merged the API 23 WebView compatibility-warning lifecycle repair and version 1.0.22. Production signed APK build passed; Android 15 Production in-place upgrade and post-publication API 23 warning acceptance remained in progress/not yet run at checkpoint."
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -4647,5 +4640,123 @@
     "no_closed_gate_reopen": true,
     "separate_webview_residual": "Black WebView screenshot after MainActivity resumed; Worker/Streamlit HTTP 303 to /-/login remains a distinct unresolved hosted-content issue."
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669259912"
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669259912",
+  "pr269_webview_compatibility_warning_2026_12_13": {
+    "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
+    "pr": 269,
+    "feature_head": "33229bc234d5eeb1cec362426dd2d2ad04a8935f",
+    "base_head": "537883259d3279c0dba70d05a6022aed59c0a325",
+    "merge_sha": "78119f9e5e13e7a9938fc51d87d7300d301ea4a6",
+    "merged_at_utc": "2026-12-13T12:58:56Z",
+    "root_cause": "PR #268 used a one-shot module probe. Main-frame redirects hid the compatibility panel without rearming the probe; stale callbacks could affect the active page.",
+    "repair": "PR #269 rearms the module probe on every main-frame navigation, limits it to the configured Worker host, ignores stale URL callbacks, and verifies native warning/browser-action visibility after layout.",
+    "pr_ci": {
+      "run": 49108346916,
+      "result": "SUCCESS",
+      "catalog_run": 49108346903,
+      "catalog_result": "SUCCESS",
+      "android_apk_run": 49108346926,
+      "android_apk_result": "SUCCESS",
+      "android15_job": 151062657247,
+      "android15_result": "SUCCESS"
+    },
+    "production_checks": {
+      "ci": {
+        "run": 49112497397,
+        "result": "SUCCESS"
+      },
+      "hotfix164_15": {
+        "run": 49112497403,
+        "result": "SUCCESS"
+      },
+      "hotfix164_16": {
+        "run": 49112497440,
+        "result": "SUCCESS"
+      },
+      "hotfix164_17": {
+        "run": 49112497378,
+        "result": "SUCCESS"
+      },
+      "status_report": {
+        "run": 49112580771,
+        "result": "SUCCESS"
+      },
+      "android_apk": {
+        "run": 49112497404,
+        "status": "IN_PROGRESS",
+        "build_job": 151075297016,
+        "build_result": "SUCCESS",
+        "android15_job": 151075874359,
+        "android15_result": "IN_PROGRESS",
+        "artifact_id": 16675791114,
+        "artifact_sha256": "ad9e306805e754d5e0a1a953f643584209d5d2568e9b4c9bf0fbc53f689c5b1c",
+        "version": "1.0.22",
+        "version_code": 22,
+        "owner_certificate_match": "PASS",
+        "owner_signer_sha256": "d5cb909317aba249fa3c64be5d219e795e9a2288ce5c3345619344279c2e54d8",
+        "release_published": false,
+        "api23_warning_acceptance": "NOT_YET_RUN"
+      }
+    },
+    "api23_platform_diagnostic": {
+      "pr": 267,
+      "state": "OPEN_DIAGNOSTIC_ONLY",
+      "run": 49099867765,
+      "workflow_result": "SUCCESS",
+      "classification": "BLOCKED_UNSUPPORTED_WEBVIEW_MODULES",
+      "engine": "Chrome/44.0.2403.119",
+      "worker_tls": "PASS",
+      "worker_health": "PASS",
+      "module_script_count": 1,
+      "module_support": 0,
+      "globalThis_error": true,
+      "worker_ai_council_content_rendered": false,
+      "direct_streamlit_upstream_tls": "FAIL_SEPARATE_HOST",
+      "meaning": "Legacy WebView cannot render current module-based Streamlit app; warning/open-browser fallback is safe behavior, not full embedded-app compatibility."
+    },
+    "closed_gates": {
+      "api23_native_updater": "CLOSED_PASS_v1.0.19_to_v1.0.20",
+      "api26": "CLOSED",
+      "api35": "CLOSED",
+      "g9": "CLOSED"
+    },
+    "safety": {
+      "strict_zero_dollar": true,
+      "tls_bypass": false,
+      "custom_ca": false,
+      "cloudflare_worker_changed": false,
+      "cloudflare_account_changed": false,
+      "secrets_changed": false,
+      "permissions_changed": false,
+      "billing_changed": false,
+      "dns_changed": false
+    },
+    "standalone_report": {
+      "path": "evidence/continuation/20261213-pr269-production-merge-and-api23-webview-compatibility-checkpoint.md",
+      "sha256": "293e33087f76ed37d2646b8fb0a97ca6ac888f15c08dfaf9e42e9957df873baa",
+      "created_commit": "4c6f641c37c8659d1cb9e5ad7973653c3db53b93"
+    },
+    "latest_task": {
+      "key": "android_api23_webview_compatibility_warning_pr269_20261213",
+      "status": "MERGED_PRODUCTION_ANDROID15_PENDING_API23_WARNING_ACCEPTANCE",
+      "owner_authorized_scope": "Root-cause remediation of API 23 WebView compatibility warning lifecycle, including scoped PR merge and Android release workflow; preserve $0 and protected account boundaries.",
+      "production_sha": "78119f9e5e13e7a9938fc51d87d7300d301ea4a6",
+      "selected_pr": 269,
+      "selected_pr_head": "33229bc234d5eeb1cec362426dd2d2ad04a8935f",
+      "selected_pr_merge_sha": "78119f9e5e13e7a9938fc51d87d7300d301ea4a6",
+      "production_android_apk_run": 49112497404,
+      "production_android15_job": 151075874359,
+      "api23_warning_acceptance": "WAIT_FOR_RELEASE_WORKFLOW",
+      "next_required_delta": "Wait for Production Android 15 job and v1.0.22 publication. Then verify the workflow_run-triggered API 23 compatibility warning visibility marker and screenshot. Do not repeat native updater acceptance or reopen API26/API35/G9.",
+      "report_path": "evidence/continuation/20261213-pr269-production-merge-and-api23-webview-compatibility-checkpoint.md",
+      "report_sha256": "293e33087f76ed37d2646b8fb0a97ca6ac888f15c08dfaf9e42e9957df873baa",
+      "issue79_comment_id": 7672749710,
+      "no_user_input_required": true,
+      "no_api26_api35_retest": true,
+      "no_closed_gate_reopen": true
+    },
+    "latest_issue_79_comment_id": 7672749710,
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
+    "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
+  }
 }
