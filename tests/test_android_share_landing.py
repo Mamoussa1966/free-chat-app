@@ -17,7 +17,7 @@ APP_VERSION_NAME = VERSION_PROPERTIES["appVersionName"]
 RELEASE_TAG = f"android-v{APP_VERSION_NAME}"
 APK_URL = f"https://github.com/Mamoussa1966/free-chat-app/releases/download/{RELEASE_TAG}/app-debug.apk"
 LOGO_URL = "https://ai-council-share-page.onrender.com/ai_council_brand.png"
-ICON_URL = f"https://github.com/Mamoussa1966/free-chat-app/releases/download/{RELEASE_TAG}/ai_council_icon_512.png"
+ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/ai_council_icon_512.png"
 LOGO_PATH = ROOT / "share/ai_council_brand.png"
 SIGNING_FINGERPRINT = (
     "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:"
