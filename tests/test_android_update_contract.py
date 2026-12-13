@@ -510,6 +510,7 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "webViewModuleSupportCheckStarted = false" in on_page_started
     assert "webViewModuleSupportBlocked = false" in on_page_started
     assert "if (!checkedUrl.equals(currentMainFrameUrl))" in activity
+    assert "&& url.equals(currentMainFrameUrl)" in activity
     assert "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=" in activity
     assert 'api23_webview_compatibility_warning' in updater_script
     assert 'WARNING_TEXT_VISIBLE=true; OPEN_BROWSER_VISIBLE=true' in updater_script
