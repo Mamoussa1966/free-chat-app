@@ -34,7 +34,7 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'application-debuggable' in workflow
     assert 'Android 15 Emulator' in workflow
     assert "script: bash android/tools/verify_emulator.sh" in workflow
-    emulator_job = workflow.split("\\n  emulator:", 1)[1].split("\\n  publish:", 1)[0]
+    emulator_job = workflow.split("\n  emulator:", 1)[1].split("\n  publish:", 1)[0]
     # Match the historically proven API 35 WebView/UI environment from PR #238/#240.
     assert "Enable KVM group permissions for the Android 15 release emulator" in emulator_job
     assert "sudo udevadm trigger --name-match=kvm" in emulator_job
