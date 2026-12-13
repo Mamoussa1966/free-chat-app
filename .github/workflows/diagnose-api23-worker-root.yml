@@ -38,14 +38,18 @@ jobs:
               "worker_compat_health": "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev/__compat_health",
           }
           output = Path("artifacts/worker-root-diagnostic")
-          report = {"schema": "api23-worker-upstream-root-diagnostic/v1", "probes": {}}
+          report = {"schema": "api23-worker-upstream-root-diagnostic/v2-cookie-aware", "probes": {}}
           for name, url in targets.items():
               body = output / f"{name}.body"
+              cookie_jar = output / f"{name}.cookies"
+              cookie_jar.write_text("", encoding="utf-8")
               cmd = [
                   "curl", "--silent", "--show-error", "--location",
                   "--connect-timeout", "15", "--max-time", "45",
-                  "--max-redirs", "8", "--output", str(body),
-                  "--write-out", "%{http_code}\n%{url_effective}\n%{content_type}\n%{size_download}\n",
+                  "--max-redirs", "12",
+                  "--cookie", str(cookie_jar), "--cookie-jar", str(cookie_jar),
+                  "--output", str(body),
+                  "--write-out", "%{http_code}\n%{url_effective}\n%{content_type}\n%{size_download}\n%{num_redirects}\n",
                   url,
               ]
               result = subprocess.run(cmd, text=True, capture_output=True, check=False)
@@ -54,15 +58,27 @@ jobs:
               final_url = fields[1] if len(fields) > 1 else ""
               content_type = fields[2] if len(fields) > 2 else ""
               size = fields[3] if len(fields) > 3 else "0"
+              redirects = fields[4] if len(fields) > 4 else "unknown"
               raw = body.read_text(encoding="utf-8", errors="replace") if body.exists() else ""
               title = re.search(r"<title[^>]*>(.*?)</title>", raw, re.I | re.S)
+              cookie_names = []
+              for line in cookie_jar.read_text(encoding="utf-8", errors="replace").splitlines():
+                  if not line.strip() or line.startswith("#"):
+                      continue
+                  parts = line.split("\t")
+                  if len(parts) >= 7:
+                      cookie_names.append(parts[5])
               report["probes"][name] = {
                   "requested_url": url,
                   "http_status": status,
                   "final_url": final_url,
                   "content_type": content_type,
                   "body_bytes": size,
+                  "redirect_count": redirects,
                   "curl_exit_code": result.returncode,
+                  "cookie_count": len(cookie_names),
+                  "cookie_names_only": sorted(set(cookie_names)),
+                  "redirected_to_streamlit_login": "/-/login" in final_url,
                   "html_title": re.sub(r"\s+", " ", title.group(1)).strip()[:180] if title else "",
                   "contains_unexpected_application_error": "Unexpected Application Error" in raw,
                   "contains_not_found_text": bool(re.search(r"404 Not Found|Not Found", raw, re.I)),
@@ -71,6 +87,8 @@ jobs:
               }
               if body.exists():
                   body.unlink()
+              if cookie_jar.exists():
+                  cookie_jar.unlink()
           (output / "result.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
           print(json.dumps(report, indent=2, ensure_ascii=False))
           PY
