@@ -293,27 +293,10 @@ public final class MainActivity extends Activity {
                                     logCompatibilityPanelVisibility(checkedUrl);
                                 }
 
-                                // Record only fixed, non-user-content DOM booleans. The Android
-                                // emulator acceptance waits for this marker so "Activity resumed"
-                                // cannot be mistaken for a rendered Streamlit page or a 404 shell.
-                                view.evaluateJavascript(
-                                        "(function(){"
-                                                + "var app=!!document.querySelector('.stApp');"
-                                                + "var body=document.body?document.body.innerText:'';"
-                                                + "var notFound=body.indexOf('Unexpected Application Error')>=0"
-                                                + "||body.indexOf('404 Not Found')>=0;"
-                                                + "return 'stApp='+(app?'true':'false')+';notFound='+(notFound?'true':'false');"
-                                                + "})()",
-                                        domResult -> {
-                                            if (!checkedUrl.equals(currentMainFrameUrl)) {
-                                                return;
-                                            }
-                                            Log.i(
-                                                    WEBVIEW_COMPAT_TAG,
-                                                    "STREAMLIT_DOM_ACCEPTANCE=" + domResult
-                                            );
-                                        }
-                                );
+                                // Streamlit mounts its .stApp root asynchronously after the
+                                // HTML onPageFinished callback. Poll only fixed DOM booleans and
+                                // stop immediately if this URL is no longer the active main frame.
+                                probeStreamlitDom(view, checkedUrl, 0);
                             }
                     );
                 }
@@ -473,6 +456,39 @@ public final class MainActivity extends Activity {
         progressBar.setVisibility(View.VISIBLE);
         webView.stopLoading();
         webView.loadUrl(getAppUrl());
+    }
+
+    private void probeStreamlitDom(WebView targetView, String checkedUrl, int attempt) {
+        if (targetView == null || !checkedUrl.equals(currentMainFrameUrl)) {
+            return;
+        }
+        targetView.evaluateJavascript(
+                "(function(){"
+                        + "var app=!!document.querySelector('.stApp');"
+                        + "var body=document.body?document.body.innerText:'';"
+                        + "var notFound=body.indexOf('Unexpected Application Error')>=0"
+                        + "||body.indexOf('404 Not Found')>=0;"
+                        + "return 'stApp='+(app?'true':'false')+';notFound='+(notFound?'true':'false');"
+                        + "})()",
+                domResult -> {
+                    if (!checkedUrl.equals(currentMainFrameUrl)) {
+                        return;
+                    }
+                    boolean rendered = domResult != null && domResult.contains("stApp=true");
+                    boolean errorPage = domResult != null && domResult.contains("notFound=true");
+                    if (rendered || errorPage || attempt >= 30) {
+                        Log.i(
+                                WEBVIEW_COMPAT_TAG,
+                                "STREAMLIT_DOM_ACCEPTANCE=" + domResult + ";attempt=" + attempt
+                        );
+                        return;
+                    }
+                    targetView.postDelayed(
+                            () -> probeStreamlitDom(targetView, checkedUrl, attempt + 1),
+                            1000L
+                    );
+                }
+        );
     }
 
     private void logCompatibilityPanelVisibility(String checkedUrl) {
