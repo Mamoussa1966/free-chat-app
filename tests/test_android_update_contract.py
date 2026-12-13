@@ -552,7 +552,7 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "web_load_open_browser" in strings
 
 
-def test_android_archive_signer_lookup_uses_legacy_metadata_fallback():
+def test_android_archive_signer_lookup_uses_modern_and_legacy_metadata():
     source = (
         ROOT
         / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
@@ -560,42 +560,33 @@ def test_android_archive_signer_lookup_uses_legacy_metadata_fallback():
     validation = source.split("private void validateApkForInstalledPackage(", 1)[1].split(
         "private void startPackageInstall(", 1
     )[0]
-
-    # Android 9/10 may omit PackageInfo.signingInfo for getPackageArchiveInfo()
-    # unless the deprecated GET_SIGNATURES flag is requested alongside the modern flag.
-    assert (
-        "installedSigningFlags | PackageManager.GET_SIGNATURES"
-        in validation
-    )
-    assert (
-        "apkFile.getAbsolutePath(),\n"
-        "                candidateArchiveSigningFlags"
-        in validation
-    )
-    assert (
-        "getPackageInfo(\n"
-        "                activity.getPackageName(),\n"
-        "                installedSigningFlags"
-        in validation
-    )
-    assert "info.signingInfo.getApkContentsSigners()" in source
+    assert "PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES" in source
+    assert "archiveSigningFlags()" in validation
+    assert "currentSigners != null && currentSigners.length > 0" in source
     assert "info.signatures == null ? new Signature[0] : info.signatures" in source
     assert "currentSignatures[0].equals(candidateSignatures[0])" in validation
+    assert "UPDATE_SIGNER_METADATA" in validation
+    assert "UPDATE_SIGNER_MISMATCH" in validation
 
 
-def test_android_api29_real_in_app_update_diagnostic_runs_only_api29():
+def test_android_api29_instrumented_signer_compatibility_runs_only_api29():
     workflow = (
         ROOT / ".github" / "workflows" / "android-api29-in-app-update-diagnostic.yml"
     ).read_text(encoding="utf-8")
-    assert "name: Android 10 API 29 In-App Update Diagnostic" in workflow
-    assert "pull_request:" in workflow
-    assert "workflow_dispatch:" in workflow
+    gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+    instrumented_test = (
+        ROOT / "android/app/src/androidTest/java/com/mamoussa/aicouncil/"
+        "AndroidUpdateSignerCompatibilityTest.java"
+    ).read_text(encoding="utf-8")
+    assert "androidx.test.runner.AndroidJUnitRunner" in gradle
+    assert 'androidTestImplementation("androidx.test:runner:1.6.2")' in gradle
+    assert 'androidTestImplementation("androidx.test.ext:junit:1.2.1")' in gradle
+    assert "AndroidUpdateManager.archiveSigningFlags()" in instrumented_test
+    assert "AndroidUpdateManager.signatures(archive)" in instrumented_test
+    assert "AndroidUpdateManager.signatures(installed)" in instrumented_test
+    assert "assertEquals(candidateSigners[0], installedSigners[0])" in instrumented_test
     assert "api-level: 29" in workflow
-    assert "target: default" in workflow
-    assert "arch: x86" in workflow
-    assert 'ANDROID_I_WANT_MY_TCG: "yes"' in workflow
-    assert "python3 .github/scripts/verify_android_auto_update.py" in workflow
-    assert "artifacts/android-auto-update/" in workflow
+    assert "connectedDebugAndroidTest" in workflow
     assert "api-level: 23" not in workflow
     assert "api-level: 26" not in workflow
     assert "api-level: 35" not in workflow
