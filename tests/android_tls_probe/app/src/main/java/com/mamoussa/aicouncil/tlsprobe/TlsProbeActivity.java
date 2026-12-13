@@ -346,6 +346,8 @@ public final class TlsProbeActivity extends Activity {
                         + "+';generic_root='+(document.querySelector('#root')?'1':'0')"
                         + "+';body_len='+(document.body?(document.body.innerText||'').length:0)"
                         + "+';html_len='+(document.documentElement?document.documentElement.outerHTML.length:0)"
+                        + "+';module_script_count='+document.querySelectorAll('script[type=module]').length"
+                        + "+';module_support='+(('noModule' in document.createElement('script'))?'1':'0')"
                         + "+';scripts='+encodeURIComponent(Array.prototype.slice.call(document.scripts).map(function(s){try{var u=new URL(s.src,location.href);return u.host+u.pathname;}catch(e){return 'inline';}}).slice(0,12).join('|'))"
                         + "+';body_preview='+encodeURIComponent((document.body?(document.body.innerText||''):'').replace(/\\s+/g,' ').slice(0,160))"
                         + "+';h1='+encodeURIComponent(headings.map(function(h){return (h.innerText||h.textContent||'').trim();}).join('|').slice(0,240));"
