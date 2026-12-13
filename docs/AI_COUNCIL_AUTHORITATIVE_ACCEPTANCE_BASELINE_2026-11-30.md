@@ -11305,3 +11305,44 @@ The completed real-user path recorded:
 Evidence artifact #16683024167 (`android-apk-user-path-e3bfd29d1d08476959b8c3771d9dd373fcd222a6`), size 302,000 bytes, SHA-256 `0c64218a12e41eb7988914c9b58f3cb852cd9628349972e27c5e3fb7ea4bd2ab`. Catalog visual artifact #16682808659, size 919,270 bytes.
 
 **Final Production live catalog/download/share acceptance: PASS.** The physical Android 10 handset itself remains a separate owner-side confirmation; the API-aware code routes API 24+ to the native Streamlit origin, and the anonymous browser/Android 15/API23 CI results must not be relabeled as a physical Android 10 test.
+
+
+## NEW HANDSET EVIDENCE — Android PackageInstaller abort during v1.0.22 → v1.0.23 (2026-12-13)
+
+The owner supplied a physical-device screenshot (921×2048) showing all three simultaneously:
+
+1. The app WebView still displays `Unexpected Application Error — 404 Not Found`.
+2. The Android updater banner says the update was downloaded and verified and asks the user to press “Install update”.
+3. An Android toast says: “أوقف Android جلسة التثبيت قبل اكتمالها. لم يتغير الإصدار المثبّت...” (“Android stopped the installation session before completion; the installed version did not change.”)
+
+### What the toast proves — and what it does not
+
+The text exactly matches `R.string.update_install_aborted` in `android/app/src/main/res/values/strings.xml`. The current `UpdateInstallReceiver.onReceive()` selects this text only when `PackageInstaller.EXTRA_STATUS` equals `STATUS_FAILURE_ABORTED`, or when `PackageInstaller.EXTRA_STATUS_MESSAGE` contains `INSTALL_FAILED_ABORTED`.
+
+Therefore the APK download and verification completed far enough to reach PackageInstaller, but the install transaction did not complete and the installed package version remained unchanged. The screenshot does **not** identify the initiating cause: it cannot distinguish the user declining/cancelling the system confirmation from another PackageInstaller abort/session-abandon condition.
+
+The current receiver reads `EXTRA_STATUS_MESSAGE` into a local variable but does not persist or log the full status, message, session ID or callback sequence. Consequently, assigning a more specific PackageInstaller root cause from this screenshot would be speculation.
+
+### Why v1.0.23's WebView correction is not yet active on this handset
+
+The updater source was compared by exact Git blob SHA at the v1.0.22 Production source commit `78119f9e5e13e7a9938fc51d87d7300d301ea4a6` and current v1.0.23 Production source:
+
+- `AndroidUpdateManager.java`: same blob `289da7497a3281b19b69bfa12b56e20c4e0a82f6`.
+- `UpdateInstallReceiver.java`: same blob `1edcb799ee76e03a66f86822b164e1fc5ec74c43`.
+- `MainActivity.java` changed in PR #271; that is where the app WebView origin was corrected.
+
+Thus v1.0.23 changes the hosted UI origin, but it does not change the PackageInstaller/update transaction. The user's screenshot says the installed version did not change; while the precise installed versionCode is not visible in the image, the previous reported source was v1.0.22. The 404 therefore remains consistent with the old binary still launching the Worker UI origin because the new APK has not yet been installed successfully.
+
+### Focused diagnostic opened
+
+PR #274 (`7bbdd7b048048f0a63087db4fa8b3df5e296b912`) adds a no-cost Android **API 29 only** diagnostic that runs the existing real updater acceptance script against the published v1.0.22 → v1.0.23 transition and uploads installer screenshots, logcat, PackageInstaller handoff and final installed version. It does not reopen API 23, API 26, API 35 or G9. At this evidence update, PR #274's API 29 emulator job and normal CI were still running; no result is claimed yet. It changes test/workflow files only, not Production source or APK.
+
+### Safe recovery path
+
+Because the in-app transaction has aborted, a supported bootstrap route is to install the already-published owner-signed v1.0.23 APK directly via Android's Downloads/Files or browser download. Install it **over the existing AI Council app**; do not uninstall the current app. The v1.0.23 release uses the persistent owner signing certificate already used for the prior production release. Verify the installed version in Android App Info after PackageInstaller finishes; only then should the native Streamlit origin in v1.0.23 become active.
+
+- Release: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.23
+- Direct APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.23/app-debug.apk
+- APK SHA-256: `543853b128700e4df9cc6c3f06e9a270f583157e4070dd932e7a31e530c8f7c0`
+
+No Production source, Worker, Cloudflare account/route, TLS trust policy, DNS, secrets, permissions, account or billing setting was changed. Strict $0 preserved.
