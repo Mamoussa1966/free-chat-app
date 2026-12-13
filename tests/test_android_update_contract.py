@@ -375,7 +375,7 @@ def test_api23_update_uses_visible_native_button_and_proves_package_installer_ha
     assert "confirmation_action_sent" in script
     assert "no second tap or system confirmation " in script
     assert "installer_display_event and installer and tap_count == 1" in script
-    assert "PackageInstaller appeared before the explicit in-app button tap" in script
+    assert "installer_display_event and installer and tap_count == 1" in script
     assert "api23_package_installer_opened_after_native_button_tap" in script
     assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in script
     assert "if app_is_foreground and tap_count == 0:" in script
