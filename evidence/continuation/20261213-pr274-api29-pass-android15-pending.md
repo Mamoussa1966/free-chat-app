@@ -144,3 +144,14 @@ Production remains at `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`, release v1.0.2
 Run #49163165372 completed SUCCESS on PR head `399fa29e666b03ee1357a900a24cd6cc4918a6d6`. Artifact #16697221043 SHA-256 `0e07f867aacf998d1f3eb245d49fc350b15f88963dbc9418fef9bf766e737821`. The downloaded raw `test-result.textproto` has `test_status: PASSED` for both instrumentation methods: `packageArchiveSignerMetadataMatchesInstalledPackage` and `legacyArchiveSignatureFallbackAndSingleSignerPolicyRemainStrict`; testlog reports `OK (2 tests)`.
 
 AI Council CI #49163165487 PASS (1,325 passed / 3 skipped), Native Streamlit #49163165352 PASS, Catalog Visual #49163165396 PASS, and Android Release build job #151236680779 PASS. Android15 emulator job #151237383196 remains in progress. No merge until its own screenshot and DOM criteria pass. Physical STATUS_FAILURE_ABORTED remains un-attributed until post-release owner-signed API29 PackageInstaller end-to-end acceptance.
+
+
+## Android 15 follow-up — polling window aligned and AI Council page identity checked
+
+Previous exact-head run #49163165471 on `399fa29e666b03ee1357a900a24cd6cc4918a6d6` failed only DOM acceptance. The log shows first page finish 21:04:47Z and the Java probe stopped at attempt 30 at 21:05:26Z, while the shell waited about five minutes and captured a rendered Streamlit page at failure time. Artifact #16696943456 SHA-256 `41df4901f06f30b71d4865425c5de02f49ec3e07c205e26207637230e855901b`. The screenshot is not a black page or 404, but it did not independently prove the AI Council document title.
+
+New head `f3f6b5013f82dcb8a528093fffa3ef655d35ac92` extends the JS DOM probe to 420 seconds and outer emulator wait to 8 minutes; checks top-level and accessible same-origin frames, the Streamlit root/main/content classes, an AI Council document title, and absence of 404. It emits only safe metadata (frame hostnames/count, encoded document title, accessible document count, readyState), never page body contents or query parameters.
+
+Current-head runs #49164980222 CI, #49164980285 Android APK, #49164980268 API29 signer, #49164980213 native Streamlit and #49164980270 catalog were IN_PROGRESS at this checkpoint. No current-head pass is claimed.
+
+Physical PackageInstaller STATUS_FAILURE_ABORTED remains unattributed; actual owner-signed post-release API29 PackageInstaller E2E is still required. Production unchanged at `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; public v1.0.23. Strict $0; no Cloudflare, secrets, DNS/TLS, billing, permissions or user-data changes.
