@@ -11439,3 +11439,26 @@ The physical handset's STATUS_FAILURE_ABORTED / INSTALL_FAILED_ABORTED remains *
 - Native Streamlit origin and Catalog Visual checks on this exact head already passed. Exact-head CI, API29 workflow, Android APK build, and Android15 gate remain in progress.
 - Physical handset PackageInstaller STATUS_FAILURE_ABORTED remains UNATTRIBUTED; do not infer the API23 automation defect or the API29 signer helper is its cause.
 - API23/API26/API35/G9 closed decisions unchanged. Strict $0. No paid APIs, Worker/Cloudflare, TLS, DNS, secrets, permissions, billing, or user-data changes.
+
+
+---
+
+## EXACT-HEAD UPDATE — 2026-12-13 (API29 official installer workflow added)
+
+- PR #274 is OPEN / UNMERGED at `ea23abf74f1eb3b2fc732408dfc8f97e4bcdfefd`; Production/base remains `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`.
+- Root cause and fix summary remains as recorded in the prior checkpoint: PR #257's Worker UI-origin scope regression was corrected by #271 in Production v1.0.23; updater signer-policy divergence between #205 and #225 is unified in this PR; strict Android15 acceptance was corrected to use 90 polls × 3-second query timeout + 2-second interval (450 seconds max).
+- Added `.github/workflows/android-api29-in-app-update-acceptance.yml`. It runs only after a successful protected Production APK workflow release, or owner workflow_dispatch on the Production branch. It uses Android 10/API29 emulator and the existing in-app updater acceptance script against the previous public owner-signed release and the new owner-signed release, requiring explicit install-source consent and the PackageInstaller confirmation action. It does not expose signing secrets to PRs and does not activate API23/API26/API35 auto-update matrix rows.
+
+### Current exact-head evidence (PR head ea23abf74f1eb3b2fc732408dfc8f97e4bcdfefd)
+- AI Council CI pull_request #49155690479: **COMPLETED/SUCCESS**.
+- AI Council CI push #49155686651: **COMPLETED/SUCCESS**.
+- Native Streamlit origin #49155690425: **COMPLETED/SUCCESS**.
+- Catalog visual #49155690485: **COMPLETED/SUCCESS**.
+- API29 PackageManager signer instrumentation #49155690452: **IN_PROGRESS**. Parent-head instrumentation #49153259704 was SUCCESS 2/2, zero skips/failures.
+- Android APK pipeline #49155690628: **IN_PROGRESS**. Its build/package job completed SUCCESS and uploaded candidate artifact #16693507911 (2,403,507 bytes; SHA-256 digest `d194e9e3031e2ff6ce82cf6a20369cd56e7a36b28244635b4464170f3b4a8e33`). Android15 emulator job #151213303393 is now running the install/launch/draw/Streamlit DOM acceptance step; no final evidence has been reviewed yet.
+
+### Merge/release decision
+- The active Production ruleset permits Squash only, requires `CI / regression-and-package`, requires review-thread resolution, and currently requires zero approving reviews. No bypass actor is available. PR #274 has no submitted reviews or unresolved review threads. Additional project gate: do not merge until exact-head CI, Native Streamlit, Catalog Visual, Android package build, API29 signer test, and Android15 rendered UI evidence are all PASS.
+- Physical handset STATUS_FAILURE_ABORTED remains UNATTRIBUTED until actual API29 PackageInstaller callback/confirmation evidence is produced. The new owner-signed post-release API29 workflow will capture this on the emulator without testing an ephemeral PR signer; it is post-release evidence and does not retroactively identify the handset's prior abort.
+- Production remains `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; public release remains v1.0.23; no v1.0.24 release is published. PR-signed artifacts are not distributable.
+- API23/API26/API35/G9 closed dispositions unchanged. Strict $0; no paid APIs, Cloudflare/Worker, TLS, DNS, secrets, permissions, billing, or user-data changes.
