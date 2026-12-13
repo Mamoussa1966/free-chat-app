@@ -154,7 +154,7 @@ def main() -> int:
             elif ("Neither Worker nor direct Streamlit upstream rendered" in captured
                     and "WebView main-frame SSL error target=direct" in captured):
                 classification = "WORKER_APP_CONTENT_NOT_READY_DIRECT_UPSTREAM_TLS_BLOCKED"
-elif ("module_script_count=" in worker_capture
+            elif ("module_script_count=" in worker_capture
                     and "module_support=0" in worker_capture):
                 classification = "BLOCKED_UNSUPPORTED_WEBVIEW_MODULES"
             elif ("WEBVIEW_APP_CONTENT_DIAGNOSTIC target=worker" in captured
