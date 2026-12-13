@@ -74,35 +74,9 @@ jobs:
           heap-size: 512M
           disable-linux-hw-accel: true
           disable-animations: true
-          script: |
-            set -euo pipefail
-
-            # TCG can report boot_completed before PackageManager properties are
-            # consistently readable. Wait for stable Android 10 device metadata
-            # before Gradle asks ddmlib to enumerate the connected device.
-            api_level=""
-            boot_completed=""
-            for attempt in $(seq 1 30); do
-              api_level="$(timeout 20s adb -s emulator-5554 shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || true)"
-              boot_completed="$(timeout 20s adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-              if [[ "$api_level" == "29" && "$boot_completed" == "1" ]]; then
-                echo "ANDROID_API29_DEVICE_READY=PASS"
-                break
-              fi
-              echo "ANDROID_API29_DEVICE_WARMUP attempt=$attempt api=$api_level boot=$boot_completed"
-              sleep 3
-            done
-
-            if [[ "$api_level" != "29" || "$boot_completed" != "1" ]]; then
-              echo "ANDROID_API29_DEVICE_READY=FAIL api=$api_level boot=$boot_completed"
-              adb devices -l || true
-              exit 1
-            fi
-
-            # Let PackageManager and the instrumentation service settle after
-            # the first successful property reads; keep Gradle CPU contention low.
-            sleep 20
-            gradle --no-daemon --max-workers=1 --no-parallel :app:connectedDebugAndroidTest -p android
+          # The emulator runner executes script lines as separate sh commands.
+          # Keep the loop and Gradle invocation in a checked-in Bash helper.
+          script: bash .github/scripts/run_android_api29_signer_test.sh
       - name: Upload Android 10 instrumentation results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
