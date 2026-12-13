@@ -11550,3 +11550,19 @@ This addendum supersedes the earlier PR #274 state above for the current head on
 - Physical handset `STATUS_FAILURE_ABORTED` is still UNATTRIBUTED pending the post-release owner-signed API29 PackageInstaller end-to-end workflow. PackageManager signer instrumentation is not PackageInstaller evidence.
 - Issue #79 latest checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7680375313
 - PR #274 remains open/unmerged; Production unchanged; v1.0.24 not published. No disposable PR APK distribution. Strict $0; no Cloudflare/Worker, secrets, permissions, TLS, DNS, billing, account or user-data changes. API23/API26/API35/G9 closed decisions unchanged.
+
+
+---
+
+## ANDROID 15 DOM COLD-START / POLL-WINDOW MISMATCH — 2026-12-13
+
+- Parent PR head `399fa29e666b03ee1357a900a24cd6cc4918a6d6`, run #49163165471, failed only Streamlit DOM acceptance. Fresh install, network VALIDATED, target DNS, top-resumed MainActivity and window-drawn gates all passed.
+- Timeline: first main-frame onPageFinished 21:04:47Z; old DOM poll ended with all selectors false at 21:05:26Z, attempt 30; outer shell gate then waited until 21:09:55Z before failing. The final screenshot was a rendered Streamlit page, not a black screen or 404. The Java poll stopped after ~30s although the outer shell gate waited ~5 minutes. This is a concrete probe/gate timeout mismatch; the screenshot alone does not prove the rendered document was the AI Council root.
+- Artifact #16696943456, SHA-256 `41df4901f06f30b71d4865425c5de02f49ec3e07c205e26207637230e855901b`.
+- New PR head `f3f6b5013f82dcb8a528093fffa3ef655d35ac92` extends the Java poll to 420s; scans top-level and accessible same-origin child documents for Streamlit root/main/nonempty content classes; requires document title containing AI Council; scans accessible body text for 404; logs only title/frame hostname/count/readyState metadata. Outer script waits at most 8 minutes and preserves same MainActivity draw gate.
+- Test contract syntax/indentation and old pageText assertions have been corrected before this exact head.
+- Exact-head current runs: CI #49164980222, Android APK #49164980285, API29 signer #49164980268, Native Streamlit #49164980213, Catalog #49164980270: IN_PROGRESS at checkpoint.
+- Parent head #399fa had CI 1,325 passed / 3 skipped; Native Streamlit and Catalog PASS; Android APK build PASS; API29 signer instrumentation PASS 2/2 (artifact #16697221043 SHA-256 `0e07f867aacf998d1f3eb245d49fc350b15f88963dbc9418fef9bf766e737821`). Its Android15 DOM acceptance failed and is not an accepted pass.
+- Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7680375313
+- PR #274 remains open/unmerged; Production remains `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; release v1.0.23; v1.0.24 unpublished. Physical `STATUS_FAILURE_ABORTED` remains unattributed until the post-release owner-signed PackageInstaller E2E flow.
+- Strict $0; no Cloudflare/Worker/secrets/permissions/TLS/DNS/billing/account/data changes. API23/API26/API35/G9 closure decisions unchanged.
