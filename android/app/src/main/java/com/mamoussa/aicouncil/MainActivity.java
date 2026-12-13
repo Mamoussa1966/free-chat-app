@@ -84,6 +84,9 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Log.i(WEBVIEW_COMPAT_TAG,
+                "MAIN_ACTIVITY_ON_CREATE sdk=" + Build.VERSION.SDK_INT
+                        + " host=" + getAppHost());
 
         Window window = getWindow();
         window.setStatusBarColor(Color.rgb(20, 36, 59));
@@ -247,6 +250,9 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                String pageHost = Uri.parse(url).getHost();
+                Log.i(WEBVIEW_COMPAT_TAG,
+                        "WEBVIEW_MAIN_FRAME_STARTED host=" + (pageHost == null ? "none" : pageHost));
                 currentMainFrameUrl = url;
                 mainFrameLoadFailed = false;
                 // Every main-frame navigation can pass through another redirect/challenge page.
@@ -260,6 +266,9 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                String pageHost = Uri.parse(url).getHost();
+                Log.i(WEBVIEW_COMPAT_TAG,
+                        "WEBVIEW_MAIN_FRAME_FINISHED host=" + (pageHost == null ? "none" : pageHost));
                 progressBar.setProgress(100);
                 progressBar.setVisibility(View.GONE);
                 if (getAppHost().equals(Uri.parse(url).getHost())
@@ -686,6 +695,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Log.i(WEBVIEW_COMPAT_TAG, "MAIN_ACTIVITY_ON_RESUME");
         if (updateManager != null) {
             updateManager.onResume();
         }
@@ -693,6 +703,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        Log.i(WEBVIEW_COMPAT_TAG, "MAIN_ACTIVITY_ON_PAUSE");
         if (updateManager != null) {
             updateManager.onPause();
         }
