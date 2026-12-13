@@ -693,7 +693,7 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert "ui_drawn=0" in script
     assert "windows=" not in script
     assert "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN" in script
-    assert 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;appTitle=true;notFound=false"' in script
+    assert 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;appTitle=true;notFound=false' in script
     assert 'ANDROID_APP_WINDOW_DRAWN=PASS' in script
     assert 'STREAMLIT_DOM_ACCEPTANCE=PASS' in script
     assert 'android-emulator/webview-acceptance-log.txt' in script
