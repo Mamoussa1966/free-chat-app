@@ -119,3 +119,21 @@ The physical handset's STATUS_FAILURE_ABORTED / INSTALL_FAILED_ABORTED remains *
 - Physical handset STATUS_FAILURE_ABORTED remains UNATTRIBUTED until actual API29 PackageInstaller callback/confirmation evidence is produced. The new owner-signed post-release API29 workflow will capture this on the emulator without testing an ephemeral PR signer; it is post-release evidence and does not retroactively identify the handset's prior abort.
 - Production remains `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; public release remains v1.0.23; no v1.0.24 release is published. PR-signed artifacts are not distributable.
 - API23/API26/API35/G9 closed dispositions unchanged. Strict $0; no paid APIs, Cloudflare/Worker, TLS, DNS, secrets, permissions, billing, or user-data changes.
+
+
+## 2026-12-13 — Streamlit 1.66.1 DOM probe false-negative isolated
+
+Exact PR head: `399fa29e666b03ee1357a900a24cd6cc4918a6d6`.
+
+The previous Android15 artifact screenshot showed the actual Streamlit application, correct native Streamlit host, resumed/drawn MainActivity and `notFound=false`. The only failed result was the old `.stApp` query. Production pins Streamlit 1.66.1, whose AppView root/main selectors are `stAppViewContainer`, `stMain`, and `stMainBlockContainer`; the old selector was not a valid acceptance contract for this version.
+
+PR #274 now requires all three Streamlit containers plus nonempty main content and no 404. Shell acceptance marker and Python contract tests were updated. A test assertion initially failed because it over-matched Java escaping; it was corrected.
+
+Exact-head checks:
+- AI Council CI #49163165487: SUCCESS, 1,325 passed / 3 skipped.
+- Native Streamlit Origin #49163165352: SUCCESS.
+- Catalog Visual #49163165396: SUCCESS.
+- Android Release build job #151236680779 in workflow #49163165471: SUCCESS; Android15 emulator job #151237383196 still running at this checkpoint.
+- Android10/API29 signer job #151236602161 in workflow #49163165372 still running at this checkpoint.
+
+Production remains at `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`, release v1.0.23. PR #274 is open/unmerged. Physical-device PackageInstaller STATUS_FAILURE_ABORTED remains unattributed pending owner-signed API29 end-to-end updater evidence after release. Strict $0. No Cloudflare/secrets/permissions/DNS/TLS/billing/account/user-data changes.
