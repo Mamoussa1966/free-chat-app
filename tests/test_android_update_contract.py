@@ -132,7 +132,11 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "WebView.setWebContentsDebuggingEnabled(false);" in activity
     assert '"https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in activity
     assert '"free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in activity
-    assert "ai-council-streamlit-compat.electroplating-engineer.workers.dev" not in activity
+    assert '"https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
+    assert '"ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
+    assert "Build.VERSION.SDK_INT <= Build.VERSION_CODES.M" in activity
+    assert "private String getAppUrl()" in activity
+    assert "private String getAppHost()" in activity
     ssl_handler = activity.split("public void onReceivedSslError(", 1)[1].split("        });", 1)[0]
     assert "handler.cancel();" in ssl_handler
     assert "if (!mainFrameSslError)" in ssl_handler
@@ -540,7 +544,7 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "'noModule' in document.createElement('script')" in activity
     assert "web_load_error_webview_too_old" in activity
     assert "openBrowserButton.setVisibility(View.VISIBLE)" in activity
-    assert "Intent.ACTION_VIEW, Uri.parse(APP_URL)" in activity
+    assert "Intent.ACTION_VIEW, Uri.parse(getAppUrl())" in activity
     assert "webViewModuleSupportCheckStarted = false" in activity
     assert "حدّث Android System WebView أو Google Chrome" in strings
     assert "web_load_open_browser" in strings

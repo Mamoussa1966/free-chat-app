@@ -36,12 +36,18 @@ import android.net.http.SslError;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
-    // Streamlit Community Cloud resolves the hosted app from its native app hostname.
-    // Keep the UI on that origin; the compatibility Worker is reserved for update relay APIs.
-    private static final String APP_URL =
+    // Streamlit's native origin avoids the React Router 404 caused by the proxied browser origin.
+    // Android 6 / API 23 keeps the Worker UI route: the native Streamlit TLS chain is not trusted
+    // by that legacy platform, while the Worker route is trusted and shows the tested fallback.
+    // Update metadata and APK downloads remain on AndroidUpdateRelay for every API level.
+    private static final String STREAMLIT_APP_URL =
             "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
-    private static final String APP_HOST =
+    private static final String STREAMLIT_APP_HOST =
             "free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
+    private static final String API23_COMPAT_WORKER_APP_URL =
+            "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev";
+    private static final String API23_COMPAT_WORKER_APP_HOST =
+            "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
     private static final String WEBVIEW_COMPAT_TAG = "AICouncilWebViewCompat";
     private static final String SUPABASE_AUTH_HOST =
             "wzhsilufajemyqtednie.supabase.co";
@@ -62,6 +68,18 @@ public final class MainActivity extends Activity {
     private boolean webViewModuleSupportBlocked = false;
     private String currentMainFrameUrl;
     private Button openBrowserButton;
+
+    private String getAppUrl() {
+        return Build.VERSION.SDK_INT <= Build.VERSION_CODES.M
+                ? API23_COMPAT_WORKER_APP_URL
+                : STREAMLIT_APP_URL;
+    }
+
+    private String getAppHost() {
+        return Build.VERSION.SDK_INT <= Build.VERSION_CODES.M
+                ? API23_COMPAT_WORKER_APP_HOST
+                : STREAMLIT_APP_HOST;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -184,7 +202,7 @@ public final class MainActivity extends Activity {
                 return;
             }
         }
-        webView.loadUrl(APP_URL);
+        webView.loadUrl(getAppUrl());
     }
 
     private void configureWebView() {
@@ -244,7 +262,7 @@ public final class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progressBar.setProgress(100);
                 progressBar.setVisibility(View.GONE);
-                if (APP_HOST.equals(Uri.parse(url).getHost())
+                if (getAppHost().equals(Uri.parse(url).getHost())
                         && url.equals(currentMainFrameUrl)
                         && !webViewModuleSupportCheckStarted) {
                     webViewModuleSupportCheckStarted = true;
@@ -409,7 +427,7 @@ public final class MainActivity extends Activity {
 
     private void openAppInBrowser() {
         try {
-            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(APP_URL));
+            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getAppUrl()));
             browserIntent.addCategory(Intent.CATEGORY_BROWSABLE);
             startActivity(browserIntent);
         } catch (ActivityNotFoundException exception) {
@@ -432,7 +450,7 @@ public final class MainActivity extends Activity {
         progressBar.setProgress(0);
         progressBar.setVisibility(View.VISIBLE);
         webView.stopLoading();
-        webView.loadUrl(APP_URL);
+        webView.loadUrl(getAppUrl());
     }
 
     private void logCompatibilityPanelVisibility(String checkedUrl) {
@@ -525,7 +543,7 @@ public final class MainActivity extends Activity {
             return false;
         }
 
-        return APP_HOST.equalsIgnoreCase(host)
+        return getAppHost().equalsIgnoreCase(host)
                 || SUPABASE_AUTH_HOST.equalsIgnoreCase(host)
                 || isHostOrSubdomain(host, "streamlit.app")
                 || isHostOrSubdomain(host, "streamlit.io")
@@ -548,7 +566,7 @@ public final class MainActivity extends Activity {
                 && resources.length == 1
                 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]);
 
-        if (!APP_HOST.equalsIgnoreCase(host) || !audioOnly) {
+        if (!getAppHost().equalsIgnoreCase(host) || !audioOnly) {
             request.deny();
             return;
         }
