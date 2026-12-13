@@ -647,7 +647,8 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
         / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
     ).read_text(encoding="utf-8")
     assert "in_main_activity && /reportedDrawn=true/" in script
-    assert r"windows=\[Window\{" in script
+    assert "in_main_activity && /firstWindowDrawn=true/" in script
+    assert "windows=" not in script
     assert "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN" in script
     assert 'STREAMLIT_DOM_ACCEPTANCE="stApp=true;notFound=false"' in script
     assert 'ANDROID_APP_WINDOW_DRAWN=PASS' in script
