@@ -257,8 +257,8 @@ public final class TlsProbeActivity extends Activity {
                                     lastLoggedProgressBucket = -1;
                                     view.loadUrl(BASE_URL + "/");
                                     mainHandler.postDelayed(() -> {
-                                        if (!terminal) {
-                                            finishFail("Streamlit root navigation/readiness timed out"
+                                        if (!terminal && "worker".equals(activeSmokeTarget)) {
+                                            finishFail("Worker Streamlit root navigation/readiness timed out"
                                                     + " url=" + view.getUrl()
                                                     + " progress=" + view.getProgress()
                                                     + " page_started=" + rootNavigationStarted
@@ -381,6 +381,14 @@ public final class TlsProbeActivity extends Activity {
                             lastLoggedProgressBucket = -1;
                             emit("WEBVIEW_DIRECT_UPSTREAM_CONTROL_START host=" + DIRECT_UPSTREAM_HOST);
                             view.loadUrl(DIRECT_UPSTREAM_URL + "/");
+                            mainHandler.postDelayed(() -> {
+                                if (!terminal && "direct".equals(activeSmokeTarget)) {
+                                    finishFail("Direct Streamlit upstream control timed out"
+                                            + " url_host=" + (view.getUrl() == null
+                                            ? "unknown" : Uri.parse(view.getUrl()).getHost())
+                                            + " progress=" + view.getProgress(), true);
+                                }
+                            }, 60000);
                         } else {
                             finishFail("Neither Worker nor direct Streamlit upstream rendered the AI Council room or sign-in form", true);
                         }

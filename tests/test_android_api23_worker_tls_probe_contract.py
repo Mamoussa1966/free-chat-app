@@ -25,7 +25,8 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'WEBVIEW_HEALTH_PASS' in source
     assert 'WEBVIEW_APP_CONTENT_PASS' in source
     assert "document.querySelector('.st-key-council-brand img')" in source
-    assert "document.querySelector('#root')" not in source
+    assert "var mode=brandReady?'APP_ROOM':(authReady?'AUTH_REQUIRED':'NOT_READY');" in source
+    assert "+';generic_root='+(document.querySelector('#root')?'1':'0')" in source
     assert 'mode=APP_ROOM' in source
     assert 'mode=AUTH_REQUIRED' in source
     assert 'تسجيل الدخول إلى مجلس الذكاء الاصطناعي' in source
@@ -33,6 +34,9 @@ def test_api23_probe_uses_platform_tls_and_real_webview_without_weakening_valida
     assert 'WEBVIEW_APP_CONTENT_DIAGNOSTIC' in source
     assert 'WEBVIEW_DIRECT_UPSTREAM_CONTROL_START' in source
     assert 'WEBVIEW_DIRECT_UPSTREAM_CONTROL_PASS' in source
+    assert '"worker".equals(activeSmokeTarget)' in source
+    assert '"direct".equals(activeSmokeTarget)' in source
+    assert 'Direct Streamlit upstream control timed out' in source
     assert 'WEBVIEW_JS_ERROR' in source
     assert "DIRECT_UPSTREAM_URL" in source
     assert 'Streamlit WebView did not render the AI Council room or sign-in form' in source
