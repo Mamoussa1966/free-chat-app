@@ -7,6 +7,12 @@ on:
     paths:
       - "catalog/download/index.html"
       - ".github/workflows/catalog-download-visual.yml"
+  push:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "catalog/download/index.html"
+      - ".github/workflows/catalog-download-visual.yml"
   workflow_run:
     workflows:
       - "AI Council Android APK"
