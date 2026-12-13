@@ -63,8 +63,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert int(properties["appVersionCode"]) > 0
     assert len(properties["appVersionName"].split(".")) == 3
     assert all(part.isdigit() for part in properties["appVersionName"].split("."))
-    assert properties["appVersionCode"] == "21"
-    assert properties["appVersionName"] == "1.0.21"
+    assert properties["appVersionCode"] == "22"
+    assert properties["appVersionName"] == "1.0.22"
     assert properties["appVersionCode"] == properties["appVersionName"].split(".")[-1]
 
     workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
