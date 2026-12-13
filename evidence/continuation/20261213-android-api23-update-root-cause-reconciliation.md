@@ -66,3 +66,44 @@ The relevant merge ancestry is intact: PR #255's merge commit has PR #256's merg
 - API 23 acceptance remains pending. Merge PR #264 only after the selected API 23 run is conclusive and all required checks pass; then verify the Production-triggered API 23 acceptance on the merge SHA.
 - API 26/API 35 gates remain closed. G9 and owner `PUBLIC BETA — GO` remain unchanged.
 - No TLS bypass, paid API/provider, Worker deployment/configuration change, secret, permission, billing, DNS, or Production app-code change was made in this reconciliation.
+
+
+---
+
+## Final outcome addendum — 2026-12-13 (supersedes the pending disposition above)
+
+### Selected API 23 repair merged
+
+- PR [#264](https://github.com/Mamoussa1966/free-chat-app/pull/264) is now **CLOSED / MERGED**. Exact feature head: `73e071892a746c36d645e00a93046475b5f35ada`; merge commit: `ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd`; merged at `2026-12-13T08:41:23Z`.
+- Protected Production `gitops-v0.4-final` was re-read and matches `ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd`. Merge commit parent is the previous Production SHA `8bf906668da930908507718617d35c145e015f0f`.
+- The merge changes exactly three files: `.github/scripts/verify_android_auto_update.py`, `.github/workflows/android-auto-update-acceptance.yml`, and `tests/test_android_update_contract.py`. It contains no Android application source, APK build metadata, Worker source/configuration, secrets, permissions, billing, DNS, or privacy change.
+- Exact PR-head AI Council CI [#49087422220](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49087422220): SUCCESS.
+- Exact PR-head API 23 functional acceptance [#49087422346](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49087422346): SUCCESS; job ID `150996054531`; artifact [#16665052545](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49087422346/artifacts/16665052545).
+
+### API 23 functional evidence
+
+The exact run proves the signed, already-published v1.0.19 source APK upgraded in place to v1.0.20 on API 23:
+
+- Package `com.mamoussa.aicouncil`; source versionCode 19; target versionCode 20.
+- Source APK SHA-256: `20eda0fd1ebf5c7d68e9dd801255dc478023c8b43752c3e6bf3eea1397fc400c`.
+- The visible native update button was detected on a 1080×1920 screenshot at bounds `[794, 1662, 1037, 1757]` (21,978 matching pixels), then tapped exactly once at `[915, 1709]`.
+- A fresh ActivityManager `Displayed com.android.packageinstaller/.PackageInstallerActivity` event and a non-blank rendered confirmation screenshot were observed after the in-app tap.
+- The test device explicitly approved the rendered PackageInstaller INSTALL action. PackageManager then reported target versionCode 20 installed; the updated app relaunched successfully.
+- WorkManager's periodic SystemJobScheduler registration was read from the live Android JobScheduler registry: two jobs registered; periodic update work PASS.
+- The run records the Chromium/WebView X509Util trust-anchor warning as unattributed diagnostic telemetry only. It does not claim a native updater TLS failure and does not bypass certificate or hostname validation.
+
+### Production post-merge checks
+
+- Exact Production AI Council CI [#49088431886](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49088431886): SUCCESS.
+- Exact Production HOTFIX164.15 [#49088431884](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49088431884), HOTFIX164.17 [#49088431883](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49088431883), and HOTFIX164.16 [#49088431888](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49088431888): SUCCESS.
+- Production-triggered API 23 acceptance [#49088431860](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49088431860), job `150999198559`, was **IN_PROGRESS** at the last exact status read (`2026-12-13T08:41:28Z`). The functional API 23 result above is already PASS on the exact PR head that was merged; do not represent the additional Production push rerun as complete until its own conclusion is read.
+- No APK rebuild or new release was triggered or needed by PR #264 because it only fixes the test harness. The current immutable public release remains `android-v1.0.20`, published `2026-12-12T21:31:13Z`. APK size 2,185,807 bytes; APK SHA-256 `d7b80f35658de66c2443faea59d622d593bf945f35963a196f1b13fccec9fac5`; official asset: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.20/app-debug.apk
+
+### Final classification
+
+- Native Android update functional acceptance: **PASS on API 23 for v1.0.19 → v1.0.20**.
+- PR #264: **MERGED**; Production branch points at exact merge SHA `ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd`.
+- Production push-triggered API 23 recheck: **IN_PROGRESS at last read**; inspect this exact run rather than rerunning any earlier successful test.
+- API 26/API 35 remain closed and were not re-opened. G9 remains closed with its recorded residuals; owner decision remains `PUBLIC BETA — GO`.
+- The separate hosted WebView issue from run #49036955862 remains distinct: Worker health returned HTTP 200 while Worker/Streamlit page routes redirected HTTP 303 to Streamlit `/-/login`. It was not changed or claimed fixed by this native updater repair.
+- Strict $0 preserved. No paid API, provider inference, TLS bypass, Worker deployment/configuration mutation, secret, permission, billing, DNS, privacy, or user-data change occurred.
