@@ -69,6 +69,60 @@ grep -F 'package:' artifacts/android-emulator/installed-package-path.txt
 adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.mamoussa.aicouncil > artifacts/android-emulator/resolved-launch-activity.txt
 cat artifacts/android-emulator/resolved-launch-activity.txt
 grep -F 'com.mamoussa.aicouncil/.MainActivity' artifacts/android-emulator/resolved-launch-activity.txt
+
+# Android 15 may report sys.boot_completed before its active Internet network is
+# validated. The prior run launched Streamlit immediately after boot and captured
+# WebView ERROR_HOST_LOOKUP (-2); ConnectivityService only reported VALIDATED
+# minutes later. Require both an INTERNET+VALIDATED network and DNS resolution
+# for the exact native Streamlit host before first navigation.
+native_app_host="$(sed -n '/STREAMLIT_APP_HOST =/{n;s/^[[:space:]]*"\\([^"]*\\)".*/\\1/p;}' android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java)"
+if [[ -z "$native_app_host" ]]; then
+  echo "ANDROID_EMULATOR_BLOCKED: could not resolve the native Streamlit host from MainActivity."
+  exit 1
+fi
+network_deadline=$((SECONDS + 300))
+network_stable_since=0
+network_ready=0
+while (( SECONDS < network_deadline )); do
+  timeout 10s adb shell dumpsys connectivity > artifacts/android-emulator/connectivity-before-launch.txt 2>&1 || true
+  connectivity_validated=0
+  if grep -q 'INTERNET' artifacts/android-emulator/connectivity-before-launch.txt \\
+      && grep -q 'VALIDATED' artifacts/android-emulator/connectivity-before-launch.txt; then
+    connectivity_validated=1
+  fi
+
+  dns_probe="$(timeout 8s adb shell ping -c 1 -W 3 "$native_app_host" 2>&1 || true)"
+  printf '%s\\n' "$dns_probe" > artifacts/android-emulator/native-host-dns-probe.txt
+  host_dns_resolved=0
+  if grep -Eiq '^PING[[:space:]].*\\([0-9a-fA-F:.]+\\)' artifacts/android-emulator/native-host-dns-probe.txt; then
+    host_dns_resolved=1
+  fi
+
+  if [[ "$connectivity_validated" == "1" && "$host_dns_resolved" == "1" ]]; then
+    if (( network_stable_since == 0 )); then
+      network_stable_since=$SECONDS
+    elif (( SECONDS - network_stable_since >= 10 )); then
+      network_ready=1
+      break
+    fi
+  else
+    network_stable_since=0
+  fi
+  sleep 5
+done
+if [[ "$network_ready" != "1" ]]; then
+  echo "ANDROID_NETWORK_VALIDATED=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  echo "STREAMLIT_HOST_DNS_RESOLUTION=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  adb shell getprop > artifacts/android-emulator/system-properties.txt 2>&1 || true
+  adb shell settings get global private_dns_mode > artifacts/android-emulator/private-dns-mode.txt 2>&1 || true
+  adb shell settings get global private_dns_specifier > artifacts/android-emulator/private-dns-specifier.txt 2>&1 || true
+  adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt 2>&1 || true
+  echo "ANDROID_EMULATOR_BLOCKED: Android Internet validation and native Streamlit host DNS were not stable before launch."
+  exit 1
+fi
+echo "ANDROID_NETWORK_VALIDATED=PASS" >> artifacts/android-emulator/emulator-result.txt
+echo "STREAMLIT_HOST_DNS_RESOLUTION=PASS" >> artifacts/android-emulator/emulator-result.txt
+
 # Do not use synchronous am start -W: on a cold Android 15/WebView boot it can
 # time out even though ActivityManager is still starting the requested Activity.
 # Dispatch explicitly, then decide from ActivityManager state, not from the wait result.
