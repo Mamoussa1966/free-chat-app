@@ -646,10 +646,13 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
         ROOT
         / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
     ).read_text(encoding="utf-8")
-    assert "adb shell am start -W -n com.mamoussa.aicouncil/.MainActivity" in script
-    assert "Status: ok" in script
-    assert "Activity: com.mamoussa.aicouncil/.MainActivity" in script
+    assert "adb shell am start -n com.mamoussa.aicouncil/.MainActivity" in script
+    assert "adb shell am start -W" not in script
+    assert "MAIN_ACTIVITY_LAUNCH_REQUEST=DISPATCHED" in script
+    assert "for attempt in $(seq 1 180)" in script
     assert "topResumedActivity=ActivityRecord" in script
+    assert "activity-start-debug.txt" in script
+    assert "application-exit-info.txt" in script
     assert "in_main_activity && /reportedDrawn=true/" not in script
     assert "in_activity && /reportedDrawn=true/" in script
     assert "in_activity && /firstWindowDrawn=true/" in script
