@@ -11462,3 +11462,32 @@ The physical handset's STATUS_FAILURE_ABORTED / INSTALL_FAILED_ABORTED remains *
 - Physical handset STATUS_FAILURE_ABORTED remains UNATTRIBUTED until actual API29 PackageInstaller callback/confirmation evidence is produced. The new owner-signed post-release API29 workflow will capture this on the emulator without testing an ephemeral PR signer; it is post-release evidence and does not retroactively identify the handset's prior abort.
 - Production remains `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`; public release remains v1.0.23; no v1.0.24 release is published. PR-signed artifacts are not distributable.
 - API23/API26/API35/G9 closed dispositions unchanged. Strict $0; no paid APIs, Cloudflare/Worker, TLS, DNS, secrets, permissions, billing, or user-data changes.
+
+
+---
+
+## CURRENT ROOT-CAUSE REVIEW — 2026-12-13 (PR #274 / Android 15 runner correction)
+
+This addendum supersedes the earlier PR #274 state above for the current head only; all prior closed gates remain unchanged.
+
+### Root causes confirmed
+- Android UI 404: PR #257 routed the UI through the compatibility Worker for all devices; Chromium returned HTTP 200 at the Worker boundary but React Router showed the 404 shell. PR #271 restored the native Streamlit UI host for API24+ and retained Worker Relay only for update metadata/assets. That fix is already in Production v1.0.23.
+- Updater signer drift: PR #205 foreground and PR #225 WorkManager paths had duplicated signer parsing. PR #274 centralizes it in `AndroidUpdateSignatureVerifier` with strict single-owner-signer equality. Previous API29 instrumentation passed 2/2, but this is not PackageInstaller E2E proof.
+- Android 15 visual gate mismatch: historical PR #238/#240 established `google_apis` + KVM for stable, WebView-capable API35 acceptance. The newer Android APK release workflow had diverged to `google_atd` + forced TCG while requiring actual first-window draw and rendered DOM. The failure artifact on #49155690628 showed MainActivity RESUMED and WebView main-frame start/finish, but WindowManager had no app window, no first draw, no accepted .stApp DOM, and no fatal AI Council exception. System logs recorded CPU pressure (avg10 about 87.57%) and a separate Google Play services startup ANR.
+
+### Correction at exact PR head
+- PR #274 current head: `04cbd6895803e3d49c3e9ae6d9fe5dd378120831`; Production remains `e3bfd29d1d08476959b8c3771d9dd373fcd222a6`.
+- `2447f0a2117320eb2fc24aed6ed709b56c010a2d`: Android 15 release acceptance now uses `google_apis`, enables and verifies `/dev/kvm`, and removes forced TCG.
+- `07ba5c9c61e81e299807cc94a8836151ff6a0e3f`: draw/DOM failure diagnostics now preserve app exit-info, CPU, memory, WebView provider and process list.
+- `04cbd6895803e3d49c3e9ae6d9fe5dd378120831`: workflow contract test is corrected/locked.
+- AI Council CI #49158989149: SUCCESS. Native Streamlit #49158989140: SUCCESS. Catalog visual #49158989168: SUCCESS.
+- Android build job and KVM setup in #49158989167: SUCCESS; Android 15 emulator step IN_PROGRESS at this checkpoint.
+- API29 signer instrumentation #49158989121: IN_PROGRESS at this checkpoint.
+- Issue #79 latest root-cause comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7679738147
+- Durable analysis report: `evidence/continuation/20261213-android-root-cause-pr274-kvm-correction.md`.
+
+### Release boundary and unresolved item
+- PR #274 remains OPEN / UNMERGED. Production remains unchanged. Public owner-signed release remains v1.0.23; v1.0.24 unpublished. Never distribute disposable PR-signed APKs.
+- User-facing 404 correction is already in v1.0.23: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.23/app-debug.apk
+- Physical handset `STATUS_FAILURE_ABORTED` remains UNATTRIBUTED until the owner-signed API29 PackageInstaller workflow completes after a successful protected Production release.
+- Strict $0; no paid APIs, Cloudflare/Worker configuration, secrets, permissions, TLS, DNS, billing, account settings or user-data changes. API23/API26/API35/G9 closed decisions unchanged.
