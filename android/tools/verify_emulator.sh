@@ -69,29 +69,48 @@ grep -F 'package:' artifacts/android-emulator/installed-package-path.txt
 adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.mamoussa.aicouncil > artifacts/android-emulator/resolved-launch-activity.txt
 cat artifacts/android-emulator/resolved-launch-activity.txt
 grep -F 'com.mamoussa.aicouncil/.MainActivity' artifacts/android-emulator/resolved-launch-activity.txt
-adb shell am start -W -n com.mamoussa.aicouncil/.MainActivity | tee artifacts/android-emulator/activity-launch.txt
-grep -F 'Status: ok' artifacts/android-emulator/activity-launch.txt
-grep -F 'Activity: com.mamoussa.aicouncil/.MainActivity' artifacts/android-emulator/activity-launch.txt
+# Do not use synchronous am start -W: on a cold Android 15/WebView boot it can
+# time out even though ActivityManager is still starting the requested Activity.
+# Dispatch explicitly, then decide from ActivityManager state, not from the wait result.
+launch_command_ok=1
+if ! adb shell am start -n com.mamoussa.aicouncil/.MainActivity > artifacts/android-emulator/activity-launch.txt 2>&1; then
+  launch_command_ok=0
+fi
+cat artifacts/android-emulator/activity-launch.txt
+if [[ "$launch_command_ok" == "1" ]]; then
+  echo "MAIN_ACTIVITY_LAUNCH_REQUEST=DISPATCHED" >> artifacts/android-emulator/emulator-result.txt
+else
+  echo "MAIN_ACTIVITY_LAUNCH_REQUEST=COMMAND_ERROR" >> artifacts/android-emulator/emulator-result.txt
+fi
 
-# A successful am start response is not enough: require MainActivity itself to
-# remain the top-resumed activity before accepting any Activity/window evidence.
+# Give Android up to six minutes to attach the process and resume the exact app
+# Activity. Polling is bounded; every failure path saves logs, window state and
+# a screenshot so a runner timeout cannot erase the diagnostic evidence.
 launched=0
-for attempt in $(seq 1 90); do
-  adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-launch-latest.txt
-  if grep -F 'topResumedActivity=ActivityRecord' artifacts/android-emulator/activity-state-launch-latest.txt \
-      | grep -F 'com.mamoussa.aicouncil/.MainActivity' >/dev/null; then
-    launched=1
-    cp artifacts/android-emulator/activity-state-launch-latest.txt artifacts/android-emulator/activity-state-launch.txt
-    break
+for attempt in $(seq 1 180); do
+  if timeout 20s adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-launch-latest.txt 2>/dev/null; then
+    if grep -F 'topResumedActivity=ActivityRecord' artifacts/android-emulator/activity-state-launch-latest.txt | grep -F 'com.mamoussa.aicouncil/.MainActivity' >/dev/null; then
+      launched=1
+      cp artifacts/android-emulator/activity-state-launch-latest.txt artifacts/android-emulator/activity-state-launch.txt
+      break
+    fi
+  fi
+
+  if (( attempt % 15 == 0 )); then
+    adb logcat -d -s AICouncilWebViewCompat:I AndroidRuntime:E > artifacts/android-emulator/activity-start-debug.txt 2>/dev/null || true
+    echo "ANDROID_MAIN_ACTIVITY_START_WAIT attempt=$attempt"
   fi
   sleep 2
 done
 if [[ "$launched" != "1" ]]; then
   echo "ANDROID_MAIN_ACTIVITY_TOP_RESUMED=FAIL" >> artifacts/android-emulator/emulator-result.txt
-  adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt
+  adb shell dumpsys activity activities > artifacts/android-emulator/activity-state.txt || true
   adb shell dumpsys window windows > artifacts/android-emulator/window-manager-state.txt || true
+  adb shell dumpsys activity exit-info com.mamoussa.aicouncil > artifacts/android-emulator/application-exit-info.txt 2>&1 || true
+  adb logcat -d -t 12000 > artifacts/android-emulator/logcat.txt || true
+  adb logcat -d -s AICouncilWebViewCompat:I AndroidRuntime:E > artifacts/android-emulator/activity-start-debug.txt 2>/dev/null || true
   adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png || true
-  echo "ANDROID_EMULATOR_BLOCKED: explicit MainActivity launch did not become the top-resumed activity."
+  echo "ANDROID_EMULATOR_BLOCKED: MainActivity did not become top-resumed within the bounded launch window."
   exit 1
 fi
 echo "ANDROID_MAIN_ACTIVITY_TOP_RESUMED=PASS" >> artifacts/android-emulator/emulator-result.txt
