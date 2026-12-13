@@ -68,7 +68,6 @@ def replay_worker_cookie_session(browser, worker_context) -> dict[str, object]:
                 "name": name,
                 "value": cookie["value"],
                 "url": UPSTREAM,
-                "path": "/",
                 "secure": bool(cookie.get("secure", True)),
                 "httpOnly": bool(cookie.get("httpOnly", False)),
                 "sameSite": cookie.get("sameSite", "Lax"),
