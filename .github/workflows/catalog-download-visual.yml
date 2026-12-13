@@ -332,7 +332,7 @@ jobs:
           APK_URL: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.20/app-debug.apk
           CATALOG_ROOT: https://ai-council-app-catalog.onrender.com/
           SHARE_URL: https://ai-council-share-page.onrender.com/
-          APP_URL: https://ai-council-streamlit-compat.electroplating-engineer.workers.dev
+          APP_URL: https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app
         shell: bash
         run: |
           set -euo pipefail
