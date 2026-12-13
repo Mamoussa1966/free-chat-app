@@ -508,7 +508,6 @@ public final class AndroidUpdateManager {
                         + " archiveSignerCount=" + candidateSignatures.length
                         + " archiveLegacySignerCount="
                         + (candidate.signatures == null ? 0 : candidate.signatures.length)
-                        + " installedSigningInfo=" + (installed.signingInfo != null)
                         + " installedSignerCount=" + currentSignatures.length
         );
         if (currentSignatures.length != 1
