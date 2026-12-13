@@ -98,7 +98,8 @@ def test_android_version_file_is_the_single_release_version_source():
     assert "android/version.properties" in workflow
     assert "android-version-name" not in workflow
     assert 'tag="android-v${app_version_name}"' in workflow
-    assert "ANDROID_APP_VERSION = _load_android_app_version()" in main_source
+    assert "android_app_version = _load_android_app_version()" in main_source
+    assert "ANDROID_APP_VERSION" not in main_source
 
 
 def test_in_app_updater_verifies_package_checksum_version_and_installed_signer():
