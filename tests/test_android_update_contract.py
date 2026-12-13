@@ -86,6 +86,9 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "AndroidUpdateRelay.openHttpsStream",
         'MessageDigest.getInstance("SHA-256")',
         "getPackageArchiveInfo(",
+        "candidateArchiveSigningFlags",
+        "PackageManager.GET_SIGNING_CERTIFICATES",
+        "PackageManager.GET_SIGNATURES",
         "versionCode(candidate) != expectedVersionCode",
         "currentSignatures[0].equals(candidateSignatures[0])",
         "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
@@ -547,6 +550,37 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "webViewModuleSupportCheckStarted = false" in activity
     assert "حدّث Android System WebView أو Google Chrome" in strings
     assert "web_load_open_browser" in strings
+
+
+def test_android_archive_signer_lookup_uses_legacy_metadata_fallback():
+    source = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
+    ).read_text(encoding="utf-8")
+    validation = source.split("private void validateApkForInstalledPackage(", 1)[1].split(
+        "private void startPackageInstall(", 1
+    )[0]
+
+    # Android 9/10 may omit PackageInfo.signingInfo for getPackageArchiveInfo()
+    # unless the deprecated GET_SIGNATURES flag is requested alongside the modern flag.
+    assert (
+        "installedSigningFlags | PackageManager.GET_SIGNATURES"
+        in validation
+    )
+    assert (
+        "apkFile.getAbsolutePath(),\n"
+        "                candidateArchiveSigningFlags"
+        in validation
+    )
+    assert (
+        "getPackageInfo(\n"
+        "                activity.getPackageName(),\n"
+        "                installedSigningFlags"
+        in validation
+    )
+    assert "info.signingInfo.getApkContentsSigners()" in source
+    assert "info.signatures == null ? new Signature[0] : info.signatures" in source
+    assert "currentSignatures[0].equals(candidateSignatures[0])" in validation
 
 
 def test_android_api29_real_in_app_update_diagnostic_runs_only_api29():
