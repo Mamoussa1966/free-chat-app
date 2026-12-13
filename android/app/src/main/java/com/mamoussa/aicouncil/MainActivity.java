@@ -473,17 +473,25 @@ public final class MainActivity extends Activity {
         }
         targetView.evaluateJavascript(
                 "(function(){"
-                        + "var app=!!document.querySelector('.stApp');"
+                        + "var root=!!document.querySelector('[data-testid=\\\"stAppViewContainer\\\"],.stAppViewContainer,.stApp');"
+                        + "var main=!!document.querySelector('[data-testid=\\\"stMain\\\"],.stMain');"
+                        + "var mainContainer=document.querySelector('[data-testid=\\\"stMainBlockContainer\\\"],.stMainBlockContainer');"
+                        + "var mainContent=!!mainContainer&&mainContainer.innerText.trim().length>0;"
                         + "var body=document.body?document.body.innerText:'';"
                         + "var notFound=body.indexOf('Unexpected Application Error')>=0"
                         + "||body.indexOf('404 Not Found')>=0;"
-                        + "return 'stApp='+(app?'true':'false')+';notFound='+(notFound?'true':'false');"
+                        + "return 'streamlitRoot='+(root?'true':'false')+';streamlitMain='+(main?'true':'false')"
+                        + "+';mainContent='+(mainContent?'true':'false')+';notFound='+(notFound?'true':'false');"
                         + "})()",
                 domResult -> {
                     if (!checkedUrl.equals(currentMainFrameUrl)) {
                         return;
                     }
-                    boolean rendered = domResult != null && domResult.contains("stApp=true");
+                    boolean rendered = domResult != null
+                            && domResult.contains("streamlitRoot=true")
+                            && domResult.contains("streamlitMain=true")
+                            && domResult.contains("mainContent=true")
+                            && domResult.contains("notFound=false");
                     boolean errorPage = domResult != null && domResult.contains("notFound=true");
                     if (rendered || errorPage || attempt >= 30) {
                         Log.i(
