@@ -26,7 +26,7 @@
     <string name="update_wrong_package">ملف التحديث ليس تطبيق AI Council الصحيح.</string>
     <string name="update_version_mismatch">رقم إصدار ملف APK لا يطابق إصدار النشر.</string>
     <string name="update_not_newer">هذا الإصدار ليس أحدث من الإصدار المثبت.</string>
-    <string name="update_signing_mismatch">توقيع النسخة المثبتة مؤقت ولا يطابق مفتاح الإصدار الجديد. احذف تطبيق AI Council فقط مرة واحدة، ثم ثبّت الإصدار الثابت من صفحة Releases الرسمية. ستبقى محادثات الحساب على الخادم، لكن يلزم تسجيل الدخول مجددًا.</string>
+    <string name="update_signing_mismatch">تعذرت مطابقة شهادة توقيع ملف التحديث مع شهادة التطبيق المثبت. لم يبدأ التثبيت ولم يتغير الإصدار. لا تحذف التطبيق قبل التحقق من الإصدارين وبصمتي التوقيع.</string>
     <string name="update_failed_generic">تعذر إكمال التحديث. حاول مرة أخرى لاحقًا.</string>
     <string name="update_retry">إعادة المحاولة</string>
     <string name="update_background_notification_title">يتوفر تحديث جديد من AI Council</string>
