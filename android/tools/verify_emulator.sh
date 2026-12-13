@@ -84,8 +84,7 @@ streamlit_dom_ready=0
 for attempt in $(seq 1 150); do
   adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-latest.txt
   if grep -F "reportedDrawn=true" artifacts/android-emulator/activity-state-latest.txt >/dev/null \
-      && grep -F "com.mamoussa.aicouncil/com.mamoussa.aicouncil.MainActivity" artifacts/android-emulator/activity-state-latest.txt >/dev/null \
-      && grep -F "windows=[Window{" artifacts/android-emulator/activity-state-latest.txt >/dev/null; then
+      && grep -E 'windows=\\[Window\\{[^]]*com.mamoussa.aicouncil/com.mamoussa.aicouncil.MainActivity' artifacts/android-emulator/activity-state-latest.txt >/dev/null; then
     ui_drawn=1
   fi
 
