@@ -671,3 +671,15 @@ https://ai-council-app-catalog.onrender.com/download/?utm_source=chatgpt.com
 The short request “أرسل لي رابط صفحة AI Council App Catalog للتحميل.” is the explicit retrieval phrase. The fuller equivalent is “رابط صفحة تنزيل ومشاركة تطبيق AI Council من كتالوج التطبيقات (App Catalog) على Render.” Never substitute the Streamlit runtime URL, Streamlit sharing/admin dashboard, an APK release asset, any other Render page, or the previously incorrect `ai-council-share-page.onrender.com`. Preserve the `/download/` path and query string exactly. Do not guess; clarify if ambiguous.
 
 Owner-confirmed source: conversation dated 2026-12-10. Standalone evidence note: `evidence/continuation/20261210-owner-canonical-app-catalog-download-url.md`; SHA-256 `eac43033855d173eee95a46e52758f4371d09912f443e1476c21e685fe32ea6f`. This record does not claim independent revalidation of the target page and authorizes no Production change. Personal memory was also updated for future retrieval.
+
+
+---
+
+## Superseding checkpoint — Android API 23 updater repair (2026-12-13)
+
+- Current Production SHA: ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd; PR #264 is CLOSED / MERGED. Its exact scope is acceptance harness, acceptance workflow and contract tests only; no APK/app source or Worker/account configuration changed.
+- Reuse exact successful PR-head evidence: AI Council CI #49087422220 SUCCESS; API 23 v1.0.19→v1.0.20 acceptance #49087422346 SUCCESS, job #150996054531, artifact #16665052545. Evidence proves native button tap, rendered PackageInstaller confirmation, target versionCode 20 installed, relaunch PASS, and WorkManager's JobScheduler registration. The exact run records no native TLS bypass.
+- Production post-merge AI Council CI #49088431886 and HOTFIX164.15/.16/.17 runs #49088431884/#49088431883/#49088431888 are SUCCESS. Production-triggered API 23 recheck #49088431860, job #150999198559, was IN_PROGRESS at the last read; inspect only this exact run for final closure.
+- Do not rebuild/re-publish v1.0.20 based solely on this harness fix. Do not rerun the successful PR-head API23 run, existing API26/API35 gates, or unrelated acceptance suites without changed source or concrete regression.
+- API 26/API35 and G9 remain closed; owner release decision remains PUBLIC BETA — GO. Hosted WebView 303 login redirect remains a separately classified UI-access issue; no privacy/access setting changes were made.
+- Strict $0; no paid APIs/providers, secrets, billing, permissions, Worker deployment/settings, TLS bypass, DNS, database or user-data changes. No user action is required for the native updater acceptance proof.
