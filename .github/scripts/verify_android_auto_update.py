@@ -49,6 +49,18 @@ def adb(*args: str, timeout: int = 30, check: bool = True) -> str:
     return command(["adb", *args], timeout=timeout, check=check)
 
 
+
+def workmanager_jobscheduler_registration_lines(output: str) -> list[str]:
+    """Return live Android JobScheduler registrations owned by WorkManager."""
+    component = (
+        f"ComponentInfo{{{PACKAGE}/androidx.work.impl.background.systemjob.SystemJobService}}"
+    )
+    return [
+        line.strip()
+        for line in output.splitlines()
+        if component in line and re.search(r",jId=\d+", line)
+    ]
+
 def read_version_properties() -> tuple[int, str]:
     values: dict[str, str] = {}
     for line in (ROOT / "android" / "version.properties").read_text(encoding="utf-8").splitlines():
@@ -200,11 +212,12 @@ def wait_for_node(
 
 
 def resumed_activity_line(activity_state: str) -> str:
-    """Return only the ActivityManager's actual top/resumed activity record."""
-    for line in activity_state.splitlines():
-        if "mResumedActivity" in line or "topResumedActivity" in line:
-            return line.strip()
-    return ""
+    """Return the last top/resumed record, which is the current foreground Activity."""
+    matches = [
+        line.strip() for line in activity_state.splitlines()
+        if "mResumedActivity" in line or "topResumedActivity" in line
+    ]
+    return matches[-1] if matches else ""
 
 
 def collect_android_launch_diagnostics() -> dict[str, str]:
@@ -343,80 +356,269 @@ def api23_updater_log() -> str:
     )
 
 
-def tap_api23_in_app_update_button(current_code: int, report: dict[str, object]) -> None:
-    """Wait for the real ready button, tap its deterministic native bounds, and prove the listener ran."""
-    staged_marker = f"UPDATE_STAGED versionCode={current_code}"
-    tap_marker = f"UPDATE_INSTALL_BUTTON_TAPPED versionCode={current_code}"
-    staged_deadline = time.monotonic() + WAIT_SECONDS
-    tls_first_seen: float | None = None
-    latest_log = ""
-    while time.monotonic() < staged_deadline:
-        latest_log = api23_updater_log()
-        if staged_marker in latest_log:
-            report["api23_update_staged_log"] = staged_marker
-            break
-        tls_error = (
-            "Trust anchor for certification path not found" in latest_log
-            or "CERTIFICATE_VERIFY_FAILED" in latest_log
-        )
-        if tls_error:
-            report["platform_tls_trust_anchor_observed"] = True
-            if tls_first_seen is None:
-                tls_first_seen = time.monotonic()
-            elif time.monotonic() - tls_first_seen >= 60:
-                raise AcceptanceBlocked(
-                    "Android API 23 WebView cannot validate the hosted AI Council TLS chain; "
-                    "the real update did not stage. Certificate validation was not bypassed.",
-                    "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR",
-                )
-        time.sleep(4)
-    else:
-        raise RuntimeError(
-            "API 23 did not emit the UPDATE_STAGED marker for the verified target APK. "
-            f"Last updater/WebView log: {latest_log[-6000:]}"
-        )
+def find_api23_ready_button(path: Path) -> dict[str, object] | None:
+    """Identify the native update button from its rendered pixels; API 23 has no usable UiAutomator."""
+    from PIL import Image
 
-    size_output = adb("shell", "wm", "size")
-    density_output = adb("shell", "wm", "density")
-    size_matches = re.findall(r"(?:Physical|Override) size:\s*(\d+)x(\d+)", size_output)
-    density_matches = re.findall(r"(?:Physical|Override) density:\s*(\d+)", density_output)
-    if not size_matches or not density_matches:
-        raise RuntimeError(
-            "Could not derive API 23 display geometry for the native Install update button. "
-            f"wm size={size_output!r}; wm density={density_output!r}"
-        )
-    width, height = (int(value) for value in size_matches[-1])
-    density = int(density_matches[-1])
-    scale = density / 160.0
-    # AndroidUpdateManager fixes this button at 136dp x 48dp. The banner uses 12dp
-    # horizontal and 8dp bottom padding; the Pixel 2 API 23 navigation bar is 24dp.
-    tap_x = width - round(80 * scale)
-    tap_y = height - round(56 * scale)
-    if not (0 <= tap_x < width and 0 <= tap_y < height):
-        raise RuntimeError(f"API 23 Install update tap is outside display: {tap_x},{tap_y} on {width}x{height}.")
-    before = ARTIFACTS / "api23-in-app-update-ready.png"
-    if not capture_screenshot(before):
-        raise RuntimeError("Could not capture the staged API 23 Install update button before tapping.")
-    report["api23_display_geometry"] = {
-        "size": f"{width}x{height}",
-        "density_dpi": density,
-        "install_button_tap_px": [tap_x, tap_y],
-    }
-    adb("shell", "input", "tap", str(tap_x), str(tap_y))
-    tap_deadline = time.monotonic() + 25
-    while time.monotonic() < tap_deadline:
-        latest_log = api23_updater_log()
-        if tap_marker in latest_log:
-            report["in_app_update_install_button_tapped_by_test_device"] = True
-            report["api23_explicit_button_tap_log"] = tap_marker
-            if not capture_screenshot(ARTIFACTS / "api23-after-in-app-install-tap.png"):
-                raise RuntimeError("The API 23 click handler ran, but the post-tap screenshot failed.")
-            return
-        time.sleep(1)
-    raise RuntimeError(
-        "API 23 coordinate tap did not invoke AndroidUpdateManager's actual Install update "
-        f"button listener at {tap_x},{tap_y}. Last updater log: {latest_log[-6000:]}"
+    with Image.open(path) as source:
+        image = source.convert("RGB")
+        width, height = image.size
+        x0, x1 = round(width * 0.68), round(width * 0.995)
+        y0, y1 = round(height * 0.82), round(height * 0.96)
+        pixels = image.load()
+        xs: list[int] = []
+        ys: list[int] = []
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                red, green, blue = pixels[x, y]
+                # The Android native Button uses a neutral grey fill. The pale-blue
+                # banner background and dark WebView content are deliberately excluded.
+                if (
+                    abs(red - 214) <= 3
+                    and abs(green - 215) <= 3
+                    and abs(blue - 215) <= 3
+                ):
+                    xs.append(x)
+                    ys.append(y)
+        if len(xs) < 1000:
+            return None
+        bounds = [min(xs), min(ys), max(xs), max(ys)]
+        if bounds[2] - bounds[0] < 70 or bounds[3] - bounds[1] < 24:
+            return None
+        return {"bounds_px": bounds, "matching_pixels": len(xs), "screen_px": [width, height]}
+
+
+def foreground_installer_line(installer_markers: tuple[str, ...]) -> str:
+    state = adb("shell", "dumpsys", "activity", "activities", check=False)
+    line = resumed_activity_line(state)
+    if any(marker in line.casefold() for marker in installer_markers):
+        return line
+    return ""
+
+
+def recent_package_installer_displayed_event(
+    installer_markers: tuple[str, ...], previous_activity_log: str
+) -> str:
+    """Return only a new ActivityManager Displayed event for the PackageInstaller UI."""
+    current_log = adb(
+        "logcat", "-d", "-t", "1000", "-s",
+        "ActivityManager:I", "ActivityTaskManager:I", check=False
     )
+    previous_lines = set(previous_activity_log.splitlines())
+    for line in reversed(current_log.splitlines()):
+        folded = line.casefold()
+        if line in previous_lines:
+            continue
+        if "displayed " in folded and any(marker in folded for marker in installer_markers):
+            return line.strip()
+    return ""
+
+
+def inspect_api23_installer_confirmation_screen(path: Path) -> dict[str, object] | None:
+    """Reject the blank pre-render frame; require rendered content inside the installer window."""
+    from PIL import Image
+
+    with Image.open(path) as source:
+        image = source.convert("RGB")
+        width, height = image.size
+        top = round(height * 0.12)
+        bottom = round(height * 0.90)
+        left = round(width * 0.06)
+        right = round(width * 0.94)
+        pixels = image.load()
+        dark_pixels = 0
+        for y in range(top, bottom, 2):
+            for x in range(left, right, 2):
+                red, green, blue = pixels[x, y]
+                if max(red, green, blue) < 135:
+                    dark_pixels += 1
+        if dark_pixels < 250:
+            return None
+        return {
+            "screen_px": [width, height],
+            "installer_window_dark_sample_pixels": dark_pixels,
+            "sample_stride_px": 2,
+            "content_region_px": [left, top, right, bottom],
+        }
+
+
+
+def find_api23_installer_install_button(path: Path) -> dict[str, object] | None:
+    """Locate the rendered right-hand INSTALL label on API 23's native PackageInstaller screen.
+
+    The AOSP confirmation screen places CANCEL on the left and INSTALL on the right.
+    Use the actual rendered accent-colour text, not DPAD focus order or a guessed
+    screen coordinate, so a focus move can never turn the acceptance action into CANCEL.
+    """
+    from PIL import Image
+
+    with Image.open(path) as source:
+        image = source.convert("RGB")
+        width, height = image.size
+        # Restrict detection to the lower-right action row. This excludes the app
+        # heading, body text, left-side CANCEL action, and Android navigation bar.
+        button_x0 = round(width * 0.58)
+        button_x1 = round(width * 0.96)
+        button_y0 = round(height * 0.84)
+        button_y1 = round(height * 0.94)
+        pixels = image.load()
+        xs: list[int] = []
+        ys: list[int] = []
+        for y in range(button_y0, button_y1):
+            for x in range(button_x0, button_x1):
+                red, green, blue = pixels[x, y]
+                # Android 6's native PackageInstaller uses teal (#009688) action
+                # labels; include antialiased edge pixels while rejecting grey UI.
+                if (
+                    green >= 95
+                    and red <= 130
+                    and blue <= 210
+                    and green >= red * 1.45
+                    and green >= blue * 1.02
+                ):
+                    xs.append(x)
+                    ys.append(y)
+
+        if len(xs) < 120:
+            return None
+        bounds = [min(xs), min(ys), max(xs), max(ys)]
+        label_width = bounds[2] - bounds[0]
+        label_height = bounds[3] - bounds[1]
+        if not (25 <= label_width <= 190 and 8 <= label_height <= 50):
+            return None
+        return {
+            "bounds_px": bounds,
+            "matching_pixels": len(xs),
+            "screen_px": [width, height],
+        }
+
+def foreground_installer_line(installer_markers: tuple[str, ...]) -> str:
+    state = adb("shell", "dumpsys", "activity", "activities", check=False)
+    line = resumed_activity_line(state)
+    if any(marker in line.casefold() for marker in installer_markers):
+        return line
+    return ""
+
+
+def tap_api23_in_app_update_button(
+    current_code: int,
+    report: dict[str, object],
+    installer_markers: tuple[str, ...],
+) -> None:
+    """Tap the app button once, then wait for the *rendered* PackageInstaller screen.
+
+    v1.0.19 is the installed source APK and predates v1.0.20's updater log markers.
+    The source therefore cannot emit UPDATE_STAGED or UPDATE_INSTALL_BUTTON_TAPPED.
+    An ActivityManager START event or a resumed ActivityRecord is only a hand-off request;
+    it is not proof that PackageInstaller has rendered its confirmation UI.
+    """
+    deadline = time.monotonic() + WAIT_SECONDS
+    screen_path = ARTIFACTS / "api23-current-screen.png"
+    ready_screenshot_path = ARTIFACTS / "api23-in-app-update-ready.png"
+    installer_screenshot_path = ARTIFACTS / "api23-package-installer-confirmation.png"
+    previous_activity_log = adb(
+        "logcat", "-d", "-t", "1000", "-s",
+        "ActivityManager:I", "ActivityTaskManager:I", check=False
+    )
+    tap_count = 0
+    last_resumed = ""
+    last_button: dict[str, object] | None = None
+    last_tap: list[int] | None = None
+    installer_display_event = ""
+    handoff_deadline: float | None = None
+
+    while time.monotonic() < deadline:
+        event = recent_package_installer_displayed_event(
+            installer_markers, previous_activity_log
+        )
+        if event:
+            installer_display_event = event
+
+        installer = foreground_installer_line(installer_markers)
+        if installer_display_event and installer and tap_count == 1:
+            # ActivityManager's START event can precede the first rendered frame by
+            # several seconds on the API 23 TCG emulator. Do not capture or approve
+            # the white pre-render frame.
+            time.sleep(2)
+            installer = foreground_installer_line(installer_markers)
+            if not installer:
+                time.sleep(0.5)
+                continue
+            if not capture_screenshot(installer_screenshot_path):
+                raise RuntimeError(
+                    "PackageInstaller was displayed but its confirmation screenshot could not be captured."
+                )
+            screen_observation = inspect_api23_installer_confirmation_screen(
+                installer_screenshot_path
+            )
+            if screen_observation is None:
+                raise RuntimeError(
+                    "PackageInstaller ActivityManager Displayed event was recorded, "
+                    "but the captured confirmation window is still blank. No system "
+                    "confirmation input was sent."
+                )
+
+            report["in_app_update_install_button_tapped_by_test_device"] = True
+            report["api23_package_installer_opened_after_native_button_tap"] = True
+            report["api23_package_installer_display_event"] = installer_display_event
+            report["api23_package_installer_resumed_activity"] = installer
+            report["api23_package_installer_confirmation_screen_visible"] = True
+            report["api23_package_installer_confirmation_screenshot"] = str(
+                installer_screenshot_path.relative_to(ROOT)
+            )
+            report["api23_package_installer_screen_observation"] = screen_observation
+            report["api23_install_button_tap_count"] = tap_count
+            report["api23_install_button_last_tap_px"] = last_tap
+            report["api23_ready_button_observation"] = last_button
+            return
+
+        state = adb("shell", "dumpsys", "activity", "activities", check=False)
+        last_resumed = resumed_activity_line(state)
+        app_is_foreground = (
+            PACKAGE.casefold() in last_resumed.casefold()
+            and "mainactivity" in last_resumed.casefold()
+        )
+        if app_is_foreground and tap_count == 0:
+            if not capture_screenshot(screen_path):
+                raise RuntimeError(
+                    "Could not capture API 23 screen while locating the native update button."
+                )
+            last_button = find_api23_ready_button(screen_path)
+            if last_button is not None:
+                ready_screenshot_path.write_bytes(screen_path.read_bytes())
+                x1, y1, x2, y2 = last_button["bounds_px"]
+                tap_x = (int(x1) + int(x2)) // 2
+                tap_y = (int(y1) + int(y2)) // 2
+                adb("shell", "input", "tap", str(tap_x), str(tap_y))
+                tap_count = 1
+                last_tap = [tap_x, tap_y]
+                handoff_deadline = time.monotonic() + 90
+                report["api23_ready_button_observed"] = True
+                report["api23_ready_button_screenshot"] = str(
+                    ready_screenshot_path.relative_to(ROOT)
+                )
+                report["api23_ready_button_observation"] = last_button
+                report["api23_install_button_tap_count"] = tap_count
+                report["api23_install_button_last_tap_px"] = last_tap
+
+        if handoff_deadline is not None and time.monotonic() >= handoff_deadline:
+            raise RuntimeError(
+                "The single explicit app-button tap did not produce a rendered "
+                "PackageInstaller confirmation screen within 90 seconds. An ActivityManager "
+                "START/resume alone is insufficient; no second tap or system confirmation "
+                f"input was sent. last_resumed={last_resumed}; "
+                f"last_button={last_button}; last_tap={last_tap}; "
+                f"display_event={installer_display_event!r}."
+            )
+        time.sleep(0.5)
+
+    raise RuntimeError(
+        "API 23 did not expose the native ready button and rendered PackageInstaller "
+        f"confirmation screen within the acceptance deadline. taps={tap_count}; "
+        f"last_resumed={last_resumed}; last_button={last_button}; "
+        f"last_tap={last_tap}; display_event={installer_display_event!r}."
+    )
+
 
 def capture_screenshot(path: Path) -> bool:
     screenshot = subprocess.run(
@@ -724,34 +926,33 @@ def main() -> int:
         if not permission_flow_pass:
             raise RuntimeError("The Android install-source permission flow did not complete.")
         if api_level == 23:
-            # Android 6's AOSP image lacks a reliable UiAutomation tree. Wait for the
-            # app's ready-state log, tap the native button's fixed bounds, and require
-            # its real click listener to log the explicit user action before PackageInstaller.
-            tap_api23_in_app_update_button(current_code, report)
+            # Android 6's AOSP image lacks a reliable UiAutomation tree. Detect the
+            # rendered native ready button, issue one measured tap, and require a
+            # distinct PackageInstaller hand-off before the separate confirmation step.
+            tap_api23_in_app_update_button(current_code, report, installer_markers)
             in_app_install_tapped = True
-        confirmation_seen = False
+        confirmation_seen = bool(
+            report.get("api23_package_installer_confirmation_screen_visible", False)
+        ) if api_level == 23 else False
         confirmation_tapped = False
+        confirmation_action_sent = False
         deadline = time.monotonic() + WAIT_SECONDS
         last_activity = ""
         last_ui = ""
-        tls_trust_error_first_seen: float | None = None
-        last_tls_log_scan_at = 0.0
-
+        last_webview_tls_scan_at = 0.0
         while time.monotonic() < deadline:
             installed = installed_version_code()
             if installed == current_code:
+                if api_level == 23 and confirmation_action_sent and confirmation_seen:
+                    confirmation_tapped = True
+                    report["package_installer_confirmation_approved_by_test_device"] = True
+                    report["package_installer_installed_target_version"] = installed
                 break
 
             last_activity = adb(
                 "shell", "dumpsys", "activity", "activities", check=False
             )
-            resumed_line = next(
-                (
-                    line for line in last_activity.splitlines()
-                    if "mResumedActivity" in line or "topResumedActivity" in line
-                ),
-                "",
-            )
+            resumed_line = resumed_activity_line(last_activity)
             foreground_is_installer = any(
                 marker in resumed_line.casefold() for marker in installer_markers
             )
@@ -763,54 +964,59 @@ def main() -> int:
                 legacy_source_auto_install_seen = True
                 report["legacy_source_auto_opened_package_installer"] = True
             if api_level == 23:
-                # The API 23 AOSP image does not expose a usable UiAutomation launcher.
-                # Observe the actual installer activity without weakening TLS checks.
-                last_ui = (
-                    "API 23 installer consent observed through resumed PackageInstaller "
-                    "activity; accessibility tree intentionally not used."
-                )
+                # WebView TLS warnings are independent of the native updater's fixed-host
+                # HttpsURLConnection. Keep them as diagnostics only: they do not identify
+                # the failed URL or client path and must never cancel a verified APK update.
+                # No WebView X509Util message is treated as an updater transport failure.
                 recent_logcat = ""
-                if time.monotonic() - last_tls_log_scan_at >= 10:
+                if time.monotonic() - last_webview_tls_scan_at >= 10:
                     recent_logcat = adb(
                         "logcat", "-d", "-t", "300", "-s",
                         "chromium:E", "X509Util:V", check=False
                     )
-                    last_tls_log_scan_at = time.monotonic()
-                tls_trust_error = (
+                    last_webview_tls_scan_at = time.monotonic()
+                if (
                     "Trust anchor for certification path not found" in recent_logcat
                     or "CERTIFICATE_VERIFY_FAILED" in recent_logcat
-                )
-                if tls_trust_error:
-                    report["platform_tls_trust_anchor_observed"] = True
-                    if tls_trust_error_first_seen is None:
-                        tls_trust_error_first_seen = time.monotonic()
-                if (
-                    tls_trust_error_first_seen is not None
-                    and time.monotonic() - tls_trust_error_first_seen >= 60
-                    and not foreground_is_installer
                 ):
-                    raise AcceptanceBlocked(
-                        "Android API 23 WebView cannot validate the hosted AI Council page "
-                        "TLS chain (Trust anchor for certification path not found), and "
-                        "no PackageInstaller activity opened within 60 seconds. The updater "
-                        "cannot be accepted on this trust store without a legitimate CA "
-                        "trust update; certificate validation was not bypassed.",
-                        "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR",
-                    )
+                    report["unattributed_webview_tls_warning_observed"] = True
+                    report["unattributed_webview_tls_log_excerpt"] = recent_logcat[-3000:]
                 if foreground_is_installer:
-                    confirmation_seen = True
-                    if not confirmation_tapped:
+                    confirmation_seen = bool(
+                        report.get("api23_package_installer_confirmation_screen_visible", False)
+                    )
+                    if confirmation_seen and not confirmation_action_sent:
+                        # This input is sent only after a new ActivityManager Displayed
+                        # event and a non-blank screenshot of the actual installer UI.
+                        installer_button = find_api23_installer_install_button(
+                            ARTIFACTS / "api23-package-installer-confirmation.png"
+                        )
+                        if installer_button is None:
+                            raise RuntimeError(
+                                "The rendered API 23 PackageInstaller screen was visible, "
+                                "but its right-hand INSTALL action could not be identified. "
+                                "No system confirmation input was sent."
+                            )
+                        button_x1, button_y1, button_x2, button_y2 = (
+                            int(value) for value in installer_button["bounds_px"]
+                        )
+                        install_x = (button_x1 + button_x2) // 2
+                        install_y = (button_y1 + button_y2) // 2
+                        # Tap the measured INSTALL label itself. DPAD_RIGHT + ENTER
+                        # previously focused CANCEL on this API 23 image and aborted.
+                        adb("shell", "input", "tap", str(install_x), str(install_y))
+                        confirmation_action_sent = True
+                        report["api23_package_installer_confirmation_input_sent_by_test_device"] = True
+                        report["api23_package_installer_install_button_observation"] = installer_button
+                        report["api23_package_installer_install_tap_px"] = [install_x, install_y]
                         if not capture_screenshot(
-                            ARTIFACTS / "package-installer-confirmation.png"
+                            ARTIFACTS / "api23-package-installer-after-confirmation-input.png"
                         ):
                             raise RuntimeError(
-                                "PackageInstaller was foreground but its confirmation "
-                                "screen could not be captured."
+                                "The PackageInstaller INSTALL tap was sent, "
+                                "but the post-input screenshot could not be captured."
                             )
-                        adb("shell", "input", "keyevent", "22")
-                        adb("shell", "input", "keyevent", "66")
-                        confirmation_tapped = True
-                        time.sleep(3)
+                        time.sleep(1)
             else:
                 raw, root = dump_ui()
                 last_ui = raw
@@ -852,7 +1058,10 @@ def main() -> int:
         report["in_app_update_install_button_tapped_by_test_device"] = in_app_install_tapped
         report["legacy_source_auto_opened_package_installer"] = legacy_source_auto_install_seen
         report["package_installer_confirmation_seen"] = confirmation_seen
-        report["package_installer_confirmation_approved_by_test_device"] = confirmation_tapped
+        report["package_installer_confirmation_input_sent_by_test_device"] = confirmation_action_sent
+        report["package_installer_confirmation_approved_by_test_device"] = (
+            confirmation_tapped and final_version == current_code
+        )
         report["installed_version_code_after_update"] = final_version
         if final_version != current_code:
             raise RuntimeError(
@@ -904,8 +1113,10 @@ def main() -> int:
 
         workmanager_deadline = time.monotonic() + 90
         workmanager_log = ""
+        jobscheduler_dump = ""
         scheduled_lines: list[str] = []
         service_enabled_lines: list[str] = []
+        workmanager_job_lines: list[str] = []
         while time.monotonic() < workmanager_deadline:
             workmanager_log = adb("logcat", "-d", "-t", "6000", check=False)
             scheduled_lines = [
@@ -917,21 +1128,32 @@ def main() -> int:
                 if "WM-Schedulers" in line
                 and "Created SystemJobScheduler and enabled SystemJobService" in line
             ]
-            if scheduled_lines and service_enabled_lines:
+            # Android 6 / WorkManager does not consistently emit the DEBUG
+            # "Scheduling work ID" line. The OS JobScheduler registry is the
+            # authoritative runtime evidence that WorkManager accepted the job.
+            jobscheduler_dump = adb(
+                "shell", "dumpsys", "jobscheduler", check=False
+            )
+            workmanager_job_lines = workmanager_jobscheduler_registration_lines(
+                jobscheduler_dump
+            )
+            if workmanager_job_lines:
                 break
             time.sleep(3)
         report["periodic_background_update_diagnostics"] = {
             "system_job_service_enabled": bool(service_enabled_lines),
             "system_job_service_initialization_log_lines": service_enabled_lines[-5:],
             "scheduler_log_lines": scheduled_lines[-5:],
+            "scheduler_log_lines_are_optional_diagnostics": True,
+            "jobscheduler_system_job_service_registered": bool(workmanager_job_lines),
+            "jobscheduler_system_job_service_job_count": len(workmanager_job_lines),
+            "jobscheduler_system_job_service_job_lines": workmanager_job_lines[-10:],
         }
-        if not scheduled_lines or not service_enabled_lines:
-            report["jobscheduler_dump_tail"] = adb(
-                "shell", "dumpsys", "jobscheduler", check=False
-            )[-8000:]
+        if not workmanager_job_lines:
+            report["jobscheduler_dump_tail"] = jobscheduler_dump[-8000:]
             raise RuntimeError(
-                "The updated app did not provide WorkManager SystemJobScheduler "
-                "registration evidence within 90 seconds."
+                "The updated app did not register an Android JobScheduler job for "
+                "WorkManager SystemJobService within 90 seconds."
             )
         report["periodic_background_update_work"] = "PASS"
 

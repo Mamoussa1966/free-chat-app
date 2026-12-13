@@ -222,12 +222,25 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
 
     assert 'workflows:\n      - "AI Council Android APK"' in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
-    assert "\n  push:\n" not in workflow
+    assert "\n  push:\n" in workflow
+    push_trigger = workflow.split("\n  push:\n", 1)[1].split("\n  workflow_run:", 1)[0]
+    assert "- gitops-v0.4-final" in push_trigger
+    assert "verify_android_auto_update.py" in push_trigger
+    assert "android-auto-update-acceptance.yml" in push_trigger
+    assert "android-apk.yml" not in push_trigger
     assert "workflow_dispatch:" in workflow
+    assert "pull_request:" in workflow
+    assert "github.event.pull_request.head.ref == 'fix/api23-update-acceptance-harness-v1.0.20-20261213'" in workflow
+    assert "branches:" in workflow and "- gitops-v0.4-final" in workflow
     assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
+    assert "Install API 23 native-button screenshot detector" in workflow
+    assert "python3 -m pip install --disable-pip-version-check pillow" in workflow
     assert "github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
-    assert "matrix.api-level == 23" not in workflow
+    active_matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
+    assert active_matrix.count("          - api-level: 23") == 1
+    assert "api-level: 26" not in active_matrix and "api-level: 35" not in active_matrix
+    assert "matrix.api-level == 23" not in workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
     assert "ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}" in workflow
     assert "disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}" in workflow
     assert "Historical closed profiles retained as documentation only" in workflow
@@ -247,13 +260,19 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "WAIT_SECONDS = 600" in script
     assert '.strip().casefold().endswith(": found")' in script
     assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
-    assert 'last_tls_log_scan_at >= 10' in script
     assert '"chromium:E", "X509Util:V"' in script
+    assert "find_api23_ready_button" in script
+    assert "foreground_installer_line" in script
+    assert "api23_package_installer_opened_after_native_button_tap" in script
+    assert "source therefore cannot emit UPDATE_STAGED" in script
+    assert "do not identify" in script
+    assert "staged_deadline" not in script
+    assert "tls_first_seen" not in script
     assert "minimum_uptime_seconds=240" in script
     assert 're.match(r"([0-9]+(?:\\.[0-9]+)?)"' in script
     assert "prepare_api35_emulator()" in script
-    assert 'adb("shell", "input", "keyevent", "22")' in script
-    assert 'adb("shell", "input", "keyevent", "66")' in script
+    assert "find_api23_installer_install_button" in script
+    assert 'adb("shell", "input", "tap", str(install_x), str(install_y))' in script
     assert "WM-SystemJobScheduler" in script
     assert "Scheduling work ID" in script
     assert 'adb("shell", "input", "tap", "800", "440", check=False)' in script
@@ -330,7 +349,7 @@ def test_android_settings_switch_label_can_be_tapped_when_text_node_is_not_click
     assert node.attrib["clickable"] == "false"
 
 
-def test_api23_update_requires_staged_log_then_real_native_install_button_click():
+def test_api23_update_uses_visible_native_button_and_proves_package_installer_handoff():
     source = (ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java").read_text(encoding="utf-8")
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/android-auto-update-acceptance.yml").read_text(encoding="utf-8")
@@ -339,21 +358,80 @@ def test_api23_update_requires_staged_log_then_real_native_install_button_click(
     assert "updateButton.setHeight(dp(48));" in source
     assert 'Log.i(TAG, "UPDATE_STAGED versionCode=" + availableVersionCode);' in source
     assert 'Log.i(TAG, "UPDATE_INSTALL_BUTTON_TAPPED versionCode=" + availableVersionCode);' in source
-    assert "def tap_api23_in_app_update_button(current_code: int" in script
-    assert 'staged_marker = f"UPDATE_STAGED versionCode={current_code}"' in script
-    assert 'tap_marker = f"UPDATE_INSTALL_BUTTON_TAPPED versionCode={current_code}"' in script
+    assert "def find_api23_ready_button(path: Path)" in script
+    assert "from PIL import Image" in script
+    assert "abs(red - 214) <= 3" in script
+    assert "abs(green - 215) <= 3" in script
+    assert "abs(blue - 215) <= 3" in script
+    assert "def tap_api23_in_app_update_button(" in script
+    assert "foreground_installer_line(installer_markers)" in script
+    assert "recent_package_installer_displayed_event" in script
+    assert '"displayed " in folded' in script
+    assert '"start u0"' not in script
+    assert "inspect_api23_installer_confirmation_screen" in script
+    assert "installer_window_dark_sample_pixels" in script
+    assert "api23_package_installer_confirmation_screen_visible" in script
+    assert "api23_package_installer_confirmation_input_sent_by_test_device" in script
+    assert "confirmation_action_sent" in script
+    assert "no second tap or system confirmation " in script
+    assert "installer_display_event and installer and tap_count == 1" in script
+    assert "installer_display_event and installer and tap_count == 1" in script
+    assert "api23_package_installer_opened_after_native_button_tap" in script
     assert 'adb("shell", "input", "tap", str(tap_x), str(tap_y))' in script
-    assert 'tap_api23_in_app_update_button(current_code, report)' in script
+    assert "if app_is_foreground and tap_count == 0:" in script
+    assert "handoff_deadline = time.monotonic() + 90" in script
+    assert "next_tap_at" not in script
+    assert "api23-current-screen.png" in script
+    assert "ready_screenshot_path.write_bytes(screen_path.read_bytes())" in script
+    assert "tap_api23_in_app_update_button(current_code, report, installer_markers)" in script
     assert 'api23-in-app-update-ready.png' in script
+    assert "staged_marker =" not in script and "tap_marker =" not in script
+    assert "source therefore cannot emit UPDATE_STAGED" in script
+    assert "Install API 23 native-button screenshot detector" in workflow
+    assert "python3 -m pip install --disable-pip-version-check pillow" in workflow
     matrix = workflow.split("      matrix:", 1)[1].split("    steps:", 1)[0]
     assert matrix.count("api-level: 23") == 1
     assert "api-level: 26" not in matrix and "api-level: 35" not in matrix
 
+
+def test_resumed_activity_line_prefers_the_last_current_activity_record():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert "matches = [" in script
+    assert 'return matches[-1] if matches else ""' in script
+
+
+def test_api23_button_tap_cannot_be_reused_as_package_installer_confirmation():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    tap_helper = script.split("def tap_api23_in_app_update_button(", 1)[1].split("\n\ndef ", 1)[0]
+    assert "tap_count == 0" in tap_helper
+    assert "time.sleep(0.5)" in tap_helper
+    assert "no second tap or system confirmation " in tap_helper
+    assert "api23_package_installer_display_event" in tap_helper
+    assert "confirmation_tapped = True" in script
+    assert "package_installer_confirmation_approved_by_test_device" in script
+
+
+def test_api23_confirmation_taps_rendered_install_action_not_dpad_cancel():
+    script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
+    assert "def find_api23_installer_install_button(path: Path)" in script
+    assert "button_x0 = round(width * 0.58)" in script
+    assert "button_y0 = round(height * 0.84)" in script
+    assert "green >= red * 1.45" in script
+    assert "green >= blue * 1.02" in script
+    assert "right-hand INSTALL action" in script
+    assert 'adb("shell", "input", "tap", str(install_x), str(install_y))' in script
+    assert "api23_package_installer_install_button_observation" in script
+    assert "api23_package_installer_install_tap_px" in script
+    assert 'adb("shell", "input", "keyevent", "22")' not in script
+    assert 'adb("shell", "input", "keyevent", "66")' not in script
+
+
 def test_api23_acceptance_avoids_unavailable_uiautomator_and_uses_system_installer_evidence():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     assert 'if api_level == 23:' in script
-    assert "API 23 installer consent observed through resumed PackageInstaller" in script
-    assert 'ARTIFACTS / "package-installer-confirmation.png"' in script
+    assert "api23_package_installer_opened_after_native_button_tap" in script
+    assert "foreground_installer_line(installer_markers)" in script
+    assert 'ARTIFACTS / "api23-package-installer-confirmation.png"' in script
     assert "UIAutomator is unavailable in this system image" in script
 
 
@@ -370,19 +448,28 @@ def test_api35_uses_kvm_and_waits_for_stable_services_without_tcg_restart():
     assert "Enable KVM group permissions for the API 35 emulator" in workflow
 
 
-def test_periodic_work_acceptance_uses_workmanager_scheduler_log_evidence():
+def test_periodic_work_acceptance_uses_live_jobscheduler_registration_not_only_logs():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
-    assert "WM-SystemJobScheduler" in script
-    assert "Scheduling work ID" in script
+    assert "def workmanager_jobscheduler_registration_lines(output: str)" in script
+    assert "androidx.work.impl.background.systemjob.SystemJobService" in script
+    assert 're.search(r",jId=\\d+", line)' in script
+    assert "workmanager_jobscheduler_registration_lines(" in script
+    assert '"jobscheduler_system_job_service_registered": bool(workmanager_job_lines)' in script
+    assert '"scheduler_log_lines_are_optional_diagnostics": True' in script
+    assert "if not workmanager_job_lines:" in script
+    assert "Scheduling work ID" in script  # retained as supplementary diagnostics only
     assert "Created SystemJobScheduler and enabled SystemJobService" in script
     assert "workmanager_deadline = time.monotonic() + 90" in script
 
 
-def test_api23_tls_trust_anchor_failure_is_reported_as_blocked_not_pass_or_generic_failure():
+def test_api23_webview_tls_messages_are_diagnostic_only_for_native_updater():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
-    assert "Trust anchor for certification path not found" in script
-    assert "BLOCKED_PLATFORM_TLS_TRUST_ANCHOR" in script
-    assert "certificate validation was not bypassed" in script
+    api23_branch = script.split("            if api_level == 23:", 1)[1].split("            else:\\n                raw, root = dump_ui()", 1)[0]
+    assert "Trust anchor for certification path not found" in api23_branch
+    assert "unattributed_webview_tls_warning_observed" in api23_branch
+    assert "raise AcceptanceBlocked" not in api23_branch
+    assert "no webview x509util message is treated as an updater transport failure" in script.casefold()
+    assert "last_webview_tls_scan_at >= 10" in script
 
 
 def test_android_service_wait_rejects_the_literal_not_found_state():

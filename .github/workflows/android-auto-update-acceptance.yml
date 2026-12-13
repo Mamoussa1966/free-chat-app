@@ -1,6 +1,13 @@
 name: AI Council Android Automatic Update Acceptance
 
 on:
+  # Re-run only API 23 when its acceptance harness changes on Production.
+  push:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - ".github/scripts/verify_android_auto_update.py"
+      - ".github/workflows/android-auto-update-acceptance.yml"
   workflow_run:
     workflows:
       - "AI Council Android APK"
@@ -8,6 +15,15 @@ on:
       - gitops-v0.4-final
     types:
       - completed
+  # Validate the API 23 harness correction against the already-published v1.0.20
+  # during this dedicated repair PR; do not require another APK build or release.
+  pull_request:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - ".github/scripts/verify_android_auto_update.py"
+      - ".github/workflows/android-auto-update-acceptance.yml"
+      - "tests/test_android_update_contract.py"
   # Permit an owner-triggered rerun without rebuilding or publishing an APK.
   workflow_dispatch:
 
@@ -19,7 +35,7 @@ jobs:
     name: Auto-update previous release to current release on Android API ${{ matrix.api-level }}
     # Run only after the Android APK publication workflow succeeds, or on an explicit owner dispatch.
     # Keep the already-passed API 26 and API 35 acceptance gates closed.
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'fix/api23-update-acceptance-harness-v1.0.20-20261213') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -49,6 +65,10 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
+
+      - name: Install API 23 native-button screenshot detector
+        if: matrix.api-level == 23
+        run: python3 -m pip install --disable-pip-version-check pillow
 
       - name: Install, launch, and verify the in-app automatic updater
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
