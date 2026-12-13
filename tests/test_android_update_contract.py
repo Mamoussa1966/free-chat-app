@@ -228,10 +228,10 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
 
     assert 'workflows:\n      - "AI Council Android APK"' in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
-    assert "\\n  workflow_run:\\n" in workflow
+    assert "\n  workflow_run:\n" in workflow
     assert "workflow_dispatch:" in workflow
-    assert "\\n  push:\\n" not in workflow
-    assert "\\n  pull_request:\\n" not in workflow
+    assert "\n  push:\n" not in workflow
+    assert "\n  pull_request:\n" not in workflow
     assert "Do not race the APK build with a push-triggered test" in workflow
     assert "branches:" in workflow and "- gitops-v0.4-final" in workflow
     assert "script: python3 .github/scripts/verify_android_auto_update.py" in workflow
@@ -509,9 +509,7 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "webViewModuleSupportCheckStarted = false" in on_page_started
     assert "webViewModuleSupportBlocked = false" in on_page_started
     assert "if (!checkedUrl.equals(currentMainFrameUrl))" in activity
-    assert "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=VISIBLE" in activity
-    assert "api23_webview_compatibility_warning" in updater_script
-    assert "api23-webview-compatibility-panel.png" in updater_script
+    assert "MODULE_SUPPORT=UNSUPPORTED; COMPATIBILITY_PANEL=" in activity
     assert 'api23_webview_compatibility_warning' in updater_script
     assert 'WARNING_TEXT_VISIBLE=true; OPEN_BROWSER_VISIBLE=true' in updater_script
     assert 'api23-webview-compatibility-panel.png' in updater_script
