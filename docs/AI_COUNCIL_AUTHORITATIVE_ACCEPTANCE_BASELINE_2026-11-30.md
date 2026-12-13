@@ -11212,3 +11212,17 @@ PR #245 merged at `9c1d4fca90692fae63b309e47c07dc61bdc0927e` changed only `.gith
 - Final Production API 23 PASS was recorded in Issue #79 comment https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669256047.
 
 - Latest Issue #79 review with the final PASS result, DPAD/CANCEL harness correction and separate black WebView residual: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7669259912. Final standalone report SHA-256: 3a8d2bf6770c166d4e91f611846f085e92a7b5582bc22989adcebd31d734fe51.
+
+
+---
+
+## 2026-12-13 — PR #269 merged; API 23 WebView warning acceptance pending
+
+- PR #269 merged at `78119f9e5e13e7a9938fc51d87d7300d301ea4a6` from feature head `33229bc234d5eeb1cec362426dd2d2ad04a8935f`, based directly on Production `537883259d3279c0dba70d05a6022aed59c0a325`. Current Production branch matched the merge commit at checkpoint. No Git merge overwrite/conflict was evidenced; no PR review submissions or unresolved review threads existed.
+- Root cause: PR #268's one-shot module capability probe was not rearmed on every main-frame navigation; `onPageStarted` hid the compatibility panel, and stale callbacks could affect the active page. PR #269 resets probe state per navigation, checks only the configured Worker host, rejects stale URL callbacks, and verifies actual native warning text and browser-action visibility after layout.
+- Exact PR run #49108346926 PASS; AI Council CI #49108346916 PASS; catalog visual acceptance #49108346903 PASS; Android 15 PR emulator job #151062657247 PASS. Production CI #49112497397, HOTFIX164.15 #49112497403, HOTFIX164.17 #49112497378, HOTFIX164.16 #49112497440, and status report #49112580771 all PASS.
+- Production Android APK workflow #49112497404 remained IN_PROGRESS at checkpoint. Signed release build job #151075297016 PASS, versionCode 22 / versionName 1.0.22, owner signer SHA-256 `d5cb909317aba249fa3c64be5d219e795e9a2288ce5c3345619344279c2e54d8`, artifact #16675791114 SHA-256 `ad9e306805e754d5e0a1a953f643584209d5d2568e9b4c9bf0fbc53f689c5b1c`. Production Android 15 in-place upgrade job #151075874359 was still IN_PROGRESS; public release `android-v1.0.22` and the post-release API 23 compatibility-warning acceptance were not yet confirmed.
+- Separate API 23 diagnostic run #49099867765 (PR #267, diagnostic-only/open) classified `BLOCKED_UNSUPPORTED_WEBVIEW_MODULES`: Chrome 44, Worker TLS 1.2/platform trust and Worker health PASS, but one module script, `module_support=0`, `globalThis is not defined`, and no AI Council content rendered. The direct Streamlit upstream host separately failed its TLS navigation. This does not indicate Worker TLS failure and does not authorize TLS bypass/custom CA.
+- The API 23 updater acceptance v1.0.19→v1.0.20 remains closed PASS; API 26/API 35 and G9 remain closed. Strict $0 maintained. No Worker deployment/configuration, Cloudflare account, secrets, permissions, billing, DNS, privacy, or TLS-policy change.
+- Standalone checkpoint report: `evidence/continuation/20261213-pr269-production-merge-and-api23-webview-compatibility-checkpoint.md`; SHA-256 `293e33087f76ed37d2646b8fb0a97ca6ac888f15c08dfaf9e42e9957df873baa`.
+- Next required delta only: await Production Android 15/release workflow; after successful publication, inspect its automatically triggered API 23 compatibility-warning acceptance. Do not rerun the closed updater gate or API 26/API 35.
