@@ -384,10 +384,10 @@ def foreground_installer_line(installer_markers: tuple[str, ...]) -> str:
     return ""
 
 
-def recent_package_installer_activity_event(
+def recent_package_installer_displayed_event(
     installer_markers: tuple[str, ...], previous_activity_log: str
 ) -> str:
-    """Return a new ActivityManager START/Displayed event for PackageInstaller."""
+    """Return only a new ActivityManager Displayed event for the PackageInstaller UI."""
     current_log = adb(
         "logcat", "-d", "-t", "1000", "-s",
         "ActivityManager:I", "ActivityTaskManager:I", check=False
@@ -397,10 +397,44 @@ def recent_package_installer_activity_event(
         folded = line.casefold()
         if line in previous_lines:
             continue
-        if not any(marker in folded for marker in installer_markers):
-            continue
-        if "start u0" in folded or "displayed " in folded:
+        if "displayed " in folded and any(marker in folded for marker in installer_markers):
             return line.strip()
+    return ""
+
+
+def inspect_api23_installer_confirmation_screen(path: Path) -> dict[str, object] | None:
+    """Reject the blank pre-render frame; require rendered content inside the installer window."""
+    from PIL import Image
+
+    with Image.open(path) as source:
+        image = source.convert("RGB")
+        width, height = image.size
+        top = round(height * 0.12)
+        bottom = round(height * 0.90)
+        left = round(width * 0.06)
+        right = round(width * 0.94)
+        pixels = image.load()
+        dark_pixels = 0
+        for y in range(top, bottom, 2):
+            for x in range(left, right, 2):
+                red, green, blue = pixels[x, y]
+                if max(red, green, blue) < 135:
+                    dark_pixels += 1
+        if dark_pixels < 250:
+            return None
+        return {
+            "screen_px": [width, height],
+            "installer_window_dark_sample_pixels": dark_pixels,
+            "sample_stride_px": 2,
+            "content_region_px": [left, top, right, bottom],
+        }
+
+
+def foreground_installer_line(installer_markers: tuple[str, ...]) -> str:
+    state = adb("shell", "dumpsys", "activity", "activities", check=False)
+    line = resumed_activity_line(state)
+    if any(marker in line.casefold() for marker in installer_markers):
+        return line
     return ""
 
 
@@ -409,17 +443,17 @@ def tap_api23_in_app_update_button(
     report: dict[str, object],
     installer_markers: tuple[str, ...],
 ) -> None:
-    """Tap the ready button exactly once and hand confirmation to the separate installer step.
+    """Tap the app button once, then wait for the *rendered* PackageInstaller screen.
 
     v1.0.19 is the installed source APK and predates v1.0.20's updater log markers.
     The source therefore cannot emit UPDATE_STAGED or UPDATE_INSTALL_BUTTON_TAPPED.
-    Preserve the first ready-state screenshot, issue one tap only, and stop tapping as soon
-    as ActivityManager reports the PackageInstaller hand-off. Never let a retry tap confirm
-    the Android installer screen accidentally.
+    An ActivityManager START event or a resumed ActivityRecord is only a hand-off request;
+    it is not proof that PackageInstaller has rendered its confirmation UI.
     """
     deadline = time.monotonic() + WAIT_SECONDS
     screen_path = ARTIFACTS / "api23-current-screen.png"
     ready_screenshot_path = ARTIFACTS / "api23-in-app-update-ready.png"
+    installer_screenshot_path = ARTIFACTS / "api23-package-installer-confirmation.png"
     previous_activity_log = adb(
         "logcat", "-d", "-t", "1000", "-s",
         "ActivityManager:I", "ActivityTaskManager:I", check=False
@@ -428,41 +462,52 @@ def tap_api23_in_app_update_button(
     last_resumed = ""
     last_button: dict[str, object] | None = None
     last_tap: list[int] | None = None
+    installer_display_event = ""
     handoff_deadline: float | None = None
 
     while time.monotonic() < deadline:
-        installer = foreground_installer_line(installer_markers)
-        if installer:
-            if tap_count <= 0:
-                raise RuntimeError(
-                    "PackageInstaller appeared before the explicit in-app button tap; "
-                    "rejecting the update acceptance as unproven."
-                )
-            report["in_app_update_install_button_tapped_by_test_device"] = True
-            report["api23_package_installer_opened_after_native_button_tap"] = True
-            report["api23_install_button_tap_count"] = tap_count
-            report["api23_install_button_last_tap_px"] = last_tap
-            report["api23_package_installer_resumed_activity"] = installer
-            report["api23_ready_button_observation"] = last_button
-            capture_screenshot(ARTIFACTS / "api23-after-in-app-install-tap.png")
-            return
-
-        installer_event = recent_package_installer_activity_event(
+        event = recent_package_installer_displayed_event(
             installer_markers, previous_activity_log
         )
-        if installer_event:
-            if tap_count <= 0:
+        if event:
+            installer_display_event = event
+
+        installer = foreground_installer_line(installer_markers)
+        if installer_display_event and installer and tap_count == 1:
+            # ActivityManager's START event can precede the first rendered frame by
+            # several seconds on the API 23 TCG emulator. Do not capture or approve
+            # the white pre-render frame.
+            time.sleep(2)
+            installer = foreground_installer_line(installer_markers)
+            if not installer:
+                time.sleep(0.5)
+                continue
+            if not capture_screenshot(installer_screenshot_path):
                 raise RuntimeError(
-                    "PackageInstaller ActivityManager event appeared before the explicit "
-                    "in-app button tap; rejecting the update acceptance as unproven."
+                    "PackageInstaller was displayed but its confirmation screenshot could not be captured."
                 )
+            screen_observation = inspect_api23_installer_confirmation_screen(
+                installer_screenshot_path
+            )
+            if screen_observation is None:
+                raise RuntimeError(
+                    "PackageInstaller ActivityManager Displayed event was recorded, "
+                    "but the captured confirmation window is still blank. No system "
+                    "confirmation input was sent."
+                )
+
             report["in_app_update_install_button_tapped_by_test_device"] = True
             report["api23_package_installer_opened_after_native_button_tap"] = True
-            report["api23_package_installer_activity_event"] = installer_event
+            report["api23_package_installer_display_event"] = installer_display_event
+            report["api23_package_installer_resumed_activity"] = installer
+            report["api23_package_installer_confirmation_screen_visible"] = True
+            report["api23_package_installer_confirmation_screenshot"] = str(
+                installer_screenshot_path.relative_to(ROOT)
+            )
+            report["api23_package_installer_screen_observation"] = screen_observation
             report["api23_install_button_tap_count"] = tap_count
             report["api23_install_button_last_tap_px"] = last_tap
             report["api23_ready_button_observation"] = last_button
-            capture_screenshot(ARTIFACTS / "api23-package-installer-opened.png")
             return
 
         state = adb("shell", "dumpsys", "activity", "activities", check=False)
@@ -473,7 +518,9 @@ def tap_api23_in_app_update_button(
         )
         if app_is_foreground and tap_count == 0:
             if not capture_screenshot(screen_path):
-                raise RuntimeError("Could not capture API 23 screen while locating the native update button.")
+                raise RuntimeError(
+                    "Could not capture API 23 screen while locating the native update button."
+                )
             last_button = find_api23_ready_button(screen_path)
             if last_button is not None:
                 ready_screenshot_path.write_bytes(screen_path.read_bytes())
@@ -483,27 +530,33 @@ def tap_api23_in_app_update_button(
                 adb("shell", "input", "tap", str(tap_x), str(tap_y))
                 tap_count = 1
                 last_tap = [tap_x, tap_y]
-                handoff_deadline = time.monotonic() + 60
+                handoff_deadline = time.monotonic() + 90
                 report["api23_ready_button_observed"] = True
-                report["api23_ready_button_screenshot"] = str(ready_screenshot_path.relative_to(ROOT))
+                report["api23_ready_button_screenshot"] = str(
+                    ready_screenshot_path.relative_to(ROOT)
+                )
                 report["api23_ready_button_observation"] = last_button
                 report["api23_install_button_tap_count"] = tap_count
                 report["api23_install_button_last_tap_px"] = last_tap
 
         if handoff_deadline is not None and time.monotonic() >= handoff_deadline:
             raise RuntimeError(
-                "The single explicit tap did not produce a detectable PackageInstaller hand-off "
-                "within 60 seconds. No second tap was sent, to prevent accidentally approving "
-                f"the system confirmation screen. last_resumed={last_resumed}; "
-                f"last_button={last_button}; last_tap={last_tap}."
+                "The single explicit app-button tap did not produce a rendered "
+                "PackageInstaller confirmation screen within 90 seconds. An ActivityManager "
+                "START/resume alone is insufficient; no second tap or system confirmation "
+                f"input was sent. last_resumed={last_resumed}; "
+                f"last_button={last_button}; last_tap={last_tap}; "
+                f"display_event={installer_display_event!r}."
             )
         time.sleep(0.5)
 
     raise RuntimeError(
-        "API 23 did not expose the native ready button and PackageInstaller hand-off within "
-        f"the acceptance deadline. taps={tap_count}; last_resumed={last_resumed}; "
-        f"last_button={last_button}; last_tap={last_tap}."
+        "API 23 did not expose the native ready button and rendered PackageInstaller "
+        f"confirmation screen within the acceptance deadline. taps={tap_count}; "
+        f"last_resumed={last_resumed}; last_button={last_button}; "
+        f"last_tap={last_tap}; display_event={installer_display_event!r}."
     )
+
 
 def capture_screenshot(path: Path) -> bool:
     screenshot = subprocess.run(
@@ -816,8 +869,11 @@ def main() -> int:
             # distinct PackageInstaller hand-off before the separate confirmation step.
             tap_api23_in_app_update_button(current_code, report, installer_markers)
             in_app_install_tapped = True
-        confirmation_seen = False
+        confirmation_seen = bool(
+            report.get("api23_package_installer_confirmation_screen_visible", False)
+        ) if api_level == 23 else False
         confirmation_tapped = False
+        confirmation_action_sent = False
         deadline = time.monotonic() + WAIT_SECONDS
         last_activity = ""
         last_ui = ""
@@ -825,6 +881,10 @@ def main() -> int:
         while time.monotonic() < deadline:
             installed = installed_version_code()
             if installed == current_code:
+                if api_level == 23 and confirmation_action_sent and confirmation_seen:
+                    confirmation_tapped = True
+                    report["package_installer_confirmation_approved_by_test_device"] = True
+                    report["package_installer_installed_target_version"] = installed
                 break
 
             last_activity = adb(
@@ -860,19 +920,25 @@ def main() -> int:
                     report["unattributed_webview_tls_warning_observed"] = True
                     report["unattributed_webview_tls_log_excerpt"] = recent_logcat[-3000:]
                 if foreground_is_installer:
-                    confirmation_seen = True
-                    if not confirmation_tapped:
+                    confirmation_seen = bool(
+                        report.get("api23_package_installer_confirmation_screen_visible", False)
+                    )
+                    if confirmation_seen and not confirmation_action_sent:
+                        # This input is sent only after a new ActivityManager Displayed
+                        # event and a non-blank screenshot of the actual installer UI.
+                        adb("shell", "input", "keyevent", "22")
+                        time.sleep(0.75)
+                        adb("shell", "input", "keyevent", "66")
+                        confirmation_action_sent = True
+                        report["api23_package_installer_confirmation_input_sent"] = True
                         if not capture_screenshot(
-                            ARTIFACTS / "package-installer-confirmation.png"
+                            ARTIFACTS / "api23-package-installer-after-confirmation-input.png"
                         ):
                             raise RuntimeError(
-                                "PackageInstaller was foreground but its confirmation "
-                                "screen could not be captured."
+                                "The PackageInstaller confirmation input was sent, "
+                                "but the post-input screenshot could not be captured."
                             )
-                        adb("shell", "input", "keyevent", "22")
-                        adb("shell", "input", "keyevent", "66")
-                        confirmation_tapped = True
-                        time.sleep(3)
+                        time.sleep(1)
             else:
                 raw, root = dump_ui()
                 last_ui = raw
@@ -914,7 +980,10 @@ def main() -> int:
         report["in_app_update_install_button_tapped_by_test_device"] = in_app_install_tapped
         report["legacy_source_auto_opened_package_installer"] = legacy_source_auto_install_seen
         report["package_installer_confirmation_seen"] = confirmation_seen
-        report["package_installer_confirmation_approved_by_test_device"] = confirmation_tapped
+        report["package_installer_confirmation_input_sent_by_test_device"] = confirmation_action_sent
+        report["package_installer_confirmation_approved_by_test_device"] = (
+            confirmation_tapped and final_version == current_code
+        )
         report["installed_version_code_after_update"] = final_version
         if final_version != current_code:
             raise RuntimeError(
