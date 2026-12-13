@@ -61,7 +61,7 @@ def test_share_link_has_google_play_style_app_card_and_direct_android_fallback()
 
     # The next owner-signed v1.0.22 release will be served by all
     # public Android download entry points after its Production gate passes.
-    assert "appVersionCode=21" in version
+    assert "appVersionCode=22" in version
     assert "appVersionName=1.0.22" in version
     assert "android-v1.0.22/app-debug.apk" in APK_URL
     assert ("android-v1.0." + "15") not in page
