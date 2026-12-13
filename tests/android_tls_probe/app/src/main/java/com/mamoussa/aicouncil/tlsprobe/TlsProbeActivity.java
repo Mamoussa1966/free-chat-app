@@ -36,6 +36,9 @@ public final class TlsProbeActivity extends Activity {
     private static final String TAG = "AI_COUNCIL_TLS_PROBE";
     private static final String HOST =
             "ai-council-streamlit-compat.electroplating-engineer.workers.dev";
+    private static final String DIRECT_UPSTREAM_HOST =
+            "free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app";
+    private static final String DIRECT_UPSTREAM_URL = "https://" + DIRECT_UPSTREAM_HOST;
     private static final String BASE_URL = "https://" + HOST;
     private static final String HEALTH_URL = BASE_URL + "/__compat_health";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -48,6 +51,8 @@ public final class TlsProbeActivity extends Activity {
     private boolean rootNavigationCommitted = false;
     private String currentMainFrameUrl;
     private int lastLoggedProgressBucket = -1;
+    private String activeSmokeTarget = "worker";
+    private boolean directUpstreamControlStarted = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -127,54 +132,86 @@ public final class TlsProbeActivity extends Activity {
     private void startWebViewSmoke() {
         if (terminal) return;
         webView = new WebView(this);
-        webView.getSettings().setJavaScriptEnabled(true);
-        webView.getSettings().setDomStorageEnabled(true);
+        android.webkit.WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(true);
+        settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUserAgentString(settings.getUserAgentString());
+        emit("WEBVIEW_RUNTIME api=" + android.os.Build.VERSION.SDK_INT
+                + " engine=" + browserEngine(settings.getUserAgentString()));
+        android.webkit.CookieManager cookieManager = android.webkit.CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        cookieManager.setAcceptThirdPartyCookies(webView, true);
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
                 currentMainFrameUrl = url;
-                if (isWorkerUrl(url) && isRootPath(url)) {
+                if (isSmokeUrl(url) && isRootPath(url)) {
                     rootNavigationStarted = true;
-                    emit("WEBVIEW_ROOT_START host=" + HOST + " url=" + url);
+                    emit("WEBVIEW_ROOT_START target=" + activeSmokeTarget
+                            + " host=" + Uri.parse(url).getHost());
                 }
             }
 
             @Override
             public void onPageCommitVisible(WebView view, String url) {
                 super.onPageCommitVisible(view, url);
-                if (isWorkerUrl(url) && isRootPath(url)) {
+                if (isSmokeUrl(url) && isRootPath(url)) {
                     rootNavigationCommitted = true;
-                    emit("WEBVIEW_ROOT_COMMIT host=" + HOST + " url=" + url);
+                    emit("WEBVIEW_ROOT_COMMIT target=" + activeSmokeTarget
+                            + " host=" + Uri.parse(url).getHost());
                     startRootCheck(view);
                 }
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                if (!isWorkerUrl(request.getUrl().toString())) {
-                    finishFail("External top-level navigation blocked: "
-                            + request.getUrl(), true);
-                    return true;
+                String requestedUrl = request.getUrl().toString();
+                if (isSafeInternalFrame(requestedUrl) || isSmokeUrl(requestedUrl)) {
+                    return false;
                 }
-                return false;
+                Uri blocked = request.getUrl();
+                finishFail("External top-level navigation blocked host="
+                        + (blocked == null ? "unknown" : blocked.getHost())
+                        + " scheme=" + (blocked == null ? "unknown" : blocked.getScheme()), true);
+                return true;
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request,
                                         WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    finishFail("WebView main-frame error code=" + error.getErrorCode()
+                    finishFail("WebView main-frame error target=" + activeSmokeTarget
+                            + " code=" + error.getErrorCode()
                             + " description=" + error.getDescription(), true);
+                } else {
+                    Uri failed = request.getUrl();
+                    emit("WEBVIEW_SUBRESOURCE_NETWORK_ERROR code=" + error.getErrorCode()
+                            + " host=" + (failed == null ? "unknown" : failed.getHost())
+                            + " path=" + (failed == null ? "unknown" : failed.getPath()));
                 }
             }
 
             @Override
             public void onReceivedHttpError(WebView view, WebResourceRequest request,
                                             android.webkit.WebResourceResponse response) {
-                if (request.isForMainFrame() && response.getStatusCode() >= 400) {
-                    finishFail("WebView main-frame HTTP " + response.getStatusCode()
-                            + " url=" + request.getUrl(), true);
+                if (response.getStatusCode() >= 400) {
+                    Uri failed = request.getUrl();
+                    if (request.isForMainFrame()) {
+                        finishFail("WebView main-frame HTTP target=" + activeSmokeTarget
+                                + " status=" + response.getStatusCode()
+                                + " host=" + (failed == null ? "unknown" : failed.getHost())
+                                + " path=" + (failed == null ? "unknown" : failed.getPath()), true);
+                    } else {
+                        emit("WEBVIEW_SUBRESOURCE_HTTP_ERROR status=" + response.getStatusCode()
+                                + " host=" + (failed == null ? "unknown" : failed.getHost())
+                                + " path=" + (failed == null ? "unknown" : failed.getPath()));
+                    }
                 }
             }
 
@@ -187,21 +224,25 @@ public final class TlsProbeActivity extends Activity {
                 int primaryError = error == null ? -1 : error.getPrimaryError();
                 handler.cancel();
                 if (!mainFrameSslError) {
+                    Uri failed = failingUrl == null ? null : Uri.parse(failingUrl);
                     emit("WEBVIEW_SUBRESOURCE_SSL_BLOCKED primary=" + primaryError
-                            + " url=" + (failingUrl == null ? "unknown" : failingUrl)
-                            + " main_frame_url=" + (currentMainFrameUrl == null
-                            ? "unknown" : currentMainFrameUrl));
+                            + " host=" + (failed == null ? "unknown" : failed.getHost())
+                            + " path=" + (failed == null ? "unknown" : failed.getPath())
+                            + " main_frame_host=" + (currentMainFrameUrl == null
+                            ? "unknown" : Uri.parse(currentMainFrameUrl).getHost()));
                     return;
                 }
-                finishFail("WebView main-frame SSL error primary=" + primaryError
-                        + " url=" + failingUrl, true);
+                Uri failed = failingUrl == null ? null : Uri.parse(failingUrl);
+                finishFail("WebView main-frame SSL error target=" + activeSmokeTarget
+                        + " primary=" + primaryError + " host="
+                        + (failed == null ? "unknown" : failed.getHost()), true);
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                if (terminal || !isWorkerUrl(url)) return;
+                if (terminal || !isSmokeUrl(url)) return;
                 String path = Uri.parse(url).getPath();
-                if ("/__compat_health".equals(path)) {
+                if (isWorkerUrl(url) && "/__compat_health".equals(path)) {
                     view.evaluateJavascript(
                             "(function(){return document.body ? document.body.innerText : '';})()",
                             value -> {
@@ -218,8 +259,8 @@ public final class TlsProbeActivity extends Activity {
                                     lastLoggedProgressBucket = -1;
                                     view.loadUrl(BASE_URL + "/");
                                     mainHandler.postDelayed(() -> {
-                                        if (!terminal) {
-                                            finishFail("Streamlit root navigation/readiness timed out"
+                                        if (!terminal && "worker".equals(activeSmokeTarget)) {
+                                            finishFail("Worker Streamlit root navigation/readiness timed out"
                                                     + " url=" + view.getUrl()
                                                     + " progress=" + view.getProgress()
                                                     + " page_started=" + rootNavigationStarted
@@ -238,13 +279,31 @@ public final class TlsProbeActivity extends Activity {
         });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
+                if (message != null
+                        && message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                    String safe = message.message() == null ? "" : message.message();
+                    safe = safe.replaceAll("(?i)(https?://|wss?://)[^\\s\\\"'<>]+", "$1[redacted-url]");
+                    safe = safe.replaceAll("[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}", "[redacted]");
+                    safe = safe.replaceAll("[\\r\\n]", " ");
+                    if (safe.length() > 280) safe = safe.substring(0, 280);
+                    emit("WEBVIEW_JS_ERROR target=" + activeSmokeTarget
+                            + " source=" + safeScriptSource(message.sourceId())
+                            + " line=" + message.lineNumber() + " message=" + safe);
+                    return true;
+                }
+                return super.onConsoleMessage(message);
+            }
+
+            @Override
             public void onProgressChanged(WebView view, int progress) {
                 super.onProgressChanged(view, progress);
-                if (terminal || !isWorkerUrl(view.getUrl()) || !isRootPath(view.getUrl())) return;
+                if (terminal || !isSmokeUrl(view.getUrl()) || !isRootPath(view.getUrl())) return;
                 int bucket = (progress / 25) * 25;
                 if (bucket != lastLoggedProgressBucket) {
                     lastLoggedProgressBucket = bucket;
-                    emit("WEBVIEW_ROOT_PROGRESS progress=" + progress + " url=" + view.getUrl());
+                    emit("WEBVIEW_ROOT_PROGRESS target=" + activeSmokeTarget
+                            + " progress=" + progress + " host=" + Uri.parse(view.getUrl()).getHost());
                 }
             }
         });
@@ -267,34 +326,132 @@ public final class TlsProbeActivity extends Activity {
     private void verifyStreamlitRoot(WebView view) {
         if (terminal) return;
         view.evaluateJavascript(
-                "(function(){return !!(document.querySelector('#root')"
-                        + " && document.readyState !== 'loading');})()",
+                "(function(){"
+                        + "var image=document.querySelector('.st-key-council-brand img');"
+                        + "var brandReady=!!(image && image.complete && image.naturalWidth>0);"
+                        + "var appRoot=!!(document.querySelector('[data-testid=stApp]') || document.querySelector('.stApp'));"
+                        + "var headings=Array.prototype.slice.call(document.querySelectorAll('h1'));"
+                        + "var authHeading=headings.some(function(h){return (h.innerText||h.textContent||'').indexOf('تسجيل الدخول إلى مجلس الذكاء الاصطناعي')>=0;});"
+                        + "var emailInput=!!document.querySelector(\"input[aria-label='البريد الإلكتروني'],input[placeholder='البريد الإلكتروني']\");"
+                        + "var emailLabel=Array.prototype.slice.call(document.querySelectorAll('[data-testid=stTextInput]')).some(function(el){return /البريد الإلكتروني/.test(el.innerText||el.textContent||'');});"
+                        + "var passwordInput=!!document.querySelector(\"input[type='password']\");"
+                        + "var loginButton=Array.prototype.slice.call(document.querySelectorAll('button')).some(function(b){return /تسجيل الدخول/.test(b.innerText||b.textContent||'');});"
+                        + "var authReady=!!(appRoot && authHeading && (emailInput||emailLabel) && passwordInput && loginButton);"
+                        + "var mode=brandReady?'APP_ROOM':(authReady?'AUTH_REQUIRED':'NOT_READY');"
+                        + "return 'mode='+mode+';app_root='+(appRoot?'1':'0')+';brand='+(brandReady?'1':'0')"
+                        + "+';auth_heading='+(authHeading?'1':'0')+';email='+((emailInput||emailLabel)?'1':'0')"
+                        + "+';password='+(passwordInput?'1':'0')+';login_button='+(loginButton?'1':'0')"
+                        + "+';ready_state='+document.readyState"
+                        + "+';title='+encodeURIComponent(document.title)"
+                        + "+';generic_root='+(document.querySelector('#root')?'1':'0')"
+                        + "+';body_len='+(document.body?(document.body.innerText||'').length:0)"
+                        + "+';html_len='+(document.documentElement?document.documentElement.outerHTML.length:0)"
+                        + "+';module_script_count='+document.querySelectorAll('script[type=module]').length"
+                        + "+';module_support='+(('noModule' in document.createElement('script'))?'1':'0')"
+                        + "+';scripts='+encodeURIComponent(Array.prototype.slice.call(document.scripts).map(function(s){try{var u=new URL(s.src,location.href);return u.host+u.pathname;}catch(e){return 'inline';}}).slice(0,12).join('|'))"
+                        + "+';body_preview='+encodeURIComponent((document.body?(document.body.innerText||''):'').replace(/\\s+/g,' ').slice(0,160))"
+                        + "+';h1='+encodeURIComponent(headings.map(function(h){return (h.innerText||h.textContent||'').trim();}).join('|').slice(0,240));"
+                        + "})()",
                 value -> {
                     if (terminal) return;
-                    if ("true".equals(value)) {
-                        view.evaluateJavascript("document.title", title -> {
-                            if (terminal) return;
-                            emit("WEBVIEW_ROOT_PASS host=" + HOST + " title=" + title);
+                    if (value != null
+                            && (value.contains("mode=APP_ROOM") || value.contains("mode=AUTH_REQUIRED"))) {
+                        final String readiness = value.replaceAll("[\\r\\n]", " ");
+                        if ("worker".equals(activeSmokeTarget)) {
+                            emit("WEBVIEW_APP_CONTENT_PASS target=worker host=" + HOST + " " + readiness);
                             emit("RESULT=PASS worker_http_invocation_expected=true"
                                     + " http_request_sent=true"
                                     + " tls_trust_validation=PASS"
                                     + " hostname_verification=PASS"
                                     + " webview_health=PASS"
-                                    + " streamlit_root=PASS");
+                                    + " streamlit_app_content=PASS");
                             terminal = true;
-                        });
+                        } else {
+                            emit("WEBVIEW_DIRECT_UPSTREAM_CONTROL_PASS host="
+                                    + DIRECT_UPSTREAM_HOST + " " + readiness);
+                            finishFail("Worker content did not render but direct Streamlit upstream did", true);
+                        }
                     } else if (++rootPollAttempts < 30) {
                         mainHandler.postDelayed(() -> verifyStreamlitRoot(view), 1500);
                     } else {
-                        finishFail("Streamlit WebView root element did not become ready", true);
+                        emit("WEBVIEW_APP_CONTENT_DIAGNOSTIC target=" + activeSmokeTarget
+                                + " " + (value == null ? "evaluation=null" : value));
+                        if ("worker".equals(activeSmokeTarget) && !directUpstreamControlStarted) {
+                            directUpstreamControlStarted = true;
+                            activeSmokeTarget = "direct";
+                            rootPollAttempts = 0;
+                            rootCheckStarted = false;
+                            rootNavigationStarted = false;
+                            rootNavigationCommitted = false;
+                            lastLoggedProgressBucket = -1;
+                            emit("WEBVIEW_DIRECT_UPSTREAM_CONTROL_START host=" + DIRECT_UPSTREAM_HOST);
+                            view.loadUrl(DIRECT_UPSTREAM_URL + "/");
+                            mainHandler.postDelayed(() -> {
+                                if (!terminal && "direct".equals(activeSmokeTarget)) {
+                                    finishFail("Direct Streamlit upstream control timed out"
+                                            + " url_host=" + (view.getUrl() == null
+                                            ? "unknown" : Uri.parse(view.getUrl()).getHost())
+                                            + " progress=" + view.getProgress(), true);
+                                }
+                            }, 60000);
+                        } else {
+                            finishFail("Neither Worker nor direct Streamlit upstream rendered the AI Council room or sign-in form", true);
+                        }
                     }
                 });
+    }
+
+    private static String browserEngine(String userAgent) {
+        if (userAgent == null) return "unknown";
+        int start = userAgent.indexOf("Chrome/");
+        if (start < 0) return "unknown";
+        int end = userAgent.indexOf(' ', start);
+        if (end < 0) end = userAgent.length();
+        return userAgent.substring(start, end).replaceAll("[^A-Za-z0-9./_-]", "");
+    }
+
+    private static String safeScriptSource(String sourceId) {
+        if (sourceId == null || sourceId.trim().isEmpty()) return "inline";
+        try {
+            Uri uri = Uri.parse(sourceId);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (host == null || (!"https".equalsIgnoreCase(scheme)
+                    && !"http".equalsIgnoreCase(scheme))) {
+                return "non-http-source";
+            }
+            String path = uri.getPath();
+            return host + (path == null ? "/" : path);
+        } catch (Exception ignored) {
+            return "unknown";
+        }
     }
 
     private boolean isWorkerUrl(String value) {
         Uri uri = Uri.parse(value);
         return "https".equalsIgnoreCase(uri.getScheme())
                 && HOST.equalsIgnoreCase(uri.getHost());
+    }
+
+    private boolean isSmokeUrl(String value) {
+        if (value == null) return false;
+        Uri uri = Uri.parse(value);
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (!"https".equalsIgnoreCase(scheme) || host == null) return false;
+        String normalized = host.toLowerCase(Locale.ROOT);
+        return HOST.equalsIgnoreCase(normalized)
+                || DIRECT_UPSTREAM_HOST.equalsIgnoreCase(normalized)
+                || normalized.equals("share.streamlit.io")
+                || normalized.endsWith(".streamlit.io")
+                || normalized.endsWith(".streamlit.app")
+                || normalized.equals("challenges.cloudflare.com")
+                || normalized.equals("wzhsilufajemyqtednie.supabase.co");
+    }
+
+    private boolean isSafeInternalFrame(String value) {
+        return "about:blank".equalsIgnoreCase(value)
+                || "about:srcdoc".equalsIgnoreCase(value);
     }
 
     private void finishFail(String message, boolean httpRequestSent) {
