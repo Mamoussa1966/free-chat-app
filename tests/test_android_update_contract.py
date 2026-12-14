@@ -123,6 +123,11 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
         "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
         "session.commit(statusPendingIntent.getIntentSender())",
         "CHECK_INTERVAL_MS",
+        "UPDATE_CHECK_STARTED force=",
+        "UPDATE_RELEASE_METADATA_RECEIVED count=",
+        "UPDATE_RELEASE_AVAILABLE versionCode=",
+        "UPDATE_CHECK_FAILED type=",
+        "UPDATE_PREPARE_FAILED type=",
         "downloadAndPrepareUpdate();",
         "resumePendingUpdate(pending)",
         "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
@@ -604,6 +609,12 @@ def test_api23_webview_module_capability_is_checked_and_unsupported_engines_get_
     assert "webViewModuleSupportBlocked" in activity
     assert "view.evaluateJavascript(" in activity
     assert "'noModule' in document.createElement('script')" in activity
+    assert "new Function('return ({})?.value ?? true;')()===true" in activity
+    assert "MODERN_JS_FEATURES=SUPPORTED" in activity
+    assert "MODERN_JS_FEATURES=UNSUPPORTED" in activity
+    assert "STREAMLIT_DOM_ACCEPTANCE=SKIPPED reason=unsupported_webview" in activity
+    assert "WebView.getCurrentWebViewPackage()" in activity
+    assert "WEBVIEW_PROVIDER_VERSION=" in activity
     assert "web_load_error_webview_too_old" in activity
     assert "openBrowserButton.setVisibility(View.VISIBLE)" in activity
     assert "Intent.ACTION_VIEW, Uri.parse(getAppUrl())" in activity
