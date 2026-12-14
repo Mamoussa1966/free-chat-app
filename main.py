@@ -4060,100 +4060,99 @@ def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, sel
     # bounded history panel once messages exist so old conversations do not
     # turn the page into one enormous duplicate transcript.
     with st.container(height=500 if user_messages else "content", border=True):
-        st.subheader("👤 أنت · المقعد 6")
-        if not user_messages:
-            st.caption("اكتب رسالة أو سجّل صوتًا أو أرفق ملفات.")
-        st.markdown("**🎙️ صوت داخل الغرفة**")
-        st.caption("التفريغ يستخدم Gemini فقط عند وجود نموذج تفريغ صريح.")
-        audio = st.audio_input("🎙️ تسجيل رسالة صوتية", sample_rate=16000, key=f"voice_input_{st.session_state.voice_nonce}")
-        if audio:
-            audio_bytes = bytes(audio.getvalue())
-            mime = str(getattr(audio, "type", None) or "audio/wav")
-            # Keep the captured recording available across reruns so the global
-            # "إرسال إلى المجلس" button can submit it too. The audio bytes remain
-            # session-scoped until the matching message is committed.
-            st.session_state["pending_voice_recording"] = {
-                "chat_id": str(chat.get("id") or ""),
-                "audio_bytes": audio_bytes,
-                "mime": mime,
-                "fingerprint": hashlib.sha256(audio_bytes).hexdigest(),
-            }
-            st.audio(audio_bytes, format=mime)
-            # Explicitly let the user discard a recording while it is still only a preview.
-            # Rotating the audio_input key clears the widget without attempting to mutate
-            # the state of a widget that has already been instantiated in this run.
-            if st.button(
-                "🗑️ حذف التسجيل قبل الإرسال",
-                key=f"discard_voice_preview_{st.session_state.voice_nonce}",
-                use_container_width=True,
-                help="يمسح التسجيل الحالي قبل إرساله إلى المجلس.",
-            ):
-                try:
-                    st.session_state.voice_nonce = int(st.session_state.get("voice_nonce") or 0) + 1
-                except (TypeError, ValueError):
-                    st.session_state.voice_nonce = 1
-                st.session_state.last_voice_transcription = {}
-                st.session_state.last_voice_error = ""
-                st.session_state["pending_voice_recording"] = {}
-                st.rerun()
-            two_seat_selection_ready = (
-                not require_two_provider_test or len(set(selected_provider_keys)) >= 2
-            )
-            gemini_voice_selected = (
-                "gemini" in set(selected_provider_keys) and two_seat_selection_ready
-            )
-            if "gemini" not in set(selected_provider_keys):
-                st.caption("إرسال الصوت متوقف حتى تختار Gemini صراحةً ضمن المشاركين؛ لا يحدث أي استدعاء صوتي تلقائي.")
-            elif not two_seat_selection_ready:
-                st.caption("إرسال الصوت متوقف لأن اختبار مشاركة السياق يتطلب مقعدين محددين قبل أي استدعاء.")
-            if st.button("🎤 إرسال الصوت للمجلس", type="primary", use_container_width=True, key=f"send_voice_{st.session_state.voice_nonce}", disabled=not gemini_voice_selected):
-                fingerprint = hashlib.sha256(audio_bytes).hexdigest()
-                seen = st.session_state.voice_fingerprints.get(chat["id"], set())
-                if len(audio_bytes) > MAX_VOICE_BYTES:
-                    st.error("الرسالة الصوتية أكبر من الحد المسموح 8 MB.")
-                elif fingerprint in seen:
-                    st.warning("هذه الرسالة الصوتية تم إرسالها بالفعل.")
-                else:
-                    with st.spinner("تحويل الصوت إلى نص عبر Gemini…"):
-                        transcription_started = time.perf_counter()
-                        transcription = transcribe_audio_gemini(audio_bytes, mime, credentials.get("gemini"), model_candidates.get("gemini"))
-                    transcription_seconds = max(0.0, time.perf_counter() - transcription_started)
-                    if transcription.get("status") == "SUCCESS" and transcription.get("text", "").strip():
-                        st.session_state.last_voice_error = ""
-                        transcript_text = str(transcription.get("text") or "").strip()
-                        transcription_model = str(transcription.get("model") or "").strip()
-                        # Preserve the latest successful voice transcript across the
-                        # post-submission st.rerun() and voice-input key rotation.
-                        st.session_state.last_voice_transcription = {
-                            "chat_id": str(chat.get("id") or ""),
-                            "text": transcript_text,
-                            "seconds": float(transcription_seconds),
-                            "model": transcription_model,
-                        }
-                        voice_submission = (transcript_text, audio_bytes, mime, fingerprint)
+        if user_messages:
+            st.subheader("👤 رسائلك")
+        with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):
+            st.caption("سجّل رسالة صوتية عند الحاجة. لن تُرسل إلا بعد اختيار Gemini صراحةً والضغط على زر الإرسال.")
+            audio = st.audio_input("🎙️ تسجيل رسالة صوتية", sample_rate=16000, key=f"voice_input_{st.session_state.voice_nonce}")
+            if audio:
+                audio_bytes = bytes(audio.getvalue())
+                mime = str(getattr(audio, "type", None) or "audio/wav")
+                # Keep the captured recording available across reruns so the global
+                # "إرسال إلى المجلس" button can submit it too. The audio bytes remain
+                # session-scoped until the matching message is committed.
+                st.session_state["pending_voice_recording"] = {
+                    "chat_id": str(chat.get("id") or ""),
+                    "audio_bytes": audio_bytes,
+                    "mime": mime,
+                    "fingerprint": hashlib.sha256(audio_bytes).hexdigest(),
+                }
+                st.audio(audio_bytes, format=mime)
+                # Explicitly let the user discard a recording while it is still only a preview.
+                # Rotating the audio_input key clears the widget without attempting to mutate
+                # the state of a widget that has already been instantiated in this run.
+                if st.button(
+                    "🗑️ حذف التسجيل قبل الإرسال",
+                    key=f"discard_voice_preview_{st.session_state.voice_nonce}",
+                    use_container_width=True,
+                    help="يمسح التسجيل الحالي قبل إرساله إلى المجلس.",
+                ):
+                    try:
+                        st.session_state.voice_nonce = int(st.session_state.get("voice_nonce") or 0) + 1
+                    except (TypeError, ValueError):
+                        st.session_state.voice_nonce = 1
+                    st.session_state.last_voice_transcription = {}
+                    st.session_state.last_voice_error = ""
+                    st.session_state["pending_voice_recording"] = {}
+                    st.rerun()
+                two_seat_selection_ready = (
+                    not require_two_provider_test or len(set(selected_provider_keys)) >= 2
+                )
+                gemini_voice_selected = (
+                    "gemini" in set(selected_provider_keys) and two_seat_selection_ready
+                )
+                if "gemini" not in set(selected_provider_keys):
+                    st.caption("إرسال الصوت متوقف حتى تختار Gemini صراحةً ضمن المشاركين؛ لا يحدث أي استدعاء صوتي تلقائي.")
+                elif not two_seat_selection_ready:
+                    st.caption("إرسال الصوت متوقف لأن اختبار مشاركة السياق يتطلب مقعدين محددين قبل أي استدعاء.")
+                if st.button("🎤 إرسال الصوت للمجلس", type="primary", use_container_width=True, key=f"send_voice_{st.session_state.voice_nonce}", disabled=not gemini_voice_selected):
+                    fingerprint = hashlib.sha256(audio_bytes).hexdigest()
+                    seen = st.session_state.voice_fingerprints.get(chat["id"], set())
+                    if len(audio_bytes) > MAX_VOICE_BYTES:
+                        st.error("الرسالة الصوتية أكبر من الحد المسموح 8 MB.")
+                    elif fingerprint in seen:
+                        st.warning("هذه الرسالة الصوتية تم إرسالها بالفعل.")
                     else:
-                        # Do not leave a prior successful transcript looking like the
-                        # result of a recording whose transcription has just failed.
-                        st.session_state.last_voice_transcription = {}
-                        st.session_state.last_voice_error = str(transcription.get("error", "unknown error"))
-                        st.error(f"تعذر تحويل الصوت: {st.session_state.last_voice_error}")
-        voice_diagnostic = st.session_state.get("last_voice_transcription")
-        if (
-            isinstance(voice_diagnostic, dict)
-            and str(voice_diagnostic.get("chat_id") or "") == str(chat.get("id") or "")
-            and str(voice_diagnostic.get("text") or "").strip()
-        ):
-            st.success("✅ تم تحويل التسجيل إلى نص بنجاح.")
-            st.markdown("**📝 النص المستخرج من التسجيل الصوتي**")
-            st.write(str(voice_diagnostic["text"]).strip())
-            diagnostic_seconds = max(0.0, float(voice_diagnostic.get("seconds") or 0.0))
-            diagnostic_model = str(voice_diagnostic.get("model") or "").strip()
-            model_suffix = f" · النموذج: {diagnostic_model}" if diagnostic_model else ""
-            st.caption(f"مدة تحويل الصوت عبر Gemini: {diagnostic_seconds:.2f} ثانية{model_suffix}")
-        if st.session_state.get("last_voice_error"):
-            with st.expander("⚠️ آخر خطأ في تحويل الصوت"):
-                st.code(st.session_state.last_voice_error)
-        st.divider()
+                        with st.spinner("تحويل الصوت إلى نص عبر Gemini…"):
+                            transcription_started = time.perf_counter()
+                            transcription = transcribe_audio_gemini(audio_bytes, mime, credentials.get("gemini"), model_candidates.get("gemini"))
+                        transcription_seconds = max(0.0, time.perf_counter() - transcription_started)
+                        if transcription.get("status") == "SUCCESS" and transcription.get("text", "").strip():
+                            st.session_state.last_voice_error = ""
+                            transcript_text = str(transcription.get("text") or "").strip()
+                            transcription_model = str(transcription.get("model") or "").strip()
+                            # Preserve the latest successful voice transcript across the
+                            # post-submission st.rerun() and voice-input key rotation.
+                            st.session_state.last_voice_transcription = {
+                                "chat_id": str(chat.get("id") or ""),
+                                "text": transcript_text,
+                                "seconds": float(transcription_seconds),
+                                "model": transcription_model,
+                            }
+                            voice_submission = (transcript_text, audio_bytes, mime, fingerprint)
+                        else:
+                            # Do not leave a prior successful transcript looking like the
+                            # result of a recording whose transcription has just failed.
+                            st.session_state.last_voice_transcription = {}
+                            st.session_state.last_voice_error = str(transcription.get("error", "unknown error"))
+                            st.error(f"تعذر تحويل الصوت: {st.session_state.last_voice_error}")
+            voice_diagnostic = st.session_state.get("last_voice_transcription")
+            if (
+                isinstance(voice_diagnostic, dict)
+                and str(voice_diagnostic.get("chat_id") or "") == str(chat.get("id") or "")
+                and str(voice_diagnostic.get("text") or "").strip()
+            ):
+                st.success("✅ تم تحويل التسجيل إلى نص بنجاح.")
+                st.markdown("**📝 النص المستخرج من التسجيل الصوتي**")
+                st.write(str(voice_diagnostic["text"]).strip())
+                diagnostic_seconds = max(0.0, float(voice_diagnostic.get("seconds") or 0.0))
+                diagnostic_model = str(voice_diagnostic.get("model") or "").strip()
+                model_suffix = f" · النموذج: {diagnostic_model}" if diagnostic_model else ""
+                st.caption(f"مدة تحويل الصوت عبر Gemini: {diagnostic_seconds:.2f} ثانية{model_suffix}")
+            if st.session_state.get("last_voice_error"):
+                st.warning(f"آخر خطأ في تحويل الصوت: {st.session_state.last_voice_error}")
+        if user_messages:
+            st.divider()
         for message in user_messages:
             with st.chat_message("user"):
                 st.write(message.get("content", ""))
@@ -4444,35 +4443,27 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
     if not messages and latest_result is None:
         return
 
-    # Keep long, populated response histories bounded; a result-only warning
-    # uses natural height instead of reserving a half-screen empty panel.
+    # Keep long, populated response histories bounded; result-only cards use
+    # natural height and show only the user-facing status by default.
     with st.container(height=500 if messages else "content", border=True):
-        st.subheader(f"{seat.label} · المقعد {seat.room_slot}")
+        st.subheader(str(seat.label or seat.name))
         models = tuple(model_candidates.get(seat.key) or ())
         block_reason = provider_zero_cost_policy_block_reason(seat)
         if block_reason:
-            # Keep provider eligibility reasons in the sidebar's operator diagnostics;
-            # the participant-facing room shows only a concise availability state.
             st.caption("هذا المزوّد غير متاح حاليًا.")
         elif not models:
             st.caption("لم يتم تهيئة هذا المزوّد بعد.")
         if block_reason and messages:
             st.caption("تظهر هنا ردود محفوظة من جولات سابقة.")
+
         if latest_result is not None:
             latest_status = _seat_execution_status(latest_result)
             if _saved_result_uses_different_current_first_model(latest_result, models):
-                executed_model = str(latest_result.get("executed_model") or latest_result.get("model") or "").strip()
-                st.caption(
-                    f"الرد المحفوظ نُفّذ باستخدام `{executed_model}`؛ أول مرشح Free في الإعداد الحالي "
-                    f"هو `{models[0]}`. هذا وصف للنتيجة المحفوظة وليس تنفيذًا جديدًا."
-                )
+                st.caption("هذا رد محفوظ من إعداد سابق؛ تفاصيل النموذج متاحة في معلومات التنفيذ.")
             has_response_message = (
                 latest_status["status"] == "SUCCESS"
                 and _seat_result_has_message(chat, seat, latest_result)
             )
-            # A failed latest attempt must remain visible even if an older
-            # successful response exists in this room. Successful responses are
-            # rendered from canonical chat messages below, not duplicated here.
             if not has_response_message:
                 if latest_status["status"] == "NOT_CONFIGURED":
                     if _historical_not_configured_with_current_setup(latest_status, models):
@@ -4485,34 +4476,37 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                         st.info(f"حالة آخر تنفيذ: {latest_status['label']}")
                 elif latest_status["status"] == "SUCCESS":
                     st.warning("سُجّل نجاح طلب المزوّد، لكن لم تُعثر على رسالة رد مرتبطة به في سجل المحادثة.")
-                    # Read-only fallback from the authoritative saved RequestRecord.
-                    # Never allocate a message/request or mutate canonical history here.
                     saved_content = str(latest_result.get("content") or "").strip()
                     if saved_content:
-                        st.markdown("**الرد المحفوظ في سجل الطلب**")
+                        st.markdown("**الرد المحفوظ**")
                         st.markdown(saved_content)
                 else:
-                    st.warning(f"حالة آخر تنفيذ: {latest_status['label']} · `{latest_status['status']}`")
-                if latest_status["reason"]:
-                    st.caption(latest_status["reason"])
-                if latest_status["request_id"]:
-                    st.caption(f"Request ID = `{latest_status['request_id']}` · Round {latest_status['round']}")
-                if latest_status["attempted_models"]:
-                    st.caption(
-                        "محاولات النماذج: "
-                        + " → ".join(f"`{model}`" for model in latest_status["attempted_models"])
-                    )
-                elif latest_status["executed_model"]:
-                    st.caption(f"النموذج المنفذ: `{latest_status['executed_model']}`")
+                    st.warning(f"آخر نتيجة: {latest_status['label']}")
+
+                with st.expander("تفاصيل آخر تنفيذ", expanded=False):
+                    if latest_status["reason"]:
+                        st.caption(latest_status["reason"])
+                    st.caption(f"حالة التنفيذ: {latest_status['status']}")
+                    if latest_status["request_id"]:
+                        st.caption(f"Request ID: {latest_status['request_id']} · Round {latest_status['round']}")
+                    if latest_status["attempted_models"]:
+                        st.caption("محاولات النماذج: " + " → ".join(latest_status["attempted_models"]))
+                    elif latest_status["executed_model"]:
+                        st.caption(f"النموذج المنفذ: {latest_status['executed_model']}")
         elif not messages:
-            st.caption("بانتظار أول جولة…")
             return
+
         if not messages:
             return
+
         for message in messages:
-            displayed_model = str(message.get('executed_model') or message.get('model', '')).strip()
+            displayed_model = str(message.get("executed_model") or message.get("model", "")).strip()
             executed_model = str(message.get("executed_model") or "").strip()
-            attempted_models = [str(m).strip() for m in message.get("attempted_models", []) if str(m).strip()]
+            attempted_models = [
+                str(model).strip()
+                for model in message.get("attempted_models", [])
+                if str(model).strip()
+            ]
             if message.get("mode") == "official":
                 if not executed_model or displayed_model != executed_model:
                     st.error("⚠️ Execution identity mismatch: النموذج المعروض لا يطابق النموذج المنفذ.")
@@ -4527,37 +4521,57 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                 if not _provider_identity_matches(seat.key, executed_model, provider_reported_model):
                     st.error("⚠️ Provider identity mismatch: هوية النموذج التي أعادها المزود لا تطابق النموذج المنفذ.")
                     continue
-            request_id = str(message.get("request_id") or "").strip()
-            # HOTFIX123: the runtime Request ID is the sole request identity shown
-            # in seat cards. A human-friendly sequence number is not an identity.
-            prefix = f"Request ID = `{request_id}` · " if request_id else ""
-            st.markdown(f"**{prefix}Round {message.get('round', '?')} · 🟢 Official API · `{executed_model or displayed_model}`**")
-            if attempted_models:
-                st.caption("Cascade attempts: " + " → ".join(f"#{i+1} `{m}`" for i, m in enumerate(attempted_models)))
-            cascade_position = int(message.get("cascade_position") or (attempted_models.index(executed_model) + 1 if executed_model in attempted_models else 0))
-            if cascade_position > 0:
-                st.caption(f"Executed Free Cascade: **#{cascade_position}** · `{executed_model}`")
-            for detail in message.get("attempt_summaries", []) or []:
-                _render_temporary_attempt_diagnostic(detail)
-            st.caption(f"Executed model: `{executed_model or displayed_model}`")
-            provider_model_version = str(message.get("provider_model_version") or message.get("provider_reported_model") or "").strip()
-            if seat.key == "gemini":
+
+            st.caption(f"الجولة {message.get('round', '?')} · رد عضو المجلس")
+            with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):
+                request_id = str(message.get("request_id") or "").strip()
+                if request_id:
+                    st.caption(f"Request ID: {request_id}")
+                st.caption(f"النموذج المنفذ: {executed_model or displayed_model}")
+                if message.get("mode") == "official":
+                    st.caption("قناة التنفيذ: Official API")
+                if attempted_models:
+                    st.caption("محاولات النماذج: " + " → ".join(attempted_models))
+                cascade_position = int(message.get("cascade_position") or (
+                    attempted_models.index(executed_model) + 1
+                    if executed_model in attempted_models else 0
+                ))
+                if cascade_position > 0:
+                    st.caption(f"ترتيب النموذج في سلسلة Free: #{cascade_position}")
+                for detail in message.get("attempt_summaries", []) or []:
+                    _render_temporary_attempt_diagnostic(detail)
+                provider_model_version = str(
+                    message.get("provider_model_version")
+                    or message.get("provider_reported_model")
+                    or ""
+                ).strip()
                 if provider_model_version:
-                    st.caption(f"Google modelVersion (provider response): `{provider_model_version}`")
-                response_id = str(message.get("provider_response_id") or "").strip()
-                if response_id:
-                    st.caption(f"Google responseId: `{response_id}`")
-                usage = message.get("provider_usage_metadata") if isinstance(message.get("provider_usage_metadata"), dict) else {}
-                usage_parts = []
-                for key, label in (("prompt_token_count", "input"), ("candidates_token_count", "output"), ("thoughts_token_count", "thinking"), ("total_token_count", "total")):
-                    if isinstance(usage.get(key), int):
-                        usage_parts.append(f"{label} {usage[key]}")
-                if usage.get("service_tier"):
-                    usage_parts.append(f"serviceTier {usage['service_tier']}")
-                if usage_parts:
-                    st.caption("Google usageMetadata: " + " · ".join(usage_parts))
-            elif message.get("provider_reported_model"):
-                st.caption(f"Provider model: `{message.get('provider_reported_model')}`")
+                    st.caption(f"هوية النموذج لدى المزوّد: {provider_model_version}")
+                if seat.key == "gemini":
+                    response_id = str(message.get("provider_response_id") or "").strip()
+                    if response_id:
+                        st.caption(f"Google responseId: {response_id}")
+                    usage = (
+                        message.get("provider_usage_metadata")
+                        if isinstance(message.get("provider_usage_metadata"), dict)
+                        else {}
+                    )
+                    usage_parts = []
+                    for key, label in (
+                        ("prompt_token_count", "input"),
+                        ("candidates_token_count", "output"),
+                        ("thoughts_token_count", "thinking"),
+                        ("total_token_count", "total"),
+                    ):
+                        if isinstance(usage.get(key), int):
+                            usage_parts.append(f"{label} {usage[key]}")
+                    if usage.get("service_tier"):
+                        usage_parts.append(f"serviceTier {usage['service_tier']}")
+                    if usage_parts:
+                        st.caption("Google usageMetadata: " + " · ".join(usage_parts))
+                elif message.get("provider_reported_model"):
+                    st.caption(f"Provider model: {message.get('provider_reported_model')}")
+
             st.markdown(_display_safe_agent_content(message.get("content", "")))
             _voice_player(message.get("content", ""))
             st.divider()
@@ -4976,9 +4990,12 @@ def _render_production_core_validation() -> None:
 
 
 def _render_attachment_picker() -> list[dict]:
-    with st.expander("📁 إرفاق مجلد", expanded=False):
-        st.caption("الحد: 20 ملفًا / 25 MB إجمالًا.")
-        folder = st.file_uploader("📁 اختر مجلدًا", accept_multiple_files="directory", key=f"chat_folder_{st.session_state.folder_nonce}")
+    st.caption("يمكن إرفاق مجلد كامل عند الحاجة (حتى 20 ملفًا / 25 MB إجمالًا).")
+    folder = st.file_uploader(
+        "📁 اختر مجلدًا",
+        accept_multiple_files="directory",
+        key=f"chat_folder_{st.session_state.folder_nonce}",
+    )
     return list(folder or [])
 
 
@@ -5407,6 +5424,23 @@ def _render_main_room_shell() -> None:
             line-height: 1.2;
             white-space: nowrap;
             pointer-events: none;
+        }
+        @media (min-width: 769px) {
+            /* The approved wide artwork is a centered desktop hero, not a full-height poster. */
+            div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand) {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin-left: 0 !important;
+            }
+            .st-key-council-brand {
+                width: min(100%, 680px) !important;
+                max-width: 680px !important;
+                margin: 0 auto !important;
+            }
+            .st-key-council-brand [data-testid="stImage"] {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
         }
         @media (max-width: 768px) {
             /* Keep the full-width artwork in normal flow on phones. */
@@ -7299,9 +7333,8 @@ def run_app() -> None:
                 "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
             )
 
-    # Keep specialist/testing behavior available without competing with the
-    # normal conversation controls on every first-use visit.
-    with st.expander("⚙️ خيارات متقدمة لهذه الرسالة", expanded=False):
+    # Keep specialist controls and whole-folder upload in one optional section.
+    with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
         require_two_provider_test = bool(st.checkbox(
             "اختبار متقدم: مشاركة السياق بين نموذجين",
             value=False,
@@ -7310,11 +7343,10 @@ def run_app() -> None:
         ))
         if require_two_provider_test and len(selected_provider_keys) < 2:
             st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
+        folder_files = _render_attachment_picker()
 
-    # Keep the optional folder picker compact and put the text composer before
-    # the voice recorder. On a first-use phone visit, writing and sending a
-    # question is the primary action; voice capture remains available below.
-    folder_files = _render_attachment_picker()
+    # The normal text composer is the primary action; optional voice capture
+    # and saved response rooms are rendered after the message form.
     voice_submission = None
 
     # HOTFIX156: mobile-first multiline composer. Streamlit's chat_input treats
@@ -7332,7 +7364,7 @@ def run_app() -> None:
         typed_prompt = st.text_area(
             "💬 رسالة المجلس",
             placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
-            height=120,
+            height=104,
             max_chars=MAX_PROMPT_CHARS,
             help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
             key=input_key,
@@ -7351,10 +7383,6 @@ def run_app() -> None:
             voice_submission=voice_submission,
             pending_voice=pending_voice_hint,
             active_chat_id=str(chat.get("id") or ""),
-        )
-        st.caption(
-            f"الحد الأقصى للرسالة: {MAX_PROMPT_CHARS:,} حرف. "
-            "يتحدث العداد المدمج أثناء الكتابة."
         )
         if composer_state["over_limit"]:
             st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
