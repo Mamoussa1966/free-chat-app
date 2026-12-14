@@ -12056,4 +12056,4 @@ This checkpoint supersedes the earlier PR #298 Draft/unmerged notes above.
 ### Durable evidence
 - Report: `evidence/continuation/20261214-pr298-production-merge-and-ui-acceptance.md`
 - Report SHA-256: `a5f5702369bdc79a49ad05a5e02d1c51b889c49cfa4e317bd6345e538af1246f`
-- Report/branch commit: pending baseline update commit; latest Issue #79 checkpoint comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713651109
+- Report commit: `8af8f540c7f0b79f2945f5865f6b38c191c2ba08`; baseline update commit: `298233b2c43ab4c849768ab55afb79ea24189fec`; latest Issue #79 checkpoint comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713651109
