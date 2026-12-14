@@ -11855,3 +11855,12 @@ Proof boundary: the emulator validates the anonymous Streamlit DOM shell, not th
 Strict $0. No paid API/provider calls, Cloudflare/Worker mutation, secrets, permissions, billing, DNS/TLS, Supabase/Auth/RLS/database or user-data changes. G9 `CLOSED — PASS WITH RECORDED RESIDUALS` and owner decision `PUBLIC BETA — GO` remain unchanged.
 
 Evidence report: `evidence/continuation/20261214-pr293-android-webview-refresh-and-v1.0.27-release.md`.
+
+
+### Follow-up — 2026-12-14 API 23 / API 29 post-release checks
+
+API 23 automatic-update acceptance #49344377822: **SUCCESS**, including `WEBVIEW_PACKAGE_UPGRADE=DETECTED versionCode=27`, previous-release install, updated-app relaunch, checksum validation and explicit user-confirmed install.
+
+API 29 run #49344377801 failed before app launch because TCG ADB installation of the previous v1.0.26 package exceeded 120 seconds; installed version stayed 26 and MainActivity/PackageInstaller were never reached. PR #294 rebased on current Production and merged at `1e0e9a1fc502536687c7a1b46c76edfda06aacda`; it extends only that test-harness install deadline to 300 seconds and adds a narrow push trigger. PR #292 was closed as superseded. New API 29 acceptance #49346837729 is IN PROGRESS; do not mark PASS before exact-run success. No APK rebuild or release replacement occurred.
+
+Report SHA-256 after this follow-up: `70006143003a19c1542b1d25f9933ef695e4e5ea0373626fe00ee5bac6fbb4e7`.
