@@ -12012,3 +12012,48 @@ Standalone report: `evidence/continuation/20261214-pr298-mobile-acceptance-pass.
 Issue #79 acceptance comment: #7713313648; checksum clarification comment: #7713346024.
 
 No Production merge/deployment, APK rebuild/publication, provider/API calls, Production Auth/database/RLS writes, Cloudflare/Worker/account operations, secrets/permissions/billing/DNS/TLS changes or user-data mutations. Strict $0.
+
+
+---
+
+## AUTHORITATIVE ENGINEERING UPDATE — PR #298 Production merge and UI acceptance (2026-12-14)
+
+This checkpoint supersedes the earlier PR #298 Draft/unmerged notes above.
+
+### Production and merge identity
+- PR #298 is CLOSED / MERGED by head-locked squash at `bddda14fb2c5651685ec5fe98a148a8cb9e307a0`.
+- Production branch `gitops-v0.4-final` was re-read after merge and points to that exact SHA.
+- PR source head was `0dd17005767605faea8a379a357b0038dfea89a5`; exact pre-merge Production base was `a07cd820384cc726b560e8e6b43647cb6c286520`.
+- Exactly three files changed: `main.py`, `tests/browser/test_mobile_acceptance.py`, `tests/test_council_mobile_ux.py`. No Android source/APK, provider, DB, Cloudflare, secret, billing or deployment configuration was changed.
+
+### Final root-cause determination
+- The owner-authenticated runtime block before the merge proved the correct old Production checkout and a complete source bundle were active. The visible screen remained default-styled because PR #297 added only hidden source/UI-revision attestation, not a visible presentation layer.
+- The earlier fixes remain intact: #247 keeps the brand artwork in normal document flow; #277 eliminates fixed-height empty provider cards and puts text composer/Send before optional voice; #281 proves first-fold/desktop layout and retains secondary panels collapsed.
+- PR #298 adds actual visible RTL intro, styled participant/advanced grouping and a distinct composer panel. Existing widget names/keys, provider opt-in, session/auth, persistence, dispatch and voice logic remain preserved.
+- This is not a Git merge-conflict incident. Before merge the candidate was exactly 8 commits ahead / 0 behind current Production and GitHub reported it mergeable.
+
+### Acceptance on the exact PR head
+- CI #49387817718 SUCCESS.
+- Mobile/Auth #49387817703 SUCCESS, including visible computed-style assertions, composer and Send within the initial 390×844 viewport, and Auth restore/account switching.
+- Voice #49387817710 SUCCESS.
+- Isolated local RLS #49387817693 SUCCESS; Production DB was not touched.
+- Public shell #49387817784 SUCCESS; its deployed-runtime SHA sub-job was skipped for the PR and is not claimed as PASS.
+- Push CI #49387805087 SUCCESS.
+
+### Post-merge Production acceptance on `bddda14fb2c5651685ec5fe98a148a8cb9e307a0`
+- AI Council CI #49390559468 SUCCESS.
+- Mobile browser #49390559708 SUCCESS; log confirms 2 passed in 16.17 seconds.
+- Voice browser #49390559674 SUCCESS; log confirms 2 passed in 4.85 seconds.
+- HOTFIX164.15 #49390559520 SUCCESS; conditional publication job SKIPPED (no APK/release was part of this change).
+- HOTFIX164.16 #49390559601 SUCCESS.
+- HOTFIX164.17 #49390559636 SUCCESS.
+- Live Streamlit deployed-runtime SHA/source-bundle run #49390559471 remained IN_PROGRESS at the time of this checkpoint. The new authenticated runtime source identity must not be claimed until this exact run completes successfully.
+
+### Scope / safeguards
+- Strict $0 preserved. No API/provider inference, paid tool, Android APK build/release, Production Supabase/Auth/RLS/database write, Cloudflare/Worker/account change, secret/permission/billing, DNS/TLS, or user-data mutation.
+- Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
+
+### Durable evidence
+- Report: `evidence/continuation/20261214-pr298-production-merge-and-ui-acceptance.md`
+- Report SHA-256: `a5f5702369bdc79a49ad05a5e02d1c51b889c49cfa4e317bd6345e538af1246f`
+- Report/branch commit: pending baseline update commit; latest Issue #79 checkpoint comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713651109
