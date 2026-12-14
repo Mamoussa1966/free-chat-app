@@ -13,10 +13,10 @@ from hotfix16430_deployment_attestation import (
     compute_source_bundle,
     compute_v26_3_module_fingerprints,
     get_supabase_auth_enabled_setting_status,
-    build_public_runtime_identity,
     build_runtime_deployment_attestation,
     runtime_attestation_matches_current_checkout,
 )
+from public_runtime_identity import build_public_runtime_identity
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -251,6 +251,7 @@ def test_public_runtime_identity_exposes_only_allowlisted_source_metadata(tmp_pa
         target = tmp_path / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("public-probe:" + rel, encoding="utf-8")
+    (tmp_path / "public_runtime_identity.py").write_text("probe module", encoding="utf-8")
 
     production_sha = "d" * 40
     monkeypatch.setattr(
@@ -267,11 +268,13 @@ def test_public_runtime_identity_exposes_only_allowlisted_source_metadata(tmp_pa
     assert report["observed_git_commit_source"] == "git_rev_parse_HEAD"
     assert report["source_bundle_complete"] is True
     assert len(report["source_bundle_sha256"]) == 64
+    assert len(report["public_runtime_probe_module_sha256"]) == 64
     assert report["result"] == "PASS"
     assert set(report) == {
         "schema", "repository", "expected_deployment_branch", "generated_at_utc",
         "observed_git_commit_sha", "observed_git_commit_source",
-        "source_bundle_sha256", "source_bundle_complete", "result",
+        "source_bundle_sha256", "source_bundle_complete",
+        "public_runtime_probe_module_sha256", "result",
     }
     serialized = json.dumps(report, sort_keys=True)
     for forbidden in ("process_id", "process_started_at", "SUPABASE", "API_KEY", "secret"):
@@ -283,6 +286,7 @@ def test_public_runtime_identity_fails_closed_when_source_bundle_is_incomplete(t
         target = tmp_path / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("partial:" + rel, encoding="utf-8")
+    (tmp_path / "public_runtime_identity.py").write_text("probe module", encoding="utf-8")
     monkeypatch.setattr(
         deployment_attestation,
         "_commit_from_git",
