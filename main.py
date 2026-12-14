@@ -57,7 +57,7 @@ from hotfix16430_deployment_attestation import (
     build_runtime_deployment_attestation,
     runtime_attestation_matches_current_checkout,
 )
-from public_runtime_identity import build_public_runtime_identity
+from public_runtime_identity import build_public_runtime_identity, MAIN_ROOM_UI_REVISION
 from conversation_repository import AccountIdentity, OwnedConversationSnapshot, ConversationRepositoryError
 from supabase_auth import SupabaseAuthError
 from supabase_conversation_repository import SupabaseConversationRepository
@@ -5203,6 +5203,7 @@ def _build_runtime_diagnostics_payload(
     # identifiers, secrets, Auth/session state, and user data are intentionally omitted.
     source_identity = {
         "schema": "ai-council-runtime-source-identity/v1",
+        "main_room_ui_revision": MAIN_ROOM_UI_REVISION,
         "observed_git_commit_sha": observed_commit,
         "observed_git_commit_source": observed_commit_source,
         "observed_git_commit_from_git": observed_commit_source == "git_rev_parse_HEAD",
@@ -5495,7 +5496,8 @@ def _render_main_room_shell() -> None:
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
         }
-        </style>""",
+        </style>"""
+        f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>",
         width="stretch",
     )
 
