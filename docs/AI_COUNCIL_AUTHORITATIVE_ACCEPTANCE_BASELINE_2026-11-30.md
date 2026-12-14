@@ -11864,3 +11864,18 @@ API 23 automatic-update acceptance #49344377822: **SUCCESS**, including `WEBVIEW
 API 29 run #49344377801 failed before app launch because TCG ADB installation of the previous v1.0.26 package exceeded 120 seconds; installed version stayed 26 and MainActivity/PackageInstaller were never reached. PR #294 rebased on current Production and merged at `1e0e9a1fc502536687c7a1b46c76edfda06aacda`; it extends only that test-harness install deadline to 300 seconds and adds a narrow push trigger. PR #292 was closed as superseded. New API 29 acceptance #49346837729 is IN PROGRESS; do not mark PASS before exact-run success. No APK rebuild or release replacement occurred.
 
 Report SHA-256 after this follow-up: `70006143003a19c1542b1d25f9933ef695e4e5ea0373626fe00ee5bac6fbb4e7`.
+
+
+---
+
+## 2026-12-14 — PR #295 WebView syntax compatibility, Android v1.0.28, and PR #296 API 29 acceptance parser
+
+- PR #295 merged at Production SHA `9903bcb2a107be9055bed6fa0a2879a15f4b8f52`; it detects optional chaining/nullish coalescing support instead of relying only on ES-module support, records WebView provider/version, stops pointless DOM polling for unsupported engines, and exposes the compatibility panel/Open Browser fallback.
+- Official immutable owner-signed Android release `1.0.28` / versionCode 28: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.28. APK size 2,194,316 bytes; SHA-256 `ca75ee0f8b6bf6e07e9c748f6ad90660d5137f9dfc8b7fd32d2eb6f762ca17dd`; owner signer certificate match PASS.
+- Production CI #49354499760, HOTFIX164.15 #49354499759, HOTFIX164.16 #49354499844, HOTFIX164.17 #49354499732, Android APK #49354499386, and catalog acceptance #49354499402 succeeded.
+- API 23 in-app update #49355649507 succeeded through explicit user-confirmed installation of versionCode 28 and showed the compatibility panel/Open Browser action for its unsupported legacy WebView.
+- API 29 update run #49355649296 installed versionCode 28 and relaunched the app; its reported failure was a test-parser false negative. WorkManager logged SystemJobScheduler creation and a scheduled work ID, but the parser required `,jId=` while Android 10 AOSP `dumpsys jobscheduler` uses `JOB #...` lines.
+- PR #296 corrected only the API 29 acceptance parser and added a direct regression test for both formats plus an unrelated-package negative case. Merged at Production HEAD `1d004ace8b457541428f18aea1e3f27b9543091b`. PR CI: 1,338 passed / 3 skipped; public Streamlit shell check PASS.
+- Production API 29 rerun #49368590055 is IN_PROGRESS at this evidence capture; do not mark PASS before that exact run concludes SUCCESS. The physical handset's installed package/WebView provider remains NOT_REMOTELY_OBSERVED.
+- Authenticated hosted Streamlit runtime SHA/bundle remains NOT_PROVEN. Strict $0; no Cloudflare/Worker, Streamlit access-policy, secret, permission, billing, DNS/TLS, Supabase/Auth/RLS/database, or user-data changes. Owner decision `PUBLIC BETA — GO`, G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
+- Standalone report: `evidence/continuation/20261214-pr295-v1.0.28-webview-js-compat-and-api29-parser.md`; SHA-256 `516823b4f1bc9cd59e4e63166afa32271dcfd7c4f0302023d42e7a3aa60156c9`.
