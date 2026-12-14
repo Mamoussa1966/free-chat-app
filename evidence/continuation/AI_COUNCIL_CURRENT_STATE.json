@@ -9,7 +9,7 @@
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "0e4e14c3a716017d653134f3334eb4d364a3bfcb",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7691405679,
+    "latest_issue_comment_before_this_snapshot": 7691467115,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -47,22 +47,22 @@
       "latest_cloudflare_reference": "Existing Current State G9 residual remains PARTIAL_UNVERIFIED on report Production SHA 0adccfcd8a321ef0ace7748c83f29140eb346b99; no new Cloudflare probe or test was run for this URL-reference task."
     },
     "latest_issue_79_comment_before_this_snapshot": 7579895669,
-    "baseline_update_commit": "bb8c950261ecccc5d23040fc6747b25eef195fcc",
+    "baseline_update_commit": "61bb767784131bac235e688be874fa641ce178ec",
     "continuity_protocol_update_commit": "c56c184ff37fcc59fa87729f73990c3c4f084623",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "80358e15c0b0a6a98484e7505a41ec28d11cd77c",
-    "latest_issue_79_comment_id": 7691405679,
+    "latest_issue_79_comment_id": 7691467115,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
     "report_sha256": "327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f",
     "latest_issue_comment_before_snapshot": 7598425430,
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691405679",
-    "latest_baseline_blob_sha_after_sync": "3af8188fcfbbc0a75e53ce7d23a0d644d29ab837",
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
+    "latest_baseline_blob_sha_after_sync": "1f86e3a94c5cf45cd747d499298051b166d18b12",
     "latest_continuity_protocol_blob_sha_after_sync": "c75890c0ef26c8609e55c2763e91872a0d60ac54",
     "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
-    "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691405679",
+    "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
     "latest_report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
     "latest_report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
     "latest_report_commit": "4f0b13d26b48f4c1a93c9848df9e2cd62e04c256",
@@ -1243,13 +1243,16 @@
       "result": "Root cause was composer ordering from PR #120 plus fixed-height empty rooms. PR #277 moved voice/results after the main composer and hid empty provider cards. All six exact Production post-merge workflows PASS.",
       "report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
       "report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
-      "issue79_comment_id": 7691405679,
+      "issue79_comment_id": 7691467115,
       "do_not_repeat_successful_checks_without_relevant_change": true,
       "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED",
       "no_apk_rebuild_or_version_bump": true,
       "strict_zero_dollar": true,
       "no_closed_gate_reopen": true,
-      "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff"
+      "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff",
+      "issue79_main_checkpoint_comment_id": 7691405679,
+      "issue79_digest_correction_comment_id": 7691467115,
+      "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115"
     }
   ],
   "zero_cost_and_safety": {
@@ -1555,7 +1558,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7691405679,
+  "latest_issue_79_comment_id": 7691467115,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2384,7 +2387,7 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "bb8c950261ecccc5d23040fc6747b25eef195fcc",
+  "baseline_update_commit": "61bb767784131bac235e688be874fa641ce178ec",
   "continuity_protocol_update_commit": "040c97105d068c282a258344126bfd7230a007a7",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -3147,7 +3150,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7691405679,
+  "latest_issue_comment_id": 7691467115,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4080,10 +4083,10 @@
     "pre_change_production_sha": "1c608133288e23b55ff4f22313339097a1a0f587",
     "pr": 277,
     "feature_head": "6f027661184c86b0a628b3cf286e773d28c13498",
-    "issue_79_comment_id": 7691405679,
-    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691405679",
-    "baseline_blob_after_sync": "3af8188fcfbbc0a75e53ce7d23a0d644d29ab837",
-    "baseline_update_commit": "bb8c950261ecccc5d23040fc6747b25eef195fcc",
+    "issue_79_comment_id": 7691467115,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
+    "baseline_blob_after_sync": "1f86e3a94c5cf45cd747d499298051b166d18b12",
+    "baseline_update_commit": "61bb767784131bac235e688be874fa641ce178ec",
     "standalone_report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
     "standalone_report_sha256": "ac441825f849d068dc151d926cc5b61a638d790fcdbe9b568451c1f77b955105",
     "report_commit": "20cdec4759e3defa400a1c74da5626b7c10d42ae",
@@ -4119,7 +4122,9 @@
     "worker_or_billing_changes": 0,
     "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED",
     "closed_gates_reopened": false,
-    "report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327"
+    "report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
+    "issue_79_main_checkpoint_comment_id": 7691405679,
+    "issue_79_digest_correction_comment_id": 7691467115
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4734,8 +4739,8 @@
     "result": "All six Production post-merge workflows SUCCESS; AI Council CI and HOTFIX164.15/.16/.17 each 1,327 passed / 3 skipped; Mobile 1 passed; Voice 2 passed.",
     "report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
     "report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
-    "issue79_comment_id": 7691405679,
-    "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691405679",
+    "issue79_comment_id": 7691467115,
+    "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
     "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED; do not claim live process activation from CI alone",
     "no_apk_rebuild": true,
     "android_version": "1.0.24 unchanged",
@@ -4744,9 +4749,11 @@
     "no_production_database_auth_rls_mutation": true,
     "no_cloudflare_worker_secret_permission_billing_change": true,
     "no_closed_gate_reopen": true,
-    "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff"
+    "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff",
+    "issue79_main_checkpoint_comment_id": 7691405679,
+    "digest_correction_comment_id": 7691467115
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691405679",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -4865,7 +4872,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691405679",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -4935,8 +4942,8 @@
     "result": "All six Production post-merge workflows SUCCESS; AI Council CI and HOTFIX164.15/.16/.17 each 1,327 passed / 3 skipped; Mobile 1 passed; Voice 2 passed.",
     "report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
     "report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
-    "issue79_comment_id": 7691405679,
-    "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691405679",
+    "issue79_comment_id": 7691467115,
+    "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
     "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED; do not claim live process activation from CI alone",
     "no_apk_rebuild": true,
     "android_version": "1.0.24 unchanged",
@@ -4945,6 +4952,8 @@
     "no_production_database_auth_rls_mutation": true,
     "no_cloudflare_worker_secret_permission_billing_change": true,
     "no_closed_gate_reopen": true,
-    "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff"
+    "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff",
+    "issue79_main_checkpoint_comment_id": 7691405679,
+    "digest_correction_comment_id": 7691467115
   }
 }
