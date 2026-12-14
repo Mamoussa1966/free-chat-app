@@ -4500,7 +4500,7 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             return
 
         for message in messages:
-            displayed_model = str(message.get("executed_model") or message.get("model", "")).strip()
+            displayed_model = str(message.get('executed_model') or message.get('model', '')).strip()
             executed_model = str(message.get("executed_model") or "").strip()
             attempted_models = [
                 str(model).strip()
@@ -4525,8 +4525,8 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             st.caption(f"الجولة {message.get('round', '?')} · رد عضو المجلس")
             with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):
                 request_id = str(message.get("request_id") or "").strip()
-                if request_id:
-                    st.caption(f"Request ID: {request_id}")
+                prefix = f"Request ID = `{request_id}` · " if request_id else ""
+                st.caption(f"{prefix}Round {message.get('round', '?')} · Official API · `{executed_model or displayed_model}`")
                 st.caption(f"النموذج المنفذ: {executed_model or displayed_model}")
                 if message.get("mode") == "official":
                     st.caption("قناة التنفيذ: Official API")
@@ -7300,7 +7300,7 @@ def run_app() -> None:
             ))
         else:
             selected_provider_keys = ()
-            st.caption("لا توجد نماذج مؤهلة الآن. يمكنك حفظ الرسالة دون إرسالها إلى أي مزوّد.")
+            st.caption("لا توجد نماذج مؤهلة للإرسال الآن. يمكنك حفظ الرسالة دون إرسالها إلى أي مزوّد.")
         if save_without_ai:
             selected_provider_keys = ()
             st.caption("الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.")
