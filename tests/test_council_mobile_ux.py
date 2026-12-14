@@ -450,8 +450,19 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     assert "height=None" not in ai_room
     assert "height=500, border=True" not in ai_room
 
-    # A new conversation sizes the voice/user panel to its actual contents.
+    # A new conversation sizes the optional voice/user panel to its actual contents.
     assert 'height=500 if user_messages else "content"' in user_room
     assert "height=None" not in user_room
     assert "height=500, border=True" not in user_room
+
+    # The normal text composer is the first-use primary action. Voice capture
+    # and result rooms must be rendered after the form, not before the textarea.
+    run_start = source.index("def run_app()")
+    run_app = source[run_start:]
+    participant_picker = run_app.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
+    advanced_picker = run_app.index('with st.expander("⚙️ خيارات متقدمة لهذه الرسالة", expanded=False):')
+    composer_form = run_app.index("    with st.form(", advanced_picker)
+    voice_rooms = run_app.index("    voice_submission = _render_agent_rooms(", composer_form)
+    assert participant_picker < advanced_picker < composer_form < voice_rooms
+    assert "voice_submission = None" in run_app[advanced_picker:composer_form]
 
