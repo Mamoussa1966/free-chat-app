@@ -412,3 +412,33 @@ def test_account_cloudflare_and_privacy_details_are_sidebar_only():
     assert "🔐 الحساب:" not in run_app
     assert "Cloudflare Workers AI" not in run_app
     assert "Gemini Free Tier" not in run_app
+
+def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+
+    agent_start = source.index("def _render_agent_rooms(")
+    ai_start = source.index("def _render_ai_room(", agent_start)
+    result_start = source.index("def _render_result_line(", ai_start)
+    agent = source[agent_start:ai_start]
+    ai_room = source[ai_start:result_start]
+
+    user_start = source.index("def _render_user_room(")
+    user_end = source.index("def _display_safe_agent_content(", user_start)
+    user_room = source[user_start:user_end]
+
+    # First-use pages must not render a waiting card for each unselected seat.
+    assert "active_seats = []" in agent
+    assert "if has_saved_messages or has_latest_result:" in agent
+    assert 'st.subheader("إجابات أعضاء المجلس")' in agent
+    assert agent.index("if active_seats:") < agent.index("st.columns(2, gap=")
+
+    # Guard before the card is created, and use content height for result-only states.
+    assert "if not messages and latest_result is None:" in ai_room
+    assert ai_room.index("if not messages and latest_result is None:") < ai_room.index("with st.container(")
+    assert "height=500 if messages else None" in ai_room
+    assert "height=500, border=True" not in ai_room
+
+    # A new conversation sizes the voice/user panel to its actual contents.
+    assert "height=500 if user_messages else None" in user_room
+    assert "height=500, border=True" not in user_room
+
