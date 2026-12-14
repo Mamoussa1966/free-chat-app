@@ -7,6 +7,7 @@ on:
     paths:
       - "main.py"
       - "hotfix16430_deployment_attestation.py"
+      - "public_runtime_identity.py"
       - "tests/test_hotfix16430_deployment_attestation.py"
       - "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
       - "android/tools/check_android_source.py"
