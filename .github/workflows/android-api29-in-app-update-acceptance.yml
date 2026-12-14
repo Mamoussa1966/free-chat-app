@@ -3,6 +3,14 @@ name: AI Council Android API 29 In-App Update Acceptance
 on:
   # Run only after the protected Production APK pipeline has built, verified,
   # passed Android 15 acceptance, and published the owner-signed release.
+  # Also run this narrowly scoped acceptance after changes to its emulator
+  # harness on protected Production, without rebuilding or publishing an APK.
+  push:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - ".github/scripts/verify_android_auto_update.py"
+      - ".github/workflows/android-api29-in-app-update-acceptance.yml"
   workflow_run:
     workflows:
       - "AI Council Android APK"
@@ -23,7 +31,7 @@ concurrency:
 jobs:
   android-api29-in-app-update:
     name: Verify owner-signed in-app update and PackageInstaller on Android 10/API 29
-    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/gitops-v0.4-final') }}
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/gitops-v0.4-final') || (github.event_name == 'push' && github.ref == 'refs/heads/gitops-v0.4-final') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
