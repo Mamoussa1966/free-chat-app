@@ -7310,7 +7310,7 @@ def run_app() -> None:
     # Hidden UI contract marker: no visible layout change; identifies the rendered
     # authenticated main room independently from the generic Streamlit shell.
     st.markdown(
-        f"<span id=\'ai-council-main-room-ui-revision\' data-revision=\'{MAIN_ROOM_UI_REVISION}\' hidden aria-hidden=\'true\'></span>",
+        f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>",
         unsafe_allow_html=True,
     )
     st.title("غرفة المجلس")
