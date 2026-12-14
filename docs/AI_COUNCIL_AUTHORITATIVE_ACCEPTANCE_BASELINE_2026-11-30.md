@@ -11757,3 +11757,17 @@ The report file stored on the evidence branch is the authoritative byte sequence
 
 
 **Issue #79 checkpoint:** https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7695067412 — comment 7695067412 records PR #287 merge, exact Production SHA, CI outcomes, and the still-separate live-runtime proof boundary.
+
+
+---
+
+## 2026-12-14 — exact Production live-runtime probe outcome after PR #287
+
+- **Workflow:** [#49262002129](https://github.com/Mamoussa1966/free-chat-app/actions/runs/49262002129) completed `FAIL` after 19 attempts over the configured 540-second deployment wait.
+- **Sanitized result:** `/healthz=200 OK`; `production_head_before=e03dd75b3c5037ec3b69e7271a84022a2f3c3d98`; `production_head_after=NOT_READ`; runtime SHA/source and source-bundle digest all `NOT_PROVEN`; `source_bundle_complete=false`; `failure_code=TimeoutError`.
+- **Method boundary:** the production workflow script explicitly uses a fresh anonymous Playwright browser. It waits for the public `?runtime_probe=1` schema marker and never authenticates. The timeout is consistent with the previously established Streamlit Community Cloud hosting-login boundary before the Python runtime mounts. It does not prove stale production code, a bundle mismatch, or an authenticated UI regression. Health HTTP 200 is not an identity attestation.
+- **Authenticated browser path:** a saved Streamlit-specific browser context exists in the connected browser tooling, but profile metadata does not list Streamlit as a confirmed signed-in site. The owner confirmed that the intended context is signed in. The only available interactive action to launch and use that context is explicitly metered against the TinyFish wallet, so it was **not used** under the strict zero-dollar / no paid automation constraint. GitHub repository access does not expose Streamlit browser cookies or import the authenticated browser context into Actions.
+- **Current classification:** `HOSTED_STREAMLIT_RUNTIME_SHA_AND_BUNDLE_NOT_PROVEN`. Expected exact values remain Git SHA `e03dd75b3c5037ec3b69e7271a84022a2f3c3d98` and HOTFIX164.30 nine-file bundle `23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341`.
+- **No retry / no mutation:** no workflow rerun, paid automation, provider/API call, Cloudflare/Worker or Streamlit access-policy change, secret/permission/billing change, Production DB/Auth/RLS mutation, or Android/APK change. Do not repeat successful CI, mobile, voice or local RLS suites. Owner release decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
+- **Updated standalone report:** `evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md`; SHA-256 `15e5f7fe38acb9e0e2b9ed9bdb284069a349828af361528706258ff29d830ef2`; latest report commit `9cb7993a1999a12b66ea17880802708e225c3e65`.
+
