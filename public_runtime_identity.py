@@ -11,6 +11,7 @@ import hotfix16430_deployment_attestation as attestation
 
 
 SCHEMA = "ai-council-public-runtime-identity/v1"
+MAIN_ROOM_UI_REVISION = "council-main-room-v2-20261214"
 
 
 def build_public_runtime_identity(root: Path | str | None = None) -> dict:
@@ -59,6 +60,7 @@ def build_public_runtime_identity(root: Path | str | None = None) -> dict:
     )
     return {
         "schema": SCHEMA,
+        "main_room_ui_revision": MAIN_ROOM_UI_REVISION,
         "repository": attestation.REPOSITORY,
         "expected_deployment_branch": attestation.EXPECTED_BRANCH,
         "generated_at_utc": generated_at.isoformat(timespec="seconds"),
