@@ -5501,8 +5501,8 @@ def _render_main_room_shell() -> None:
            It changes presentation only; Streamlit widgets retain their keys and behavior. */
         .st-key-council-room-intro {
             direction: rtl;
-            margin: 0.7rem 0 1rem;
-            padding: clamp(1rem, 2.7vw, 1.45rem);
+            margin: 0.35rem 0 0.55rem;
+            padding: clamp(0.65rem, 1.8vw, 1rem);
             border: 1px solid rgba(100, 116, 139, 0.22);
             border-radius: 22px;
             background:
@@ -5583,19 +5583,39 @@ def _render_main_room_shell() -> None:
             box-shadow: 0 5px 14px rgba(13, 148, 136, 0.17);
         }
         @media (max-width: 768px) {
+            /* Keep the title informative but compact so the Send action stays in the first fold. */
             .st-key-council-room-intro {
-                margin: 0.5rem 0 0.8rem;
-                padding: 0.9rem 1rem;
-                border-radius: 18px;
-            }
-            .st-key-council-participant-panel {
-                padding: 0.2rem 0.65rem 0.4rem;
+                margin: 0.2rem 0 0.35rem;
+                padding: 0.48rem 0.8rem;
                 border-radius: 16px;
             }
+            .st-key-council-room-intro .council-room-eyebrow {
+                margin: 0 0 0.08rem;
+                padding: 0.12rem 0.5rem;
+                font-size: 0.62rem;
+            }
+            .st-key-council-room-intro h1 {
+                margin: 0 !important;
+                font-size: 1.35rem !important;
+                line-height: 1.2 !important;
+            }
+            .st-key-council-room-intro [data-testid="stCaptionContainer"] {
+                margin: 0 !important;
+                font-size: 0.80rem;
+                line-height: 1.32;
+            }
+            .st-key-council-participant-panel {
+                margin: 0.12rem 0 0.3rem;
+                padding: 0.08rem 0.48rem 0.12rem;
+                border-radius: 14px;
+            }
             .st-key-council-composer-panel {
-                margin: 0.6rem 0 0.9rem;
-                padding: 0.75rem;
-                border-radius: 18px;
+                margin: 0.35rem 0 0.65rem;
+                padding: 0.55rem;
+                border-radius: 16px;
+            }
+            .st-key-council-advanced-panel {
+                margin: 0.05rem 0 0.25rem;
             }
         }
         </style>"""
@@ -7478,7 +7498,7 @@ def run_app() -> None:
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
     with st.container(key="council-participant-panel"):
-        with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):
+        with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
             save_without_ai = bool(st.checkbox(
                 "حفظ الرسالة فقط دون إرسالها إلى نموذج",
                 value=False,
