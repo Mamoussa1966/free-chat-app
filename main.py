@@ -5496,7 +5496,8 @@ def _render_main_room_shell() -> None:
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
         }
-        </style>""",
+        </style>"""
+        f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>",
         width="stretch",
     )
 
@@ -7307,12 +7308,6 @@ def run_app() -> None:
         "storage_enabled": storage_enabled,
     }
     _render_main_room_shell()
-    # Hidden UI contract marker: no visible layout change; identifies the rendered
-    # authenticated main room independently from the generic Streamlit shell.
-    st.markdown(
-        f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>",
-        unsafe_allow_html=True,
-    )
     st.title("غرفة المجلس")
     st.caption("اختر المشاركين في هذه الرسالة، ثم اكتب سؤالك لإرساله إلى المجلس.")
     if (
