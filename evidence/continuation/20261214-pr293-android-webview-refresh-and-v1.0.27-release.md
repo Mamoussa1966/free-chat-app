@@ -58,3 +58,13 @@ The emulator verifies fresh WebView network navigation and the Streamlit DOM she
 ## Safety and frozen decisions
 
 Strict $0. No paid APIs, provider inference, Cloudflare/Worker mutation, secrets, account permissions, billing, DNS/TLS, Supabase Auth/RLS/database or user-data changes. No TLS bypass, cookie/storage clearing or silent PackageInstaller action. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
+
+
+## Post-release follow-up — API 23 and API 29
+
+- Android API 23 automatic-update acceptance #49344377822: **SUCCESS**. Evidence reports previous-release install, MainActivity launch, updated-app relaunch, API 23 WebView compatibility warning, periodic work registration, automatic discovery/download/checksum validation and user-confirmed install all PASS. Log records `WEBVIEW_PACKAGE_UPGRADE=DETECTED versionCode=27`.
+- Android 10/API 29 acceptance #49344377801: **FAIL before product launch**. The TCG-backed emulator's previous owner-signed v1.0.26 APK install exceeded the harness's 120-second `adb install --no-streaming` deadline; installed version remained 26 and MainActivity/PackageInstaller were never reached. This is a harness timeout, not an app or signature failure.
+- The original PR #292 correction was rebased onto current Production as PR #294, merged at `1e0e9a1fc502536687c7a1b46c76edfda06aacda`. It changes only the API29 harness install deadline to 300 seconds and adds a narrow Production push trigger. PR #292 was closed as superseded.
+- The new API 29 updater acceptance #49346837729 is **IN PROGRESS** against Production HEAD `1e0e9a1fc502536687c7a1b46c76edfda06aacda`; do not claim PASS until that run concludes successfully.
+- PR #294 exact-head AI Council CI: 1,337 passed / 3 skipped. Its public shell check passed; authenticated runtime SHA remained skipped.
+- No APK rebuild or release replacement was caused by PR #294. The immutable v1.0.27 APK and SHA-256 remain unchanged.
