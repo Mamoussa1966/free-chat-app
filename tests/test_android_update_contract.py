@@ -747,6 +747,7 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "[contenteditable=true]" in safe_probe
     assert "input[type=file]" in safe_probe
     assert "audio,video" in safe_probe
+    assert "srcObject" in safe_probe
     assert "إيقاف التسجيل" in safe_probe
     assert "activeEditor" in safe_probe
 
