@@ -162,7 +162,7 @@ required_source_fragments = [
     'WEBVIEW_FOREGROUND_REFRESH=STARTED',
     'unsent_user_content_or_active_media',
     'WEBVIEW_STATE_RESTORE_SKIPPED=process_recreated',
-    'WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE',
+    'finishFreshWebViewLoad("COMPLETE")',
 ]
 for fragment in required_source_fragments:
     assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
