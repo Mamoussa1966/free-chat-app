@@ -53,7 +53,11 @@ from backup_restore import (
     restore_only_missing_conversations,
 )
 from conversation_v25_runtime import ensure_v25_store, reconcile_request, authoritative_audit, sync_v26_message_record
-from hotfix16430_deployment_attestation import build_runtime_deployment_attestation
+from hotfix16430_deployment_attestation import (
+    build_public_runtime_identity,
+    build_runtime_deployment_attestation,
+    runtime_attestation_matches_current_checkout,
+)
 from conversation_repository import AccountIdentity, OwnedConversationSnapshot, ConversationRepositoryError
 from supabase_auth import SupabaseAuthError
 from supabase_conversation_repository import SupabaseConversationRepository
@@ -7128,7 +7132,46 @@ def _render_technical_audit_sidebar(
                 _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
                 st.json(regression_report)
 
+def _render_public_runtime_identity_probe() -> bool:
+    """Serve only non-sensitive deployment identity before the normal Auth gate.
+
+    The exact query flag is an intentional public diagnostic. It does not read
+    sessions, conversations, secrets, or model configuration and makes no
+    network/provider calls. All ordinary application routes retain Auth.
+    """
+    try:
+        requested = str(st.query_params.get("runtime_probe", "")).strip()
+    except Exception:
+        requested = ""
+    if requested != "1":
+        return False
+
+    try:
+        payload = build_public_runtime_identity()
+    except Exception as exc:
+        payload = {
+            "schema": "ai-council-public-runtime-identity/v1",
+            "repository": "Mamoussa1966/free-chat-app",
+            "expected_deployment_branch": "gitops-v0.4-final",
+            "result": "NOT_PROVEN",
+            "error_type": type(exc).__name__,
+        }
+
+    st.title("AI Council — Runtime Identity")
+    st.caption(
+        "فحص عام للقراءة فقط: بصمة المصدر المنشور. لا يقرأ جلسات أو محادثات "
+        "أو أسرارًا، ولا يستدعي أي مزود."
+    )
+    st.code(json.dumps(payload, ensure_ascii=False, sort_keys=True), language="json")
+    st.stop()
+    return True
+
+
 def run_app() -> None:
+    # The public runtime probe returns before Auth, conversation hydration,
+    # provider setup, or any normal application lifecycle.
+    if _render_public_runtime_identity_probe():
+        return
     # Supabase Auth is opt-in until the real Auth/PostgREST acceptance gate passes.
     auth_gate = ensure_supabase_auth(st)
     if auth_gate is False:
