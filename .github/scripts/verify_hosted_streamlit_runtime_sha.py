@@ -38,10 +38,15 @@ def utc_now() -> str:
 
 
 def fetch_json(url: str, user_agent: str) -> tuple[int, dict]:
-    request = Request(
-        url,
-        headers={"Accept": "application/json", "User-Agent": user_agent},
-    )
+    headers = {"Accept": "application/json", "User-Agent": user_agent}
+    # Public GitHub API requests from a busy shared runner can exhaust the
+    # anonymous IP quota. Use only the runner's ephemeral read-only token for
+    # api.github.com; never send it to the Streamlit host or log its value.
+    if urlsplit(url).hostname == "api.github.com":
+        token = str(os.environ.get("GITHUB_TOKEN") or "").strip()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+    request = Request(url, headers=headers)
     with urlopen(request, timeout=20) as response:
         payload = json.loads(response.read(16_384).decode("utf-8"))
         return response.status, payload
