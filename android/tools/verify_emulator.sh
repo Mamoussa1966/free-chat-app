@@ -243,6 +243,43 @@ fi
 grep -E 'mResumedActivity|topResumedActivity' artifacts/android-emulator/activity-state.txt | grep -F 'com.mamoussa.aicouncil'
 echo "ANDROID_APP_WINDOW_DRAWN=PASS" >> artifacts/android-emulator/emulator-result.txt
 echo "STREAMLIT_DOM_ACCEPTANCE=PASS" >> artifacts/android-emulator/emulator-result.txt
+
+# Reproduce a live handset return from background. The WebView must fetch fresh
+# hosted content after the threshold, without clearing cookies or local DOM storage.
+adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/webview-before-background-refresh.txt
+adb logcat -c
+adb shell input keyevent KEYCODE_HOME
+sleep 17
+adb shell am start -n com.mamoussa.aicouncil/.MainActivity \
+  > artifacts/android-emulator/activity-resume-launch.txt 2>&1
+refresh_started=0
+refresh_completed=0
+for attempt in $(seq 1 90); do
+  adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/webview-foreground-refresh-log.txt
+  if grep -F 'WEBVIEW_FOREGROUND_REFRESH=STARTED' artifacts/android-emulator/webview-foreground-refresh-log.txt >/dev/null; then
+    refresh_started=1
+  fi
+  if [[ "$refresh_started" == "1" ]] \
+      && grep -F 'WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE' artifacts/android-emulator/webview-foreground-refresh-log.txt >/dev/null \
+      && grep -F 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;appTitle=true;notFound=false' artifacts/android-emulator/webview-foreground-refresh-log.txt >/dev/null; then
+    refresh_completed=1
+    break
+  fi
+  sleep 2
+done
+if [[ "$refresh_started" != "1" || "$refresh_completed" != "1" ]]; then
+  echo "WEBVIEW_FOREGROUND_REFRESH=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  echo "WEBVIEW_FRESH_NETWORK_LOAD=FAIL" >> artifacts/android-emulator/emulator-result.txt
+  adb shell dumpsys activity activities > artifacts/android-emulator/activity-state-refresh-failure.txt 2>&1 || true
+  adb exec-out screencap -p > artifacts/android-emulator/foreground-refresh-failure.png || true
+  adb logcat -d -t 10000 > artifacts/android-emulator/foreground-refresh-logcat.txt 2>&1 || true
+  echo "ANDROID_EMULATOR_BLOCKED: WebView did not complete a fresh, rendered foreground refresh."
+  exit 1
+fi
+echo "WEBVIEW_FOREGROUND_REFRESH=PASS" >> artifacts/android-emulator/emulator-result.txt
+echo "WEBVIEW_FRESH_NETWORK_LOAD=PASS" >> artifacts/android-emulator/emulator-result.txt
+cp artifacts/android-emulator/webview-foreground-refresh-log.txt artifacts/android-emulator/webview-acceptance-log.txt
+
 adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/installed-package-state.txt
 grep -F "versionCode=$release_version_code" artifacts/android-emulator/installed-package-state.txt
 adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt

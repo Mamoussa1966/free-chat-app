@@ -150,11 +150,38 @@ required_source_fragments = [
     'handler.cancel()',
     'request.getOrigin()',
     'request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE})',
+    'STATE_PROCESS_INSTANCE',
+    'PROCESS_INSTANCE_ID',
+    'WEBVIEW_REFRESH_AFTER_BACKGROUND_MS',
+    'SAFE_WEBVIEW_REFRESH_SCRIPT',
+    'SystemClock.elapsedRealtime()',
+    'maybeRefreshWebViewAfterForeground(backgroundDurationMs)',
+    'WebSettings.LOAD_NO_CACHE',
+    'WebSettings.LOAD_DEFAULT',
+    'WEBVIEW_FOREGROUND_REFRESH=CHECKING_SAFE_TO_RELOAD',
+    'WEBVIEW_FOREGROUND_REFRESH=STARTED',
+    'unsent_user_content_or_active_media',
+    'WEBVIEW_STATE_RESTORE_SKIPPED=process_recreated',
+    'rendered ? "COMPLETE" : (errorPage ? "FAILED" : "TIMEOUT")',
 ]
 for fragment in required_source_fragments:
     assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
 
 assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-native bridge."
+assert "webView.clearCache(" not in source, "A UI refresh must not clear WebView storage."
+assert "cookieManager.removeAllCookies(" not in source, "A UI refresh must preserve authenticated cookies."
+assert "document.querySelectorAll('textarea,input[type=text]" in source, (
+    "Foreground refresh must protect unsubmitted text fields."
+)
+assert "document.querySelectorAll('input[type=file]')" in source, (
+    "Foreground refresh must protect selected attachments."
+)
+assert "document.querySelectorAll('audio,video')" in source, (
+    "Foreground refresh must protect active media."
+)
+assert "media[m].srcObject" in source, (
+    "Foreground refresh must preserve a live MediaRecorder preview."
+)
 
 update_manager = UPDATE_MANAGER.read_text(encoding="utf-8")
 required_update_fragments = [

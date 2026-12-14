@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -34,6 +35,7 @@ import android.webkit.DownloadListener;
 import android.net.http.SslError;
 
 import java.util.Locale;
+import java.util.UUID;
 
 public final class MainActivity extends Activity {
     // Streamlit's native origin avoids the React Router 404 caused by the proxied browser origin.
@@ -55,6 +57,35 @@ public final class MainActivity extends Activity {
     private static final int AUDIO_PERMISSION_REQUEST = 4102;
     private static final int UPDATE_NOTIFICATION_PERMISSION_REQUEST = 4103;
     private static final String STATE_WEB_VIEW = "ai_council_web_view";
+    private static final String STATE_PROCESS_INSTANCE = "ai_council_process_instance";
+    private static final String PROCESS_INSTANCE_ID = UUID.randomUUID().toString();
+    private static final long WEBVIEW_REFRESH_AFTER_BACKGROUND_MS = 15_000L;
+    // Refresh only when the WebView has no unsubmitted text, selected files, or active media.
+    // Keep this ES5-compatible for the API 23 compatibility route.
+    private static final String SAFE_WEBVIEW_REFRESH_SCRIPT =
+            "(function(){"
+                    + "var active=document.activeElement;"
+                    + "var tag=active&&active.tagName?active.tagName.toLowerCase():'';"
+                    + "var type=active&&active.type?active.type.toLowerCase():'';"
+                    + "var activeEditor=!!active&&(active.isContentEditable||tag==='textarea'||"
+                    + "(tag==='input'&&/^(text|search|email|password|number|url|tel)$/.test(type)));"
+                    + "var fields=document.querySelectorAll('textarea,input[type=text],input[type=search],"
+                    + "input[type=email],input[type=password],input[type=number],input[type=url],input[type=tel],"
+                    + "[contenteditable=true]');"
+                    + "var hasDraft=false;"
+                    + "for(var i=0;i<fields.length;i++){var value=fields[i].value!==undefined?"
+                    + "fields[i].value:(fields[i].innerText||'');if(String(value||'').length>0){hasDraft=true;break;}}"
+                    + "var fileInputs=document.querySelectorAll('input[type=file]');var hasFiles=false;"
+                    + "for(var j=0;j<fileInputs.length;j++){if(fileInputs[j].files&&fileInputs[j].files.length>0){"
+                    + "hasFiles=true;break;}}"
+                    + "var media=document.querySelectorAll('audio,video');var hasMedia=false;"
+                    + "for(var m=0;m<media.length;m++){if(media[m].src||media[m].currentSrc||media[m].srcObject){"
+                    + "hasMedia=true;break;}}"
+                    + "var buttons=document.querySelectorAll('button');var recording=false;"
+                    + "for(var k=0;k<buttons.length;k++){var label=(buttons[k].innerText||buttons[k].textContent||'').toLowerCase();"
+                    + "if(label.indexOf('إيقاف التسجيل')>=0||label.indexOf('stop recording')>=0){recording=true;break;}}"
+                    + "return !(activeEditor||hasDraft||hasFiles||hasMedia||recording);"
+                    + "})()";
 
     private WebView webView;
     private AndroidUpdateManager updateManager;
@@ -68,6 +99,8 @@ public final class MainActivity extends Activity {
     private boolean webViewModuleSupportBlocked = false;
     private String currentMainFrameUrl;
     private Button openBrowserButton;
+    private long pausedAtElapsedRealtime = 0L;
+    private boolean freshNetworkLoadInProgress = false;
 
     private String getAppUrl() {
         return Build.VERSION.SDK_INT <= Build.VERSION_CODES.M
@@ -79,6 +112,66 @@ public final class MainActivity extends Activity {
         return Build.VERSION.SDK_INT <= Build.VERSION_CODES.M
                 ? API23_COMPAT_WORKER_APP_HOST
                 : STREAMLIT_APP_HOST;
+    }
+
+    private void beginFreshWebViewLoad(String reason, boolean reloadCurrentPage) {
+        if (webView == null) {
+            return;
+        }
+        freshNetworkLoadInProgress = true;
+        webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+        Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_FRESH_NETWORK_LOAD=STARTED reason=" + reason);
+        webView.stopLoading();
+        if (reloadCurrentPage && webView.getUrl() != null) {
+            webView.reload();
+        } else {
+            webView.loadUrl(getAppUrl());
+        }
+    }
+
+    private void finishFreshWebViewLoad(String outcome) {
+        if (!freshNetworkLoadInProgress) {
+            return;
+        }
+        freshNetworkLoadInProgress = false;
+        if (webView != null) {
+            // Restore ordinary HTTP caching after this one fresh navigation. Cookies and
+            // DOM storage are deliberately retained; neither is cleared by this refresh.
+            webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+        }
+        Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_FRESH_NETWORK_LOAD=" + outcome);
+    }
+
+    private void maybeRefreshWebViewAfterForeground(long backgroundDurationMs) {
+        if (backgroundDurationMs < WEBVIEW_REFRESH_AFTER_BACKGROUND_MS) {
+            return;
+        }
+        if (webView == null || fileChooserCallback != null || pendingAudioRequest != null) {
+            Log.i(WEBVIEW_COMPAT_TAG,
+                    "WEBVIEW_FOREGROUND_REFRESH=SKIPPED reason=activity_operation_pending");
+            return;
+        }
+        String currentUrl = webView.getUrl();
+        Uri currentUri = currentUrl == null ? null : Uri.parse(currentUrl);
+        if (currentUri == null || !getAppHost().equalsIgnoreCase(currentUri.getHost())) {
+            Log.i(WEBVIEW_COMPAT_TAG,
+                    "WEBVIEW_FOREGROUND_REFRESH=SKIPPED reason=not_on_app_origin");
+            return;
+        }
+
+        Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_FOREGROUND_REFRESH=CHECKING_SAFE_TO_RELOAD");
+        webView.evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT, result -> {
+            if (webView == null || isFinishing()) {
+                return;
+            }
+            if (!"true".equals(result)) {
+                Log.i(WEBVIEW_COMPAT_TAG,
+                        "WEBVIEW_FOREGROUND_REFRESH=SKIPPED reason=unsent_user_content_or_active_media");
+                return;
+            }
+            Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_FOREGROUND_REFRESH=STARTED");
+            beginFreshWebViewLoad("foreground_resume", true);
+        });
     }
 
     @Override
@@ -199,13 +292,22 @@ public final class MainActivity extends Activity {
             );
         }
 
-        if (savedInstanceState != null) {
+        boolean sameProcessInstance = savedInstanceState != null
+                && PROCESS_INSTANCE_ID.equals(
+                        savedInstanceState.getString(STATE_PROCESS_INSTANCE)
+                );
+        if (sameProcessInstance) {
             Bundle webState = savedInstanceState.getBundle(STATE_WEB_VIEW);
             if (webState != null && webView.restoreState(webState) != null) {
+                Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_STATE_RESTORED=same_process_configuration_change");
                 return;
             }
+        } else if (savedInstanceState != null) {
+            // Android can restore Activity state after killing the app process. Never restore
+            // the old WebView document across a process restart; fetch the current hosted UI.
+            Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_STATE_RESTORE_SKIPPED=process_recreated");
         }
-        webView.loadUrl(getAppUrl());
+        beginFreshWebViewLoad("activity_create", false);
     }
 
     private void configureWebView() {
@@ -431,6 +533,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showLoadError(String message) {
+        finishFreshWebViewLoad("FAILED");
         progressBar.setVisibility(View.GONE);
         if (openBrowserButton != null) {
             openBrowserButton.setVisibility(View.GONE);
@@ -463,8 +566,7 @@ public final class MainActivity extends Activity {
         errorPanel.setVisibility(View.GONE);
         progressBar.setProgress(0);
         progressBar.setVisibility(View.VISIBLE);
-        webView.stopLoading();
-        webView.loadUrl(getAppUrl());
+        beginFreshWebViewLoad("retry", false);
     }
 
     private void probeStreamlitDom(WebView targetView, String checkedUrl, int attempt) {
@@ -503,6 +605,9 @@ public final class MainActivity extends Activity {
                             && domResult.contains("notFound=false");
                     boolean errorPage = domResult != null && domResult.contains("notFound=true");
                     if (rendered || errorPage || attempt >= 420) {
+                        finishFreshWebViewLoad(
+                                rendered ? "COMPLETE" : (errorPage ? "FAILED" : "TIMEOUT")
+                        );
                         Log.i(
                                 WEBVIEW_COMPAT_TAG,
                                 "STREAMLIT_DOM_ACCEPTANCE=" + domResult + ";attempt=" + attempt
@@ -692,6 +797,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
+        outState.putString(STATE_PROCESS_INSTANCE, PROCESS_INSTANCE_ID);
         if (webView != null) {
             Bundle webState = new Bundle();
             webView.saveState(webState);
@@ -713,13 +819,19 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Log.i(WEBVIEW_COMPAT_TAG, "MAIN_ACTIVITY_ON_RESUME");
+        long backgroundDurationMs = pausedAtElapsedRealtime > 0L
+                ? SystemClock.elapsedRealtime() - pausedAtElapsedRealtime
+                : 0L;
+        pausedAtElapsedRealtime = 0L;
         if (updateManager != null) {
             updateManager.onResume();
         }
+        maybeRefreshWebViewAfterForeground(backgroundDurationMs);
     }
 
     @Override
     protected void onPause() {
+        pausedAtElapsedRealtime = SystemClock.elapsedRealtime();
         Log.i(WEBVIEW_COMPAT_TAG, "MAIN_ACTIVITY_ON_PAUSE");
         if (updateManager != null) {
             updateManager.onPause();
