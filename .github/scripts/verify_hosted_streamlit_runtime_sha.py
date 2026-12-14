@@ -132,6 +132,16 @@ def read_page_diagnostics(page) -> dict:
         "page_title": "",
         "page_root_present": False,
         "streamlit_app_present": False,
+        "streamlit_sidebar_present": False,
+        "council_brand_present": False,
+        "council_composer_present": False,
+        "pre_element_count": 0,
+        "iframe_count": 0,
+        "iframe_locations": [],
+        "websocket_count": 0,
+        "websocket_closed_count": 0,
+        "websocket_error_count": 0,
+        "websocket_paths": [],
         "runtime_probe_marker_present": False,
         "page_text_sha256": "NOT_PROVEN",
         "page_state": "NOT_PROVEN",
@@ -143,6 +153,28 @@ def read_page_diagnostics(page) -> dict:
 
     page.on("response", lambda response: _record_stylesheet_response(diagnostics, response))
     page.on("requestfailed", lambda request: _record_failed_stylesheet(diagnostics, request))
+
+    def record_websocket(websocket) -> None:
+        diagnostics["websocket_count"] += 1
+        path = urlsplit(websocket.url).path[:240]
+        if path and len(diagnostics["websocket_paths"]) < 8:
+            diagnostics["websocket_paths"].append(path)
+        websocket.on(
+            "close",
+            lambda: diagnostics.__setitem__(
+                "websocket_closed_count",
+                int(diagnostics["websocket_closed_count"]) + 1,
+            ),
+        )
+        websocket.on(
+            "socketerror",
+            lambda _error: diagnostics.__setitem__(
+                "websocket_error_count",
+                int(diagnostics["websocket_error_count"]) + 1,
+            ),
+        )
+
+    page.on("websocket", record_websocket)
     page.on(
         "pageerror",
         lambda error: diagnostics.__setitem__(
@@ -190,6 +222,22 @@ def read_page_diagnostics(page) -> dict:
         page.locator('[data-testid="stApp"]').count() > 0
         or page.locator('[data-testid="stAppViewContainer"]').count() > 0
     )
+    diagnostics["streamlit_sidebar_present"] = page.locator('[data-testid="stSidebar"]').count() > 0
+    diagnostics["council_brand_present"] = page.locator(".st-key-council-brand").count() > 0
+    diagnostics["council_composer_present"] = (
+        page.locator('textarea[aria-label="💬 رسالة المجلس"]').count() > 0
+    )
+    diagnostics["pre_element_count"] = page.locator("pre").count()
+    frames = [frame for frame in page.frames if frame != page.main_frame]
+    diagnostics["iframe_count"] = len(frames)
+    diagnostics["iframe_locations"] = [
+        {
+            "host": urlsplit(frame.url).hostname or "",
+            "path": urlsplit(frame.url).path[:240] or "/",
+        }
+        for frame in frames[:8]
+        if frame.url and frame.url not in {"about:blank"}
+    ]
     diagnostics["runtime_probe_marker_present"] = PROBE_SCHEMA in body_text
     diagnostics["page_text_sha256"] = (
         hashlib.sha256(body_text.encode("utf-8", errors="replace")).hexdigest()
