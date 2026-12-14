@@ -124,12 +124,21 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'PREFLIGHT CLEAR' not in source
     assert 'No options to select' not in source
 
-    normal_picker = source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
-    advanced_picker = source.index('with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):')
+    participant_panel = source.index('with st.container(key="council-participant-panel"):')
+    normal_picker = source.index(
+        'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
+        participant_panel,
+    )
+    advanced_panel = source.index('with st.container(key="council-advanced-panel"):', normal_picker)
+    advanced_picker = source.index(
+        'with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):',
+        advanced_panel,
+    )
+    composer_panel = source.index('with st.container(key="council-composer-panel"):', advanced_picker)
     assert 'with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):' in source
-    composer_form = source.index("    with st.form(", advanced_picker)
+    composer_form = source.index("with st.form(", composer_panel)
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_form)
-    assert normal_picker < advanced_picker < composer_form < voice_rooms
+    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
@@ -528,10 +537,19 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     # and result rooms must be rendered after the form, not before the textarea.
     run_start = source.index("def run_app()")
     run_app = source[run_start:]
-    participant_picker = run_app.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
-    advanced_picker = run_app.index('with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):')
-    composer_form = run_app.index("    with st.form(", advanced_picker)
-    voice_rooms = run_app.index("    voice_submission = _render_agent_rooms(", composer_form)
-    assert participant_picker < advanced_picker < composer_form < voice_rooms
+    participant_panel = run_app.index('with st.container(key="council-participant-panel"):')
+    participant_picker = run_app.index(
+        'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
+        participant_panel,
+    )
+    advanced_panel = run_app.index('with st.container(key="council-advanced-panel"):', participant_picker)
+    advanced_picker = run_app.index(
+        'with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):',
+        advanced_panel,
+    )
+    composer_panel = run_app.index('with st.container(key="council-composer-panel"):', advanced_picker)
+    composer_form = run_app.index("with st.form(", composer_panel)
+    voice_rooms = run_app.index("voice_submission = _render_agent_rooms(", composer_form)
+    assert participant_panel < participant_picker < advanced_panel < advanced_picker < composer_panel < composer_form < voice_rooms
     assert "voice_submission = None" in run_app[advanced_picker:composer_form]
 
