@@ -7365,12 +7365,13 @@ def run_app() -> None:
             help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
             key=input_key,
         )
-        direct_files = st.file_uploader(
-            "📎 إرفاق ملفات / صور (اختياري)",
-            accept_multiple_files=True,
-            key=file_key,
-            help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
-        )
+        with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):
+            direct_files = st.file_uploader(
+                "اختر ملفًا أو أكثر",
+                accept_multiple_files=True,
+                key=file_key,
+                help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
+            )
         pending_voice_hint = st.session_state.get("pending_voice_recording")
         composer_state = _composer_submission_state(
             typed_prompt,
