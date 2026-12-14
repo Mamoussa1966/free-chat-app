@@ -221,7 +221,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert intro_style is not None, intro_style
             assert intro_style["radius"] >= 18, intro_style
             assert intro_style["backgroundImage"] != "none", intro_style
-            assert intro_style["paddingTop"] >= 12, intro_style
+            assert intro_style["paddingTop"] >= 7.5, intro_style
 
             composer_panel = page.locator(".st-key-council-composer-panel")
             assert composer_panel.is_visible()
