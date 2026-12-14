@@ -88,7 +88,7 @@
     "latest_merged_pr": 281,
     "latest_pr_state": "CLOSED_MERGED",
     "merge_commit": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
-    "merged_at_utc": "2026-12-14T08:17:xxZ",
+    "merged_at_utc": "2026-12-14T08:16:50Z",
     "feature_head": "6552d28dc700479d88c9d6b1b03f852377c66ca0",
     "previous_head": "e2df2273d889453c834d34652af7b00e25fdc1c6",
     "summary": "PR #281 completed responsive main-room polish: mobile attachments/voice are collapsed by default, desktop artwork is centered and capped at 520px, internal seat numbers and default technical metadata clutter are removed, and phone/desktop first-fold acceptance passes. Exact Production branch ref matches the squash merge SHA."
@@ -4159,7 +4159,8 @@
     "production_db_auth_rls_changes": 0,
     "worker_or_billing_changes": 0,
     "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED",
-    "closed_gates_reopened": false
+    "closed_gates_reopened": false,
+    "production_merged_at_utc": "2026-12-14T08:16:50Z"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
