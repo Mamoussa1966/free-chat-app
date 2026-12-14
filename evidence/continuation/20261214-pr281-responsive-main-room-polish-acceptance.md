@@ -40,7 +40,7 @@ No conversation data was deleted or rewritten. No dispatch, routing, model-selec
 
 ## Exact feature-head acceptance
 
-Final feature head `6552d28dc700479d88e9eec1b03f852377c66ca0` is recorded below as `6552d28dc700479d88e9eec1b03f852377c66ca0` only if independently verified. The required PR checks on the actual final head completed successfully:
+Final feature head `6552d28dc700479d88c9d6b1b03f852377c66ca0` is recorded below as `6552d28dc700479d88e9eec1b03f852377c66ca0` only if independently verified. The required PR checks on the actual final head completed successfully:
 
 - AI Council CI #49242026644: SUCCESS — 1,329 passed / 3 skipped.
 - Mobile UI acceptance #49242026665: SUCCESS — 2 passed. This run includes the real phone test at 390×844 and the desktop test at 1365×900. The phone assertion proves the composer and Send button are both inside the initial viewport; direct attachments are collapsed but can be opened. The desktop test proves the artwork is centered within the main content pane, the heading follows the image, the composer and Send action are visible, and there is no horizontal overflow.
