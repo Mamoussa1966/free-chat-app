@@ -7300,18 +7300,14 @@ def run_app() -> None:
             ))
         else:
             selected_provider_keys = ()
-            st.info(
-                "لا توجد نماذج مؤهلة للإرسال الآن. يمكنك حفظ رسالتك فقط دون إرسالها إلى أي مزوّد، "
-                "أو مراجعة إعدادات المجلس."
-            )
+            st.caption("لا توجد نماذج مؤهلة الآن. يمكنك حفظ الرسالة دون إرسالها إلى أي مزوّد.")
         if save_without_ai:
             selected_provider_keys = ()
-            st.info("تم تفعيل الحفظ فقط. لن تُرسل رسالتك إلى أي نموذج.")
+            st.caption("الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.")
         elif selected_provider_keys:
-            st.caption(f"تم اختيار {len(selected_provider_keys)} نموذجًا.")
-            st.info("ستصل رسالتك إلى النماذج التي اخترتها فقط.")
+            st.caption(f"سيتم إرسال الرسالة إلى {len(selected_provider_keys)} نموذجًا اخترتها.")
         elif eligible_provider_keys:
-            st.warning("لم تختر أي نموذج بعد. اختر نموذجًا واحدًا على الأقل، أو فعّل «حفظ الرسالة فقط».")
+            st.caption("اختر نموذجًا واحدًا على الأقل، أو فعّل الحفظ فقط.")
         selected_preflight_rows = [
             {
                 "key": seat.key,
