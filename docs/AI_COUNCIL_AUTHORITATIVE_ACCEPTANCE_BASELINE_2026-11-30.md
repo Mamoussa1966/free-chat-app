@@ -11879,3 +11879,30 @@ Report SHA-256 after this follow-up: `70006143003a19c1542b1d25f9933ef695e4e5ea03
 - Production API 29 rerun #49368590055 is IN_PROGRESS at this evidence capture; do not mark PASS before that exact run concludes SUCCESS. The physical handset's installed package/WebView provider remains NOT_REMOTELY_OBSERVED.
 - Authenticated hosted Streamlit runtime SHA/bundle remains NOT_PROVEN. Strict $0; no Cloudflare/Worker, Streamlit access-policy, secret, permission, billing, DNS/TLS, Supabase/Auth/RLS/database, or user-data changes. Owner decision `PUBLIC BETA — GO`, G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
 - Standalone report: `evidence/continuation/20261214-pr295-v1.0.28-webview-js-compat-and-api29-parser.md`; SHA-256 `516823b4f1bc9cd59e4e63166afa32271dcfd7c4f0302023d42e7a3aa60156c9`.
+
+
+---
+
+## Superseding checkpoint — PR #297 main-room UI source identity and redeploy (2026-12-14)
+
+The owner reports Android v1.0.28 is installed but the authenticated main room still shows the old layout after a background interval of at least 15 seconds. This physical-handset result is owner-attested, not independently observable through GitHub Actions. No visible refresh message is expected: the Android foreground refresh is silent.
+
+The merged UI lineage was reviewed: #277/#281 introduced and finalized the responsive room; #288/#291/#293 addressed WebView foreground/package refresh; #295 added modern-JavaScript compatibility detection; #296 corrected only the Android 10 JobScheduler test parser. No later merged PR reverted the #277/#281 main-room layout. #154/#155 remain superseded drafts consolidated into merged #156. The supplied Actions run #40106623889 is an unrelated October 2026 Supabase Auth run, not an Android UI run.
+
+Production Android 15 artifact #16792183463 from run #49354499386 recorded pause/resume after about 17.176 seconds, `WEBVIEW_FOREGROUND_REFRESH=PASS`, and `WEBVIEW_FRESH_NETWORK_LOAD=PASS`. The emulator's document remained on the unauthenticated Streamlit/Turnstile page, so this does not prove the authenticated main-room design was rendered on the handset. The owner-signed v1.0.28 APK remains unchanged (versionCode 28, 2,194,316 bytes, SHA-256 `ca75ee0f8b6bf6e07e9c748f6ad90660d5137f9dfc8b7fd32d2eb6f762ca17dd`).
+
+PR #297 was squash-merged to protected Production using an expected-head guard:
+- Merge/Production HEAD: `a07cd820384cc726b560e8e6b43647cb6c286520`.
+- PR feature head: `7434ef8763876ac01a0809701cfa1f0ee6d57523`.
+- UI revision contract: `council-main-room-v2-20261214`.
+- It adds the exact revision to the read-only runtime identity and copied runtime diagnostics, adds a hidden non-visual marker inside the authenticated main-room shell, and makes the live identity acceptance fail closed unless the exact revision, Production SHA and complete source bundle match. The main.py change triggers the existing Streamlit source deployment path. No Android APK rebuild was included.
+
+Exact feature-head checks passed: AI Council CI #49377640180 (1,339 passed / 3 skipped), Mobile/Auth browser acceptance #49377643053, Voice #49377640347, public Streamlit shell #49377640069, isolated local RLS #49377640123, and push CI #49377621288. Exact post-merge Production checks passed: CI #49378229694, Mobile #49378229756, Voice #49378229590, HOTFIX164.15 #49378229696, HOTFIX164.16 #49378229715, HOTFIX164.17 #49378229798.
+
+The post-merge live Streamlit identity workflow #49378229926 was still IN_PROGRESS at this checkpoint. Do not infer PASS from Production ref or CI. The previously attempted anonymous runtime identity probe timed out at the Streamlit Community Cloud access/login boundary after 19 attempts; that is NOT_PROVEN, not a SHA mismatch. Do not change Streamlit access/privacy settings or use paid browser automation to bypass the boundary. Reconcile the exact result of #49378229926 in a later matching addendum.
+
+Standalone report: `evidence/continuation/20261214-pr297-main-room-redeploy-and-android-v1.0.28-forensic.md`.
+Report SHA-256: `c86311d65f343fde8d4573b3bdbb05025cfcb027e520d9b7946374e0fce3a9b0`.
+Issue #79 follow-up will record the same checkpoint.
+
+Strict $0 preserved. No provider/API calls, Cloudflare Worker/account changes, secrets, permissions, billing, DNS/TLS, Auth, Production DB/RLS or user-data mutations. RLS ran only on its disposable local CI stack. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` are unchanged.
