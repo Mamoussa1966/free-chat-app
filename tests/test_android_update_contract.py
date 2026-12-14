@@ -383,7 +383,7 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     # The smoke must use the app's updater and the Android system confirmation,
     # never a direct adb upgrade that would bypass the behaviour being tested.
     assert 'adb("install", "--no-streaming"' in script
-    assert "install_timeout = 300 if api_level == 26 else 120" in script
+    assert "install_timeout = 300 if api_level in {26, 29} else 120" in script
     assert 'adb("install", "-r"' not in script
     assert 'adb("shell", "input", "tap"' in script
 
