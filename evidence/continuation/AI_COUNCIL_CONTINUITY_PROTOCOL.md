@@ -794,3 +794,20 @@ Standalone report: `evidence/continuation/20261214-android-version-badge-live-co
 - Current exact-head runs in progress: CI #49387817718; Mobile/Auth #49387817703; RLS #49387817693; Voice #49387817710; public shell #49387817784 (runtime job skipped); push CI #49387805087.
 - Report: `evidence/continuation/20261214-pr298-latest-exact-head-checkpoint.md`; SHA-256 `31ef1796c87fdef9a34ae29c1b430e1d15e4a0abe7dcfb5f418bfef6090f0f4f`. Issue #79 comment #7713267810; Current State snapshot `2026-12-14.14`.
 - PR #298 remains Draft/unmerged. Strict $0; no Production, APK, provider, Auth/database/RLS, Cloudflare/Worker, secret, billing, DNS/TLS, permission or user-data changes.
+
+
+---
+
+## 17. PR #298 final exact-head acceptance — all required checks PASS (2026-12-14)
+
+- Latest PR head `0dd17005767605faea8a379a357b0038dfea89a5`; Production base `a07cd820384cc726b560e8e6b43647cb6c286520`; 8 ahead / 0 behind, three files.
+- AI Council CI #49387817718 — SUCCESS.
+- Mobile/Auth and phone viewport #49387817703 — SUCCESS; authenticated login/restore/account switch PASS; visible-design assertions PASS; first-fold composer/Send PASS.
+- Voice #49387817710 — SUCCESS.
+- Public Streamlit shell #49387817784 — SUCCESS; deployed-runtime SHA job skipped for PR.
+- Push CI #49387805087 — SUCCESS.
+- Isolated local Supabase RLS #49387817693 — SUCCESS; stack, migrations, tests and teardown passed; no Production DB writes.
+- PR #298 remains Draft/open/unmerged. The UI change is verified on the isolated PR acceptance runtime but is not yet deployed to the Production Streamlit app. No APK rebuild required.
+- Report: `evidence/continuation/20261214-pr298-mobile-acceptance-pass.md`; SHA-256 `37a4362beb4c69c35c77fb816c7b202c64495e8f4b89b3253fcda699c2c872c3`; report commit `aadefac80f480f8a93b6205f3073c5276b075e9c`.
+- Issue #79 acceptance comment #7713313648; checksum clarification #7713346024. Current State snapshot `2026-12-14.15`.
+- Strict $0; no Production/deployment, APK, provider, Auth/database/RLS production, Cloudflare/Worker, secrets, permissions, billing, DNS/TLS or user-data mutation.
