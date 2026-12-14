@@ -4055,9 +4055,12 @@ def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, sel
     ):
         # Never carry an unsubmitted recording into a different conversation.
         st.session_state["pending_voice_recording"] = {}
-    with st.container(height=500, border=True):
+    user_messages = [m for m in chat.get("messages", []) if m.get("role") == "user"]
+    # First-use composer/voice controls should size to their content. Retain a
+    # bounded history panel once messages exist so old conversations do not
+    # turn the page into one enormous duplicate transcript.
+    with st.container(height=500 if user_messages else None, border=True):
         st.subheader("👤 أنت · المقعد 6")
-        user_messages = [m for m in chat.get("messages", []) if m.get("role") == "user"]
         if not user_messages:
             st.caption("اكتب رسالة أو سجّل صوتًا أو أرفق ملفات.")
         st.markdown("**🎙️ صوت داخل الغرفة**")
@@ -4436,7 +4439,14 @@ def _saved_result_uses_different_current_first_model(result: dict, current_model
 
 
 def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
-    with st.container(height=500, border=True):
+    messages = [m for m in chat.get("messages", []) if m.get("seat") == seat.name]
+    latest_result = _latest_seat_execution_result(chat, seat.key)
+    if not messages and latest_result is None:
+        return
+
+    # Keep long, populated response histories bounded; a result-only warning
+    # uses natural height instead of reserving a half-screen empty panel.
+    with st.container(height=500 if messages else None, border=True):
         st.subheader(f"{seat.label} · المقعد {seat.room_slot}")
         models = tuple(model_candidates.get(seat.key) or ())
         block_reason = provider_zero_cost_policy_block_reason(seat)
@@ -4446,10 +4456,8 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             st.caption("هذا المزوّد غير متاح حاليًا.")
         elif not models:
             st.caption("لم يتم تهيئة هذا المزوّد بعد.")
-        messages = [m for m in chat.get("messages", []) if m.get("seat") == seat.name]
         if block_reason and messages:
             st.caption("تظهر هنا ردود محفوظة من جولات سابقة.")
-        latest_result = _latest_seat_execution_result(chat, seat.key)
         if latest_result is not None:
             latest_status = _seat_execution_status(latest_result)
             if _saved_result_uses_different_current_first_model(latest_result, models):
@@ -4556,27 +4564,38 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
 
 
 def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = (), require_two_provider_test: bool = False):
-    """Render the user room plus all configured provider seats in a stable 2-column grid."""
-    rooms = [None, *get_seats()]
-    voice_submission = None
+    """Render the user room and only provider seats that have a real result to show."""
     selected_provider_keys = tuple(str(key) for key in (selected_provider_keys or ()))
-    for index in range(0, len(rooms), 2):
-        cols = st.columns(2, gap="medium")
-        left = rooms[index]
-        right = rooms[index + 1] if index + 1 < len(rooms) else None
-        with cols[0]:
-            # Preserve the user's voice submission. Previously the result was
-            # overwritten with None on every later row while rendering AI seats.
-            if left is None:
-                voice_submission = _render_user_room(
-                    chat, credentials, model_candidates, selected_provider_keys,
-                    require_two_provider_test,
-                )
-            else:
-                _render_ai_room(chat, left, model_candidates)
-        with cols[1]:
-            if right is not None:
-                _render_ai_room(chat, right, model_candidates)
+    voice_submission = _render_user_room(
+        chat, credentials, model_candidates, selected_provider_keys,
+        require_two_provider_test,
+    )
+
+    # Empty seats used to create large, fixed-height waiting cards before the
+    # composer. Keep the selected-seat policy in the participant picker, and
+    # render response cards only after that seat has a saved message/result.
+    conversation_messages = chat.get("messages")
+    if not isinstance(conversation_messages, list):
+        conversation_messages = []
+    active_seats = []
+    for seat in get_seats():
+        has_saved_messages = any(
+            isinstance(message, dict) and message.get("seat") == seat.name
+            for message in conversation_messages
+        )
+        has_latest_result = _latest_seat_execution_result(chat, seat.key) is not None
+        if has_saved_messages or has_latest_result:
+            active_seats.append(seat)
+
+    if active_seats:
+        st.subheader("إجابات أعضاء المجلس")
+        for index in range(0, len(active_seats), 2):
+            cols = st.columns(2, gap="medium")
+            with cols[0]:
+                _render_ai_room(chat, active_seats[index], model_candidates)
+            if index + 1 < len(active_seats):
+                with cols[1]:
+                    _render_ai_room(chat, active_seats[index + 1], model_candidates)
     return voice_submission
 
 
