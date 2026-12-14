@@ -1,4 +1,3 @@
-# Community Cloud refresh marker: force a clean app rebuild; dependency set intentionally unchanged.
 streamlit==1.66.1
 requests>=2.31,<3
 pytest>=8,<10
