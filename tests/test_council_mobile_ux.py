@@ -126,6 +126,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
 
     normal_picker = source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
     advanced_picker = source.index('with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):')
+    assert 'with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):' in source
     composer_form = source.index("    with st.form(", advanced_picker)
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_form)
     assert normal_picker < advanced_picker < composer_form < voice_rooms
