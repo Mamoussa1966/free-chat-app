@@ -11663,3 +11663,8 @@ These rules do not relax the strict $0 policy. Personal chat memory is supplemen
 - **Issue #79:** final task checkpoint #7691405679 — https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691405679.
 - **Proof boundary:** exact Production source and browser/CI acceptance are verified. No independent live hosted Streamlit process SHA or physical handset observation was captured; automated checks do not prove the currently serving host process has loaded this SHA. No APK rebuild/version change; Android remains v1.0.24. No paid provider/API use, Worker/Cloudflare, Production DB/Auth/RLS, secrets, permissions, billing, TLS/DNS or user-data changes. Strict $0.
 - Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; no other closed gate was reopened.
+
+
+## PR #277 evidence digest correction — 2026-12-14
+
+The report file stored on the evidence branch is the authoritative byte sequence. Its verified SHA-256 is `f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327`. The earlier draft digest `ac441825f849d068dc151d926cc5b61a638d790fcdbe9b568451c1f77b955105` is superseded and must not be used. The report sidecar was corrected in commit `0c967ba107a59ee5a082d240808b68e4c14a99ff`. Baseline digest correction commit: `bb8c950261ecccc5d23040fc6747b25eef195fcc`. Current State correction commit: `03639b0f81290d6c0c8e1b007cb15fde54377ef8`. Issue #79 digest correction comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115. No Production or application code was changed by this documentation correction.
