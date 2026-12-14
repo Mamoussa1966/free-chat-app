@@ -555,8 +555,10 @@ def test_workmanager_jobscheduler_parser_accepts_api29_and_componentinfo_formats
     )
 
     assert module.workmanager_jobscheduler_registration_lines(
-        "\\n".join([api29_line, component_info_line, unrelated_line])
+        "\n".join([api29_line, component_info_line, unrelated_line])
     ) == [api29_line, component_info_line]
+
+
 def test_api23_webview_tls_messages_are_diagnostic_only_for_native_updater():
     script = (ROOT / ".github/scripts/verify_android_auto_update.py").read_text(encoding="utf-8")
     api23_branch = script.split("            if api_level == 23:", 1)[1].split("            else:\\n                raw, root = dump_ui()", 1)[0]
