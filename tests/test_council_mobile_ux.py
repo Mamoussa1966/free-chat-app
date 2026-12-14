@@ -446,10 +446,12 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     # Guard before the card is created, and use content height for result-only states.
     assert "if not messages and latest_result is None:" in ai_room
     assert ai_room.index("if not messages and latest_result is None:") < ai_room.index("with st.container(")
-    assert "height=500 if messages else None" in ai_room
+    assert 'height=500 if messages else "content"' in ai_room
+    assert "height=None" not in ai_room
     assert "height=500, border=True" not in ai_room
 
     # A new conversation sizes the voice/user panel to its actual contents.
-    assert "height=500 if user_messages else None" in user_room
+    assert 'height=500 if user_messages else "content"' in user_room
+    assert "height=None" not in user_room
     assert "height=500, border=True" not in user_room
 
