@@ -45,6 +45,24 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "WEBVIEW_SAFE_REFRESH_MAX_CHECK_ATTEMPTS = 8" in activity
     assert "WEBVIEW_FOREGROUND_REFRESH=CHECK_RETRY" in activity
     assert "targetView.postDelayed(" in activity
+    # Hidden/non-visible Streamlit controls must not block a safe refresh forever.
+    assert "window.getComputedStyle" in safe_probe
+    assert "field.getClientRects" in safe_probe
+    assert "style.display==='none'" in safe_probe
+    assert "style.visibility==='hidden'" in safe_probe
+    assert "field.disabled" in safe_probe
+    assert "field.readOnly" in safe_probe
+
+    # A package upgrade must invalidate a same-process saved WebView document,
+    # while still applying the existing no-draft/no-active-media safety gate.
+    assert "wasPackageUpdatedSinceLastLaunch()" in activity
+    assert "packageInfo.lastUpdateTime" in activity
+    assert "packageInfo.firstInstallTime" in activity
+    assert "last_seen_package_update_time" in activity
+    assert "last_seen_package_version_code" in activity
+    assert "if (packageUpdated)" in activity
+    assert "WEBVIEW_PACKAGE_UPGRADE_REFRESH=REQUESTED" in activity
+    assert "evaluateWebViewRefreshSafety(getAppHost(), 0)" in activity
 
     assert "fileChooserCallback != null" in activity
     assert "pendingAudioRequest != null" in activity
