@@ -757,3 +757,15 @@ Standalone report: `evidence/continuation/20261214-android-version-badge-live-co
 - Keep `PUBLIC BETA — GO`, G9 `CLOSED — PASS WITH RECORDED RESIDUALS`, strict $0, and all unrelated closed gates unchanged. Do not repeat the passed shell/CI checks absent a relevant source change or regression.
 
 - **Issue #79 checkpoint:** #7694515323 — https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7694515323.
+
+
+---
+
+## 14. Owner-authenticated runtime proof and PR #298 visible main-room redesign — 2026-12-14
+
+- The owner supplied an authenticated Streamlit runtime block at 23:20:18 AST / 20:20:18 UTC. It proves the serving process is on Production SHA `a07cd820384cc726b560e8e6b43647cb6c286520`, revision `council-main-room-v2-20261214`, and complete source bundle SHA-256 `e39b6b0f5a13cff29702332826b5cfb7af5b892d26529ebb7d33bad25eac2cbc`. Treat as owner-supplied runtime output, not independent physical-device observation.
+- This supersedes the previous stale-hosted-checkout hypothesis for this sample. The visible design gap is that #277/#281 retain default Streamlit visual styling and #297 adds only hidden source identity, not a visible design system.
+- Focused draft PR #298: https://github.com/Mamoussa1966/free-chat-app/pull/298; head `46febee6938bcaf2338654a8730edab11ec0b66c`; base `a07cd820384cc726b560e8e6b43647cb6c286520`. It modifies only `main.py` and the mobile browser acceptance test. Exact-head checks were IN_PROGRESS when recorded; do not claim PASS before their result is inspected.
+- Report: `evidence/continuation/20261214-pr298-visible-main-room-redesign.md`; SHA-256 `5d169343eef0f804e6ad855928a26468287ef51f33644917b37b652a979e687f`.
+- Matching Issue #79 comment: #7713005337. Current State snapshot: `2026-12-14.12`.
+- No PR merge/Production deploy, APK rebuild, provider calls, Production data/Auth/RLS, Cloudflare/Worker/account, secrets, permissions, billing, DNS/TLS or user-data changes. Strict $0. Existing closed gates and owner release decisions remain unchanged.
