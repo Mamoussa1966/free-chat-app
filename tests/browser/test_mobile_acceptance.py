@@ -621,7 +621,7 @@ def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_
                 }"""
             )
             assert brand_metrics["complete"] and brand_metrics["naturalWidth"] >= 1400, brand_metrics
-            assert brand_metrics["width"] <= 682, brand_metrics
+            assert brand_metrics["width"] <= 522, brand_metrics
             expected_brand_left = brand_metrics["mainLeft"] + (
                 brand_metrics["mainWidth"] - brand_metrics["width"]
             ) / 2
