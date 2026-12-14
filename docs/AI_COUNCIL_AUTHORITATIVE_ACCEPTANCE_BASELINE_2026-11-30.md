@@ -11737,3 +11737,20 @@ The report file stored on the evidence branch is the authoritative byte sequence
 
 
 - **Issue #79 checkpoint:** #7694515323 — https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7694515323.
+
+
+---
+
+## 2026-12-14 — PR #287 authenticated runtime-report source-bundle copy correction
+
+- **Production promotion:** PR #287 CLOSED / MERGED by Squash. Production branch `gitops-v0.4-final` reread at `e03dd75b3c5037ec3b69e7271a84022a2f3c3d98`; pre-merge HEAD was `6302a5343612be05c8176b1d28e3d7f48d93373f`. Feature head `2ea270810d84e106953e8d35d57c6ae655855ad0`.
+- **Newly confirmed root cause:** PR #282 fixed attestation freshness, and PR #284 introduced the public identity endpoint. However, the authenticated advanced-panel clipboard builder still omitted the existing attestation's `source_bundle_sha256` and `source_bundle_complete`; the in-session data existed, but the copied report could not carry the complete comparison.
+- **Correction:** the copy payload now includes a bounded machine-readable identity record with the Git SHA/source, exact Git provenance boolean, display-vs-attestation match, aggregate nine-file bundle digest/completeness, and frozen contract name. Missing/incomplete or malformed bundle evidence is exported as `NOT_PROVEN`. Per-file hashes/paths, process identifiers, secrets, Auth/session state and user data remain excluded.
+- **Changed files only:** `main.py`, `tests/test_council_mobile_ux.py` (2 files).
+- **PR-head checks:** AI Council CI #49261643704 SUCCESS (1,335 passed / 3 skipped; artifact #16737648471 digest `sha256:3256b3a4c555a5c3afa654ca2fe732132f0a74fc70527a9beb55df8d8077edc8`); Mobile/Auth #49261643700 SUCCESS; Voice #49261643658 SUCCESS (2 passed); isolated local Supabase RLS #49261643902 SUCCESS and local stack stopped. The PR-event runtime workflow #49261643799 skipped its live deployment probe by design; no runtime attestation is inferred from that workflow.
+- **Exact post-merge Production checks on `e03dd75b3c5037ec3b69e7271a84022a2f3c3d98`:** AI Council CI #49262002049 SUCCESS (artifact #16738047118, digest `sha256:3256b3a4c555a5c3afa654ca2fe732132f0a74fc70527a9beb55df8d8077edc8`); HOTFIX164.15 #49262002171 SUCCESS (artifact #16738692475); HOTFIX164.16 #49262002032 SUCCESS (artifact #16737899911); HOTFIX164.17 #49262002080 SUCCESS (artifact #16736684822); Mobile #49262002181 SUCCESS (phone viewport; Auth sub-job skipped by workflow condition); Voice #49262002149 SUCCESS. The PR-local RLS suite passed; it is not a Production database mutation.
+- **Expected live nine-file bundle digest:** `23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341`, calculated from the exact nine GitHub source blobs at `e03dd75b3c5037ec3b69e7271a84022a2f3c3d98` with the frozen `hotfix164.30-deployment-source-attestation/v1` sorted-key/compact-JSON aggregation. Require `source_bundle_complete=true` and `observed_git_commit_source=git_rev_parse_HEAD`.
+- **Live runtime proof boundary:** the post-merge runtime workflow #49262002129 was still IN_PROGRESS at this checkpoint. Runtime SHA/source-bundle remains NOT_PROVEN until either an exact hosted probe or a fresh authenticated in-app advanced report proves: observed SHA `e03dd75b3c5037ec3b69e7271a84022a2f3c3d98`, source `git_rev_parse_HEAD`, bundle digest above, complete=true, and display/attestation match=true. Do not compare to the superseded `6513e455...` or pre-#287 `6302a534...`, and do not confuse the nine-file bundle hash with PR #284's separate probe-module-combined hash.
+- **Report:** `evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md`; SHA-256 `78dbcaecd865290c4466b4f664113266d625a1e2648d944c30018307bd28b88e`; report commit `946fb280925ba2d19cde8630cc6f156bc583f72d`.
+- **Safety:** strict $0; no provider/API request, inference, Cloudflare/Worker, Streamlit sharing/auth policy, secrets, permissions, billing, DNS/TLS, Production DB/Auth/RLS, user data or Android/APK change. Android remains v1.0.24. Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; no closed gate reopened.
+
