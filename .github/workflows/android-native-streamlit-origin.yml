@@ -90,8 +90,6 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Diagnose live page state and verify runtime SHA/source bundle when available
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: python .github/scripts/verify_hosted_streamlit_runtime_sha.py
 
       - name: Upload sanitized live runtime diagnostic
