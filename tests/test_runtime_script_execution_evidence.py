@@ -25,7 +25,7 @@ def test_main_room_ui_revision_is_exposed_in_public_runtime_and_authenticated_do
     assert 'payload.get("main_room_ui_revision")' in verifier_source
     assert 'report["main_room_ui_revision"] == MAIN_ROOM_UI_REVISION' in verifier_source
 
-    marker = 'id=\\'ai-council-main-room-ui-revision\\' data-revision=\\'{MAIN_ROOM_UI_REVISION}\\' hidden'
+    marker = "id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden"
     assert marker in main_source
     auth_gate = main_source.index("auth_gate = ensure_supabase_auth(st)")
     marker_position = main_source.index("ai-council-main-room-ui-revision")
