@@ -7233,7 +7233,7 @@ def run_app() -> None:
             )
 
     # Explicit per-message provider selection. Empty selection means user-only
-    # message persistence; no provider is called unless the operator selects it.
+    # message persistence; no provider is called unless the user selects it.
     eligible_provider_seats = [
         seat for seat in get_seats()
         if credentials.get(seat.key)
@@ -7242,48 +7242,42 @@ def run_app() -> None:
     ]
     eligible_provider_keys = [seat.key for seat in eligible_provider_seats]
     provider_labels = {
-        seat.key: (
-            f"{seat.name} · المقعد {seat.room_slot} · "
-            f"{', '.join(model_candidates.get(seat.key) or ())}"
-        )
+        seat.key: str(seat.label or seat.name)
         for seat in eligible_provider_seats
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
     with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):
         save_without_ai = bool(st.checkbox(
-            "حفظ الرسالة فقط دون استدعاء أي نموذج",
+            "حفظ الرسالة فقط دون إرسالها إلى نموذج",
             value=False,
             key=f"council_user_only_mode_{selection_nonce}",
-            help="هذا الخيار يحفظ رسالة المستخدم صراحةً دون طلب إجابة من أي نموذج.",
+            help="يحفظ رسالتك في سجل المحادثة دون إرسالها لأي نموذج.",
         ))
-        selected_provider_keys = tuple(st.multiselect(
-            "اختر المقاعد التي ستتلقى هذه الرسالة",
-            options=eligible_provider_keys,
-            default=[],
-            format_func=lambda key: provider_labels.get(key, key),
-            key=f"council_selected_providers_{selection_nonce}",
-            disabled=save_without_ai,
-            help="اختر صراحةً المقعد أو المقاعد التي ستتلقى هذه الرسالة؛ لا يُستدعى أي مزوّد دون اختيارك.",
-        ))
+        if eligible_provider_keys:
+            selected_provider_keys = tuple(st.multiselect(
+                "اختر النماذج التي تريد أن تجيب عن رسالتك",
+                options=eligible_provider_keys,
+                default=[],
+                format_func=lambda key: provider_labels.get(key, key),
+                placeholder="اختر نموذجًا أو أكثر...",
+                key=f"council_selected_providers_{selection_nonce}",
+                disabled=save_without_ai,
+                help="لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
+            ))
+        else:
+            selected_provider_keys = ()
+            st.info(
+                "لا توجد نماذج مؤهلة للإرسال الآن. يمكنك حفظ رسالتك فقط دون إرسالها إلى أي مزوّد، "
+                "أو مراجعة إعدادات المجلس."
+            )
         if save_without_ai:
             selected_provider_keys = ()
-        require_two_provider_test = bool(st.checkbox(
-            "اختبار مشاركة السياق بين نموذجين (يتطلب مقعدين مختلفين)",
-            value=False,
-            key=f"council_require_two_providers_{selection_nonce}",
-        ))
-        if selected_provider_keys:
-            st.caption(f"المقاعد المحددة لهذه الرسالة: {len(selected_provider_keys)}")
-            st.info("سيُرسل الطلب إلى المقاعد المجانية المؤهلة المحددة أعلاه فقط.")
-        elif save_without_ai:
-            st.info("وضع الحفظ فقط مفعّل: ستُحفظ رسالة المستخدم دون إنشاء استدعاء لأي نموذج.")
+            st.info("تم تفعيل الحفظ فقط. لن تُرسل رسالتك إلى أي نموذج.")
+        elif selected_provider_keys:
+            st.caption(f"تم اختيار {len(selected_provider_keys)} نموذجًا.")
+            st.info("ستصل رسالتك إلى النماذج التي اخترتها فقط.")
         elif eligible_provider_keys:
-            st.warning("أزلت جميع المقاعد. لن يُرسل الطلب حتى تختار مقعدًا أو تفعّل وضع الحفظ فقط.")
-        else:
-            st.warning(
-                "لا يوجد حاليًا أي وكيل اجتاز شروط الإرسال المجاني. لن يحصل المجلس على إجابة "
-                "حتى يتوفر اعتماد ونموذج Free مؤهلان؛ لم يتم تجاوز أي قيد فوترة."
-            )
+            st.warning("لم تختر أي نموذج بعد. اختر نموذجًا واحدًا على الأقل، أو فعّل «حفظ الرسالة فقط».")
         selected_preflight_rows = [
             {
                 "key": seat.key,
@@ -7296,12 +7290,26 @@ def run_app() -> None:
         ]
         selected_preflight = build_dispatch_preflight(selected_preflight_rows, selected_provider_keys)
         if selected_provider_keys and selected_preflight["readiness"] == "BLOCKED":
-            st.error("لقطة الفحص المحلية رصدت مقعدًا غير مؤهل ضمن الاختيار؛ ستظل بوابة التنفيذ وقت الإرسال هي الحاجز النهائي.")
+            st.error(
+                "تعذر اعتماد أحد النماذج المحددة حاليًا. لن يتم تجاوزه عند الإرسال؛ "
+                "راجع إعدادات المجلس."
+            )
         elif selected_provider_keys:
-            st.caption("لقطة المقاعد المحددة: PREFLIGHT CLEAR؛ لا يوجد اتصال بمزوّد ولا فحص فوترة.")
-        st.caption("تحديد المقاعد هنا يقيّد الإرسال تقنيًا؛ نص الرسالة لا يغيّر توجيه المزوّدين.")
+            st.caption(
+                "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
+            )
+
+    # Keep specialist/testing behavior available without competing with the
+    # normal conversation controls on every first-use visit.
+    with st.expander("⚙️ خيارات متقدمة لهذه الرسالة", expanded=False):
+        require_two_provider_test = bool(st.checkbox(
+            "اختبار متقدم: مشاركة السياق بين نموذجين",
+            value=False,
+            key=f"council_require_two_providers_{selection_nonce}",
+            help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
+        ))
         if require_two_provider_test and len(selected_provider_keys) < 2:
-            st.warning("اختبار مشاركة السياق لن يبدأ حتى تختار مقعدين مختلفين على الأقل.")
+            st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
 
     voice_submission = _render_agent_rooms(
         chat, model_candidates, credentials, selected_provider_keys,
