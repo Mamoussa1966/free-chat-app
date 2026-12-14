@@ -12,7 +12,7 @@ for line in (ROOT / "android/version.properties").read_text(encoding="utf-8").sp
 APP_VERSION_NAME = VERSION_PROPERTIES["appVersionName"]
 RELEASE_TAG = f"android-v{APP_VERSION_NAME}"
 APK_URL = f"https://github.com/Mamoussa1966/free-chat-app/releases/download/{RELEASE_TAG}/app-debug.apk"
-ICON_URL = f"https://github.com/Mamoussa1966/free-chat-app/releases/download/{RELEASE_TAG}/ai_council_icon_512.png"
+ICON_URL = "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.17/ai_council_icon_512.png"
 CHECKSUM_FILE_URL = f"{APK_URL}.sha256"
 
 
