@@ -5433,8 +5433,8 @@ def _render_main_room_shell() -> None:
                 margin-left: 0 !important;
             }
             .st-key-council-brand {
-                width: min(100%, 680px) !important;
-                max-width: 680px !important;
+                width: min(100%, 520px) !important;
+                max-width: 520px !important;
                 margin: 0 auto !important;
             }
             .st-key-council-brand [data-testid="stImage"] {
