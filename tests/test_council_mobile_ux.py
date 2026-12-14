@@ -449,7 +449,7 @@ def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
     desktop = shell[shell.index("@media (min-width: 769px)"):shell.index("@media (max-width: 768px)")]
-    assert "max-width: 680px !important;" in desktop
+    assert "max-width: 520px !important;" in desktop
     assert "margin: 0 auto !important;" in desktop
     mobile = shell[shell.index("@media (max-width: 768px)"):]
     assert "top: calc(var(--council-header-clearance) + 66.6667vw) !important;" in mobile
