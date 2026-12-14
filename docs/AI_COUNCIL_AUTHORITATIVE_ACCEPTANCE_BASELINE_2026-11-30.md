@@ -11754,3 +11754,6 @@ The report file stored on the evidence branch is the authoritative byte sequence
 - **Report:** `evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md`; SHA-256 `78dbcaecd865290c4466b4f664113266d625a1e2648d944c30018307bd28b88e`; report commit `946fb280925ba2d19cde8630cc6f156bc583f72d`.
 - **Safety:** strict $0; no provider/API request, inference, Cloudflare/Worker, Streamlit sharing/auth policy, secrets, permissions, billing, DNS/TLS, Production DB/Auth/RLS, user data or Android/APK change. Android remains v1.0.24. Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; no closed gate reopened.
 
+
+
+**Issue #79 checkpoint:** https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7695067412 — comment 7695067412 records PR #287 merge, exact Production SHA, CI outcomes, and the still-separate live-runtime proof boundary.
