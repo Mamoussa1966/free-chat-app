@@ -199,6 +199,50 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert artwork_metrics["opacity"] >= 0.99, artwork_metrics
             assert artwork_metrics["filter"] == "none", artwork_metrics
 
+            # The user-facing room must expose the new visual treatment, not only a
+            # source revision marker. Check the rendered styles at a real phone viewport.
+            intro = page.locator(".st-key-council-room-intro")
+            assert intro.is_visible()
+            assert intro.locator(".council-room-eyebrow").inner_text() == (
+                "AI COUNCIL · مساحة عمل ذكية"
+            )
+            intro_style = page.evaluate(
+                """() => {
+                    const node = document.querySelector(".st-key-council-room-intro");
+                    if (!node) return null;
+                    const style = window.getComputedStyle(node);
+                    return {
+                        radius: parseFloat(style.borderTopLeftRadius),
+                        backgroundImage: style.backgroundImage,
+                        paddingTop: parseFloat(style.paddingTop)
+                    };
+                }"""
+            )
+            assert intro_style is not None, intro_style
+            assert intro_style["radius"] >= 18, intro_style
+            assert intro_style["backgroundImage"] != "none", intro_style
+            assert intro_style["paddingTop"] >= 7.5, intro_style
+
+            composer_panel = page.locator(".st-key-council-composer-panel")
+            assert composer_panel.is_visible()
+            composer_panel_style = page.evaluate(
+                """() => {
+                    const node = document.querySelector(".st-key-council-composer-panel");
+                    if (!node) return null;
+                    const style = window.getComputedStyle(node);
+                    return {
+                        radius: parseFloat(style.borderTopLeftRadius),
+                        backgroundImage: style.backgroundImage,
+                        borderWidth: parseFloat(style.borderTopWidth)
+                    };
+                }"""
+            )
+            assert composer_panel_style is not None, composer_panel_style
+            assert composer_panel_style["radius"] >= 18, composer_panel_style
+            assert composer_panel_style["backgroundImage"] != "none", composer_panel_style
+            assert composer_panel_style["borderWidth"] >= 1, composer_panel_style
+            print("COUNCIL_MAIN_ROOM_VISIBLE_DESIGN=PASS")
+
             # The main conversation page is a user surface, not the operator dashboard.
             # Keep the Streamlit sidebar toggle, but hide developer/share toolbar controls.
             toolbar = page.locator('[data-testid="stToolbar"]')
@@ -547,15 +591,24 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert composer.is_visible()
             composer.fill(message)
 
+            # Participant choice is intentionally collapsed on first load to
+            # preserve the primary Send action in the initial mobile fold.
+            # Expand it here to verify the no-provider state remains available.
+            participant_panel = page.locator(".st-key-council-participant-panel")
+            participant_expander = participant_panel.locator("details")
+            assert participant_expander.count() == 1
+            assert participant_expander.evaluate("(element) => element.open") is False
+            participant_expander.locator("summary").click()
+            page.get_by_text(
+                "لا توجد نماذج مؤهلة للإرسال الآن",
+                exact=False,
+            ).wait_for(state="visible", timeout=10_000)
+
             # All provider credentials are intentionally removed for this
             # offline phone-layout smoke. The safe expected behavior is that
             # Send remains disabled and no Message/Request/Round is dispatched.
             send_button = page.get_by_role("button", name="📨 إرسال إلى المجلس")
             assert not send_button.is_enabled()
-            page.get_by_text(
-                "لا توجد نماذج مؤهلة للإرسال الآن",
-                exact=False,
-            ).wait_for(state="visible", timeout=10_000)
             assert composer.input_value() == message
 
             dimensions = page.evaluate(
