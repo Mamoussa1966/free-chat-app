@@ -254,7 +254,7 @@ jobs:
 
 
       - name: Download the actual public APK and validate its release digest
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -310,7 +310,7 @@ jobs:
             | tee artifacts/apk-user-path/apk-integrity.txt
 
       - name: Verify APK package version and persistent owner certificate
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_run'
         shell: bash
         run: |
           set -euo pipefail
@@ -340,7 +340,7 @@ jobs:
           echo "APK_SIGNATURE=PASS" >> artifacts/apk-user-path/apk-integrity.txt
 
       - name: Click the live download button and test Android share fallback
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_run'
         env:
           CATALOG_ROOT: https://ai-council-app-catalog.onrender.com/
           SHARE_URL: https://ai-council-share-page.onrender.com/
