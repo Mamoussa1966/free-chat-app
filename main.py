@@ -54,10 +54,10 @@ from backup_restore import (
 )
 from conversation_v25_runtime import ensure_v25_store, reconcile_request, authoritative_audit, sync_v26_message_record
 from hotfix16430_deployment_attestation import (
-    build_public_runtime_identity,
     build_runtime_deployment_attestation,
     runtime_attestation_matches_current_checkout,
 )
+from public_runtime_identity import build_public_runtime_identity
 from conversation_repository import AccountIdentity, OwnedConversationSnapshot, ConversationRepositoryError
 from supabase_auth import SupabaseAuthError
 from supabase_conversation_repository import SupabaseConversationRepository
