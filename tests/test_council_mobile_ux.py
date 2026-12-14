@@ -491,7 +491,7 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     run_start = source.index("def run_app()")
     run_app = source[run_start:]
     participant_picker = run_app.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
-    advanced_picker = run_app.index('with st.expander("⚙️ خيارات متقدمة لهذه الرسالة", expanded=False):')
+    advanced_picker = run_app.index('with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):')
     composer_form = run_app.index("    with st.form(", advanced_picker)
     voice_rooms = run_app.index("    voice_submission = _render_agent_rooms(", composer_form)
     assert participant_picker < advanced_picker < composer_form < voice_rooms
