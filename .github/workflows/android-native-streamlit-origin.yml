@@ -57,12 +57,18 @@ jobs:
       - name: Verify native Streamlit shell without authentication
         run: python .github/scripts/verify_android_app_native_host.py
 
+      - name: Diagnose anonymous runtime-probe route against current Production (read-only)
+        if: always()
+        run: python .github/scripts/diagnose_hosted_streamlit_runtime_once.py
+
       - name: Upload sanitized browser evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-native-streamlit-origin-${{ github.run_id }}
-          path: artifacts/android-native-streamlit-origin/
+          path: |
+            artifacts/android-native-streamlit-origin/
+            artifacts/hosted-streamlit-runtime-diagnostic/
           if-no-files-found: ignore
           retention-days: 7
 
