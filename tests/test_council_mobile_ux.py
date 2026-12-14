@@ -70,8 +70,8 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     assert "enter_to_submit=False" in source[form_start:send_start]
     assert "disabled=not selected_provider_keys and not save_without_ai" in source[send_start:send_end]
     assert "max_chars=MAX_PROMPT_CHARS" in source
-    assert "الحد الأقصى للرسالة:" in source
-    assert "العداد المدمج أثناء الكتابة" in source
+    assert 'height=104,' in source
+    assert "الحد الأقصى للرسالة:" not in source
     assert "if len(prompt) > MAX_PROMPT_CHARS:" in source
     assert "الرسالة تتجاوز الحد المسموح 20,000 حرف." in source
 
@@ -125,10 +125,14 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'No options to select' not in source
 
     normal_picker = source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
-    advanced_picker = source.index('with st.expander("⚙️ خيارات متقدمة لهذه الرسالة", expanded=False):')
-    agent_rooms = source.index("voice_submission = _render_agent_rooms(", advanced_picker)
-    assert normal_picker < advanced_picker < agent_rooms
+    advanced_picker = source.index('with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):')
+    composer_form = source.index("    with st.form(", advanced_picker)
+    voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_form)
+    assert normal_picker < advanced_picker < composer_form < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
+    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
+    user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
+    assert "المقعد 6" not in user_room
 
 
 def test_voice_transcription_requires_explicit_gemini_selection():
@@ -423,6 +427,33 @@ def test_account_cloudflare_and_privacy_details_are_sidebar_only():
     assert "🔐 الحساب:" not in run_app
     assert "Cloudflare Workers AI" not in run_app
     assert "Gemini Free Tier" not in run_app
+
+def test_response_cards_keep_provider_diagnostics_collapsed_and_hide_seat_numbers():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    ai_start = source.index("def _render_ai_room(")
+    agent_start = source.index("def _render_agent_rooms(", ai_start)
+    ai_room = source[ai_start:agent_start]
+
+    assert 'st.subheader(str(seat.label or seat.name))' in ai_room
+    assert "seat.room_slot" not in ai_room
+    assert 'with st.expander("تفاصيل آخر تنفيذ", expanded=False):' in ai_room
+    assert 'with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):' in ai_room
+    details_start = ai_room.index('with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):')
+    assert "Request ID:" in ai_room[details_start:]
+    assert "Google responseId:" in ai_room[details_start:]
+    assert "usageMetadata" in ai_room[details_start:]
+
+
+def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
+    desktop = shell[shell.index("@media (min-width: 769px)"):shell.index("@media (max-width: 768px)")]
+    assert "max-width: 680px !important;" in desktop
+    assert "margin: 0 auto !important;" in desktop
+    mobile = shell[shell.index("@media (max-width: 768px)"):]
+    assert "top: calc(var(--council-header-clearance) + 66.6667vw) !important;" in mobile
+    assert "width: 100vw !important;" in shell
+
 
 def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
