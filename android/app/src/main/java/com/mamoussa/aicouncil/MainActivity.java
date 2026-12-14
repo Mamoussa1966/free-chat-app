@@ -60,15 +60,14 @@ public final class MainActivity extends Activity {
     private static final String STATE_PROCESS_INSTANCE = "ai_council_process_instance";
     private static final String PROCESS_INSTANCE_ID = UUID.randomUUID().toString();
     private static final long WEBVIEW_REFRESH_AFTER_BACKGROUND_MS = 15_000L;
-    // Refresh only when the WebView has no unsubmitted text, selected files, or active media.
+    private static final int WEBVIEW_SAFE_REFRESH_MAX_CHECK_ATTEMPTS = 8;
+    private static final long WEBVIEW_SAFE_REFRESH_CHECK_RETRY_MS = 350L;
+    // Refresh only when the WebView has no unsubmitted text, selected files,
+    // pending voice preview, live media stream or active playback. An empty focused
+    // composer is safe to reload; its focus alone is not unsent user content.
     // Keep this ES5-compatible for the API 23 compatibility route.
     private static final String SAFE_WEBVIEW_REFRESH_SCRIPT =
             "(function(){"
-                    + "var active=document.activeElement;"
-                    + "var tag=active&&active.tagName?active.tagName.toLowerCase():'';"
-                    + "var type=active&&active.type?active.type.toLowerCase():'';"
-                    + "var activeEditor=!!active&&(active.isContentEditable||tag==='textarea'||"
-                    + "(tag==='input'&&/^(text|search|email|password|number|url|tel)$/.test(type)));"
                     + "var fields=document.querySelectorAll('textarea,input[type=text],input[type=search],"
                     + "input[type=email],input[type=password],input[type=number],input[type=url],input[type=tel],"
                     + "[contenteditable=true]');"
@@ -79,12 +78,14 @@ public final class MainActivity extends Activity {
                     + "for(var j=0;j<fileInputs.length;j++){if(fileInputs[j].files&&fileInputs[j].files.length>0){"
                     + "hasFiles=true;break;}}"
                     + "var media=document.querySelectorAll('audio,video');var hasMedia=false;"
-                    + "for(var m=0;m<media.length;m++){if(media[m].src||media[m].currentSrc||media[m].srcObject){"
+                    + "for(var m=0;m<media.length;m++){var source=String(media[m].currentSrc||media[m].src||'').toLowerCase();"
+                    + "if(media[m].srcObject||source.indexOf('blob:')===0||(!media[m].paused&&!media[m].ended)){"
                     + "hasMedia=true;break;}}"
-                    + "var buttons=document.querySelectorAll('button');var recording=false;"
+                    + "var buttons=document.querySelectorAll('button');var pendingCapture=false;"
                     + "for(var k=0;k<buttons.length;k++){var label=(buttons[k].innerText||buttons[k].textContent||'').toLowerCase();"
-                    + "if(label.indexOf('إيقاف التسجيل')>=0||label.indexOf('stop recording')>=0){recording=true;break;}}"
-                    + "return !(activeEditor||hasDraft||hasFiles||hasMedia||recording);"
+                    + "if(label.indexOf('إيقاف التسجيل')>=0||label.indexOf('stop recording')>=0||"
+                    + "label.indexOf('حذف التسجيل قبل الإرسال')>=0){pendingCapture=true;break;}}"
+                    + "return !(hasDraft||hasFiles||hasMedia||pendingCapture);"
                     + "})()";
 
     private WebView webView;
@@ -160,8 +161,37 @@ public final class MainActivity extends Activity {
         }
 
         Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_FOREGROUND_REFRESH=CHECKING_SAFE_TO_RELOAD");
-        webView.evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT, result -> {
-            if (webView == null || isFinishing()) {
+        evaluateWebViewRefreshSafety(getAppHost(), 0);
+    }
+
+    private void evaluateWebViewRefreshSafety(String expectedHost, int attempt) {
+        WebView targetView = webView;
+        if (targetView == null || isFinishing() || pausedAtElapsedRealtime > 0L) {
+            return;
+        }
+        targetView.evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT, result -> {
+            if (webView != targetView || isFinishing() || pausedAtElapsedRealtime > 0L) {
+                return;
+            }
+            String activeUrl = targetView.getUrl();
+            Uri activeUri = activeUrl == null ? null : Uri.parse(activeUrl);
+            if (activeUri == null || !expectedHost.equalsIgnoreCase(activeUri.getHost())) {
+                Log.i(WEBVIEW_COMPAT_TAG,
+                        "WEBVIEW_FOREGROUND_REFRESH=SKIPPED reason=not_on_app_origin_after_check");
+                return;
+            }
+            if (result == null || "null".equals(result) || "undefined".equals(result)) {
+                if (attempt < WEBVIEW_SAFE_REFRESH_MAX_CHECK_ATTEMPTS) {
+                    Log.i(WEBVIEW_COMPAT_TAG,
+                            "WEBVIEW_FOREGROUND_REFRESH=CHECK_RETRY attempt=" + (attempt + 1));
+                    targetView.postDelayed(
+                            () -> evaluateWebViewRefreshSafety(expectedHost, attempt + 1),
+                            WEBVIEW_SAFE_REFRESH_CHECK_RETRY_MS
+                    );
+                } else {
+                    Log.i(WEBVIEW_COMPAT_TAG,
+                            "WEBVIEW_FOREGROUND_REFRESH=SKIPPED reason=webview_script_not_ready");
+                }
                 return;
             }
             if (!"true".equals(result)) {
