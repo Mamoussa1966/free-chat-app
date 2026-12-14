@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from playwright.sync_api import sync_playwright
@@ -93,36 +93,6 @@ def classify_page(body_text: str, root_present: bool, st_app_present: bool) -> s
     if root_present or st_app_present:
         return "STREAMLIT_SHELL_WITHOUT_RUNTIME_PROBE"
     return "APPLICATION_ROOT_NOT_RENDERED"
-
-
-def safe_page_url(value: str) -> dict[str, object]:
-    """Expose only a URL's host/path and whether the exact probe flag exists."""
-    parsed = urlsplit(str(value or ""))
-    query = parse_qs(parsed.query, keep_blank_values=True)
-    return {
-        "host": parsed.hostname or "",
-        "path": parsed.path or "/",
-        "runtime_probe_parameter_present": query.get("runtime_probe") == ["1"],
-    }
-
-
-def _record_navigation_response(diagnostics: dict, response) -> None:
-    try:
-        if not response.request.is_navigation_request():
-            return
-        rows = diagnostics["navigation_chain"]
-        if len(rows) >= 20:
-            return
-        item: dict[str, object] = {
-            "url": safe_page_url(response.url),
-            "status": response.status,
-        }
-        location = response.headers.get("location")
-        if location:
-            item["redirect_target"] = safe_page_url(urljoin(response.url, location))
-        rows.append(item)
-    except Exception:
-        return
 
 
 def _record_stylesheet_response(diagnostics: dict, response) -> None:
