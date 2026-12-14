@@ -591,15 +591,24 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert composer.is_visible()
             composer.fill(message)
 
+            # Participant choice is intentionally collapsed on first load to
+            # preserve the primary Send action in the initial mobile fold.
+            # Expand it here to verify the no-provider state remains available.
+            participant_panel = page.locator(".st-key-council-participant-panel")
+            participant_expander = participant_panel.locator("details")
+            assert participant_expander.count() == 1
+            assert participant_expander.evaluate("(element) => element.open") is False
+            participant_expander.locator("summary").click()
+            page.get_by_text(
+                "لا توجد نماذج مؤهلة للإرسال الآن",
+                exact=False,
+            ).wait_for(state="visible", timeout=10_000)
+
             # All provider credentials are intentionally removed for this
             # offline phone-layout smoke. The safe expected behavior is that
             # Send remains disabled and no Message/Request/Round is dispatched.
             send_button = page.get_by_role("button", name="📨 إرسال إلى المجلس")
             assert not send_button.is_enabled()
-            page.get_by_text(
-                "لا توجد نماذج مؤهلة للإرسال الآن",
-                exact=False,
-            ).wait_for(state="visible", timeout=10_000)
             assert composer.input_value() == message
 
             dimensions = page.evaluate(
