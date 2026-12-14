@@ -11825,3 +11825,33 @@ Strict $0. No paid automation/API/provider calls, inference, Cloudflare/Worker m
 - Report: `evidence/continuation/20261214-pr288-webview-foreground-refresh-root-cause-and-release.md`
 - Report SHA-256: `889c8e7da133d865461eba38b7f4f5b797af9d750355288358bd5519a3cd6a8c`
 - Latest Issue #79 technical checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7700124381
+
+
+---
+
+## 2026-12-14 — PR #293 Android WebView freshness correction and v1.0.27 release
+
+Production HEAD: `0025e5710b116e1af8a73dbba909dfcda2da2061` (PR #293 squash merge).
+
+The new main-room UI from PRs #277/#281 remains in Production source; no later Android updater PR reverted its CSS/layout. The stale screen was a WebView document-freshness failure path, not a proven UI CSS conflict. PR #288 introduced the foreground refresh, PR #291 corrected focused-composer/media/JS-probe false positives, and PR #293 closed the remaining hidden/non-visible text-control false blocker and added package-update-aware safe refresh when restoring same-process WebView state.
+
+PR #293 also bumped Android to v1.0.27 / versionCode 27 and synchronized catalog/share links. Official owner-signed Release:
+- Tag: [android-v1.0.27](https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.27)
+- APK URL: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.27/app-debug.apk
+- Size: 2,193,733 bytes.
+- SHA-256: `6cd56760a6ca27605124328c4d39d5b752cf0a92bb8c26bd9bb7354aa6600fca`.
+- Owner certificate SHA-256: `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8` (match PASS).
+
+Acceptance:
+- PR #293 exact-head AI Council CI: 1,337 passed / 3 skipped; Android Release build, Chromium and public shell checks PASS.
+- Production AI Council CI #49343167835, HOTFIX164.15 #49343167810, HOTFIX164.16 #49343167836, HOTFIX164.17 #49343167791: SUCCESS.
+- Production Android Release workflow #49343167881: SUCCESS. Android 15 emulator artifact #16788710303 proves owner-signed v1.0.26 → v1.0.27 in-place upgrade, 15-second background/foreground refresh, fresh network load and Streamlit DOM acceptance (`notFound=false`).
+- Catalog Download Visual Acceptance #49344377915: SUCCESS; direct APK download, SHA-256 sidecar, owner certificate and Android share fallback all match.
+- Android 10/API 29 in-app updater #49344377801 and API 23 automatic updater #49344377822 were still running at this evidence capture; do not mark them PASS until their exact run conclusions are SUCCESS.
+- PR #292 remains open and test-harness-only; no app source or published APK change.
+
+Proof boundary: the emulator validates the anonymous Streamlit DOM shell, not the authenticated owner main-room layout. The authenticated runtime SHA remains NOT_PROVEN due the existing Streamlit Community Cloud authentication boundary; physical handset adoption remains NOT_REMOTELY_OBSERVED.
+
+Strict $0. No paid API/provider calls, Cloudflare/Worker mutation, secrets, permissions, billing, DNS/TLS, Supabase/Auth/RLS/database or user-data changes. G9 `CLOSED — PASS WITH RECORDED RESIDUALS` and owner decision `PUBLIC BETA — GO` remain unchanged.
+
+Evidence report: `evidence/continuation/20261214-pr293-android-webview-refresh-and-v1.0.27-release.md`.
