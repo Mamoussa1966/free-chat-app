@@ -416,11 +416,11 @@ def test_account_cloudflare_and_privacy_details_are_sidebar_only():
 def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
 
-    agent_start = source.index("def _render_agent_rooms(")
-    ai_start = source.index("def _render_ai_room(", agent_start)
-    result_start = source.index("def _render_result_line(", ai_start)
-    agent = source[agent_start:ai_start]
-    ai_room = source[ai_start:result_start]
+    ai_start = source.index("def _render_ai_room(")
+    agent_start = source.index("def _render_agent_rooms(", ai_start)
+    result_start = source.index("def _render_result_line(", agent_start)
+    ai_room = source[ai_start:agent_start]
+    agent = source[agent_start:result_start]
 
     user_start = source.index("def _render_user_room(")
     user_end = source.index("def _display_safe_agent_content(", user_start)
