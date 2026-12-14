@@ -187,37 +187,6 @@ def _commit_from_git(root: Path) -> tuple[str, str]:
     return "NOT_AVAILABLE", "commit_metadata_unavailable"
 
 
-def build_public_runtime_identity(root: Path | str | None = None) -> dict:
-    """Return a minimal public-safe identity for an anonymous live runtime probe.
-
-    This intentionally avoids Streamlit Secrets, process identifiers, Auth,
-    conversation state, provider configuration and all external requests.
-    It reports only public source identity and an aggregate source fingerprint.
-    """
-    base = Path(root).resolve() if root is not None else Path(__file__).resolve().parent
-    commit, commit_source = _commit_from_git(base)
-    bundle = compute_source_bundle(base)
-    generated_at = datetime.now(timezone.utc)
-    commit_proven = bool(_SHA_RE.fullmatch(str(commit or "")))
-    bundle_complete = bundle.get("source_bundle_complete") is True
-    result = (
-        "PASS"
-        if commit_proven and commit_source == "git_rev_parse_HEAD" and bundle_complete
-        else "NOT_PROVEN"
-    )
-    return {
-        "schema": "ai-council-public-runtime-identity/v1",
-        "repository": REPOSITORY,
-        "expected_deployment_branch": EXPECTED_BRANCH,
-        "generated_at_utc": generated_at.isoformat(timespec="seconds"),
-        "observed_git_commit_sha": commit,
-        "observed_git_commit_source": commit_source,
-        "source_bundle_sha256": bundle.get("source_bundle_sha256", "NOT_PROVEN"),
-        "source_bundle_complete": bundle_complete,
-        "result": result,
-    }
-
-
 def runtime_attestation_matches_current_checkout(
     attestation: dict | None,
     root: Path | str | None = None,
