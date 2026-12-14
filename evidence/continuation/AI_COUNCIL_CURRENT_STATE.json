@@ -1,43 +1,38 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-14",
-  "snapshot_version": "2026-12-14.8",
-  "purpose": "Synchronize PR #281 phase-2 responsive main-room UX polish, exact Production merge, and post-merge acceptance. Documentation/evidence branch only; Production code already promoted by authorized PR.",
+  "snapshot_version": "2026-12-14.9",
+  "purpose": "Synchronize confirmed Android WebView stale-page root cause, PR #288 foreground-refresh fix, owner-signed v1.0.25 release, and PR #289/#290 catalog workflow race corrections. Evidence branch only; Production remains at the separately verified current HEAD.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "0e4e14c3a716017d653134f3334eb4d364a3bfcb",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7695067412,
-    "precedence": "PR #287 remains CLOSED / MERGED at Production HEAD e03dd75b3c5037ec3b69e7271a84022a2f3c3d98. Its authenticated advanced-panel copy now carries Git SHA/source and aggregate nine-file bundle SHA/completeness. Exact post-merge regression/package runs passed 1,335 tests / 3 skipped; phone/voice and local RLS checks passed. The exact Production live runtime workflow #49262002129 failed with TimeoutError after 19 fresh anonymous-browser attempts over 540 seconds; /healthz=200, but runtime SHA/source/bundle remain NOT_PROVEN. Workflow source explicitly uses a fresh anonymous browser, and the failure is consistent with the Streamlit hosting-login boundary before Python mounts. A Streamlit-specific saved browser context exists and the owner confirmed it is signed in, but the only interactive action to use it is metered; it was not invoked under the no-paid/$0 constraint. GitHub Actions connection does not expose browser cookies. Expected live identity remains SHA e03dd75b3c5037ec3b69e7271a84022a2f3c3d98 plus bundle 23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341. No workflow retry, paid automation, provider calls, Cloudflare or settings change. PUBLIC BETA — GO; G9 CLOSED — PASS WITH RECORDED RESIDUALS.",
+    "latest_issue_comment_before_this_snapshot": 7700124381,
+    "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "evidence_branch_head_before_state_write": "726bfd2d68d629dba988f1be94bde48af7aa32ce",
+      "evidence_branch_head_before_sync": "f858c880f68c3cc89ceb25ef2c1a31f9c41e80a3",
       "production_branch": "gitops-v0.4-final",
-      "production_head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
+      "production_head": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841",
       "production_branch_verified_from_github_ref": true,
-      "latest_issue_79_comment_before_sync": 7695067412,
-      "baseline_blob_sha_before_sync": "e86a3192c88595ce209bc9662d7c9ff234fd23cc",
-      "current_state_blob_sha_before_sync": "214a23407d7211c587b37744ad2f202471c6ee40",
-      "latest_merged_pr_at_production": 287,
-      "documentation_only": false,
-      "production_mutation": true,
-      "production_mutation_scope": "PR #287 exact-scope merge only; no further production changes",
+      "latest_issue_79_comment_id": 7700124381,
+      "latest_merged_relevant_pr": 290,
+      "documentation_only": true,
+      "production_mutation": false,
+      "production_mutation_scope": "No Production mutation. PR #288/#289/#290 were already merged and released before this evidence synchronization.",
       "workflows_dispatched_or_rerun": false,
       "provider_api_calls": 0,
       "paid_operations": 0,
-      "paid_browser_automation_invoked": false,
-      "report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
-      "report_sha256": "15e5f7fe38acb9e0e2b9ed9bdb284069a349828af361528706258ff29d830ef2",
-      "latest_issue_79_comment_id": 7695067412,
-      "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7695067412",
-      "baseline_update_commit": "726bfd2d68d629dba988f1be94bde48af7aa32ce",
-      "production_head_rechecked_after_records": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
-      "pr287_postmerge_live_runtime_workflow": "FAILED_TIMEOUT_ANONYMOUS_BROWSER",
-      "cloudflare_action_required": false
+      "report_path": "evidence/continuation/20261214-pr288-webview-foreground-refresh-root-cause-and-release.md",
+      "report_sha256": "889c8e7da133d865461eba38b7f4f5b797af9d750355288358bd5519a3cd6a8c",
+      "report_issue_comment_id": 7700124381,
+      "hosted_streamlit_process_mutation": false,
+      "cloudflare_action_required": false,
+      "production_head_rechecked": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841"
     },
     "latest_issue_79_comment_before_this_snapshot": 7694515323,
     "baseline_update_commit": "f034416d83cb75fde542f8fa1a54326b3bc44e5f",
@@ -46,12 +41,12 @@
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "6f5b6f2cc2620a8c0340cfefaa19f9fe36c3660c",
-    "latest_issue_79_comment_id": 7694515323,
+    "latest_issue_79_comment_id": 7700124381,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
     "report_sha256": "327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f",
     "latest_issue_comment_before_snapshot": 7694515323,
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7694515323",
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7700124381",
     "latest_baseline_blob_sha_after_sync": "142652df041ea2bd05fab473e3ef0ddff98bb879",
     "latest_continuity_protocol_blob_sha_after_sync": "6f5b6f2cc2620a8c0340cfefaa19f9fe36c3660c",
     "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
@@ -76,15 +71,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
+    "head": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 287,
+    "latest_merged_pr": 290,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
-    "merged_at_utc": "2026-12-14T10:09:59Z",
-    "feature_head": "2ea270810d84e106953e8d35d57c6ae655855ad0",
-    "previous_head": "6302a5343612be05c8176b1d28e3d7f48d93373f",
-    "summary": "PR #287 corrected the authenticated advanced runtime-report copy payload: it now includes the complete aggregate HOTFIX164.30 nine-file source-bundle identity and fails closed when incomplete. Production source and CI are verified. Hosted Streamlit runtime SHA remains NOT_PROVEN until the in-app report or the post-merge runtime check proves the exact identity."
+    "merge_commit": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841",
+    "merged_at_utc": "2026-12-14T13:08:06Z",
+    "previous_head": "4063d499705fd67936552a7f7d6c4c8c09488514",
+    "summary": "PR #288 fixes stale Android WebView content on foreground return and process recreation; owner-signed v1.0.25 is released. PR #289 gates public download/signature/share checks until APK release publication; PR #290 prevents push events cancelling post-release validation. No Android or Streamlit code change after PR #288 is in PR #289/#290."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1289,6 +1283,28 @@
       "issue79_comment_id": 7693235384,
       "owner_next_action": "Copy the current in-app advanced runtime report once after Streamlit loads the new Production source; no screenshot or Cloudflare action.",
       "do_not_request_again": "Do not request prior screenshots, Cloudflare dashboard steps, or repeat CI. Only request the fresh current-process report when the owner resumes the exact runtime SHA check."
+    },
+    {
+      "key": "android_webview_stale_hosted_page_pr288_v1_0_25_20261214",
+      "status": "ROOT_CAUSE_CONFIRMED_FIX_MERGED_AND_RELEASED_PHYSICAL_HANDSET_UPDATE_NOT_OBSERVED",
+      "completed_on": "2026-12-14",
+      "requested_once": false,
+      "pr288": 288,
+      "pr288_merge_sha": "5546b1ee10511939e1a59df88ebfd09f8492ed6e",
+      "pr289": 289,
+      "pr289_merge_sha": "4063d499705fd67936552a7f7d6c4c8c09488514",
+      "pr290": 290,
+      "production_head": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841",
+      "release_tag": "android-v1.0.25",
+      "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.25/app-debug.apk",
+      "apk_sha256": "5f59730f8e2e51340677f2d284826ec35cd5dff510d1557deaac7423f39ae53a",
+      "root_cause": "The old Android WebView document remained loaded after app background/resume; process recreation could restore an old saved document. APK-update checks alone were not refreshing the loaded hosted page.",
+      "result": "PR #288 adds guarded foreground LOAD_NO_CACHE refresh after >=15s background and refuses to refresh when user drafts/files/media/native operations are pending. Same-process configuration restores remain; process-recreated saved WebView state is discarded. v1.0.25 is owner-signed, released and validated in-place from v1.0.24 on Android 15. PR #289/#290 ensure release catalog checks run after publication and are not cancelled by push checks.",
+      "no_paid_operations": true,
+      "no_cloudflare_change": true,
+      "no_user_data_mutation": true,
+      "physical_handset_install": "NOT_REMOTELY_OBSERVED",
+      "repeat_policy": "Do not rerun successful acceptance suites or ask for repeated screenshots. The only outstanding device fact is whether the physical handset has installed the already-published 1.0.25 package."
     }
   ],
   "zero_cost_and_safety": {
@@ -1344,7 +1360,7 @@
     "current_closed_task": "android_version_badge_live_confirmation_20261214",
     "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24"
   },
-  "current_user_visible_summary": "PR #287 remains merged at Production HEAD e03dd75b3c5037ec3b69e7271a84022a2f3c3d98; the authenticated advanced runtime copy now includes the aggregate HOTFIX164.30 nine-file source-bundle identity. Exact post-merge CI and regression/package suites each passed 1,335 tests / 3 skipped, with phone, voice and local RLS checks successful. The exact live runtime workflow #49262002129 completed FAIL/TimeoutError after 19 fresh anonymous browser attempts; /healthz was 200 but runtime SHA/bundle remain NOT_PROVEN. The workflow does not use the authenticated owner session. A Streamlit-specific saved browser context was identified and the owner confirmed it is signed in, but the only interactive tool to use it is metered and was not invoked under the zero-dollar constraint. Expected target remains SHA e03dd75b3c5037ec3b69e7271a84022a2f3c3d98 and bundle 23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341. No paid automation, provider/API calls, Cloudflare or settings changes. PUBLIC BETA — GO and G9 CLOSED unchanged.",
+  "current_user_visible_summary": "Root cause of the old page is confirmed: Android v1.0.24 can retain an already-loaded WebView document because APK update checks did not refresh hosted content, and Android process recreation could restore a saved old WebView state. PR #288 fixed both paths and published owner-signed v1.0.25. Android 15 in-place upgrade, Streamlit DOM and foreground fresh-network refresh passed; PR #289/#290 fixed catalog release-order/concurrency races; catalog validated the actual APK SHA and owner signature. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. The previously known handset package is v1.0.24; the physical phone has not been remotely observed installing v1.0.25. Do not repeat old APK installs, tests, Cloudflare steps or request screenshots.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1576,7 +1592,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7695067412,
+  "latest_issue_79_comment_id": 7700124381,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -4700,67 +4716,39 @@
     "latest_issue_comment_id": 7669259912
   },
   "latest_task": {
-    "key": "hosted_streamlit_runtime_identity_probe_pr284_20261214",
-    "status": "PR284_MERGED; LIVE_RUNTIME_SHA_NOT_PROVEN_STREAMLIT_HOST_ACCESS_GATE; PR285_DIAGNOSTIC_CLOSED",
+    "key": "android_webview_stale_hosted_page_pr288_20261214",
+    "status": "ROOT_CAUSE_CONFIRMED_PR288_MERGED_V1_0_25_RELEASED_PHYSICAL_HANDSET_INSTALL_NOT_OBSERVED",
     "completed_on": "2026-12-14",
-    "pr284": {
-      "state": "CLOSED_MERGED",
-      "feature_head": "5be0cdd975db16581989b664203b20160ecf1e7c",
-      "merge_sha": "6302a5343612be05c8176b1d28e3d7f48d93373f"
-    },
-    "pr285": {
-      "state": "CLOSED_UNMERGED",
-      "head": "9684fb4f4801e6490b72ba88d8f95a8649a2e57f",
-      "purpose": "diagnostic-only; closed after result; no Production code changes"
-    },
-    "production_sha": "6302a5343612be05c8176b1d28e3d7f48d93373f",
-    "root_cause_classification": "ANONYMOUS_STREAMLIT_COMMUNITY_CLOUD_HOSTING_LOGIN_ROUTE_BEFORE_PYTHON_APP_RUNTIME",
-    "evidence": {
-      "initial_runtime_run": 49254015298,
-      "anonymous_native_shell_run": 49251818964,
-      "final_diagnostic_run": 49257729720,
-      "final_diagnostic_artifact": 16736516870,
-      "paired_shell_artifact": 16735573167,
-      "final_pr_ci_run": 49257729508
-    },
-    "observations": {
-      "health_http_status": 200,
-      "health_status": "ok",
-      "runtime_probe_query_preserved_after_redirect": true,
-      "root_http_status": 200,
-      "probe_http_status": 200,
-      "root_element_present": true,
-      "streamlit_app_container_present": false,
-      "runtime_probe_marker_present": false,
-      "stylesheet_responses_all_200": true,
-      "failed_stylesheets": 0,
-      "page_errors": 0,
-      "hosting_redirect_chain": [
-        "/",
-        "share.streamlit.io/-/auth/app",
-        "/-/login",
-        "/"
-      ],
-      "runtime_sha": "NOT_PROVEN",
-      "source_bundle_sha256": "NOT_PROVEN",
-      "runtime_mismatch_proven": false
-    },
-    "report_path": "evidence/continuation/20261214-pr284-hosted-runtime-identity-boundary.md",
-    "report_sha256": "5b699d2c2e9f0b4b3ffbf550540cb3b50003b55163e344ef5071c6492b860444",
-    "report_commit": "5f82dc48912b90e90cde5240f9b5db4e800e3674",
-    "report_sidecar_commit": "b88cf7b0a074fb8bffae320d1061059f9314a430",
-    "no_cloudflare_action_required": true,
-    "no_streamlit_access_policy_change": true,
-    "no_production_auth_db_rls_change": true,
-    "no_secrets_permissions_billing_change": true,
-    "provider_api_calls": 0,
-    "strict_zero_dollar": true,
-    "android_version": "1.0.24 unchanged",
-    "owner_release_decision": "PUBLIC BETA — GO",
-    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
-    "next_required_delta": "If an independent runtime SHA is still needed, read the existing advanced runtime report from an already-authenticated owner app session; do not change Streamlit sharing/privacy or require Cloudflare actions. No screenshots are needed."
+    "root_cause": "Android APK update checks on Activity resume did not refresh the already-loaded hosted Streamlit WebView document. Android process recreation could also restore an old WebView document snapshot. This is a native WebView lifecycle freshness defect, distinct from Streamlit runtime identity and the previously fixed Worker-origin 404.",
+    "fix": "PR #288 refreshes the WebView after at least 15 seconds in the background, only on the app origin, with one LOAD_NO_CACHE navigation and then restores LOAD_DEFAULT. It skips refresh when unsubmitted text/editor content, selected files, audio/video/recording, or pending native file/audio operations are present. It preserves cookies and DOM storage. Saved WebView state is restored only in the same process; after process recreation it loads the current app URL.",
+    "reviewed_prs": [
+      202,
+      225,
+      257,
+      271,
+      274,
+      275,
+      277,
+      281,
+      282,
+      284,
+      287,
+      288,
+      289,
+      290
+    ],
+    "pr288_merge_sha": "5546b1ee10511939e1a59df88ebfd09f8492ed6e",
+    "pr289_merge_sha": "4063d499705fd67936552a7f7d6c4c8c09488514",
+    "pr290_merge_sha": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841",
+    "release_tag": "android-v1.0.25",
+    "release_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.25/app-debug.apk",
+    "release_sha256": "5f59730f8e2e51340677f2d284826ec35cd5dff510d1557deaac7423f39ae53a",
+    "physical_handset_status": "NOT_REMOTELY_OBSERVED",
+    "known_pre_fix_package": "1.0.24",
+    "no_cloudflare_or_streamlit_policy_change": true,
+    "repeat_policy": "Do not rerun successful release/emulator/catalog/CI acceptance or ask for screenshots. Only the actual handset installation/launch can complete physical-device confirmation; never claim it was performed remotely."
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7694515323",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7700124381",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -4879,7 +4867,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7695067412",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7700124381",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -4920,8 +4908,8 @@
     "strict_zero_dollar": true
   },
   "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
-  "latest_report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
-  "latest_report_sha256": "15e5f7fe38acb9e0e2b9ed9bdb284069a349828af361528706258ff29d830ef2",
+  "latest_report_path": "evidence/continuation/20261214-pr288-webview-foreground-refresh-root-cause-and-release.md",
+  "latest_report_sha256": "889c8e7da133d865461eba38b7f4f5b797af9d750355288358bd5519a3cd6a8c",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5288,8 +5276,8 @@
   "latest_report_commit": "9cb7993a1999a12b66ea17880802708e225c3e65",
   "latest_report_sidecar_commit": null,
   "production_head_rechecked_after_records": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
-  "documentation_only": false,
-  "production_mutation": true,
+  "documentation_only": true,
+  "production_mutation": false,
   "workflows_dispatched_or_rerun": false,
   "provider_api_calls": 0,
   "paid_operations": 0,
@@ -5533,8 +5521,8 @@
     "paid_browser_automation": "NOT_USED — the only interactive browser action that can use the saved context is explicitly metered against the TinyFish wallet; strict zero-dollar/no-paid automation constraint prohibits it.",
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
-  "latest_baseline_blob_sha_after_sync": "e86a3192c88595ce209bc9662d7c9ff234fd23cc",
-  "production_mutation_scope": "PR #287 exact-scope merge only; no subsequent production mutation",
+  "latest_baseline_blob_sha_after_sync": "TO_BE_SET_AFTER_COMMIT",
+  "production_mutation_scope": "Evidence-branch documentation synchronization only; no Production branch or application mutation.",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
     "result": "PR133_AND_POSTMERGE_PRODUCTION_CHECKS_SUCCESS; LIVE_PREFLIGHT_GEMINI_ELIGIBILITY_OWNER_CONFIRMED; HOSTED_RUNTIME_SHA_NOT_INCLUDED",
@@ -5598,5 +5586,131 @@
     "frozen_identity": "PASS",
     "release_candidate_zip_sha256": "44ba8377e1bb7df05e368a1fba1200cb6f015f013680fb97eda688a536f82d71",
     "repeat_policy": "Do not rerun successful Production tests or read-only Cloudflare/Supabase checks absent a relevant source/input change or concrete regression. User-supplied preflight is evidence only and causes no dispatch."
-  }
+  },
+  "webview_stale_page_fix_20261214": {
+    "path": "evidence/continuation/20261214-pr288-webview-foreground-refresh-root-cause-and-release.md",
+    "sha256": "889c8e7da133d865461eba38b7f4f5b797af9d750355288358bd5519a3cd6a8c",
+    "report_sha256": "889c8e7da133d865461eba38b7f4f5b797af9d750355288358bd5519a3cd6a8c",
+    "issue_79_comment_id": 7700124381,
+    "root_cause": "Android APK update checks on Activity resume did not refresh the already-loaded hosted Streamlit WebView document. Android process recreation could also restore an old WebView document snapshot. This is a native WebView lifecycle freshness defect, distinct from Streamlit runtime identity and the previously fixed Worker-origin 404.",
+    "correction": "PR #288 refreshes the WebView after at least 15 seconds in the background, only on the app origin, with one LOAD_NO_CACHE navigation and then restores LOAD_DEFAULT. It skips refresh when unsubmitted text/editor content, selected files, audio/video/recording, or pending native file/audio operations are present. It preserves cookies and DOM storage. Saved WebView state is restored only in the same process; after process recreation it loads the current app URL.",
+    "reviewed_history": [
+      {
+        "pr": 202,
+        "scope": "Initial native Android WebView shell; no foreground page refresh"
+      },
+      {
+        "pr": 225,
+        "scope": "Added APK update checks on resume but no refresh of the already-loaded hosted WebView document"
+      },
+      {
+        "pr": 257,
+        "scope": "Worker UI-origin regression; React Router 404, separately corrected by PR #271"
+      },
+      {
+        "pr": 271,
+        "scope": "Restored native Streamlit UI origin for API 24+; retained API 23 compatibility route and Worker update relay"
+      },
+      {
+        "pr": 274,
+        "scope": "Unified signer metadata verification; not the stale-page cause"
+      },
+      {
+        "pr": 275,
+        "scope": "Fixed stale Android version badge by reading release properties per render; not the WebView document-refresh cause"
+      },
+      {
+        "pr": 277,
+        "scope": "Streamlit main-room layout first-phase UX; no mechanism to refresh an existing APK WebView document"
+      },
+      {
+        "pr": 281,
+        "scope": "Responsive main-room UX and first-fold refinements; server-source changes do not themselves reload an already-open WebView"
+      },
+      {
+        "pr": 282,
+        "scope": "Runtime attestation freshness only"
+      },
+      {
+        "pr": 284,
+        "scope": "Read-only anonymous runtime identity probe; did not alter WebView lifecycle"
+      },
+      {
+        "pr": 287,
+        "scope": "Complete advanced runtime report copy payload; did not alter WebView lifecycle"
+      },
+      {
+        "pr": 288,
+        "scope": "Confirmed stale-WebView fix and v1.0.25 release"
+      },
+      {
+        "pr": 289,
+        "scope": "Gated public APK catalog checks until release publication; workflow-only"
+      },
+      {
+        "pr": 290,
+        "scope": "Separated catalog workflow concurrency by event; workflow-only"
+      }
+    ],
+    "production": {
+      "branch": "gitops-v0.4-final",
+      "head": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841",
+      "latest_prs": {
+        "pr288": {
+          "merge_sha": "5546b1ee10511939e1a59df88ebfd09f8492ed6e",
+          "feature_head": "5ba6ff221a566fc4e50454ad731837f0b66d0853",
+          "merged": true
+        },
+        "pr289": {
+          "merge_sha": "4063d499705fd67936552a7f7d6c4c8c09488514",
+          "feature_head": "a120527322a486a991f870253b5e09787d0dba8f",
+          "merged": true
+        },
+        "pr290": {
+          "merge_sha": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841",
+          "feature_head": "2f7e72898bfa2e0a7caa52f5631eef793d64dbf2",
+          "merged": true
+        }
+      },
+      "verified_from_live_branch_ref": true
+    },
+    "release": {
+      "tag": "android-v1.0.25",
+      "version_name": "1.0.25",
+      "version_code": 25,
+      "published_at_utc": "2026-12-14T13:01:56Z",
+      "target_commit": "5546b1ee10511939e1a59df88ebfd09f8492ed6e",
+      "release_page": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.25",
+      "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.25/app-debug.apk",
+      "apk_size_bytes": 2192943,
+      "apk_sha256": "5f59730f8e2e51340677f2d284826ec35cd5dff510d1557deaac7423f39ae53a",
+      "owner_certificate_match": "PASS",
+      "in_place_upgrade_from": "1.0.24",
+      "installation_requires_standard_user_consent": true
+    },
+    "exact_acceptance": {
+      "production_release_workflow": 49291350864,
+      "release_jobs": {
+        "owner_signed_build_job": 151659319066,
+        "android15_upgrade_and_dom_job": 151660358751,
+        "immutable_release_publication_job": 151662447545
+      },
+      "results": "All release jobs SUCCESS; emulator upgraded owner-signed v1.0.24 to v1.0.25 in place; Streamlit DOM notFound=false; WEBVIEW_FOREGROUND_REFRESH=PASS; WEBVIEW_FRESH_NETWORK_LOAD=PASS.",
+      "catalog_workflow": 49292306745,
+      "catalog_job": 151666945803,
+      "catalog_result": "SUCCESS; HTTP 200; public APK download SHA matched release; owner certificate PASS; Android share fallback matched same SHA.",
+      "later_production_head_ci": 49292893988,
+      "catalog_push_acceptance": 49293455369,
+      "latest_head": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841"
+    },
+    "proof_boundary": {
+      "physical_handset_install": "NOT_REMOTELY_OBSERVED",
+      "hosted_streamlit_python_process_sha": "NOT_INDEPENDENTLY_ATTESTED_BY_ANONYMOUS_PROBE; earlier owner runtime text is separate owner-supplied evidence",
+      "owner_last_known_installed_version": "1.0.24",
+      "interpretation": "The known v1.0.24 package does not contain PR #288. The WebView lifecycle fix is in the owner-signed v1.0.25 package. Do not claim the owner's physical handset is fixed until that package is installed and launched there.",
+      "cloudflare_change_required": false,
+      "streamlit_access_policy_change_required": false
+    }
+  },
+  "latest_issue_comment_before_snapshot": 7700124381
 }

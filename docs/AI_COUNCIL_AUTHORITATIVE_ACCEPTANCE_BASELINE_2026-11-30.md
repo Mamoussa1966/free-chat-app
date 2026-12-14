@@ -11771,3 +11771,57 @@ The report file stored on the evidence branch is the authoritative byte sequence
 - **No retry / no mutation:** no workflow rerun, paid automation, provider/API call, Cloudflare/Worker or Streamlit access-policy change, secret/permission/billing change, Production DB/Auth/RLS mutation, or Android/APK change. Do not repeat successful CI, mobile, voice or local RLS suites. Owner release decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
 - **Updated standalone report:** `evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md`; SHA-256 `15e5f7fe38acb9e0e2b9ed9bdb284069a349828af361528706258ff29d830ef2`; latest report commit `9cb7993a1999a12b66ea17880802708e225c3e65`.
 
+
+
+---
+
+## 2026-12-14 — PR #288 Android WebView stale-page root cause, v1.0.25 release, and PR #289/#290 catalog race closure
+
+### Root cause confirmed from merged history
+
+The reported old screen was not caused by a CSS merge conflict among PRs #275, #277, and #281. Those PRs changed the hosted Streamlit page (version badge and main-room layout), but the installed Android WebView did not have a reliable lifecycle mechanism to fetch that new hosted document after it had already loaded.
+
+- PR #225 added APK update checking in `AndroidUpdateManager.onResume()`, but that check did not reload the WebView document already displayed by the Activity.
+- Android could also restore a saved WebView navigation/document state after the Activity process had been killed and recreated, reviving an older page snapshot.
+- PR #257's Worker-origin change created a separate React Router 404; PR #271 already corrected it by restoring the native Streamlit UI origin for API 24+ and preserving the API 23 compatibility route. It is not the stale-page root cause.
+- PRs #274 (signer verification), #275 (version badge read per render), #277/#281 (Streamlit UX), and #282/#284/#287 (runtime diagnostics) did not provide an Android WebView foreground refresh. The delivered Streamlit UI changes could therefore coexist with an older document already held by an installed WebView.
+
+### PR #288 correction and immutable release
+
+- PR #288 CLOSED / MERGED by squash at `5546b1ee10511939e1a59df88ebfd09f8492ed6e`; feature head `5ba6ff221a566fc4e50454ad731837f0b66d0853`.
+- Records monotonic elapsed time in `onPause()`; on resume it checks whether the app was in the background for at least 15 seconds.
+- Refresh is limited to the configured application origin. It makes one `LOAD_NO_CACHE` navigation and restores normal `LOAD_DEFAULT` caching after the Streamlit DOM reports success/error/timeout.
+- It skips refresh when unsubmitted text/editor content, selected file inputs, audio/video/media streams, recording UI, or pending native file/audio operations are present.
+- It does not clear Cookies, DOM Storage, local storage, authentication state, TLS settings, or trust stores.
+- It restores saved WebView state only when the Activity is recreated inside the same process instance. After process recreation it loads the current hosted app URL rather than reviving an old saved document.
+- API 23 compatibility origin and API 24+ native Streamlit origin are preserved.
+
+Owner-signed Android `v1.0.25` (`versionCode=25`) was built and published as immutable release `android-v1.0.25` at 2026-12-14T13:01:56Z, targeting PR #288 merge SHA `5546b1ee10511939e1a59df88ebfd09f8492ed6e`.
+
+- Release page: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.25
+- Direct APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.25/app-debug.apk
+- Size: 2,192,943 bytes
+- SHA-256: `5f59730f8e2e51340677f2d284826ec35cd5dff510d1557deaac7423f39ae53a`
+- Persistent owner certificate match: PASS
+- Android 15 Production emulator upgraded the owner-signed v1.0.24 package in place to v1.0.25; Streamlit DOM acceptance, foreground refresh, and fresh network load all passed.
+
+### Catalog workflow race fixes
+
+- PR #289 merged at `4063d499705fd67936552a7f7d6c4c8c09488514`; public APK asset download, signature and share-fallback checks now run only after the Android release workflow completes successfully. This prevents a push workflow from trying to download a not-yet-published asset (the transient 404).
+- PR #290 merged at current Production HEAD `7d4c92097c93ccc8f914e3d9d68e0ea925da7841`; its concurrency group includes the event name, so a later push acceptance cannot cancel the post-release workflow_run acceptance.
+- Post-release catalog run #49292306745 / job #151666945803 passed: catalog HTTP 200, release version 1.0.25, APK HTTP 200, exact SHA and owner certificate match, and share fallback downloads the same APK.
+- Production AI Council CI #49292893988 and catalog push acceptance #49293455369 passed. Current protected Production HEAD was reread as `7d4c92097c93ccc8f914e3d9d68e0ea925da7841`.
+
+### Reviewed PR conflict classification
+
+No direct CSS merge conflict among the reviewed Streamlit UI PRs caused this old-page symptom. The conflict was architectural/lifecycle: Streamlit source/layout was updated independently from the native Android WebView document lifecycle. The previous PRs changed what the server serves; the installed v1.0.24 WebView did not reliably fetch that changed document. PR #288 closes that missing link. PR #289/#290 are CI/catalog ordering corrections, not runtime UI fixes.
+
+### Proof boundary and safety
+
+The v1.0.25 emulator acceptance and public catalog acceptance are verified. The physical handset's installed package version is not remotely observable, so this record does not claim that the user's phone has installed v1.0.25. The previously reported/known package was v1.0.24, which predates the PR #288 code. This is the only remaining device-side adoption boundary; do not repeat tests, request screenshots, or ask for Cloudflare steps. A standard Android in-place update requires user consent; no silent install or signature bypass was added.
+
+Strict $0. No paid automation/API/provider calls, inference, Cloudflare/Worker mutation, Streamlit sharing/access-policy change, secrets, permissions, billing, DNS/TLS, Supabase Auth/RLS/database, or user-data mutation. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
+
+- Report: `evidence/continuation/20261214-pr288-webview-foreground-refresh-root-cause-and-release.md`
+- Report SHA-256: `889c8e7da133d865461eba38b7f4f5b797af9d750355288358bd5519a3cd6a8c`
+- Latest Issue #79 technical checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7700124381
