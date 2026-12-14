@@ -5496,6 +5496,108 @@ def _render_main_room_shell() -> None:
         [data-testid="stCodeBlock"] {
             max-width: 44rem;
         }
+
+        /* A deliberately visible, user-facing design layer for the main room.
+           It changes presentation only; Streamlit widgets retain their keys and behavior. */
+        .st-key-council-room-intro {
+            direction: rtl;
+            margin: 0.7rem 0 1rem;
+            padding: clamp(1rem, 2.7vw, 1.45rem);
+            border: 1px solid rgba(100, 116, 139, 0.22);
+            border-radius: 22px;
+            background:
+                linear-gradient(125deg, rgba(13, 148, 136, 0.11), rgba(37, 99, 235, 0.055)),
+                var(--secondary-background-color, #f8fafc);
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.065);
+            gap: 0.2rem !important;
+        }
+        .st-key-council-room-intro .council-room-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            width: fit-content;
+            margin: 0 0 0.35rem;
+            padding: 0.28rem 0.7rem;
+            border: 1px solid rgba(13, 148, 136, 0.20);
+            border-radius: 999px;
+            background: rgba(13, 148, 136, 0.10);
+            color: #0f766e;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.045em;
+        }
+        .st-key-council-room-intro h1 {
+            margin: 0.05rem 0 0.2rem !important;
+            font-size: clamp(1.55rem, 4.2vw, 2.15rem) !important;
+            font-weight: 850 !important;
+            line-height: 1.22 !important;
+            letter-spacing: -0.025em;
+        }
+        .st-key-council-room-intro [data-testid="stCaptionContainer"] {
+            margin-top: 0 !important;
+            opacity: 0.82;
+            font-size: 0.96rem;
+            line-height: 1.65;
+        }
+        .st-key-council-history-panel {
+            margin: 0.75rem 0 1rem;
+        }
+        .st-key-council-participant-panel {
+            margin: 0.6rem 0 0.8rem;
+            padding: 0.28rem 0.85rem 0.55rem;
+            border: 1px solid rgba(100, 116, 139, 0.20);
+            border-radius: 18px;
+            background: var(--secondary-background-color, #f8fafc);
+        }
+        .st-key-council-participant-panel [data-testid="stExpander"] {
+            border: 0 !important;
+            background: transparent !important;
+        }
+        .st-key-council-advanced-panel {
+            margin: 0.15rem 0 0.8rem;
+        }
+        .st-key-council-composer-panel {
+            margin: 0.85rem 0 1.1rem;
+            padding: clamp(0.85rem, 2.5vw, 1.2rem);
+            border: 1px solid rgba(13, 148, 136, 0.25);
+            border-radius: 22px;
+            background:
+                linear-gradient(135deg, rgba(13, 148, 136, 0.075), rgba(37, 99, 235, 0.045)),
+                var(--secondary-background-color, #f8fafc);
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.055);
+        }
+        .st-key-council-composer-panel [data-testid="stForm"] {
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+        .st-key-council-composer-panel textarea {
+            min-height: 7rem;
+            border-radius: 15px !important;
+            border-color: rgba(100, 116, 139, 0.36) !important;
+            line-height: 1.65 !important;
+        }
+        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {
+            min-height: 3.15rem;
+            border-radius: 14px !important;
+            font-weight: 800 !important;
+            box-shadow: 0 5px 14px rgba(13, 148, 136, 0.17);
+        }
+        @media (max-width: 768px) {
+            .st-key-council-room-intro {
+                margin: 0.5rem 0 0.8rem;
+                padding: 0.9rem 1rem;
+                border-radius: 18px;
+            }
+            .st-key-council-participant-panel {
+                padding: 0.2rem 0.65rem 0.4rem;
+                border-radius: 16px;
+            }
+            .st-key-council-composer-panel {
+                margin: 0.6rem 0 0.9rem;
+                padding: 0.75rem;
+                border-radius: 18px;
+            }
+        }
         </style>"""
         f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>",
         width="stretch",
@@ -7308,8 +7410,13 @@ def run_app() -> None:
         "storage_enabled": storage_enabled,
     }
     _render_main_room_shell()
-    st.title("غرفة المجلس")
-    st.caption("اختر المشاركين في هذه الرسالة، ثم اكتب سؤالك لإرساله إلى المجلس.")
+    with st.container(key="council-room-intro"):
+        st.markdown(
+            '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>',
+            unsafe_allow_html=True,
+        )
+        st.title("غرفة المجلس")
+        st.caption("اختر أعضاء المجلس، اكتب رسالتك، ثم أرسلها إلى النماذج التي تحددها.")
     if (
         str(st.session_state.get("_new_chat_notice_id") or "")
         == str(chat.get("id") or "")
@@ -7328,7 +7435,8 @@ def run_app() -> None:
         release_identity,
     )
 
-    _render_conversation_timeline(chat)
+    with st.container(key="council-history-panel"):
+        _render_conversation_timeline(chat)
 
     round_repair = st.session_state.get("_canonical_round_status_repair")
     if isinstance(round_repair, dict) and str(round_repair.get("conversation_id") or "") == str(chat.get("conversation_id") or ""):
@@ -7369,66 +7477,68 @@ def run_app() -> None:
         for seat in eligible_provider_seats
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
-    with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):
-        save_without_ai = bool(st.checkbox(
-            "حفظ الرسالة فقط دون إرسالها إلى نموذج",
-            value=False,
-            key=f"council_user_only_mode_{selection_nonce}",
-            help="يحفظ رسالتك في سجل المحادثة دون إرسالها لأي نموذج.",
-        ))
-        if eligible_provider_keys:
-            selected_provider_keys = tuple(st.multiselect(
-                "اختر النماذج التي تريد أن تجيب عن رسالتك",
-                options=eligible_provider_keys,
-                default=[],
-                format_func=lambda key: provider_labels.get(key, key),
-                placeholder="اختر نموذجًا أو أكثر...",
-                key=f"council_selected_providers_{selection_nonce}",
-                disabled=save_without_ai,
-                help="لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
+    with st.container(key="council-participant-panel"):
+        with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):
+            save_without_ai = bool(st.checkbox(
+                "حفظ الرسالة فقط دون إرسالها إلى نموذج",
+                value=False,
+                key=f"council_user_only_mode_{selection_nonce}",
+                help="يحفظ رسالتك في سجل المحادثة دون إرسالها لأي نموذج.",
             ))
-        else:
-            selected_provider_keys = ()
-            st.caption("لا توجد نماذج مؤهلة للإرسال الآن. يمكنك حفظ الرسالة دون إرسالها إلى أي مزوّد.")
-        if save_without_ai:
-            selected_provider_keys = ()
-            st.caption("الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.")
-        elif selected_provider_keys:
-            st.caption(f"سيتم إرسال الرسالة إلى {len(selected_provider_keys)} نموذجًا اخترتها.")
-        elif eligible_provider_keys:
-            st.caption("اختر نموذجًا واحدًا على الأقل، أو فعّل الحفظ فقط.")
-        selected_preflight_rows = [
-            {
-                "key": seat.key,
-                "name": seat.name,
-                "room_slot": seat.room_slot,
-                "candidate_models": list(get_model_candidates_for_dispatch(seat) or ()),
-                "block_reason": str(provider_zero_cost_policy_block_reason(seat) or ""),
-            }
-            for seat in get_seats()
-        ]
-        selected_preflight = build_dispatch_preflight(selected_preflight_rows, selected_provider_keys)
-        if selected_provider_keys and selected_preflight["readiness"] == "BLOCKED":
-            st.error(
-                "تعذر اعتماد أحد النماذج المحددة حاليًا. لن يتم تجاوزه عند الإرسال؛ "
-                "راجع إعدادات المجلس."
-            )
-        elif selected_provider_keys:
-            st.caption(
-                "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
-            )
+            if eligible_provider_keys:
+                selected_provider_keys = tuple(st.multiselect(
+                    "اختر النماذج التي تريد أن تجيب عن رسالتك",
+                    options=eligible_provider_keys,
+                    default=[],
+                    format_func=lambda key: provider_labels.get(key, key),
+                    placeholder="اختر نموذجًا أو أكثر...",
+                    key=f"council_selected_providers_{selection_nonce}",
+                    disabled=save_without_ai,
+                    help="لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
+                ))
+            else:
+                selected_provider_keys = ()
+                st.caption("لا توجد نماذج مؤهلة للإرسال الآن. يمكنك حفظ الرسالة دون إرسالها إلى أي مزوّد.")
+            if save_without_ai:
+                selected_provider_keys = ()
+                st.caption("الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.")
+            elif selected_provider_keys:
+                st.caption(f"سيتم إرسال الرسالة إلى {len(selected_provider_keys)} نموذجًا اخترتها.")
+            elif eligible_provider_keys:
+                st.caption("اختر نموذجًا واحدًا على الأقل، أو فعّل الحفظ فقط.")
+            selected_preflight_rows = [
+                {
+                    "key": seat.key,
+                    "name": seat.name,
+                    "room_slot": seat.room_slot,
+                    "candidate_models": list(get_model_candidates_for_dispatch(seat) or ()),
+                    "block_reason": str(provider_zero_cost_policy_block_reason(seat) or ""),
+                }
+                for seat in get_seats()
+            ]
+            selected_preflight = build_dispatch_preflight(selected_preflight_rows, selected_provider_keys)
+            if selected_provider_keys and selected_preflight["readiness"] == "BLOCKED":
+                st.error(
+                    "تعذر اعتماد أحد النماذج المحددة حاليًا. لن يتم تجاوزه عند الإرسال؛ "
+                    "راجع إعدادات المجلس."
+                )
+            elif selected_provider_keys:
+                st.caption(
+                    "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
+                )
 
     # Keep specialist controls and whole-folder upload in one optional section.
-    with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
-        require_two_provider_test = bool(st.checkbox(
-            "اختبار متقدم: مشاركة السياق بين نموذجين",
-            value=False,
-            key=f"council_require_two_providers_{selection_nonce}",
-            help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
-        ))
-        if require_two_provider_test and len(selected_provider_keys) < 2:
-            st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
-        folder_files = _render_attachment_picker()
+    with st.container(key="council-advanced-panel"):
+        with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
+            require_two_provider_test = bool(st.checkbox(
+                "اختبار متقدم: مشاركة السياق بين نموذجين",
+                value=False,
+                key=f"council_require_two_providers_{selection_nonce}",
+                help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
+            ))
+            if require_two_provider_test and len(selected_provider_keys) < 2:
+                st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
+            folder_files = _render_attachment_picker()
 
     # The normal text composer is the primary action; optional voice capture
     # and saved response rooms are rendered after the message form.
@@ -7441,51 +7551,52 @@ def run_app() -> None:
     file_key = f"council_message_files_{st.session_state.input_nonce}"
     # Batch text, files, and the submit event in one request. This avoids
     # mobile races between a textarea update and a separate button click.
-    with st.form(
-        key=f"council_message_form_{st.session_state.input_nonce}",
-        clear_on_submit=False,
-        enter_to_submit=False,
-    ):
-        typed_prompt = st.text_area(
-            "💬 رسالة المجلس",
-            placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
-            height=104,
-            max_chars=MAX_PROMPT_CHARS,
-            help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
-            key=input_key,
-        )
-        with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):
-            direct_files = st.file_uploader(
-                "اختر ملفًا أو أكثر",
-                accept_multiple_files=True,
-                key=file_key,
-                help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
+    with st.container(key="council-composer-panel"):
+        with st.form(
+            key=f"council_message_form_{st.session_state.input_nonce}",
+            clear_on_submit=False,
+            enter_to_submit=False,
+        ):
+            typed_prompt = st.text_area(
+                "💬 رسالة المجلس",
+                placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
+                height=104,
+                max_chars=MAX_PROMPT_CHARS,
+                help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
+                key=input_key,
             )
-        pending_voice_hint = st.session_state.get("pending_voice_recording")
-        composer_state = _composer_submission_state(
-            typed_prompt,
-            direct_files=direct_files,
-            folder_files=folder_files,
-            voice_submission=voice_submission,
-            pending_voice=pending_voice_hint,
-            active_chat_id=str(chat.get("id") or ""),
-        )
-        if composer_state["over_limit"]:
-            st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
-        if composer_state["pending_voice_ready"]:
-            st.info(
-                "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
-                "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
+            with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):
+                direct_files = st.file_uploader(
+                    "اختر ملفًا أو أكثر",
+                    accept_multiple_files=True,
+                    key=file_key,
+                    help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
+                )
+            pending_voice_hint = st.session_state.get("pending_voice_recording")
+            composer_state = _composer_submission_state(
+                typed_prompt,
+                direct_files=direct_files,
+                folder_files=folder_files,
+                voice_submission=voice_submission,
+                pending_voice=pending_voice_hint,
+                active_chat_id=str(chat.get("id") or ""),
             )
-        send_clicked = st.form_submit_button(
-            "📨 إرسال إلى المجلس",
-            type="primary",
-            use_container_width=True,
-            key=f"send_message_{st.session_state.input_nonce}",
-            disabled=not selected_provider_keys and not save_without_ai,
-        )
-        if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
-            st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+            if composer_state["over_limit"]:
+                st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
+            if composer_state["pending_voice_ready"]:
+                st.info(
+                    "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
+                    "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
+                )
+            send_clicked = st.form_submit_button(
+                "📨 إرسال إلى المجلس",
+                type="primary",
+                use_container_width=True,
+                key=f"send_message_{st.session_state.input_nonce}",
+                disabled=not selected_provider_keys and not save_without_ai,
+            )
+            if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
+                st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
 
     # Render voice capture and saved council response rooms only after the
     # primary composer. This keeps the textarea and Send action ahead of the
