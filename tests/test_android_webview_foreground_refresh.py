@@ -39,7 +39,9 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "media[m].srcObject" in safe_probe
     assert "media[m].paused" in safe_probe
     assert "media[m].ended" in safe_probe
-    assert "source.indexOf('blob:')===0" in safe_probe
+    assert "(!media[m].paused&&!media[m].ended)" in safe_probe
+    assert "media[m].src||media[m].currentSrc" not in safe_probe
+    assert "source.indexOf('blob:')===0" not in safe_probe
     assert "WEBVIEW_SAFE_REFRESH_MAX_CHECK_ATTEMPTS = 8" in activity
     assert "WEBVIEW_FOREGROUND_REFRESH=CHECK_RETRY" in activity
     assert "webView.postDelayed(" in activity
