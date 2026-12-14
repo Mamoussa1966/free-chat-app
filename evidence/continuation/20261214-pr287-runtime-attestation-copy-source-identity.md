@@ -77,3 +77,28 @@ Do not compare this new report to the superseded pre-PR #282 SHA `6513e455...`, 
 - Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`. No closed gate was reopened.
 
 The sole remaining proof boundary is obtaining the existing advanced report from an authenticated owner app session after Streamlit has loaded this Production commit. This report-copy fix now supplies the missing aggregate hash without requiring a screenshot, Cloudflare dashboard access, or a hosting-policy change.
+
+
+## Post-merge live-runtime workflow result — 2026-12-14
+
+The exact-Production runtime workflow #49262002129 has now completed with **FAIL / TimeoutError** after 19 attempts over its 540-second deployment-wait window.
+
+Sanitized report values in the job log:
+- `production_head_before=e03dd75b3c5037ec3b69e7271a84022a2f3c3d98`
+- `app_health.http_status=200`, `app_health.status=ok`
+- `production_head_after=NOT_READ` (the final read did not run after probe timeout)
+- `runtime_commit=NOT_PROVEN`
+- `runtime_commit_source=NOT_PROVEN`
+- `source_bundle_sha256=NOT_PROVEN`
+- `source_bundle_complete=false`
+- `public_runtime_probe_module_sha256=NOT_PROVEN`
+- `failure_type=RuntimeError`, `failure_code=TimeoutError`
+- `privacy_scope=fresh anonymous browser; public source identity only; no login, saved-chat access, prompt submission, Send action, or provider inference`.
+
+The deployed workflow script explicitly launches a fresh anonymous Playwright context and waits for the public `?runtime_probe=1` schema marker. Its 19 timeouts are consistent with the already documented Streamlit Community Cloud login boundary before Python mounts. They do **not** establish a stale runtime SHA, a source-bundle mismatch, or a regression in the authenticated owner UI. The successful `/healthz` response is a separate health signal and is not runtime identity evidence.
+
+A saved browser context named for Streamlit Cloud exists in the connected browser tooling, but its metadata does not list a confirmed signed-in site. Even accepting the owner's confirmation that the session is signed in, the only available interactive browser action that can load/reuse that context is explicitly metered against the TinyFish wallet. It was **not** invoked because the project instruction and the owner's current direction prohibit paid automation. The GitHub connection provides repository/Actions access; it does not expose Streamlit browser cookies or transfer an authenticated browser session into GitHub Actions.
+
+**Current classification:** `HOSTED_STREAMLIT_RUNTIME_SHA_AND_BUNDLE_NOT_PROVEN`. The exact source expected on Production remains SHA `e03dd75b3c5037ec3b69e7271a84022a2f3c3d98` and nine-file bundle `23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341`. Do not rerun already-successful CI, mobile, voice or local RLS suites. Do not change Streamlit sharing/auth settings, Cloudflare, secrets, permissions, billing or production data.
+
+No paid browser automation, provider/API call, workflow rerun, Cloudflare mutation, or production configuration change was performed for this follow-up.
