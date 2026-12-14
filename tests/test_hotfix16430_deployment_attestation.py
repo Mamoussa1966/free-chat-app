@@ -13,6 +13,7 @@ from hotfix16430_deployment_attestation import (
     compute_source_bundle,
     compute_v26_3_module_fingerprints,
     get_supabase_auth_enabled_setting_status,
+    build_public_runtime_identity,
     build_runtime_deployment_attestation,
     runtime_attestation_matches_current_checkout,
 )
@@ -243,3 +244,69 @@ def test_runtime_attestation_exposes_only_sanitized_v26_3_and_auth_statuses():
     assert "SUPABASE_AUTH_ENABLED" not in serialized
     assert "secret-value" not in serialized
 
+
+
+def test_public_runtime_identity_exposes_only_allowlisted_source_metadata(tmp_path, monkeypatch):
+    for rel in SOURCE_FILES:
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("public-probe:" + rel, encoding="utf-8")
+
+    production_sha = "d" * 40
+    monkeypatch.setattr(
+        deployment_attestation,
+        "_commit_from_git",
+        lambda root: (production_sha, "git_rev_parse_HEAD"),
+    )
+
+    report = build_public_runtime_identity(tmp_path)
+    assert report["schema"] == "ai-council-public-runtime-identity/v1"
+    assert report["repository"] == "Mamoussa1966/free-chat-app"
+    assert report["expected_deployment_branch"] == "gitops-v0.4-final"
+    assert report["observed_git_commit_sha"] == production_sha
+    assert report["observed_git_commit_source"] == "git_rev_parse_HEAD"
+    assert report["source_bundle_complete"] is True
+    assert len(report["source_bundle_sha256"]) == 64
+    assert report["result"] == "PASS"
+    assert set(report) == {
+        "schema", "repository", "expected_deployment_branch", "generated_at_utc",
+        "observed_git_commit_sha", "observed_git_commit_source",
+        "source_bundle_sha256", "source_bundle_complete", "result",
+    }
+    serialized = json.dumps(report, sort_keys=True)
+    for forbidden in ("process_id", "process_started_at", "SUPABASE", "API_KEY", "secret"):
+        assert forbidden not in serialized
+
+
+def test_public_runtime_identity_fails_closed_when_source_bundle_is_incomplete(tmp_path, monkeypatch):
+    for rel in SOURCE_FILES[:-1]:
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("partial:" + rel, encoding="utf-8")
+    monkeypatch.setattr(
+        deployment_attestation,
+        "_commit_from_git",
+        lambda root: ("e" * 40, "git_rev_parse_HEAD"),
+    )
+
+    report = build_public_runtime_identity(tmp_path)
+    assert report["source_bundle_complete"] is False
+    assert report["source_bundle_sha256"] == "NOT_PROVEN"
+    assert report["result"] == "NOT_PROVEN"
+
+
+def test_public_runtime_probe_runs_before_auth_and_stops_without_session_access():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+    assert run_app.index("_render_public_runtime_identity_probe()") < run_app.index(
+        "ensure_supabase_auth(st)"
+    )
+    probe_start = source.index("def _render_public_runtime_identity_probe()")
+    run_start = source.index("def run_app() -> None:", probe_start)
+    probe_source = source[probe_start:run_start]
+    assert 'st.query_params.get("runtime_probe", "")' in probe_source
+    assert 'if requested != "1":' in probe_source
+    assert "build_public_runtime_identity()" in probe_source
+    assert "st.stop()" in probe_source
+    assert "st.session_state" not in probe_source
+    assert "ensure_supabase_auth" not in probe_source
