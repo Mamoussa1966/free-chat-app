@@ -11906,3 +11906,24 @@ Report SHA-256: `c86311d65f343fde8d4573b3bdbb05025cfcb027e520d9b7946374e0fce3a9b
 Issue #79 follow-up will record the same checkpoint.
 
 Strict $0 preserved. No provider/API calls, Cloudflare Worker/account changes, secrets, permissions, billing, DNS/TLS, Auth, Production DB/RLS or user-data mutations. RLS ran only on its disposable local CI stack. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` are unchanged.
+
+
+---
+
+## Follow-up — PR #297 live runtime identity timeout and Android download clarification (2026-12-14)
+
+The post-merge live-runtime identity acceptance #49378229926 completed FAILURE at 2026-12-14T20:04:04Z for Production SHA `a07cd820384cc726b560e8e6b43647cb6c286520`. `/healthz` returned HTTP 200 / `ok`, but the anonymous browser timed out after 19 attempts before Python runtime identity mounted. Exact result fields: `runtime_commit=NOT_PROVEN`, `main_room_ui_revision=NOT_PROVEN`, `source_bundle_sha256=NOT_PROVEN`, `source_bundle_complete=false`, `production_head_after=NOT_READ`, `failure_code=TimeoutError`. This is NOT_PROVEN, not a SHA mismatch or evidence that the new revision is served. It is consistent with the existing Streamlit Community Cloud anonymous hosting/login boundary. Do not change app access/privacy settings or use paid browser automation to bypass it.
+
+The newest official immutable Android release remains v1.0.28 / versionCode 28; APK 2,194,316 bytes; SHA-256 `ca75ee0f8b6bf6e07e9c748f6ad90660d5137f9dfc8b7fd32d2eb6f762ca17dd`:
+- Direct APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.28/app-debug.apk
+- Release page: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.28
+- Owner-confirmed Catalog page: https://ai-council-app-catalog.onrender.com/download/?utm_source=chatgpt.com
+
+PR #297 changed only Streamlit Python/source identity and did not build, sign, tag or publish an Android APK. There is no v1.0.29 download. Because the owner reports that v1.0.28 is already installed, reinstalling the identical APK will not itself apply the new Python source revision. The native Android WebView is a client of the hosted service; source deployment and authenticated service activation remain separate from APK versioning.
+
+The exact post-merge code checks remain SUCCESS: CI #49378229694, Mobile #49378229756, Voice #49378229590, HOTFIX164.15 #49378229696, HOTFIX164.16 #49378229715, HOTFIX164.17 #49378229798. The live runtime identity check is FAILURE / NOT_PROVEN; the physical handset continues to show the owner-reported old layout. No APK rebuild is authorized or claimed.
+
+Standalone report: `evidence/continuation/20261214-pr297-live-runtime-check-failure-no-new-apk.md`.
+Report SHA-256: `e9ae00b02f365f8fd9e72566a94207b859b687a927e5d1d9ffd33d11c4cb4d4b`.
+
+Strict $0 preserved. No provider/API calls, Cloudflare Worker/account, secrets, permissions, billing, DNS/TLS, Auth, Production database/RLS or user-data mutations. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
