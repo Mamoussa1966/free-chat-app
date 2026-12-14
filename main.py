@@ -5501,15 +5501,15 @@ def _render_main_room_shell() -> None:
            It changes presentation only; Streamlit widgets retain their keys and behavior. */
         .st-key-council-room-intro {
             direction: rtl;
-            margin: 0.35rem 0 0.55rem;
-            padding: clamp(0.65rem, 1.8vw, 1rem);
+            margin: 0.12rem 0 0.18rem;
+            padding: 0.35rem 0.8rem;
             border: 1px solid rgba(100, 116, 139, 0.22);
             border-radius: 22px;
             background:
                 linear-gradient(125deg, rgba(13, 148, 136, 0.11), rgba(37, 99, 235, 0.055)),
                 var(--secondary-background-color, #f8fafc);
             box-shadow: 0 10px 28px rgba(15, 23, 42, 0.065);
-            gap: 0.2rem !important;
+            gap: 0.1rem !important;
         }
         .st-key-council-room-intro .council-room-eyebrow {
             display: inline-flex;
@@ -5526,8 +5526,8 @@ def _render_main_room_shell() -> None:
             letter-spacing: 0.045em;
         }
         .st-key-council-room-intro h1 {
-            margin: 0.05rem 0 0.2rem !important;
-            font-size: clamp(1.55rem, 4.2vw, 2.15rem) !important;
+            margin: 0 !important;
+            font-size: clamp(1.35rem, 3.2vw, 1.85rem) !important;
             font-weight: 850 !important;
             line-height: 1.22 !important;
             letter-spacing: -0.025em;
@@ -5535,15 +5535,15 @@ def _render_main_room_shell() -> None:
         .st-key-council-room-intro [data-testid="stCaptionContainer"] {
             margin-top: 0 !important;
             opacity: 0.82;
-            font-size: 0.96rem;
-            line-height: 1.65;
+            font-size: 0.82rem;
+            line-height: 1.3;
         }
         .st-key-council-history-panel {
             margin: 0.75rem 0 1rem;
         }
         .st-key-council-participant-panel {
-            margin: 0.6rem 0 0.8rem;
-            padding: 0.28rem 0.85rem 0.55rem;
+            margin: 0.08rem 0 0.12rem;
+            padding: 0.05rem 0.45rem 0.08rem;
             border: 1px solid rgba(100, 116, 139, 0.20);
             border-radius: 18px;
             background: var(--secondary-background-color, #f8fafc);
@@ -5553,11 +5553,11 @@ def _render_main_room_shell() -> None:
             background: transparent !important;
         }
         .st-key-council-advanced-panel {
-            margin: 0.15rem 0 0.8rem;
+            margin: 0.02rem 0 0.08rem;
         }
         .st-key-council-composer-panel {
-            margin: 0.85rem 0 1.1rem;
-            padding: clamp(0.85rem, 2.5vw, 1.2rem);
+            margin: 0.12rem 0 0.35rem;
+            padding: 0.35rem 0.65rem;
             border: 1px solid rgba(13, 148, 136, 0.25);
             border-radius: 22px;
             background:
@@ -5587,7 +5587,7 @@ def _render_main_room_shell() -> None:
             .st-key-council-room-intro {
                 margin: 0.2rem 0 0.35rem;
                 padding: 0.48rem 0.8rem;
-                border-radius: 16px;
+                border-radius: 18px;
             }
             .st-key-council-room-intro .council-room-eyebrow {
                 margin: 0 0 0.08rem;
@@ -5612,7 +5612,7 @@ def _render_main_room_shell() -> None:
             .st-key-council-composer-panel {
                 margin: 0.35rem 0 0.65rem;
                 padding: 0.55rem;
-                border-radius: 16px;
+                border-radius: 18px;
             }
             .st-key-council-advanced-panel {
                 margin: 0.05rem 0 0.25rem;
