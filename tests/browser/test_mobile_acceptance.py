@@ -228,8 +228,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             print("COUNCIL_MAIN_ROOM_USER_COPY=PASS")
 
             # First-use page must not waste the phone viewport on empty provider
-            # waiting cards. The composer is verified again below after scrolling it
-            # into view, matching Streamlit's lazy rendering of lower page blocks.
+            # waiting cards; the composer and Send action are also checked against
+            # the initial 390×844 fold below.
             waiting_cards = page.get_by_text("بانتظار أول جولة…", exact=True)
             assert waiting_cards.count() == 0, "Empty provider seats must not render placeholder cards."
 
@@ -499,9 +499,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert composer.is_visible()
             voice_heading = page.get_by_text("🎙️ تسجيل رسالة صوتية (اختياري)", exact=True)
             assert voice_heading.count() == 1
-            # The text composer must precede optional voice capture in document
-            # order; otherwise the microphone panel pushes the primary action
-            # below the first-use phone viewport.
+            # The optional voice recorder must remain after the primary composer
+            # in document order, even though its expander is initially collapsed.
             assert composer.evaluate(
                 "(node, voice) => Boolean(node.compareDocumentPosition(voice) & Node.DOCUMENT_POSITION_FOLLOWING)",
                 voice_heading.element_handle(),
