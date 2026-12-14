@@ -222,6 +222,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "سياسة عدم التكلفة" not in main_text
             assert "Cloudflare Workers AI" not in main_text
             assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in main_text
+            assert "No options to select" not in main_text
+            assert "PREFLIGHT CLEAR" not in main_text
+            assert "اختبار متقدم: مشاركة السياق بين نموذجين" not in main_text
             print("COUNCIL_MAIN_ROOM_USER_COPY=PASS")
 
             # First-use page must not waste the phone viewport on empty provider
