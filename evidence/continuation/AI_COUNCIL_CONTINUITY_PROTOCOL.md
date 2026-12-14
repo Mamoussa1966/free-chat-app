@@ -728,3 +728,16 @@ The owner confirmed that the actual AI Council UI now displays **1.0.24**. The s
 The fix removes the cached module-global version and reads `android/version.properties` on each `_render_main_room_shell()` render. No new APK or APK reinstall is necessary. The owner's screen confirmation is owner-attested; no independent runtime process SHA is claimed. Do not request another screenshot/confirmation, do not rerun successful checks without a real regression, and do not reopen unrelated closed gates.
 
 Standalone report: `evidence/continuation/20261214-android-version-badge-live-confirmation.md`; SHA-256: `327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f`.
+
+
+---
+
+## 12. LATEST CHECKPOINT — PR #282 RUNTIME ATTESTATION FRESHNESS (2026-12-14)
+
+- Production branch `gitops-v0.4-final` is at `0bdf017bf38fd16da09b7290473f431d42c407c7`; PR #282 is CLOSED / MERGED. Its bounded change fixes stale Streamlit session-state runtime attestation when the Git checkout/source changes without a PID change.
+- Exact PR-head and post-merge Production checks are all SUCCESS. Reuse their run IDs and artifacts in Current State/Baseline; do not rerun absent a relevant source/input change or concrete regression.
+- The new freshness predicate compares current PID/process-start evidence, Git HEAD/source, and the complete required-source SHA-256 bundle. It performs local reads only.
+- **Hosted Streamlit process SHA remains NOT_INDEPENDENTLY_ATTESTED.** GitHub CI/Playwright and Production branch ref do not prove that Streamlit Community Cloud loaded the new commit. No Cloudflare deployment or account permission is needed for this proof.
+- The existing in-app section `🛠️ معلومات الإصدار والتشغيل (متقدم)` contains the full-copy runtime report. The only remaining delta is a fresh owner-visible runtime report from the currently serving app after its automatic source refresh; compare `observed_git_commit_sha` and `source_bundle_sha256` to Production. Do not ask for screenshots or Cloudflare dashboard actions.
+- Standalone report: `evidence/continuation/20261214-pr282-runtime-attestation-freshness-acceptance.md`; SHA-256 `b856e3c4bce21e0819b7f640e000b9c2c44a8a00a2e77ebf0bfd3278382dd57d`.
+- Issue #79 checkpoint: #7693235384. Strict $0, PUBLIC BETA — GO, and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
