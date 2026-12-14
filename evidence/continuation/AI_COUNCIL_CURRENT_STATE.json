@@ -88,7 +88,7 @@
     "latest_merged_pr": 282,
     "latest_pr_state": "CLOSED_MERGED",
     "merge_commit": "0bdf017bf38fd16da09b7290473f431d42c407c7",
-    "merged_at_utc": "2026-12-14T09:02:??Z",
+    "merged_at_utc": "2026-12-14T09:02:28Z",
     "feature_head": "5f760c0a61c720ccaf01624fd4f6efefed4be353",
     "previous_head": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
     "summary": "PR #282 merged a bounded runtime-attestation freshness fix. Production HEAD matches the squash merge. All six exact-SHA post-merge workflows succeeded; hosted Streamlit process SHA remains independently unverified."
@@ -4825,7 +4825,8 @@
     "secrets_permissions_billing_dns_tls_changes": 0,
     "no_closed_gate_reopen": true,
     "owner_release_decision": "PUBLIC BETA — GO",
-    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS"
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "merged_at_utc": "2026-12-14T09:02:28Z"
   },
   "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7693235384",
   "pr269_webview_compatibility_warning_2026_12_13": {
@@ -5203,7 +5204,8 @@
     "secrets_permissions_billing_dns_tls_changes": 0,
     "no_closed_gate_reopen": true,
     "owner_release_decision": "PUBLIC BETA — GO",
-    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS"
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "merged_at_utc": "2026-12-14T09:02:28Z"
   },
   "hosted_runtime_after_pr282": {
     "status": "NOT_INDEPENDENTLY_ATTESTED",
