@@ -44,7 +44,7 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "source.indexOf('blob:')===0" not in safe_probe
     assert "WEBVIEW_SAFE_REFRESH_MAX_CHECK_ATTEMPTS = 8" in activity
     assert "WEBVIEW_FOREGROUND_REFRESH=CHECK_RETRY" in activity
-    assert "webView.postDelayed(" in activity
+    assert "targetView.postDelayed(" in activity
 
     assert "fileChooserCallback != null" in activity
     assert "pendingAudioRequest != null" in activity
