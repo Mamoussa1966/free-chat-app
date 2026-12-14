@@ -527,6 +527,7 @@ def test_periodic_work_acceptance_uses_live_jobscheduler_registration_not_only_l
     assert "def workmanager_jobscheduler_registration_lines(output: str)" in script
     assert "androidx.work.impl.background.systemjob.SystemJobService" in script
     assert 're.search(r",jId=\\d+", line)' in script
+    assert 're.match(r"JOB\\s+#\\S+:\\s+\\d+\\s+", stripped)' in script
     assert "workmanager_jobscheduler_registration_lines(" in script
     assert '"jobscheduler_system_job_service_registered": bool(workmanager_job_lines)' in script
     assert '"scheduler_log_lines_are_optional_diagnostics": True' in script
@@ -534,6 +535,28 @@ def test_periodic_work_acceptance_uses_live_jobscheduler_registration_not_only_l
     assert "Scheduling work ID" in script  # retained as supplementary diagnostics only
     assert "Created SystemJobScheduler and enabled SystemJobService" in script
     assert "workmanager_deadline = time.monotonic() + 90" in script
+
+
+def test_workmanager_jobscheduler_parser_accepts_api29_and_componentinfo_formats():
+    script_path = ROOT / ".github/scripts/verify_android_auto_update.py"
+    spec = importlib.util.spec_from_file_location("verify_android_auto_update", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    service = (
+        f"{module.PACKAGE}/androidx.work.impl.background.systemjob.SystemJobService"
+    )
+    api29_line = f"JOB #u0a55/4: 987654 {service}"
+    component_info_line = f"ComponentInfo{{{service}}},jId=44"
+    unrelated_line = (
+        "JOB #u0a55/5: 987655 com.example.other/"
+        "androidx.work.impl.background.systemjob.SystemJobService"
+    )
+
+    assert module.workmanager_jobscheduler_registration_lines(
+        "\n".join([api29_line, component_info_line, unrelated_line])
+    ) == [api29_line, component_info_line]
 
 
 def test_api23_webview_tls_messages_are_diagnostic_only_for_native_updater():

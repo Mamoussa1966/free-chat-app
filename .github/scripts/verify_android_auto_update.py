@@ -51,15 +51,28 @@ def adb(*args: str, timeout: int = 30, check: bool = True) -> str:
 
 
 def workmanager_jobscheduler_registration_lines(output: str) -> list[str]:
-    """Return live Android JobScheduler registrations owned by WorkManager."""
-    component = (
-        f"ComponentInfo{{{PACKAGE}/androidx.work.impl.background.systemjob.SystemJobService}}"
+    """Return live Android JobScheduler registrations owned by WorkManager.
+
+    Android 10/API 29 uses the AOSP JOB header format. Newer/vendor dumps may
+    expose the component as "ComponentInfo" with a "jId" attribute. Accept both
+    representations while requiring this package's exact SystemJobService.
+    """
+    service = (
+        f"{PACKAGE}/androidx.work.impl.background.systemjob.SystemJobService"
     )
-    return [
-        line.strip()
-        for line in output.splitlines()
-        if component in line and re.search(r",jId=\d+", line)
-    ]
+    component = f"ComponentInfo{{{service}}}"
+    matches: list[str] = []
+    for line in output.splitlines():
+        stripped = line.strip()
+        modern_format = component in line and re.search(r",jId=\d+", line)
+        api29_format = (
+            service in line
+            and re.match(r"JOB\s+#\S+:\s+\d+\s+", stripped) is not None
+        )
+        if modern_format or api29_format:
+            matches.append(stripped)
+    return matches
+
 
 def read_version_properties() -> tuple[int, str]:
     values: dict[str, str] = {}
