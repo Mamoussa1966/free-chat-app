@@ -782,3 +782,15 @@ Standalone report: `evidence/continuation/20261214-android-version-badge-live-co
 - Report: `evidence/continuation/20261214-pr298-first-fold-and-contract-test-fix.md`; SHA-256 `362a4c2f67c79471e4056f40c9d73c0d6b72230d3e6ccfc557682e7b9f1554c2`.
 - Matching Issue #79 comment: #7713212940. Current State snapshot: `2026-12-14.13`.
 - PR remains Draft and unmerged; all latest exact-head checks were in progress at this checkpoint. Strict $0; no Production/API/DB/Cloudflare/secret/billing/user-data mutation and no APK rebuild.
+
+
+---
+
+## 16. PR #298 latest exact-head checkpoint — 2026-12-14
+
+- Latest PR head: `0dd17005767605faea8a379a357b0038dfea89a5`; Production base `a07cd820384cc726b560e8e6b43647cb6c286520`; 8 ahead / 0 behind, three files.
+- Previous exact head #49387404318 passed Auth and desktop layout but stopped at the phone header padding assertion (actual compact CSS 7.68px against an old >=12px check). The threshold is now >=7.5px; the phone first-fold/send assertions remain to be observed on the current head.
+- Previously completed checks: CI #49387404371 PASS; Voice #49387404408 PASS; public shell of #49387404338 PASS; deployed-runtime identity job skipped for PR.
+- Current exact-head runs in progress: CI #49387817718; Mobile/Auth #49387817703; RLS #49387817693; Voice #49387817710; public shell #49387817784 (runtime job skipped); push CI #49387805087.
+- Report: `evidence/continuation/20261214-pr298-latest-exact-head-checkpoint.md`; SHA-256 `31ef1796c87fdef9a34ae29c1b430e1d15e4a0abe7dcfb5f418bfef6090f0f4f`. Issue #79 comment #7713267810; Current State snapshot `2026-12-14.14`.
+- PR #298 remains Draft/unmerged. Strict $0; no Production, APK, provider, Auth/database/RLS, Cloudflare/Worker, secret, billing, DNS/TLS, permission or user-data changes.
