@@ -769,3 +769,16 @@ Standalone report: `evidence/continuation/20261214-android-version-badge-live-co
 - Report: `evidence/continuation/20261214-pr298-visible-main-room-redesign.md`; SHA-256 `5d169343eef0f804e6ad855928a26468287ef51f33644917b37b652a979e687f`.
 - Matching Issue #79 comment: #7713005337. Current State snapshot: `2026-12-14.12`.
 - No PR merge/Production deploy, APK rebuild, provider calls, Production data/Auth/RLS, Cloudflare/Worker/account, secrets, permissions, billing, DNS/TLS or user-data changes. Strict $0. Existing closed gates and owner release decisions remain unchanged.
+
+
+---
+
+## 15. PR #298 follow-up — first-fold and source-contract corrections (2026-12-14)
+
+- Latest PR head: `17c01e3f86f402453c739c2c294e08aaec123224`, base Production `a07cd820384cc726b560e8e6b43647cb6c286520`; 7 commits ahead / 0 behind, three changed files.
+- Initial visual-style check passed, but first mobile run showed Send below the 390×844 first fold; the layout was compacted and participant selection collapsed on first use.
+- CI #49386679401 recorded 1,337 passed / 3 skipped plus two obsolete source-string contracts; tests were revised to assert keyed panels and new collapsed state.
+- Second mobile run #49386925051 passed Auth but exposed a stale radius threshold and desktop Send y=967.38. Latest patch fixes the responsive radius and reduces vertical rhythm; latest exact-head check IDs are recorded in Current State and the matching Issue #79 comment.
+- Report: `evidence/continuation/20261214-pr298-first-fold-and-contract-test-fix.md`; SHA-256 `362a4c2f67c79471e4056f40c9d73c0d6b72230d3e6ccfc557682e7b9f1554c2`.
+- Matching Issue #79 comment: #7713212940. Current State snapshot: `2026-12-14.13`.
+- PR remains Draft and unmerged; all latest exact-head checks were in progress at this checkpoint. Strict $0; no Production/API/DB/Cloudflare/secret/billing/user-data mutation and no APK rebuild.
