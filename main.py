@@ -5165,8 +5165,9 @@ def _build_runtime_diagnostics_payload(
     runtime_commit_proven: bool,
     process_diagnostic: str,
     release_identity: dict,
+    runtime_attestation: dict | None = None,
 ) -> str:
-    """Serialize the complete visible runtime identity block for the copy control."""
+    """Copy the visible runtime summary plus a bounded, machine-readable source identity."""
     if runtime_commit_proven and runtime_commit and runtime_commit_source:
         commit_line = f"Runtime checkout commit: {runtime_commit}"
         source_line = (
@@ -5184,6 +5185,36 @@ def _build_runtime_diagnostics_payload(
         f"• Frozen Provider={observed.get('provider_core', 'NOT_PROVEN')} "
         f"• Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}"
     )
+
+    attestation = runtime_attestation if isinstance(runtime_attestation, dict) else {}
+    observed_commit = str(attestation.get("observed_git_commit_sha") or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", observed_commit):
+        observed_commit = "NOT_PROVEN"
+    observed_commit_source = str(
+        attestation.get("observed_git_commit_source") or "NOT_PROVEN"
+    ).strip() or "NOT_PROVEN"
+
+    bundle_complete = attestation.get("source_bundle_complete") is True
+    bundle_sha256 = str(attestation.get("source_bundle_sha256") or "").strip().lower()
+    if not bundle_complete or not re.fullmatch(r"[0-9a-f]{64}", bundle_sha256):
+        bundle_sha256 = "NOT_PROVEN"
+
+    # Export only aggregate identity fields. Per-file hashes, file paths, process
+    # identifiers, secrets, Auth/session state, and user data are intentionally omitted.
+    source_identity = {
+        "schema": "ai-council-runtime-source-identity/v1",
+        "observed_git_commit_sha": observed_commit,
+        "observed_git_commit_source": observed_commit_source,
+        "observed_git_commit_from_git": observed_commit_source == "git_rev_parse_HEAD",
+        "runtime_commit_display_matches_attestation": bool(
+            runtime_commit_proven
+            and observed_commit != "NOT_PROVEN"
+            and observed_commit == str(runtime_commit or "").strip().lower()
+        ),
+        "source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
+        "source_bundle_sha256": bundle_sha256,
+        "source_bundle_complete": bundle_complete,
+    }
     return "\n".join(
         [
             commit_line,
@@ -5191,6 +5222,8 @@ def _build_runtime_diagnostics_payload(
             str(process_diagnostic or "وقت بدء عملية Streamlit: NOT_PROVEN"),
             release_line,
             "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved",
+            "Runtime source identity JSON: "
+            + json.dumps(source_identity, ensure_ascii=False, sort_keys=True),
         ]
     )
 
@@ -5257,6 +5290,7 @@ def _render_operational_evidence_cockpit(
                 runtime_commit_proven,
                 process_diagnostic,
                 release_identity,
+                runtime_attestation,
             )
             copy_control = (
                 "<!doctype html><html><body style='margin:0;padding:0;'>"
