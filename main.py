@@ -7311,11 +7311,11 @@ def run_app() -> None:
         if require_two_provider_test and len(selected_provider_keys) < 2:
             st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
 
-    voice_submission = _render_agent_rooms(
-        chat, model_candidates, credentials, selected_provider_keys,
-        require_two_provider_test,
-    )
+    # Keep the optional folder picker compact and put the text composer before
+    # the voice recorder. On a first-use phone visit, writing and sending a
+    # question is the primary action; voice capture remains available below.
     folder_files = _render_attachment_picker()
+    voice_submission = None
 
     # HOTFIX156: mobile-first multiline composer. Streamlit's chat_input treats
     # Enter as submit, which prevents ordinary line breaks on Android. A textarea
@@ -7372,6 +7372,14 @@ def run_app() -> None:
         )
         if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
             st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+
+    # Render voice capture and saved council response rooms only after the
+    # primary composer. This keeps the textarea and Send action ahead of the
+    # optional audio recorder without changing voice submission or dispatch.
+    voice_submission = _render_agent_rooms(
+        chat, model_candidates, credentials, selected_provider_keys,
+        require_two_provider_test,
+    )
 
     prompt = ""
     attachments: list[dict] = []
