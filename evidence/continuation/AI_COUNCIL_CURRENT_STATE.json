@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-14",
-  "snapshot_version": "2026-12-14.10",
-  "purpose": "Synchronize PR #291 safe WebView refresh correction, Streamlit script-execution timestamp, owner-signed v1.0.26 release, post-release acceptance, and API29 harness timeout follow-up.",
+  "snapshot_version": "2026-12-14.11",
+  "purpose": "Synchronize Android v1.0.28 stale main-room UI investigation, PR #297 exact revision contract, Production merge and post-merge checks.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
@@ -71,14 +71,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "8a9c39ad153bb9245b452691934f11d3a9b78f90",
+    "head": "a07cd820384cc726b560e8e6b43647cb6c286520",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 291,
+    "latest_merged_pr": 297,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "8a9c39ad153bb9245b452691934f11d3a9b78f90",
-    "merged_at_utc": "2026-12-14T15:44:29Z",
-    "previous_head": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841",
-    "summary": "PR #291 corrects false WebView foreground-refresh blockers and adds per-run Streamlit script-execution identity. Owner-signed Android v1.0.26 is immutable and released; Android 15 owner-signed in-place upgrade and post-release catalog acceptance PASS. API23 updater acceptance PASS. API29 post-release E2E failed before Activity launch due TCG adb install timeout; harness-only PR #292 is open to extend the timeout."
+    "merge_commit": "a07cd820384cc726b560e8e6b43647cb6c286520",
+    "merged_at_utc": "2026-12-14T19:52:xxZ",
+    "previous_head": "1d004ace8b457541428f18aea1e3f27b9543091b",
+    "summary": "PR #297 adds the main-room UI revision contract and triggers the existing Streamlit source deployment path. All exact-head and post-merge code/browser/RLS/voice/HOTFIX checks passed. The exact live runtime identity check #49378229926 remains in progress; do not infer hosted runtime activation until its result is inspected."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1329,6 +1329,20 @@
       "root_cause": "The TCG-backed Android 10 emulator timed out after 120 seconds while installing the previous signed v1.0.25 APK; app remained unlaunched on Android Home.",
       "correction": "Increase only API29 previous-release adb install timeout to 300s; update source contract; add protected-production push trigger so harness-only merge reruns the acceptance without rebuilding/releasing an APK.",
       "do_not_reopen_closed_gates": true
+    },
+    {
+      "key": "android_stale_main_ui_v1_0_28_pr297_20261214",
+      "status": "PR297_MERGED_ALL_POSTMERGE_CODE_CHECKS_PASS_LIVE_RUNTIME_IDENTITY_IN_PROGRESS",
+      "requested_once": false,
+      "completed_on": "2026-12-14",
+      "pr": 297,
+      "feature_head": "7434ef8763876ac01a0809701cfa1f0ee6d57523",
+      "merge_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+      "production_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+      "runtime_workflow_run_id": 49378229926,
+      "result": "CI 1,339 passed/3 skipped, Mobile/Auth, Voice, public shell, isolated local RLS and Production CI/Mobile/Voice/HOTFIX164.15/.16/.17 SUCCESS. Post-merge live runtime identity is IN_PROGRESS.",
+      "do_not_request_again": true,
+      "repeat_policy": "Inspect existing run #49378229926 only; do not repeat successful workflows, ask for screenshot/background interval, alter access policy or use paid automation."
     }
   ],
   "zero_cost_and_safety": {
@@ -1384,7 +1398,7 @@
     "current_closed_task": "android_version_badge_live_confirmation_20261214",
     "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24"
   },
-  "current_user_visible_summary": "Root cause of the old page is confirmed: Android v1.0.24 can retain an already-loaded WebView document because APK update checks did not refresh hosted content, and Android process recreation could restore a saved old WebView state. PR #288 fixed both paths and published owner-signed v1.0.25. Android 15 in-place upgrade, Streamlit DOM and foreground fresh-network refresh passed; PR #289/#290 fixed catalog release-order/concurrency races; catalog validated the actual APK SHA and owner signature. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. The previously known handset package is v1.0.24; the physical phone has not been remotely observed installing v1.0.25. Do not repeat old APK installs, tests, Cloudflare steps or request screenshots.",
+  "current_user_visible_summary": "Owner reports Android v1.0.28 is installed but the old authenticated main-room UI persists after a >=15-second background interval. The Android 15 artifact proves silent WebView document reload after ~17.176 seconds, but it remained on the unauthenticated Streamlit/Turnstile shell. PRs #277/#281 still define the current responsive room; no later merged PR reverted it. PR #297 is merged at Production HEAD a07cd820384cc726b560e8e6b43647cb6c286520, adding a hidden authenticated-room revision marker and exact live-source verification. Post-merge CI/mobile/voice/HOTFIX checks pass; live runtime identity run #49378229926 remains in progress. No APK rebuild or Cloudflare/secret/billing/account mutation.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1616,7 +1630,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7705272404,
+  "latest_issue_79_comment_id": 7712043549,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2445,7 +2459,7 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "8ba957921ad7ab3ec0a161cc40bbf17f31136218",
+  "baseline_update_commit": "83dfc1b9f5224a08ee1a93e3fab85340eaab8d05",
   "continuity_protocol_update_commit": "412458fbaab1ad9a3a5663f3bcf447f87981b2f9",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -3208,7 +3222,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7705272404,
+  "latest_issue_comment_id": 7712043549,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4740,99 +4754,147 @@
     "latest_issue_comment_id": 7669259912
   },
   "latest_task": {
-    "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
-    "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
+    "key": "android_stale_main_ui_v1_0_28_pr297_20261214",
+    "status": "PR297_MERGED_ALL_POSTMERGE_CODE_CHECKS_PASS_LIVE_RUNTIME_IDENTITY_IN_PROGRESS",
     "completed_on": "2026-12-14",
-    "root_cause": "PR #288 had false foreground refresh skip conditions: empty focused editor was treated as unsent content, paused media src as active, and a one-shot null/undefined JS probe as permanent skip. In addition, runtime identity did not separate a long-lived Python process birth time from the actual run_app() script execution timestamp.",
-    "fix": "PR #291 removes the empty-editor/paused-media false blockers while preserving drafts, selected files, pending voice preview, live media and active playback; retries transient WebView safety probe up to eight times at 350 ms; preserves trusted origin, cookies, DOM storage and TLS; and adds app_script_execution_started_at_utc to authenticated runtime identity per run_app() execution.",
-    "reviewed_prs": [
-      202,
-      225,
-      257,
-      271,
-      274,
-      275,
-      277,
-      281,
-      282,
-      284,
-      285,
-      286,
-      287,
-      288,
-      289,
-      290,
-      291
+    "owner_report": "Owner reports Android v1.0.28/versionCode 28 is installed, but old authenticated main-room UI persists after a >=15-second background interval. No visible refresh prompt is expected because foreground reload is silent. Physical handset remains owner-observed, not remotely instrumented.",
+    "root_cause_review": {
+      "merged_ui_prs": [
+        277,
+        281
+      ],
+      "subsequent_relevant_prs": [
+        288,
+        291,
+        293,
+        295,
+        296
+      ],
+      "finding": "No later merged PR reverted the new responsive main-room layout; #288/#291/#293 address WebView lifecycle refresh, #295 JavaScript syntax compatibility, #296 only changes API29 JobScheduler test parsing.",
+      "superseded_drafts": [
+        154,
+        155
+      ],
+      "consolidated_merged_pr": 156,
+      "user_supplied_action_run_40106623889": "Unrelated October 2026 Supabase Auth live acceptance run, not Android UI."
+    },
+    "android_v1_0_28": {
+      "version_name": "1.0.28",
+      "version_code": 28,
+      "size_bytes": 2194316,
+      "apk_sha256": "ca75ee0f8b6bf6e07e9c748f6ad90660d5137f9dfc8b7fd32d2eb6f762ca17dd",
+      "android15_run": 49354499386,
+      "artifact_id": 16792183463,
+      "background_interval_ms": 17176,
+      "foreground_refresh": "PASS",
+      "fresh_network_load": "PASS",
+      "limitation": "Emulator reached only public Streamlit/Turnstile login shell, not authenticated main-room UI."
+    },
+    "hosted_runtime_before_pr297": {
+      "run_id": 49325610210,
+      "status": "NOT_PROVEN_TIMEOUT",
+      "attempts": 19,
+      "health_http_status": 200,
+      "runtime_sha": "NOT_PROVEN",
+      "source_bundle_sha256": "NOT_PROVEN",
+      "interpretation": "Anonymous Streamlit Community Cloud access/login boundary may intercept before Python mounts; not evidence of SHA mismatch."
+    },
+    "pr": 297,
+    "feature_head": "7434ef8763876ac01a0809701cfa1f0ee6d57523",
+    "merge_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+    "production_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+    "main_room_ui_revision": "council-main-room-v2-20261214",
+    "changes": [
+      "Expose the exact revision through the read-only public runtime identity and copied runtime diagnostics.",
+      "Add a hidden non-visual revision marker inside the authenticated main-room shell.",
+      "Require exact UI revision, Production SHA and complete source bundle for live runtime acceptance.",
+      "main.py source update triggers existing Streamlit deployment path; no Android APK rebuild."
     ],
-    "feature_head": "d39ab29425e8447318c0d447cfd8b6cef1c30c16",
-    "merge_sha": "8a9c39ad153bb9245b452691934f11d3a9b78f90",
-    "pr292_api29_harness_followup": {
-      "pr": 292,
-      "status": "OPEN_CHECKS_RUNNING",
-      "head": "8370ed44878b8eaf138701f34bb91b1c67441579",
-      "base_sha": "8a9c39ad153bb9245b452691934f11d3a9b78f90",
-      "change": "Extend only API29 TCG previous-APK adb install timeout from 120 to 300 seconds; add protected Production push trigger for this harness-only acceptance workflow.",
-      "failed_run": 49326626647,
-      "failed_artifact": 16777295351,
-      "failed_artifact_sha256": "8f95699910dfbe5aa1e71d0ee1f3871a7f2e0ce1e9ec2838b8f3d97eca192e6d"
+    "pr_head_acceptance": {
+      "ai_council_ci": {
+        "run_id": 49377640180,
+        "conclusion": "success",
+        "tests": "1339 passed / 3 skipped"
+      },
+      "mobile_auth": {
+        "run_id": 49377643053,
+        "conclusion": "success",
+        "phone_viewport": "PASS",
+        "auth_session_restore": "PASS"
+      },
+      "voice": {
+        "run_id": 49377640347,
+        "conclusion": "success"
+      },
+      "public_streamlit_shell": {
+        "run_id": 49377640069,
+        "conclusion": "success"
+      },
+      "isolated_local_rls": {
+        "run_id": 49377640123,
+        "conclusion": "success"
+      },
+      "push_ai_council_ci": {
+        "run_id": 49377621288,
+        "conclusion": "success"
+      }
     },
-    "android_release": {
-      "tag": "android-v1.0.26",
-      "version_name": "1.0.26",
-      "version_code": 26,
-      "published_at_utc": "2026-12-14T15:49:04Z",
-      "target_commit": "8a9c39ad153bb9245b452691934f11d3a9b78f90",
-      "release_page": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.26",
-      "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.26/app-debug.apk",
-      "apk_size_bytes": 2193448,
-      "apk_sha256": "c43f4630e4cb7bcdc21b8e399f3eea114b1c9ba04399d8bc63149be7c4e7bf15",
-      "owner_certificate_match": "PASS",
-      "owner_certificate_sha256": "d5cb909317aba249fa3c64be5d219e795e9a2288ce5c3345619344279c2e54d8",
-      "in_place_upgrade_from": "1.0.25",
-      "installation_requires_standard_user_consent": true
-    },
-    "acceptance": {
-      "pr_ci_run": 49323925071,
-      "pr_ci": "SUCCESS; 1337 passed / 3 skipped",
-      "postmerge_ci": 49325610369,
-      "postmerge_mobile": 49325610345,
-      "postmerge_catalog": 49325610348,
-      "postmerge_voice": 49325610371,
-      "postmerge_hotfix164_15": 49325610596,
-      "postmerge_hotfix164_16": 49325610401,
-      "postmerge_hotfix164_17": 49325610374,
-      "production_android_release_workflow": 49325610611,
-      "production_android_build_job": 151780492858,
-      "production_android_emulator_job": 151781746226,
-      "production_android_emulator": "SUCCESS; owner-signed v1.0.25 -> v1.0.26 in-place update; versionCode 26; Streamlit DOM PASS; WEBVIEW_FOREGROUND_REFRESH=PASS; WEBVIEW_FRESH_NETWORK_LOAD=PASS",
-      "production_android_artifact": 16774797962,
-      "production_android_artifact_sha256": "f666eb9beacb85866201b3128846c0043dc08f2e53e0df62598d5cc5ccdd2529",
-      "postrelease_catalog_run": 49326626865,
-      "postrelease_catalog": "SUCCESS; live public APK digest, owner certificate, download CTA and Android share fallback verified",
-      "postrelease_catalog_artifact": 16774374428,
-      "postrelease_catalog_artifact_sha256": "15bf6533bda68325547a3e417f80ae8d00986ff1b426bc4fe46d9b41689bb43e",
-      "api23_updater_run": 49326626691,
-      "api23_updater": "SUCCESS",
-      "api23_artifact": 16777105724,
-      "api23_artifact_sha256": "3b91fd1ab017c52b834ab9904b2c53167658bbcb3cd9842291e79e8d51fadb8f",
-      "api29_run": 49326626647,
-      "api29_result": "FAIL_INFRASTRUCTURE_TIMEOUT_BEFORE_APP_LAUNCH; adb install previous owner-signed v1.0.25 exceeded 120s under TCG; captured launcher foreground and versionCode 25; PackageInstaller flow not reached",
-      "runtime_identity_run": 49325610210,
-      "runtime_identity": "NOT_PROVEN_ANONYMOUS_HOSTING_LOGIN_BOUNDARY; health 200; 19 attempts; TimeoutError; runtime/source bundle NOT_PROVEN, no mismatch observed"
+    "production_postmerge_checks": {
+      "production_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+      "ai_council_ci": {
+        "run_id": 49378229694,
+        "conclusion": "success"
+      },
+      "mobile": {
+        "run_id": 49378229756,
+        "conclusion": "success"
+      },
+      "voice": {
+        "run_id": 49378229590,
+        "conclusion": "success"
+      },
+      "hotfix16415": {
+        "run_id": 49378229696,
+        "conclusion": "success"
+      },
+      "hotfix16416": {
+        "run_id": 49378229715,
+        "conclusion": "success"
+      },
+      "hotfix16417": {
+        "run_id": 49378229798,
+        "conclusion": "success"
+      },
+      "live_runtime_identity": {
+        "run_id": 49378229926,
+        "status": "IN_PROGRESS"
+      }
     },
     "physical_device": {
-      "owner_reported_installed_version": "1.0.25",
-      "version_1_0_26_installed": "NOT_OBSERVED",
-      "authenticated_main_ui_confirmation": "PENDING_OWNER",
-      "next_action": "Owner installs v1.0.26 in place over v1.0.25 using standard Android confirmation; then confirms authenticated main UI. No uninstall/data clear."
+      "owner_reported_version": "1.0.28",
+      "old_main_ui_persists": true,
+      "independent_handset_observation": "NOT_AVAILABLE",
+      "next_delta": "Inspect the exact live-runtime workflow result; do not ask owner to repeat the background interval or resend screenshots."
     },
-    "no_cloudflare_or_streamlit_policy_change": true,
     "strict_zero_dollar": true,
-    "no_database_auth_rls_production_write": true,
-    "no_secrets_permissions_billing_dns_tls_change": true,
-    "repeat_policy": "Do not repeat successful CI, Android15, API23 or catalog acceptance. Only run corrected API29 acceptance after PR #292 harness change; request a fresh authenticated runtime report only after owner has installed v1.0.26 and if the UI remains stale."
+    "provider_api_calls": 0,
+    "paid_operations": 0,
+    "cloudflare_worker_or_account_mutations": 0,
+    "secrets_permissions_billing_dns_tls_changes": 0,
+    "production_auth_database_rls_mutations": 0,
+    "no_apk_rebuild": true,
+    "repeat_policy": "Do not rerun successful CI, mobile/auth, voice, RLS or HOTFIX checks. Inspect only existing live runtime run #49378229926. Do not repeat handset steps or request screenshots. Do not alter Streamlit access settings or use paid browser automation.",
+    "evidence_report_path": "evidence/continuation/20261214-pr297-main-room-redeploy-and-android-v1.0.28-forensic.md",
+    "evidence_report_sha256": "c86311d65f343fde8d4573b3bdbb05025cfcb027e520d9b7946374e0fce3a9b0",
+    "evidence_report_commit": "e4c0c55583d5d561c7cb79cf34bf79000030db51",
+    "evidence_report_sidecar_commit": "2375a54e5affc1cc9d34dad19bec002edbe996d9",
+    "baseline_update_commit": "83dfc1b9f5224a08ee1a93e3fab85340eaab8d05",
+    "baseline_blob_sha": "c12b4837a4c5879a0080c5364c649ed241228c77",
+    "issue_79_comment_id": 7712043549,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712043549",
+    "do_not_request_again": true
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7705272404",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712043549",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -4951,7 +5013,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7705272404",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712043549",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -4992,8 +5054,8 @@
     "strict_zero_dollar": true
   },
   "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
-  "latest_report_path": "evidence/continuation/20261214-pr291-production-closeout.md",
-  "latest_report_sha256": "d03c86133d968c28b38785e3b2751c6f0f5b3f889385db05f295382ca1f7e150",
+  "latest_report_path": "evidence/continuation/20261214-pr297-main-room-redeploy-and-android-v1.0.28-forensic.md",
+  "latest_report_sha256": "c86311d65f343fde8d4573b3bdbb05025cfcb027e520d9b7946374e0fce3a9b0",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5357,8 +5419,8 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "33d2e725de92548227dd28e7c9bbe70f97cf69e7",
-  "latest_report_sidecar_commit": "491d1ba27372299d4ef75ed2fff34f9f93df4e80",
+  "latest_report_commit": "e4c0c55583d5d561c7cb79cf34bf79000030db51",
+  "latest_report_sidecar_commit": "2375a54e5affc1cc9d34dad19bec002edbe996d9",
   "production_head_rechecked_after_records": "8a9c39ad153bb9245b452691934f11d3a9b78f90",
   "documentation_only": false,
   "production_mutation": true,
@@ -5605,8 +5667,8 @@
     "paid_browser_automation": "NOT_USED — the only interactive browser action that can use the saved context is explicitly metered against the TinyFish wallet; strict zero-dollar/no-paid automation constraint prohibits it.",
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
-  "latest_baseline_blob_sha_after_sync": "TO_BE_SET_AFTER_COMMIT",
-  "production_mutation_scope": "PR #291 merged and owner-signed Android v1.0.26 release published by protected Production workflow under the user's broad execution delegation. API29 PR #292 is a bounded harness-only follow-up; not merged yet.",
+  "latest_baseline_blob_sha_after_sync": "c12b4837a4c5879a0080c5364c649ed241228c77",
+  "production_mutation_scope": "Owner's continuous authorization applied to PR #297 only: exact-head accepted, expected-head squash merge to gitops-v0.4-final, no Worker/account/security/billing/data mutations.",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
     "result": "PR133_AND_POSTMERGE_PRODUCTION_CHECKS_SUCCESS; LIVE_PREFLIGHT_GEMINI_ELIGIBILITY_OWNER_CONFIRMED; HOSTED_RUNTIME_SHA_NOT_INCLUDED",
@@ -5912,9 +5974,152 @@
     "next_required_delta": "Owner in-place installs v1.0.26. If authenticated main UI still appears stale, copy one current advanced runtime report including app_script_execution_started_at_utc and compare against Production SHA and source bundle.",
     "cloudflare_required": false
   },
-  "latest_baseline_addendum_path": "docs/AI_COUNCIL_ACCEPTANCE_ADDENDUM_2026-12-14_PR291.md",
+  "latest_baseline_addendum_path": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
   "latest_baseline_addendum_sha256": "f5826faf521146aef192c56b9ccc39c517651f37764bfd84b29cc6e873ab9642",
   "latest_baseline_addendum_blob_sha": "41b8eb4fa68512a427f3e74b56bb8ad131d836af",
   "baseline_addendum_commit": "732e7e25d52df52f2aa667d616199011e4cec8df",
-  "baseline_addendum_sidecar_commit": "4202366777dc3cc7e291f8769105098dd4f40a08"
+  "baseline_addendum_sidecar_commit": "4202366777dc3cc7e291f8769105098dd4f40a08",
+  "android_stale_main_ui_v1_0_28_pr297_20261214": {
+    "key": "android_stale_main_ui_v1_0_28_pr297_20261214",
+    "status": "PR297_MERGED_ALL_POSTMERGE_CODE_CHECKS_PASS_LIVE_RUNTIME_IDENTITY_IN_PROGRESS",
+    "completed_on": "2026-12-14",
+    "owner_report": "Owner reports Android v1.0.28/versionCode 28 is installed, but old authenticated main-room UI persists after a >=15-second background interval. No visible refresh prompt is expected because foreground reload is silent. Physical handset remains owner-observed, not remotely instrumented.",
+    "root_cause_review": {
+      "merged_ui_prs": [
+        277,
+        281
+      ],
+      "subsequent_relevant_prs": [
+        288,
+        291,
+        293,
+        295,
+        296
+      ],
+      "finding": "No later merged PR reverted the new responsive main-room layout; #288/#291/#293 address WebView lifecycle refresh, #295 JavaScript syntax compatibility, #296 only changes API29 JobScheduler test parsing.",
+      "superseded_drafts": [
+        154,
+        155
+      ],
+      "consolidated_merged_pr": 156,
+      "user_supplied_action_run_40106623889": "Unrelated October 2026 Supabase Auth live acceptance run, not Android UI."
+    },
+    "android_v1_0_28": {
+      "version_name": "1.0.28",
+      "version_code": 28,
+      "size_bytes": 2194316,
+      "apk_sha256": "ca75ee0f8b6bf6e07e9c748f6ad90660d5137f9dfc8b7fd32d2eb6f762ca17dd",
+      "android15_run": 49354499386,
+      "artifact_id": 16792183463,
+      "background_interval_ms": 17176,
+      "foreground_refresh": "PASS",
+      "fresh_network_load": "PASS",
+      "limitation": "Emulator reached only public Streamlit/Turnstile login shell, not authenticated main-room UI."
+    },
+    "hosted_runtime_before_pr297": {
+      "run_id": 49325610210,
+      "status": "NOT_PROVEN_TIMEOUT",
+      "attempts": 19,
+      "health_http_status": 200,
+      "runtime_sha": "NOT_PROVEN",
+      "source_bundle_sha256": "NOT_PROVEN",
+      "interpretation": "Anonymous Streamlit Community Cloud access/login boundary may intercept before Python mounts; not evidence of SHA mismatch."
+    },
+    "pr": 297,
+    "feature_head": "7434ef8763876ac01a0809701cfa1f0ee6d57523",
+    "merge_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+    "production_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+    "main_room_ui_revision": "council-main-room-v2-20261214",
+    "changes": [
+      "Expose the exact revision through the read-only public runtime identity and copied runtime diagnostics.",
+      "Add a hidden non-visual revision marker inside the authenticated main-room shell.",
+      "Require exact UI revision, Production SHA and complete source bundle for live runtime acceptance.",
+      "main.py source update triggers existing Streamlit deployment path; no Android APK rebuild."
+    ],
+    "pr_head_acceptance": {
+      "ai_council_ci": {
+        "run_id": 49377640180,
+        "conclusion": "success",
+        "tests": "1339 passed / 3 skipped"
+      },
+      "mobile_auth": {
+        "run_id": 49377643053,
+        "conclusion": "success",
+        "phone_viewport": "PASS",
+        "auth_session_restore": "PASS"
+      },
+      "voice": {
+        "run_id": 49377640347,
+        "conclusion": "success"
+      },
+      "public_streamlit_shell": {
+        "run_id": 49377640069,
+        "conclusion": "success"
+      },
+      "isolated_local_rls": {
+        "run_id": 49377640123,
+        "conclusion": "success"
+      },
+      "push_ai_council_ci": {
+        "run_id": 49377621288,
+        "conclusion": "success"
+      }
+    },
+    "production_postmerge_checks": {
+      "production_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+      "ai_council_ci": {
+        "run_id": 49378229694,
+        "conclusion": "success"
+      },
+      "mobile": {
+        "run_id": 49378229756,
+        "conclusion": "success"
+      },
+      "voice": {
+        "run_id": 49378229590,
+        "conclusion": "success"
+      },
+      "hotfix16415": {
+        "run_id": 49378229696,
+        "conclusion": "success"
+      },
+      "hotfix16416": {
+        "run_id": 49378229715,
+        "conclusion": "success"
+      },
+      "hotfix16417": {
+        "run_id": 49378229798,
+        "conclusion": "success"
+      },
+      "live_runtime_identity": {
+        "run_id": 49378229926,
+        "status": "IN_PROGRESS"
+      }
+    },
+    "physical_device": {
+      "owner_reported_version": "1.0.28",
+      "old_main_ui_persists": true,
+      "independent_handset_observation": "NOT_AVAILABLE",
+      "next_delta": "Inspect the exact live-runtime workflow result; do not ask owner to repeat the background interval or resend screenshots."
+    },
+    "strict_zero_dollar": true,
+    "provider_api_calls": 0,
+    "paid_operations": 0,
+    "cloudflare_worker_or_account_mutations": 0,
+    "secrets_permissions_billing_dns_tls_changes": 0,
+    "production_auth_database_rls_mutations": 0,
+    "no_apk_rebuild": true,
+    "repeat_policy": "Do not rerun successful CI, mobile/auth, voice, RLS or HOTFIX checks. Inspect only existing live runtime run #49378229926. Do not repeat handset steps or request screenshots. Do not alter Streamlit access settings or use paid browser automation.",
+    "evidence_report_path": "evidence/continuation/20261214-pr297-main-room-redeploy-and-android-v1.0.28-forensic.md",
+    "evidence_report_sha256": "c86311d65f343fde8d4573b3bdbb05025cfcb027e520d9b7946374e0fce3a9b0",
+    "evidence_report_commit": "e4c0c55583d5d561c7cb79cf34bf79000030db51",
+    "evidence_report_sidecar_commit": "2375a54e5affc1cc9d34dad19bec002edbe996d9",
+    "baseline_update_commit": "83dfc1b9f5224a08ee1a93e3fab85340eaab8d05",
+    "baseline_blob_sha": "c12b4837a4c5879a0080c5364c649ed241228c77",
+    "issue_79_comment_id": 7712043549,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712043549",
+    "do_not_request_again": true
+  },
+  "production_auth_database_rls_mutations": 0,
+  "android_apk_rebuild": false
 }
