@@ -179,6 +179,9 @@ assert "document.querySelectorAll('input[type=file]')" in source, (
 assert "document.querySelectorAll('audio,video')" in source, (
     "Foreground refresh must protect active media."
 )
+assert "media[m].srcObject" in source, (
+    "Foreground refresh must preserve a live MediaRecorder preview."
+)
 
 update_manager = UPDATE_MANAGER.read_text(encoding="utf-8")
 required_update_fragments = [
