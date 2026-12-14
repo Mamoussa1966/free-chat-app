@@ -117,7 +117,18 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'OPERATOR_DID_NOT_SELECT_PROVIDER' in source
     assert 'selected_seat_keys=selected_provider_keys' in source
     assert 'require_two_models=require_two_provider_test' in source
-    assert 'لا يوجد حاليًا أي وكيل اجتاز شروط الإرسال المجاني' in source
+    assert 'if eligible_provider_keys:' in source
+    assert 'placeholder="اختر نموذجًا أو أكثر..."' in source
+    assert 'seat.key: str(seat.label or seat.name)' in source
+    assert 'لا توجد نماذج مؤهلة للإرسال الآن' in source
+    assert 'PREFLIGHT CLEAR' not in source
+    assert 'No options to select' not in source
+
+    normal_picker = source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
+    advanced_picker = source.index('with st.expander("⚙️ خيارات متقدمة لهذه الرسالة", expanded=False):')
+    agent_rooms = source.index("voice_submission = _render_agent_rooms(", advanced_picker)
+    assert normal_picker < advanced_picker < agent_rooms
+    assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
 
 
 def test_voice_transcription_requires_explicit_gemini_selection():
