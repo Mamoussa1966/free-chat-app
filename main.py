@@ -53,7 +53,10 @@ from backup_restore import (
     restore_only_missing_conversations,
 )
 from conversation_v25_runtime import ensure_v25_store, reconcile_request, authoritative_audit, sync_v26_message_record
-from hotfix16430_deployment_attestation import build_runtime_deployment_attestation
+from hotfix16430_deployment_attestation import (
+    build_runtime_deployment_attestation,
+    runtime_attestation_matches_current_checkout,
+)
 from conversation_repository import AccountIdentity, OwnedConversationSnapshot, ConversationRepositoryError
 from supabase_auth import SupabaseAuthError
 from supabase_conversation_repository import SupabaseConversationRepository
@@ -7133,23 +7136,13 @@ def run_app() -> None:
     auth_gate = ensure_supabase_auth(st)
     if auth_gate is False:
         return
-    # Capture the running checkout identity once per Streamlit session. This is
-    # read-only and lets the operator compare the actual Cloud runtime SHA with
-    # the production branch, instead of inferring deployment from a release label.
+    # Refresh the runtime identity when either the worker process or its
+    # checked-out source changes. Streamlit sessions may survive same-PID
+    # script reruns, so PID-only invalidation can preserve an old Git SHA.
     runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation")
-    # A previous Streamlit session may still hold the pre-process-time report.
-    # Refresh it when the new field is absent or its PID no longer matches this
-    # worker, so an already-open browser cannot keep stale runtime metadata.
-    runtime_attestation_stale = not isinstance(runtime_attestation, dict)
-    if isinstance(runtime_attestation, dict):
-        try:
-            runtime_attestation_stale = (
-                not str(runtime_attestation.get("process_start_time_status") or "").strip()
-                or not str(runtime_attestation.get("process_started_at_utc") or "").strip()
-                or int(runtime_attestation.get("process_id") or 0) != os.getpid()
-            )
-        except (TypeError, ValueError, OverflowError):
-            runtime_attestation_stale = True
+    runtime_attestation_stale = not runtime_attestation_matches_current_checkout(
+        runtime_attestation
+    )
     if runtime_attestation_stale:
         try:
             runtime_attestation = build_runtime_deployment_attestation()
