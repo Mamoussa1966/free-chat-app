@@ -78,7 +78,9 @@ public final class MainActivity extends Activity {
                     + "var fileInputs=document.querySelectorAll('input[type=file]');var hasFiles=false;"
                     + "for(var j=0;j<fileInputs.length;j++){if(fileInputs[j].files&&fileInputs[j].files.length>0){"
                     + "hasFiles=true;break;}}"
-                    + "var hasMedia=document.querySelectorAll('audio,video').length>0;"
+                    + "var media=document.querySelectorAll('audio,video');var hasMedia=false;"
+                    + "for(var m=0;m<media.length;m++){if(media[m].src||media[m].currentSrc||media[m].srcObject){"
+                    + "hasMedia=true;break;}}"
                     + "var buttons=document.querySelectorAll('button');var recording=false;"
                     + "for(var k=0;k<buttons.length;k++){var label=(buttons[k].innerText||buttons[k].textContent||'').toLowerCase();"
                     + "if(label.indexOf('إيقاف التسجيل')>=0||label.indexOf('stop recording')>=0){recording=true;break;}}"
@@ -408,7 +410,6 @@ public final class MainActivity extends Activity {
                                 probeStreamlitDom(view, checkedUrl, 0);
                             }
                     );
-                    finishFreshWebViewLoad("COMPLETE");
                 }
                 if (!mainFrameLoadFailed && !webViewModuleSupportBlocked) {
                     errorPanel.setVisibility(View.GONE);
@@ -604,6 +605,9 @@ public final class MainActivity extends Activity {
                             && domResult.contains("notFound=false");
                     boolean errorPage = domResult != null && domResult.contains("notFound=true");
                     if (rendered || errorPage || attempt >= 420) {
+                        finishFreshWebViewLoad(
+                                rendered ? "COMPLETE" : (errorPage ? "FAILED" : "TIMEOUT")
+                        );
                         Log.i(
                                 WEBVIEW_COMPAT_TAG,
                                 "STREAMLIT_DOM_ACCEPTANCE=" + domResult + ";attempt=" + attempt
