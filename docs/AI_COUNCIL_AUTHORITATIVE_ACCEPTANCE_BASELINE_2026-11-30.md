@@ -11990,3 +11990,25 @@ Current head checks still in progress at checkpoint: CI #49387817718, Mobile/Aut
 Report: `evidence/continuation/20261214-pr298-latest-exact-head-checkpoint.md`; SHA-256 `31ef1796c87fdef9a34ae29c1b430e1d15e4a0abe7dcfb5f418bfef6090f0f4f`; report commit `83c385e3c8d07e2bcb18184cc715fcf29858cf3c`. Issue #79 checkpoint #7713267810.
 
 No Production merge/deployment, APK rebuild/publication, provider calls, Production Auth/database/RLS, Cloudflare/Worker/account changes, secrets/permissions/billing/DNS/TLS or user-data change. Strict $0.
+
+
+---
+
+## 2026-12-14 — PR #298 all exact-head acceptance checks PASS
+
+Latest PR #298 head `0dd17005767605faea8a379a357b0038dfea89a5`, based on Production `a07cd820384cc726b560e8e6b43647cb6c286520`, is 8 commits ahead / 0 behind and changes exactly three files: `main.py`, `tests/browser/test_mobile_acceptance.py`, and `tests/test_council_mobile_ux.py`.
+
+All required latest-head checks are now SUCCESS:
+- AI Council CI #49387817718.
+- Mobile UI acceptance #49387817703, including authenticated login/restore/account switching and actual Council phone viewport. The visible redesign/computed-style checks and first-fold composer/Send acceptance passed.
+- Voice virtual microphone #49387817710.
+- Public Streamlit shell #49387817784 (the deployed-runtime SHA sub-job is skipped for a PR and is not claimed as a pass).
+- Push CI #49387805087.
+- Isolated local Supabase RLS #49387817693, including stack start, migrations, PostgreSQL RLS tests and stack teardown. No Production database was touched.
+
+This verifies that the proposed visible design and mobile layout work on the PR's isolated browser acceptance environment. The owner-provided runtime proof separately verifies Production's currently serving source at `a07cd820...`. PR #298 remains Draft/open/unmerged; therefore no visible UI change has yet been deployed to Production. No APK rebuild is needed for this Streamlit source UI change.
+
+Standalone report: `evidence/continuation/20261214-pr298-mobile-acceptance-pass.md`; SHA-256 `37a4362beb4c69c35c77fb816c7b202c64495e8f4b89b3253fcda699c2c872c3`; report commit `aadefac80f480f8a93b6205f3073c5276b075e9c`.
+Issue #79 acceptance comment: #7713313648; checksum clarification comment: #7713346024.
+
+No Production merge/deployment, APK rebuild/publication, provider/API calls, Production Auth/database/RLS writes, Cloudflare/Worker/account operations, secrets/permissions/billing/DNS/TLS changes or user-data mutations. Strict $0.
