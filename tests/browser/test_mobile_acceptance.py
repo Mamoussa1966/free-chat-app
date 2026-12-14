@@ -233,6 +233,31 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             waiting_cards = page.get_by_text("بانتظار أول جولة…", exact=True)
             assert waiting_cards.count() == 0, "Empty provider seats must not render placeholder cards."
 
+            # The primary text composer and its Send action must appear in the
+            # initial phone fold; DOM presence alone is not sufficient UX proof.
+            first_fold = page.evaluate(
+                """() => {
+                    const composer = document.querySelector('textarea[aria-label="💬 رسالة المجلس"]');
+                    const send = [...document.querySelectorAll("button")]
+                        .find((button) => button.innerText.includes("إرسال إلى المجلس"));
+                    if (!composer || !send) return { missingComposer: !composer, missingSend: !send };
+                    const composerRect = composer.getBoundingClientRect();
+                    const sendRect = send.getBoundingClientRect();
+                    return {
+                        scrollY: window.scrollY,
+                        viewportHeight: window.innerHeight,
+                        composerTop: composerRect.top,
+                        composerBottom: composerRect.bottom,
+                        sendTop: sendRect.top,
+                        sendBottom: sendRect.bottom
+                    };
+                }"""
+            )
+            assert not first_fold.get("missingComposer") and not first_fold.get("missingSend"), first_fold
+            assert first_fold["scrollY"] == 0, first_fold
+            assert first_fold["composerTop"] < first_fold["viewportHeight"], first_fold
+            assert first_fold["sendTop"] < first_fold["viewportHeight"], first_fold
+
             # The artwork must remain in document flow; fixed positioning can hide
             # the page heading when Streamlit scrolls focused controls into view.
             initial_brand_metrics = brand.evaluate(
@@ -472,7 +497,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # separate fail-closed guard, covered by the composer unit tests.
             composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
-            voice_heading = page.get_by_text("🎙️ صوت داخل الغرفة", exact=True)
+            voice_heading = page.get_by_text("🎙️ تسجيل رسالة صوتية (اختياري)", exact=True)
             assert voice_heading.count() == 1
             # The text composer must precede optional voice capture in document
             # order; otherwise the microphone panel pushes the primary action
@@ -527,6 +552,89 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             artifact_dir.mkdir(parents=True, exist_ok=True)
             page.screenshot(
                 path=str(artifact_dir / "mobile-acceptance-failure.png"),
+                full_page=True,
+            )
+            raise
+        finally:
+            context.close()
+            browser.close()
+
+
+
+def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_app):
+    """Exercise the actual Streamlit page at a desktop viewport, without credentials."""
+    from playwright.sync_api import sync_playwright
+
+    artifact_dir = ROOT / "artifacts" / "desktop-acceptance"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(
+            viewport={"width": 1365, "height": 900},
+            device_scale_factor=1,
+            is_mobile=False,
+            has_touch=False,
+        )
+        page = context.new_page()
+        try:
+            page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
+            brand = page.locator(".st-key-council-brand")
+            brand.wait_for(state="visible", timeout=45_000)
+            image = brand.locator("img").first
+            image.wait_for(state="visible", timeout=10_000)
+            brand_metrics = image.evaluate(
+                """element => {
+                    const rect = element.getBoundingClientRect();
+                    return {
+                        left: rect.left,
+                        right: rect.right,
+                        width: rect.width,
+                        height: rect.height,
+                        viewportWidth: window.innerWidth,
+                        complete: element.complete,
+                        naturalWidth: element.naturalWidth,
+                        scrollWidth: document.documentElement.scrollWidth
+                    };
+                }"""
+            )
+            assert brand_metrics["complete"] and brand_metrics["naturalWidth"] >= 1400, brand_metrics
+            assert brand_metrics["width"] <= 682, brand_metrics
+            assert abs(
+                brand_metrics["left"]
+                - (brand_metrics["viewportWidth"] - brand_metrics["width"]) / 2
+            ) <= 3, brand_metrics
+
+            heading = page.get_by_role("heading", name="غرفة المجلس")
+            heading_box = heading.bounding_box()
+            assert heading_box and heading_box["y"] >= brand_metrics["height"] - 1, {
+                "heading": heading_box,
+                "brand": brand_metrics,
+            }
+
+            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
+            composer_box = composer.bounding_box()
+            send_button = page.get_by_role("button", name="📨 إرسال إلى المجلس")
+            send_box = send_button.bounding_box()
+            assert composer_box and send_box, {
+                "composer": composer_box,
+                "send": send_box,
+            }
+            assert composer_box["y"] < 900, composer_box
+            assert send_box["y"] < 900, send_box
+            assert not send_button.is_enabled(), "No-provider desktop fixture must fail closed."
+
+            dimensions = page.evaluate(
+                """() => ({
+                    viewportWidth: window.innerWidth,
+                    documentWidth: document.documentElement.scrollWidth,
+                    bodyWidth: document.body.scrollWidth
+                })"""
+            )
+            assert dimensions["documentWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+            assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+        except Exception:
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(
+                path=str(artifact_dir / "desktop-acceptance-failure.png"),
                 full_page=True,
             )
             raise
