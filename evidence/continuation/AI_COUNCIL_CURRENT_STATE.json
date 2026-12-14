@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-14",
-  "snapshot_version": "2026-12-14.7",
+  "snapshot_version": "2026-12-14.8",
   "purpose": "Synchronize PR #281 phase-2 responsive main-room UX polish, exact Production merge, and post-merge acceptance. Documentation/evidence branch only; Production code already promoted by authorized PR.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -10,32 +10,33 @@
     "baseline_blob_sha_before_this_snapshot": "0e4e14c3a716017d653134f3334eb4d364a3bfcb",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7695067412,
-    "precedence": "PR #287 is CLOSED / MERGED to Production at e03dd75b3c5037ec3b69e7271a84022a2f3c3d98. The authenticated advanced runtime-report copy now includes the aggregate HOTFIX164.30 nine-file source-bundle digest/completeness alongside observed Git SHA/source. Exact post-merge regression/package checks for AI Council CI and HOTFIX164.15/.16/.17 each report 1,335 passed / 3 skipped; phone and voice checks pass. Expected Production bundle digest is 23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341. Hosted Streamlit runtime identity remains NOT_PROVEN while post-merge live job #49262002129 runs; require exact SHA/source and bundle hash. Strict $0; no Cloudflare or hosting access-policy change. PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.",
+    "precedence": "PR #287 remains CLOSED / MERGED at Production HEAD e03dd75b3c5037ec3b69e7271a84022a2f3c3d98. Its authenticated advanced-panel copy now carries Git SHA/source and aggregate nine-file bundle SHA/completeness. Exact post-merge regression/package runs passed 1,335 tests / 3 skipped; phone/voice and local RLS checks passed. The exact Production live runtime workflow #49262002129 failed with TimeoutError after 19 fresh anonymous-browser attempts over 540 seconds; /healthz=200, but runtime SHA/source/bundle remain NOT_PROVEN. Workflow source explicitly uses a fresh anonymous browser, and the failure is consistent with the Streamlit hosting-login boundary before Python mounts. A Streamlit-specific saved browser context exists and the owner confirmed it is signed in, but the only interactive action to use it is metered; it was not invoked under the no-paid/$0 constraint. GitHub Actions connection does not expose browser cookies. Expected live identity remains SHA e03dd75b3c5037ec3b69e7271a84022a2f3c3d98 plus bundle 23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341. No workflow retry, paid automation, provider calls, Cloudflare or settings change. PUBLIC BETA — GO; G9 CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "evidence_branch_head_before_state_write": "3cade966f6a67f4bbb36910e704a1f1e9efd831f",
+      "evidence_branch_head_before_state_write": "726bfd2d68d629dba988f1be94bde48af7aa32ce",
       "production_branch": "gitops-v0.4-final",
       "production_head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
       "production_branch_verified_from_github_ref": true,
       "latest_issue_79_comment_before_sync": 7695067412,
-      "baseline_blob_sha_before_sync": "866245d4af7b16276bd0db33db22dad9c32f8407",
-      "current_state_blob_sha_before_sync": "3702a262d8a7f75b5043f2877748fc673bd356b0",
+      "baseline_blob_sha_before_sync": "e86a3192c88595ce209bc9662d7c9ff234fd23cc",
+      "current_state_blob_sha_before_sync": "214a23407d7211c587b37744ad2f202471c6ee40",
       "latest_merged_pr_at_production": 287,
       "documentation_only": false,
       "production_mutation": true,
-      "production_mutation_scope": "Authorized PR #287 only",
+      "production_mutation_scope": "PR #287 exact-scope merge only; no further production changes",
       "workflows_dispatched_or_rerun": false,
       "provider_api_calls": 0,
       "paid_operations": 0,
+      "paid_browser_automation_invoked": false,
       "report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
-      "report_sha256": "8dfbf9a924a15f0d98fe4b7fc40c557a8ef94f3c87e4f335666bdb64a5a3137a",
+      "report_sha256": "15e5f7fe38acb9e0e2b9ed9bdb284069a349828af361528706258ff29d830ef2",
       "latest_issue_79_comment_id": 7695067412,
       "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7695067412",
-      "baseline_update_commit": "3cade966f6a67f4bbb36910e704a1f1e9efd831f",
+      "baseline_update_commit": "726bfd2d68d629dba988f1be94bde48af7aa32ce",
       "production_head_rechecked_after_records": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
-      "pr287_postmerge_runtime_workflow": "IN_PROGRESS",
+      "pr287_postmerge_live_runtime_workflow": "FAILED_TIMEOUT_ANONYMOUS_BROWSER",
       "cloudflare_action_required": false
     },
     "latest_issue_79_comment_before_this_snapshot": 7694515323,
@@ -87,7 +88,7 @@
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
-    "result": "PR287_POSTMERGE_CODE_ACCEPTANCE_SUCCESS_LIVE_STREAMLIT_RUNTIME_ATTESTATION_PENDING",
+    "result": "PR287_POSTMERGE_CODE_ACCEPTANCE_SUCCESS; EXACT_PRODUCTION_LIVE_RUNTIME_PROBE_FAILED_ANONYMOUS_TIMEOUT; HOSTED_RUNTIME_SHA_AND_BUNDLE_NOT_PROVEN",
     "frozen_identity": "PASS",
     "production_postmerge_runs": [
       {
@@ -145,10 +146,19 @@
     ],
     "postmerge_live_runtime_workflow": {
       "run_id": 49262002129,
-      "status": "in_progress",
-      "job_id": 151558072403,
-      "conclusion": null,
-      "interpretation": "No live runtime result available yet; anonymous shell skipped by workflow condition."
+      "status": "completed",
+      "conclusion": "failure",
+      "reason": "TimeoutError after 19 anonymous-browser attempts / 540 seconds",
+      "health": {
+        "http_status": 200,
+        "status": "ok"
+      },
+      "production_head_before": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
+      "production_head_after": "NOT_READ",
+      "runtime_commit": "NOT_PROVEN",
+      "runtime_commit_source": "NOT_PROVEN",
+      "source_bundle_sha256": "NOT_PROVEN",
+      "source_bundle_complete": false
     }
   },
   "gate_matrix": {
@@ -1334,7 +1344,7 @@
     "current_closed_task": "android_version_badge_live_confirmation_20261214",
     "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24"
   },
-  "current_user_visible_summary": "PR #287 is merged at Production HEAD e03dd75b3c5037ec3b69e7271a84022a2f3c3d98. The advanced runtime-report copy now carries the observed Git SHA/source and the aggregate HOTFIX164.30 nine-file source-bundle SHA/completeness; incomplete evidence fails closed. Expected bundle digest for this exact Production source is 23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341. Exact post-merge regression and package checks: 1335 passed / 3 skipped; HOTFIX164.15/.16/.17, phone and voice checks pass. Hosted Streamlit process identity is still NOT_PROVEN pending exact live probe or one authenticated in-app advanced report. No Cloudflare or screenshot action is required; strict $0, Android v1.0.24, PUBLIC BETA — GO and G9 CLOSED unchanged.",
+  "current_user_visible_summary": "PR #287 remains merged at Production HEAD e03dd75b3c5037ec3b69e7271a84022a2f3c3d98; the authenticated advanced runtime copy now includes the aggregate HOTFIX164.30 nine-file source-bundle identity. Exact post-merge CI and regression/package suites each passed 1,335 tests / 3 skipped, with phone, voice and local RLS checks successful. The exact live runtime workflow #49262002129 completed FAIL/TimeoutError after 19 fresh anonymous browser attempts; /healthz was 200 but runtime SHA/bundle remain NOT_PROVEN. The workflow does not use the authenticated owner session. A Streamlit-specific saved browser context was identified and the owner confirmed it is signed in, but the only interactive tool to use it is metered and was not invoked under the zero-dollar constraint. Expected target remains SHA e03dd75b3c5037ec3b69e7271a84022a2f3c3d98 and bundle 23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341. No paid automation, provider/API calls, Cloudflare or settings changes. PUBLIC BETA — GO and G9 CLOSED unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -4081,7 +4091,7 @@
   },
   "latest_record_sync": {
     "date": "2026-12-14",
-    "status": "PR287_MERGED_COPY_PAYLOAD_SOURCE_BUNDLE_FIELDS_ADDED_ALL_COMPLETED_EXACT_HEAD_CHECKS_PASS_LIVE_RUNTIME_PENDING",
+    "status": "PR287_MERGED_CODE_CHECKS_PASS_LIVE_ANONYMOUS_PROBE_TIMED_OUT_AUTHENTICATED_CONTEXT_NOT_USED_BECAUSE_METERED",
     "production_sha": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
     "pr": 287,
     "feature_head": "2ea270810d84e106953e8d35d57c6ae655855ad0",
@@ -4089,8 +4099,8 @@
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7695067412",
     "standalone_report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
     "standalone_report_sha256": "78dbcaecd865290c4466b4f664113266d625a1e2648d944c30018307bd28b88e",
-    "report_commit": "518a44272dcdeebc193b16d467d05d06b2641b64",
-    "baseline_update_commit": "3cade966f6a67f4bbb36910e704a1f1e9efd831f",
+    "report_commit": "9cb7993a1999a12b66ea17880802708e225c3e65",
+    "baseline_update_commit": "726bfd2d68d629dba988f1be94bde48af7aa32ce",
     "postmerge_runtime_workflow_run_id": 49262002129,
     "strict_zero_dollar": true,
     "production_mutation": "Authorized PR #287 merge only",
@@ -4100,7 +4110,8 @@
     "production_db_auth_rls_changes": 0,
     "worker_or_billing_changes": 0,
     "hosted_runtime_sha": "NOT_PROVEN",
-    "report_sha256": "8dfbf9a924a15f0d98fe4b7fc40c557a8ef94f3c87e4f335666bdb64a5a3137a"
+    "report_sha256": "15e5f7fe38acb9e0e2b9ed9bdb284069a349828af361528706258ff29d830ef2",
+    "live_workflow_run_id": 49262002129
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4910,7 +4921,7 @@
   },
   "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
   "latest_report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
-  "latest_report_sha256": "8dfbf9a924a15f0d98fe4b7fc40c557a8ef94f3c87e4f335666bdb64a5a3137a",
+  "latest_report_sha256": "15e5f7fe38acb9e0e2b9ed9bdb284069a349828af361528706258ff29d830ef2",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5274,7 +5285,7 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "518a44272dcdeebc193b16d467d05d06b2641b64",
+  "latest_report_commit": "9cb7993a1999a12b66ea17880802708e225c3e65",
   "latest_report_sidecar_commit": null,
   "production_head_rechecked_after_records": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
   "documentation_only": false,
@@ -5443,9 +5454,19 @@
     },
     "postmerge_runtime_workflow": {
       "run_id": 49262002129,
-      "status": "IN_PROGRESS_AT_SNAPSHOT",
       "job_id": 151558072403,
-      "result": "NOT_YET_AVAILABLE"
+      "status": "FAILED_TIMEOUT_ANONYMOUS_BROWSER",
+      "conclusion": "failure",
+      "attempts": 19,
+      "timeout_seconds": 540,
+      "health_http_status": 200,
+      "production_head_before": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
+      "production_head_after": "NOT_READ",
+      "runtime_commit": "NOT_PROVEN",
+      "runtime_commit_source": "NOT_PROVEN",
+      "source_bundle_sha256": "NOT_PROVEN",
+      "source_bundle_complete": false,
+      "public_runtime_probe_module_sha256": "NOT_PROVEN"
     },
     "report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
     "report_sha256": "78dbcaecd865290c4466b4f664113266d625a1e2648d944c30018307bd28b88e",
@@ -5464,10 +5485,19 @@
     "android_version": "1.0.24",
     "no_apk_rebuild": true,
     "owner_release_decision": "PUBLIC BETA — GO",
-    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS"
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "workflow_interpretation": "The production probe uses a fresh anonymous browser; it does not access the authenticated owner session. Timeout is consistent with the Streamlit hosting login boundary, not proof of stale source or app regression.",
+    "authenticated_browser_session_access": {
+      "saved_streamlit_context_found": true,
+      "owner_confirmed_signed_in": true,
+      "interactive_tool_cost": "METERED_WALLET",
+      "interactive_tool_used": false,
+      "reason_not_used": "Strict zero-dollar/no-paid automation constraint",
+      "github_api_exposes_streamlit_cookies": false
+    }
   },
   "hosted_runtime_after_pr287": {
-    "status": "NOT_PROVEN_POSTMERGE_IDENTITY_WORKFLOW_IN_PROGRESS",
+    "status": "NOT_PROVEN_ANONYMOUS_RUNTIME_PROBE_TIMEOUT",
     "expected_production_sha": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
     "expected_source_bundle_sha256": "23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341",
     "expected_source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
@@ -5483,10 +5513,28 @@
     },
     "screenshot_required": false,
     "cloudflare_required": false,
-    "repeat_policy": "Do not rerun successful CI/browser/RLS checks or change hosting access policy. Use the existing authenticated advanced runtime report once Streamlit has loaded the merged source; use the run result if its exact hosted probe becomes available."
+    "repeat_policy": "Do not repeat successful CI/browser/RLS tests. Do not rerun the anonymous probe unchanged or invoke paid browser automation. Runtime SHA is not proven by the timeout. No Cloudflare or hosting access-policy mutation.",
+    "workflow_conclusion": "failure",
+    "failure_type": "RuntimeError",
+    "failure_code": "TimeoutError",
+    "attempts": 19,
+    "deployment_wait_seconds": 540,
+    "health_http_status": 200,
+    "health_status": "ok",
+    "production_head_before": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
+    "production_head_after": "NOT_READ",
+    "observed_git_commit_sha": "NOT_PROVEN",
+    "observed_git_commit_source": "NOT_PROVEN",
+    "source_bundle_sha256": "NOT_PROVEN",
+    "source_bundle_complete": false,
+    "public_runtime_probe_module_sha256": "NOT_PROVEN",
+    "interpretation": "The workflow script uses a fresh anonymous Playwright browser by design. The timeout is consistent with the Streamlit Community Cloud hosting-login boundary before Python mounts. It does not prove stale source, a live SHA mismatch, or a regression in the authenticated owner UI. /healthz 200 is not an identity attestation.",
+    "browser_profile_metadata": "A Streamlit-specific saved browser context was found; tool metadata did not list Streamlit as a signed_in_site. Owner explicitly confirmed the intended context is signed in.",
+    "paid_browser_automation": "NOT_USED — the only interactive browser action that can use the saved context is explicitly metered against the TinyFish wallet; strict zero-dollar/no-paid automation constraint prohibits it.",
+    "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
-  "latest_baseline_blob_sha_after_sync": "866245d4af7b16276bd0db33db22dad9c32f8407",
-  "production_mutation_scope": "PR #287 exact-scope merge only",
+  "latest_baseline_blob_sha_after_sync": "e86a3192c88595ce209bc9662d7c9ff234fd23cc",
+  "production_mutation_scope": "PR #287 exact-scope merge only; no subsequent production mutation",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
     "result": "PR133_AND_POSTMERGE_PRODUCTION_CHECKS_SUCCESS; LIVE_PREFLIGHT_GEMINI_ELIGIBILITY_OWNER_CONFIRMED; HOSTED_RUNTIME_SHA_NOT_INCLUDED",
