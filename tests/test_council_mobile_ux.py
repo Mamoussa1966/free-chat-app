@@ -439,7 +439,7 @@ def test_response_cards_keep_provider_diagnostics_collapsed_and_hide_seat_number
     assert 'with st.expander("تفاصيل آخر تنفيذ", expanded=False):' in ai_room
     assert 'with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):' in ai_room
     details_start = ai_room.index('with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):')
-    assert "Request ID:" in ai_room[details_start:]
+    assert "Request ID =" in ai_room[details_start:]
     assert "Google responseId:" in ai_room[details_start:]
     assert "usageMetadata" in ai_room[details_start:]
 
