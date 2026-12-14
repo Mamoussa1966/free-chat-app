@@ -72,8 +72,14 @@ public final class MainActivity extends Activity {
                     + "input[type=email],input[type=password],input[type=number],input[type=url],input[type=tel],"
                     + "[contenteditable=true]');"
                     + "var hasDraft=false;"
-                    + "for(var i=0;i<fields.length;i++){var value=fields[i].value!==undefined?"
-                    + "fields[i].value:(fields[i].innerText||'');if(String(value||'').length>0){hasDraft=true;break;}}"
+                    + "for(var i=0;i<fields.length;i++){var field=fields[i];"
+                    + "var style=window.getComputedStyle?window.getComputedStyle(field):null;"
+                    + "var visible=!!(field.offsetWidth||field.offsetHeight||(field.getClientRects&&field.getClientRects().length));"
+                    + "if(!visible||(style&&(style.display==='none'||style.visibility==='hidden'))){continue;}"
+                    + "var editable=field.isContentEditable||(!field.disabled&&!field.readOnly&&field.value!==undefined);"
+                    + "if(!editable){continue;}"
+                    + "var value=field.value!==undefined?field.value:(field.innerText||'');"
+                    + "if(String(value||'').length>0){hasDraft=true;break;}}"
                     + "var fileInputs=document.querySelectorAll('input[type=file]');var hasFiles=false;"
                     + "for(var j=0;j<fileInputs.length;j++){if(fileInputs[j].files&&fileInputs[j].files.length>0){"
                     + "hasFiles=true;break;}}"
@@ -102,6 +108,45 @@ public final class MainActivity extends Activity {
     private Button openBrowserButton;
     private long pausedAtElapsedRealtime = 0L;
     private boolean freshNetworkLoadInProgress = false;
+
+    private boolean wasPackageUpdatedSinceLastLaunch() {
+        try {
+            android.content.pm.PackageInfo packageInfo =
+                    getPackageManager().getPackageInfo(getPackageName(), 0);
+            android.content.SharedPreferences preferences = getSharedPreferences(
+                    "ai_council_webview_state", MODE_PRIVATE
+            );
+            long currentUpdateTime = packageInfo.lastUpdateTime;
+            long previousUpdateTime = preferences.getLong("last_seen_package_update_time", 0L);
+            int currentVersionCode = packageInfo.versionCode;
+            int previousVersionCode = preferences.getInt("last_seen_package_version_code", -1);
+
+            // On the first launch after this guard is introduced, lastUpdateTime > firstInstallTime
+            // detects an app that was upgraded before the preference existed.
+            boolean upgradedSinceInstall = previousUpdateTime == 0L
+                    && currentUpdateTime > packageInfo.firstInstallTime;
+            boolean updateTimestampChanged = previousUpdateTime > 0L
+                    && previousUpdateTime != currentUpdateTime;
+            boolean versionCodeIncreased = previousVersionCode > 0
+                    && currentVersionCode > previousVersionCode;
+            boolean packageUpdated = upgradedSinceInstall
+                    || updateTimestampChanged
+                    || versionCodeIncreased;
+
+            preferences.edit()
+                    .putLong("last_seen_package_update_time", currentUpdateTime)
+                    .putInt("last_seen_package_version_code", currentVersionCode)
+                    .apply();
+            if (packageUpdated) {
+                Log.i(WEBVIEW_COMPAT_TAG,
+                        "WEBVIEW_PACKAGE_UPGRADE=DETECTED versionCode=" + currentVersionCode);
+            }
+            return packageUpdated;
+        } catch (PackageManager.NameNotFoundException exception) {
+            Log.w(WEBVIEW_COMPAT_TAG, "WEBVIEW_PACKAGE_UPGRADE=CHECK_UNAVAILABLE");
+            return false;
+        }
+    }
 
     private String getAppUrl() {
         return Build.VERSION.SDK_INT <= Build.VERSION_CODES.M
@@ -322,6 +367,7 @@ public final class MainActivity extends Activity {
             );
         }
 
+        boolean packageUpdated = wasPackageUpdatedSinceLastLaunch();
         boolean sameProcessInstance = savedInstanceState != null
                 && PROCESS_INSTANCE_ID.equals(
                         savedInstanceState.getString(STATE_PROCESS_INSTANCE)
@@ -330,6 +376,12 @@ public final class MainActivity extends Activity {
             Bundle webState = savedInstanceState.getBundle(STATE_WEB_VIEW);
             if (webState != null && webView.restoreState(webState) != null) {
                 Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_STATE_RESTORED=same_process_configuration_change");
+                if (packageUpdated) {
+                    // A package upgrade can leave a same-process Activity snapshot alive.
+                    // Refresh only after the normal no-draft/no-active-media safety check.
+                    Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_PACKAGE_UPGRADE_REFRESH=REQUESTED");
+                    evaluateWebViewRefreshSafety(getAppHost(), 0);
+                }
                 return;
             }
         } else if (savedInstanceState != null) {
