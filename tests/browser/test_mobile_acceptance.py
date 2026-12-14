@@ -258,6 +258,27 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert first_fold["composerTop"] < first_fold["viewportHeight"], first_fold
             assert first_fold["sendTop"] < first_fold["viewportHeight"], first_fold
 
+            # Direct attachments remain available but do not occupy the first-use fold.
+            attachment_panel = page.locator('[data-testid="stExpander"]').filter(
+                has_text="📎 إرفاق ملفات أو صور (اختياري)"
+            ).first
+            attachment_details = attachment_panel.locator("details")
+            assert attachment_details.count() == 1
+            assert attachment_details.evaluate("(element) => element.open") is False
+            attachment_details.locator("summary").click()
+            page.get_by_text("اختر ملفًا أو أكثر", exact=True).wait_for(
+                state="visible", timeout=10_000
+            )
+            attachment_details.locator("summary").click()
+            page.wait_for_function(
+                """() => {
+                    const node = [...document.querySelectorAll('[data-testid="stExpander"]')]
+                        .find((element) => element.innerText.includes("📎 إرفاق ملفات أو صور (اختياري)"));
+                    return !!node && node.querySelector("details")?.open === false;
+                }""",
+                timeout=10_000,
+            )
+
             # The artwork must remain in document flow; fixed positioning can hide
             # the page heading when Streamlit scrolls focused controls into view.
             initial_brand_metrics = brand.evaluate(
@@ -583,12 +604,16 @@ def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_
             brand_metrics = image.evaluate(
                 """element => {
                     const rect = element.getBoundingClientRect();
+                    const main = document.querySelector('[data-testid="stMain"] .block-container');
+                    const mainRect = main.getBoundingClientRect();
                     return {
                         left: rect.left,
                         right: rect.right,
                         width: rect.width,
                         height: rect.height,
                         viewportWidth: window.innerWidth,
+                        mainLeft: mainRect.left,
+                        mainWidth: mainRect.width,
                         complete: element.complete,
                         naturalWidth: element.naturalWidth,
                         scrollWidth: document.documentElement.scrollWidth
@@ -597,10 +622,10 @@ def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_
             )
             assert brand_metrics["complete"] and brand_metrics["naturalWidth"] >= 1400, brand_metrics
             assert brand_metrics["width"] <= 682, brand_metrics
-            assert abs(
-                brand_metrics["left"]
-                - (brand_metrics["viewportWidth"] - brand_metrics["width"]) / 2
-            ) <= 3, brand_metrics
+            expected_brand_left = brand_metrics["mainLeft"] + (
+                brand_metrics["mainWidth"] - brand_metrics["width"]
+            ) / 2
+            assert abs(brand_metrics["left"] - expected_brand_left) <= 3, brand_metrics
 
             heading = page.get_by_role("heading", name="غرفة المجلس")
             heading_box = heading.bounding_box()
