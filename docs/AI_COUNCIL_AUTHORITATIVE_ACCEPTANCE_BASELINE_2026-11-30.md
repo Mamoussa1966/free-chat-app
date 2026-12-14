@@ -11957,3 +11957,21 @@ Standalone report: `evidence/continuation/20261214-pr298-visible-main-room-redes
 Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713005337.
 
 Strict $0 maintained. PR #298 is not merged; no Production deployment, Android APK rebuild/publication, provider/API invocation, Production database/Auth/RLS write, Cloudflare/Worker/account operation, secrets, permissions, billing, DNS/TLS or user-data mutation occurred. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` are unchanged.
+
+
+---
+
+## 2026-12-14 — PR #298 follow-up: mobile first-fold and source-contract corrections
+
+PR #298 remains Draft/unmerged, based on Production SHA `a07cd820384cc726b560e8e6b43647cb6c286520`; latest head `17c01e3f86f402453c739c2c294e08aaec123224`, 7 commits ahead / 0 behind, exactly three files changed.
+
+The first mobile browser attempt confirmed the visible design was rendered but moved Send below the initial 390×844 fold. The next version compacted the heading/panels and collapsed the participant selector on first load. A later run exposed a stale 16px-vs-18px computed-radius test expectation and a desktop Send y-position of 967.38; the latest patch sets the responsive radius to 18px and further reduces vertical rhythm.
+
+CI #49386679401 had 1,337 pass / 3 skipped with two source-contract failures caused by tests still expecting the previous unwrapped `expanded=True` line. Those tests were updated to validate the keyed container/expander ordering and collapsed selector. Previous completed checks #49386925183 (CI), #49386924954 (Voice), and public shell portion of #49386925125 were SUCCESS; the runtime identity sub-job was skipped for PR. The superseded mobile/RLS runs were cancelled, not treated as pass/fail.
+
+Latest exact PR head checks in progress at checkpoint: CI #49387404371; Mobile/Auth #49387404318; isolated RLS #49387404221; Voice #49387404408; public shell #49387404338. No PASS is claimed for these pending runs.
+
+Standalone follow-up report: `evidence/continuation/20261214-pr298-first-fold-and-contract-test-fix.md`; SHA-256 `362a4c2f67c79471e4056f40c9d73c0d6b72230d3e6ccfc557682e7b9f1554c2`; report commit `a341343e9aa58d4fb95677d4c41a543836d7a211`.
+Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713212940.
+
+No Production merge/deployment, APK rebuild/publication, provider calls, Production database/Auth/RLS writes, Cloudflare/Worker/account changes, secrets/permissions/billing/DNS/TLS changes, or user-data mutations. Strict $0.
