@@ -23,6 +23,7 @@ BRANCH_API = (
 SHA_RE = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
 BUNDLE_RE = re.compile(r"^[0-9a-f]{64}$", re.IGNORECASE)
 PROBE_SCHEMA = "ai-council-public-runtime-identity/v1"
+MAIN_ROOM_UI_REVISION = "council-main-room-v2-20261214"
 RUNTIME_SOURCE = "git_rev_parse_HEAD"
 DEPLOYMENT_WAIT_SECONDS = 540
 RETRY_INTERVAL_SECONDS = 15
@@ -78,6 +79,7 @@ def main() -> int:
         "production_head_before": "NOT_READ",
         "production_head_after": "NOT_READ",
         "runtime_commit": "NOT_PROVEN",
+        "main_room_ui_revision": "NOT_PROVEN",
         "runtime_commit_source": "NOT_PROVEN",
         "source_bundle_sha256": "NOT_PROVEN",
         "source_bundle_complete": False,
@@ -124,6 +126,9 @@ def main() -> int:
                     report["runtime_commit"] = str(
                         payload.get("observed_git_commit_sha") or "NOT_PROVEN"
                     ).lower()
+                    report["main_room_ui_revision"] = str(
+                        payload.get("main_room_ui_revision") or "NOT_PROVEN"
+                    )
                     report["runtime_commit_source"] = str(
                         payload.get("observed_git_commit_source") or "NOT_PROVEN"
                     )
@@ -147,6 +152,7 @@ def main() -> int:
                         payload.get("schema") == PROBE_SCHEMA
                         and report["runtime_probe_result"] == "PASS"
                         and report["runtime_commit"] == production_head_before
+                        and report["main_room_ui_revision"] == MAIN_ROOM_UI_REVISION
                         and report["runtime_commit_source"] == RUNTIME_SOURCE
                         and report["source_bundle_complete"] is True
                         and BUNDLE_RE.fullmatch(str(report["source_bundle_sha256"]))
