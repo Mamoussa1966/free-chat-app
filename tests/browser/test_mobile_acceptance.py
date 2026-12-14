@@ -225,12 +225,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             print("COUNCIL_MAIN_ROOM_USER_COPY=PASS")
 
             # First-use page must not waste the phone viewport on empty provider
-            # waiting cards; the composer remains reachable in the page structure.
+            # waiting cards. The composer is verified again below after scrolling it
+            # into view, matching Streamlit's lazy rendering of lower page blocks.
             waiting_cards = page.get_by_text("بانتظار أول جولة…", exact=True)
             assert waiting_cards.count() == 0, "Empty provider seats must not render placeholder cards."
-            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
-            composer.wait_for(state="visible", timeout=15_000)
-            assert composer.is_visible()
 
             # The artwork must remain in document flow; fixed positioning can hide
             # the page heading when Streamlit scrolls focused controls into view.
