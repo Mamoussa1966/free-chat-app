@@ -286,6 +286,7 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     assert "document.execCommand('copy')" in details
     assert "نسخ تقرير التشغيل كاملًا" in details
     assert "runtime_diagnostic_payload = _build_runtime_diagnostics_payload(" in details
+    assert "                runtime_attestation,\n            )" in details
     assert "st.code(runtime_commit, language=None)" in details
     assert 'council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in source
     assert 'st.image(council_logo_path, width="stretch")' in source
@@ -293,7 +294,7 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     assert "council_logo_svg" not in source
 
 
-def test_runtime_diagnostics_payload_contains_every_displayed_identity_line():
+def test_runtime_diagnostics_payload_contains_complete_source_identity():
     payload = main._build_runtime_diagnostics_payload(
         "a" * 40,
         "git_rev_parse_HEAD",
@@ -303,6 +304,13 @@ def test_runtime_diagnostics_payload_contains_every_displayed_identity_line():
             "gate": "PASS",
             "observed": {"provider_core": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE"},
             "runtime_matches_frozen_identity": True,
+        },
+        {
+            "observed_git_commit_sha": "a" * 40,
+            "observed_git_commit_source": "git_rev_parse_HEAD",
+            "source_bundle_sha256": "b" * 64,
+            "source_bundle_complete": True,
+            "source_file_sha256": {"private-source-file.py": "c" * 64},
         },
     )
     expected = (
@@ -319,7 +327,36 @@ def test_runtime_diagnostics_payload_contains_every_displayed_identity_line():
     )
     for fragment in expected:
         assert fragment in payload
-    assert payload.count("\n") == 4
+    identity = json.loads(payload.splitlines()[-1].removeprefix("Runtime source identity JSON: "))
+    assert identity["observed_git_commit_sha"] == "a" * 40
+    assert identity["observed_git_commit_source"] == "git_rev_parse_HEAD"
+    assert identity["observed_git_commit_from_git"] is True
+    assert identity["runtime_commit_display_matches_attestation"] is True
+    assert identity["source_bundle_sha256"] == "b" * 64
+    assert identity["source_bundle_complete"] is True
+    assert identity["source_bundle_contract"] == "hotfix164.30-deployment-source-attestation/v1"
+    assert "source_file_sha256" not in payload
+    assert payload.count("\n") == 5
+
+
+def test_runtime_diagnostics_payload_fails_closed_for_incomplete_source_bundle():
+    payload = main._build_runtime_diagnostics_payload(
+        "a" * 40,
+        "git_rev_parse_HEAD",
+        True,
+        "process start: PASS",
+        {},
+        {
+            "observed_git_commit_sha": "a" * 40,
+            "observed_git_commit_source": "git_rev_parse_HEAD",
+            "source_bundle_sha256": "b" * 64,
+            "source_bundle_complete": False,
+        },
+    )
+    identity = json.loads(payload.splitlines()[-1].removeprefix("Runtime source identity JSON: "))
+    assert identity["observed_git_commit_sha"] == "a" * 40
+    assert identity["source_bundle_complete"] is False
+    assert identity["source_bundle_sha256"] == "NOT_PROVEN"
 
 def test_council_brand_artwork_stays_in_document_flow_without_cropping():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
