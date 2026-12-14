@@ -4059,7 +4059,7 @@ def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, sel
     # First-use composer/voice controls should size to their content. Retain a
     # bounded history panel once messages exist so old conversations do not
     # turn the page into one enormous duplicate transcript.
-    with st.container(height=500 if user_messages else None, border=True):
+    with st.container(height=500 if user_messages else "content", border=True):
         st.subheader("👤 أنت · المقعد 6")
         if not user_messages:
             st.caption("اكتب رسالة أو سجّل صوتًا أو أرفق ملفات.")
@@ -4446,7 +4446,7 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
 
     # Keep long, populated response histories bounded; a result-only warning
     # uses natural height instead of reserving a half-screen empty panel.
-    with st.container(height=500 if messages else None, border=True):
+    with st.container(height=500 if messages else "content", border=True):
         st.subheader(f"{seat.label} · المقعد {seat.room_slot}")
         models = tuple(model_candidates.get(seat.key) or ())
         block_reason = provider_zero_cost_policy_block_reason(seat)
