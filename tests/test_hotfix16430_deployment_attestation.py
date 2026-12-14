@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from datetime import datetime, timezone
 
+import hotfix16430_deployment_attestation as deployment_attestation
 from hotfix16430_deployment_attestation import (
     SOURCE_FILES,
     V26_3_MODULE_FILES,
@@ -13,6 +14,7 @@ from hotfix16430_deployment_attestation import (
     compute_v26_3_module_fingerprints,
     get_supabase_auth_enabled_setting_status,
     build_runtime_deployment_attestation,
+    runtime_attestation_matches_current_checkout,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,6 +61,63 @@ def test_source_bundle_is_deterministic_and_changes_when_required_file_changes(t
     changed = compute_source_bundle(root)
     assert changed["source_bundle_sha256"] != first["source_bundle_sha256"]
     assert changed["source_file_sha256"]["main.py"] == hashlib.sha256(b"tampered source").hexdigest()
+
+
+
+def test_runtime_attestation_refreshes_when_git_head_changes_without_pid_change(tmp_path, monkeypatch):
+    for rel in SOURCE_FILES:
+        file = tmp_path / rel
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("stable:" + rel, encoding="utf-8")
+
+    current_sha = "b" * 40
+    monkeypatch.setattr(
+        deployment_attestation,
+        "_commit_from_git",
+        lambda root: (current_sha, "git_rev_parse_HEAD"),
+    )
+    bundle = compute_source_bundle(tmp_path)
+    attestation = {
+        "process_id": 1234,
+        "process_start_time_status": "PASS",
+        "process_started_at_utc": "2026-12-14T08:00:00.000Z",
+        "observed_git_commit_sha": current_sha,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "source_bundle_sha256": bundle["source_bundle_sha256"],
+    }
+
+    # Same process and complete source bundle are not enough when checkout HEAD moved.
+    assert runtime_attestation_matches_current_checkout(attestation, tmp_path, process_id=1234)
+    attestation["observed_git_commit_sha"] = "a" * 40
+    assert not runtime_attestation_matches_current_checkout(attestation, tmp_path, process_id=1234)
+
+
+def test_runtime_attestation_refreshes_when_source_bundle_changes_without_pid_or_head_change(tmp_path, monkeypatch):
+    for rel in SOURCE_FILES:
+        file = tmp_path / rel
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("stable:" + rel, encoding="utf-8")
+
+    current_sha = "c" * 40
+    monkeypatch.setattr(
+        deployment_attestation,
+        "_commit_from_git",
+        lambda root: (current_sha, "git_rev_parse_HEAD"),
+    )
+    old_bundle = compute_source_bundle(tmp_path)
+    attestation = {
+        "process_id": 1234,
+        "process_start_time_status": "PASS",
+        "process_started_at_utc": "2026-12-14T08:00:00.000Z",
+        "observed_git_commit_sha": current_sha,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "source_bundle_sha256": old_bundle["source_bundle_sha256"],
+    }
+    assert runtime_attestation_matches_current_checkout(attestation, tmp_path, process_id=1234)
+
+    (tmp_path / "main.py").write_text("new checked-out source", encoding="utf-8")
+    assert not runtime_attestation_matches_current_checkout(attestation, tmp_path, process_id=1234)
+    assert not runtime_attestation_matches_current_checkout(attestation, tmp_path, process_id=4321)
 
 
 def test_source_bundle_missing_file_fails_closed(tmp_path):

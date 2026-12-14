@@ -187,6 +187,53 @@ def _commit_from_git(root: Path) -> tuple[str, str]:
     return "NOT_AVAILABLE", "commit_metadata_unavailable"
 
 
+def runtime_attestation_matches_current_checkout(
+    attestation: dict | None,
+    root: Path | str | None = None,
+    *,
+    process_id: int | None = None,
+) -> bool:
+    """Return True only when a saved attestation still describes this checkout.
+
+    Streamlit sessions can survive script reruns while the Python worker PID stays
+    unchanged. Re-check both Git HEAD and the deterministic source bundle so a
+    same-process checkout update cannot leave an older commit displayed.
+    This helper performs only local reads; it makes no network or provider calls.
+    """
+    if not isinstance(attestation, dict):
+        return False
+    try:
+        expected_pid = os.getpid() if process_id is None else int(process_id)
+        if int(attestation.get("process_id") or 0) != expected_pid:
+            return False
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+    if (
+        str(attestation.get("process_start_time_status") or "").strip().upper() != "PASS"
+        or not str(attestation.get("process_started_at_utc") or "").strip()
+    ):
+        return False
+
+    try:
+        base = Path(root).resolve() if root is not None else Path(__file__).resolve().parent
+        current_commit, current_commit_source = _commit_from_git(base)
+        current_bundle = compute_source_bundle(base)
+    except (OSError, RuntimeError, TypeError, ValueError):
+        return False
+
+    if current_bundle.get("source_bundle_complete") is not True:
+        return False
+    if str(attestation.get("observed_git_commit_sha") or "").strip().lower() != current_commit:
+        return False
+    if str(attestation.get("observed_git_commit_source") or "").strip() != current_commit_source:
+        return False
+    return (
+        str(attestation.get("source_bundle_sha256") or "").strip().lower()
+        == str(current_bundle.get("source_bundle_sha256") or "").strip().lower()
+    )
+
+
 def _linux_process_started_at_utc(
     proc_root: Path | str = Path("/proc"),
     *,
