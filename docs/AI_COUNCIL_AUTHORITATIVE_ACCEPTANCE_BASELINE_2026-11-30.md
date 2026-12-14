@@ -11975,3 +11975,18 @@ Standalone follow-up report: `evidence/continuation/20261214-pr298-first-fold-an
 Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713212940.
 
 No Production merge/deployment, APK rebuild/publication, provider calls, Production database/Auth/RLS writes, Cloudflare/Worker/account changes, secrets/permissions/billing/DNS/TLS changes, or user-data mutations. Strict $0.
+
+
+---
+
+## 2026-12-14 — PR #298 latest exact-head checkpoint
+
+PR #298 remains Draft/unmerged; Production base `a07cd820384cc726b560e8e6b43647cb6c286520`; latest head `0dd17005767605faea8a379a357b0038dfea89a5` (8 ahead / 0 behind, three changed files).
+
+The previous exact head (#49387404318) passed Auth and desktop layout but the mobile test stopped at a stale padding threshold (expected >=12px; CSS compact padding is 7.68px). The threshold is now adjusted to >=7.5px; the first-fold/send assertions had not yet executed on the previous head. Previous checks #49387404371 (CI), #49387404408 (Voice), and public shell part of #49387404338 succeeded; runtime identity sub-job was skipped for the PR.
+
+Current head checks still in progress at checkpoint: CI #49387817718, Mobile/Auth #49387817703, RLS #49387817693, Voice #49387817710, public shell #49387817784 (runtime SHA job skipped), and push CI #49387805087. Do not infer mobile first-fold acceptance before #49387817703 finishes.
+
+Report: `evidence/continuation/20261214-pr298-latest-exact-head-checkpoint.md`; SHA-256 `31ef1796c87fdef9a34ae29c1b430e1d15e4a0abe7dcfb5f418bfef6090f0f4f`; report commit `83c385e3c8d07e2bcb18184cc715fcf29858cf3c`. Issue #79 checkpoint #7713267810.
+
+No Production merge/deployment, APK rebuild/publication, provider calls, Production Auth/database/RLS, Cloudflare/Worker/account changes, secrets/permissions/billing/DNS/TLS or user-data change. Strict $0.
