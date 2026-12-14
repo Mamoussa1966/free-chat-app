@@ -172,13 +172,16 @@ public final class AndroidUpdateManager {
         long now = System.currentTimeMillis();
         long lastCheck = preferences.getLong(PREF_LAST_CHECK, 0L);
         if (!force && now - lastCheck < CHECK_INTERVAL_MS) {
+            Log.i(TAG, "UPDATE_CHECK_SKIPPED reason=interval");
             return;
         }
+        Log.i(TAG, "UPDATE_CHECK_STARTED force=" + force);
         preferences.edit().putLong(PREF_LAST_CHECK, now).apply();
 
         executor.execute(() -> {
             try {
                 JSONArray releases = new JSONArray(readHttpsText(RELEASES_API, 4 * 1024 * 1024));
+                Log.i(TAG, "UPDATE_RELEASE_METADATA_RECEIVED count=" + releases.length());
                 JSONObject release = null;
                 long releaseVersionCode = -1L;
                 for (int index = 0; index < releases.length(); index++) {
@@ -202,6 +205,7 @@ public final class AndroidUpdateManager {
                 }
 
                 if (release == null) {
+                    Log.i(TAG, "UPDATE_CHECK_RESULT=no_eligible_release");
                     hideBanner();
                     return;
                 }
@@ -209,9 +213,12 @@ public final class AndroidUpdateManager {
                 String releaseTag = release.optString("tag_name", "");
                 PackageInfo installed = getPackageInfo(activity.getPackageName());
                 if (releaseVersionCode <= versionCode(installed)) {
+                    Log.i(TAG, "UPDATE_CHECK_RESULT=no_newer_release installed="
+                            + versionCode(installed) + " latest=" + releaseVersionCode);
                     hideBanner();
                     return;
                 }
+                Log.i(TAG, "UPDATE_RELEASE_AVAILABLE versionCode=" + releaseVersionCode);
 
                 JSONArray assets = release.optJSONArray("assets");
                 if (assets == null) {
@@ -247,7 +254,9 @@ public final class AndroidUpdateManager {
                 preferences.edit().putLong(PREF_LAST_CHECK, 0L).apply();
                 downloadAndPrepareUpdate();
             } catch (Exception exception) {
-                // An unavailable update service must never interrupt normal app use.
+                // Keep the user-facing app available, but never hide the diagnostic cause.
+                Log.w(TAG, "UPDATE_CHECK_FAILED type="
+                        + exception.getClass().getSimpleName());
                 hideBanner();
             }
         });
@@ -422,6 +431,8 @@ public final class AndroidUpdateManager {
     }
 
     private void showUpdateFailure(Exception exception) {
+        Log.w(TAG, "UPDATE_PREPARE_FAILED type="
+                + exception.getClass().getSimpleName());
         String message = exception.getMessage();
         String safeMessage = message == null
                 ? activity.getString(R.string.update_failed_generic)

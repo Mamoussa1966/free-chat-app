@@ -148,6 +148,27 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void logWebViewProviderVersion() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_PROVIDER_VERSION=UNAVAILABLE_BELOW_API_26");
+            return;
+        }
+        try {
+            android.content.pm.PackageInfo provider = WebView.getCurrentWebViewPackage();
+            if (provider == null) {
+                Log.w(WEBVIEW_COMPAT_TAG, "WEBVIEW_PROVIDER_VERSION=NOT_AVAILABLE");
+                return;
+            }
+            Log.i(WEBVIEW_COMPAT_TAG,
+                    "WEBVIEW_PROVIDER_VERSION=" + String.valueOf(provider.versionName)
+                            + "; PACKAGE=" + provider.packageName);
+        } catch (RuntimeException exception) {
+            Log.w(WEBVIEW_COMPAT_TAG,
+                    "WEBVIEW_PROVIDER_VERSION=CHECK_FAILED type="
+                            + exception.getClass().getSimpleName());
+        }
+    }
+
     private String getAppUrl() {
         return Build.VERSION.SDK_INT <= Build.VERSION_CODES.M
                 ? API23_COMPAT_WORKER_APP_URL
@@ -255,6 +276,7 @@ public final class MainActivity extends Activity {
         Log.i(WEBVIEW_COMPAT_TAG,
                 "MAIN_ACTIVITY_ON_CREATE sdk=" + Build.VERSION.SDK_INT
                         + " host=" + getAppHost());
+        logWebViewProviderVersion();
 
         Window window = getWindow();
         window.setStatusBarColor(Color.rgb(20, 36, 59));
@@ -461,7 +483,9 @@ public final class MainActivity extends Activity {
                     webViewModuleSupportCheckStarted = true;
                     final String checkedUrl = url;
                     view.evaluateJavascript(
-                            "(function(){return ('noModule' in document.createElement('script'));})()",
+                            "(function(){try{return ('noModule' in document.createElement('script'))"
+                                    + "&&new Function('return ({})?.value ?? true;')()===true;"
+                                    + "}catch(e){return false;}})()",
                             result -> {
                                 // A redirect may have started while evaluateJavascript was pending.
                                 // Never let an obsolete page hide or replace the current page's warning.
@@ -474,7 +498,7 @@ public final class MainActivity extends Activity {
                                 if (modulesSupported) {
                                     Log.i(
                                             WEBVIEW_COMPAT_TAG,
-                                            "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN"
+                                            "MODULE_SUPPORT=SUPPORTED; COMPATIBILITY_PANEL=HIDDEN; MODERN_JS_FEATURES=SUPPORTED"
                                     );
                                     if (!mainFrameLoadFailed) {
                                         errorPanel.setVisibility(View.GONE);
@@ -484,6 +508,12 @@ public final class MainActivity extends Activity {
                                     openBrowserButton.setVisibility(View.VISIBLE);
                                     errorPanel.setVisibility(View.VISIBLE);
                                     logCompatibilityPanelVisibility(checkedUrl);
+                                }
+
+                                if (!modulesSupported) {
+                                    Log.i(WEBVIEW_COMPAT_TAG,
+                                            "STREAMLIT_DOM_ACCEPTANCE=SKIPPED reason=unsupported_webview");
+                                    return;
                                 }
 
                                 // Streamlit mounts its .stApp root asynchronously after the
@@ -748,6 +778,7 @@ public final class MainActivity extends Activity {
                                 ? "VISIBLE" : "NOT_VISIBLE")
                                 + "; WARNING_TEXT_VISIBLE=" + warningTextVisible
                                 + "; OPEN_BROWSER_VISIBLE=" + browserActionVisible
+                                + "; MODERN_JS_FEATURES=UNSUPPORTED"
                                 + "; PANEL_BOUNDS=" + panelBounds.flattenToString()
                                 + "; WARNING_BOUNDS=" + warningBounds.flattenToString()
                                 + "; BROWSER_BOUNDS=" + browserBounds.flattenToString();
