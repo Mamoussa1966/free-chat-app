@@ -154,10 +154,11 @@ def _record_failed_stylesheet(diagnostics: dict, request) -> None:
 
 def read_page_diagnostics(page) -> dict:
     diagnostics = {
+        "streamlit_root_preflight_status": None,
+        "streamlit_root_preflight_path": "",
         "main_document_status": None,
-        "final_page_url": {},
-        "runtime_probe_flag_survived_to_final_url": False,
-        "navigation_chain": [],
+        "probe_final_path": "",
+        "runtime_probe_query_preserved_after_redirect": False,
         "page_title": "",
         "page_root_present": False,
         "streamlit_app_present": False,
@@ -170,7 +171,6 @@ def read_page_diagnostics(page) -> dict:
         "console_error_count": 0,
     }
 
-    page.on("response", lambda response: _record_navigation_response(diagnostics, response))
     page.on("response", lambda response: _record_stylesheet_response(diagnostics, response))
     page.on("requestfailed", lambda request: _record_failed_stylesheet(diagnostics, request))
     page.on(
@@ -186,13 +186,25 @@ def read_page_diagnostics(page) -> dict:
         ) if message.type == "error" else None,
     )
 
+    # Streamlit Community Cloud may first redirect a fresh anonymous browser
+    # through share.streamlit.io/-/auth/app and return it to "/". Complete that
+    # public host handshake first, then request the diagnostic query in the
+    # same anonymous context so the first redirect cannot silently discard it.
+    root_response = page.goto(APP_URL, wait_until="domcontentloaded", timeout=45_000)
+    diagnostics["streamlit_root_preflight_status"] = (
+        root_response.status if root_response else None
+    )
+    diagnostics["streamlit_root_preflight_path"] = urlsplit(page.url).path[:240]
+    page.wait_for_timeout(1_500)
+
     response = page.goto(PROBE_URL, wait_until="domcontentloaded", timeout=45_000)
     diagnostics["main_document_status"] = response.status if response else None
-    diagnostics["final_page_url"] = safe_page_url(page.url)
-    diagnostics["runtime_probe_flag_survived_to_final_url"] = (
-        diagnostics["final_page_url"].get("runtime_probe_parameter_present") is True
+    diagnostics["probe_final_path"] = urlsplit(page.url).path[:240]
+    diagnostics["runtime_probe_query_preserved_after_redirect"] = page.evaluate(
+        "() => new URL(window.location.href).searchParams.get('runtime_probe') === '1'"
     )
     page.wait_for_timeout(4_000)
+
     try:
         body_text = page.locator("body").inner_text(timeout=8_000)
     except Exception:
@@ -219,7 +231,6 @@ def read_page_diagnostics(page) -> dict:
         diagnostics["streamlit_app_present"],
     )
     return diagnostics
-
 
 def read_runtime_payload(page) -> dict | None:
     try:
