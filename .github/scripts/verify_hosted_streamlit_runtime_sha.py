@@ -1,14 +1,20 @@
-"""Verify the public-safe runtime source identity exposed by the live Streamlit app.
+"""Diagnose and verify the public-safe live Streamlit source identity.
 
-This check uses a fresh anonymous browser and a read-only status page. It never
-signs in, reads conversations, submits prompts, or invokes an AI provider.
+Fresh anonymous browser only. Never signs in, reads saved conversations, enters
+prompts, clicks Send, or invokes any model/provider. Failure evidence contains
+only status flags, hashes, and stylesheet paths/statuses — never page text,
+cookies, storage, headers, or response bodies.
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import json
+import os
+from pathlib import Path
 import re
 import time
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from playwright.sync_api import sync_playwright
@@ -24,7 +30,7 @@ SHA_RE = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
 BUNDLE_RE = re.compile(r"^[0-9a-f]{64}$", re.IGNORECASE)
 PROBE_SCHEMA = "ai-council-public-runtime-identity/v1"
 RUNTIME_SOURCE = "git_rev_parse_HEAD"
-DEPLOYMENT_WAIT_SECONDS = 540
+WAIT_SECONDS = max(15, min(180, int(os.environ.get("AI_COUNCIL_RUNTIME_WAIT_SECONDS", "45"))))
 RETRY_INTERVAL_SECONDS = 15
 
 
@@ -35,10 +41,7 @@ def utc_now() -> str:
 def fetch_json(url: str, user_agent: str) -> tuple[int, dict]:
     request = Request(
         url,
-        headers={
-            "Accept": "application/json",
-            "User-Agent": user_agent,
-        },
+        headers={"Accept": "application/json", "User-Agent": user_agent},
     )
     with urlopen(request, timeout=20) as response:
         payload = json.loads(response.read(16_384).decode("utf-8"))
@@ -58,21 +61,142 @@ def fetch_health() -> dict[str, object]:
     return {"http_status": status, "status": str(payload.get("status") or "").lower()}
 
 
-def read_runtime_probe(page) -> dict:
-    page.goto(PROBE_URL, wait_until="domcontentloaded", timeout=30_000)
-    page.get_by_text(PROBE_SCHEMA, exact=False).wait_for(
-        state="visible", timeout=12_000
+def classify_page(body_text: str, root_present: bool, st_app_present: bool) -> str:
+    page_text = (body_text or "").lower()
+    if PROBE_SCHEMA in body_text:
+        return "RUNTIME_PROBE_RENDERED"
+    if (
+        "unexpected application error" in page_text
+        or "404 not found" in page_text
+        or "unable to preload css" in page_text
+    ):
+        return "STREAMLIT_FRONTEND_ERROR"
+    if (
+        "تسجيل الدخول" in page_text
+        or "sign in" in page_text
+        or "log in" in page_text
+        or "supabase auth" in page_text
+    ):
+        return "AUTH_GATE_WITHOUT_RUNTIME_PROBE"
+    if root_present or st_app_present:
+        return "STREAMLIT_SHELL_WITHOUT_RUNTIME_PROBE"
+    return "APPLICATION_ROOT_NOT_RENDERED"
+
+
+def _record_stylesheet_response(diagnostics: dict, response) -> None:
+    try:
+        if response.request.resource_type != "stylesheet":
+            return
+        row = {"path": urlsplit(response.url).path[:240], "status": response.status}
+        rows = diagnostics["stylesheet_responses"]
+        if len(rows) < 12:
+            rows.append(row)
+    except Exception:
+        return
+
+
+def _record_failed_stylesheet(diagnostics: dict, request) -> None:
+    try:
+        if request.resource_type != "stylesheet":
+            return
+        row = {
+            "path": urlsplit(request.url).path[:240],
+            "failure_type": str(request.failure or "REQUEST_FAILED")[:100],
+        }
+        rows = diagnostics["failed_stylesheets"]
+        if len(rows) < 12:
+            rows.append(row)
+    except Exception:
+        return
+
+
+def read_page_diagnostics(page) -> dict:
+    diagnostics = {
+        "main_document_status": None,
+        "page_title": "",
+        "page_root_present": False,
+        "streamlit_app_present": False,
+        "runtime_probe_marker_present": False,
+        "page_text_sha256": "NOT_PROVEN",
+        "page_state": "NOT_PROVEN",
+        "stylesheet_responses": [],
+        "failed_stylesheets": [],
+        "page_error_count": 0,
+        "console_error_count": 0,
+    }
+
+    page.on("response", lambda response: _record_stylesheet_response(diagnostics, response))
+    page.on("requestfailed", lambda request: _record_failed_stylesheet(diagnostics, request))
+    page.on(
+        "pageerror",
+        lambda error: diagnostics.__setitem__(
+            "page_error_count", int(diagnostics["page_error_count"]) + 1
+        ),
     )
-    code = page.locator("pre").last.inner_text(timeout=5_000)
-    payload = json.loads(code)
-    if not isinstance(payload, dict):
-        raise RuntimeError("RUNTIME_PROBE_PAYLOAD_INVALID")
-    return payload
+    page.on(
+        "console",
+        lambda message: diagnostics.__setitem__(
+            "console_error_count", int(diagnostics["console_error_count"]) + 1
+        ) if message.type == "error" else None,
+    )
+
+    response = page.goto(PROBE_URL, wait_until="domcontentloaded", timeout=45_000)
+    diagnostics["main_document_status"] = response.status if response else None
+    page.wait_for_timeout(4_000)
+    try:
+        body_text = page.locator("body").inner_text(timeout=8_000)
+    except Exception:
+        body_text = ""
+
+    try:
+        diagnostics["page_title"] = str(page.title() or "")[:100]
+    except Exception:
+        diagnostics["page_title"] = "NOT_AVAILABLE"
+
+    diagnostics["page_root_present"] = page.locator("#root").count() > 0
+    diagnostics["streamlit_app_present"] = (
+        page.locator('[data-testid="stApp"]').count() > 0
+        or page.locator('[data-testid="stAppViewContainer"]').count() > 0
+    )
+    diagnostics["runtime_probe_marker_present"] = PROBE_SCHEMA in body_text
+    diagnostics["page_text_sha256"] = (
+        hashlib.sha256(body_text.encode("utf-8", errors="replace")).hexdigest()
+        if body_text else "EMPTY"
+    )
+    diagnostics["page_state"] = classify_page(
+        body_text,
+        diagnostics["page_root_present"],
+        diagnostics["streamlit_app_present"],
+    )
+    return diagnostics
+
+
+def read_runtime_payload(page) -> dict | None:
+    try:
+        code_blocks = page.locator("pre")
+        for index in range(code_blocks.count() - 1, -1, -1):
+            code = code_blocks.nth(index).inner_text(timeout=2_000)
+            if PROBE_SCHEMA not in code:
+                continue
+            payload = json.loads(code)
+            return payload if isinstance(payload, dict) else None
+    except Exception:
+        return None
+    return None
+
+
+def write_evidence(report: dict) -> None:
+    target = Path("artifacts/live-runtime-identity/report.json")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
 
 def main() -> int:
     report: dict[str, object] = {
-        "schema": "ai-council-live-streamlit-runtime-sha/v2",
+        "schema": "ai-council-live-streamlit-runtime-sha/v3",
         "checked_at_utc": utc_now(),
         "app_health": {},
         "production_head_before": "NOT_READ",
@@ -83,13 +207,14 @@ def main() -> int:
         "source_bundle_complete": False,
         "public_runtime_probe_module_sha256": "NOT_PROVEN",
         "attempts": 0,
+        "last_page_diagnostic": {},
         "result": "NOT_RUN",
         "privacy_scope": (
-            "fresh anonymous browser; public source identity only; no login, "
-            "saved-chat access, prompt submission, Send action, or provider inference"
+            "fresh anonymous browser; public source identity and boolean page diagnostics only; "
+            "no login, saved-chat access, prompt submission, Send action, provider inference, "
+            "cookies, browser storage, response bodies, or raw page text"
         ),
     }
-
     browser = None
     try:
         production_head_before = fetch_production_head()
@@ -100,15 +225,14 @@ def main() -> int:
         if health["http_status"] != 200 or health["status"] != "ok":
             raise RuntimeError("STREAMLIT_HEALTH_NOT_OK")
 
-        deadline = time.monotonic() + DEPLOYMENT_WAIT_SECONDS
-        last_failure = "RUNTIME_PROBE_NOT_YET_AVAILABLE"
+        deadline = time.monotonic() + WAIT_SECONDS
+        last_state = "RUNTIME_PROBE_NOT_RENDERED"
+
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
             while time.monotonic() < deadline:
                 report["attempts"] = int(report["attempts"]) + 1
-
-                current_head = fetch_production_head()
-                if current_head != production_head_before:
+                if fetch_production_head() != production_head_before:
                     raise RuntimeError("PRODUCTION_HEAD_CHANGED_DURING_PROBE")
 
                 context = browser.new_context(
@@ -120,52 +244,78 @@ def main() -> int:
                 )
                 page = context.new_page()
                 try:
-                    payload = read_runtime_probe(page)
-                    report["runtime_commit"] = str(
-                        payload.get("observed_git_commit_sha") or "NOT_PROVEN"
-                    ).lower()
-                    report["runtime_commit_source"] = str(
-                        payload.get("observed_git_commit_source") or "NOT_PROVEN"
-                    )
-                    report["source_bundle_sha256"] = str(
-                        payload.get("source_bundle_sha256") or "NOT_PROVEN"
-                    ).lower()
-                    report["source_bundle_complete"] = (
-                        payload.get("source_bundle_complete") is True
-                    )
-                    report["public_runtime_probe_module_sha256"] = str(
-                        payload.get("public_runtime_probe_module_sha256") or "NOT_PROVEN"
-                    ).lower()
-                    report["runtime_probe_result"] = str(
-                        payload.get("result") or "NOT_PROVEN"
-                    )
-                    report["runtime_probe_generated_at_utc"] = str(
-                        payload.get("generated_at_utc") or ""
-                    )
+                    diagnostic = read_page_diagnostics(page)
+                    report["last_page_diagnostic"] = diagnostic
+                    last_state = str(diagnostic.get("page_state") or "NOT_PROVEN")
 
-                    if (
-                        payload.get("schema") == PROBE_SCHEMA
-                        and report["runtime_probe_result"] == "PASS"
-                        and report["runtime_commit"] == production_head_before
-                        and report["runtime_commit_source"] == RUNTIME_SOURCE
-                        and report["source_bundle_complete"] is True
-                        and BUNDLE_RE.fullmatch(str(report["source_bundle_sha256"]))
-                        and BUNDLE_RE.fullmatch(str(report["public_runtime_probe_module_sha256"]))
-                    ):
-                        report["result"] = "PASS_LIVE_RUNTIME_MATCHES_PRODUCTION"
-                        break
+                    payload = read_runtime_payload(page)
+                    if payload:
+                        report["runtime_commit"] = str(
+                            payload.get("observed_git_commit_sha") or "NOT_PROVEN"
+                        ).lower()
+                        report["runtime_commit_source"] = str(
+                            payload.get("observed_git_commit_source") or "NOT_PROVEN"
+                        )
+                        report["source_bundle_sha256"] = str(
+                            payload.get("source_bundle_sha256") or "NOT_PROVEN"
+                        ).lower()
+                        report["source_bundle_complete"] = (
+                            payload.get("source_bundle_complete") is True
+                        )
+                        report["public_runtime_probe_module_sha256"] = str(
+                            payload.get("public_runtime_probe_module_sha256") or "NOT_PROVEN"
+                        ).lower()
+                        report["runtime_probe_result"] = str(
+                            payload.get("result") or "NOT_PROVEN"
+                        )
+                        report["runtime_probe_generated_at_utc"] = str(
+                            payload.get("generated_at_utc") or ""
+                        )
 
-                    last_failure = "LIVE_RUNTIME_NOT_YET_MATCHING_PRODUCTION"
+                        if (
+                            payload.get("schema") == PROBE_SCHEMA
+                            and report["runtime_probe_result"] == "PASS"
+                            and report["runtime_commit"] == production_head_before
+                            and report["runtime_commit_source"] == RUNTIME_SOURCE
+                            and report["source_bundle_complete"] is True
+                            and BUNDLE_RE.fullmatch(str(report["source_bundle_sha256"]))
+                            and BUNDLE_RE.fullmatch(
+                                str(report["public_runtime_probe_module_sha256"])
+                            )
+                        ):
+                            report["result"] = "PASS_LIVE_RUNTIME_MATCHES_PRODUCTION"
+                            break
+                        last_state = "LIVE_RUNTIME_SHA_OR_SOURCE_BUNDLE_MISMATCH"
+                    else:
+                        last_state = str(diagnostic.get("page_state") or "RUNTIME_PROBE_NOT_RENDERED")
                 except Exception as exc:
-                    # Record only the exception type; page text, URLs and
-                    # response bodies are deliberately excluded from evidence.
-                    last_failure = type(exc).__name__
+                    last_state = type(exc).__name__
+                    report["last_browser_error_type"] = last_state
                 finally:
                     context.close()
 
                 time.sleep(RETRY_INTERVAL_SECONDS)
             else:
-                raise RuntimeError(last_failure)
+                report["result"] = "NOT_PROVEN"
+                report["failure_code"] = last_state
+                if last_state == "AUTH_GATE_WITHOUT_RUNTIME_PROBE":
+                    report["next_interpretation"] = (
+                        "The hosted page still presents the Auth gate; the public runtime probe "
+                        "is not being served by the active deployment or its route did not execute."
+                    )
+                elif last_state == "STREAMLIT_FRONTEND_ERROR":
+                    report["next_interpretation"] = (
+                        "The hosted page presents a frontend error before the public runtime "
+                        "identity can render. Inspect the recorded stylesheet/status flags only."
+                    )
+                elif last_state == "STREAMLIT_SHELL_WITHOUT_RUNTIME_PROBE":
+                    report["next_interpretation"] = (
+                        "The Streamlit shell loads but the runtime identity marker is absent."
+                    )
+                else:
+                    report["next_interpretation"] = (
+                        "The public runtime identity did not render within the bounded diagnostic window."
+                    )
 
             browser.close()
             browser = None
@@ -174,8 +324,9 @@ def main() -> int:
         report["production_head_after"] = production_head_after
         if production_head_after != production_head_before:
             raise RuntimeError("PRODUCTION_HEAD_CHANGED_DURING_PROBE")
-        if report["runtime_commit"] != production_head_after:
-            raise RuntimeError("LIVE_RUNTIME_SHA_DOES_NOT_MATCH_PRODUCTION_HEAD")
+        if report["result"] == "PASS_LIVE_RUNTIME_MATCHES_PRODUCTION":
+            if report["runtime_commit"] != production_head_after:
+                raise RuntimeError("LIVE_RUNTIME_SHA_DOES_NOT_MATCH_PRODUCTION_HEAD")
 
     except Exception as exc:
         report["result"] = "FAIL"
@@ -189,6 +340,7 @@ def main() -> int:
                 pass
 
     report["completed_at_utc"] = utc_now()
+    write_evidence(report)
     print(json.dumps(report, ensure_ascii=False, sort_keys=True))
     return 0 if report["result"] == "PASS_LIVE_RUNTIME_MATCHES_PRODUCTION" else 1
 
