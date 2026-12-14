@@ -11927,3 +11927,33 @@ Standalone report: `evidence/continuation/20261214-pr297-live-runtime-check-fail
 Report SHA-256: `e9ae00b02f365f8fd9e72566a94207b859b687a927e5d1d9ffd33d11c4cb4d4b`.
 
 Strict $0 preserved. No provider/API calls, Cloudflare Worker/account, secrets, permissions, billing, DNS/TLS, Auth, Production database/RLS or user-data mutations. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
+
+
+---
+
+## 2026-12-14 — Owner-authenticated runtime proof and PR #298 visible main-room redesign
+
+The owner supplied the current authenticated Streamlit runtime/process block at 2026-12-14 23:20:18 AST (20:20:18 UTC), PID 247. It identifies repository `free-chat-app`, Production branch `gitops-v0.4-final`, and entrypoint `app.py`. The runtime reports checkout SHA `a07cd820384cc726b560e8e6b43647cb6c286520`, `observed_git_commit_from_git=true`, `runtime_commit_display_matches_attestation=true`, `main_room_ui_revision=council-main-room-v2-20261214`, complete source bundle, and bundle SHA-256 `e39b6b0f5a13cff29702332826b5cfb7af5b892d26529ebb7d33bad25eac2cbc`. The script execution timestamp is `2026-12-14T20:20:29.880Z`. This is owner-provided authenticated runtime evidence; it is not independent observation of the physical handset display.
+
+### Corrected diagnosis
+
+The latest runtime block rules out a stale Production checkout as the explanation for the reported screen. Source inspection confirms that `app.py` calls `main.run_app()`, and the authenticated route reaches `_render_main_room_shell()` plus the normal room renderer. PRs #277/#281 improved component ordering and responsive sizing but retained default Streamlit visual styling for the title/caption, expanders, participant controls, textarea and form. PR #297 added runtime identity and a hidden revision marker; it did not implement a visibly distinct main-room design. Thus correct source identity and an unchanged-looking UI were compatible observations. The prior stale-hosted-checkout hypothesis is superseded for this owner-provided runtime sample.
+
+### PR #298 — bounded visible design correction
+
+- Draft PR: https://github.com/Mamoussa1966/free-chat-app/pull/298
+- Branch: `ux/main-room-visible-redesign-20261214`
+- Base Production SHA: `a07cd820384cc726b560e8e6b43647cb6c286520`
+- PR head: `46febee6938bcaf2338654a8730edab11ec0b66c`
+- Exactly two files changed: `main.py` and `tests/browser/test_mobile_acceptance.py`.
+
+The proposed UI-only change adds a visible RTL intro card, visually grouped participant/advanced sections, and a distinct composer panel, retaining the approved logo and existing widget labels/keys, Auth/session, persistence, selection, submission, dispatch and voice logic. The mobile browser test now verifies visible DOM elements and computed styles, not only the hidden revision marker. Compare against Production reports two commits ahead, zero behind, and exactly those two files changed.
+
+### Exact-head verification status at checkpoint
+
+PR #298 remains open as Draft/unmerged. The following checks were observed in progress: AI Council CI #49385858751; Mobile/Auth browser #49385858787; isolated local RLS #49385858832; Voice virtual-microphone smoke #49385858741; public Streamlit shell portion of runtime workflow #49385858754. The anonymous runtime identity sub-job of #49385858754 was skipped on the PR run. Push-triggered CI #49385650230 for the same head was also in progress. No PASS is claimed until each applicable exact run completes successfully. Do not rerun any successful job without a concrete source/input regression.
+
+Standalone report: `evidence/continuation/20261214-pr298-visible-main-room-redesign.md`; SHA-256 `5d169343eef0f804e6ad855928a26468287ef51f33644917b37b652a979e687f`; report commit `37d1b32ec6e222cd9b4bfd9c21d51b93b3faaa47`.
+Matching Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713005337.
+
+Strict $0 maintained. PR #298 is not merged; no Production deployment, Android APK rebuild/publication, provider/API invocation, Production database/Auth/RLS write, Cloudflare/Worker/account operation, secrets, permissions, billing, DNS/TLS or user-data mutation occurred. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` are unchanged.
