@@ -117,7 +117,18 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'OPERATOR_DID_NOT_SELECT_PROVIDER' in source
     assert 'selected_seat_keys=selected_provider_keys' in source
     assert 'require_two_models=require_two_provider_test' in source
-    assert 'لا يوجد حاليًا أي وكيل اجتاز شروط الإرسال المجاني' in source
+    assert 'if eligible_provider_keys:' in source
+    assert 'placeholder="اختر نموذجًا أو أكثر..."' in source
+    assert 'seat.key: str(seat.label or seat.name)' in source
+    assert 'لا توجد نماذج مؤهلة للإرسال الآن' in source
+    assert 'PREFLIGHT CLEAR' not in source
+    assert 'No options to select' not in source
+
+    normal_picker = source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
+    advanced_picker = source.index('with st.expander("⚙️ خيارات متقدمة لهذه الرسالة", expanded=False):')
+    agent_rooms = source.index("voice_submission = _render_agent_rooms(", advanced_picker)
+    assert normal_picker < advanced_picker < agent_rooms
+    assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
 
 
 def test_voice_transcription_requires_explicit_gemini_selection():
@@ -412,3 +423,46 @@ def test_account_cloudflare_and_privacy_details_are_sidebar_only():
     assert "🔐 الحساب:" not in run_app
     assert "Cloudflare Workers AI" not in run_app
     assert "Gemini Free Tier" not in run_app
+
+def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+
+    ai_start = source.index("def _render_ai_room(")
+    agent_start = source.index("def _render_agent_rooms(", ai_start)
+    result_start = source.index("def _render_result_line(", agent_start)
+    ai_room = source[ai_start:agent_start]
+    agent = source[agent_start:result_start]
+
+    user_start = source.index("def _render_user_room(")
+    user_end = source.index("def _display_safe_agent_content(", user_start)
+    user_room = source[user_start:user_end]
+
+    # First-use pages must not render a waiting card for each unselected seat.
+    assert "active_seats = []" in agent
+    assert "if has_saved_messages or has_latest_result:" in agent
+    assert 'st.subheader("إجابات أعضاء المجلس")' in agent
+    assert agent.index("if active_seats:") < agent.index("st.columns(2, gap=")
+
+    # Guard before the card is created, and use content height for result-only states.
+    assert "if not messages and latest_result is None:" in ai_room
+    assert ai_room.index("if not messages and latest_result is None:") < ai_room.index("with st.container(")
+    assert 'height=500 if messages else "content"' in ai_room
+    assert "height=None" not in ai_room
+    assert "height=500, border=True" not in ai_room
+
+    # A new conversation sizes the optional voice/user panel to its actual contents.
+    assert 'height=500 if user_messages else "content"' in user_room
+    assert "height=None" not in user_room
+    assert "height=500, border=True" not in user_room
+
+    # The normal text composer is the first-use primary action. Voice capture
+    # and result rooms must be rendered after the form, not before the textarea.
+    run_start = source.index("def run_app()")
+    run_app = source[run_start:]
+    participant_picker = run_app.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):')
+    advanced_picker = run_app.index('with st.expander("⚙️ خيارات متقدمة لهذه الرسالة", expanded=False):')
+    composer_form = run_app.index("    with st.form(", advanced_picker)
+    voice_rooms = run_app.index("    voice_submission = _render_agent_rooms(", composer_form)
+    assert participant_picker < advanced_picker < composer_form < voice_rooms
+    assert "voice_submission = None" in run_app[advanced_picker:composer_form]
+

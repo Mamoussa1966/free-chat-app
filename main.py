@@ -4055,9 +4055,12 @@ def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, sel
     ):
         # Never carry an unsubmitted recording into a different conversation.
         st.session_state["pending_voice_recording"] = {}
-    with st.container(height=500, border=True):
+    user_messages = [m for m in chat.get("messages", []) if m.get("role") == "user"]
+    # First-use composer/voice controls should size to their content. Retain a
+    # bounded history panel once messages exist so old conversations do not
+    # turn the page into one enormous duplicate transcript.
+    with st.container(height=500 if user_messages else "content", border=True):
         st.subheader("👤 أنت · المقعد 6")
-        user_messages = [m for m in chat.get("messages", []) if m.get("role") == "user"]
         if not user_messages:
             st.caption("اكتب رسالة أو سجّل صوتًا أو أرفق ملفات.")
         st.markdown("**🎙️ صوت داخل الغرفة**")
@@ -4436,7 +4439,14 @@ def _saved_result_uses_different_current_first_model(result: dict, current_model
 
 
 def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
-    with st.container(height=500, border=True):
+    messages = [m for m in chat.get("messages", []) if m.get("seat") == seat.name]
+    latest_result = _latest_seat_execution_result(chat, seat.key)
+    if not messages and latest_result is None:
+        return
+
+    # Keep long, populated response histories bounded; a result-only warning
+    # uses natural height instead of reserving a half-screen empty panel.
+    with st.container(height=500 if messages else "content", border=True):
         st.subheader(f"{seat.label} · المقعد {seat.room_slot}")
         models = tuple(model_candidates.get(seat.key) or ())
         block_reason = provider_zero_cost_policy_block_reason(seat)
@@ -4446,10 +4456,8 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             st.caption("هذا المزوّد غير متاح حاليًا.")
         elif not models:
             st.caption("لم يتم تهيئة هذا المزوّد بعد.")
-        messages = [m for m in chat.get("messages", []) if m.get("seat") == seat.name]
         if block_reason and messages:
             st.caption("تظهر هنا ردود محفوظة من جولات سابقة.")
-        latest_result = _latest_seat_execution_result(chat, seat.key)
         if latest_result is not None:
             latest_status = _seat_execution_status(latest_result)
             if _saved_result_uses_different_current_first_model(latest_result, models):
@@ -4556,27 +4564,38 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
 
 
 def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = (), require_two_provider_test: bool = False):
-    """Render the user room plus all configured provider seats in a stable 2-column grid."""
-    rooms = [None, *get_seats()]
-    voice_submission = None
+    """Render the user room and only provider seats that have a real result to show."""
     selected_provider_keys = tuple(str(key) for key in (selected_provider_keys or ()))
-    for index in range(0, len(rooms), 2):
-        cols = st.columns(2, gap="medium")
-        left = rooms[index]
-        right = rooms[index + 1] if index + 1 < len(rooms) else None
-        with cols[0]:
-            # Preserve the user's voice submission. Previously the result was
-            # overwritten with None on every later row while rendering AI seats.
-            if left is None:
-                voice_submission = _render_user_room(
-                    chat, credentials, model_candidates, selected_provider_keys,
-                    require_two_provider_test,
-                )
-            else:
-                _render_ai_room(chat, left, model_candidates)
-        with cols[1]:
-            if right is not None:
-                _render_ai_room(chat, right, model_candidates)
+    voice_submission = _render_user_room(
+        chat, credentials, model_candidates, selected_provider_keys,
+        require_two_provider_test,
+    )
+
+    # Empty seats used to create large, fixed-height waiting cards before the
+    # composer. Keep the selected-seat policy in the participant picker, and
+    # render response cards only after that seat has a saved message/result.
+    conversation_messages = chat.get("messages")
+    if not isinstance(conversation_messages, list):
+        conversation_messages = []
+    active_seats = []
+    for seat in get_seats():
+        has_saved_messages = any(
+            isinstance(message, dict) and message.get("seat") == seat.name
+            for message in conversation_messages
+        )
+        has_latest_result = _latest_seat_execution_result(chat, seat.key) is not None
+        if has_saved_messages or has_latest_result:
+            active_seats.append(seat)
+
+    if active_seats:
+        st.subheader("إجابات أعضاء المجلس")
+        for index in range(0, len(active_seats), 2):
+            cols = st.columns(2, gap="medium")
+            with cols[0]:
+                _render_ai_room(chat, active_seats[index], model_candidates)
+            if index + 1 < len(active_seats):
+                with cols[1]:
+                    _render_ai_room(chat, active_seats[index + 1], model_candidates)
     return voice_submission
 
 
@@ -7214,7 +7233,7 @@ def run_app() -> None:
             )
 
     # Explicit per-message provider selection. Empty selection means user-only
-    # message persistence; no provider is called unless the operator selects it.
+    # message persistence; no provider is called unless the user selects it.
     eligible_provider_seats = [
         seat for seat in get_seats()
         if credentials.get(seat.key)
@@ -7223,48 +7242,42 @@ def run_app() -> None:
     ]
     eligible_provider_keys = [seat.key for seat in eligible_provider_seats]
     provider_labels = {
-        seat.key: (
-            f"{seat.name} · المقعد {seat.room_slot} · "
-            f"{', '.join(model_candidates.get(seat.key) or ())}"
-        )
+        seat.key: str(seat.label or seat.name)
         for seat in eligible_provider_seats
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
     with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=True):
         save_without_ai = bool(st.checkbox(
-            "حفظ الرسالة فقط دون استدعاء أي نموذج",
+            "حفظ الرسالة فقط دون إرسالها إلى نموذج",
             value=False,
             key=f"council_user_only_mode_{selection_nonce}",
-            help="هذا الخيار يحفظ رسالة المستخدم صراحةً دون طلب إجابة من أي نموذج.",
+            help="يحفظ رسالتك في سجل المحادثة دون إرسالها لأي نموذج.",
         ))
-        selected_provider_keys = tuple(st.multiselect(
-            "اختر المقاعد التي ستتلقى هذه الرسالة",
-            options=eligible_provider_keys,
-            default=[],
-            format_func=lambda key: provider_labels.get(key, key),
-            key=f"council_selected_providers_{selection_nonce}",
-            disabled=save_without_ai,
-            help="اختر صراحةً المقعد أو المقاعد التي ستتلقى هذه الرسالة؛ لا يُستدعى أي مزوّد دون اختيارك.",
-        ))
+        if eligible_provider_keys:
+            selected_provider_keys = tuple(st.multiselect(
+                "اختر النماذج التي تريد أن تجيب عن رسالتك",
+                options=eligible_provider_keys,
+                default=[],
+                format_func=lambda key: provider_labels.get(key, key),
+                placeholder="اختر نموذجًا أو أكثر...",
+                key=f"council_selected_providers_{selection_nonce}",
+                disabled=save_without_ai,
+                help="لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
+            ))
+        else:
+            selected_provider_keys = ()
+            st.info(
+                "لا توجد نماذج مؤهلة للإرسال الآن. يمكنك حفظ رسالتك فقط دون إرسالها إلى أي مزوّد، "
+                "أو مراجعة إعدادات المجلس."
+            )
         if save_without_ai:
             selected_provider_keys = ()
-        require_two_provider_test = bool(st.checkbox(
-            "اختبار مشاركة السياق بين نموذجين (يتطلب مقعدين مختلفين)",
-            value=False,
-            key=f"council_require_two_providers_{selection_nonce}",
-        ))
-        if selected_provider_keys:
-            st.caption(f"المقاعد المحددة لهذه الرسالة: {len(selected_provider_keys)}")
-            st.info("سيُرسل الطلب إلى المقاعد المجانية المؤهلة المحددة أعلاه فقط.")
-        elif save_without_ai:
-            st.info("وضع الحفظ فقط مفعّل: ستُحفظ رسالة المستخدم دون إنشاء استدعاء لأي نموذج.")
+            st.info("تم تفعيل الحفظ فقط. لن تُرسل رسالتك إلى أي نموذج.")
+        elif selected_provider_keys:
+            st.caption(f"تم اختيار {len(selected_provider_keys)} نموذجًا.")
+            st.info("ستصل رسالتك إلى النماذج التي اخترتها فقط.")
         elif eligible_provider_keys:
-            st.warning("أزلت جميع المقاعد. لن يُرسل الطلب حتى تختار مقعدًا أو تفعّل وضع الحفظ فقط.")
-        else:
-            st.warning(
-                "لا يوجد حاليًا أي وكيل اجتاز شروط الإرسال المجاني. لن يحصل المجلس على إجابة "
-                "حتى يتوفر اعتماد ونموذج Free مؤهلان؛ لم يتم تجاوز أي قيد فوترة."
-            )
+            st.warning("لم تختر أي نموذج بعد. اختر نموذجًا واحدًا على الأقل، أو فعّل «حفظ الرسالة فقط».")
         selected_preflight_rows = [
             {
                 "key": seat.key,
@@ -7277,18 +7290,32 @@ def run_app() -> None:
         ]
         selected_preflight = build_dispatch_preflight(selected_preflight_rows, selected_provider_keys)
         if selected_provider_keys and selected_preflight["readiness"] == "BLOCKED":
-            st.error("لقطة الفحص المحلية رصدت مقعدًا غير مؤهل ضمن الاختيار؛ ستظل بوابة التنفيذ وقت الإرسال هي الحاجز النهائي.")
+            st.error(
+                "تعذر اعتماد أحد النماذج المحددة حاليًا. لن يتم تجاوزه عند الإرسال؛ "
+                "راجع إعدادات المجلس."
+            )
         elif selected_provider_keys:
-            st.caption("لقطة المقاعد المحددة: PREFLIGHT CLEAR؛ لا يوجد اتصال بمزوّد ولا فحص فوترة.")
-        st.caption("تحديد المقاعد هنا يقيّد الإرسال تقنيًا؛ نص الرسالة لا يغيّر توجيه المزوّدين.")
-        if require_two_provider_test and len(selected_provider_keys) < 2:
-            st.warning("اختبار مشاركة السياق لن يبدأ حتى تختار مقعدين مختلفين على الأقل.")
+            st.caption(
+                "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
+            )
 
-    voice_submission = _render_agent_rooms(
-        chat, model_candidates, credentials, selected_provider_keys,
-        require_two_provider_test,
-    )
+    # Keep specialist/testing behavior available without competing with the
+    # normal conversation controls on every first-use visit.
+    with st.expander("⚙️ خيارات متقدمة لهذه الرسالة", expanded=False):
+        require_two_provider_test = bool(st.checkbox(
+            "اختبار متقدم: مشاركة السياق بين نموذجين",
+            value=False,
+            key=f"council_require_two_providers_{selection_nonce}",
+            help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
+        ))
+        if require_two_provider_test and len(selected_provider_keys) < 2:
+            st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
+
+    # Keep the optional folder picker compact and put the text composer before
+    # the voice recorder. On a first-use phone visit, writing and sending a
+    # question is the primary action; voice capture remains available below.
     folder_files = _render_attachment_picker()
+    voice_submission = None
 
     # HOTFIX156: mobile-first multiline composer. Streamlit's chat_input treats
     # Enter as submit, which prevents ordinary line breaks on Android. A textarea
@@ -7345,6 +7372,14 @@ def run_app() -> None:
         )
         if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
             st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+
+    # Render voice capture and saved council response rooms only after the
+    # primary composer. This keeps the textarea and Send action ahead of the
+    # optional audio recorder without changing voice submission or dispatch.
+    voice_submission = _render_agent_rooms(
+        chat, model_candidates, credentials, selected_provider_keys,
+        require_two_provider_test,
+    )
 
     prompt = ""
     attachments: list[dict] = []
