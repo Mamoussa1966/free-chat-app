@@ -72,6 +72,8 @@ def workmanager_jobscheduler_registration_lines(output: str) -> list[str]:
         if modern_format or api29_format:
             matches.append(stripped)
     return matches
+
+
 def read_version_properties() -> tuple[int, str]:
     values: dict[str, str] = {}
     for line in (ROOT / "android" / "version.properties").read_text(encoding="utf-8").splitlines():
