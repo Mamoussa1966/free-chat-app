@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-14",
-  "snapshot_version": "2026-12-14.14",
+  "snapshot_version": "2026-12-14.15",
   "purpose": "Synchronize PR #297 live runtime identity timeout, current immutable Android v1.0.28 release/download URLs, and explicit no-new-APK distinction.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -1630,7 +1630,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7713267810,
+  "latest_issue_79_comment_id": 7713346024,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -5055,7 +5055,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713267810",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713346024",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5096,8 +5096,8 @@
     "strict_zero_dollar": true
   },
   "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
-  "latest_report_path": "evidence/continuation/20261214-pr298-latest-exact-head-checkpoint.md",
-  "latest_report_sha256": "31ef1796c87fdef9a34ae29c1b430e1d15e4a0abe7dcfb5f418bfef6090f0f4f",
+  "latest_report_path": "evidence/continuation/20261214-pr298-mobile-acceptance-pass.md",
+  "latest_report_sha256": "37a4362beb4c69c35c77fb816c7b202c64495e8f4b89b3253fcda699c2c872c3",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5908,7 +5908,7 @@
       "issue_comment_id": 7705272404
     }
   },
-  "latest_issue_comment_before_snapshot": 7713267810,
+  "latest_issue_comment_before_snapshot": 7713346024,
   "android_v1_0_26_pr291_20261214": {
     "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
     "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
@@ -6226,7 +6226,7 @@
   },
   "android_stale_main_ui_pr298_20261214": {
     "key": "android_stale_main_ui_pr298_visible_redesign_20261214",
-    "status": "DRAFT_PR_OPEN_EXACT_HEAD_CHECKS_IN_PROGRESS_NOT_MERGED",
+    "status": "ALL_EXACT_HEAD_CHECKS_PASS_DRAFT_PR_NOT_MERGED_NOT_DEPLOYED",
     "pr": 298,
     "branch": "ux/main-room-visible-redesign-20261214",
     "base_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
@@ -6238,91 +6238,60 @@
     ],
     "compare": {
       "status": "ahead",
-      "ahead_by": 2,
+      "ahead_by": 8,
       "behind_by": 0,
-      "changed_files": 2
+      "changed_files": 3
     },
     "root_cause": "PR #277/#281 retained default Streamlit visual styling. PR #297 only added a hidden revision marker/runtime attestation; no visible redesign was made. The current authenticated runtime proves the deployed source is current, so repeated reboot/APK reinstall is not relevant.",
     "correction": "Visible RTL intro card, styled participant/advanced panels, distinct primary composer panel, with existing widget labels/keys, Auth, persistence, submission, dispatch, voice and approved logo preserved. Mobile browser test asserts visible computed styles.",
     "workflows": {
-      "prior_ci_1": {
-        "run_id": 49385858751,
-        "status": "SUCCESS"
-      },
-      "prior_mobile_1": {
-        "run_id": 49385858787,
-        "status": "FAIL",
-        "reason": "first-fold send below 390x844 and desktop composer below fold"
-      },
-      "prior_ci_contract": {
-        "run_id": 49386679401,
-        "status": "FAIL",
-        "reason": "1337 passed / 3 skipped; two obsolete static source string expectations; tests updated"
-      },
-      "prior_ci_2": {
-        "run_id": 49386925183,
-        "status": "SUCCESS"
-      },
-      "prior_mobile_2": {
-        "run_id": 49386925051,
-        "status": "FAIL",
-        "reason": "Auth PASS; desktop Send y=967.38; responsive radius assertion stale"
-      },
-      "prior_voice_2": {
-        "run_id": 49386924954,
-        "status": "SUCCESS"
-      },
-      "prior_ci_3": {
-        "run_id": 49387404371,
-        "status": "SUCCESS"
-      },
-      "prior_mobile_3": {
-        "run_id": 49387404318,
-        "status": "FAIL",
-        "reason": "Auth PASS and desktop PASS; phone style assertion padding >=12 while compact CSS produced 7.68; fold assertions not reached"
-      },
-      "prior_voice_3": {
-        "run_id": 49387404408,
-        "status": "SUCCESS"
-      },
-      "prior_public_shell_3": {
-        "run_id": 49387404338,
-        "status": "SUCCESS_PUBLIC_SHELL;_RUNTIME_IDENTITY_SKIPPED"
-      },
-      "latest_ci": {
+      "ai_council_ci": {
         "run_id": 49387817718,
-        "status": "IN_PROGRESS"
+        "status": "SUCCESS"
       },
-      "latest_mobile": {
+      "mobile_ui_acceptance": {
         "run_id": 49387817703,
-        "status": "IN_PROGRESS"
+        "status": "SUCCESS",
+        "auth_login_restore_account_switching": "PASS",
+        "real_council_phone_viewport": "PASS",
+        "visible_design_assertions": "PASS",
+        "first_fold_composer_and_send": "PASS"
       },
-      "latest_rls": {
+      "isolated_local_rls": {
         "run_id": 49387817693,
-        "status": "IN_PROGRESS"
+        "status": "SUCCESS",
+        "stack_start": "PASS",
+        "migrations": "PASS",
+        "rls_tests": "PASS",
+        "stack_teardown": "PASS",
+        "production_database_touched": false
       },
-      "latest_voice": {
+      "voice_browser": {
         "run_id": 49387817710,
-        "status": "IN_PROGRESS"
+        "status": "SUCCESS"
       },
-      "latest_runtime_shell": {
+      "live_runtime_shell": {
         "run_id": 49387817784,
-        "status": "IN_PROGRESS_PUBLIC_SHELL;_RUNTIME_IDENTITY_SKIPPED"
+        "status": "SUCCESS_PUBLIC_STREAMLIT_SHELL",
+        "deployed_runtime_sha_subjob": "SKIPPED_FOR_PR"
       },
-      "latest_push_ci": {
+      "push_ai_council_ci": {
         "run_id": 49387805087,
-        "status": "IN_PROGRESS"
+        "status": "SUCCESS"
       }
     },
-    "report_path": "evidence/continuation/20261214-pr298-latest-exact-head-checkpoint.md",
-    "report_sha256": "31ef1796c87fdef9a34ae29c1b430e1d15e4a0abe7dcfb5f418bfef6090f0f4f",
-    "report_commit": "37d1b32ec6e222cd9b4bfd9c21d51b93b3faaa47",
+    "report_path": "evidence/continuation/20261214-pr298-mobile-acceptance-pass.md",
+    "report_sha256": "37a4362beb4c69c35c77fb816c7b202c64495e8f4b89b3253fcda699c2c872c3",
+    "report_commit": "aadefac80f480f8a93b6205f3073c5276b075e9c",
     "issue_comment_id": 7713267810,
     "issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713267810",
     "production_merged": false,
     "android_apk_rebuild": false,
     "do_not_rerun_successful_checks_without_scope_matching_regression": true,
     "latest_head_sha": "0dd17005767605faea8a379a357b0038dfea89a5",
-    "commit_count_ahead": 8
+    "commit_count_ahead": 8,
+    "acceptance_issue_comment_id": 7713313648,
+    "checksum_clarification_comment_id": 7713346024,
+    "production_deployed": false
   }
 }
