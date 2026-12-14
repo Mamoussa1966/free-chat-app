@@ -1,26 +1,41 @@
-name: Android Native Streamlit Origin Acceptance
+name: AI Council Live Runtime Identity Acceptance
 
 on:
   pull_request:
     branches:
       - gitops-v0.4-final
     paths:
+      - "main.py"
+      - "hotfix16430_deployment_attestation.py"
+      - "public_runtime_identity.py"
+      - "tests/test_hotfix16430_deployment_attestation.py"
       - "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
       - "android/tools/check_android_source.py"
       - "tests/test_android_update_contract.py"
-      - ".github/workflows/android-native-streamlit-origin.yml"
       - ".github/scripts/verify_android_app_native_host.py"
+      - ".github/scripts/verify_hosted_streamlit_runtime_sha.py"
+      - ".github/workflows/android-native-streamlit-origin.yml"
+  push:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "main.py"
+      - "hotfix16430_deployment_attestation.py"
+      - "public_runtime_identity.py"
+      - ".github/scripts/verify_hosted_streamlit_runtime_sha.py"
+      - ".github/workflows/android-native-streamlit-origin.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-native-streamlit-origin-${{ github.event.pull_request.number || github.ref }}
+  group: ai-council-live-runtime-identity-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   browser-origin:
-    name: Verify real Streamlit UI on its native app hostname
+    if: github.event_name == 'pull_request'
+    name: Verify the existing public Streamlit app shell
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,7 +54,7 @@ jobs:
           python -m pip install --disable-pip-version-check "playwright==1.64.1"
           python -m playwright install --with-deps chromium
 
-      - name: Verify native Streamlit host renders instead of the Worker 404 shell
+      - name: Verify native Streamlit shell without authentication
         run: python .github/scripts/verify_android_app_native_host.py
 
       - name: Upload sanitized browser evidence
@@ -50,3 +65,27 @@ jobs:
           path: artifacts/android-native-streamlit-origin/
           if-no-files-found: ignore
           retention-days: 7
+
+  live-runtime-sha:
+    if: github.event_name == 'push'
+    name: Verify deployed Streamlit runtime SHA against current Production HEAD
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact Production commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install isolated browser
+        run: |
+          python -m pip install --disable-pip-version-check "playwright==1.64.1"
+          python -m playwright install --with-deps chromium
+
+      - name: Wait for Streamlit deployment and verify live Git HEAD plus source bundle
+        run: python .github/scripts/verify_hosted_streamlit_runtime_sha.py
