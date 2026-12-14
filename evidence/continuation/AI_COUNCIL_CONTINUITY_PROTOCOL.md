@@ -741,3 +741,17 @@ Standalone report: `evidence/continuation/20261214-android-version-badge-live-co
 - The existing in-app section `🛠️ معلومات الإصدار والتشغيل (متقدم)` contains the full-copy runtime report. The only remaining delta is a fresh owner-visible runtime report from the currently serving app after its automatic source refresh; compare `observed_git_commit_sha` and `source_bundle_sha256` to Production. Do not ask for screenshots or Cloudflare dashboard actions.
 - Standalone report: `evidence/continuation/20261214-pr282-runtime-attestation-freshness-acceptance.md`; SHA-256 `b856e3c4bce21e0819b7f640e000b9c2c44a8a00a2e77ebf0bfd3278382dd57d`.
 - Issue #79 checkpoint: #7693235384. Strict $0, PUBLIC BETA — GO, and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
+
+
+---
+
+## 13. HOSTED STREAMLIT RUNTIME IDENTITY — ACCESS BOUNDARY CONFIRMED (2026-12-14)
+
+- PR #284 is merged to Production at `6302a5343612be05c8176b1d28e3d7f48d93373f`. Its public-safe runtime identity probe returns before the application's normal Supabase Auth gate and exposes only an allowlisted source identity/digest.
+- Anonymous Playwright checks reached the Streamlit hosting shell, but the hosted Python app runtime was not mounted. The hosting chain was `/` → `share.streamlit.io/-/auth/app` → `/-/login` → `/`. The `runtime_probe=1` query remained present after redirect, so query loss is ruled out.
+- Final diagnostic run #49257729720 / artifact #16736516870: `/healthz=200`; root/probe HTTP 200; `#root` present; Streamlit app container absent; runtime marker absent; all 12 observed CSS requests 200; no failed CSS or page errors; result `NOT_PROVEN`. Paired shell artifact #16735573167 records the redirect path. No raw page text, cookies, session, or response body was retained.
+- Therefore hosted runtime SHA and source-bundle SHA remain **NOT_PROVEN**, not mismatched. The anonymous access path is intercepted by Streamlit Community Cloud's hosting access/login layer before Python executes. Do not infer app breakage for an authenticated owner session.
+- PR #285 is closed without merge after its diagnostic-only purpose. Its final CI #49257729508 passed; no code was promoted from #285.
+- **No Cloudflare action is required.** Do not change Streamlit privacy/sharing or hosting access settings, Auth, secrets, billing, or permissions to force an anonymous probe. The only already-supported proof path without changing access policy is the existing advanced in-app runtime report from an authenticated app session; no screenshots or Cloudflare dashboard actions are needed.
+- Standalone evidence: `evidence/continuation/20261214-pr284-hosted-runtime-identity-boundary.md`; SHA-256 `5b699d2c2e9f0b4b3ffbf550540cb3b50003b55163e344ef5071c6492b860444`.
+- Keep `PUBLIC BETA — GO`, G9 `CLOSED — PASS WITH RECORDED RESIDUALS`, strict $0, and all unrelated closed gates unchanged. Do not repeat the passed shell/CI checks absent a relevant source change or regression.
