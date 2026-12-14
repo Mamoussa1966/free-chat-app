@@ -21,6 +21,7 @@ on:
     paths:
       - "main.py"
       - "hotfix16430_deployment_attestation.py"
+      - "public_runtime_identity.py"
       - ".github/scripts/verify_hosted_streamlit_runtime_sha.py"
       - ".github/workflows/android-native-streamlit-origin.yml"
 
