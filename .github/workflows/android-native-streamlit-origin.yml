@@ -67,10 +67,12 @@ jobs:
           retention-days: 7
 
   live-runtime-sha:
-    if: github.event_name == 'push'
-    name: Verify deployed Streamlit runtime SHA against current Production HEAD
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    name: Diagnose hosted Streamlit runtime identity against current Production HEAD
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
+    env:
+      AI_COUNCIL_RUNTIME_WAIT_SECONDS: ${{ github.event_name == 'push' && '180' || '45' }}
     steps:
       - name: Checkout exact Production commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,5 +89,14 @@ jobs:
           python -m pip install --disable-pip-version-check "playwright==1.64.1"
           python -m playwright install --with-deps chromium
 
-      - name: Wait for Streamlit deployment and verify live Git HEAD plus source bundle
+      - name: Diagnose live page state and verify runtime SHA/source bundle when available
         run: python .github/scripts/verify_hosted_streamlit_runtime_sha.py
+
+      - name: Upload sanitized live runtime diagnostic
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-runtime-identity-${{ github.run_id }}
+          path: artifacts/live-runtime-identity/report.json
+          if-no-files-found: warn
+          retention-days: 7
