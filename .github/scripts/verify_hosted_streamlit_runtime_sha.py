@@ -81,6 +81,7 @@ def main() -> int:
         "runtime_commit_source": "NOT_PROVEN",
         "source_bundle_sha256": "NOT_PROVEN",
         "source_bundle_complete": False,
+        "public_runtime_probe_module_sha256": "NOT_PROVEN",
         "attempts": 0,
         "result": "NOT_RUN",
         "privacy_scope": (
@@ -132,6 +133,9 @@ def main() -> int:
                     report["source_bundle_complete"] = (
                         payload.get("source_bundle_complete") is True
                     )
+                    report["public_runtime_probe_module_sha256"] = str(
+                        payload.get("public_runtime_probe_module_sha256") or "NOT_PROVEN"
+                    ).lower()
                     report["runtime_probe_result"] = str(
                         payload.get("result") or "NOT_PROVEN"
                     )
@@ -146,6 +150,7 @@ def main() -> int:
                         and report["runtime_commit_source"] == RUNTIME_SOURCE
                         and report["source_bundle_complete"] is True
                         and BUNDLE_RE.fullmatch(str(report["source_bundle_sha256"]))
+                        and BUNDLE_RE.fullmatch(str(report["public_runtime_probe_module_sha256"]))
                     ):
                         report["result"] = "PASS_LIVE_RUNTIME_MATCHES_PRODUCTION"
                         break
