@@ -10,30 +10,30 @@
     "baseline_blob_sha_before_this_snapshot": "0e4e14c3a716017d653134f3334eb4d364a3bfcb",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7695067412,
-    "precedence": "PR #287 is CLOSED / MERGED to Production at e03dd75b3c5037ec3b69e7271a84022a2f3c3d98. The authenticated advanced runtime-report copy now includes the aggregate HOTFIX164.30 nine-file source-bundle digest/completeness alongside observed Git SHA/source. Exact post-merge CI, HOTFIX164.15/.16/.17, phone and voice checks pass. The exact expected Production bundle digest is 23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341. Hosted Streamlit runtime identity remains NOT_PROVEN until the post-merge live job or a fresh authenticated in-app report matches both SHA and bundle digest. Strict $0; no Cloudflare or hosting-access policy change. PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.",
+    "precedence": "PR #287 is CLOSED / MERGED to Production at e03dd75b3c5037ec3b69e7271a84022a2f3c3d98. The authenticated advanced runtime-report copy now includes the aggregate HOTFIX164.30 nine-file source-bundle digest/completeness alongside observed Git SHA/source. Exact post-merge regression/package checks for AI Council CI and HOTFIX164.15/.16/.17 each report 1,335 passed / 3 skipped; phone and voice checks pass. Expected Production bundle digest is 23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341. Hosted Streamlit runtime identity remains NOT_PROVEN while post-merge live job #49262002129 runs; require exact SHA/source and bundle hash. Strict $0; no Cloudflare or hosting access-policy change. PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
-      "evidence_branch_head_before_state_write": "f0c4df04fc554b3e34685018fd37f5ac178719fe",
+      "evidence_branch_head_before_state_write": "3cade966f6a67f4bbb36910e704a1f1e9efd831f",
       "production_branch": "gitops-v0.4-final",
       "production_head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
       "production_branch_verified_from_github_ref": true,
       "latest_issue_79_comment_before_sync": 7695067412,
-      "baseline_blob_sha_before_sync": "2f08e2875d1e53066ffaa9694f8c1b54377aa366",
-      "current_state_blob_sha_before_sync": "9a1e5df8b097c464b1016da5ab04cd95df116589",
+      "baseline_blob_sha_before_sync": "866245d4af7b16276bd0db33db22dad9c32f8407",
+      "current_state_blob_sha_before_sync": "3702a262d8a7f75b5043f2877748fc673bd356b0",
       "latest_merged_pr_at_production": 287,
       "documentation_only": false,
       "production_mutation": true,
-      "production_mutation_scope": "PR #287 only; no other Production/configuration mutations",
+      "production_mutation_scope": "Authorized PR #287 only",
       "workflows_dispatched_or_rerun": false,
       "provider_api_calls": 0,
       "paid_operations": 0,
       "report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
-      "report_sha256": "78dbcaecd865290c4466b4f664113266d625a1e2648d944c30018307bd28b88e",
+      "report_sha256": "8dfbf9a924a15f0d98fe4b7fc40c557a8ef94f3c87e4f335666bdb64a5a3137a",
       "latest_issue_79_comment_id": 7695067412,
       "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7695067412",
-      "baseline_update_commit": "ca7739ad51939b655069d55ec4eba04faac4b38a",
+      "baseline_update_commit": "3cade966f6a67f4bbb36910e704a1f1e9efd831f",
       "production_head_rechecked_after_records": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
       "pr287_postmerge_runtime_workflow": "IN_PROGRESS",
       "cloudflare_action_required": false
@@ -86,68 +86,70 @@
     "summary": "PR #287 corrected the authenticated advanced runtime-report copy payload: it now includes the complete aggregate HOTFIX164.30 nine-file source-bundle identity and fails closed when incomplete. Production source and CI are verified. Hosted Streamlit runtime SHA remains NOT_PROVEN until the in-app report or the post-merge runtime check proves the exact identity."
   },
   "exact_head_checks": {
-    "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
-    "result": "PR133_AND_POSTMERGE_PRODUCTION_CHECKS_SUCCESS; LIVE_PREFLIGHT_GEMINI_ELIGIBILITY_OWNER_CONFIRMED; HOSTED_RUNTIME_SHA_NOT_INCLUDED",
-    "pr133_head": "5bd8c67f419bbeb06d297353a467532397ed489d",
-    "pr133_head_runs": [
-      {
-        "name": "AI Council CI push",
-        "run_id": 47881025476,
-        "conclusion": "success",
-        "tests": "1273 passed / 3 skipped",
-        "zip_sha256_verified": true
-      },
-      {
-        "name": "AI Council CI pull_request",
-        "run_id": 47881037272,
-        "conclusion": "success",
-        "tests": "1273 passed / 3 skipped",
-        "zip_sha256_verified": true
-      }
-    ],
+    "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
+    "result": "PR287_POSTMERGE_CODE_ACCEPTANCE_SUCCESS_LIVE_STREAMLIT_RUNTIME_ATTESTATION_PENDING",
+    "frozen_identity": "PASS",
     "production_postmerge_runs": [
       {
         "name": "AI Council CI",
-        "run_id": 47881319305,
+        "run_id": 49262002049,
         "conclusion": "success",
-        "tests": "1273 passed / 3 skipped",
-        "artifact_id": 16088715330,
-        "artifact_digest": "sha256:44ba8377e1bb7df05e368a1fba1200cb6f015f013680fb97eda688a536f82d71"
+        "tests": "1335 passed / 3 skipped",
+        "artifact_id": 16738047118,
+        "artifact_digest": "sha256:3256b3a4c555a5c3afa654ca2fe732132f0a74fc70527a9beb55df8d8077edc8",
+        "candidate_zip_sha256": "b1e02c09cd3c076e37bfef394fc21316e668d387be04455b98ca4a0833529ac1"
       },
       {
         "name": "HOTFIX164.15 Regression and Final Closure Gate",
-        "run_id": 47881319304,
+        "run_id": 49262002171,
         "conclusion": "success",
-        "artifact_id": 16086034203,
-        "artifact_digest": "sha256:b173d4d84949dd02bb79a02de7e1d9496916d85063504b8efbd76755be8eb56e"
+        "tests": "1335 passed / 3 skipped",
+        "artifact_id": 16738692475,
+        "artifact_digest": "sha256:092075de73476966364b392dc0a2bd47f28012e3bd0c257cb661ca5df9a39f83",
+        "publication_job": "skipped by final-closure condition"
       },
       {
         "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
-        "run_id": 47881319331,
-        "conclusion": "success"
+        "run_id": 49262002032,
+        "conclusion": "success",
+        "tests": "1335 passed / 3 skipped",
+        "artifact_id": 16737899911,
+        "artifact_digest": "sha256:41af2c9daebf859fa9219734cafb4542a55e7b543635e9ba3bed82f44b99ebab"
       },
       {
         "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
-        "run_id": 47881319143,
+        "run_id": 49262002080,
+        "conclusion": "success",
+        "tests": "1335 passed / 3 skipped",
+        "artifact_id": 16736684822,
+        "artifact_digest": "sha256:ed475f65010ba5933ed6586ad277964c82f7d20243728a756616e94882d87389"
+      },
+      {
+        "name": "Mobile UI acceptance browser smoke",
+        "run_id": 49262002181,
+        "conclusion": "success",
+        "phone_viewport": "PASS",
+        "auth_subjob": "skipped by post-merge workflow condition"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 49262002149,
         "conclusion": "success"
       },
       {
-        "name": "Controlled Account Acceptance read-only",
-        "run_id": 47881319395,
-        "conclusion": "workflow_success_report_classification_PARTIAL_UNVERIFIED",
-        "artifact_id": 16086523518,
-        "artifact_digest": "sha256:0fe1ed1a6bc44024b3177285bac46a49baf9fa5562123a211775eaa07baa35e4",
-        "report_sha256": "f3fe8f2bab2f4afee3be4e30b48b80163e5455454221fd4709a350ec4379db78"
-      },
-      {
-        "name": "AI Council Production Status Report",
-        "run_id": 47881543601,
-        "conclusion": "success"
+        "name": "Isolated local Supabase RLS two-account tests",
+        "run_id": 49261643902,
+        "conclusion": "success",
+        "scope": "local isolated stack; stopped"
       }
     ],
-    "frozen_identity": "PASS",
-    "release_candidate_zip_sha256": "44ba8377e1bb7df05e368a1fba1200cb6f015f013680fb97eda688a536f82d71",
-    "repeat_policy": "Do not rerun successful Production tests or read-only Cloudflare/Supabase checks absent a relevant source/input change or concrete regression. User-supplied preflight is evidence only and causes no dispatch."
+    "postmerge_live_runtime_workflow": {
+      "run_id": 49262002129,
+      "status": "in_progress",
+      "job_id": 151558072403,
+      "conclusion": null,
+      "interpretation": "No live runtime result available yet; anonymous shell skipped by workflow condition."
+    }
   },
   "gate_matrix": {
     "production_persistence": {
@@ -1332,7 +1334,7 @@
     "current_closed_task": "android_version_badge_live_confirmation_20261214",
     "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24"
   },
-  "current_user_visible_summary": "PR #282 fixed runtime-attestation stale caching and merged at 0bdf017bf38fd16da09b7290473f431d42c407c7. All six exact Production post-merge workflows passed. The only remaining evidence is a fresh runtime report from the hosted Streamlit process; no Cloudflare action or APK rebuild is required.",
+  "current_user_visible_summary": "PR #287 is merged at Production HEAD e03dd75b3c5037ec3b69e7271a84022a2f3c3d98. The advanced runtime-report copy now carries the observed Git SHA/source and the aggregate HOTFIX164.30 nine-file source-bundle SHA/completeness; incomplete evidence fails closed. Expected bundle digest for this exact Production source is 23ad552de4193385d71eb05ef7979c8ff688cad32d798d6fdacf0032f6a89341. Exact post-merge regression and package checks: 1335 passed / 3 skipped; HOTFIX164.15/.16/.17, phone and voice checks pass. Hosted Streamlit process identity is still NOT_PROVEN pending exact live probe or one authenticated in-app advanced report. No Cloudflare or screenshot action is required; strict $0, Android v1.0.24, PUBLIC BETA — GO and G9 CLOSED unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -4087,8 +4089,8 @@
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7695067412",
     "standalone_report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
     "standalone_report_sha256": "78dbcaecd865290c4466b4f664113266d625a1e2648d944c30018307bd28b88e",
-    "report_commit": "946fb280925ba2d19cde8630cc6f156bc583f72d",
-    "baseline_update_commit": "ca7739ad51939b655069d55ec4eba04faac4b38a",
+    "report_commit": "518a44272dcdeebc193b16d467d05d06b2641b64",
+    "baseline_update_commit": "3cade966f6a67f4bbb36910e704a1f1e9efd831f",
     "postmerge_runtime_workflow_run_id": 49262002129,
     "strict_zero_dollar": true,
     "production_mutation": "Authorized PR #287 merge only",
@@ -4097,7 +4099,8 @@
     "provider_api_calls": 0,
     "production_db_auth_rls_changes": 0,
     "worker_or_billing_changes": 0,
-    "hosted_runtime_sha": "NOT_PROVEN"
+    "hosted_runtime_sha": "NOT_PROVEN",
+    "report_sha256": "8dfbf9a924a15f0d98fe4b7fc40c557a8ef94f3c87e4f335666bdb64a5a3137a"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4907,7 +4910,7 @@
   },
   "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
   "latest_report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
-  "latest_report_sha256": "78dbcaecd865290c4466b4f664113266d625a1e2648d944c30018307bd28b88e",
+  "latest_report_sha256": "8dfbf9a924a15f0d98fe4b7fc40c557a8ef94f3c87e4f335666bdb64a5a3137a",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5271,9 +5274,9 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "946fb280925ba2d19cde8630cc6f156bc583f72d",
+  "latest_report_commit": "518a44272dcdeebc193b16d467d05d06b2641b64",
   "latest_report_sidecar_commit": null,
-  "production_head_rechecked_after_records": "6302a5343612be05c8176b1d28e3d7f48d93373f",
+  "production_head_rechecked_after_records": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
   "documentation_only": false,
   "production_mutation": true,
   "workflows_dispatched_or_rerun": false,
@@ -5482,6 +5485,70 @@
     "cloudflare_required": false,
     "repeat_policy": "Do not rerun successful CI/browser/RLS checks or change hosting access policy. Use the existing authenticated advanced runtime report once Streamlit has loaded the merged source; use the run result if its exact hosted probe becomes available."
   },
-  "latest_baseline_blob_sha_after_sync": "2f08e2875d1e53066ffaa9694f8c1b54377aa366",
-  "production_mutation_scope": "PR #287 exact-scope merge only"
+  "latest_baseline_blob_sha_after_sync": "866245d4af7b16276bd0db33db22dad9c32f8407",
+  "production_mutation_scope": "PR #287 exact-scope merge only",
+  "exact_head_checks_pr133_historical": {
+    "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
+    "result": "PR133_AND_POSTMERGE_PRODUCTION_CHECKS_SUCCESS; LIVE_PREFLIGHT_GEMINI_ELIGIBILITY_OWNER_CONFIRMED; HOSTED_RUNTIME_SHA_NOT_INCLUDED",
+    "pr133_head": "5bd8c67f419bbeb06d297353a467532397ed489d",
+    "pr133_head_runs": [
+      {
+        "name": "AI Council CI push",
+        "run_id": 47881025476,
+        "conclusion": "success",
+        "tests": "1273 passed / 3 skipped",
+        "zip_sha256_verified": true
+      },
+      {
+        "name": "AI Council CI pull_request",
+        "run_id": 47881037272,
+        "conclusion": "success",
+        "tests": "1273 passed / 3 skipped",
+        "zip_sha256_verified": true
+      }
+    ],
+    "production_postmerge_runs": [
+      {
+        "name": "AI Council CI",
+        "run_id": 47881319305,
+        "conclusion": "success",
+        "tests": "1273 passed / 3 skipped",
+        "artifact_id": 16088715330,
+        "artifact_digest": "sha256:44ba8377e1bb7df05e368a1fba1200cb6f015f013680fb97eda688a536f82d71"
+      },
+      {
+        "name": "HOTFIX164.15 Regression and Final Closure Gate",
+        "run_id": 47881319304,
+        "conclusion": "success",
+        "artifact_id": 16086034203,
+        "artifact_digest": "sha256:b173d4d84949dd02bb79a02de7e1d9496916d85063504b8efbd76755be8eb56e"
+      },
+      {
+        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
+        "run_id": 47881319331,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
+        "run_id": 47881319143,
+        "conclusion": "success"
+      },
+      {
+        "name": "Controlled Account Acceptance read-only",
+        "run_id": 47881319395,
+        "conclusion": "workflow_success_report_classification_PARTIAL_UNVERIFIED",
+        "artifact_id": 16086523518,
+        "artifact_digest": "sha256:0fe1ed1a6bc44024b3177285bac46a49baf9fa5562123a211775eaa07baa35e4",
+        "report_sha256": "f3fe8f2bab2f4afee3be4e30b48b80163e5455454221fd4709a350ec4379db78"
+      },
+      {
+        "name": "AI Council Production Status Report",
+        "run_id": 47881543601,
+        "conclusion": "success"
+      }
+    ],
+    "frozen_identity": "PASS",
+    "release_candidate_zip_sha256": "44ba8377e1bb7df05e368a1fba1200cb6f015f013680fb97eda688a536f82d71",
+    "repeat_policy": "Do not rerun successful Production tests or read-only Cloudflare/Supabase checks absent a relevant source/input change or concrete regression. User-supplied preflight is evidence only and causes no dispatch."
+  }
 }
