@@ -5214,6 +5214,10 @@ def _build_runtime_diagnostics_payload(
         "source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
         "source_bundle_sha256": bundle_sha256,
         "source_bundle_complete": bundle_complete,
+        "app_script_execution_started_at_utc": (
+            str(attestation.get("app_script_execution_started_at_utc") or "").strip()
+            or "NOT_PROVEN"
+        ),
     }
     return "\n".join(
         [
@@ -7202,6 +7206,13 @@ def _render_public_runtime_identity_probe() -> bool:
 
 
 def run_app() -> None:
+    # This is the current Streamlit script-run timestamp, not the long-lived
+    # Python server process birth time. It advances on each full app rerun.
+    app_script_execution_started_at_utc = (
+        datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
     # The public runtime probe returns before Auth, conversation hydration,
     # provider setup, or any normal application lifecycle.
     if _render_public_runtime_identity_probe():
@@ -7226,6 +7237,15 @@ def run_app() -> None:
                 "observed_git_commit_source": "runtime_attestation_error",
             }
         st.session_state["_hotfix16430_runtime_attestation"] = runtime_attestation
+    # Keep script execution time independent from Linux process_started_at_utc.
+    # The attestation cache may be reused when PID/checkout are unchanged, but this
+    # timestamp must describe the current script run rather than the old cache age.
+    runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation")
+    if not isinstance(runtime_attestation, dict):
+        runtime_attestation = {}
+    runtime_attestation = dict(runtime_attestation)
+    runtime_attestation["app_script_execution_started_at_utc"] = app_script_execution_started_at_utc
+    st.session_state["_hotfix16430_runtime_attestation"] = runtime_attestation
     # HOTFIX164.19: intercept the forensic page before normal state hydration,
     # health checks, provider configuration, context rebuilding, or audit tests.
     if st.session_state.get("_hotfix16422_read_only_mode"):
