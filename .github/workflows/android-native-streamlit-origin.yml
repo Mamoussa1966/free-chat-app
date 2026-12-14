@@ -10,6 +10,7 @@ on:
       - "tests/test_android_update_contract.py"
       - ".github/workflows/android-native-streamlit-origin.yml"
       - ".github/scripts/verify_android_app_native_host.py"
+      - ".github/scripts/verify_hosted_streamlit_runtime_sha.py"
 
 permissions:
   contents: read
@@ -50,3 +51,26 @@ jobs:
           path: artifacts/android-native-streamlit-origin/
           if-no-files-found: ignore
           retention-days: 7
+
+  live-runtime-sha:
+    name: Verify live Streamlit runtime SHA against Production HEAD
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install isolated browser
+        run: |
+          python -m pip install --disable-pip-version-check "playwright==1.64.1"
+          python -m playwright install --with-deps chromium
+
+      - name: Read live runtime identity and compare with current protected Production HEAD
+        run: python .github/scripts/verify_hosted_streamlit_runtime_sha.py
