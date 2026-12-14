@@ -43,10 +43,10 @@ All relevant PR-head checks completed:
 ## Exact Production post-merge acceptance
 
 All completed workflows on exact Production SHA `e03dd75b3c5037ec3b69e7271a84022a2f3c3d98` are **SUCCESS**:
-- AI Council CI #49262002049; artifact #16738047118, digest `sha256:3256b3a4c555a5c3afa654ca2fe732132f0a74fc70527a9beb55df8d8077edc8`.
-- HOTFIX164.15 #49262002171; artifact #16738692475, digest `sha256:092075de73476966364b392dc0a2bd47f28012e3bd0c257cb661ca5df9a39f83`. The publication-only job was skipped by its final-closure condition.
-- HOTFIX164.16 #49262002032; artifact #16737899911, digest `sha256:41af2c9daebf859fa9219734cafb4542a55e7b543635e9ba3bed82f44b99ebab`.
-- HOTFIX164.17 #49262002080; artifact #16736684822, digest `sha256:ed475f65010ba5933ed6586ad277964c82f7d20243728a756616e94882d87389`.
+- AI Council CI #49262002049 SUCCESS — 1,335 passed / 3 skipped; artifact #16738047118, digest `sha256:3256b3a4c555a5c3afa654ca2fe732132f0a74fc70527a9beb55df8d8077edc8`.
+- HOTFIX164.15 #49262002171 SUCCESS — 1,335 passed / 3 skipped; artifact #16738692475, digest `sha256:092075de73476966364b392dc0a2bd47f28012e3bd0c257cb661ca5df9a39f83`. The publication-only job was skipped by its final-closure condition.
+- HOTFIX164.16 #49262002032 SUCCESS — 1,335 passed / 3 skipped; artifact #16737899911, digest `sha256:41af2c9daebf859fa9219734cafb4542a55e7b543635e9ba3bed82f44b99ebab`.
+- HOTFIX164.17 #49262002080 SUCCESS — 1,335 passed / 3 skipped; artifact #16736684822, digest `sha256:ed475f65010ba5933ed6586ad277964c82f7d20243728a756616e94882d87389`.
 - Mobile UI #49262002181: **SUCCESS**, phone viewport passed; its Auth sub-job was skipped by the post-merge workflow condition.
 - Voice #49262002149: **SUCCESS**.
 
