@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-14",
-  "snapshot_version": "2026-12-14.5",
+  "snapshot_version": "2026-12-14.6",
   "purpose": "Synchronize PR #281 phase-2 responsive main-room UX polish, exact Production merge, and post-merge acceptance. Documentation/evidence branch only; Production code already promoted by authorized PR.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -5319,5 +5319,86 @@
   "provider_api_calls": 0,
   "paid_operations": 0,
   "cloudflare_worker_or_account_mutations": 0,
-  "secrets_permissions_billing_dns_tls_changes": 0
+  "secrets_permissions_billing_dns_tls_changes": 0,
+  "supplemental_pr285_runtime_probe_diagnostic": {
+    "key": "supplemental_pr285_runtime_probe_diagnostic_20261214",
+    "status": "CLOSED_UNMERGED_ANONYMOUS_HOSTING_BOUNDARY_CONFIRMED_RUNTIME_SHA_NOT_PROVEN",
+    "production_sha": "6302a5343612be05c8176b1d28e3d7f48d93373f",
+    "pr284_production_change": {
+      "status": "CLOSED_MERGED",
+      "feature_head": "5be0cdd975db16581989b664203b20160ecf1e7c",
+      "merge_sha": "6302a5343612be05c8176b1d28e3d7f48d93373f",
+      "scope": "Public-safe ?runtime_probe=1 route before Auth; outputs only Git/source hashes; no session/conversation/secrets/provider calls."
+    },
+    "diagnostic_pr": {
+      "pr": 285,
+      "status": "CLOSED_UNMERGED",
+      "closed_at_utc": "2026-12-14T09:49:31Z",
+      "closed_head": "9684fb4f4801e6490b72ba88d8f95a8649a2e57f",
+      "feature_branch": "diagnostics/runtime-probe-live-page-state-20261214",
+      "post_close_tip": "f5cf59867fc59aa4d7434d4fc499372a5b0e7ec0",
+      "post_close_commits_unmerged": [
+        "b6d9ba016615b23694a9eac4ce7084eb94c171fe",
+        "f5cf59867fc59aa4d7434d4fc499372a5b0e7ec0"
+      ],
+      "pr286_duplicate": "CLOSED_UNMERGED"
+    },
+    "evidence": {
+      "initial_runtime_run": 49254015298,
+      "first_diagnostic_rate_limit_run": 49256262874,
+      "followup_shell_probe_run": 49256637652,
+      "final_diagnostic_run": 49257729720,
+      "final_diagnostic_artifact": 16736516870,
+      "final_diagnostic_artifact_digest": "sha256:c31b6318a8feaa872a9fc1c19d3473e3660fb518945607f9f6bc73730de40302",
+      "paired_shell_artifact": 16735573167,
+      "final_pr_ci_run": 49257729508,
+      "final_pr_ci_result": "SUCCESS",
+      "shell_acceptance_result": "SUCCESS"
+    },
+    "observations": {
+      "production_head_before_and_after": "6302a5343612be05c8176b1d28e3d7f48d93373f",
+      "health_http_status": 200,
+      "health_status": "ok",
+      "root_http_status": 200,
+      "probe_http_status": 200,
+      "runtime_probe_query_preserved_after_redirect": true,
+      "final_document_title": "AI Council — Free Cascade · Streamlit",
+      "root_element_present": true,
+      "streamlit_app_container_present": false,
+      "runtime_identity_schema_marker_present": false,
+      "stylesheet_responses_all_200": true,
+      "failed_stylesheets": 0,
+      "page_errors": 0,
+      "console_errors": 9,
+      "hosting_redirect_chain": [
+        "/",
+        "share.streamlit.io/-/auth/app",
+        "/-/login",
+        "/"
+      ],
+      "page_text_sha256": "5bf27e74a9b1c80af9d496985d8d3593e7ae19b4ee3a74c6b838c1027b0c8a8f",
+      "runtime_sha": "NOT_PROVEN",
+      "source_bundle_sha256": "NOT_PROVEN",
+      "runtime_mismatch_proven": false
+    },
+    "root_cause_classification": "ANONYMOUS_STREAMLIT_COMMUNITY_CLOUD_HOSTING_LOGIN_BOUNDARY_BEFORE_PYTHON_RUNTIME",
+    "conclusion": "The anonymous browser reaches the Streamlit Community Cloud hosting shell and is redirected through the hosting login layer before the Python app runtime mounts. The query survives; loss of runtime_probe is not the cause. This does not prove a stale SHA, source mismatch, or broken authenticated-owner UI.",
+    "next_required_delta": "Existing advanced in-app runtime report from an authenticated owner session; compare observed_git_commit_sha and source_bundle_sha256 with Production HEAD. No screenshot, Streamlit sharing/privacy change, or Cloudflare dashboard action is required.",
+    "report_path": "evidence/continuation/20261214-streamlit-runtime-access-boundary-pr285.md",
+    "report_sha256": "41b69b8376de233156eeb247c44be3ebc334dc7390bf4c4f4dab8449fad2b7a0",
+    "report_commit": "cb7c3a546c9eacf8b3f4454e300ca091f587d0b8",
+    "report_sidecar_commit": "b75a31984ab4fc69e59bf71eb49fd16e3f80fc03",
+    "prior_issue_79_checkpoint": 7694515323,
+    "cloudflare_action_required": false,
+    "no_application_or_production_change": true,
+    "provider_api_calls": 0,
+    "database_auth_rls_mutations": 0,
+    "cloudflare_worker_or_account_mutations": 0,
+    "secrets_permissions_billing_dns_tls_changes": 0,
+    "android_version": "1.0.24",
+    "no_apk_rebuild": true,
+    "strict_zero_dollar": true,
+    "owner_release_decision": "PUBLIC BETA — GO",
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS"
+  }
 }
