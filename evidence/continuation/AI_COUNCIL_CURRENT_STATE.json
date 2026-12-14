@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-14",
-  "snapshot_version": "2026-12-14.2",
-  "purpose": "Synchronize PR #277 primary-room UX root-cause correction, exact Production merge, post-merge acceptance, and durable evidence. Evidence records only; Production source already promoted by authorized PR.",
+  "snapshot_version": "2026-12-14.3",
+  "purpose": "Synchronize PR #281 phase-2 responsive main-room UX polish, exact Production merge, and post-merge acceptance. Documentation/evidence branch only; Production code already promoted by authorized PR.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261202-1a9af6d-live-gate-review",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "0e4e14c3a716017d653134f3334eb4d364a3bfcb",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7691467115,
+    "latest_issue_comment_before_this_snapshot": 7692157270,
     "precedence": "PR #133 is CLOSED / MERGED to Production at 1e05566382c54d7fbd7800e3573ba61d23901768. The existing Gemini Free-tier confirmation + configured key + allowlisted candidates are backwards-compatible again. Owner-supplied live preflight captured 2026-12-07T17:46:54.932375Z confirms Gemini seat 2 locally eligible with four approved models; no provider or network request was sent. The preflight does not include a Runtime checkout SHA, so the exact hosted process/SHA match after this production commit remains separately NOT_ATTESTED. Cloudflare account-wide $0 / Free entitlement remains NOT INDEPENDENTLY VERIFIED; Controlled Account report remains PARTIAL_UNVERIFIED. Owner decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -47,27 +47,27 @@
       "latest_cloudflare_reference": "Existing Current State G9 residual remains PARTIAL_UNVERIFIED on report Production SHA 0adccfcd8a321ef0ace7748c83f29140eb346b99; no new Cloudflare probe or test was run for this URL-reference task."
     },
     "latest_issue_79_comment_before_this_snapshot": 7579895669,
-    "baseline_update_commit": "99f81dc0b43d2c4f59c9b5f1776dc4abdda8cb76",
+    "baseline_update_commit": "24ea62a58f22eaa02c94bd64ca3220273839247d",
     "continuity_protocol_update_commit": "c56c184ff37fcc59fa87729f73990c3c4f084623",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "80358e15c0b0a6a98484e7505a41ec28d11cd77c",
-    "latest_issue_79_comment_id": 7691467115,
+    "latest_issue_79_comment_id": 7692157270,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
     "report_sha256": "327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f",
     "latest_issue_comment_before_snapshot": 7598425430,
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
-    "latest_baseline_blob_sha_after_sync": "4c2f0741099a5d8aae24e9e55ab1f5ef525538ab",
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7692157270",
+    "latest_baseline_blob_sha_after_sync": "5fa97e5a8bac390a214bc49e5d7c72d99b6203a8",
     "latest_continuity_protocol_blob_sha_after_sync": "c75890c0ef26c8609e55c2763e91872a0d60ac54",
     "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
-    "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
-    "latest_report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
-    "latest_report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
+    "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7692157270",
+    "latest_report_path": "evidence/continuation/20261214-pr281-responsive-main-room-polish-acceptance.md",
+    "latest_report_sha256": "a577bdb4edb265f8e96deb1844f1ed5d6598eea247d0bc3f49a200713b884a05",
     "latest_report_commit": "4f0b13d26b48f4c1a93c9848df9e2cd62e04c256",
     "latest_report_sidecar_commit": "9ac2b11dca13321cbaaf52e90f8d1920872109a7",
-    "production_head_rechecked_after_records": "e2df2273d889453c834d34652af7b00e25fdc1c6",
+    "production_head_rechecked_after_records": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
     "documentation_only": true,
     "production_mutation": false,
     "workflows_dispatched_or_rerun": false,
@@ -83,15 +83,15 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "e2df2273d889453c834d34652af7b00e25fdc1c6",
+    "head": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 277,
+    "latest_merged_pr": 281,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "e2df2273d889453c834d34652af7b00e25fdc1c6",
-    "merged_at_utc": "2026-12-14T07:42:18Z",
-    "feature_head": "6f027661184c86b0a628b3cf286e773d28c13498",
-    "previous_head": "1c608133288e23b55ff4f22313339097a1a0f587",
-    "summary": "PR #277 corrected the first-use Council room: empty provider seats no longer allocate 500px blank cards, and the main text composer/Send form now renders before optional voice and saved response rooms. Exact Production branch ref matches the squash merge SHA."
+    "merge_commit": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
+    "merged_at_utc": "2026-12-14T08:17:xxZ",
+    "feature_head": "6552d28dc700479d88c9d6b1b03f852377c66ca0",
+    "previous_head": "e2df2273d889453c834d34652af7b00e25fdc1c6",
+    "summary": "PR #281 completed responsive main-room polish: mobile attachments/voice are collapsed by default, desktop artwork is centered and capped at 520px, internal seat numbers and default technical metadata clutter are removed, and phone/desktop first-fold acceptance passes. Exact Production branch ref matches the squash merge SHA."
   },
   "exact_head_checks": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -1253,6 +1253,25 @@
       "issue79_main_checkpoint_comment_id": 7691405679,
       "issue79_digest_correction_comment_id": 7691467115,
       "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115"
+    },
+    {
+      "key": "primary_room_ux_phase2_20261214",
+      "status": "CLOSED_PR281_MERGED_ALL_EXACT_PRODUCTION_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-14",
+      "pr": 281,
+      "feature_head": "6552d28dc700479d88c9d6b1b03f852377c66ca0",
+      "production_sha": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
+      "result": "Phase-2 UX: mobile 390x844 first-fold Send and desktop 1365x900 both passed; optional voice and direct attachments collapsed; provider provenance moved into collapsed details; desktop artwork cap 520px. All six Production post-merge workflows PASS.",
+      "report_path": "evidence/continuation/20261214-pr281-responsive-main-room-polish-acceptance.md",
+      "report_sha256": "a577bdb4edb265f8e96deb1844f1ed5d6598eea247d0bc3f49a200713b884a05",
+      "report_sidecar_commit": "9a3fbb6b5e60eb5b619c9e9e970f69e1a08d1955",
+      "issue79_comment_id": 7692157270,
+      "do_not_repeat_successful_checks_without_relevant_change": true,
+      "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED",
+      "no_apk_rebuild_or_version_bump": true,
+      "strict_zero_dollar": true,
+      "no_closed_gate_reopen": true
     }
   ],
   "zero_cost_and_safety": {
@@ -1310,19 +1329,38 @@
   },
   "current_user_visible_summary": {
     "recorded_on": "2026-12-14",
-    "production_sha": "e2df2273d889453c834d34652af7b00e25fdc1c6",
-    "latest_merged_pr": 277,
-    "main_room_ux": "CLOSED_PR277_MERGED_AND_EXACT_PRODUCTION_CHECKS_PASS",
-    "root_cause": "PR #120 rendered _render_agent_rooms() before the main text composer; empty seat/user rooms reserved fixed 500px panels. Sidebar/branding PRs did not correct the order.",
-    "corrective_pr": 277,
-    "corrective_feature_head": "6f027661184c86b0a628b3cf286e773d28c13498",
-    "corrective_merge": "e2df2273d889453c834d34652af7b00e25fdc1c6",
-    "primary_composer_precedes_voice": true,
-    "empty_provider_panels_hidden": true,
-    "mobile_acceptance": "PASS_390x844",
-    "postmerge_ci": "1327 passed / 3 skipped",
-    "android_release": "android-v1.0.24 — UNCHANGED; no APK rebuild/publication",
-    "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED; automated checks validate source in test environment only",
+    "production_sha": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
+    "latest_merged_pr": 281,
+    "main_room_ux": "CLOSED_PR277_AND_PR281_MERGED_ALL_EXACT_PRODUCTION_CHECKS_PASS",
+    "phase1": {
+      "pr": 277,
+      "production_sha": "e2df2273d889453c834d34652af7b00e25fdc1c6",
+      "result": "Empty provider cards hidden; primary composer/Send precede optional voice and result rooms."
+    },
+    "phase2": {
+      "pr": 281,
+      "feature_head": "6552d28dc700479d88c9d6b1b03f852377c66ca0",
+      "production_sha": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
+      "desktop_brand": "ORIGINAL_ARTWORK_CENTERED_IN_MAIN_PANE_MAX_WIDTH_520PX",
+      "mobile_brand": "FULL_WIDTH_UNCROPPED",
+      "mobile_first_fold": "PASS_390x844_COMPOSER_AND_SEND_VISIBLE",
+      "desktop_first_fold": "PASS_1365x900_COMPOSER_AND_SEND_VISIBLE",
+      "optional_voice": "COLLAPSED_BY_DEFAULT",
+      "optional_direct_attachments": "COLLAPSED_WITHIN_FORM; still submits",
+      "response_provenance": "COLLAPSED_PER_RESULT",
+      "seat_numbers": "REMOVED_FROM_VISIBLE_HEADINGS"
+    },
+    "postmerge_checks": {
+      "ai_council_ci": 49242630697,
+      "mobile_ui": 49242630774,
+      "voice": 49242630669,
+      "hotfix16415": 49242630668,
+      "hotfix16416": 49242630718,
+      "hotfix16417": 49242630671
+    },
+    "postmerge_test_result": "1329 passed / 3 skipped in AI Council CI and each HOTFIX164.15/.16/.17; Mobile 2 passed (phone and desktop); Voice 2 passed; isolated local RLS and Auth browser checks passed at PR head.",
+    "android_release": "android-v1.0.24 — unchanged; no APK rebuild/publication",
+    "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED; browser/CI tests use local app and do not prove hosted process activation",
     "owner_release_decision": "PUBLIC BETA — GO",
     "g9": "CLOSED_PASS_WITH_RECORDED_RESIDUALS",
     "strict_zero_dollar": true
@@ -1558,7 +1596,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7691467115,
+  "latest_issue_79_comment_id": 7692157270,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2387,7 +2425,7 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "99f81dc0b43d2c4f59c9b5f1776dc4abdda8cb76",
+  "baseline_update_commit": "24ea62a58f22eaa02c94bd64ca3220273839247d",
   "continuity_protocol_update_commit": "040c97105d068c282a258344126bfd7230a007a7",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -3150,7 +3188,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7691467115,
+  "latest_issue_comment_id": 7692157270,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4078,53 +4116,50 @@
   },
   "latest_record_sync": {
     "date": "2026-12-14",
-    "status": "SYNCHRONIZED_PR277_PRIMARY_ROOM_UX_ROOT_CAUSE_MERGED_AND_POSTMERGE_CHECKS_PASS",
-    "production_sha": "e2df2273d889453c834d34652af7b00e25fdc1c6",
-    "pre_change_production_sha": "1c608133288e23b55ff4f22313339097a1a0f587",
-    "pr": 277,
-    "feature_head": "6f027661184c86b0a628b3cf286e773d28c13498",
-    "issue_79_comment_id": 7691467115,
-    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
-    "baseline_blob_after_sync": "4c2f0741099a5d8aae24e9e55ab1f5ef525538ab",
-    "baseline_update_commit": "99f81dc0b43d2c4f59c9b5f1776dc4abdda8cb76",
-    "standalone_report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
-    "standalone_report_sha256": "ac441825f849d068dc151d926cc5b61a638d790fcdbe9b568451c1f77b955105",
-    "report_commit": "20cdec4759e3defa400a1c74da5626b7c10d42ae",
-    "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff",
+    "status": "SYNCHRONIZED_PR281_PHASE2_RESPONSIVE_MAIN_ROOM_UX_MERGED_AND_ALL_POSTMERGE_CHECKS_PASS",
+    "production_sha": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
+    "pre_change_production_sha": "e2df2273d889453c834d34652af7b00e25fdc1c6",
+    "pr": 281,
+    "feature_head": "6552d28dc700479d88c9d6b1b03f852377c66ca0",
+    "issue_79_comment_id": 7692157270,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7692157270",
+    "baseline_blob_after_sync": "5fa97e5a8bac390a214bc49e5d7c72d99b6203a8",
+    "baseline_update_commit": "24ea62a58f22eaa02c94bd64ca3220273839247d",
+    "standalone_report_path": "evidence/continuation/20261214-pr281-responsive-main-room-polish-acceptance.md",
+    "standalone_report_sha256": "a577bdb4edb265f8e96deb1844f1ed5d6598eea247d0bc3f49a200713b884a05",
+    "report_commit": "6863c5bc37c4bd043bc57c272268b92dfa89cc64",
+    "report_sidecar_commit": "9a3fbb6b5e60eb5b619c9e9e970f69e1a08d1955",
     "feature_head_checks": {
-      "ai_council_ci": 49237042510,
-      "mobile_ui": 49237042489,
-      "voice": 49237042507,
-      "isolated_local_rls": 49237042645,
-      "push_ci": 49237036063,
-      "dependabot": 49237042600
+      "ai_council_ci": 49242026644,
+      "mobile_ui": 49242026665,
+      "voice": 49242026632,
+      "isolated_local_rls": 49242026603,
+      "dependabot": 49242026725
     },
     "production_postmerge_checks": {
-      "ai_council_ci": 49237487424,
-      "mobile_ui": 49237487364,
-      "voice": 49237487354,
-      "hotfix16415": 49237487317,
-      "hotfix16416": 49237487416,
-      "hotfix16417": 49237487302
+      "ai_council_ci": 49242630697,
+      "mobile_ui": 49242630774,
+      "voice": 49242630669,
+      "hotfix16415": 49242630668,
+      "hotfix16416": 49242630718,
+      "hotfix16417": 49242630671
     },
-    "postmerge_test_result": "1327 passed / 3 skipped for AI Council CI and each HOTFIX164.15/.16/.17 run; mobile 1 passed at 390x844; voice 2 passed",
+    "postmerge_test_result": "1329 passed / 3 skipped in AI Council CI and each HOTFIX164.15/.16/.17; Mobile 2 passed (phone/desktop); Voice 2 passed. Auth and isolated local RLS passed at feature head.",
     "artifact_ids": [
-      16728316233,
-      16726873518,
-      16726429559,
-      16726439651
+      16730520254,
+      16730086883,
+      16730126698,
+      16730272267
     ],
+    "candidate_zip_sha256": "cbcdae4fb17f39e8717eb414dfb8c27f0d216fdec5959d3a742dd88b6444c546",
     "strict_zero_dollar": true,
-    "production_mutation": "Authorized PR #277 merge only",
+    "production_mutation": "Authorized PR #281 merge only",
     "android_apk_rebuild": false,
     "provider_api_calls": 0,
     "production_db_auth_rls_changes": 0,
     "worker_or_billing_changes": 0,
     "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED",
-    "closed_gates_reopened": false,
-    "report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
-    "issue_79_main_checkpoint_comment_id": 7691405679,
-    "issue_79_digest_correction_comment_id": 7691467115
+    "closed_gates_reopened": false
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4713,47 +4748,78 @@
     "latest_issue_comment_id": 7669259912
   },
   "latest_task": {
-    "key": "primary_room_ux_20261214",
-    "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
+    "key": "primary_room_ux_phase2_20261214",
+    "status": "CLOSED_PR281_MERGED_ALL_EXACT_PRODUCTION_CHECKS_PASS",
     "owner_authorization": "Owner explicitly authorized creation, merge and deployment needed for the main-room UX objective.",
-    "pr": 277,
+    "pr": 281,
     "pr_state": "CLOSED_MERGED",
-    "pre_change_production_sha": "1c608133288e23b55ff4f22313339097a1a0f587",
-    "feature_head": "6f027661184c86b0a628b3cf286e773d28c13498",
-    "production_sha": "e2df2273d889453c834d34652af7b00e25fdc1c6",
-    "root_cause": "PR #120 placed _render_agent_rooms() before the main message form, and empty user/provider rooms reserved 500px. Later sidebar/brand PRs did not change this ordering.",
-    "correction": "Hide empty provider cards; use content-height empty panels; render participant selection then main text composer/Send, then optional voice/result rooms.",
+    "pre_change_production_sha": "e2df2273d889453c834d34652af7b00e25fdc1c6",
+    "feature_head": "6552d28dc700479d88c9d6b1b03f852377c66ca0",
+    "production_sha": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
+    "root_cause": "PR #277 proved composer order but did not prove Send inside first phone viewport or desktop behavior. The visible direct uploader added ~160px below textarea; the oversized desktop artwork pushed Send below 900px. The desktop test initially compared main-pane centering against the full viewport.",
+    "correction": "Collapse direct attachments in the form, retain submission behavior; reduce desktop artwork cap from 680 to 520px in main pane; collapse voice; simplify headings and hide seat IDs; move provenance into collapsed details; add phone and desktop first-fold assertions.",
     "files_changed": [
       "main.py",
       "tests/browser/test_mobile_acceptance.py",
       "tests/test_council_mobile_ux.py"
     ],
-    "postmerge_runs": [
-      49237487424,
-      49237487364,
-      49237487354,
-      49237487317,
-      49237487416,
-      49237487302
+    "premerge_checks": {
+      "ai_council_ci": 49242026644,
+      "mobile_ui": 49242026665,
+      "voice": 49242026632,
+      "isolated_local_rls": 49242026603
+    },
+    "premerge_results": {
+      "ai_council_ci": "SUCCESS; 1329 passed / 3 skipped",
+      "mobile_ui": "SUCCESS; 2 passed; phone 390x844 and desktop 1365x900",
+      "auth_browser": "SUCCESS; 2 passed",
+      "voice": "SUCCESS; 2 passed",
+      "isolated_local_rls": "SUCCESS; local migrations and council_conversations_rls.test.sql all successful"
+    },
+    "production_postmerge_runs": [
+      49242630697,
+      49242630774,
+      49242630669,
+      49242630668,
+      49242630718,
+      49242630671
     ],
-    "result": "All six Production post-merge workflows SUCCESS; AI Council CI and HOTFIX164.15/.16/.17 each 1,327 passed / 3 skipped; Mobile 1 passed; Voice 2 passed.",
-    "report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
-    "report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
-    "issue79_comment_id": 7691467115,
-    "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
-    "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED; do not claim live process activation from CI alone",
+    "postmerge_results": "All six workflows SUCCESS. CI and HOTFIX164.15/.16/.17 each 1329 passed / 3 skipped; Mobile 2 passed; Voice 2 passed.",
+    "artifacts": {
+      "ai_ci": {
+        "id": 16730520254,
+        "digest": "sha256:5d89ee7774c9b723039a1675f7580309924568b995c9046df71efac451969261",
+        "candidate_zip_sha256": "cbcdae4fb17f39e8717eb414dfb8c27f0d216fdec5959d3a742dd88b6444c546"
+      },
+      "hotfix16415": {
+        "id": 16730086883,
+        "digest": "sha256:ac671360deb82f58ac49eff0ff2af68b4ec2deb400ac5d72067990b0e6e27f9d"
+      },
+      "hotfix16416": {
+        "id": 16730126698,
+        "digest": "sha256:dcfd40459771ea6745c13fcf9ea3eb351d18e016b1ecda701790246eb2139acd"
+      },
+      "hotfix16417": {
+        "id": 16730272267,
+        "digest": "sha256:badce0eec12a6fe3c0cac71a1053332136de587ba018f81a35dd3f55a6f9a462"
+      }
+    },
+    "report_path": "evidence/continuation/20261214-pr281-responsive-main-room-polish-acceptance.md",
+    "report_sha256": "a577bdb4edb265f8e96deb1844f1ed5d6598eea247d0bc3f49a200713b884a05",
+    "report_commit": "6863c5bc37c4bd043bc57c272268b92dfa89cc64",
+    "report_sidecar_commit": "9a3fbb6b5e60eb5b619c9e9e970f69e1a08d1955",
+    "issue79_comment_id": 7692157270,
+    "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7692157270",
+    "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED; CI and Playwright use a local app instance",
     "no_apk_rebuild": true,
     "android_version": "1.0.24 unchanged",
     "strict_zero_dollar": true,
     "provider_api_calls": 0,
-    "no_production_database_auth_rls_mutation": true,
-    "no_cloudflare_worker_secret_permission_billing_change": true,
-    "no_closed_gate_reopen": true,
-    "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff",
-    "issue79_main_checkpoint_comment_id": 7691405679,
-    "digest_correction_comment_id": 7691467115
+    "production_database_changes": 0,
+    "cloudflare_worker_secrets_permissions_billing_changes": 0,
+    "no_closed_gate_reopen": true
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7692157270",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -4872,7 +4938,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7692157270",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -4913,8 +4979,8 @@
     "strict_zero_dollar": true
   },
   "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
-  "latest_report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
-  "latest_report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
+  "latest_report_path": "evidence/continuation/20261214-pr281-responsive-main-room-polish-acceptance.md",
+  "latest_report_sha256": "a577bdb4edb265f8e96deb1844f1ed5d6598eea247d0bc3f49a200713b884a05",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -4955,5 +5021,77 @@
     "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff",
     "issue79_main_checkpoint_comment_id": 7691405679,
     "digest_correction_comment_id": 7691467115
+  },
+  "primary_room_ux_phase2_20261214": {
+    "key": "primary_room_ux_phase2_20261214",
+    "status": "CLOSED_PR281_MERGED_ALL_EXACT_PRODUCTION_CHECKS_PASS",
+    "owner_authorization": "Owner explicitly authorized creation, merge and deployment needed for the main-room UX objective.",
+    "pr": 281,
+    "pr_state": "CLOSED_MERGED",
+    "pre_change_production_sha": "e2df2273d889453c834d34652af7b00e25fdc1c6",
+    "feature_head": "6552d28dc700479d88c9d6b1b03f852377c66ca0",
+    "production_sha": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
+    "root_cause": "PR #277 proved composer order but did not prove Send inside first phone viewport or desktop behavior. The visible direct uploader added ~160px below textarea; the oversized desktop artwork pushed Send below 900px. The desktop test initially compared main-pane centering against the full viewport.",
+    "correction": "Collapse direct attachments in the form, retain submission behavior; reduce desktop artwork cap from 680 to 520px in main pane; collapse voice; simplify headings and hide seat IDs; move provenance into collapsed details; add phone and desktop first-fold assertions.",
+    "files_changed": [
+      "main.py",
+      "tests/browser/test_mobile_acceptance.py",
+      "tests/test_council_mobile_ux.py"
+    ],
+    "premerge_checks": {
+      "ai_council_ci": 49242026644,
+      "mobile_ui": 49242026665,
+      "voice": 49242026632,
+      "isolated_local_rls": 49242026603
+    },
+    "premerge_results": {
+      "ai_council_ci": "SUCCESS; 1329 passed / 3 skipped",
+      "mobile_ui": "SUCCESS; 2 passed; phone 390x844 and desktop 1365x900",
+      "auth_browser": "SUCCESS; 2 passed",
+      "voice": "SUCCESS; 2 passed",
+      "isolated_local_rls": "SUCCESS; local migrations and council_conversations_rls.test.sql all successful"
+    },
+    "production_postmerge_runs": [
+      49242630697,
+      49242630774,
+      49242630669,
+      49242630668,
+      49242630718,
+      49242630671
+    ],
+    "postmerge_results": "All six workflows SUCCESS. CI and HOTFIX164.15/.16/.17 each 1329 passed / 3 skipped; Mobile 2 passed; Voice 2 passed.",
+    "artifacts": {
+      "ai_ci": {
+        "id": 16730520254,
+        "digest": "sha256:5d89ee7774c9b723039a1675f7580309924568b995c9046df71efac451969261",
+        "candidate_zip_sha256": "cbcdae4fb17f39e8717eb414dfb8c27f0d216fdec5959d3a742dd88b6444c546"
+      },
+      "hotfix16415": {
+        "id": 16730086883,
+        "digest": "sha256:ac671360deb82f58ac49eff0ff2af68b4ec2deb400ac5d72067990b0e6e27f9d"
+      },
+      "hotfix16416": {
+        "id": 16730126698,
+        "digest": "sha256:dcfd40459771ea6745c13fcf9ea3eb351d18e016b1ecda701790246eb2139acd"
+      },
+      "hotfix16417": {
+        "id": 16730272267,
+        "digest": "sha256:badce0eec12a6fe3c0cac71a1053332136de587ba018f81a35dd3f55a6f9a462"
+      }
+    },
+    "report_path": "evidence/continuation/20261214-pr281-responsive-main-room-polish-acceptance.md",
+    "report_sha256": "a577bdb4edb265f8e96deb1844f1ed5d6598eea247d0bc3f49a200713b884a05",
+    "report_commit": "6863c5bc37c4bd043bc57c272268b92dfa89cc64",
+    "report_sidecar_commit": "9a3fbb6b5e60eb5b619c9e9e970f69e1a08d1955",
+    "issue79_comment_id": 7692157270,
+    "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7692157270",
+    "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED; CI and Playwright use a local app instance",
+    "no_apk_rebuild": true,
+    "android_version": "1.0.24 unchanged",
+    "strict_zero_dollar": true,
+    "provider_api_calls": 0,
+    "production_database_changes": 0,
+    "cloudflare_worker_secrets_permissions_billing_changes": 0,
+    "no_closed_gate_reopen": true
   }
 }
