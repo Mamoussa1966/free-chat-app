@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -22,10 +23,8 @@ from playwright.sync_api import sync_playwright
 APP_URL = "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
 PROBE_URL = APP_URL + "?runtime_probe=1"
 HEALTH_URL = APP_URL.rstrip("/") + "/healthz"
-BRANCH_API = (
-    "https://api.github.com/repos/Mamoussa1966/free-chat-app/"
-    "branches/gitops-v0.4-final"
-)
+PRODUCTION_GIT_REMOTE = "https://github.com/Mamoussa1966/free-chat-app.git"
+PRODUCTION_BRANCH_REF = "refs/heads/gitops-v0.4-final"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
 BUNDLE_RE = re.compile(r"^[0-9a-f]{64}$", re.IGNORECASE)
 PROBE_SCHEMA = "ai-council-public-runtime-identity/v1"
@@ -49,9 +48,24 @@ def fetch_json(url: str, user_agent: str) -> tuple[int, dict]:
 
 
 def fetch_production_head() -> str:
-    status, payload = fetch_json(BRANCH_API, "ai-council-live-runtime-acceptance")
-    sha = str(payload.get("commit", {}).get("sha") or "").strip().lower()
-    if status != 200 or not SHA_RE.fullmatch(sha):
+    """Read the public Production ref using Git smart HTTP, not the rate-limited REST API."""
+    process = subprocess.run(
+        [
+            "git",
+            "ls-remote",
+            PRODUCTION_GIT_REMOTE,
+            PRODUCTION_BRANCH_REF,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=False,
+    )
+    if process.returncode != 0:
+        raise RuntimeError("PRODUCTION_BRANCH_GIT_LS_REMOTE_FAILED")
+    fields = process.stdout.strip().split()
+    sha = fields[0].lower() if len(fields) >= 2 and fields[1] == PRODUCTION_BRANCH_REF else ""
+    if not SHA_RE.fullmatch(sha):
         raise RuntimeError("PRODUCTION_BRANCH_SHA_UNAVAILABLE")
     return sha
 
