@@ -57,7 +57,7 @@ def local_council_app(tmp_path_factory):
                 "-m",
                 "streamlit",
                 "run",
-                str(ROOT / "main.py"),
+                str(ROOT / "app.py"),
                 "--server.headless=true",
                 f"--server.port={port}",
                 "--server.address=127.0.0.1",
@@ -167,6 +167,17 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             brand.wait_for(state="visible", timeout=45_000)
             brand_mark = brand.locator("img").first
             brand_mark.wait_for(state="visible", timeout=10_000)
+
+            # Exercise the exact deployed entrypoint. The main Council room must
+            # be the first view on phones; advanced settings remain user-openable.
+            sidebar = page.locator('[data-testid="stSidebar"]')
+            sidebar.wait_for(state="attached", timeout=10_000)
+            assert sidebar.get_attribute("data-collapsed") == "true", (
+                "The mobile app must start with its sidebar collapsed so it cannot "
+                "cover the main Council room."
+            )
+            assert page.locator('[data-testid="stMain"]').is_visible()
+
             mark_box = brand_mark.bounding_box()
             assert mark_box, "Approved full-width Council artwork has no visible box."
             artwork_metrics = brand_mark.evaluate(
