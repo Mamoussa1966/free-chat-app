@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 import re
 import time
 from urllib.request import Request, urlopen
@@ -34,13 +35,19 @@ def utc_now() -> str:
 
 
 def fetch_json(url: str, user_agent: str) -> tuple[int, dict]:
-    request = Request(
-        url,
-        headers={
-            "Accept": "application/json",
-            "User-Agent": user_agent,
-        },
-    )
+    headers = {
+        "Accept": "application/json",
+        "User-Agent": user_agent,
+    }
+    # The branch lookup is a read-only GitHub API request. Use the workflow's
+    # short-lived contents:read token to avoid anonymous shared-IP rate limits.
+    # Never forward this token to Streamlit health or runtime-probe URLs.
+    if url.startswith("https://api.github.com/"):
+        token = os.environ.get("GITHUB_TOKEN", "").strip()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+            headers["X-GitHub-Api-Version"] = "2022-11-28"
+    request = Request(url, headers=headers)
     with urlopen(request, timeout=20) as response:
         payload = json.loads(response.read(16_384).decode("utf-8"))
         return response.status, payload
