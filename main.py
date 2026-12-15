@@ -5368,7 +5368,6 @@ def _render_main_room_shell() -> None:
     st.html(
         """<style>
         :root {
-            --council-header-clearance: 3.75rem;
             --council-brand-height: 66.6667vw;
         }
         .block-container {
@@ -5411,7 +5410,31 @@ def _render_main_room_shell() -> None:
             content: "";
             display: block;
             width: 100%;
-            height: calc(var(--council-header-clearance) + var(--council-brand-height));
+            height: var(--council-brand-height);
+        }
+
+        /* Remove the empty Streamlit toolbar row from the vertical layout.
+           Keep the sidebar toggle floating above the logo so advanced sections
+           remain reachable while the brand artwork starts at y=0. */
+        header[data-testid="stHeader"] {
+            height: 0 !important;
+            min-height: 0 !important;
+            background: transparent !important;
+            pointer-events: none !important;
+            overflow: visible !important;
+            z-index: 1101 !important;
+        }
+        header[data-testid="stHeader"] [data-testid="stSidebarCollapseButton"],
+        [data-testid="stSidebarCollapsedControl"] {
+            position: fixed !important;
+            top: 8px !important;
+            left: 8px !important;
+            z-index: 1102 !important;
+            pointer-events: auto !important;
+            border-radius: 12px !important;
+            background: rgba(16, 26, 56, 0.78) !important;
+            color: #fff !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
         }
         /* Hide right-side developer/share actions while preserving the header
            and its left-side sidebar toggle for participant and history access. */
@@ -5425,7 +5448,7 @@ def _render_main_room_shell() -> None:
         .st-key-council-brand {
             /* Pin the original artwork below Streamlit's toolbar; all outer spacing is zero. */
             position: fixed !important;
-            top: var(--council-header-clearance) !important;
+            top: 0 !important;
             left: 0 !important;
             right: 0 !important;
             width: 100vw !important;
@@ -5503,9 +5526,9 @@ def _render_main_room_shell() -> None:
         @media (max-width: 768px) {
             /* Keep the Sidebar below the fixed artwork and its toolbar clearance. */
             section[data-testid="stSidebar"] {
-                top: calc(var(--council-header-clearance) + var(--council-brand-height)) !important;
-                height: calc(100dvh - var(--council-header-clearance) - var(--council-brand-height)) !important;
-                max-height: calc(100dvh - var(--council-header-clearance) - var(--council-brand-height)) !important;
+                top: var(--council-brand-height) !important;
+                height: calc(100dvh - var(--council-brand-height)) !important;
+                max-height: calc(100dvh - var(--council-brand-height)) !important;
             }
         }
         [data-testid="stCodeBlock"] {
