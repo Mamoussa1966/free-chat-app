@@ -12332,3 +12332,19 @@ Standalone report:
 - HOTFIX164.16 #49604223090: SUCCESS.
 - Post-merge Android API29 in-app acceptance #49604223243 / job #152755570147: IN_PROGRESS at this checkpoint; this run uses the exact Production script correction and the existing published v1.0.30 release.
 - Standalone root-cause report SHA-256: `18b6b82447776ecb67fcc043da655fca32eda6f7e6e6557ea07a3044a88b78c3`.
+
+
+---
+
+## PR #306/#307 and Android v1.0.31 — root-cause continuation — 2026-12-15
+
+- PR #306 merged at `7832211df0025920f8fd1dab74ed7db5503495df`: fixed a real WorkManager package-replacement re-registration defect by replacing `ExistingPeriodicWorkPolicy.KEEP` with `UPDATE`, with explicit enqueue result and WorkInfo diagnostics. Existing 12-hour cadence, 1-hour delay and connected-network constraint are unchanged.
+- Protected Production Android APK run #49617465724 published owner-signed Android v1.0.31 / versionCode31. APK SHA-256 `7149f92009c5e69bdf544cd16a86f0a3e391b1e2aac6765bcf4ab87f1e86c9cd`; owner cert SHA-256 `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`. Android15 artifact #16916657239 proves in-place v1.0.30→31 PASS plus Activity/window/Streamlit DOM/native refresh/WorkManager PASS (digest `sha256:be19d29ae6d4b56d25edad51eaf377bfe48d4f771007083512b4c32e6cd5bd6f`).
+- PR #307 merged at `46cc76048996669dcd88b01b4a132766663d5658`: harness now waits for terminal PackageInstaller SUCCESS, target version and exit of the exact old MainActivity PID, allowing a new process to deliver package/install callbacks. It changes two test files only; no application source or APK change.
+- Previous Production API29 run #49617465623 / job #152803267643 proves PackageInstaller actually installed versionCode31 (`PACKAGE_INSTALL_SUCCESS sessionId=1422424493`), old MainActivity PID3574, new callback PID3992. Its failure was the incorrect `pidof(PACKAGE)==empty` assertion, not an install failure.
+- Corrected API29 Production retest #49621495598 / job #152817753036 is IN_PROGRESS at this checkpoint. Do not claim closure before it reports terminal status and its artifact proves PackageInstaller success, exact new MainActivity PID, WorkManager UPDATE enqueue and actual JobScheduler SystemJobService registration.
+- PR #307 checks: CI #49620005837 PASS; Live Runtime Identity #49620005931 PASS; Android10 signer #49620006151 PASS; Dependabot compatibility SKIPPED. Post-merge Production CI #49621495398 and HOTFIX164.15/.16/.17 #49621495340/#49621495269/#49621495220 PASS.
+- Separate API23 smoke #49618538709 / job #152807111593 failed before any install tap: `UPDATE_CHECK_FAILED type=IOException`, zero taps and installed version remained30. No PackageInstaller session occurred; the precise HTTP cause was not retained. Do not classify it as an installer abort, TLS bypass, or reopen the previously closed API23 acceptance gate.
+- Current Production HEAD: `46cc76048996669dcd88b01b4a132766663d5658`; Android v1.0.31 remains published. Strict $0; no Worker/Cloudflare, TLS/DNS, secrets, permissions, billing, Auth/RLS/database, provider or user-data changes. Explicit in-app tap and Android confirmation remain mandatory. Same-signer in-place update does not require uninstall or data wipe.
+
+Standalone continuation report: `evidence/continuation/20261215-android-packageinstaller-root-cause-and-v1.0.30-release.md` (extended in the current commit).
