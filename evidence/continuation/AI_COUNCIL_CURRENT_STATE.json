@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
-  "snapshot_date": "2026-12-14",
-  "snapshot_version": "2026-12-14.15",
+  "snapshot_date": "2026-12-16",
+  "snapshot_version": "2026-12-16.1",
   "purpose": "Synchronize PR #297 live runtime identity timeout, current immutable Android v1.0.28 release/download URLs, and explicit no-new-APK distinction.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -71,88 +71,82 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "a07cd820384cc726b560e8e6b43647cb6c286520",
+    "head": "0561942854ba3e3944c9ff895deaf87763936018",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 297,
+    "latest_merged_pr": 311,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "a07cd820384cc726b560e8e6b43647cb6c286520",
-    "merged_at_utc": "2026-12-14T19:54:21Z",
-    "previous_head": "1d004ace8b457541428f18aea1e3f27b9543091b",
-    "summary": "PR #297 remains the latest merged Production change at a07cd820384cc726b560e8e6b43647cb6c286520. The owner supplied a fresh authenticated Streamlit runtime block proving that exact checkout, revision council-main-room-v2-20261214 and complete source bundle. The old-looking screen is now attributed to missing visible design styling in the retained default Streamlit widgets, not stale source activation. PR #298 is a focused UI-only draft and is not merged."
+    "merge_commit": "0561942854ba3e3944c9ff895deaf87763936018",
+    "merged_at_utc": "2026-12-15T23:09:39Z",
+    "previous_head": "577f59ab128d4e655e741ad55dde864bf8a8dbbc",
+    "summary": "PR #311 is the latest merged Production change at 0561942854ba3e3944c9ff895deaf87763936018. Android v1.0.33/versionCode 33 is publicly released. The owner supplied an authenticated Streamlit runtime diagnostic matching this Production SHA and a complete source bundle; process/PID/source-bundle facts remain owner-attested. Do not reclassify the separate anonymous Live Runtime Identity workflow TimeoutError as PASS. Prior closed acceptance gates remain closed."
   },
   "exact_head_checks": {
-    "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
-    "result": "PR287_POSTMERGE_CODE_ACCEPTANCE_SUCCESS; EXACT_PRODUCTION_LIVE_RUNTIME_PROBE_FAILED_ANONYMOUS_TIMEOUT; HOSTED_RUNTIME_SHA_AND_BUNDLE_NOT_PROVEN",
+    "head": "0561942854ba3e3944c9ff895deaf87763936018",
+    "result": "PR311_PRODUCTION_MERGED_ANDROID_V1_0_33_PUBLISHED_ALL_POSTMERGE_GATES_PASS_OWNER_RUNTIME_ATTESTED_EXACT_SHA_MATCH",
     "frozen_identity": "PASS",
     "production_postmerge_runs": [
       {
         "name": "AI Council CI",
-        "run_id": 49262002049,
-        "conclusion": "success",
-        "tests": "1335 passed / 3 skipped",
-        "artifact_id": 16738047118,
-        "artifact_digest": "sha256:3256b3a4c555a5c3afa654ca2fe732132f0a74fc70527a9beb55df8d8077edc8",
-        "candidate_zip_sha256": "b1e02c09cd3c076e37bfef394fc21316e668d387be04455b98ca4a0833529ac1"
-      },
-      {
-        "name": "HOTFIX164.15 Regression and Final Closure Gate",
-        "run_id": 49262002171,
-        "conclusion": "success",
-        "tests": "1335 passed / 3 skipped",
-        "artifact_id": 16738692475,
-        "artifact_digest": "sha256:092075de73476966364b392dc0a2bd47f28012e3bd0c257cb661ca5df9a39f83",
-        "publication_job": "skipped by final-closure condition"
-      },
-      {
-        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
-        "run_id": 49262002032,
-        "conclusion": "success",
-        "tests": "1335 passed / 3 skipped",
-        "artifact_id": 16737899911,
-        "artifact_digest": "sha256:41af2c9daebf859fa9219734cafb4542a55e7b543635e9ba3bed82f44b99ebab"
-      },
-      {
-        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
-        "run_id": 49262002080,
-        "conclusion": "success",
-        "tests": "1335 passed / 3 skipped",
-        "artifact_id": 16736684822,
-        "artifact_digest": "sha256:ed475f65010ba5933ed6586ad277964c82f7d20243728a756616e94882d87389"
-      },
-      {
-        "name": "Mobile UI acceptance browser smoke",
-        "run_id": 49262002181,
-        "conclusion": "success",
-        "phone_viewport": "PASS",
-        "auth_subjob": "skipped by post-merge workflow condition"
-      },
-      {
-        "name": "Voice virtual-microphone browser smoke",
-        "run_id": 49262002149,
+        "run_id": 49670851357,
         "conclusion": "success"
       },
       {
-        "name": "Isolated local Supabase RLS two-account tests",
-        "run_id": 49261643902,
+        "name": "HOTFIX164.15 Regression and Final Closure Gate",
+        "run_id": 49670851314,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.16 Bridge Runtime Evidence Closure",
+        "run_id": 49670851213,
+        "conclusion": "success"
+      },
+      {
+        "name": "HOTFIX164.17 Per-Request Bridge Runtime Proof",
+        "run_id": 49670851042,
         "conclusion": "success",
-        "scope": "local isolated stack; stopped"
+        "tests": "1347 passed / 3 skipped"
+      },
+      {
+        "name": "Catalog Download Visual Acceptance",
+        "run_id": 49670851134,
+        "conclusion": "success"
+      },
+      {
+        "name": "Voice virtual-microphone browser smoke",
+        "run_id": 49670851231,
+        "conclusion": "success"
+      },
+      {
+        "name": "Mobile UI acceptance browser smoke",
+        "run_id": 49670851221,
+        "conclusion": "success"
+      },
+      {
+        "name": "AI Council Android APK",
+        "run_id": 49670851209,
+        "conclusion": "success"
       }
     ],
+    "production_android_15": {
+      "job_id": 152995470622,
+      "conclusion": "success",
+      "artifact_id": 16942410811,
+      "artifact_sha256": "c879f9283dff70ca16cebeac0d6ef2c42a285f1e1fafb4475932078258d62d1b"
+    },
     "postmerge_live_runtime_workflow": {
-      "run_id": 49262002129,
-      "status": "completed",
-      "conclusion": "failure",
-      "reason": "TimeoutError after 19 anonymous-browser attempts / 540 seconds",
+      "run_id": 49670851280,
+      "job_id": 152994267915,
+      "status": "FAILURE_NOT_PROVEN_ANONYMOUS_RUNTIME_TIMEOUT",
+      "attempts": 19,
+      "failure_code": "TimeoutError",
       "health": {
         "http_status": 200,
         "status": "ok"
       },
-      "production_head_before": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
-      "production_head_after": "NOT_READ",
-      "runtime_commit": "NOT_PROVEN",
-      "runtime_commit_source": "NOT_PROVEN",
-      "source_bundle_sha256": "NOT_PROVEN",
-      "source_bundle_complete": false
+      "runtime_commit": "NOT_PROVEN_BY_ANONYMOUS_PROBE",
+      "source_bundle_sha256": "NOT_PROVEN_BY_ANONYMOUS_PROBE",
+      "superseded_for_owner_process_identity_by": "OWNER_SUPPLIED_AUTHENTICATED_RUNTIME_DIAGNOSTIC",
+      "note": "Keep the workflow conclusion FAILURE; do not relabel it. The owner diagnostic is a separate evidence source."
     }
   },
   "gate_matrix": {
@@ -1343,6 +1337,28 @@
       "result": "CI 1,339 passed/3 skipped, Mobile/Auth, Voice, public shell, isolated local RLS and Production CI/Mobile/Voice/HOTFIX164.15/.16/.17 SUCCESS. Post-merge live runtime identity is IN_PROGRESS.",
       "do_not_request_again": true,
       "repeat_policy": "Inspect existing run #49378229926 only; do not repeat successful workflows, ask for screenshot/background interval, alter access policy or use paid automation."
+    },
+    {
+      "key": "owner_continuity_rules_and_runtime_attestation_20261216",
+      "status": "COMPLETED_DOCUMENTATION_SYNC_OWNER_RUNTIME_ATTESTATION_RECORDED",
+      "completed_on": "2026-12-16",
+      "requested_once": true,
+      "do_not_request_again": true,
+      "production_sha": "0561942854ba3e3944c9ff895deaf87763936018",
+      "pr": 311,
+      "feature_head": "5768050525638d63f9e88ac25dacb53540a7ee3b",
+      "merge_sha": "0561942854ba3e3944c9ff895deaf87763936018",
+      "runtime_classification": "PASS_OWNER_ATTESTED_RUNTIME_SHA_AND_SOURCE_BUNDLE_MATCH",
+      "runtime_source_bundle_sha256": "2959ddcfc1fa1933910ac8624170378ecaa424c2da5500e0c1fc82e3cb2dff85",
+      "report_path": "evidence/continuation/20261216-owner-continuity-rules-and-runtime-attestation.md",
+      "report_sha256": "3b1cb4877d432762b6f6931389d64e42991f0a9843b5cad7fdd596d8a3626620",
+      "report_commit": "1ad7a528caf6ad15075647c44de69e68ccef1cdb",
+      "baseline_update_commit": "46816a04331af7d496794065c9e5d121311c05b4",
+      "continuity_protocol_update_commit": "30c6ecbfe89b10616ed0a693abf46d68f399ad9e",
+      "daily_automation_prompt_updated": true,
+      "no_production_mutation": true,
+      "no_workflow_rerun": true,
+      "no_test_rerun": true
     }
   ],
   "zero_cost_and_safety": {
@@ -1398,7 +1414,7 @@
     "current_closed_task": "android_version_badge_live_confirmation_20261214",
     "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24"
   },
-  "current_user_visible_summary": "PR #297 is merged at Production HEAD a07cd820384cc726b560e8e6b43647cb6c286520. Code CI, Mobile, Voice and HOTFIX checks pass. Exact live-runtime identity run #49378229926 completed failure after 19 anonymous attempts: /healthz 200 but runtime SHA, UI revision and source bundle NOT_PROVEN; not a SHA mismatch, consistent with Streamlit Community Cloud anonymous login boundary. Latest immutable Android APK remains v1.0.28, versionCode 28, SHA ca75ee0f8b6bf6e07e9c748f6ad90660d5137f9dfc8b7fd32d2eb6f762ca17dd. PR #297 did not build a new APK. Since owner already reports 1.0.28 installed, reinstalling same APK does not apply the hosted Python change. Official APK and Catalog links are in latest Issue #79 comment 7712387302. Physical handset still owner-reports old UI. Strict $0 and closed gates unchanged.",
+  "current_user_visible_summary": "As of 2026-12-16, protected Production gitops-v0.4-final HEAD is 0561942854ba3e3944c9ff895deaf87763936018. PR #311 is merged; Android v1.0.33/versionCode 33 is publicly released, owner-signed, and exact Production Android 15 drag/persistence/refresh plus post-merge CI checks passed. The owner supplied an authenticated Streamlit runtime identity for the same SHA with main-room revision council-main-room-v3-20261215 and complete source bundle SHA-256 2959ddcfc1fa1933910ac8624170378ecaa424c2da5500e0c1fc82e3cb2dff85; classify as owner-attested, not independently instrumented. Anonymous Live Runtime Identity workflow #49670851280 remains failed by TimeoutError and is not relabeled PASS. Current State had been stale at 2026-12-14.15/a07cd820... and is synchronized here. Continuity Protocol, Baseline, Issue #79 and standalone SHA-256 report preserve owner anti-repeat and delta-only rules. Strict $0; no Production mutation, APK rebuild, test/workflow rerun, provider call, or account/data/security change.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1630,23 +1646,25 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7713346024,
+  "latest_issue_79_comment_id": 7753218245,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
     "status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
     "schedule": "DAILY — Asia/Riyadh",
     "next_run_time": "2026-12-14T09:00:00+03:00",
-    "prompt_updated_on": "2026-12-14",
+    "prompt_updated_on": "2026-12-16",
     "owner_confirmed_closures_included": true,
     "report_only": true,
-    "prompt_refresh": "Existing nine owner-mandated rules reaffirmed and clarified: mandatory read order; never reopen closed gates; no repeated user requests; no successful retests without concrete cause; no unrelated historical backlog; exact-operation Production authorization; never promote old history into current work; delta-only reporting; exact evidence identifiers. Added explicit closed owner-confirmed 1.0.24 live badge checkpoint and instruction not to request screenshot/reinstall/retest.",
-    "last_instruction_refresh": "Updated existing automation prompt only; existing DAILY / Asia-Riyadh schedule and enabled report-only boundary preserved.",
+    "prompt_refresh": "Updated existing daily prompt with the exact mandatory read order, corrected active evidence branch, anti-repeat/no-reopen/no-history-backlog rules, exact-operation Production authorization, delta-only Arabic reporting, provenance classification, and three durable evidence layers.",
+    "last_instruction_refresh": "Prompt updated only; existing enabled DAILY / Asia-Riyadh schedule and report-only boundary preserved.",
     "prompt_updated_after_phase2": true,
     "prompt_updated_after_phase5": true,
     "prompt_updated_at_utc": "2026-12-10T19:14:21.098344Z",
     "schedule_changed": false,
-    "enabled": true
+    "enabled": true,
+    "evidence_branch": "evidence/acceptance/20261215-android-v1.0.30-packageinstaller-closure",
+    "read_only": true
   },
   "pr_169": {
     "status": "CLOSED_MERGED_POST_MERGE_CHECKS_SUCCESS",
@@ -3222,7 +3240,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7712387302,
+  "latest_issue_comment_id": 7753218245,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4144,28 +4162,37 @@
     "production_mutations": 0
   },
   "latest_record_sync": {
-    "date": "2026-12-14",
-    "status": "PR287_MERGED_CODE_CHECKS_PASS_LIVE_ANONYMOUS_PROBE_TIMED_OUT_AUTHENTICATED_CONTEXT_NOT_USED_BECAUSE_METERED",
-    "production_sha": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
-    "pr": 287,
-    "feature_head": "2ea270810d84e106953e8d35d57c6ae655855ad0",
-    "issue_79_comment_id": 7695067412,
-    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7695067412",
-    "standalone_report_path": "evidence/continuation/20261214-pr287-runtime-attestation-copy-source-identity.md",
-    "standalone_report_sha256": "78dbcaecd865290c4466b4f664113266d625a1e2648d944c30018307bd28b88e",
-    "report_commit": "9cb7993a1999a12b66ea17880802708e225c3e65",
-    "baseline_update_commit": "726bfd2d68d629dba988f1be94bde48af7aa32ce",
-    "postmerge_runtime_workflow_run_id": 49262002129,
-    "strict_zero_dollar": true,
-    "production_mutation": "Authorized PR #287 merge only",
+    "date": "2026-12-16",
+    "status": "PR311_MERGED_ANDROID_V1_0_33_PUBLISHED_OWNER_RUNTIME_ATTESTED_EXACT_PRODUCTION_SHA_AND_DOCS_SYNCHRONIZED",
+    "production_sha": "0561942854ba3e3944c9ff895deaf87763936018",
+    "pr": 311,
+    "feature_head": "5768050525638d63f9e88ac25dacb53540a7ee3b",
+    "issue_79_previous_comment_id": 7753218245,
+    "standalone_report_path": "evidence/continuation/20261216-owner-continuity-rules-and-runtime-attestation.md",
+    "standalone_report_sha256": "3b1cb4877d432762b6f6931389d64e42991f0a9843b5cad7fdd596d8a3626620",
+    "report_commit": "1ad7a528caf6ad15075647c44de69e68ccef1cdb",
+    "report_sidecar_commit": "941393ae5db48d83494a38557031ab983647ffb0",
+    "baseline_update_commit": "46816a04331af7d496794065c9e5d121311c05b4",
+    "baseline_blob_sha": "64af788e6bf8978983f8468e3e5b8af5dd8ad788",
+    "protocol_update_commit": "30c6ecbfe89b10616ed0a693abf46d68f399ad9e",
+    "protocol_blob_sha": "925c3ade957b8ec364686d937c80dbfc2e4df355",
+    "android_version": "1.0.33",
+    "android_version_code": 33,
+    "android_release_tag": "android-v1.0.33",
+    "apk_sha256": "f75f06ebc43e99292fb7e3b2bca274d1fb8b7c76bd7bd75faa1ddf3c5a357ccd",
+    "owner_runtime_attestation": "PASS_OWNER_ATTESTED_RUNTIME_SHA_AND_SOURCE_BUNDLE_MATCH",
+    "runtime_source_bundle_sha256": "2959ddcfc1fa1933910ac8624170378ecaa424c2da5500e0c1fc82e3cb2dff85",
+    "anonymous_live_runtime_workflow_run_id": 49670851280,
+    "anonymous_live_runtime_workflow_result": "FAILURE_TIMEOUT_NOT_PROVEN_BY_ANONYMOUS_PROBE",
+    "production_mutation": false,
     "android_apk_rebuild": false,
-    "android_version": "1.0.24",
+    "workflows_dispatched_or_rerun": 0,
+    "tests_rerun": 0,
     "provider_api_calls": 0,
-    "production_db_auth_rls_changes": 0,
-    "worker_or_billing_changes": 0,
-    "hosted_runtime_sha": "NOT_PROVEN",
-    "report_sha256": "15e5f7fe38acb9e0e2b9ed9bdb284069a349828af361528706258ff29d830ef2",
-    "live_workflow_run_id": 49262002129
+    "paid_operations": 0,
+    "production_auth_database_rls_mutations": 0,
+    "cloudflare_worker_or_account_mutations": 0,
+    "secrets_permissions_billing_dns_tls_changes": 0
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4448,9 +4475,9 @@
     "issue_comment_id": 7591688609
   },
   "continuity_protocol_latest_update": {
-    "commit": "87081e792257679afb28e4a1486667858d4d21fa",
-    "blob_sha": "03272168f264e16ab381fed535e025af9cfc8f66",
-    "summary": "Superseded the stale Android API 23/26/35 all-NOT_EXECUTED paragraph with final API26 PASS, API23 TLS platform block, and API35 PASS evidence."
+    "commit": "30c6ecbfe89b10616ed0a693abf46d68f399ad9e",
+    "blob_sha": "925c3ade957b8ec364686d937c80dbfc2e4df355",
+    "summary": "Owner-mandated 2026-12-16 continuation correction: mandatory read order; never reopen closed gates; do not ask again for supplied information; no reruns without technical reason; no unrelated historical backlog; exact-operation Production authorization; delta-only output; exact evidence identity and SHA-256 preservation."
   },
   "latest_owner_followup": {
     "key": "owner_android_update_banner_disappeared_and_latest_apk_link_20261210",
@@ -4754,189 +4781,38 @@
     "latest_issue_comment_id": 7669259912
   },
   "latest_task": {
-    "key": "android_stale_main_ui_v1_0_28_pr297_20261214",
-    "status": "PR297_MERGED_CODE_CHECKS_PASS_LIVE_RUNTIME_IDENTITY_NOT_PROVEN_TIMEOUT_NO_NEW_APK",
-    "completed_on": "2026-12-14",
-    "owner_report": "Owner reports Android v1.0.28/versionCode 28 is installed, but old authenticated main-room UI persists after a >=15-second background interval. No visible refresh prompt is expected because foreground reload is silent. Physical handset remains owner-observed, not remotely instrumented.",
-    "root_cause_review": {
-      "merged_ui_prs": [
-        277,
-        281
-      ],
-      "subsequent_relevant_prs": [
-        288,
-        291,
-        293,
-        295,
-        296
-      ],
-      "finding": "No later merged PR reverted the new responsive main-room layout; #288/#291/#293 address WebView lifecycle refresh, #295 JavaScript syntax compatibility, #296 only changes API29 JobScheduler test parsing.",
-      "superseded_drafts": [
-        154,
-        155
-      ],
-      "consolidated_merged_pr": 156,
-      "user_supplied_action_run_40106623889": "Unrelated October 2026 Supabase Auth live acceptance run, not Android UI."
-    },
-    "android_v1_0_28": {
-      "version_name": "1.0.28",
-      "version_code": 28,
-      "size_bytes": 2194316,
-      "apk_sha256": "ca75ee0f8b6bf6e07e9c748f6ad90660d5137f9dfc8b7fd32d2eb6f762ca17dd",
-      "android15_run": 49354499386,
-      "artifact_id": 16792183463,
-      "background_interval_ms": 17176,
-      "foreground_refresh": "PASS",
-      "fresh_network_load": "PASS",
-      "limitation": "Emulator reached only public Streamlit/Turnstile login shell, not authenticated main-room UI."
-    },
-    "hosted_runtime_before_pr297": {
-      "run_id": 49325610210,
-      "status": "NOT_PROVEN_TIMEOUT",
-      "attempts": 19,
-      "health_http_status": 200,
-      "runtime_sha": "NOT_PROVEN",
-      "source_bundle_sha256": "NOT_PROVEN",
-      "interpretation": "Anonymous Streamlit Community Cloud access/login boundary may intercept before Python mounts; not evidence of SHA mismatch."
-    },
-    "pr": 297,
-    "feature_head": "7434ef8763876ac01a0809701cfa1f0ee6d57523",
-    "merge_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
-    "production_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
-    "main_room_ui_revision": "council-main-room-v2-20261214",
-    "changes": [
-      "Expose the exact revision through the read-only public runtime identity and copied runtime diagnostics.",
-      "Add a hidden non-visual revision marker inside the authenticated main-room shell.",
-      "Require exact UI revision, Production SHA and complete source bundle for live runtime acceptance.",
-      "main.py source update triggers existing Streamlit deployment path; no Android APK rebuild."
-    ],
-    "pr_head_acceptance": {
-      "ai_council_ci": {
-        "run_id": 49377640180,
-        "conclusion": "success",
-        "tests": "1339 passed / 3 skipped"
-      },
-      "mobile_auth": {
-        "run_id": 49377643053,
-        "conclusion": "success",
-        "phone_viewport": "PASS",
-        "auth_session_restore": "PASS"
-      },
-      "voice": {
-        "run_id": 49377640347,
-        "conclusion": "success"
-      },
-      "public_streamlit_shell": {
-        "run_id": 49377640069,
-        "conclusion": "success"
-      },
-      "isolated_local_rls": {
-        "run_id": 49377640123,
-        "conclusion": "success"
-      },
-      "push_ai_council_ci": {
-        "run_id": 49377621288,
-        "conclusion": "success"
-      }
-    },
-    "production_postmerge_checks": {
-      "production_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
-      "ai_council_ci": {
-        "run_id": 49378229694,
-        "conclusion": "success"
-      },
-      "mobile": {
-        "run_id": 49378229756,
-        "conclusion": "success"
-      },
-      "voice": {
-        "run_id": 49378229590,
-        "conclusion": "success"
-      },
-      "hotfix16415": {
-        "run_id": 49378229696,
-        "conclusion": "success"
-      },
-      "hotfix16416": {
-        "run_id": 49378229715,
-        "conclusion": "success"
-      },
-      "hotfix16417": {
-        "run_id": 49378229798,
-        "conclusion": "success"
-      },
-      "live_runtime_identity": {
-        "run_id": 49378229926,
-        "status": "FAILURE_NOT_PROVEN",
-        "failure_code": "TimeoutError",
-        "attempts": 19,
-        "health_http_status": 200,
-        "runtime_commit": "NOT_PROVEN",
-        "main_room_ui_revision": "NOT_PROVEN",
-        "source_bundle_sha256": "NOT_PROVEN",
-        "source_bundle_complete": false,
-        "production_head_after": "NOT_READ"
-      }
-    },
-    "physical_device": {
-      "owner_reported_version": "1.0.28",
-      "old_main_ui_persists": true,
-      "independent_handset_observation": "NOT_AVAILABLE",
-      "next_delta": "Inspect the exact live-runtime workflow result; do not ask owner to repeat the background interval or resend screenshots."
-    },
-    "strict_zero_dollar": true,
+    "key": "owner_continuity_rules_and_runtime_attestation_20261216",
+    "status": "COMPLETED_DOCUMENTATION_SYNC_OWNER_RUNTIME_ATTESTATION_RECORDED",
+    "completed_on": "2026-12-16",
+    "production_sha": "0561942854ba3e3944c9ff895deaf87763936018",
+    "pr": 311,
+    "feature_head": "5768050525638d63f9e88ac25dacb53540a7ee3b",
+    "merge_sha": "0561942854ba3e3944c9ff895deaf87763936018",
+    "runtime_sha": "0561942854ba3e3944c9ff895deaf87763936018",
+    "runtime_classification": "PASS_OWNER_ATTESTED_RUNTIME_SHA_AND_SOURCE_BUNDLE_MATCH",
+    "report_path": "evidence/continuation/20261216-owner-continuity-rules-and-runtime-attestation.md",
+    "report_sha256": "3b1cb4877d432762b6f6931389d64e42991f0a9843b5cad7fdd596d8a3626620",
+    "report_commit": "1ad7a528caf6ad15075647c44de69e68ccef1cdb",
+    "report_sidecar_commit": "941393ae5db48d83494a38557031ab983647ffb0",
+    "baseline_update_commit": "46816a04331af7d496794065c9e5d121311c05b4",
+    "baseline_blob_sha": "64af788e6bf8978983f8468e3e5b8af5dd8ad788",
+    "continuity_protocol_update_commit": "30c6ecbfe89b10616ed0a693abf46d68f399ad9e",
+    "continuity_protocol_blob_sha": "925c3ade957b8ec364686d937c80dbfc2e4df355",
+    "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
+    "daily_automation_prompt_updated": true,
+    "daily_automation_schedule_preserved": "DAILY / Asia-Riyadh",
+    "daily_automation_report_only": true,
+    "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION",
+    "production_mutation": false,
+    "no_apk_rebuild_or_publish": true,
+    "workflows_dispatched_or_rerun": 0,
+    "tests_rerun": 0,
     "provider_api_calls": 0,
     "paid_operations": 0,
-    "cloudflare_worker_or_account_mutations": 0,
-    "secrets_permissions_billing_dns_tls_changes": 0,
-    "production_auth_database_rls_mutations": 0,
-    "no_apk_rebuild": true,
-    "repeat_policy": "Do not rerun successful CI, mobile/auth, voice, RLS or HOTFIX checks. Inspect only existing live runtime run #49378229926. Do not repeat handset steps or request screenshots. Do not alter Streamlit access settings or use paid browser automation.",
-    "evidence_report_path": "evidence/continuation/20261214-pr297-live-runtime-check-failure-no-new-apk.md",
-    "evidence_report_sha256": "e9ae00b02f365f8fd9e72566a94207b859b687a927e5d1d9ffd33d11c4cb4d4b",
-    "evidence_report_commit": "e929936f82e09ba99d18b5676d76425c159648fd",
-    "evidence_report_sidecar_commit": "6271bd525dd1be3b6c76628717fdd1a35030d4aa",
-    "baseline_update_commit": "83dfc1b9f5224a08ee1a93e3fab85340eaab8d05",
-    "baseline_blob_sha": "4a9c4829c91d3b41aa23bc38c6523239b5ec9baa",
-    "issue_79_comment_id": 7712043549,
-    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712043549",
     "do_not_request_again": true,
-    "hosted_runtime_after_pr297": {
-      "status": "NOT_PROVEN_ANONYMOUS_STREAMLIT_HOSTING_LOGIN_TIMEOUT",
-      "production_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
-      "workflow_run_id": 49378229926,
-      "attempts": 19,
-      "failure_code": "TimeoutError",
-      "health_http_status": 200,
-      "runtime_commit": "NOT_PROVEN",
-      "main_room_ui_revision": "NOT_PROVEN",
-      "source_bundle_sha256": "NOT_PROVEN",
-      "source_bundle_complete": false,
-      "interpretation": "Anonymous browser timed out before hosted Python runtime identity mounted. Not evidence of runtime SHA mismatch; consistent with documented Streamlit Community Cloud access/login boundary.",
-      "cloudflare_required": false,
-      "paid_browser_automation": "NOT_USED",
-      "repeat_policy": "Do not repeat this anonymous probe unchanged or bypass access policy with paid browser automation. Do not ask owner to reinstall identical APK. Use only a permissible authenticated owner-visible diagnostic if the owner provides it or explicitly asks to pursue it."
-    },
-    "android_release_latest": {
-      "tag": "android-v1.0.28",
-      "version_name": "1.0.28",
-      "version_code": 28,
-      "is_latest_github_release": true,
-      "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.28/app-debug.apk",
-      "release_page": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.28",
-      "app_catalog_url": "https://ai-council-app-catalog.onrender.com/download/?utm_source=chatgpt.com",
-      "apk_size_bytes": 2194316,
-      "apk_sha256": "ca75ee0f8b6bf6e07e9c748f6ad90660d5137f9dfc8b7fd32d2eb6f762ca17dd",
-      "no_new_apk_from_pr297": true,
-      "no_v1_0_29_release": true,
-      "important": "PR #297 is a hosted Streamlit Python/source change only. The owner already reports v1.0.28 installed; reinstalling the same APK will not itself apply the new hosted source."
-    },
-    "owner_device_report": "Owner still observes old authenticated room design on the physical handset after background >=15 seconds; this remains owner-attested and is not independently observable from CI.",
-    "baseline_followup_commit": "f53140d6d4b684d9893b553d5863e3fc2c6bc35a",
-    "issue_79_final_status_comment_id": 7712387302,
-    "issue_79_final_status_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302"
+    "repeat_policy": "Do not repeat this documentation synchronization or the exact runtime diagnostic. Future continuations must follow the read order and anti-repeat rules in the protocol."
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7753218245",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5095,9 +4971,9 @@
     "no_production_mutation": true,
     "strict_zero_dollar": true
   },
-  "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
-  "latest_report_path": "evidence/continuation/20261214-pr298-mobile-acceptance-pass.md",
-  "latest_report_sha256": "37a4362beb4c69c35c77fb816c7b202c64495e8f4b89b3253fcda699c2c872c3",
+  "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable project continuity updated in GitHub Protocol, Current State, Baseline, Issue #79, daily automation prompt, and SHA-256-sealed report; no manual personal-memory write claimed.",
+  "latest_report_path": "evidence/continuation/20261216-owner-continuity-rules-and-runtime-attestation.md",
+  "latest_report_sha256": "3b1cb4877d432762b6f6931389d64e42991f0a9843b5cad7fdd596d8a3626620",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5461,12 +5337,12 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "e929936f82e09ba99d18b5676d76425c159648fd",
-  "latest_report_sidecar_commit": "6271bd525dd1be3b6c76628717fdd1a35030d4aa",
-  "production_head_rechecked_after_records": "a07cd820384cc726b560e8e6b43647cb6c286520",
-  "documentation_only": false,
+  "latest_report_commit": "1ad7a528caf6ad15075647c44de69e68ccef1cdb",
+  "latest_report_sidecar_commit": "941393ae5db48d83494a38557031ab983647ffb0",
+  "production_head_rechecked_after_records": "0561942854ba3e3944c9ff895deaf87763936018",
+  "documentation_only": true,
   "production_mutation": false,
-  "workflows_dispatched_or_rerun": false,
+  "workflows_dispatched_or_rerun": 0,
   "provider_api_calls": 0,
   "paid_operations": 0,
   "cloudflare_worker_or_account_mutations": 0,
@@ -5908,7 +5784,7 @@
       "issue_comment_id": 7705272404
     }
   },
-  "latest_issue_comment_before_snapshot": 7713346024,
+  "latest_issue_comment_before_snapshot": 7753218245,
   "android_v1_0_26_pr291_20261214": {
     "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
     "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
@@ -6018,8 +5894,8 @@
   },
   "latest_baseline_addendum_path": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
   "latest_baseline_addendum_sha256": "f5826faf521146aef192c56b9ccc39c517651f37764bfd84b29cc6e873ab9642",
-  "latest_baseline_addendum_blob_sha": "41b8eb4fa68512a427f3e74b56bb8ad131d836af",
-  "baseline_addendum_commit": "732e7e25d52df52f2aa667d616199011e4cec8df",
+  "latest_baseline_addendum_blob_sha": "64af788e6bf8978983f8468e3e5b8af5dd8ad788",
+  "baseline_addendum_commit": "46816a04331af7d496794065c9e5d121311c05b4",
   "baseline_addendum_sidecar_commit": "4202366777dc3cc7e291f8769105098dd4f40a08",
   "android_stale_main_ui_v1_0_28_pr297_20261214": {
     "key": "android_stale_main_ui_v1_0_28_pr297_20261214",
@@ -6293,5 +6169,61 @@
     "acceptance_issue_comment_id": 7713313648,
     "checksum_clarification_comment_id": 7713346024,
     "production_deployed": false
+  },
+  "owner_runtime_attestation_20261216": {
+    "provenance": "OWNER_SUPPLIED_AUTHENTICATED_STREAMLIT_RUNTIME_DIAGNOSTIC",
+    "classification": "PASS_OWNER_ATTESTED_RUNTIME_SHA_AND_SOURCE_BUNDLE_MATCH",
+    "production_sha": "0561942854ba3e3944c9ff895deaf87763936018",
+    "branch": "gitops-v0.4-final",
+    "process_started_at_ast": "2026-12-15 19:00:51 AST",
+    "process_started_at_utc": "2026-12-15 16:00:51 UTC",
+    "pid": 247,
+    "process_metadata_source": "linux_procfs",
+    "app_script_execution_started_at_utc": "2026-12-15T23:48:59.637Z",
+    "runtime_commit_source": "git_rev_parse_HEAD",
+    "observed_git_commit_from_git": true,
+    "runtime_commit_display_matches_attestation": true,
+    "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+    "hotfix123_release_identity_gate": "PASS",
+    "runtime_match": true,
+    "persistence": "V26.3 Authoritative Conversation Persistence; Message→Request→Round Chain; HOTFIX145 Core Preserved",
+    "main_room_ui_revision": "council-main-room-v3-20261215",
+    "source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
+    "source_bundle_complete": true,
+    "source_bundle_sha256": "2959ddcfc1fa1933910ac8624170378ecaa424c2da5500e0c1fc82e3cb2dff85",
+    "provenance_limit": "Owner-supplied in-app evidence; process/PID/source bundle not independently read from hosted process. Protected Production branch independently read from GitHub and matches exact SHA."
+  },
+  "hosted_runtime_after_pr311": {
+    "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
+    "runtime": {
+      "provenance": "OWNER_SUPPLIED_AUTHENTICATED_STREAMLIT_RUNTIME_DIAGNOSTIC",
+      "classification": "PASS_OWNER_ATTESTED_RUNTIME_SHA_AND_SOURCE_BUNDLE_MATCH",
+      "production_sha": "0561942854ba3e3944c9ff895deaf87763936018",
+      "branch": "gitops-v0.4-final",
+      "process_started_at_ast": "2026-12-15 19:00:51 AST",
+      "process_started_at_utc": "2026-12-15 16:00:51 UTC",
+      "pid": 247,
+      "process_metadata_source": "linux_procfs",
+      "app_script_execution_started_at_utc": "2026-12-15T23:48:59.637Z",
+      "runtime_commit_source": "git_rev_parse_HEAD",
+      "observed_git_commit_from_git": true,
+      "runtime_commit_display_matches_attestation": true,
+      "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+      "hotfix123_release_identity_gate": "PASS",
+      "runtime_match": true,
+      "persistence": "V26.3 Authoritative Conversation Persistence; Message→Request→Round Chain; HOTFIX145 Core Preserved",
+      "main_room_ui_revision": "council-main-room-v3-20261215",
+      "source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
+      "source_bundle_complete": true,
+      "source_bundle_sha256": "2959ddcfc1fa1933910ac8624170378ecaa424c2da5500e0c1fc82e3cb2dff85",
+      "provenance_limit": "Owner-supplied in-app evidence; process/PID/source bundle not independently read from hosted process. Protected Production branch independently read from GitHub and matches exact SHA."
+    },
+    "anonymous_probe_run_id": 49670851280,
+    "anonymous_probe_job_id": 152994267915,
+    "anonymous_probe_conclusion": "failure",
+    "anonymous_probe_failure": "TimeoutError after 19 attempts; health HTTP 200; identity not proven by anonymous probe",
+    "actual_live_version_badge_visual_rendering": "NOT_INDEPENDENTLY_VISUALLY_CONFIRMED",
+    "do_not_request_again": true,
+    "repeat_policy": "Do not repeat the owner runtime identity diagnostic or anonymous probe for the same exact SHA. Preserve the owner-attested classification. Do not request a screenshot unless the owner explicitly resumes visual verification."
   }
 }
