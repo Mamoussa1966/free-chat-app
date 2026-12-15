@@ -45,7 +45,7 @@ def find_refresh_button() -> tuple[int, int, dict[str, str]]:
         if label != LABEL or node.attrib.get("enabled") == "false":
             continue
         bounds = node.attrib.get("bounds", "")
-        match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", bounds)
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
         if not match:
             continue
         left, top, right, bottom = (int(value) for value in match.groups())
@@ -85,7 +85,7 @@ def main() -> int:
         time.sleep(2)
     (ARTIFACTS / "native-ui-refresh-logcat.txt").write_text(final_log, encoding="utf-8")
     (ARTIFACTS / "native-ui-refresh-result.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
