@@ -5488,7 +5488,12 @@ def _render_main_room_shell() -> None:
             .st-key-council-brand {
                 width: min(100%, 520px) !important;
                 max-width: 520px !important;
-                margin: 0 auto !important;
+                /* The wide Streamlit desktop canvas reserves a 300px sidebar lane;
+                   keep the pinned artwork centered over the main-room content lane. */
+                left: calc(50% + 150px) !important;
+                right: auto !important;
+                margin: 0 !important;
+                transform: translateX(-50%) !important;
             }
             .st-key-council-brand [data-testid="stImage"] {
                 width: 100% !important;
