@@ -12366,3 +12366,19 @@ Standalone continuation report: `evidence/continuation/20261215-android-packagei
 
 Standalone acceptance report: `evidence/continuation/pr309-android-v1.0.32-final-acceptance-20261216.md`  
 Report SHA-256: `a546140523819081bec0519c3c33d6f74d9759dfeb91e835106fe175c40c2e12`.
+
+
+---
+
+## FINAL ACCEPTANCE — PR #311 merged; Android v1.0.33 publicly released (2026-12-16)
+
+- PR #311 merged at `0561942854ba3e3944c9ff895deaf87763936018`; protected Production independently points to this SHA. Exact PR head: `5768050525638d63f9e88ac25dacb53540a7ee3b`.
+- Native Android refresh pill supports bounded x/y drag, saved position across app-process restart and unchanged tap-to-refresh behavior. Hosted version badge styling matches the native pill. Catalog/download/share references updated. Android target `1.0.33` / versionCode `33`.
+- Exact PR-head gates all passed: CI #49668724065, RLS #49668724350, Catalog #49668723928, Voice #49668723898, Mobile UI #49668723783, Android build #152986780138, Android 15 #152988075947, Android 10/API29 signer #49668723952 / job #152986782002, Auth restore/account switching #152986779617. Android 15 artifact #16939079407 digest `65f9f0366518459c5fe9c55ce8389b8340f7fe10ac9619ddab47579f515730d4`; Android 10 artifact #16940614016 digest `6dc3f51262562ff33568d9c094c729986da18f6c268c80d5cb38add4fa2e82c2`.
+- Post-merge Production checks on SHA `0561942854ba3e3944c9ff895deaf87763936018`: CI #49670851357, HOTFIX164.15 #49670851314, HOTFIX164.16 #49670851213, HOTFIX164.17 #49670851042, Catalog #49670851134, Voice #49670851231, Mobile UI #49670851221 all SUCCESS. HOTFIX164.17: 1,347 passed, 3 skipped; Production Core and ZIP round-trip PASS.
+- Production Android workflow #49670851209 succeeded. Owner signing key loaded; non-debuggable Release APK; owner certificate match PASS. Certificate SHA-256 `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`. APK SHA-256 `f75f06ebc43e99292fb7e3b2bca274d1fb8b7c76bd7bd75faa1ddf3c5a357ccd`; build artifact #16941241299 digest `sha256:5db4ee829d22ed51e3457eca56b76ecee69e151e5fe57d4b1076c7e7d19e001b`.
+- Production Android 15 job #152995470622 passed in-place update from 1.0.32/versionCode 32 to 1.0.33/versionCode 33, x/y drag, position persistence after process restart, and refresh tap. Artifact #16942410811 digest `sha256:c879f9283dff70ca16cebeac0d6ef2c42a285f1e1fafb4475932078258d62d1b`.
+- Immutable public release published by job #152997734553: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.33; published `2026-12-15T23:15:27Z`; draft=false; prerelease=false; immutable=true. APK digest `sha256:f75f06ebc43e99292fb7e3b2bca274d1fb8b7c76bd7bd75faa1ddf3c5a357ccd`; checksum sidecar digest `sha256:6fb746dffa24152deac7d346773685cf8d5739876ffa17c834b6787f8d9dccdd`.
+- **Separate residual — Live Streamlit Runtime Identity NOT PROVEN:** workflow #49670851280 / job #152994267915 ended FAILURE with `TimeoutError` after 19 attempts. Health remained HTTP 200 / `ok`; expected public identity probe did not return. Runtime commit, source-bundle SHA/completeness, probe-module SHA and main-room UI revision are `NOT_PROVEN`. Available evidence does not distinguish deployment delay from another probe/routing issue. Hosted runtime and live web version-card rendering remain NOT PROVEN; this does not invalidate Android v1.0.33 release or Android 15 acceptance.
+- Probe was fresh-browser/read-only and anonymous. Strict $0 maintained; no provider API calls/inference, secrets, permissions, billing, Auth/RLS/database, Cloudflare/Worker, DNS/TLS or user-data changes. Existing Cloudflare account plan/usage, Workers AI usage, Observability and Log Explorer residuals remain UNVERIFIED. Unrelated PRs were not modified.
+- Standalone report: `evidence/continuation/pr311-android-v1.0.33-final-acceptance-20261216.md`; SHA-256: `1912543ba6a9c6e2bff09a8d78361fb342576c8224cb93134112c44beec5097b`.
