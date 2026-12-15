@@ -378,8 +378,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 timeout=10_000,
             )
 
-            # The artwork must remain in document flow; fixed positioning can hide
-            # the page heading when Streamlit scrolls focused controls into view.
+            # The artwork is pinned below the Streamlit toolbar; its reserved
+            # flow spacer keeps the main heading from being covered.
             initial_brand_metrics = brand.evaluate(
                 """element => {
                     const image = element.querySelector("img").getBoundingClientRect();
@@ -399,7 +399,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     };
                 }"""
             )
-            assert initial_brand_metrics["position"] != "fixed", initial_brand_metrics
+            assert initial_brand_metrics["position"] == "fixed", initial_brand_metrics
             assert initial_brand_metrics["imageTop"] >= initial_brand_metrics["headerHeight"] - 1, initial_brand_metrics
             assert initial_brand_metrics["imageBottom"] > initial_brand_metrics["imageTop"], initial_brand_metrics
             assert initial_brand_metrics["headingTop"] is not None, initial_brand_metrics
@@ -434,7 +434,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert scroll_metrics["scrollTop"] > 0, scroll_metrics
-            assert scroll_metrics["after"] < scroll_metrics["before"], scroll_metrics
+            assert abs(scroll_metrics["after"] - scroll_metrics["before"]) <= 1, scroll_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
             _open_sidebar(page)
