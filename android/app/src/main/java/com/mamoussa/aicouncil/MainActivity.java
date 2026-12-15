@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -254,6 +255,45 @@ public final class MainActivity extends Activity {
         String encoded = end >= 0 ? domResult.substring(start, end) : domResult.substring(start);
         String revision = Uri.decode(encoded);
         return revision.matches("[A-Za-z0-9._-]{1,80}") ? revision : "";
+    }
+
+    private void positionRefreshButton(FrameLayout root) {
+        if (root == null || refreshUiButton == null || root.getWidth() <= 0) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int viewportWidthDp = Math.round(root.getWidth() / density);
+        // Match main.py's responsive brand height: 2/3 of phone width, or
+        // the fixed 346.7px desktop brand height above the 768px breakpoint.
+        int brandHeightDp = viewportWidthDp > 768
+                ? 347
+                : Math.round(viewportWidthDp * 2f / 3f);
+        // Match the version badge's CSS clamp(0.75rem, 2.5vw, 1.5rem) bottom inset.
+        int bottomGapDp = Math.max(12, Math.min(24, Math.round(viewportWidthDp * 0.025f)));
+        int buttonHeight = dp(36);
+        int topMargin = dp(Math.max(8, brandHeightDp - bottomGapDp - 34));
+        FrameLayout.LayoutParams params =
+                (FrameLayout.LayoutParams) refreshUiButton.getLayoutParams();
+        if (params == null) {
+            params = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    buttonHeight,
+                    Gravity.TOP | Gravity.LEFT
+            );
+        }
+        if (params.gravity == (Gravity.TOP | Gravity.LEFT)
+                && params.height == buttonHeight
+                && params.leftMargin == dp(12)
+                && params.topMargin == topMargin
+                && params.rightMargin == 0
+                && params.bottomMargin == 0) {
+            return;
+        }
+        params.width = FrameLayout.LayoutParams.WRAP_CONTENT;
+        params.height = buttonHeight;
+        params.gravity = Gravity.TOP | Gravity.LEFT;
+        params.setMargins(dp(12), topMargin, 0, 0);
+        refreshUiButton.setLayoutParams(params);
     }
 
     private void restoreRefreshButton() {
@@ -538,24 +578,37 @@ public final class MainActivity extends Activity {
         );
         root.addView(progressBar, progressParams);
 
-        // Compact native action in the otherwise-empty right side of Streamlit's header.
-        // It reloads the hosted UI only; APK installation remains a separate explicit flow.
+        // Small native refresh card: far left, aligned with the hosted version badge
+        // at the lower edge of the fixed logo. APK installation remains a separate flow.
         refreshUiButton = new Button(this);
         refreshUiButton.setText(R.string.web_ui_refresh_button);
-        refreshUiButton.setTextSize(11);
+        refreshUiButton.setTextSize(10);
         refreshUiButton.setAllCaps(false);
-        refreshUiButton.setMinWidth(dp(116));
-        refreshUiButton.setMinimumHeight(dp(40));
+        refreshUiButton.setMinWidth(0);
+        refreshUiButton.setMinimumWidth(0);
+        refreshUiButton.setMinimumHeight(dp(36));
+        refreshUiButton.setPadding(dp(12), 0, dp(12), 0);
+        refreshUiButton.setTextColor(Color.WHITE);
+        GradientDrawable refreshBackground = new GradientDrawable();
+        refreshBackground.setColor(0xF214243B);
+        refreshBackground.setCornerRadius(dp(999));
+        refreshBackground.setStroke(dp(1), 0xCCFFFFFF);
+        refreshUiButton.setBackground(refreshBackground);
+        refreshUiButton.setElevation(dp(4));
+        refreshUiButton.setContentDescription(getString(R.string.web_ui_refresh_button));
         refreshUiButton.setEnabled(false);
         refreshUiButton.setOnClickListener(view -> onUserRefreshClicked());
         FrameLayout.LayoutParams refreshParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
-                dp(42),
-                Gravity.TOP | Gravity.RIGHT
+                dp(36),
+                Gravity.TOP | Gravity.LEFT
         );
-        refreshParams.setMargins(0, dp(4), dp(8), 0);
+        refreshParams.setMargins(dp(12), dp(4), 0, 0);
         root.addView(refreshUiButton, refreshParams);
         setContentView(root);
+        root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                positionRefreshButton(root));
+        root.post(() -> positionRefreshButton(root));
 
         updateManager = new AndroidUpdateManager(this, root);
         UpdateCheckWorker.schedule(this);
