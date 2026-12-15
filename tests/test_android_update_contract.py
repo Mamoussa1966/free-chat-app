@@ -78,6 +78,21 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     )
     assert syntax_check.returncode == 0, syntax_check.stderr
 
+    # Anchor the background interval to the Android lifecycle event, not the
+    # asynchronous HOME key dispatch. This prevents a 14.951s false failure
+    # against MainActivity's intentional 15s foreground-refresh threshold.
+    background_return = emulator_script.split(
+        "# Reproduce a live handset return from background.", 1
+    )[1].split("refresh_started=0", 1)[0]
+    home_index = background_return.index("adb shell input keyevent KEYCODE_HOME")
+    pause_poll_index = background_return.index("MAIN_ACTIVITY_ON_PAUSE")
+    confirmed_index = background_return.index("ANDROID_BACKGROUND_PAUSE_CONFIRMED=PASS")
+    wait_index = background_return.index("sleep 20")
+    resume_index = background_return.index("adb shell am start -n com.mamoussa.aicouncil/.MainActivity")
+    assert home_index < pause_poll_index < confirmed_index < wait_index < resume_index
+    assert "for attempt in $(seq 1 30)" in background_return
+    assert "sleep 17" not in background_return
+
 
 def test_android_version_file_is_the_single_release_version_source():
     properties = {}
