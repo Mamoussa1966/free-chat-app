@@ -275,7 +275,9 @@ echo "ANDROID_BACKGROUND_PAUSE_CONFIRMED=PASS" >> artifacts/android-emulator/emu
 # Wait a full 20 seconds from the confirmed lifecycle event, leaving 5 seconds
 # of margin over the app's 15-second refresh threshold.
 sleep 20
-adb shell am start -n com.mamoussa.aicouncil/.MainActivity \
+# Reuse the existing top MainActivity; a plain am start creates a second instance
+# for this standard-launchMode activity and bypasses its foreground-resume callback.
+adb shell am start --activity-single-top -n com.mamoussa.aicouncil/.MainActivity \
   > artifacts/android-emulator/activity-resume-launch.txt 2>&1
 refresh_started=0
 refresh_completed=0
