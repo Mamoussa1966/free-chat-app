@@ -229,7 +229,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert brand_layout["paddingTop"] == 0, brand_layout
             assert brand_layout["wrapperPaddingTop"] == 0, brand_layout
             assert brand_layout["wrapperMarginTop"] == 0, brand_layout
-            await page.mouse.wheel(0, 320)
+            page.mouse.wheel(0, 320)
             page.wait_for_timeout(150)
             pinned_top_after_scroll = brand_mark.evaluate(
                 "element => element.getBoundingClientRect().top"
