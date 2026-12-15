@@ -50,7 +50,7 @@ def find_refresh_button() -> tuple[int, int, dict[str, str]]:
             continue
         left, top, right, bottom = (int(value) for value in match.groups())
         size_output = adb("shell", "wm", "size")
-        sizes = re.findall(r"(\\d+)x(\\d+)", size_output)
+        sizes = re.findall(r"(\d+)x(\d+)", size_output)
         if not sizes:
             raise RuntimeError("Could not read emulator screen dimensions for refresh-card placement.")
         screen_width = int(sizes[-1][0])
