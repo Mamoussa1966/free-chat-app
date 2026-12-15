@@ -381,12 +381,12 @@ def test_council_brand_artwork_is_fixed_at_zero_outer_spacing_without_cropping()
     assert "height: var(--council-brand-height);" in source
     assert "top: var(--council-brand-height) !important;" in source
     assert "height: calc(100dvh - var(--council-brand-height)) !important;" in source
-    assert "height: calc(100dvh - var(--council-header-clearance) - var(--council-brand-height)) !important;" in source
+    assert "height: calc(100dvh - var(--council-brand-height)) !important;" in source
     brand_start = source.index(".st-key-council-brand {")
     image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
     brand_css = source[brand_start:image_start]
     assert "position: fixed !important;" in brand_css
-    assert "top: var(--council-header-clearance) !important;" in brand_css
+    assert "top: 0 !important;" in brand_css
     assert "left: 0 !important;" in brand_css
     assert "right: 0 !important;" in brand_css
     assert "width: 100vw !important;" in brand_css
@@ -506,7 +506,7 @@ def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width
     assert "top: var(--council-brand-height) !important;" in mobile
     assert "position: fixed !important;" in shell
     assert "top: 0 !important;" in shell
-    assert "header[data-testid=\\"stHeader\\"]" in shell
+    assert 'header[data-testid="stHeader"]' in shell
     assert "height: 0 !important;" in shell
     assert "stSidebarCollapseButton" in shell
     assert "padding: 0 !important;" in shell
