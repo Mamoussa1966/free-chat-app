@@ -279,6 +279,15 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "PeriodicWorkRequest" in worker and "12, TimeUnit.HOURS" in worker
     assert ".setInitialDelay(1, TimeUnit.HOURS)" in worker
     assert "NetworkType.CONNECTED" in worker
+    # Existing periodic work survives package replacement in WorkManager's DB, while
+    # Android drops the old JobScheduler entry. UPDATE re-registers the persisted WorkSpec;
+    # KEEP would be a no-op for the still-ENQUEUED unique work.
+    assert "ExistingPeriodicWorkPolicy.UPDATE" in worker
+    assert "ExistingPeriodicWorkPolicy.KEEP" not in worker
+    assert "BACKGROUND_UPDATE_WORK_ENQUEUE_REQUESTED policy=UPDATE" in worker
+    assert "BACKGROUND_UPDATE_WORK_ENQUEUE=SUCCESS policy=UPDATE" in worker
+    assert "BACKGROUND_UPDATE_WORK_ENQUEUE=FAILED type=" in worker
+    assert "BACKGROUND_UPDATE_WORK_STATE count=" in worker
     assert "downloadAndVerifyApk" in worker
     assert 'MessageDigest.getInstance("SHA-256")' in worker
     assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in worker
@@ -292,6 +301,30 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "STATUS_SUCCESS" in receiver and "PREF_PENDING_APK" in receiver
     assert "status == PackageInstaller.STATUS_FAILURE_ABORTED" in receiver
     assert "android.permission.POST_NOTIFICATIONS" in manifest
+
+
+def test_api29_update_acceptance_waits_for_packageinstaller_success_and_teardown():
+    script = (
+        ROOT / ".github/scripts/verify_android_auto_update.py"
+    ).read_text(encoding="utf-8")
+    helper_start = script.index("def wait_for_package_install_success_and_process_exit(")
+    helper_end = script.index("def installed_version_code(", helper_start)
+    helper = script[helper_start:helper_end]
+
+    assert '"PACKAGE_INSTALL_SUCCESS" in line' in helper
+    assert '"PACKAGE_INSTALL_FAILURE" in line' in helper
+    assert '"pidof", PACKAGE' in helper
+    assert "package_replacement_old_process_exit" in helper
+    main = script.index('report["pre_update_main_activity_launch"]')
+    wait_call = script.index(
+        "wait_for_package_install_success_and_process_exit(current_code, report)",
+        main,
+    )
+    relaunch_call = script.index("launch_and_verify_main_activity(report, api_level)", wait_call)
+    assert wait_call < relaunch_call
+    assert 'report["package_installer_success_callback_seen"] is True' in script
+    assert "BACKGROUND_UPDATE_WORK_ENQUEUE=SUCCESS policy=UPDATE" in script
+    assert "work_enqueue_success" in script
 
 
 def test_foreground_and_background_updaters_share_the_pinned_worker_transport():
