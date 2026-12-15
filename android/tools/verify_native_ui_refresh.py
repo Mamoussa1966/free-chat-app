@@ -32,6 +32,14 @@ def adb(*args: str, timeout: int = 30, check: bool = True) -> str:
     return command(["adb", *args], timeout=timeout, check=check)
 
 
+def node_has_label(node: ET.Element, expected: str) -> bool:
+    """Match either accessibility label field without concatenating duplicates."""
+    return any(
+        (node.attrib.get(attribute) or "").strip() == expected
+        for attribute in ("text", "content-desc")
+    )
+
+
 def find_refresh_button() -> tuple[int, int, dict[str, str]]:
     """Wait for the WebView to finish rendering and enable its native refresh control."""
     deadline = time.monotonic() + TIMEOUT_SECONDS
@@ -49,11 +57,7 @@ def find_refresh_button() -> tuple[int, int, dict[str, str]]:
                 last_observation = f"accessibility hierarchy not ready ({type(error).__name__})"
             else:
                 for node in root.iter("node"):
-                    label = " ".join(
-                        part for part in (node.attrib.get("text", ""), node.attrib.get("content-desc", ""))
-                        if part
-                    ).strip()
-                    if label != LABEL:
+                    if not node_has_label(node, LABEL):
                         continue
                     if node.attrib.get("enabled") == "false":
                         last_observation = "button is present but still disabled while WebView loads"
