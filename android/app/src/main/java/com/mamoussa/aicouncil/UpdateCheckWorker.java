@@ -18,10 +18,14 @@ import androidx.work.BackoffPolicy;
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.NetworkType;
+import androidx.work.Operation;
+import androidx.work.WorkInfo;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
+
+import com.google.common.util.concurrent.ListenableFuture;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -33,6 +37,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -64,9 +69,57 @@ public final class UpdateCheckWorker extends Worker {
                 .setInitialDelay(1, TimeUnit.HOURS)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
                 .build();
-        WorkManager.getInstance(context.getApplicationContext()).enqueueUniquePeriodicWork(
-                WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request
-        );
+        try {
+            WorkManager workManager = WorkManager.getInstance(context.getApplicationContext());
+            Log.i(TAG, "BACKGROUND_UPDATE_WORK_ENQUEUE_REQUESTED policy=UPDATE");
+            // Package replacement preserves WorkManager's database but Android removes
+            // the old JobScheduler registration. KEEP would see the persisted ENQUEUED
+            // WorkSpec and do nothing, leaving the replacement without a system job.
+            // UPDATE re-applies the existing WorkSpec and asks the Scheduler to register
+            // it again, while preserving its original enqueue time and periodic cadence.
+            Operation operation = workManager.enqueueUniquePeriodicWork(
+                    WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request
+            );
+            operation.getResult().addListener(() -> {
+                try {
+                    operation.getResult().get();
+                    Log.i(TAG, "BACKGROUND_UPDATE_WORK_ENQUEUE=SUCCESS policy=UPDATE");
+                    ListenableFuture<List<WorkInfo>> workInfoFuture =
+                            workManager.getWorkInfosForUniqueWork(WORK_NAME);
+                    workInfoFuture.addListener(() -> {
+                        try {
+                            List<WorkInfo> workInfos = workInfoFuture.get();
+                            StringBuilder states = new StringBuilder();
+                            for (WorkInfo workInfo : workInfos) {
+                                if (states.length() > 0) {
+                                    states.append(',');
+                                }
+                                states.append(workInfo.getState().name());
+                            }
+                            Log.i(TAG, "BACKGROUND_UPDATE_WORK_STATE count="
+                                    + workInfos.size() + " states=" + states);
+                        } catch (Exception exception) {
+                            Log.w(TAG, "BACKGROUND_UPDATE_WORK_STATE=UNAVAILABLE type="
+                                    + exceptionType(exception));
+                        }
+                    }, Runnable::run);
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    Log.e(TAG, "BACKGROUND_UPDATE_WORK_ENQUEUE=FAILED type=InterruptedException");
+                } catch (Exception exception) {
+                    Log.e(TAG, "BACKGROUND_UPDATE_WORK_ENQUEUE=FAILED type="
+                            + exceptionType(exception));
+                }
+            }, Runnable::run);
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "BACKGROUND_UPDATE_WORK_ENQUEUE=FAILED type="
+                    + exceptionType(exception));
+        }
+    }
+
+    private static String exceptionType(Exception exception) {
+        Throwable cause = exception.getCause();
+        return (cause == null ? exception : cause).getClass().getSimpleName();
     }
 
     @Override

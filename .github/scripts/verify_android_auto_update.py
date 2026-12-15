@@ -110,6 +110,77 @@ def download(url: str, destination: Path, maximum_bytes: int) -> bytes:
     return payload
 
 
+def wait_for_package_install_success_and_process_exit(
+    expected_version_code: int,
+    report: dict[str, object],
+    *,
+    timeout_seconds: int = 120,
+) -> None:
+    """Wait for the PackageInstaller SUCCESS callback and package-replacement process teardown.
+
+    PackageManager may expose the new versionCode before the install callback is delivered.
+    Launching MainActivity at that point races the final package-replacement force-stop and
+    can make WorkManager acceptance inspect a process that Android is about to kill.
+    """
+    deadline = time.monotonic() + timeout_seconds
+    success_line = ""
+    failure_line = ""
+    last_pid = ""
+    last_version: int | None = None
+    last_log = ""
+
+    while time.monotonic() < deadline:
+        last_log = adb("logcat", "-d", "-t", "6000", check=False)
+        failure_lines = [
+            line for line in last_log.splitlines()
+            if "PACKAGE_INSTALL_FAILURE" in line
+        ]
+        if failure_lines:
+            failure_line = failure_lines[-1].strip()
+            report["package_installer_failure_callback"] = failure_line[-600:]
+            raise RuntimeError(
+                "PackageInstaller reported a failure callback after the version query: "
+                + failure_line[-600:]
+            )
+
+        if not success_line:
+            success_lines = [
+                line for line in last_log.splitlines()
+                if "PACKAGE_INSTALL_SUCCESS" in line
+            ]
+            if success_lines:
+                success_line = success_lines[-1].strip()
+
+        last_version = installed_version_code()
+        last_pid = adb("shell", "pidof", PACKAGE, check=False).strip()
+        if success_line and last_version == expected_version_code and not last_pid:
+            teardown_lines = [
+                line.strip() for line in last_log.splitlines()
+                if (
+                    f"Force stopping {PACKAGE}" in line
+                    or ("Killing " in line and PACKAGE in line)
+                )
+            ]
+            report["package_installer_success_callback_seen"] = True
+            report["package_installer_success_callback_log"] = success_line[-600:]
+            report["package_replacement_installed_version_code"] = last_version
+            report["package_replacement_old_process_exit"] = "PASS"
+            report["package_replacement_teardown_log"] = teardown_lines[-3:]
+            return
+        time.sleep(1)
+
+    report["package_installer_success_callback_seen"] = bool(success_line)
+    report["package_installer_success_callback_log"] = success_line[-600:]
+    report["package_replacement_installed_version_code"] = last_version
+    report["package_replacement_remaining_process_id"] = last_pid or "NONE"
+    report["package_replacement_last_log_tail"] = last_log[-2500:]
+    raise RuntimeError(
+        "The test did not observe PackageInstaller's explicit SUCCESS callback followed "
+        "by termination of the pre-replacement app process before relaunch. "
+        f"success_callback={bool(success_line)}; version={last_version}; pid={last_pid or 'NONE'}."
+    )
+
+
 def installed_version_code() -> int | None:
     output = adb("shell", "dumpsys", "package", PACKAGE, check=False)
     match = re.search(r"\bversionCode=(\d+)", output)
@@ -1073,9 +1144,7 @@ def main() -> int:
         report["legacy_source_auto_opened_package_installer"] = legacy_source_auto_install_seen
         report["package_installer_confirmation_seen"] = confirmation_seen
         report["package_installer_confirmation_input_sent_by_test_device"] = confirmation_action_sent
-        report["package_installer_confirmation_approved_by_test_device"] = (
-            confirmation_tapped and final_version == current_code
-        )
+        report["package_installer_confirmation_approved_by_test_device"] = False
         report["installed_version_code_after_update"] = final_version
         if final_version != current_code:
             raise RuntimeError(
@@ -1113,6 +1182,16 @@ def main() -> int:
         report["pre_update_main_activity_launch"] = report.get("main_activity_launch")
         report["pre_update_main_activity_resumed_line"] = report.get("main_activity_resumed_line")
         report["pre_update_main_activity_process_id"] = report.get("main_activity_process_id")
+
+        # Do not confuse PackageManager's early versionCode visibility with a completed
+        # install. Wait for the receiver's STATUS_SUCCESS callback and for Android to stop
+        # the process that was loaded before the package replacement, then launch the new APK.
+        wait_for_package_install_success_and_process_exit(current_code, report)
+        report["package_installer_confirmation_approved_by_test_device"] = (
+            confirmation_tapped
+            and final_version == current_code
+            and report.get("package_installer_success_callback_seen") is True
+        )
 
         launch_and_verify_main_activity(report, api_level)
         post_update_resumed = report.get("main_activity_resumed_line", "")
@@ -1176,6 +1255,9 @@ def main() -> int:
         jobscheduler_dump = ""
         scheduled_lines: list[str] = []
         service_enabled_lines: list[str] = []
+        enqueue_success_lines: list[str] = []
+        enqueue_failed_lines: list[str] = []
+        work_state_lines: list[str] = []
         workmanager_job_lines: list[str] = []
         while time.monotonic() < workmanager_deadline:
             workmanager_log = adb("logcat", "-d", "-t", "6000", check=False)
@@ -1188,32 +1270,62 @@ def main() -> int:
                 if "WM-Schedulers" in line
                 and "Created SystemJobScheduler and enabled SystemJobService" in line
             ]
-            # Android 6 / WorkManager does not consistently emit the DEBUG
-            # "Scheduling work ID" line. The OS JobScheduler registry is the
-            # authoritative runtime evidence that WorkManager accepted the job.
+            enqueue_success_lines = [
+                line for line in workmanager_log.splitlines()
+                if "BACKGROUND_UPDATE_WORK_ENQUEUE=SUCCESS policy=UPDATE" in line
+            ]
+            enqueue_failed_lines = [
+                line for line in workmanager_log.splitlines()
+                if "BACKGROUND_UPDATE_WORK_ENQUEUE=FAILED" in line
+            ]
+            work_state_lines = [
+                line for line in workmanager_log.splitlines()
+                if "BACKGROUND_UPDATE_WORK_STATE" in line
+            ]
+            # The app must reconcile the persisted unique WorkSpec after package
+            # replacement; a successful enqueue operation alone is not sufficient.
+            # The OS JobScheduler registry remains the authoritative scheduled-job proof.
             jobscheduler_dump = adb(
                 "shell", "dumpsys", "jobscheduler", check=False
             )
             workmanager_job_lines = workmanager_jobscheduler_registration_lines(
                 jobscheduler_dump
             )
-            if workmanager_job_lines:
+            if enqueue_failed_lines:
+                break
+            if enqueue_success_lines and workmanager_job_lines:
                 break
             time.sleep(3)
         report["periodic_background_update_diagnostics"] = {
             "system_job_service_enabled": bool(service_enabled_lines),
             "system_job_service_initialization_log_lines": service_enabled_lines[-5:],
+            "work_enqueue_success": bool(enqueue_success_lines),
+            "work_enqueue_success_log_lines": enqueue_success_lines[-5:],
+            "work_enqueue_failure_log_lines": enqueue_failed_lines[-5:],
+            "work_state_log_lines": work_state_lines[-5:],
             "scheduler_log_lines": scheduled_lines[-5:],
             "scheduler_log_lines_are_optional_diagnostics": True,
             "jobscheduler_system_job_service_registered": bool(workmanager_job_lines),
             "jobscheduler_system_job_service_job_count": len(workmanager_job_lines),
             "jobscheduler_system_job_service_job_lines": workmanager_job_lines[-10:],
         }
+        if enqueue_failed_lines:
+            report["jobscheduler_dump_tail"] = jobscheduler_dump[-8000:]
+            raise RuntimeError(
+                "WorkManager rejected the periodic update scheduling request: "
+                + enqueue_failed_lines[-1].strip()[-700:]
+            )
+        if not enqueue_success_lines:
+            report["jobscheduler_dump_tail"] = jobscheduler_dump[-8000:]
+            raise RuntimeError(
+                "The updated app did not confirm enqueueUniquePeriodicWork(UPDATE) "
+                "within 90 seconds."
+            )
         if not workmanager_job_lines:
             report["jobscheduler_dump_tail"] = jobscheduler_dump[-8000:]
             raise RuntimeError(
-                "The updated app did not register an Android JobScheduler job for "
-                "WorkManager SystemJobService within 90 seconds."
+                "WorkManager accepted the UPDATE operation but Android JobScheduler "
+                "did not register SystemJobService within 90 seconds."
             )
         report["periodic_background_update_work"] = "PASS"
 
