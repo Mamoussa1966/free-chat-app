@@ -761,7 +761,8 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
         "private void maybeRefreshWebViewAfterForeground", 1
     )[0]
 
-    assert "R.string.web_ui_refresh_button" in strings
+    assert '<string name="web_ui_refresh_button">تحديث التطبيق</string>' in strings
+    assert "R.string.web_ui_refresh_button" in activity
     assert "تحديث التطبيق" in strings
     assert "private static final String SAFE_WEBVIEW_REFRESH_SCRIPT" in activity
     assert "private static final String UI_REVISION_SCRIPT" in activity
