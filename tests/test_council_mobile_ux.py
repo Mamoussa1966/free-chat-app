@@ -414,6 +414,10 @@ def test_council_logo_has_zero_gap_before_main_content():
     assert "st-key-council-brand" in css
     assert 'div[data-testid="stToolbarActions"]' in css
     assert 'div[data-testid="stAppDeployButton"]' in css
+    owner_controls = css.split("/* Restore the owner's GitHub/source", 1)[1].split("}", 1)[0]
+    assert "visibility: visible !important;" in owner_controls
+    assert "pointer-events: auto !important;" in owner_controls
+    assert "display: none" not in owner_controls
     assert "#MainMenu" in css
     assert "stSidebar" in css
 
