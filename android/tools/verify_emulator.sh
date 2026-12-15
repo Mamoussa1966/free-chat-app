@@ -253,7 +253,28 @@ echo "ANDROID_NATIVE_UI_REFRESH=PASS" >> artifacts/android-emulator/emulator-res
 adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/webview-before-background-refresh.txt
 adb logcat -c
 adb shell input keyevent KEYCODE_HOME
-sleep 17
+
+# Start the foreground-resume threshold only after Android actually pauses MainActivity.
+# KEYCODE_HOME returns before lifecycle delivery; a fixed sleep from the command itself
+# can therefore leave less than WEBVIEW_REFRESH_AFTER_BACKGROUND_MS in the paused state.
+background_pause_seen=0
+for attempt in $(seq 1 30); do
+  adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/background-pause-wait-log.txt
+  if grep -F 'MAIN_ACTIVITY_ON_PAUSE' artifacts/android-emulator/background-pause-wait-log.txt >/dev/null; then
+    background_pause_seen=1
+    break
+  fi
+  sleep 0.5
+done
+if [[ "$background_pause_seen" != "1" ]]; then
+  echo "ANDROID_EMULATOR_BLOCKED: MainActivity did not emit MAIN_ACTIVITY_ON_PAUSE after HOME."
+  exit 1
+fi
+echo "ANDROID_BACKGROUND_PAUSE_CONFIRMED=PASS" >> artifacts/android-emulator/emulator-result.txt
+
+# Wait a full 20 seconds from the confirmed lifecycle event, leaving 5 seconds
+# of margin over the app's 15-second refresh threshold.
+sleep 20
 adb shell am start -n com.mamoussa.aicouncil/.MainActivity \
   > artifacts/android-emulator/activity-resume-launch.txt 2>&1
 refresh_started=0
