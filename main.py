@@ -5491,16 +5491,20 @@ def _render_main_room_shell() -> None:
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            box-sizing: border-box;
             direction: rtl;
-            padding: 0.45rem 0.85rem;
-            border: 1px solid rgba(255, 255, 255, 0.78);
+            width: max-content;
+            height: 36px;
+            min-height: 36px;
+            padding: 0 12px;
+            border: 1px solid rgba(255, 255, 255, 0.80);
             border-radius: 999px;
             color: #fff !important;
-            background: rgba(20, 36, 59, 0.94);
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
-            font-size: clamp(0.7rem, 1.6vw, 0.95rem);
+            background: rgba(20, 36, 59, 0.95);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+            font-size: 10px;
             font-weight: 700;
-            line-height: 1.2;
+            line-height: 34px;
             white-space: nowrap;
             pointer-events: none;
         }

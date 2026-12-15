@@ -88,7 +88,8 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     pause_poll_index = background_return.index("MAIN_ACTIVITY_ON_PAUSE")
     confirmed_index = background_return.index("ANDROID_BACKGROUND_PAUSE_CONFIRMED=PASS")
     wait_index = background_return.index("sleep 20")
-    resume_index = background_return.index("adb shell am start -n com.mamoussa.aicouncil/.MainActivity")
+    resume_index = background_return.index("adb shell am start --activity-single-top -n com.mamoussa.aicouncil/.MainActivity")
+    assert "adb shell am start -n com.mamoussa.aicouncil/.MainActivity" not in background_return
     assert home_index < pause_poll_index < confirmed_index < wait_index < resume_index
     assert "for attempt in $(seq 1 30)" in background_return
     assert "sleep 17" not in background_return
@@ -908,6 +909,47 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
     assert "cookieManager.setAcceptThirdPartyCookies(webView, true)" in activity
     assert "WebSettings.LOAD_DEFAULT" in activity
 
+
+def test_native_refresh_button_supports_two_axis_drag_and_persists_position():
+    activity = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    dragger = activity.split(
+        "private void installRefreshButtonDragging(FrameLayout root)", 1
+    )[1].split("private void restoreRefreshButton()", 1)[0]
+    assert "setOnTouchListener(" in dragger
+    assert "MotionEvent.ACTION_DOWN" in dragger
+    assert "MotionEvent.ACTION_MOVE" in dragger
+    assert "MotionEvent.ACTION_UP" in dragger
+    assert "event.getRawX()" in dragger and "event.getRawY()" in dragger
+    assert "root.requestDisallowInterceptTouchEvent(true);" in dragger
+    assert "refreshButtonTouchActive = true;" in dragger
+    assert "refreshButtonTouchActive = false;" in dragger
+    assert "event.getRawX() - refreshTouchDownRawX" in dragger
+    assert "event.getRawY() - refreshTouchDownRawY" in dragger
+    assert "moveRefreshButtonFromTouch(root, view, finalDeltaX, finalDeltaY);" in dragger
+    assert "|| refreshButtonTouchActive" in activity.split("private void positionRefreshButton(FrameLayout root)", 1)[1].split("private void applyRefreshButtonPosition", 1)[0]
+    assert "root.requestDisallowInterceptTouchEvent(false);" in dragger
+    assert "WEBVIEW_REFRESH_BUTTON_TOUCH=DOWN" in dragger
+    assert "WEBVIEW_REFRESH_BUTTON_TOUCH=DRAG_STARTED" in dragger
+    assert "ViewConfiguration.get(this).getScaledTouchSlop()" in activity
+    move_helper = activity.split(
+        "private void moveRefreshButtonFromTouch(", 1
+    )[1].split("private void saveRefreshButtonPosition(", 1)[0]
+    assert "moveRefreshButtonFromTouch(root, view, deltaX, deltaY);" in dragger
+    assert "moveRefreshButtonFromTouch(root, view, finalDeltaX, finalDeltaY);" in dragger
+    assert "applyRefreshButtonPosition(root, nextLeft, nextTop)" in move_helper
+    assert "Math.max(0, Math.min(" in move_helper
+    assert "saveRefreshButtonPosition(root)" in dragger
+    assert "putBoolean(REFRESH_POSITION_CUSTOM_KEY, true)" in activity
+    assert "putFloat(REFRESH_POSITION_LEFT_KEY" in activity
+    assert "putFloat(REFRESH_POSITION_TOP_KEY" in activity
+    assert "getBoolean(REFRESH_POSITION_CUSTOM_KEY, false)" in activity
+    assert "view.performClick();" in dragger
+    assert "WEBVIEW_REFRESH_BUTTON_POSITION=SAVED" in activity
+
+
 def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
     root = Path(__file__).resolve().parents[1]
     helper = (root / "android/tools/verify_native_ui_refresh.py").read_text(encoding="utf-8")
@@ -936,6 +978,11 @@ def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
     assert not helper_module.node_has_label(unrelated_label, "تحديث التطبيق")
     assert 'left > screen_width * 0.15' in helper
     assert 'center_y / screen_width' in helper
+    assert '"touchscreen", "swipe"' in helper
+    assert 'horizontal_target_x' in helper and 'vertical_target_y' in helper
+    assert 'horizontal_drag": "PASS"' in helper
+    assert 'vertical_drag": "PASS"' in helper
+    assert 'native-refresh-touch-diagnostics.txt' in helper
     assert r're.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)' in helper
     assert 'WEBVIEW_USER_REFRESH=STARTED' in helper
     assert 'WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE' in helper
