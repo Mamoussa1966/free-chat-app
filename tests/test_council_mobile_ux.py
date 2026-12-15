@@ -553,3 +553,40 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     assert participant_panel < participant_picker < advanced_panel < advanced_picker < composer_panel < composer_form < voice_rooms
     assert "voice_submission = None" in run_app[advanced_picker:composer_form]
 
+
+
+def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+
+    # Detailed diagnostic output and machine-readable synthesis are reachable
+    # through collapsed sidebar sections, not injected into the conversation body.
+    results_start = run_app.index("if st.session_state.last_diagnostics:")
+    history_start = run_app.index("    if request_history:", results_start)
+    results_ui = run_app[results_start:history_start]
+    assert 'with st.expander("🧪 نتائج تشخيص المزوّدين (متقدم)", expanded=False):' in results_ui
+    assert 'with st.expander("🔐 تدقيق التنفيذ والربط (متقدم)", expanded=False):' in results_ui
+    assert 'with st.expander("🧠 تفاصيل توليف المجلس (متقدم)", expanded=False):' in results_ui
+    assert 'with st.expander("🧩 مصفوفة الأدلة: النص المشترك والعبارات المنفردة", expanded=False):' in results_ui
+    assert results_ui.count("with st.sidebar:") >= 2
+    assert "_render_bridge_audit(st.session_state.last_results)" in results_ui
+    assert "_render_diagnostics(st.session_state.last_results)" in results_ui
+    assert "st.json(syn)" in results_ui
+
+    # Existing-request comparison/export is a read-only sidebar workflow.
+    history_ui = run_app[history_start:]
+    assert 'if request_history:\n        with st.sidebar:\n            with st.expander("🗂️ سجل الطلبات السابقة ومقارنة الجولات وتصدير القرار", expanded=False):' in history_ui
+    assert "build_cross_round_comparison(selected_history_entry.get(\"results\") or [])" in history_ui
+    assert "build_safe_decision_record(chat, str(selected_history_request_id))" in history_ui
+    assert "build_request_evidence_dossier(" in history_ui
+
+    # Production-core and A/B/C exports also remain available in a collapsed sidebar panel.
+    assert 'with st.expander("🧪 نتائج الاختبارات الأساسية وA/B/C (متقدم)", expanded=False):' in run_app
+    assert "_render_production_core_validation()" in run_app
+    assert "HOTFIX141_ABC_Lifecycle_Audit.json" in run_app
+
+    # Primary interaction stays in the main room and retains the original keys and gate.
+    assert 'with st.container(key="council-composer-panel")' in run_app
+    assert 'with st.form(' in run_app
+    assert 'key=f"send_message_{st.session_state.input_nonce}"' in run_app
+    assert "disabled=not selected_provider_keys and not save_without_ai" in run_app

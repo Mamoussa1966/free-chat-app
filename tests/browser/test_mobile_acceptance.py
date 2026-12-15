@@ -268,6 +268,18 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in main_text
             assert "No options to select" not in main_text
             assert "PREFLIGHT CLEAR" not in main_text
+            # Detailed evidence/diagnostic controls belong in the sidebar, not the
+            # primary conversation surface. User answers and the composer remain here.
+            for advanced_panel in (
+                "Transactional Bridge — Proof Audit",
+                "🧪 الفحص المستقل للمزودين",
+                "Council Synthesis / Authoritative Result Set",
+                "🧩 مصفوفة الأدلة: النص المشترك والعبارات المنفردة",
+                "🗂️ سجل الطلبات السابقة ومقارنة الجولات وتصدير القرار",
+                "🧭 ملف الأدلة المتكامل — المراحل الثالثة والرابعة والخامسة",
+                "HOTFIX141 — A/B/C Independent Lifecycle Harness",
+            ):
+                assert advanced_panel not in main_text, advanced_panel
             assert "اختبار متقدم: مشاركة السياق بين نموذجين" not in main_text
             print("COUNCIL_MAIN_ROOM_USER_COPY=PASS")
 
