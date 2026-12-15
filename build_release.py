@@ -71,7 +71,7 @@ APPROVED_BRANDED_APP_ENTRYPOINT = (
     '    page_title="AI Council — Free Cascade",\n'
     '    page_icon="ai_council_brand.png",\n'
     '    layout="wide",\n'
-    '    initial_sidebar_state="expanded",\n'
+    '    initial_sidebar_state="collapsed",\n'
     ")\n"
     "\n"
     "from main import run_app\n"
