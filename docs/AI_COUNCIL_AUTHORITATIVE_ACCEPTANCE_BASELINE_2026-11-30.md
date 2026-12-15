@@ -12176,3 +12176,20 @@ Strict $0. No new secret, repository permission, billing setting, API/provider, 
 Detailed report and SHA-256:
 - evidence/continuation/20261215-pr301-runtime-verifier-auth-and-postmerge-checkpoint.md
 - 7c0d8aac814094268d78d8258ca042113aebbec0f0b3200b2d9efefe12622215
+
+
+---
+
+## POST-MERGE REGRESSION CHECKPOINT — 2026-12-15 — Production SHA 6d0f648a
+
+On exact Production HEAD 6d0f648a0fc9d13f8a9dff932582ac763058ba28, post-PR #301 workflows completed:
+- AI Council CI #49466712092: SUCCESS.
+- HOTFIX164.15 #49466712066: SUCCESS.
+- HOTFIX164.16 #49466712031: SUCCESS.
+- Live Runtime Identity #49466712039: IN_PROGRESS at this checkpoint; browser installation completed and the Streamlit deployed-source identity step is active. Do not claim live source identity PASS yet.
+
+The #301 verifier fix uses the already-available workflow token with existing contents:read only for api.github.com requests. It does not forward the token to Streamlit. Strict $0 and no application/provider/database/Auth/RLS/Android/Cloudflare/Worker/secrets/billing/user-data changes.
+
+Current checkpoint report:
+- evidence/continuation/20261215-pr301-postmerge-regression-checkpoint.md
+- SHA-256: 722ecdf849b808afa50e43ead4868581fb5365497ca7da77824d4ca4f21dd61d
