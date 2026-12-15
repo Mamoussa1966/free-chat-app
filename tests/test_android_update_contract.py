@@ -933,7 +933,12 @@ def test_native_refresh_button_supports_two_axis_drag_and_persists_position():
     assert "WEBVIEW_REFRESH_BUTTON_TOUCH=DOWN" in dragger
     assert "WEBVIEW_REFRESH_BUTTON_TOUCH=DRAG_STARTED" in dragger
     assert "ViewConfiguration.get(this).getScaledTouchSlop()" in activity
-    assert "applyRefreshButtonPosition(root, nextLeft, nextTop)" in dragger
+    move_helper = activity.split(
+        "private void moveRefreshButtonFromTouch(", 1
+    )[1].split("private void saveRefreshButtonPosition(", 1)[0]
+    assert "moveRefreshButtonFromTouch(root, view, deltaX, deltaY);" in dragger
+    assert "moveRefreshButtonFromTouch(root, view, finalDeltaX, finalDeltaY);" in dragger
+    assert "applyRefreshButtonPosition(root, nextLeft, nextTop)" in move_helper
     assert "Math.max(0, Math.min(" in dragger
     assert "saveRefreshButtonPosition(root)" in dragger
     assert "putBoolean(REFRESH_POSITION_CUSTOM_KEY, true)" in activity
