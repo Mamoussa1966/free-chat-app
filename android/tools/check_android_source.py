@@ -212,9 +212,12 @@ required_update_fragments = [
     "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)",
     "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
     "session.commit(statusPendingIntent.getIntentSender())",
+    "commitAttempted = true;",
     "commitSubmitted = true;",
-    "if (!commitSubmitted)",
+    "if (!commitAttempted)",
+    "UPDATE_PACKAGE_INSTALL_COMMIT_ATTEMPTED",
     "UPDATE_PACKAGE_INSTALL_COMMIT_SUBMITTED",
+    "UPDATE_PACKAGE_INSTALL_COMMIT_RESULT_UNCERTAIN",
     "UPDATE_PACKAGE_INSTALL_POST_COMMIT_ERROR",
     "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
 ]
