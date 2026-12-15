@@ -12099,3 +12099,43 @@ No primary UI content was removed or moved. Sidebar remains available on demand.
 The first CI run #49461054994 failed at the release-package guard, not in Python import or provider identity: `Unauthorized baseline modifications: ['app.py']`. The previous guard allowed only one exact app.py text including `initial_sidebar_state="expanded"`. The fix did not weaken the guard: the exact one-purpose approved entrypoint constant now matches the reviewed branded entrypoint with `initial_sidebar_state="collapsed"`; regression tests assert this exact state and explicitly reject the expanded variant. The app.py update remains the only runtime behavior change.
 
 Updated PR #299 head: `0a771d7eb05df2bce47bc709edbb311b23402536`; compare to Production `bddda14fb2c5651685ec5fe98a148a8cb9e307a0`: 4 commits ahead / 0 behind; exactly four files changed (`app.py`, `build_release.py`, `tests/browser/test_mobile_acceptance.py`, `tests/test_streamlit_app_icon.py`). PR remains open and mergeable. New CI run #49461315549 was PENDING at this checkpoint. Do not merge until this exact head passes and the mobile browser test confirms initial collapsed state using `app.py`.
+
+
+---
+
+## AUTHORITATIVE CORRECTION — 2026-12-15 — PR #300 merged
+
+This section supersedes the earlier 2026-12-15 PR #299 sidebar-startup diagnosis in this file and any status that still describes PR #300 as open or in acceptance.
+
+### Owner's screenshot clarification
+The app already opens with the sidebar COLLAPSED. The owner manually expanded it to show the advanced headings that had previously been moved out of the main room. The screenshot was not evidence of an expanded initial state. PR #299 was closed without merge; no app.py sidebar-startup change was merged or required.
+
+### Correct root cause
+The problem was incomplete relocation of advanced analysis/evidence output from the main conversation view. It was not a Git merge conflict, a stale Android APK, or an incorrect initial sidebar state. The earlier sidebar pattern from PRs #169, #173, #184 and #246 was extended by PR #300.
+
+### PR #300 production merge
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/300 — CLOSED / MERGED.
+- Feature head: 27849c066ab1f21415dfc190a2471c29c1f6fb96.
+- Base: bddda14fb2c5651685ec5fe98a148a8cb9e307a0; comparison was 4 commits ahead / 0 behind.
+- Squash merge and Production HEAD: c6083139eb8c5cc97e1e68a0178b416f3fcebd4f.
+- Exactly three files: main.py, tests/browser/test_mobile_acceptance.py, and tests/test_council_mobile_ux.py.
+
+### User-facing / advanced separation
+Moved to collapsed Sidebar sections: provider diagnostics; Bridge and round diagnostics; machine-readable Council Synthesis; evidence matrix; request history and cross-round comparison/export; evidence dossier, automated classification and source traceability; Production Core and HOTFIX141 A/B/C reports.
+
+Retained in the main room: actual conversation answers and response cards (_render_agent_rooms remains in the main-room rendering path), conversation timeline, participant selection, multiline composer, attachments, voice capture, Send action and explicit empty-default provider opt-in. Existing widget keys and read-only export actions remain.
+
+### Exact PR-head acceptance
+On 27849c066ab1f21415dfc190a2471c29c1f6fb96: AI Council CI 49462641163 PASS; Mobile UI 49462641115 PASS; Voice 49462641149 PASS; isolated RLS 49462641120 PASS; public Streamlit shell 49462641100 PASS. The deployed-runtime SHA job was SKIPPED on the PR event; shell acceptance is not source-identity proof.
+
+### Post-merge checks — checkpoint
+The following push workflows were triggered on Production SHA c6083139eb8c5cc97e1e68a0178b416f3fcebd4f and were IN_PROGRESS at the time this section was written: AI Council CI 49465932171; Mobile 49465932239; HOTFIX164.15 49465932224; HOTFIX164.16 49465932275; HOTFIX164.17 49465932232; Live Runtime Identity 49465932314. Do not mark post-merge gates PASS until their exact-run results are completed and inspected.
+
+Earlier production live identity run 49390559471 failed after 19 attempts / TimeoutError. The sanitized report showed app health HTTP 200, while runtime commit, UI revision and full source bundle remained NOT_PROVEN. It did not establish that the deployed SHA was wrong.
+
+### Scope
+Strict $0. No provider/API invocation, routing/dispatch change, Production database/Auth/RLS write, APK rebuild/release, Cloudflare/Worker operation, secrets/permissions/billing/DNS/TLS change, or user-data mutation. The merged change is Streamlit UI placement and its tests only.
+
+Detailed report and SHA-256:
+- evidence/continuation/20261215-pr300-sidebar-relocation-and-production-checkpoint.md
+- SHA-256: 108779022c87cd0ef3cda45e855d8b9de44f14acd268d64661ecd70095307b4b
