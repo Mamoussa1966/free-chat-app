@@ -7964,239 +7964,244 @@ def run_app() -> None:
     _render_technical_audit_sidebar(credentials, model_candidates, runtime_audit, v25_audit)
 
     if st.session_state.last_diagnostics:
-        st.divider()
-        _render_provider_diagnostics(st.session_state.last_diagnostics)
+        with st.sidebar:
+            with st.expander("🧪 نتائج تشخيص المزوّدين (متقدم)", expanded=False):
+                _render_provider_diagnostics(st.session_state.last_diagnostics)
     if st.session_state.last_results:
-        st.divider()
-        _render_bridge_audit(st.session_state.last_results)
-        _render_diagnostics(st.session_state.last_results)
-        syn = st.session_state.get("last_synthesis") or {}
-        if syn:
-            st.subheader("🧠 Council Synthesis / Authoritative Result Set")
-            _render_section_actions("Council Synthesis / Authoritative Result Set", syn, "council_synthesis", "Council_Synthesis.json")
-            st.json(syn)
+        with st.sidebar:
+            with st.expander("🔐 تدقيق التنفيذ والربط (متقدم)", expanded=False):
+                _render_bridge_audit(st.session_state.last_results)
+                _render_diagnostics(st.session_state.last_results)
+            syn = st.session_state.get("last_synthesis") or {}
+            if syn:
+                with st.expander("🧠 تفاصيل توليف المجلس (متقدم)", expanded=False):
+                    _render_section_actions("Council Synthesis / Authoritative Result Set", syn, "council_synthesis", "Council_Synthesis.json")
+                    st.json(syn)
 
-        # Evidence-first comparison is deliberately lexical and source-attributed.
-        # Exact wording overlap is not promoted to semantic agreement or contradiction.
-        evidence_matrix = build_council_evidence_matrix(st.session_state.last_results)
-        with st.expander("🧩 مصفوفة الأدلة: النص المشترك والعبارات المنفردة", expanded=False):
-            if evidence_matrix["status"] == "READY":
-                metric_cols = st.columns(3)
-                metric_cols[0].metric("إجابات ناجحة", evidence_matrix["successful_response_count"])
-                metric_cols[1].metric("تطابقات نصية", len(evidence_matrix["shared_text_candidates"]))
-                metric_cols[2].metric("تغطية روابط المصادر", f"{evidence_matrix['source_coverage']['coverage_percent']}%")
-                st.caption(evidence_matrix["method_limit"])
-                st.caption("الثقة الدلالية: غير محسوبة. هذه مقارنة نصية ومصدرية فقط.")
-                st.markdown("**عبارات متطابقة بعد التطبيع النصي — ليست حكمًا باتفاق المعنى**")
-                for item in evidence_matrix["shared_text_candidates"]:
-                    st.text(item["text"])
-                    st.caption("المشاركون: " + "، ".join(
-                        f"{provider['provider']} (Round {provider['round']})"
-                        for provider in item["providers"]
-                    ))
-                    for citation in item["citations"]:
-                        st.markdown(f"[المصدر]({citation})")
-                st.markdown("**عبارات لم تتكرر نصيًا — تتطلب مراجعة ولا تعني تناقضًا مثبتًا**")
-                for item in evidence_matrix["unique_statements_for_review"][:20]:
-                    st.text(f"{item['provider']} · Round {item['round']}: {item['text']}")
-                    for citation in item["citations"]:
-                        st.markdown(f"[المصدر]({citation})")
-                if not evidence_matrix["shared_text_candidates"] and not evidence_matrix["unique_statements_for_review"]:
-                    st.info("لا توجد جمل كافية لبناء مقارنة نصية.")
-            else:
-                st.info("لا توجد إجابات ناجحة كافية لبناء مصفوفة الأدلة.")
+            # Evidence-first comparison is deliberately lexical and source-attributed.
+            # Exact wording overlap is not promoted to semantic agreement or contradiction.
+            evidence_matrix = build_council_evidence_matrix(st.session_state.last_results)
+            with st.expander("🧩 مصفوفة الأدلة: النص المشترك والعبارات المنفردة", expanded=False):
+                if evidence_matrix["status"] == "READY":
+                    metric_cols = st.columns(3)
+                    metric_cols[0].metric("إجابات ناجحة", evidence_matrix["successful_response_count"])
+                    metric_cols[1].metric("تطابقات نصية", len(evidence_matrix["shared_text_candidates"]))
+                    metric_cols[2].metric("تغطية روابط المصادر", f"{evidence_matrix['source_coverage']['coverage_percent']}%")
+                    st.caption(evidence_matrix["method_limit"])
+                    st.caption("الثقة الدلالية: غير محسوبة. هذه مقارنة نصية ومصدرية فقط.")
+                    st.markdown("**عبارات متطابقة بعد التطبيع النصي — ليست حكمًا باتفاق المعنى**")
+                    for item in evidence_matrix["shared_text_candidates"]:
+                        st.text(item["text"])
+                        st.caption("المشاركون: " + "، ".join(
+                            f"{provider['provider']} (Round {provider['round']})"
+                            for provider in item["providers"]
+                        ))
+                        for citation in item["citations"]:
+                            st.markdown(f"[المصدر]({citation})")
+                    st.markdown("**عبارات لم تتكرر نصيًا — تتطلب مراجعة ولا تعني تناقضًا مثبتًا**")
+                    for item in evidence_matrix["unique_statements_for_review"][:20]:
+                        st.text(f"{item['provider']} · Round {item['round']}: {item['text']}")
+                        for citation in item["citations"]:
+                            st.markdown(f"[المصدر]({citation})")
+                    if not evidence_matrix["shared_text_candidates"] and not evidence_matrix["unique_statements_for_review"]:
+                        st.info("لا توجد جمل كافية لبناء مقارنة نصية.")
+                else:
+                    st.info("لا توجد إجابات ناجحة كافية لبناء مصفوفة الأدلة.")
 
     # Phase 2: browse only existing Request records. Selection, comparison and export
     # are projections; they never allocate lifecycle IDs or trigger provider/storage calls.
     request_history = build_request_history_index(chat)
     if request_history:
-        with st.expander("🗂️ سجل الطلبات السابقة ومقارنة الجولات وتصدير القرار", expanded=False):
-            st.caption(
-                "استعراض للطلبات المسجلة داخل المحادثة الحالية فقط. لا ينشئ هذا القسم Request أو Round، "
-                "ولا يتصل بالمزوّدين أو يفحص الفوترة."
-            )
-            labels_by_id = {
-                str(item["request_id"]): (
-                    f"#{item['ordinal']} · {item['prompt_excerpt']} · "
-                    f"{item['success_count']}/{item['result_count']} إجابة ناجحة · {item['state']}"
-                )
-                for item in request_history
-            }
-            request_options = [str(item["request_id"]) for item in request_history]
-            history_chat_key = str(chat.get("id") or chat.get("conversation_id") or "current")
-            selected_history_request_id = st.selectbox(
-                "اختر طلبًا سابقًا لعرضه أو تصدير سجله",
-                options=request_options,
-                index=len(request_options) - 1,
-                format_func=lambda value: labels_by_id.get(str(value), "طلب محفوظ"),
-                key=f"council_history_request_{history_chat_key}",
-            )
-            selected_history_entry = next(
-                (item for item in request_history if str(item["request_id"]) == str(selected_history_request_id)),
-                None,
-            )
-            if selected_history_entry:
+        with st.sidebar:
+            with st.expander("🗂️ سجل الطلبات السابقة ومقارنة الجولات وتصدير القرار", expanded=False):
                 st.caption(
-                    f"الحالة: {selected_history_entry['state']} · "
-                    f"عدد الإجابات: {selected_history_entry['result_count']} · "
-                    f"الجولات المسجلة: {', '.join(str(value) for value in selected_history_entry['rounds']) or 'لا توجد'} · "
-                    f"مرجع الطلب المختصر SHA-256: {selected_history_entry['request_reference_sha256']}"
+                    "استعراض للطلبات المسجلة داخل المحادثة الحالية فقط. لا ينشئ هذا القسم Request أو Round، "
+                    "ولا يتصل بالمزوّدين أو يفحص الفوترة."
                 )
-                if selected_history_entry["providers"]:
-                    st.caption("المزوّدون المسجلون: " + "، ".join(selected_history_entry["providers"]))
+                labels_by_id = {
+                    str(item["request_id"]): (
+                        f"#{item['ordinal']} · {item['prompt_excerpt']} · "
+                        f"{item['success_count']}/{item['result_count']} إجابة ناجحة · {item['state']}"
+                    )
+                    for item in request_history
+                }
+                request_options = [str(item["request_id"]) for item in request_history]
+                history_chat_key = str(chat.get("id") or chat.get("conversation_id") or "current")
+                selected_history_request_id = st.selectbox(
+                    "اختر طلبًا سابقًا لعرضه أو تصدير سجله",
+                    options=request_options,
+                    index=len(request_options) - 1,
+                    format_func=lambda value: labels_by_id.get(str(value), "طلب محفوظ"),
+                    key=f"council_history_request_{history_chat_key}",
+                )
+                selected_history_entry = next(
+                    (item for item in request_history if str(item["request_id"]) == str(selected_history_request_id)),
+                    None,
+                )
+                if selected_history_entry:
+                    st.caption(
+                        f"الحالة: {selected_history_entry['state']} · "
+                        f"عدد الإجابات: {selected_history_entry['result_count']} · "
+                        f"الجولات المسجلة: {', '.join(str(value) for value in selected_history_entry['rounds']) or 'لا توجد'} · "
+                        f"مرجع الطلب المختصر SHA-256: {selected_history_entry['request_reference_sha256']}"
+                    )
+                    if selected_history_entry["providers"]:
+                        st.caption("المزوّدون المسجلون: " + "، ".join(selected_history_entry["providers"]))
 
-                cross_round = build_cross_round_comparison(selected_history_entry.get("results") or [])
-                with st.expander("🔁 مقارنة ثبات الإجابات بين الجولات", expanded=False):
-                    if cross_round["status"] == "READY":
-                        st.caption(cross_round["method_limit"])
-                        st.caption("المقارنة نصية بعد التطبيع فقط؛ الثقة الدلالية غير محسوبة ولا يثبت التطابق صحة الادعاء.")
-                        for comparison in cross_round["comparisons"]:
+                    cross_round = build_cross_round_comparison(selected_history_entry.get("results") or [])
+                    with st.expander("🔁 مقارنة ثبات الإجابات بين الجولات", expanded=False):
+                        if cross_round["status"] == "READY":
+                            st.caption(cross_round["method_limit"])
+                            st.caption("المقارنة نصية بعد التطبيع فقط؛ الثقة الدلالية غير محسوبة ولا يثبت التطابق صحة الادعاء.")
+                            for comparison in cross_round["comparisons"]:
+                                st.markdown(
+                                    f"**{comparison['provider']} · المقعد {comparison['seat']} · "
+                                    f"Round {comparison['previous_round']} ← Round {comparison['current_round']}**"
+                                )
+                                metric_cols = st.columns(4)
+                                metric_cols[0].metric("نص متكرر", comparison["shared_count"])
+                                metric_cols[1].metric("جديد في الحالية", comparison["current_only_count"])
+                                metric_cols[2].metric("لم يتكرر", comparison["previous_only_count"])
+                                metric_cols[3].metric("التداخل النصي", f"{comparison['overlap_percent']}%")
+                                if comparison["shared_statements"]:
+                                    st.markdown("**عبارات تكررت نصيًا:**")
+                                    for item in comparison["shared_statements"][:12]:
+                                        st.text(item["text"])
+                                if comparison["current_only_statements"]:
+                                    st.markdown("**عبارات ظهرت في الجولة الحالية فقط:**")
+                                    for item in comparison["current_only_statements"][:12]:
+                                        st.text(item["text"])
+                                if comparison["previous_only_statements"]:
+                                    st.markdown("**عبارات من الجولة السابقة لم تتكرر:**")
+                                    for item in comparison["previous_only_statements"][:12]:
+                                        st.text(item["text"])
+                                st.divider()
+                        else:
+                            st.info("لا توجد جولتان ناجحتان للمقعد نفسه داخل هذا الطلب؛ لا يمكن حساب ثبات نصي بعد.")
+
+                    decision_record = build_safe_decision_record(chat, str(selected_history_request_id))
+                    decision_json = serialize_safe_decision_record(decision_record)
+                    st.download_button(
+                        "⬇️ تصدير سجل القرار الآمن للطلب المحدد",
+                        data=decision_json,
+                        file_name=f"AI_Council_Decision_Record_{selected_history_entry['ordinal']:03d}.json",
+                        mime="application/json",
+                        key=f"council_history_safe_record_{history_chat_key}_{selected_history_entry['ordinal']}",
+                        use_container_width=True,
+                    )
+                    st.caption(
+                        "التصدير مبني على Request قائم، ويُنقّح النصوص والروابط ويستبعد بيانات الاعتماد "
+                        "ومعرّفات Bridge الخام وأجسام HTTP الخام."
+                    )
+                    st.code(decision_record["integrity_sha256"], language=None)
+
+                    # Phase 3 dossier + Phase 4 classification + Phase 5 source traceability.
+                    evidence_dossier = build_request_evidence_dossier(
+                        chat, str(selected_history_request_id)
+                    )
+                    with st.expander("🧭 ملف الأدلة المتكامل — المراحل الثالثة والرابعة والخامسة", expanded=False):
+                        if evidence_dossier["status"] == "READY":
+                            st.caption(
+                                "تُحلل الأدلة تلقائيًا بقواعد حتمية على السجل الموجود، دون طابور مراجعة بشرية "
+                                "أو استدعاء نماذج أو خدمات خارجية."
+                            )
+                            summary = evidence_dossier["evidence_summary"]
+                            summary_cols = st.columns(2)
+                            summary_cols[0].metric("إجابات ناجحة", summary["successful_response_count"])
+                            summary_cols[1].metric("تصنيفات آلية", summary["automated_classification_count"])
+                            result_cols = st.columns(2)
+                            result_cols[0].metric("تطابق نصي بين مزودين", summary["exact_text_corroboration_count"])
+                            result_cols[1].metric("عبارات من مصدر واحد", summary["single_provider_only_count"])
+                            variation_cols = st.columns(2)
+                            variation_cols[0].metric("اختلافات بين الجولات", summary["cross_round_variation_count"])
+                            variation_cols[1].metric("روابط مرجعية", summary["source_url_count"])
+                            automated = evidence_dossier["automated_assessment"]
                             st.markdown(
-                                f"**{comparison['provider']} · المقعد {comparison['seat']} · "
-                                f"Round {comparison['previous_round']} ← Round {comparison['current_round']}**"
+                                f"**حالة الأتمتة:** {automated['status']} · "
+                                f"**التصنيف الإجمالي:** {automated['overall_classification']}"
                             )
-                            metric_cols = st.columns(4)
-                            metric_cols[0].metric("نص متكرر", comparison["shared_count"])
-                            metric_cols[1].metric("جديد في الحالية", comparison["current_only_count"])
-                            metric_cols[2].metric("لم يتكرر", comparison["previous_only_count"])
-                            metric_cols[3].metric("التداخل النصي", f"{comparison['overlap_percent']}%")
-                            if comparison["shared_statements"]:
-                                st.markdown("**عبارات تكررت نصيًا:**")
-                                for item in comparison["shared_statements"][:12]:
-                                    st.text(item["text"])
-                            if comparison["current_only_statements"]:
-                                st.markdown("**عبارات ظهرت في الجولة الحالية فقط:**")
-                                for item in comparison["current_only_statements"][:12]:
-                                    st.text(item["text"])
-                            if comparison["previous_only_statements"]:
-                                st.markdown("**عبارات من الجولة السابقة لم تتكرر:**")
-                                for item in comparison["previous_only_statements"][:12]:
-                                    st.text(item["text"])
-                            st.divider()
-                    else:
-                        st.info("لا توجد جولتان ناجحتان للمقعد نفسه داخل هذا الطلب؛ لا يمكن حساب ثبات نصي بعد.")
-
-                decision_record = build_safe_decision_record(chat, str(selected_history_request_id))
-                decision_json = serialize_safe_decision_record(decision_record)
-                st.download_button(
-                    "⬇️ تصدير سجل القرار الآمن للطلب المحدد",
-                    data=decision_json,
-                    file_name=f"AI_Council_Decision_Record_{selected_history_entry['ordinal']:03d}.json",
-                    mime="application/json",
-                    key=f"council_history_safe_record_{history_chat_key}_{selected_history_entry['ordinal']}",
-                    use_container_width=True,
-                )
-                st.caption(
-                    "التصدير مبني على Request قائم، ويُنقّح النصوص والروابط ويستبعد بيانات الاعتماد "
-                    "ومعرّفات Bridge الخام وأجسام HTTP الخام."
-                )
-                st.code(decision_record["integrity_sha256"], language=None)
-
-                # Phase 3 dossier + Phase 4 classification + Phase 5 source traceability.
-                evidence_dossier = build_request_evidence_dossier(
-                    chat, str(selected_history_request_id)
-                )
-                with st.expander("🧭 ملف الأدلة المتكامل — المراحل الثالثة والرابعة والخامسة", expanded=False):
-                    if evidence_dossier["status"] == "READY":
-                        st.caption(
-                            "تُحلل الأدلة تلقائيًا بقواعد حتمية على السجل الموجود، دون طابور مراجعة بشرية "
-                            "أو استدعاء نماذج أو خدمات خارجية."
-                        )
-                        summary = evidence_dossier["evidence_summary"]
-                        summary_cols = st.columns(2)
-                        summary_cols[0].metric("إجابات ناجحة", summary["successful_response_count"])
-                        summary_cols[1].metric("تصنيفات آلية", summary["automated_classification_count"])
-                        result_cols = st.columns(2)
-                        result_cols[0].metric("تطابق نصي بين مزودين", summary["exact_text_corroboration_count"])
-                        result_cols[1].metric("عبارات من مصدر واحد", summary["single_provider_only_count"])
-                        variation_cols = st.columns(2)
-                        variation_cols[0].metric("اختلافات بين الجولات", summary["cross_round_variation_count"])
-                        variation_cols[1].metric("روابط مرجعية", summary["source_url_count"])
-                        automated = evidence_dossier["automated_assessment"]
-                        st.markdown(
-                            f"**حالة الأتمتة:** {automated['status']} · "
-                            f"**التصنيف الإجمالي:** {automated['overall_classification']}"
-                        )
-                        st.caption(
-                            f"المنهج: {automated['method']} · "
-                            f"التقييم الدلالي: {evidence_dossier['semantic_assessment']} · "
-                            f"التحقق الواقعي: {evidence_dossier['factual_verification']} · "
-                            f"التحقق من المصادر: {evidence_dossier['source_verification']}"
-                        )
-                        if automated["claim_classifications"]:
-                            with st.expander("نتائج التصنيف الآلي للعبارات", expanded=False):
-                                for claim in automated["claim_classifications"][:24]:
-                                    st.markdown(
-                                        f"**{claim['classification']} · "
-                                        f"{claim['provider_count']} مزوّد · "
-                                        f"{claim['citation_url_count']} رابط مرجعي**"
-                                    )
-                                    st.text(claim["statement_excerpt"])
-                                    st.caption(
-                                        "الجولات: " + (
-                                            ", ".join(str(value) for value in claim["rounds"])
-                                            if claim["rounds"] else "غير محددة"
-                                        ) + " · حالة الرابط: " + claim["citation_status"]
-                                    )
-                        traceability = evidence_dossier.get("source_traceability", {})
-                        with st.expander("🔎 سجل تتبّع المصادر — المرحلة الخامسة", expanded=False):
-                            trace_summary = traceability.get("summary", {})
-                            trace_cols = st.columns(3)
-                            trace_cols[0].metric("مصادر فريدة", trace_summary.get("unique_source_count", 0))
-                            trace_cols[1].metric("نطاقات", trace_summary.get("unique_host_count", 0))
-                            trace_cols[2].metric("روابط HTTPS سليمة البنية", trace_summary.get("https_url_syntax_valid_count", 0))
                             st.caption(
-                                f"الحالة: {traceability.get('status', 'NOT_AVAILABLE')} · "
-                                f"إسنادات المزوّدين: {trace_summary.get('provider_attribution_count', 0)} · "
-                                f"ادعاءات ذات روابط: {trace_summary.get('claims_with_citation_urls', 0)}"
+                                f"المنهج: {automated['method']} · "
+                                f"التقييم الدلالي: {evidence_dossier['semantic_assessment']} · "
+                                f"التحقق الواقعي: {evidence_dossier['factual_verification']} · "
+                                f"التحقق من المصادر: {evidence_dossier['source_verification']}"
                             )
-                            for source in traceability.get("sources", [])[:40]:
-                                host = source.get("host") or "نطاق غير محدد"
-                                status = source.get("status") or "NOT_CLASSIFIED"
-                                if status == "HTTPS_URL_SYNTAX_VALID_ONLY" and source.get("url"):
-                                    st.link_button(f"فتح المصدر المرجعي — {host}", source["url"])
-                                else:
-                                    st.text(f"{host} — {status}")
-                                attributions = source.get("provider_attributions", [])
-                                attribution_text = "، ".join(
-                                    f"{item.get('provider') or 'مزود'} / {item.get('seat') or 'مقعد'} / R{item.get('round') or 0}"
-                                    for item in attributions[:8]
-                                )
-                                claim_refs = source.get("claim_references", [])
+                            if automated["claim_classifications"]:
+                                with st.expander("نتائج التصنيف الآلي للعبارات", expanded=False):
+                                    for claim in automated["claim_classifications"][:24]:
+                                        st.markdown(
+                                            f"**{claim['classification']} · "
+                                            f"{claim['provider_count']} مزوّد · "
+                                            f"{claim['citation_url_count']} رابط مرجعي**"
+                                        )
+                                        st.text(claim["statement_excerpt"])
+                                        st.caption(
+                                            "الجولات: " + (
+                                                ", ".join(str(value) for value in claim["rounds"])
+                                                if claim["rounds"] else "غير محددة"
+                                            ) + " · حالة الرابط: " + claim["citation_status"]
+                                        )
+                            traceability = evidence_dossier.get("source_traceability", {})
+                            with st.expander("🔎 سجل تتبّع المصادر — المرحلة الخامسة", expanded=False):
+                                trace_summary = traceability.get("summary", {})
+                                trace_cols = st.columns(3)
+                                trace_cols[0].metric("مصادر فريدة", trace_summary.get("unique_source_count", 0))
+                                trace_cols[1].metric("نطاقات", trace_summary.get("unique_host_count", 0))
+                                trace_cols[2].metric("روابط HTTPS سليمة البنية", trace_summary.get("https_url_syntax_valid_count", 0))
                                 st.caption(
-                                    f"إسناد المصدر: {attribution_text or 'غير مرتبط بمزوّد محدد'} · "
-                                    f"مراجع الادعاءات: {', '.join(claim_refs[:6]) or 'لا توجد'} · "
-                                    f"الحالة: {status}"
+                                    f"الحالة: {traceability.get('status', 'NOT_AVAILABLE')} · "
+                                    f"إسنادات المزوّدين: {trace_summary.get('provider_attribution_count', 0)} · "
+                                    f"ادعاءات ذات روابط: {trace_summary.get('claims_with_citation_urls', 0)}"
                                 )
-                            st.caption(
-                                "هذا فحص محلي لبنية URL وإسناده فقط. لم يحدث DNS أو فتح صفحات أو HTTP أو "
-                                "استدعاء مزوّد أو فوترة؛ المحتوى وصحة الادعاءات غير متحقق منهما."
-                            )
-                            if traceability.get("integrity_sha256"):
-                                st.code(traceability["integrity_sha256"], language=None)
+                                for source in traceability.get("sources", [])[:40]:
+                                    host = source.get("host") or "نطاق غير محدد"
+                                    status = source.get("status") or "NOT_CLASSIFIED"
+                                    if status == "HTTPS_URL_SYNTAX_VALID_ONLY" and source.get("url"):
+                                        st.link_button(f"فتح المصدر المرجعي — {host}", source["url"])
+                                    else:
+                                        st.text(f"{host} — {status}")
+                                    attributions = source.get("provider_attributions", [])
+                                    attribution_text = "، ".join(
+                                        f"{item.get('provider') or 'مزود'} / {item.get('seat') or 'مقعد'} / R{item.get('round') or 0}"
+                                        for item in attributions[:8]
+                                    )
+                                    claim_refs = source.get("claim_references", [])
+                                    st.caption(
+                                        f"إسناد المصدر: {attribution_text or 'غير مرتبط بمزوّد محدد'} · "
+                                        f"مراجع الادعاءات: {', '.join(claim_refs[:6]) or 'لا توجد'} · "
+                                        f"الحالة: {status}"
+                                    )
+                                st.caption(
+                                    "هذا فحص محلي لبنية URL وإسناده فقط. لم يحدث DNS أو فتح صفحات أو HTTP أو "
+                                    "استدعاء مزوّد أو فوترة؛ المحتوى وصحة الادعاءات غير متحقق منهما."
+                                )
+                                if traceability.get("integrity_sha256"):
+                                    st.code(traceability["integrity_sha256"], language=None)
 
-                        st.download_button(
-                            "⬇️ تصدير ملف الأدلة والتقييم الآلي للطلب المحدد",
-                            data=serialize_safe_decision_record(evidence_dossier),
-                            file_name=f"AI_Council_Automated_Evidence_{selected_history_entry['ordinal']:03d}.json",
-                            mime="application/json",
-                            key=f"council_phase4_automated_evidence_{history_chat_key}_{selected_history_entry['ordinal']}",
-                            use_container_width=True,
-                        )
-                        st.caption(
-                            "تصنيف التطابق يصف تكرار النص فقط ولا يثبت صحة الوقائع. سجل المرحلة الخامسة "
-                            "يفحص بنية الرابط وإسناده محليًا؛ لم تُفتح الصفحات أو تُنفذ طلبات شبكة."
-                        )
-                        st.code(evidence_dossier["integrity_sha256"], language=None)
-                    else:
-                        st.info("لا يتوفر سجل Request قائم مطابق؛ أُوقف التقييم الآلي دون استخدام أي سجل بديل.")
-    _render_production_core_validation()
+                            st.download_button(
+                                "⬇️ تصدير ملف الأدلة والتقييم الآلي للطلب المحدد",
+                                data=serialize_safe_decision_record(evidence_dossier),
+                                file_name=f"AI_Council_Automated_Evidence_{selected_history_entry['ordinal']:03d}.json",
+                                mime="application/json",
+                                key=f"council_phase4_automated_evidence_{history_chat_key}_{selected_history_entry['ordinal']}",
+                                use_container_width=True,
+                            )
+                            st.caption(
+                                "تصنيف التطابق يصف تكرار النص فقط ولا يثبت صحة الوقائع. سجل المرحلة الخامسة "
+                                "يفحص بنية الرابط وإسناده محليًا؛ لم تُفتح الصفحات أو تُنفذ طلبات شبكة."
+                            )
+                            st.code(evidence_dossier["integrity_sha256"], language=None)
+                        else:
+                            st.info("لا يتوفر سجل Request قائم مطابق؛ أُوقف التقييم الآلي دون استخدام أي سجل بديل.")
     harness_report = st.session_state.get("last_hotfix141_harness") or []
-    if harness_report:
-        st.divider()
-        st.subheader("HOTFIX141 — A/B/C Independent Lifecycle Harness")
-        _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
-        st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
+    if st.session_state.get("last_production_core_report") or harness_report:
+        with st.sidebar:
+            with st.expander("🧪 نتائج الاختبارات الأساسية وA/B/C (متقدم)", expanded=False):
+                _render_production_core_validation()
+                if harness_report:
+                    st.subheader("HOTFIX141 — A/B/C Independent Lifecycle Harness")
+                    _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
+                    st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
 
 
 
