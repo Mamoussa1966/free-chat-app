@@ -12193,3 +12193,23 @@ The #301 verifier fix uses the already-available workflow token with existing co
 Current checkpoint report:
 - evidence/continuation/20261215-pr301-postmerge-regression-checkpoint.md
 - SHA-256: 722ecdf849b808afa50e43ead4868581fb5365497ca7da77824d4ca4f21dd61d
+
+
+---
+
+## FINAL CHECKPOINT — 2026-12-15 — PR #300 sidebar cleanup and post-merge runtime status
+
+This section supersedes the preceding PR #301 checkpoint that still listed post-merge checks as IN_PROGRESS.
+
+- Owner clarification preserved: the app opened with the Sidebar collapsed in the owner's actual session; it was deliberately opened to show the advanced headings previously relocated. PR #299 was closed WITHOUT merge. No startup-state change was merged.
+- PR #300 is MERGED. It moved provider diagnostics, Bridge/round audits, Council Synthesis JSON, evidence matrix, request history/comparison/export, evidence dossier/source traceability, and Production Core/HOTFIX141 reports into collapsed Sidebar expanders.
+- Main room retains user-facing answers/response cards, timeline, participant selector, composer, attachments, voice capture, Send, and the existing explicit provider opt-in gate.
+- Exact PR #300 head acceptance: CI #49462641163 PASS; mobile/Auth and Council phone viewport #49462641115 PASS; voice #49462641149 PASS; isolated RLS #49462641120 PASS; public shell #49462641100 PASS. The live runtime SHA job was skipped on the PR event.
+- Current Production branch `gitops-v0.4-final` independently resolves to `6d0f648a0fc9d13f8a9dff932582ac763058ba28`, the PR #301 merge SHA.
+- Post-merge checks on this exact Production SHA: CI #49466712092 PASS; HOTFIX164.15 #49466712066 PASS; HOTFIX164.16 #49466712031 PASS; HOTFIX164.17 #49466712072 PASS.
+- Live Runtime Identity #49466712039 ended FAILURE after 19 attempts: Streamlit health HTTP 200/ok, but the anonymous browser timed out waiting for the public identity marker. Runtime SHA, UI revision, source bundle and probe-module hash remain NOT_PROVEN; production_head_after was NOT_READ. This does not prove a stale or incorrect deployed SHA. Do not change app sharing/Auth/privacy to bypass it.
+- Strict $0. No provider/API invocation, APK, Production DB/Auth/RLS write, Cloudflare/Worker, secrets, permission, billing, DNS/TLS, or user-data change.
+
+Detailed report:
+- `evidence/continuation/20261215-pr300-sidebar-relocation-final-acceptance.md`
+- SHA-256: `15ea2e592836d853f68917ed1d946021edeb2cfa3734ec830ea618c35a13ad3e`
