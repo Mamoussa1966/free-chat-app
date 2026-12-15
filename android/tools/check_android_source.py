@@ -163,6 +163,17 @@ required_source_fragments = [
     'unsent_user_content_or_active_media',
     'WEBVIEW_STATE_RESTORE_SKIPPED=process_recreated',
     'rendered ? "COMPLETE" : (errorPage ? "FAILED" : "TIMEOUT")',
+    'private Button refreshUiButton;',
+    'private void onUserRefreshClicked()',
+    'R.string.web_ui_refresh_button',
+    'evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT',
+    'evaluateJavascript(UI_REVISION_SCRIPT',
+    'beginFreshWebViewLoad("user_requested_update", true);',
+    'finishUserInitiatedUiRefresh(rendered, domResult);',
+    "uiRevision='+encodeURIComponent(uiRevision)",
+    'WEBVIEW_USER_REFRESH=UPDATED',
+    'state_changed_before_navigation',
+    'private void finishUserInitiatedUiRefresh(boolean rendered, String domResult)',
 ]
 for fragment in required_source_fragments:
     assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
@@ -170,14 +181,20 @@ for fragment in required_source_fragments:
 assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-native bridge."
 assert "webView.clearCache(" not in source, "A UI refresh must not clear WebView storage."
 assert "cookieManager.removeAllCookies(" not in source, "A UI refresh must preserve authenticated cookies."
-assert "document.querySelectorAll('textarea,input[type=text]" in source, (
-    "Foreground refresh must protect unsubmitted text fields."
+assert "window.frames.length" in source and "frameDoc=window.frames[f].document" in source, (
+    "Foreground refresh must inspect accessible same-origin component frames."
 )
-assert "document.querySelectorAll('input[type=file]')" in source, (
-    "Foreground refresh must protect selected attachments."
+assert "for(var d=0;d<docs.length;d++){var doc=docs[d]" in source, (
+    "Foreground refresh must apply safety checks to every accessible document."
 )
-assert "document.querySelectorAll('audio,video')" in source, (
-    "Foreground refresh must protect active media."
+assert "doc.querySelectorAll('textarea,input[type=text]" in source, (
+    "Foreground refresh must protect unsubmitted text fields in the page and components."
+)
+assert "doc.querySelectorAll('input[type=file]')" in source, (
+    "Foreground refresh must protect selected attachments in the page and components."
+)
+assert "doc.querySelectorAll('audio,video')" in source, (
+    "Foreground refresh must protect active media in the page and components."
 )
 assert "media[m].srcObject" in source, (
     "Foreground refresh must preserve a live MediaRecorder preview."
@@ -285,6 +302,26 @@ assert "PREF_PENDING_APK" in receiver_source and "STATUS_SUCCESS" in receiver_so
 assert "setAllowUniversalAccessFromFileURLs(true)" not in source
 assert "setAllowFileAccessFromFileURLs(true)" not in source
 assert 'android:usesCleartextTraffic="true"' not in MANIFEST.read_text(encoding="utf-8")
+
+
+native_refresh_test = ROOT / "android/tools/verify_native_ui_refresh.py"
+native_refresh_test_source = native_refresh_test.read_text(encoding="utf-8")
+for fragment in (
+    'LABEL = "تحديث التطبيق"',
+    're.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", bounds)',
+    '"WEBVIEW_USER_REFRESH=STARTED"',
+    '"WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE"',
+    '"WEBVIEW_USER_REFRESH=UPDATED"',
+    '"WEBVIEW_USER_REFRESH=ALREADY_CURRENT"',
+    '"WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED"',
+    'ANDROID_NATIVE_UI_REFRESH=PASS',
+):
+    assert fragment in native_refresh_test_source, (
+        f"Native UI refresh acceptance contract missing: {fragment}"
+    )
+
+emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
+assert "python3 android/tools/verify_native_ui_refresh.py" in emulator_script
 
 icon = ROOT / "android/store-assets/ai_council_icon_512.png"
 assert icon.is_file(), "Generated 512x512 store icon is missing."

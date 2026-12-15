@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Tap the native hosted-UI refresh control and verify its one-shot WebView reload."""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import time
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+
+ROOT = Path(__file__).resolve().parents[2]
+ARTIFACTS = ROOT / "artifacts" / "android-emulator"
+REMOTE_UI = "/sdcard/ai-council-refresh-button-window.xml"
+LABEL = "تحديث التطبيق"
+TIMEOUT_SECONDS = 120
+
+
+def command(args: list[str], timeout: int = 30, check: bool = True) -> str:
+    result = subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
+    if check and result.returncode != 0:
+        raise RuntimeError(
+            f"Command failed ({result.returncode}): {' '.join(args)}\n"
+            f"stdout={result.stdout[-2000:]}\nstderr={result.stderr[-2000:]}"
+        )
+    return (result.stdout or "") + (result.stderr or "")
+
+
+def adb(*args: str, timeout: int = 30, check: bool = True) -> str:
+    return command(["adb", *args], timeout=timeout, check=check)
+
+
+def find_refresh_button() -> tuple[int, int, dict[str, str]]:
+    adb("shell", "uiautomator", "dump", REMOTE_UI, timeout=90, check=False)
+    local = ARTIFACTS / "native-refresh-button-window.xml"
+    adb("pull", REMOTE_UI, str(local), timeout=30)
+    root = ET.fromstring(local.read_text(encoding="utf-8"))
+    for node in root.iter("node"):
+        label = " ".join(
+            part for part in (node.attrib.get("text", ""), node.attrib.get("content-desc", ""))
+            if part
+        ).strip()
+        if label != LABEL or node.attrib.get("enabled") == "false":
+            continue
+        bounds = node.attrib.get("bounds", "")
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+        if not match:
+            continue
+        left, top, right, bottom = (int(value) for value in match.groups())
+        return (left + right) // 2, (top + bottom) // 2, node.attrib
+    raise RuntimeError("The native 'تحديث التطبيق' button was not found or is disabled.")
+
+
+def main() -> int:
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    adb("logcat", "-c")
+    x, y, node = find_refresh_button()
+    report: dict[str, object] = {
+        "schema": "ai-council-native-ui-refresh-acceptance/v1",
+        "button_label": LABEL,
+        "button_node": node,
+        "tap_px": [x, y],
+        "status": "IN_PROGRESS",
+    }
+    adb("shell", "input", "tap", str(x), str(y))
+    deadline = time.monotonic() + TIMEOUT_SECONDS
+    final_log = ""
+    while time.monotonic() < deadline:
+        final_log = adb("logcat", "-d", "-s", "AICouncilWebViewCompat:I", timeout=20, check=False)
+        if "WEBVIEW_USER_REFRESH=STARTED" in final_log:
+            if "WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE" in final_log and any(
+                marker in final_log
+                for marker in (
+                    "WEBVIEW_USER_REFRESH=UPDATED",
+                    "WEBVIEW_USER_REFRESH=ALREADY_CURRENT",
+                    "WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED",
+                )
+            ):
+                report["status"] = "PASS"
+                break
+            if "WEBVIEW_FRESH_NETWORK_LOAD=FAILED" in final_log or "WEBVIEW_FRESH_NETWORK_LOAD=TIMEOUT" in final_log:
+                break
+        time.sleep(2)
+    (ARTIFACTS / "native-ui-refresh-logcat.txt").write_text(final_log, encoding="utf-8")
+    (ARTIFACTS / "native-ui-refresh-result.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    if report["status"] != "PASS":
+        raise RuntimeError(
+            "Native UI refresh did not complete with a rendered page and an explicit verification outcome."
+        )
+    print("ANDROID_NATIVE_UI_REFRESH=PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

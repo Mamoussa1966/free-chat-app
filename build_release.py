@@ -59,6 +59,22 @@ ALLOWED_BASELINE_CHANGES = {
     # Narrow regression coverage for the zero-cost dispatch gate and voice policy.
     "tests/test_hotfix156_mobile_ui.py", "tests/test_v214_voice.py", "tests/test_v215_resilience.py",
     "tests/test_hardening.py", "tests/test_v216_hardening.py",
+    "public_runtime_identity.py",
+    ".github/scripts/verify_hosted_streamlit_runtime_sha.py",
+    "tests/test_hotfix16430_deployment_attestation.py",
+    "tests/test_runtime_script_execution_evidence.py",
+    "tests/test_council_mobile_ux.py",
+    "tests/test_android_update_contract.py",
+    "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java",
+    "android/app/src/main/res/values/strings.xml",
+    "android/tools/check_android_source.py",
+    "android/tools/verify_native_ui_refresh.py",
+    "android/tools/verify_emulator.sh",
+    "tests/browser/test_mobile_acceptance.py",
+    "android/version.properties",
+    "catalog/index.html",
+    "catalog/download/index.html",
+    "share/index.html",
 }
 
 

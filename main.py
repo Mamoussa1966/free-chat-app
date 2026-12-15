@@ -5368,7 +5368,7 @@ def _render_main_room_shell() -> None:
     st.html(
         """<style>
         :root {
-            --council-header-clearance: 3.75rem;
+            --council-brand-height: 66.6667vw;
         }
         .block-container {
             padding-top: 0 !important;
@@ -5400,11 +5400,43 @@ def _render_main_room_shell() -> None:
             position: relative !important;
             width: 100vw !important;
             max-width: 100vw !important;
-            margin-left: calc(50% - 50vw) !important;
-            /* Streamlit header overlays the document; reserve its clearance before
-               placing the artwork in normal flow, so the logo never hides headings. */
-            padding-top: var(--council-header-clearance) !important;
+            margin: 0 0 0 calc(50% - 50vw) !important;
+            padding: 0 !important;
             box-sizing: border-box;
+        }
+        /* The fixed brand is removed from document flow; reserve only its real
+           rendered height for following content. */
+        div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
+            content: "";
+            display: block;
+            width: 100%;
+            height: var(--council-brand-height);
+        }
+
+        /* Remove the empty Streamlit toolbar row from the vertical layout.
+           Keep the sidebar toggle floating above the logo so advanced sections
+           remain reachable while the brand artwork starts at y=0. */
+        header[data-testid="stHeader"] {
+            /* Keep Streamlit's toolbar DOM and sidebar navigation visible, but
+               make its full-height row transparent over the logo at y=0. */
+            height: 3.75rem !important;
+            min-height: 3.75rem !important;
+            background: transparent !important;
+            pointer-events: none !important;
+            overflow: visible !important;
+            z-index: 1101 !important;
+        }
+        header[data-testid="stHeader"] [data-testid="stSidebarCollapseButton"],
+        [data-testid="stSidebarCollapsedControl"] {
+            position: fixed !important;
+            top: 8px !important;
+            left: 8px !important;
+            z-index: 1102 !important;
+            pointer-events: auto !important;
+            border-radius: 12px !important;
+            background: rgba(16, 26, 56, 0.78) !important;
+            color: #fff !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
         }
         /* Hide right-side developer/share actions while preserving the header
            and its left-side sidebar toggle for participant and history access. */
@@ -5416,21 +5448,21 @@ def _render_main_room_shell() -> None:
             display: none !important;
         }
         .st-key-council-brand {
-            /* Keep the artwork in document flow so it cannot cover page headings. */
-            position: relative !important;
-            top: auto !important;
+            /* Pin the original artwork to the viewport's top edge; all outer spacing is zero. */
+            position: fixed !important;
+            top: 0 !important;
             left: 0 !important;
-            right: auto !important;
+            right: 0 !important;
             width: 100vw !important;
             max-width: 100vw !important;
             box-sizing: border-box;
             margin: 0 !important;
-            padding: 0;
+            padding: 0 !important;
             border: 0;
             border-radius: 0;
             background: var(--background-color, #fff);
-            z-index: auto;
-            isolation: auto;
+            z-index: 1000;
+            isolation: isolate;
         }
         .st-key-council-brand [data-testid="stImage"] {
             width: 100% !important;
@@ -5469,16 +5501,24 @@ def _render_main_room_shell() -> None:
             pointer-events: none;
         }
         @media (min-width: 769px) {
-            /* The approved wide artwork is a centered desktop hero, not a full-height poster. */
+            /* The centered desktop artwork is 520px wide at its native 3:2 ratio. */
+            :root {
+                --council-brand-height: 346.6667px;
+            }
             div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand) {
                 width: 100% !important;
                 max-width: 100% !important;
-                margin-left: 0 !important;
+                margin: 0 !important;
             }
             .st-key-council-brand {
                 width: min(100%, 520px) !important;
                 max-width: 520px !important;
-                margin: 0 auto !important;
+                /* The wide Streamlit desktop canvas reserves a 300px sidebar lane;
+                   keep the pinned artwork centered over the main-room content lane. */
+                left: calc(50% + 150px) !important;
+                right: auto !important;
+                margin: 0 !important;
+                transform: translateX(-50%) !important;
             }
             .st-key-council-brand [data-testid="stImage"] {
                 width: 100% !important;
@@ -5486,11 +5526,11 @@ def _render_main_room_shell() -> None:
             }
         }
         @media (max-width: 768px) {
-            /* Keep the full-width artwork in normal flow on phones. */
+            /* Keep the Sidebar below the fixed artwork and its toolbar clearance. */
             section[data-testid="stSidebar"] {
-                top: calc(var(--council-header-clearance) + 66.6667vw) !important;
-                height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
-                max-height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
+                top: var(--council-brand-height) !important;
+                height: calc(100dvh - var(--council-brand-height)) !important;
+                max-height: calc(100dvh - var(--council-brand-height)) !important;
             }
         }
         [data-testid="stCodeBlock"] {

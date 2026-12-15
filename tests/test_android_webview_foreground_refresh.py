@@ -46,7 +46,12 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "WEBVIEW_FOREGROUND_REFRESH=CHECK_RETRY" in activity
     assert "targetView.postDelayed(" in activity
     # Hidden/non-visible Streamlit controls must not block a safe refresh forever.
-    assert "window.getComputedStyle" in safe_probe
+    # The same checks run against every accessible same-origin component document.
+    assert "window.frames.length" in safe_probe
+    assert "frameDoc=window.frames[f].document" in safe_probe
+    assert "for(var d=0;d<docs.length;d++){var doc=docs[d]" in safe_probe
+    assert "doc.querySelectorAll('textarea,input[type=text]" in safe_probe
+    assert "view.getComputedStyle" in safe_probe
     assert "field.getClientRects" in safe_probe
     assert "style.display==='none'" in safe_probe
     assert "style.visibility==='hidden'" in safe_probe

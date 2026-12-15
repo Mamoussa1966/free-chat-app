@@ -244,6 +244,10 @@ grep -E 'mResumedActivity|topResumedActivity' artifacts/android-emulator/activit
 echo "ANDROID_APP_WINDOW_DRAWN=PASS" >> artifacts/android-emulator/emulator-result.txt
 echo "STREAMLIT_DOM_ACCEPTANCE=PASS" >> artifacts/android-emulator/emulator-result.txt
 
+# Exercise the actual native user-facing refresh button after initial rendering.
+python3 android/tools/verify_native_ui_refresh.py
+echo "ANDROID_NATIVE_UI_REFRESH=PASS" >> artifacts/android-emulator/emulator-result.txt
+
 # Reproduce a live handset return from background. The WebView must fetch fresh
 # hosted content after the threshold, without clearing cookies or local DOM storage.
 adb logcat -d -s AICouncilWebViewCompat:I > artifacts/android-emulator/webview-before-background-refresh.txt

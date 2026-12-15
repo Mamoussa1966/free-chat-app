@@ -68,31 +68,47 @@ public final class MainActivity extends Activity {
     // Keep this ES5-compatible for the API 23 compatibility route.
     private static final String SAFE_WEBVIEW_REFRESH_SCRIPT =
             "(function(){"
-                    + "var fields=document.querySelectorAll('textarea,input[type=text],input[type=search],"
+                    // Streamlit custom components such as st.audio_input may live in same-origin frames.
+                    // Inspect every accessible document; cross-origin frames are skipped, never accessed by a bridge.
+                    + "var docs=[document];"
+                    + "try{for(var f=0;f<window.frames.length&&f<32;f++){"
+                    + "try{var frameDoc=window.frames[f].document;if(frameDoc){docs.push(frameDoc);}}catch(frameError){}}"
+                    + "}catch(frameListError){}"
+                    + "var hasDraft=false,hasFiles=false,hasMedia=false,pendingCapture=false;"
+                    + "for(var d=0;d<docs.length;d++){var doc=docs[d];var view=doc.defaultView||window;"
+                    + "var fields=doc.querySelectorAll('textarea,input[type=text],input[type=search],"
                     + "input[type=email],input[type=password],input[type=number],input[type=url],input[type=tel],"
                     + "[contenteditable=true]');"
-                    + "var hasDraft=false;"
                     + "for(var i=0;i<fields.length;i++){var field=fields[i];"
-                    + "var style=window.getComputedStyle?window.getComputedStyle(field):null;"
+                    + "var style=view.getComputedStyle?view.getComputedStyle(field):null;"
                     + "var visible=!!(field.offsetWidth||field.offsetHeight||(field.getClientRects&&field.getClientRects().length));"
                     + "if(!visible||(style&&(style.display==='none'||style.visibility==='hidden'))){continue;}"
                     + "var editable=field.isContentEditable||(!field.disabled&&!field.readOnly&&field.value!==undefined);"
                     + "if(!editable){continue;}"
                     + "var value=field.value!==undefined?field.value:(field.innerText||'');"
                     + "if(String(value||'').length>0){hasDraft=true;break;}}"
-                    + "var fileInputs=document.querySelectorAll('input[type=file]');var hasFiles=false;"
+                    + "var fileInputs=doc.querySelectorAll('input[type=file]');"
                     + "for(var j=0;j<fileInputs.length;j++){if(fileInputs[j].files&&fileInputs[j].files.length>0){"
                     + "hasFiles=true;break;}}"
-                    + "var media=document.querySelectorAll('audio,video');var hasMedia=false;"
+                    + "var media=doc.querySelectorAll('audio,video');"
                     + "for(var m=0;m<media.length;m++){"
                     + "if(media[m].srcObject||(!media[m].paused&&!media[m].ended)){"
                     + "hasMedia=true;break;}}"
-                    + "var buttons=document.querySelectorAll('button');var pendingCapture=false;"
+                    + "var buttons=doc.querySelectorAll('button');"
                     + "for(var k=0;k<buttons.length;k++){var label=(buttons[k].innerText||buttons[k].textContent||'').toLowerCase();"
                     + "if(label.indexOf('إيقاف التسجيل')>=0||label.indexOf('stop recording')>=0||"
-                    + "label.indexOf('حذف التسجيل قبل الإرسال')>=0){pendingCapture=true;break;}}"
+                    + "label.indexOf('حذف التسجيل قبل الإرسال')>=0||label.indexOf('delete recording before sending')>=0){"
+                    + "pendingCapture=true;break;}}"
+                    + "if(hasDraft||hasFiles||hasMedia||pendingCapture){break;}}"
                     + "return !(hasDraft||hasFiles||hasMedia||pendingCapture);"
                     + "})()";
+    // The marker is a public, non-sensitive frontend revision, not an account or runtime secret.
+    // Both the previous and freshly loaded page are inspected read-only; no JS bridge is exposed.
+    private static final String UI_REVISION_SCRIPT =
+            "(function(){var docs=[document];"
+                    + "for(var i=0;i<window.frames.length;i++){try{var d=window.frames[i].document;if(d)docs.push(d);}catch(e){}}"
+                    + "for(var j=0;j<docs.length;j++){var n=docs[j].querySelector('#ai-council-main-room-ui-revision');"
+                    + "if(n){return n.getAttribute('data-revision')||'';}}return '';})()";
 
     private WebView webView;
     private AndroidUpdateManager updateManager;
@@ -108,6 +124,9 @@ public final class MainActivity extends Activity {
     private Button openBrowserButton;
     private long pausedAtElapsedRealtime = 0L;
     private boolean freshNetworkLoadInProgress = false;
+    private Button refreshUiButton;
+    private boolean userInitiatedUiRefresh = false;
+    private String uiRevisionBeforeUserRefresh = "";
 
     private boolean wasPackageUpdatedSinceLastLaunch() {
         try {
@@ -207,6 +226,153 @@ public final class MainActivity extends Activity {
             webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
         }
         Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_FRESH_NETWORK_LOAD=" + outcome);
+    }
+
+    private String parseJavascriptRevision(String result) {
+        if (result == null) {
+            return "";
+        }
+        String value = result.trim();
+        // evaluateJavascript serializes the returned JavaScript string as JSON.
+        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+            value = value.substring(1, value.length() - 1);
+        }
+        return value.matches("[A-Za-z0-9._-]{1,80}") ? value : "";
+    }
+
+    private String revisionFromDomAcceptance(String domResult) {
+        if (domResult == null) {
+            return "";
+        }
+        String marker = ";uiRevision=";
+        int start = domResult.indexOf(marker);
+        if (start < 0) {
+            return "";
+        }
+        start += marker.length();
+        int end = domResult.indexOf(';', start);
+        String encoded = end >= 0 ? domResult.substring(start, end) : domResult.substring(start);
+        String revision = Uri.decode(encoded);
+        return revision.matches("[A-Za-z0-9._-]{1,80}") ? revision : "";
+    }
+
+    private void restoreRefreshButton() {
+        if (refreshUiButton != null) {
+            refreshUiButton.setEnabled(true);
+            refreshUiButton.setText(R.string.web_ui_refresh_button);
+        }
+    }
+
+    private void finishUserInitiatedUiRefresh(boolean rendered, String domResult) {
+        if (!userInitiatedUiRefresh) {
+            return;
+        }
+        userInitiatedUiRefresh = false;
+        String currentRevision = revisionFromDomAcceptance(domResult);
+        if (!rendered) {
+            Log.w(WEBVIEW_COMPAT_TAG, "WEBVIEW_USER_REFRESH=NOT_VERIFIED");
+            Toast.makeText(this, R.string.web_ui_refresh_failed, Toast.LENGTH_LONG).show();
+        } else if (currentRevision.isEmpty()) {
+            Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED");
+            Toast.makeText(this, R.string.web_ui_refresh_loaded_unverified, Toast.LENGTH_LONG).show();
+        } else if (!uiRevisionBeforeUserRefresh.isEmpty()
+                && !uiRevisionBeforeUserRefresh.equals(currentRevision)) {
+            Log.i(WEBVIEW_COMPAT_TAG,
+                    "WEBVIEW_USER_REFRESH=UPDATED previous=" + uiRevisionBeforeUserRefresh
+                            + " current=" + currentRevision);
+            Toast.makeText(this, R.string.web_ui_refresh_updated, Toast.LENGTH_LONG).show();
+        } else if (!uiRevisionBeforeUserRefresh.isEmpty()) {
+            Log.i(WEBVIEW_COMPAT_TAG,
+                    "WEBVIEW_USER_REFRESH=ALREADY_CURRENT revision=" + currentRevision);
+            Toast.makeText(this, R.string.web_ui_refresh_current, Toast.LENGTH_LONG).show();
+        } else {
+            Log.i(WEBVIEW_COMPAT_TAG,
+                    "WEBVIEW_USER_REFRESH=LOADED revision=" + currentRevision
+                            + " previous_revision=NOT_AVAILABLE");
+            Toast.makeText(this, R.string.web_ui_refresh_loaded_unverified, Toast.LENGTH_LONG).show();
+        }
+        uiRevisionBeforeUserRefresh = "";
+        restoreRefreshButton();
+    }
+
+    private void onUserRefreshClicked() {
+        if (userInitiatedUiRefresh) {
+            return;
+        }
+        if (webView == null || refreshUiButton == null
+                || fileChooserCallback != null || pendingAudioRequest != null) {
+            Toast.makeText(this, R.string.web_ui_refresh_not_ready, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String activeUrl = webView.getUrl();
+        Uri activeUri = activeUrl == null ? null : Uri.parse(activeUrl);
+        if (activeUri == null || !getAppHost().equalsIgnoreCase(activeUri.getHost())) {
+            Toast.makeText(this, R.string.web_ui_refresh_not_ready, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        WebView targetView = webView;
+        refreshUiButton.setEnabled(false);
+        refreshUiButton.setText(R.string.web_ui_refresh_checking);
+        Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_USER_REFRESH=CHECKING_SAFE_TO_RELOAD");
+        targetView.evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT, safetyResult -> {
+            if (webView != targetView || isFinishing()) {
+                restoreRefreshButton();
+                return;
+            }
+            if (!"true".equals(safetyResult)) {
+                Log.i(WEBVIEW_COMPAT_TAG,
+                        "WEBVIEW_USER_REFRESH=BLOCKED reason=unsent_user_content_or_active_media");
+                Toast.makeText(this, R.string.web_ui_refresh_blocked, Toast.LENGTH_LONG).show();
+                restoreRefreshButton();
+                return;
+            }
+            String currentUrl = targetView.getUrl();
+            Uri currentUri = currentUrl == null ? null : Uri.parse(currentUrl);
+            if (currentUri == null || !getAppHost().equalsIgnoreCase(currentUri.getHost())
+                    || fileChooserCallback != null || pendingAudioRequest != null) {
+                Toast.makeText(this, R.string.web_ui_refresh_not_ready, Toast.LENGTH_LONG).show();
+                restoreRefreshButton();
+                return;
+            }
+            targetView.evaluateJavascript(UI_REVISION_SCRIPT, revisionResult -> {
+                if (webView != targetView || isFinishing()) {
+                    restoreRefreshButton();
+                    return;
+                }
+                String previousRevision = parseJavascriptRevision(revisionResult);
+                // Re-check immediately before navigation: protect text/files/media that may
+                // have changed while the previous revision marker was being read.
+                targetView.evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT, finalSafetyResult -> {
+                    if (webView != targetView || isFinishing()) {
+                        restoreRefreshButton();
+                        return;
+                    }
+                    if (!"true".equals(finalSafetyResult)
+                            || fileChooserCallback != null || pendingAudioRequest != null) {
+                        Log.i(WEBVIEW_COMPAT_TAG,
+                                "WEBVIEW_USER_REFRESH=BLOCKED reason=state_changed_before_navigation");
+                        Toast.makeText(this, R.string.web_ui_refresh_blocked, Toast.LENGTH_LONG).show();
+                        restoreRefreshButton();
+                        return;
+                    }
+                    String latestUrl = targetView.getUrl();
+                    Uri latestUri = latestUrl == null ? null : Uri.parse(latestUrl);
+                    if (latestUri == null || !getAppHost().equalsIgnoreCase(latestUri.getHost())) {
+                        Toast.makeText(this, R.string.web_ui_refresh_not_ready, Toast.LENGTH_LONG).show();
+                        restoreRefreshButton();
+                        return;
+                    }
+                    uiRevisionBeforeUserRefresh = previousRevision;
+                    userInitiatedUiRefresh = true;
+                    Log.i(WEBVIEW_COMPAT_TAG,
+                            "WEBVIEW_USER_REFRESH=STARTED previous="
+                                    + (uiRevisionBeforeUserRefresh.isEmpty()
+                                    ? "NOT_AVAILABLE" : uiRevisionBeforeUserRefresh));
+                    beginFreshWebViewLoad("user_requested_update", true);
+                });
+            });
+        });
     }
 
     private void maybeRefreshWebViewAfterForeground(long backgroundDurationMs) {
@@ -371,6 +537,24 @@ public final class MainActivity extends Activity {
                 Gravity.TOP
         );
         root.addView(progressBar, progressParams);
+
+        // Compact native action in the otherwise-empty right side of Streamlit's header.
+        // It reloads the hosted UI only; APK installation remains a separate explicit flow.
+        refreshUiButton = new Button(this);
+        refreshUiButton.setText(R.string.web_ui_refresh_button);
+        refreshUiButton.setTextSize(11);
+        refreshUiButton.setAllCaps(false);
+        refreshUiButton.setMinWidth(dp(116));
+        refreshUiButton.setMinimumHeight(dp(40));
+        refreshUiButton.setEnabled(false);
+        refreshUiButton.setOnClickListener(view -> onUserRefreshClicked());
+        FrameLayout.LayoutParams refreshParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                dp(42),
+                Gravity.TOP | Gravity.RIGHT
+        );
+        refreshParams.setMargins(0, dp(4), dp(8), 0);
+        root.addView(refreshUiButton, refreshParams);
         setContentView(root);
 
         updateManager = new AndroidUpdateManager(this, root);
@@ -508,6 +692,7 @@ public final class MainActivity extends Activity {
                                     openBrowserButton.setVisibility(View.VISIBLE);
                                     errorPanel.setVisibility(View.VISIBLE);
                                     logCompatibilityPanelVisibility(checkedUrl);
+                                    finishUserInitiatedUiRefresh(false, "");
                                 }
 
                                 if (!modulesSupported) {
@@ -652,6 +837,8 @@ public final class MainActivity extends Activity {
         }
         errorDetails.setText(message);
         errorPanel.setVisibility(View.VISIBLE);
+        finishUserInitiatedUiRefresh(false, "");
+        restoreRefreshButton();
     }
 
     private void openAppInBrowser() {
@@ -701,9 +888,12 @@ public final class MainActivity extends Activity {
                         + "var frames=document.getElementsByTagName('iframe');var hosts=[];"
                         + "for(var k=0;k<frames.length&&k<8;k++){try{var a=document.createElement('a');a.href=frames[k].src;hosts.push(a.host||'unknown');}catch(e){hosts.push('unknown');}}"
                         + "var docTitle=encodeURIComponent(document.title||'');"
+                        + "var uiRevision='';"
+                        + "for(var r=0;r<docs.length;r++){var marker=docs[r].querySelector('#ai-council-main-room-ui-revision');"
+                        + "if(marker){uiRevision=marker.getAttribute('data-revision')||'';if(uiRevision)break;}}"
                         + "return 'streamlitRoot='+(root?'true':'false')+';streamlitMain='+(main?'true':'false')"
                         + "+';mainContent='+(mainContent?'true':'false')+';appTitle='+(appTitle?'true':'false')"
-                        + "+';notFound='+(notFound?'true':'false')+';frameCount='+frames.length+';frameHosts='+hosts.join(',')+';docTitle='+docTitle+';accessibleDocuments='+docs.length+';readyState='+document.readyState;"
+                        + "+';notFound='+(notFound?'true':'false')+';frameCount='+frames.length+';frameHosts='+hosts.join(',')+';docTitle='+docTitle+';uiRevision='+encodeURIComponent(uiRevision)+';accessibleDocuments='+docs.length+';readyState='+document.readyState;"
                         + "})()",
                 domResult -> {
                     if (!checkedUrl.equals(currentMainFrameUrl)) {
@@ -717,9 +907,13 @@ public final class MainActivity extends Activity {
                             && domResult.contains("notFound=false");
                     boolean errorPage = domResult != null && domResult.contains("notFound=true");
                     if (rendered || errorPage || attempt >= 420) {
-                        finishFreshWebViewLoad(
-                                rendered ? "COMPLETE" : (errorPage ? "FAILED" : "TIMEOUT")
-                        );
+                        String outcome = rendered ? "COMPLETE" : (errorPage ? "FAILED" : "TIMEOUT");
+                        finishFreshWebViewLoad(outcome);
+                        finishUserInitiatedUiRefresh(rendered, domResult);
+                        if (rendered && refreshUiButton != null) {
+                            refreshUiButton.setEnabled(true);
+                            refreshUiButton.setText(R.string.web_ui_refresh_button);
+                        }
                         Log.i(
                                 WEBVIEW_COMPAT_TAG,
                                 "STREAMLIT_DOM_ACCEPTANCE=" + domResult + ";attempt=" + attempt

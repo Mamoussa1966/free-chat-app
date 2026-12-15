@@ -750,3 +750,75 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
     assert "pageText.indexOf('Unexpected Application Error')" in activity
     assert "pageText.indexOf('404 Not Found')" in activity
+
+def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revision():
+    activity = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+    updater = activity.split("private void onUserRefreshClicked()", 1)[1].split(
+        "private void maybeRefreshWebViewAfterForeground", 1
+    )[0]
+
+    assert '<string name="web_ui_refresh_button">تحديث التطبيق</string>' in strings
+    assert "R.string.web_ui_refresh_button" in activity
+    assert "تحديث التطبيق" in strings
+    assert "private static final String SAFE_WEBVIEW_REFRESH_SCRIPT" in activity
+    assert "private static final String UI_REVISION_SCRIPT" in activity
+    assert "targetView.evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT" in updater
+    assert "targetView.evaluateJavascript(UI_REVISION_SCRIPT" in updater
+    assert "fileChooserCallback != null || pendingAudioRequest != null" in updater
+    assert "unsent_user_content_or_active_media" in updater
+    assert 'beginFreshWebViewLoad("user_requested_update", true)' in updater
+    assert "private void finishUserInitiatedUiRefresh(boolean rendered, String domResult)" in activity
+    assert "revisionFromDomAcceptance(domResult)" in activity
+    assert "WEBVIEW_USER_REFRESH=UPDATED" in activity
+    assert "WEBVIEW_USER_REFRESH=ALREADY_CURRENT" in activity
+    assert "uiRevision='+encodeURIComponent(uiRevision)" in activity
+
+    # Safety checks must also inspect same-origin Streamlit component frames; audio_input
+    # can be rendered in an iframe even though the outer page contains no recorder control.
+    safe_script = activity.split(
+        "private static final String SAFE_WEBVIEW_REFRESH_SCRIPT", 1
+    )[1].split("private static final String UI_REVISION_SCRIPT", 1)[0]
+    assert "var docs=[document]" in safe_script
+    assert "window.frames.length" in safe_script
+    assert "var frameDoc=window.frames[f].document" in safe_script
+    assert "var doc=docs[d]" in safe_script
+    assert "doc.querySelectorAll('audio,video')" in safe_script
+    assert "doc.querySelectorAll('input[type=file]')" in safe_script
+    assert "delete recording before sending" in safe_script
+
+    # Refresh may bypass the HTTP cache for one request, but never clears WebView
+    # cookies/storage or exposes a JavaScript-to-native privileged bridge.
+    assert "webView.clearCache(" not in activity
+    assert "cookieManager.removeAllCookies(" not in activity
+    assert "addJavascriptInterface(" not in activity
+    assert "cookieManager.setAcceptCookie(true)" in activity
+    assert "cookieManager.setAcceptThirdPartyCookies(webView, true)" in activity
+    assert "WebSettings.LOAD_DEFAULT" in activity
+
+def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
+    root = Path(__file__).resolve().parents[1]
+    helper = (root / "android/tools/verify_native_ui_refresh.py").read_text(encoding="utf-8")
+    emulator = (root / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
+    checker = (root / "android/tools/check_android_source.py").read_text(encoding="utf-8")
+
+    assert 'LABEL = "تحديث التطبيق"' in helper
+    assert r're.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)' in helper
+    assert 'WEBVIEW_USER_REFRESH=STARTED' in helper
+    assert 'WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE' in helper
+    assert 'WEBVIEW_USER_REFRESH=UPDATED' in helper
+    assert 'WEBVIEW_USER_REFRESH=ALREADY_CURRENT' in helper
+    assert 'WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED' in helper
+    assert "ANDROID_NATIVE_UI_REFRESH=PASS" in helper
+    assert "python3 android/tools/verify_native_ui_refresh.py" in emulator
+    assert "ANDROID_NATIVE_UI_REFRESH=PASS" in emulator
+    assert "verify_native_ui_refresh.py" in checker
+
+    import re
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", "[12,34][56,78]")
+    assert match is not None
+    assert tuple(int(value) for value in match.groups()) == (12, 34, 56, 78)
+

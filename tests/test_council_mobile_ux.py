@@ -367,27 +367,31 @@ def test_runtime_diagnostics_payload_fails_closed_for_incomplete_source_bundle()
     assert identity["source_bundle_complete"] is False
     assert identity["source_bundle_sha256"] == "NOT_PROVEN"
 
-def test_council_brand_artwork_stays_in_document_flow_without_cropping():
+def test_council_brand_artwork_is_fixed_at_zero_outer_spacing_without_cropping():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     wrapper = 'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
     assert wrapper in source
     assert "display: block !important;" in source
-    assert wrapper + "::before" not in source
-    assert "--council-header-clearance: 3.75rem;" in source
+    assert wrapper + "::before" in source
+    assert "--council-header-clearance" not in source
+    assert "--council-brand-height: 66.6667vw;" in source
     assert "--council-mobile-brand-height" not in source
     assert "max-width: min(100%, 280px) !important;" not in source
-    assert "top: calc(var(--council-header-clearance) + 66.6667vw) !important;" in source
-    assert "height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;" in source
+    assert "padding-top: 0 !important;" in source
+    assert "height: var(--council-brand-height);" in source
+    assert "top: var(--council-brand-height) !important;" in source
+    assert "height: calc(100dvh - var(--council-brand-height)) !important;" in source
     brand_start = source.index(".st-key-council-brand {")
     image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
     brand_css = source[brand_start:image_start]
-    assert "position: relative !important;" in brand_css
-    assert "top: auto !important;" in brand_css
+    assert "position: fixed !important;" in brand_css
+    assert "top: 0 !important;" in brand_css
     assert "left: 0 !important;" in brand_css
-    assert "right: auto !important;" in brand_css
+    assert "right: 0 !important;" in brand_css
     assert "width: 100vw !important;" in brand_css
-    assert "z-index: auto;" in brand_css
-    assert "position: fixed !important;" not in brand_css
+    assert "z-index: 1000;" in brand_css
+    assert "margin: 0 !important;" in brand_css
+    assert "padding: 0 !important;" in brand_css
     assert "background: var(--background-color, #fff);" in brand_css
     image_css_start = source.index('.st-key-council-brand [data-testid="stImage"] img')
     image_css = source[image_css_start:source.index("}", image_css_start)]
@@ -496,9 +500,17 @@ def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width
     shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
     desktop = shell[shell.index("@media (min-width: 769px)"):shell.index("@media (max-width: 768px)")]
     assert "max-width: 520px !important;" in desktop
-    assert "margin: 0 auto !important;" in desktop
+    assert "margin: 0 !important;" in desktop
+    assert "left: calc(50% + 150px) !important;" in desktop
+    assert "transform: translateX(-50%) !important;" in desktop
     mobile = shell[shell.index("@media (max-width: 768px)"):]
-    assert "top: calc(var(--council-header-clearance) + 66.6667vw) !important;" in mobile
+    assert "top: var(--council-brand-height) !important;" in mobile
+    assert "position: fixed !important;" in shell
+    assert "top: 0 !important;" in shell
+    assert 'header[data-testid="stHeader"]' in shell
+    assert "height: 3.75rem !important;" in shell
+    assert "stSidebarCollapseButton" in shell
+    assert "padding: 0 !important;" in shell
     assert "width: 100vw !important;" in shell
 
 
