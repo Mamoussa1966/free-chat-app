@@ -534,6 +534,7 @@ public final class AndroidUpdateManager {
 
         int sessionId = installer.createSession(parameters);
         PackageInstaller.Session session = null;
+        boolean commitAttempted = false;
         boolean commitSubmitted = false;
         try {
             session = installer.openSession(sessionId);
@@ -564,11 +565,15 @@ public final class AndroidUpdateManager {
                     pendingIntentFlags
             );
 
+            // From this point onward the outcome can be asynchronous or ambiguous.
+            // Never explicitly abandon a session once commit() has been invoked.
+            commitAttempted = true;
+            Log.i(TAG, "UPDATE_PACKAGE_INSTALL_COMMIT_ATTEMPTED sessionId=" + sessionId);
             session.commit(statusPendingIntent.getIntentSender());
             commitSubmitted = true;
             Log.i(TAG, "UPDATE_PACKAGE_INSTALL_COMMIT_SUBMITTED sessionId=" + sessionId);
         } catch (Exception exception) {
-            if (!commitSubmitted) {
+            if (!commitAttempted) {
                 try {
                     installer.abandonSession(sessionId);
                     Log.w(TAG, "UPDATE_PACKAGE_INSTALL_SESSION_ABANDONED sessionId=" + sessionId
@@ -577,8 +582,11 @@ public final class AndroidUpdateManager {
                     Log.w(TAG, "UPDATE_PACKAGE_INSTALL_ABANDON_FAILED sessionId=" + sessionId
                             + " type=" + abandonException.getClass().getSimpleName());
                 }
-            } else {
+            } else if (commitSubmitted) {
                 Log.w(TAG, "UPDATE_PACKAGE_INSTALL_POST_COMMIT_ERROR sessionId=" + sessionId
+                        + " type=" + exception.getClass().getSimpleName());
+            } else {
+                Log.w(TAG, "UPDATE_PACKAGE_INSTALL_COMMIT_RESULT_UNCERTAIN sessionId=" + sessionId
                         + " type=" + exception.getClass().getSimpleName());
             }
             throw exception;
@@ -590,6 +598,7 @@ public final class AndroidUpdateManager {
                     // PackageInstaller owns the committed session after commit().
                     // Closing the client handle is best-effort and must not cancel it.
                     Log.w(TAG, "UPDATE_PACKAGE_INSTALL_SESSION_CLOSE_FAILED sessionId=" + sessionId
+                            + " commitAttempted=" + commitAttempted
                             + " commitSubmitted=" + commitSubmitted
                             + " type=" + closeException.getClass().getSimpleName());
                 }
