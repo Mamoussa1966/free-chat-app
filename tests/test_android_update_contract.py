@@ -322,7 +322,7 @@ def test_api29_update_acceptance_waits_for_packageinstaller_success_and_teardown
     )
     relaunch_call = script.index("launch_and_verify_main_activity(report, api_level)", wait_call)
     assert wait_call < relaunch_call
-    assert 'report["package_installer_success_callback_seen"] is True' in script
+    assert 'report.get("package_installer_success_callback_seen") is True' in script
     assert "BACKGROUND_UPDATE_WORK_ENQUEUE=SUCCESS policy=UPDATE" in script
     assert "work_enqueue_success" in script
 
