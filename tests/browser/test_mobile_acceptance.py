@@ -224,7 +224,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             )
             assert brand_layout is not None, brand_layout
             assert brand_layout["position"] == "fixed", brand_layout
-            assert brand_layout["top"] >= 48, brand_layout
+            assert abs(brand_layout["top"]) <= 1, brand_layout
             assert brand_layout["marginTop"] == 0, brand_layout
             assert brand_layout["paddingTop"] == 0, brand_layout
             assert brand_layout["wrapperPaddingTop"] == 0, brand_layout
