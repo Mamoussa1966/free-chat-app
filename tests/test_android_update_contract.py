@@ -88,7 +88,8 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     pause_poll_index = background_return.index("MAIN_ACTIVITY_ON_PAUSE")
     confirmed_index = background_return.index("ANDROID_BACKGROUND_PAUSE_CONFIRMED=PASS")
     wait_index = background_return.index("sleep 20")
-    resume_index = background_return.index("adb shell am start -n com.mamoussa.aicouncil/.MainActivity")
+    resume_index = background_return.index("adb shell am start --activity-single-top -n com.mamoussa.aicouncil/.MainActivity")
+    assert "adb shell am start -n com.mamoussa.aicouncil/.MainActivity" not in background_return
     assert home_index < pause_poll_index < confirmed_index < wait_index < resume_index
     assert "for attempt in $(seq 1 30)" in background_return
     assert "sleep 17" not in background_return
