@@ -1107,23 +1107,33 @@ def main() -> int:
         else:
             report["notification_permission_pregranted_for_test"] = False
 
-        adb("logcat", "-c", check=False)
-        adb("shell", "am", "force-stop", PACKAGE)
-        adb("shell", "am", "start", "-n", MAIN_ACTIVITY, timeout=30)
-        resumed = False
-        for _ in range(30):
-            activity_state = adb(
-                "shell", "dumpsys", "activity", "activities", check=False
+        # PackageInstaller replaces the APK and Android terminates the old app process.
+        # Reuse the strict launch verifier: a historical TaskRecord containing our package
+        # plus an unrelated resumed launcher Activity is not proof that the updated app ran.
+        report["pre_update_main_activity_launch"] = report.get("main_activity_launch")
+        report["pre_update_main_activity_resumed_line"] = report.get("main_activity_resumed_line")
+        report["pre_update_main_activity_process_id"] = report.get("main_activity_process_id")
+
+        launch_and_verify_main_activity(report, api_level)
+        post_update_resumed = report.get("main_activity_resumed_line", "")
+        post_update_pid = report.get("main_activity_process_id", "")
+        post_update_is_ai_council = (
+            PACKAGE.casefold() in post_update_resumed.casefold()
+            and "mainactivity" in post_update_resumed.casefold()
+            and bool(post_update_pid)
+        )
+        report["updated_app_relaunch_resumed_line"] = post_update_resumed
+        report["updated_app_relaunch_process_id"] = post_update_pid
+        report["updated_app_relaunch"] = (
+            "PASS" if report.get("main_activity_launch") == "PASS" and post_update_is_ai_council
+            else "FAIL"
+        )
+        if report["updated_app_relaunch"] != "PASS":
+            raise RuntimeError(
+                "The updated app's exact MainActivity did not become the resumed Activity "
+                "with a running process after PackageInstaller completed. "
+                f"resumed={post_update_resumed!r}; pid={post_update_pid!r}."
             )
-            if PACKAGE in activity_state and (
-                "mResumedActivity" in activity_state or "topResumedActivity" in activity_state
-            ):
-                resumed = True
-                break
-            time.sleep(2)
-        report["updated_app_relaunch"] = "PASS" if resumed else "FAIL"
-        if not resumed:
-            raise RuntimeError("The updated application did not return to the resumed state.")
 
         if api_level == 23:
             # Chrome 44 may finish an intermediate redirect page before the final Worker
