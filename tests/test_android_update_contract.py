@@ -750,3 +750,38 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert "STREAMLIT_DOM_ACCEPTANCE=" in activity
     assert "pageText.indexOf('Unexpected Application Error')" in activity
     assert "pageText.indexOf('404 Not Found')" in activity
+
+def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revision():
+    activity = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+    updater = activity.split("private void onUserRefreshClicked()", 1)[1].split(
+        "private void maybeRefreshWebViewAfterForeground", 1
+    )[0]
+
+    assert "R.string.web_ui_refresh_button" in strings
+    assert "تحديث التطبيق" in strings
+    assert "private static final String SAFE_WEBVIEW_REFRESH_SCRIPT" in activity
+    assert "private static final String UI_REVISION_SCRIPT" in activity
+    assert "targetView.evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT" in updater
+    assert "targetView.evaluateJavascript(UI_REVISION_SCRIPT" in updater
+    assert "fileChooserCallback != null || pendingAudioRequest != null" in updater
+    assert "unsent_user_content_or_active_media" in updater
+    assert 'beginFreshWebViewLoad("user_requested_update", true)' in updater
+    assert "private void finishUserInitiatedUiRefresh(boolean rendered, String domResult)" in activity
+    assert "revisionFromDomAcceptance(domResult)" in activity
+    assert "WEBVIEW_USER_REFRESH=UPDATED" in activity
+    assert "WEBVIEW_USER_REFRESH=ALREADY_CURRENT" in activity
+    assert "uiRevision='+encodeURIComponent(uiRevision)" in activity
+
+    # Refresh may bypass the HTTP cache for one request, but never clears WebView
+    # cookies/storage or exposes a JavaScript-to-native privileged bridge.
+    assert "webView.clearCache(" not in activity
+    assert "cookieManager.removeAllCookies(" not in activity
+    assert "addJavascriptInterface(" not in activity
+    assert "cookieManager.setAcceptCookie(true)" in activity
+    assert "cookieManager.setAcceptThirdPartyCookies(webView, true)" in activity
+    assert "WebSettings.LOAD_DEFAULT" in activity
+
