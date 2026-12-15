@@ -199,6 +199,49 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert artwork_metrics["opacity"] >= 0.99, artwork_metrics
             assert artwork_metrics["filter"] == "none", artwork_metrics
 
+            # The logo has zero outer margin/padding and remains pinned while page content scrolls.
+            brand_layout = page.evaluate(
+                """() => {
+                    const brand = document.querySelector(".st-key-council-brand");
+                    const wrapper = document.querySelector(
+                        'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
+                    );
+                    if (!brand || !wrapper) return null;
+                    const style = window.getComputedStyle(brand);
+                    const wrapperStyle = window.getComputedStyle(wrapper);
+                    const rect = brand.getBoundingClientRect();
+                    return {
+                        position: style.position,
+                        top: parseFloat(style.top),
+                        marginTop: parseFloat(style.marginTop),
+                        paddingTop: parseFloat(style.paddingTop),
+                        wrapperPaddingTop: parseFloat(wrapperStyle.paddingTop),
+                        wrapperMarginTop: parseFloat(wrapperStyle.marginTop),
+                        fixedTop: rect.top,
+                        fixedBottom: rect.bottom
+                    };
+                }"""
+            )
+            assert brand_layout is not None, brand_layout
+            assert brand_layout["position"] == "fixed", brand_layout
+            assert brand_layout["top"] >= 48, brand_layout
+            assert brand_layout["marginTop"] == 0, brand_layout
+            assert brand_layout["paddingTop"] == 0, brand_layout
+            assert brand_layout["wrapperPaddingTop"] == 0, brand_layout
+            assert brand_layout["wrapperMarginTop"] == 0, brand_layout
+            await page.mouse.wheel(0, 320)
+            page.wait_for_timeout(150)
+            pinned_top_after_scroll = brand_mark.evaluate(
+                "element => element.getBoundingClientRect().top"
+            )
+            assert abs(pinned_top_after_scroll - brand_layout["fixedTop"]) <= 1, {
+                "before": brand_layout["fixedTop"],
+                "after": pinned_top_after_scroll,
+            }
+            page.evaluate("window.scrollTo(0, 0)")
+            page.wait_for_timeout(100)
+            print("COUNCIL_BRAND_FIXED_ZERO_OUTER_SPACING=PASS")
+
             # The user-facing room must expose the new visual treatment, not only a
             # source revision marker. Check the rendered styles at a real phone viewport.
             intro = page.locator(".st-key-council-room-intro")
