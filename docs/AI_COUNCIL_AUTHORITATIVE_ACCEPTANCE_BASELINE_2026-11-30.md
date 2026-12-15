@@ -12287,3 +12287,21 @@ Strict $0. No provider/API inference, Cloudflare Worker/configuration, secret, p
 Standalone report:
 - `evidence/continuation/20261215-pr302-zero-gap-logo-safe-refresh-final-acceptance.md`
 - SHA-256: `d70a33187843e47f7c23837c7e33e2ea349086ea1a0fad141c1a5695c9d15bba`
+
+
+
+---
+
+## FINAL ANDROID PACKAGE INSTALLER ROOT-CAUSE REVIEW — 2026-12-15
+
+- Production HEAD: `fe64295a36c27e2d567be405421606b9055c7e5c`.
+- PR #303 merged at `1f5877926736783d785052bf461c385661b84445`: fixed the PackageInstaller session lifecycle (close/fsync APK streams before commit; never abandon after commit has been attempted) and retained bounded callback status/detail/stage/session diagnostics.
+- PR #304 merged at `fe64295a36c27e2d567be405421606b9055c7e5c`: corrected a harness-only false failure caused by optional post-acceptance ADB/QEMU screenshot/hierarchy capture after functional assertions had passed.
+- Android v1.0.30 is owner-signed and publicly released: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.30.
+- APK SHA-256 from GitHub release asset metadata: `95a3c17a0368aed105cb475f44f276f6d9ea3ab764755784c4b530cd72da7efd`.
+- Protected Production Android APK run #49598231440: build/signing PASS, Android 15 owner-signed in-place update v1.0.29→v1.0.30 PASS, rendered MainActivity/Streamlit DOM/native refresh/foreground refresh/WorkManager PASS, public release published.
+- Post-release Android API23 real in-app updater run #49599316713 / job #152737913191: SUCCESS. The artifact records release discovery, checksum/signer validation, one explicit in-app button tap, actual rendered PackageInstaller confirmation, explicit INSTALL input, installed versionCode 30, successful relaunch and WorkManager periodic job PASS. Artifact #16908454902, SHA-256 `f7d363fa833a71c968a03d546c77e99bd8d4a495d051d3b86e7a4d5d72ff87bc`.
+- Android API29 in-app updater run #49599316641 / job #152737912630: **IN_PROGRESS** as of this update. Active step: `Install, launch, and verify the real in-app updater on Android 10`. No result is inferred; append its actual outcome after completion.
+- Relevant historical conflicts and their fixes are detailed in `evidence/continuation/20261215-android-packageinstaller-root-cause-and-v1.0.30-release.md`.
+- Standalone report SHA-256: `6643d28e025777422a9fb8464d6ae3b5f59ad67af66734db279716312f3a4cbf`.
+- Strict $0. No paid provider calls, Cloudflare/Worker changes, DNS/TLS policy, secrets, permissions, billing, Auth/RLS/database writes, or user-data changes. No uninstall or app-data wipe is required for this same-signer package update.
