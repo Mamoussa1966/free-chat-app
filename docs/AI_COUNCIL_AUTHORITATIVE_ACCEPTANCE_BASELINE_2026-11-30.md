@@ -12318,3 +12318,17 @@ Standalone report:
 - PR #305 head `4b7a48f10cc7a67880616e24a6981080836b9203`, base Production `fe64295a36c27e2d567be405421606b9055c7e5c`: invokes the existing strict MainActivity/PID verifier after package installation and before the WorkManager check; preserves the initial launch diagnostics; adds a contract guard against the weak predicate; updates the release-integrity allowlist. This changes only the test harness/tests/build allowlist, not APK or product behavior.
 - Exact-head checks at update: AI Council CI #49602702908 SUCCESS; public app shell #49602703151 SUCCESS (live runtime-SHA subjob skipped on PR); Android 10 archive signer compatibility #49602703007 IN_PROGRESS. PR #305 is OPEN / UNMERGED pending that final check.
 - Standalone report: `evidence/continuation/20261215-android-packageinstaller-root-cause-and-v1.0.30-release.md`; SHA-256 `95023aea00104834e8c65475b3a791ad321bc4e7cf14a9a278201e543d18510c`.
+
+
+
+---
+
+## PR #305 Production merge — 2026-12-15
+
+- PR #305 merged by squash at `8a75c9a5fc83ebd49c5f0da7917ac1e813a5c6c6`; the Production branch `gitops-v0.4-final` now points to this commit.
+- This is a test-harness correction only: exact resumed AI Council MainActivity and PID must be proven after package replacement before the WorkManager JobScheduler assertion is evaluated.
+- Android app version remains `1.0.30`, versionCode `30`. No new APK build or Release publication occurred.
+- Protected Production AI Council CI #49604223194: SUCCESS.
+- HOTFIX164.16 #49604223090: SUCCESS.
+- Post-merge Android API29 in-app acceptance #49604223243 / job #152755570147: IN_PROGRESS at this checkpoint; this run uses the exact Production script correction and the existing published v1.0.30 release.
+- Standalone root-cause report SHA-256: `18b6b82447776ecb67fcc043da655fca32eda6f7e6e6557ea07a3044a88b78c3`.
