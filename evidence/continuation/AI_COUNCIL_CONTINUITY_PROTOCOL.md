@@ -811,3 +811,43 @@ Standalone report: `evidence/continuation/20261214-android-version-badge-live-co
 - Report: `evidence/continuation/20261214-pr298-mobile-acceptance-pass.md`; SHA-256 `37a4362beb4c69c35c77fb816c7b202c64495e8f4b89b3253fcda699c2c872c3`; report commit `aadefac80f480f8a93b6205f3073c5276b075e9c`.
 - Issue #79 acceptance comment #7713313648; checksum clarification #7713346024. Current State snapshot `2026-12-14.15`.
 - Strict $0; no Production/deployment, APK, provider, Auth/database/RLS production, Cloudflare/Worker, secrets, permissions, billing, DNS/TLS or user-data mutation.
+
+
+---
+
+## Owner-mandated continuation correction — 2026-12-16
+
+This section is an explicit owner instruction and supersedes any older wording in historical checkpoints that conflicts with it.
+
+### Mandatory session read order
+1. Read `evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md` first.
+2. Read `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json` second; identify the latest task, action ledger, closed gates, and `do_not_request_again` guards.
+3. Read `docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md`.
+4. Read the newest actual owner/project comment on Issue #79.
+5. Read the live protected Production HEAD and inspect only exact-SHA evidence material to the current request.
+
+### Mandatory anti-repeat and scope rules
+- Never reopen any CLOSED/PASS gate unless new authoritative evidence proves a relevant regression, or the owner explicitly asks to review that gate.
+- Never ask again for information, screenshots, diagnostics, credentials/configuration evidence, run IDs, SHAs, or decisions already supplied for the same scope.
+- Never repeat a successful test or workflow without a concrete technical cause: relevant code/configuration/input changed, a failed check requires correction, or a reproducible regression exists.
+- Never surface unrelated historical PRs, old failures, superseded residuals, or closed tasks as current pending work.
+- Never convert old history into new action items.
+- Do not mutate Production, merge, deploy, dispatch/rerun workflows, or change secrets, permissions, billing, Cloudflare/Worker, Auth/RLS, database, DNS/TLS, or user data without explicit authorization for that exact bounded operation.
+- Show only material new deltas and their provenance; do not replay the project timeline.
+- Preserve exact inspected Production SHA, PR/feature/merge SHAs, workflow/run/job IDs, artifact IDs, release/version identifiers, evidence paths, and SHA-256 digests.
+- Distinguish owner-attested runtime/process facts from independently read GitHub refs and workflow checks.
+- Keep strict $0. Missing or inaccessible data is UNVERIFIED, not zero usage/cost or Free entitlement.
+
+### Evidence record and memory boundaries
+- Synchronize material owner-authorized evidence across this protocol, Current State JSON, Authoritative Baseline, and one matching latest Issue #79 comment.
+- Keep a separate report bound to the exact inspected Production commit with SHA-256 and a checksum sidecar.
+- The daily automation remains report-only and read-only; it consumes the synchronized sources but must not write GitHub, memory, PRs, branches, workflows, Production, or user data.
+- Personal-memory writes must never be claimed unless the memory facility actually confirms success. The repository protocol, current-state index, baseline, Issue #79, and report are the durable project source of truth.
+- Read the latest state first and determine the requested scope before proposing any action. Do not repeat a completed request or ask the owner to resubmit supplied material.
+
+### Current synchronization checkpoint
+- Production `gitops-v0.4-final`: `0561942854ba3e3944c9ff895deaf87763936018`.
+- PR #311: CLOSED / MERGED at the same SHA; Android v1.0.33 / versionCode 33 published.
+- Owner-supplied Streamlit runtime SHA and source bundle match the current Production SHA; PID/process metadata and bundle values are owner-attested. The anonymous Live Runtime Identity workflow #49670851280 remains a separate TimeoutError result and is not relabeled PASS.
+- Standalone evidence record: `evidence/continuation/20261216-owner-continuity-rules-and-runtime-attestation.md`; SHA-256 `3b1cb4877d432762b6f6931389d64e42991f0a9843b5cad7fdd596d8a3626620`.
+- Production code, APK, account settings, secrets, permissions, billing, Cloudflare/Worker, Auth/RLS, database, DNS/TLS and user data were not changed by this documentation synchronization.
