@@ -422,6 +422,23 @@ def test_council_logo_has_zero_gap_before_main_content():
     assert "stSidebar" in css
 
 
+
+def test_version_badge_matches_native_refresh_button_pill_style():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    start = source.index(".st-key-council-brand .council-version-badge {")
+    end = source.index("}", start)
+    badge = source[start:end]
+    assert "height: 36px;" in badge
+    assert "min-height: 36px;" in badge
+    assert "padding: 0 12px;" in badge
+    assert "border: 1px solid rgba(255, 255, 255, 0.80);" in badge
+    assert "border-radius: 999px;" in badge
+    assert "background: rgba(20, 36, 59, 0.95);" in badge
+    assert "font-size: 10px;" in badge
+    assert "font-weight: 700;" in badge
+    assert "white-space: nowrap;" in badge
+
+
 def test_operational_evidence_and_safe_decision_features_are_wired_without_provider_calls():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "build_council_evidence_matrix(st.session_state.last_results)" in source
