@@ -400,12 +400,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert initial_brand_metrics["position"] == "fixed", initial_brand_metrics
-            assert initial_brand_metrics["imageTop"] >= initial_brand_metrics["headerHeight"] - 1, initial_brand_metrics
+            assert abs(initial_brand_metrics["imageTop"]) <= 1, initial_brand_metrics
+            assert initial_brand_metrics["headerHeight"] <= 1, initial_brand_metrics
             assert initial_brand_metrics["imageBottom"] > initial_brand_metrics["imageTop"], initial_brand_metrics
             assert initial_brand_metrics["headingTop"] is not None, initial_brand_metrics
             assert initial_brand_metrics["headingTop"] >= initial_brand_metrics["imageBottom"] - 1, initial_brand_metrics
             assert initial_brand_metrics["imageWidth"] >= initial_brand_metrics["viewportWidth"] - 2, initial_brand_metrics
-            print("COUNCIL_LOGO_FLOW_LAYOUT=PASS " + json.dumps(initial_brand_metrics, ensure_ascii=False))
+            print("COUNCIL_LOGO_FIXED_ZERO_TOP=PASS " + json.dumps(initial_brand_metrics, ensure_ascii=False))
 
             scroll_metrics = page.evaluate(
                 """() => {
