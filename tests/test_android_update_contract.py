@@ -908,6 +908,32 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
     assert "cookieManager.setAcceptThirdPartyCookies(webView, true)" in activity
     assert "WebSettings.LOAD_DEFAULT" in activity
 
+
+def test_native_refresh_button_supports_two_axis_drag_and_persists_position():
+    activity = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    dragger = activity.split(
+        "private void installRefreshButtonDragging(FrameLayout root)", 1
+    )[1].split("private void restoreRefreshButton()", 1)[0]
+    assert "setOnTouchListener(" in dragger
+    assert "MotionEvent.ACTION_DOWN" in dragger
+    assert "MotionEvent.ACTION_MOVE" in dragger
+    assert "MotionEvent.ACTION_UP" in dragger
+    assert "event.getRawX()" in dragger and "event.getRawY()" in dragger
+    assert "ViewConfiguration.get(this).getScaledTouchSlop()" in activity
+    assert "applyRefreshButtonPosition(root, nextLeft, nextTop)" in dragger
+    assert "Math.max(0, Math.min(" in dragger
+    assert "saveRefreshButtonPosition(root)" in dragger
+    assert "putBoolean(REFRESH_POSITION_CUSTOM_KEY, true)" in activity
+    assert "putFloat(REFRESH_POSITION_LEFT_KEY" in activity
+    assert "putFloat(REFRESH_POSITION_TOP_KEY" in activity
+    assert "getBoolean(REFRESH_POSITION_CUSTOM_KEY, false)" in activity
+    assert "view.performClick();" in dragger
+    assert "WEBVIEW_REFRESH_BUTTON_POSITION=SAVED" in activity
+
+
 def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
     root = Path(__file__).resolve().parents[1]
     helper = (root / "android/tools/verify_native_ui_refresh.py").read_text(encoding="utf-8")
