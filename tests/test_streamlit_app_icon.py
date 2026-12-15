@@ -29,6 +29,13 @@ def test_streamlit_page_favicon_uses_the_existing_council_brand_artwork():
     )
     assert isinstance(page_icon, ast.Constant)
     assert page_icon.value == "ai_council_brand.png"
+    initial_sidebar_state = next(
+        keyword.value
+        for keyword in config_calls[0].keywords
+        if keyword.arg == "initial_sidebar_state"
+    )
+    assert isinstance(initial_sidebar_state, ast.Constant)
+    assert initial_sidebar_state.value == "collapsed"
 
     logo = REPOSITORY_ROOT / page_icon.value
     assert logo.is_file()
@@ -87,3 +94,6 @@ def test_release_guard_only_allows_the_exact_branded_app_entrypoint():
         "app.py", entrypoint.replace("AI Council — Free Cascade", "Changed title")
     )
     assert not build_release._is_exact_approved_app_icon_entrypoint("main.py", entrypoint)
+    assert not build_release._is_exact_approved_app_icon_entrypoint(
+        "app.py", entrypoint.replace('initial_sidebar_state="collapsed"', 'initial_sidebar_state="expanded"')
+    )
