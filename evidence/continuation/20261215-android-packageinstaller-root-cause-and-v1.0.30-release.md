@@ -157,10 +157,10 @@ PR #305, `test(android): verify updated MainActivity before WorkManager acceptan
 - It leaves the WorkManager JobScheduler registry assertion mandatory and only runs that check after the updated Activity is proven live.
 - Changed files are limited to the API29 updater acceptance script, its contract test, and the release-integrity allowlist. No APK/app bytecode/release version/product behavior was changed.
 
-Exact-head PR #305 checks at the time of this report revision:
+Exact-head PR #305 checks before merge:
 - AI Council CI #49602702908: SUCCESS.
 - Public Streamlit shell #49602703151: SUCCESS; its deployed runtime-SHA subjob was skipped on the PR event.
-- Android 10 APK signer compatibility #49602703007: IN_PROGRESS.
-- PR #305 remains OPEN / UNMERGED pending the final exact-head Android10 signer check.
+- Android 10 APK signer compatibility #49602703007: SUCCESS.
+- PR #305 merged to protected Production at `8a75c9a5fc83ebd49c5f0da7917ac1e813a5c6c6`.
 
-The Production API29 acceptance workflow has a protected-branch push trigger limited to the updated acceptance script/workflow. After PR #305 merges, it can rerun against the already published immutable v1.0.30 release without rebuilding or publishing a new APK.
+The Production API29 acceptance workflow has now been triggered by the merged script change, against the already published immutable v1.0.30 release without rebuilding or publishing a new APK: run #49604223243 / job #152755570147 (IN_PROGRESS at this report revision). Production CI #49604223194 and HOTFIX164.16 #49604223090 are also IN_PROGRESS after the protected-branch push. The release remains v1.0.30.
