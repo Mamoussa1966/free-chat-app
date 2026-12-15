@@ -5405,7 +5405,7 @@ def _render_main_room_shell() -> None:
             box-sizing: border-box;
         }
         /* The fixed brand is removed from document flow; reserve only its real
-           rendered height plus Streamlit's toolbar clearance for following content. */
+           rendered height for following content. */
         div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
             content: "";
             display: block;
@@ -5446,7 +5446,7 @@ def _render_main_room_shell() -> None:
             display: none !important;
         }
         .st-key-council-brand {
-            /* Pin the original artwork below Streamlit's toolbar; all outer spacing is zero. */
+            /* Pin the original artwork to the viewport's top edge; all outer spacing is zero. */
             position: fixed !important;
             top: 0 !important;
             left: 0 !important;
