@@ -501,7 +501,9 @@ def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width
     shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
     desktop = shell[shell.index("@media (min-width: 769px)"):shell.index("@media (max-width: 768px)")]
     assert "max-width: 520px !important;" in desktop
-    assert "margin: 0 auto !important;" in desktop
+    assert "margin: 0 !important;" in desktop
+    assert "left: calc(50% + 150px) !important;" in desktop
+    assert "transform: translateX(-50%) !important;" in desktop
     mobile = shell[shell.index("@media (max-width: 768px)"):]
     assert "top: var(--council-brand-height) !important;" in mobile
     assert "position: fixed !important;" in shell
