@@ -5369,6 +5369,7 @@ def _render_main_room_shell() -> None:
         """<style>
         :root {
             --council-header-clearance: 3.75rem;
+            --council-brand-height: 66.6667vw;
         }
         .block-container {
             padding-top: 0 !important;
@@ -5400,11 +5401,17 @@ def _render_main_room_shell() -> None:
             position: relative !important;
             width: 100vw !important;
             max-width: 100vw !important;
-            margin-left: calc(50% - 50vw) !important;
-            /* Streamlit header overlays the document; reserve its clearance before
-               placing the artwork in normal flow, so the logo never hides headings. */
-            padding-top: var(--council-header-clearance) !important;
+            margin: 0 0 0 calc(50% - 50vw) !important;
+            padding: 0 !important;
             box-sizing: border-box;
+        }
+        /* The fixed brand is removed from document flow; reserve only its real
+           rendered height plus Streamlit's toolbar clearance for following content. */
+        div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
+            content: "";
+            display: block;
+            width: 100%;
+            height: calc(var(--council-header-clearance) + var(--council-brand-height));
         }
         /* Hide right-side developer/share actions while preserving the header
            and its left-side sidebar toggle for participant and history access. */
@@ -5416,21 +5423,21 @@ def _render_main_room_shell() -> None:
             display: none !important;
         }
         .st-key-council-brand {
-            /* Keep the artwork in document flow so it cannot cover page headings. */
-            position: relative !important;
-            top: auto !important;
+            /* Pin the original artwork below Streamlit's toolbar; all outer spacing is zero. */
+            position: fixed !important;
+            top: var(--council-header-clearance) !important;
             left: 0 !important;
-            right: auto !important;
+            right: 0 !important;
             width: 100vw !important;
             max-width: 100vw !important;
             box-sizing: border-box;
             margin: 0 !important;
-            padding: 0;
+            padding: 0 !important;
             border: 0;
             border-radius: 0;
             background: var(--background-color, #fff);
-            z-index: auto;
-            isolation: auto;
+            z-index: 1000;
+            isolation: isolate;
         }
         .st-key-council-brand [data-testid="stImage"] {
             width: 100% !important;
@@ -5469,11 +5476,14 @@ def _render_main_room_shell() -> None:
             pointer-events: none;
         }
         @media (min-width: 769px) {
-            /* The approved wide artwork is a centered desktop hero, not a full-height poster. */
+            /* The centered desktop artwork is 520px wide at its native 3:2 ratio. */
+            :root {
+                --council-brand-height: 346.6667px;
+            }
             div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand) {
                 width: 100% !important;
                 max-width: 100% !important;
-                margin-left: 0 !important;
+                margin: 0 !important;
             }
             .st-key-council-brand {
                 width: min(100%, 520px) !important;
@@ -5486,11 +5496,11 @@ def _render_main_room_shell() -> None:
             }
         }
         @media (max-width: 768px) {
-            /* Keep the full-width artwork in normal flow on phones. */
+            /* Keep the Sidebar below the fixed artwork and its toolbar clearance. */
             section[data-testid="stSidebar"] {
-                top: calc(var(--council-header-clearance) + 66.6667vw) !important;
-                height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
-                max-height: calc(100dvh - var(--council-header-clearance) - 66.6667vw) !important;
+                top: calc(var(--council-header-clearance) + var(--council-brand-height)) !important;
+                height: calc(100dvh - var(--council-header-clearance) - var(--council-brand-height)) !important;
+                max-height: calc(100dvh - var(--council-header-clearance) - var(--council-brand-height)) !important;
             }
         }
         [data-testid="stCodeBlock"] {
