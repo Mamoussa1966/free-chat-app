@@ -508,7 +508,7 @@ def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width
     assert "position: fixed !important;" in shell
     assert "top: 0 !important;" in shell
     assert 'header[data-testid="stHeader"]' in shell
-    assert "height: 0 !important;" in shell
+    assert "height: 3.75rem !important;" in shell
     assert "stSidebarCollapseButton" in shell
     assert "padding: 0 !important;" in shell
     assert "width: 100vw !important;" in shell
