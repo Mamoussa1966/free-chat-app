@@ -72,6 +72,9 @@ ALLOWED_BASELINE_CHANGES = {
     "android/tools/verify_emulator.sh",
     "tests/browser/test_mobile_acceptance.py",
     "android/version.properties",
+    "catalog/index.html",
+    "catalog/download/index.html",
+    "share/index.html",
 }
 
 
