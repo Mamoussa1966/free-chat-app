@@ -172,6 +172,8 @@ required_source_fragments = [
     'finishUserInitiatedUiRefresh(rendered, domResult);',
     "uiRevision='+encodeURIComponent(uiRevision)",
     'WEBVIEW_USER_REFRESH=UPDATED',
+    'state_changed_before_navigation',
+    'private void finishUserInitiatedUiRefresh(boolean rendered, String domResult)',
 ]
 for fragment in required_source_fragments:
     assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
@@ -294,6 +296,26 @@ assert "PREF_PENDING_APK" in receiver_source and "STATUS_SUCCESS" in receiver_so
 assert "setAllowUniversalAccessFromFileURLs(true)" not in source
 assert "setAllowFileAccessFromFileURLs(true)" not in source
 assert 'android:usesCleartextTraffic="true"' not in MANIFEST.read_text(encoding="utf-8")
+
+
+native_refresh_test = ROOT / "android/tools/verify_native_ui_refresh.py"
+native_refresh_test_source = native_refresh_test.read_text(encoding="utf-8")
+for fragment in (
+    'LABEL = "تحديث التطبيق"',
+    're.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", bounds)',
+    '"WEBVIEW_USER_REFRESH=STARTED"',
+    '"WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE"',
+    '"WEBVIEW_USER_REFRESH=UPDATED"',
+    '"WEBVIEW_USER_REFRESH=ALREADY_CURRENT"',
+    '"WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED"',
+    'ANDROID_NATIVE_UI_REFRESH=PASS',
+):
+    assert fragment in native_refresh_test_source, (
+        f"Native UI refresh acceptance contract missing: {fragment}"
+    )
+
+emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
+assert "python3 android/tools/verify_native_ui_refresh.py" in emulator_script
 
 icon = ROOT / "android/store-assets/ai_council_icon_512.png"
 assert icon.is_file(), "Generated 512x512 store icon is missing."
