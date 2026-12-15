@@ -12,6 +12,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -63,6 +65,10 @@ public final class MainActivity extends Activity {
     private static final long WEBVIEW_REFRESH_AFTER_BACKGROUND_MS = 15_000L;
     private static final int WEBVIEW_SAFE_REFRESH_MAX_CHECK_ATTEMPTS = 8;
     private static final long WEBVIEW_SAFE_REFRESH_CHECK_RETRY_MS = 350L;
+    private static final String REFRESH_POSITION_PREFERENCES = "ai_council_refresh_button_position";
+    private static final String REFRESH_POSITION_CUSTOM_KEY = "has_custom_position";
+    private static final String REFRESH_POSITION_LEFT_KEY = "left_dp";
+    private static final String REFRESH_POSITION_TOP_KEY = "top_dp";
     // Refresh only when the WebView has no unsubmitted text, selected files,
     // pending voice preview, live media stream or active playback. An empty focused
     // composer is safe to reload; its focus alone is not unsent user content.
@@ -128,6 +134,11 @@ public final class MainActivity extends Activity {
     private Button refreshUiButton;
     private boolean userInitiatedUiRefresh = false;
     private String uiRevisionBeforeUserRefresh = "";
+    private float refreshTouchDownRawX;
+    private float refreshTouchDownRawY;
+    private int refreshTouchStartLeftPx;
+    private int refreshTouchStartTopPx;
+    private boolean refreshButtonWasDragged;
 
     private boolean wasPackageUpdatedSinceLastLaunch() {
         try {
@@ -258,20 +269,54 @@ public final class MainActivity extends Activity {
     }
 
     private void positionRefreshButton(FrameLayout root) {
-        if (root == null || refreshUiButton == null || root.getWidth() <= 0) {
+        if (root == null || refreshUiButton == null || root.getWidth() <= 0 || root.getHeight() <= 0) {
             return;
         }
         float density = getResources().getDisplayMetrics().density;
         int viewportWidthDp = Math.round(root.getWidth() / density);
-        // Match main.py's responsive brand height: 2/3 of phone width, or
-        // the fixed 346.7px desktop brand height above the 768px breakpoint.
+        // Keep the default location aligned with the lower edge of the hosted logo/version row.
         int brandHeightDp = viewportWidthDp > 768
                 ? 347
                 : Math.round(viewportWidthDp * 2f / 3f);
-        // Match the version badge's CSS clamp(0.75rem, 2.5vw, 1.5rem) bottom inset.
         int bottomGapDp = Math.max(12, Math.min(24, Math.round(viewportWidthDp * 0.025f)));
+        int defaultLeftPx = dp(12);
+        int defaultTopPx = dp(Math.max(8, brandHeightDp - bottomGapDp - 34));
+
+        android.content.SharedPreferences preferences =
+                getSharedPreferences(REFRESH_POSITION_PREFERENCES, MODE_PRIVATE);
+        int leftPx = defaultLeftPx;
+        int topPx = defaultTopPx;
+        if (preferences.getBoolean(REFRESH_POSITION_CUSTOM_KEY, false)) {
+            leftPx = Math.round(preferences.getFloat(REFRESH_POSITION_LEFT_KEY, 12f) * density);
+            topPx = Math.round(preferences.getFloat(REFRESH_POSITION_TOP_KEY,
+                    (float) (defaultTopPx / density)) * density);
+        }
+        applyRefreshButtonPosition(root, leftPx, topPx);
+    }
+
+    private void applyRefreshButtonPosition(FrameLayout root, int leftPx, int topPx) {
+        if (root == null || refreshUiButton == null || root.getWidth() <= 0 || root.getHeight() <= 0) {
+            return;
+        }
         int buttonHeight = dp(36);
-        int topMargin = dp(Math.max(8, brandHeightDp - bottomGapDp - 34));
+        int buttonWidth = refreshUiButton.getWidth() > 0
+                ? refreshUiButton.getWidth()
+                : refreshUiButton.getMeasuredWidth();
+        if (buttonWidth <= 0) {
+            refreshUiButton.measure(
+                    View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec(buttonHeight, View.MeasureSpec.AT_MOST)
+            );
+            buttonWidth = refreshUiButton.getMeasuredWidth();
+        }
+        if (buttonWidth <= 0) {
+            buttonWidth = dp(116);
+        }
+        int maxLeft = Math.max(0, root.getWidth() - buttonWidth);
+        int maxTop = Math.max(0, root.getHeight() - buttonHeight);
+        int boundedLeft = Math.max(0, Math.min(leftPx, maxLeft));
+        int boundedTop = Math.max(0, Math.min(topPx, maxTop));
+
         FrameLayout.LayoutParams params =
                 (FrameLayout.LayoutParams) refreshUiButton.getLayoutParams();
         if (params == null) {
@@ -283,8 +328,8 @@ public final class MainActivity extends Activity {
         }
         if (params.gravity == (Gravity.TOP | Gravity.LEFT)
                 && params.height == buttonHeight
-                && params.leftMargin == dp(12)
-                && params.topMargin == topMargin
+                && params.leftMargin == boundedLeft
+                && params.topMargin == boundedTop
                 && params.rightMargin == 0
                 && params.bottomMargin == 0) {
             return;
@@ -292,8 +337,91 @@ public final class MainActivity extends Activity {
         params.width = FrameLayout.LayoutParams.WRAP_CONTENT;
         params.height = buttonHeight;
         params.gravity = Gravity.TOP | Gravity.LEFT;
-        params.setMargins(dp(12), topMargin, 0, 0);
+        params.setMargins(boundedLeft, boundedTop, 0, 0);
         refreshUiButton.setLayoutParams(params);
+    }
+
+    private void saveRefreshButtonPosition(FrameLayout root) {
+        if (root == null || refreshUiButton == null) {
+            return;
+        }
+        FrameLayout.LayoutParams params =
+                (FrameLayout.LayoutParams) refreshUiButton.getLayoutParams();
+        if (params == null) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        boolean saved = getSharedPreferences(REFRESH_POSITION_PREFERENCES, MODE_PRIVATE)
+                .edit()
+                .putBoolean(REFRESH_POSITION_CUSTOM_KEY, true)
+                .putFloat(REFRESH_POSITION_LEFT_KEY, params.leftMargin / density)
+                .putFloat(REFRESH_POSITION_TOP_KEY, params.topMargin / density)
+                .commit();
+        Log.i(WEBVIEW_COMPAT_TAG,
+                saved ? "WEBVIEW_REFRESH_BUTTON_POSITION=SAVED"
+                        : "WEBVIEW_REFRESH_BUTTON_POSITION=SAVE_FAILED");
+    }
+
+    private void installRefreshButtonDragging(FrameLayout root) {
+        if (refreshUiButton == null || root == null) {
+            return;
+        }
+        final int touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
+        refreshUiButton.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: {
+                    FrameLayout.LayoutParams params =
+                            (FrameLayout.LayoutParams) view.getLayoutParams();
+                    refreshTouchDownRawX = event.getRawX();
+                    refreshTouchDownRawY = event.getRawY();
+                    refreshTouchStartLeftPx = params.leftMargin;
+                    refreshTouchStartTopPx = params.topMargin;
+                    refreshButtonWasDragged = false;
+                    view.setPressed(true);
+                    return true;
+                }
+                case MotionEvent.ACTION_MOVE: {
+                    float deltaX = event.getRawX() - refreshTouchDownRawX;
+                    float deltaY = event.getRawY() - refreshTouchDownRawY;
+                    if (!refreshButtonWasDragged
+                            && Math.hypot(deltaX, deltaY) <= touchSlop) {
+                        return true;
+                    }
+                    refreshButtonWasDragged = true;
+                    view.setPressed(false);
+                    int buttonWidth = view.getWidth();
+                    int buttonHeight = view.getHeight();
+                    int maxLeft = Math.max(0, root.getWidth() - buttonWidth);
+                    int maxTop = Math.max(0, root.getHeight() - buttonHeight);
+                    int nextLeft = Math.max(0, Math.min(
+                            refreshTouchStartLeftPx + Math.round(deltaX), maxLeft));
+                    int nextTop = Math.max(0, Math.min(
+                            refreshTouchStartTopPx + Math.round(deltaY), maxTop));
+                    applyRefreshButtonPosition(root, nextLeft, nextTop);
+                    return true;
+                }
+                case MotionEvent.ACTION_UP: {
+                    view.setPressed(false);
+                    if (refreshButtonWasDragged) {
+                        saveRefreshButtonPosition(root);
+                    } else {
+                        view.performClick();
+                    }
+                    refreshButtonWasDragged = false;
+                    return true;
+                }
+                case MotionEvent.ACTION_CANCEL: {
+                    view.setPressed(false);
+                    if (refreshButtonWasDragged) {
+                        saveRefreshButtonPosition(root);
+                    }
+                    refreshButtonWasDragged = false;
+                    return true;
+                }
+                default:
+                    return true;
+            }
+        });
     }
 
     private void restoreRefreshButton() {
@@ -605,6 +733,7 @@ public final class MainActivity extends Activity {
         );
         refreshParams.setMargins(dp(12), dp(4), 0, 0);
         root.addView(refreshUiButton, refreshParams);
+        installRefreshButtonDragging(root);
         setContentView(root);
         root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
                 positionRefreshButton(root));
