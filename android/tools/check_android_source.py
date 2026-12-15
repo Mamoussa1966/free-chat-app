@@ -300,6 +300,12 @@ assert "R.string.update_install_aborted" in receiver_source
 assert "androidx.work:work-runtime:2.10.1" in BUILD_GRADLE.read_text(encoding="utf-8")
 assert "UpdateCheckWorker.schedule(this)" in SOURCE.read_text(encoding="utf-8")
 assert "PeriodicWorkRequest" in worker_source and "12, TimeUnit.HOURS" in worker_source
+assert "ExistingPeriodicWorkPolicy.UPDATE" in worker_source
+assert "ExistingPeriodicWorkPolicy.KEEP" not in worker_source
+assert "BACKGROUND_UPDATE_WORK_ENQUEUE_REQUESTED policy=UPDATE" in worker_source
+assert "BACKGROUND_UPDATE_WORK_ENQUEUE=SUCCESS policy=UPDATE" in worker_source
+assert "BACKGROUND_UPDATE_WORK_ENQUEUE=FAILED type=" in worker_source
+assert "BACKGROUND_UPDATE_WORK_STATE count=" in worker_source
 assert "PREF_PENDING_APK" in worker_source and "MessageDigest.getInstance(\"SHA-256\")" in worker_source
 assert "AndroidUpdateSignatureVerifier.getArchivePackageInfo(" in worker_source
 assert "AndroidUpdateSignatureVerifier.getInstalledPackageInfo(" in worker_source
