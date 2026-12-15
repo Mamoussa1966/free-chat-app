@@ -12286,4 +12286,4 @@ Strict $0. No provider/API inference, Cloudflare Worker/configuration, secret, p
 
 Standalone report:
 - `evidence/continuation/20261215-pr302-zero-gap-logo-safe-refresh-final-acceptance.md`
-- SHA-256: `28e6ee0291cdbbffa53925b55168f0784b4dda34f6f828ee196345e9be3b17de`
+- SHA-256: `d70a33187843e47f7c23837c7e33e2ea349086ea1a0fad141c1a5695c9d15bba`
