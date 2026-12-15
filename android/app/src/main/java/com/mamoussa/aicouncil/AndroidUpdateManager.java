@@ -533,15 +533,23 @@ public final class AndroidUpdateManager {
         }
 
         int sessionId = installer.createSession(parameters);
-        try (PackageInstaller.Session session = installer.openSession(sessionId);
-             InputStream input = new FileInputStream(apkFile)) {
-            try (OutputStream output = session.openWrite("base.apk", 0, apkFile.length())) {
-                byte[] buffer = new byte[16 * 1024];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    output.write(buffer, 0, count);
+        PackageInstaller.Session session = null;
+        boolean commitSubmitted = false;
+        try {
+            session = installer.openSession(sessionId);
+
+            // Finish and close every local APK stream before committing the install.
+            // A close failure after commit must never be handled by abandoning that
+            // already-submitted PackageInstaller session.
+            try (InputStream input = new FileInputStream(apkFile)) {
+                try (OutputStream output = session.openWrite("base.apk", 0, apkFile.length())) {
+                    byte[] buffer = new byte[16 * 1024];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, count);
+                    }
+                    session.fsync(output);
                 }
-                session.fsync(output);
             }
 
             Intent callbackIntent = new Intent(activity, UpdateInstallReceiver.class);
@@ -555,10 +563,37 @@ public final class AndroidUpdateManager {
                     callbackIntent,
                     pendingIntentFlags
             );
+
             session.commit(statusPendingIntent.getIntentSender());
+            commitSubmitted = true;
+            Log.i(TAG, "UPDATE_PACKAGE_INSTALL_COMMIT_SUBMITTED sessionId=" + sessionId);
         } catch (Exception exception) {
-            installer.abandonSession(sessionId);
+            if (!commitSubmitted) {
+                try {
+                    installer.abandonSession(sessionId);
+                    Log.w(TAG, "UPDATE_PACKAGE_INSTALL_SESSION_ABANDONED sessionId=" + sessionId
+                            + " type=" + exception.getClass().getSimpleName());
+                } catch (Exception abandonException) {
+                    Log.w(TAG, "UPDATE_PACKAGE_INSTALL_ABANDON_FAILED sessionId=" + sessionId
+                            + " type=" + abandonException.getClass().getSimpleName());
+                }
+            } else {
+                Log.w(TAG, "UPDATE_PACKAGE_INSTALL_POST_COMMIT_ERROR sessionId=" + sessionId
+                        + " type=" + exception.getClass().getSimpleName());
+            }
             throw exception;
+        } finally {
+            if (session != null) {
+                try {
+                    session.close();
+                } catch (RuntimeException closeException) {
+                    // PackageInstaller owns the committed session after commit().
+                    // Closing the client handle is best-effort and must not cancel it.
+                    Log.w(TAG, "UPDATE_PACKAGE_INSTALL_SESSION_CLOSE_FAILED sessionId=" + sessionId
+                            + " commitSubmitted=" + commitSubmitted
+                            + " type=" + closeException.getClass().getSimpleName());
+                }
+            }
         }
     }
 
