@@ -777,6 +777,19 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
     assert "WEBVIEW_USER_REFRESH=ALREADY_CURRENT" in activity
     assert "uiRevision='+encodeURIComponent(uiRevision)" in activity
 
+    # Safety checks must also inspect same-origin Streamlit component frames; audio_input
+    # can be rendered in an iframe even though the outer page contains no recorder control.
+    safe_script = activity.split(
+        "private static final String SAFE_WEBVIEW_REFRESH_SCRIPT", 1
+    )[1].split("private static final String UI_REVISION_SCRIPT", 1)[0]
+    assert "var docs=[document]" in safe_script
+    assert "window.frames.length" in safe_script
+    assert "var frameDoc=window.frames[f].document" in safe_script
+    assert "var doc=docs[d]" in safe_script
+    assert "doc.querySelectorAll('audio,video')" in safe_script
+    assert "doc.querySelectorAll('input[type=file]')" in safe_script
+    assert "delete recording before sending" in safe_script
+
     # Refresh may bypass the HTTP cache for one request, but never clears WebView
     # cookies/storage or exposes a JavaScript-to-native privileged bridge.
     assert "webView.clearCache(" not in activity
