@@ -303,7 +303,7 @@ def test_background_update_worker_is_periodic_verified_and_resumable():
     assert "android.permission.POST_NOTIFICATIONS" in manifest
 
 
-def test_api29_update_acceptance_waits_for_packageinstaller_success_and_teardown():
+def test_api29_update_acceptance_waits_for_packageinstaller_success_and_old_pid_exit():
     script = (
         ROOT / ".github/scripts/verify_android_auto_update.py"
     ).read_text(encoding="utf-8")
@@ -313,8 +313,15 @@ def test_api29_update_acceptance_waits_for_packageinstaller_success_and_teardown
 
     assert '"PACKAGE_INSTALL_SUCCESS" in line' in helper
     assert '"PACKAGE_INSTALL_FAILURE" in line' in helper
-    assert '"pidof", PACKAGE' in helper
-    assert "package_replacement_old_process_exit" in helper
+    assert 'report.get("pre_update_main_activity_process_id", "")' in helper
+    assert "old_process_still_running = previous_pid in current_pids" in helper
+    assert "not old_process_still_running" in helper
+    assert "package_replacement_remaining_process_ids" in helper
+    # A callback receiver or package event may start a new process; the verifier
+    # must not require pidof(PACKAGE) to be entirely empty after a successful update.
+    assert 'and not last_pid_output' not in helper
+    assert "and not last_pid" not in helper
+
     main = script.index('report["pre_update_main_activity_launch"]')
     wait_call = script.index(
         "wait_for_package_install_success_and_process_exit(current_code, report)",
