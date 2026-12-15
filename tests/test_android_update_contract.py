@@ -922,6 +922,10 @@ def test_native_refresh_button_supports_two_axis_drag_and_persists_position():
     assert "MotionEvent.ACTION_MOVE" in dragger
     assert "MotionEvent.ACTION_UP" in dragger
     assert "event.getRawX()" in dragger and "event.getRawY()" in dragger
+    assert "root.requestDisallowInterceptTouchEvent(true);" in dragger
+    assert "root.requestDisallowInterceptTouchEvent(false);" in dragger
+    assert "WEBVIEW_REFRESH_BUTTON_TOUCH=DOWN" in dragger
+    assert "WEBVIEW_REFRESH_BUTTON_TOUCH=DRAG_STARTED" in dragger
     assert "ViewConfiguration.get(this).getScaledTouchSlop()" in activity
     assert "applyRefreshButtonPosition(root, nextLeft, nextTop)" in dragger
     assert "Math.max(0, Math.min(" in dragger
@@ -962,6 +966,11 @@ def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
     assert not helper_module.node_has_label(unrelated_label, "تحديث التطبيق")
     assert 'left > screen_width * 0.15' in helper
     assert 'center_y / screen_width' in helper
+    assert '"touchscreen", "swipe"' in helper
+    assert 'horizontal_target_x' in helper and 'vertical_target_y' in helper
+    assert 'horizontal_drag": "PASS"' in helper
+    assert 'vertical_drag": "PASS"' in helper
+    assert 'native-refresh-touch-diagnostics.txt' in helper
     assert r're.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)' in helper
     assert 'WEBVIEW_USER_REFRESH=STARTED' in helper
     assert 'WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE' in helper
