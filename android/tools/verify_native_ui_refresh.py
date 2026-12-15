@@ -108,6 +108,19 @@ def _bounds(node: dict[str, str]) -> tuple[int, int, int, int]:
     return tuple(int(value) for value in match.groups())  # type: ignore[return-value]
 
 
+def _read_refresh_button_log() -> str:
+    return adb("logcat", "-d", "-s", "AICouncilWebViewCompat:I", timeout=20, check=False)
+
+
+def _swipe_and_find(start_x: int, start_y: int, end_x: int, end_y: int) -> tuple[int, int, dict[str, str]]:
+    adb(
+        "shell", "input", "touchscreen", "swipe",
+        str(start_x), str(start_y), str(end_x), str(end_y), "900"
+    )
+    time.sleep(0.5)
+    return find_refresh_button(validate_default_position=False)
+
+
 def _drag_and_verify_refresh_button() -> dict[str, object]:
     initial_x, initial_y, initial_node = find_refresh_button()
     left, top, right, bottom = _bounds(initial_node)
@@ -118,41 +131,72 @@ def _drag_and_verify_refresh_button() -> dict[str, object]:
     screen_width, screen_height = (int(value) for value in sizes[-1])
     button_width, button_height = right - left, bottom - top
 
-    # Exercise a rightward and upward drag. The target remains fully inside the screen.
-    delta_x = max(64, round(screen_width * 0.12))
-    delta_y = max(64, round(screen_width * 0.10))
-    target_left = min(left + delta_x, screen_width - button_width - 8)
-    target_top = max(8, top - delta_y)
-    target_x = target_left + button_width // 2
-    target_y = target_top + button_height // 2
-    if target_left - left < 40 or top - target_top < 40:
-        raise RuntimeError("Emulator dimensions do not leave enough room to validate horizontal and vertical dragging.")
-
-    adb("shell", "input", "swipe", str(initial_x), str(initial_y), str(target_x), str(target_y), "650")
-    dragged_x, dragged_y, dragged_node = find_refresh_button(validate_default_position=False)
-    if abs(dragged_x - initial_x) < 40 or abs(dragged_y - initial_y) < 40:
+    # Test the positive horizontal axis independently, using an explicit touchscreen source.
+    horizontal_target_x = min(
+        initial_x + max(96, round(screen_width * 0.12)),
+        screen_width - button_width // 2 - 8
+    )
+    if horizontal_target_x - initial_x < 48:
+        raise RuntimeError("Emulator dimensions do not leave enough horizontal drag space.")
+    after_horizontal_x, after_horizontal_y, horizontal_node = _swipe_and_find(
+        initial_x, initial_y, horizontal_target_x, initial_y
+    )
+    horizontal_dx = after_horizontal_x - initial_x
+    horizontal_dy = after_horizontal_y - initial_y
+    if horizontal_dx < 40 or abs(horizontal_dy) > 32:
+        diagnostic = _read_refresh_button_log()
+        (ARTIFACTS / "native-refresh-touch-diagnostics.txt").write_text(
+            diagnostic, encoding="utf-8"
+        )
         raise RuntimeError(
-            f"The refresh card did not move on both axes: before=({initial_x},{initial_y}) "
-            f"after=({dragged_x},{dragged_y})."
+            f"Horizontal drag did not move the button as expected: before=({initial_x},{initial_y}) "
+            f"after=({after_horizontal_x},{after_horizontal_y}); native touch log tail: {diagnostic[-5000:]}"
+        )
+
+    # Then test the negative vertical axis independently from the newly observed position.
+    current_left, current_top, current_right, current_bottom = _bounds(horizontal_node)
+    vertical_target_y = max(
+        current_top + button_height // 2 - max(96, round(screen_width * 0.12)),
+        8 + button_height // 2
+    )
+    if after_horizontal_y - vertical_target_y < 40:
+        raise RuntimeError("Emulator dimensions do not leave enough vertical drag space.")
+    final_x, final_y, vertical_node = _swipe_and_find(
+        after_horizontal_x, after_horizontal_y, after_horizontal_x, vertical_target_y
+    )
+    vertical_dy = final_y - after_horizontal_y
+    if vertical_dy > -40 or abs(final_x - after_horizontal_x) > 32:
+        diagnostic = _read_refresh_button_log()
+        (ARTIFACTS / "native-refresh-touch-diagnostics.txt").write_text(
+            diagnostic, encoding="utf-8"
+        )
+        raise RuntimeError(
+            f"Vertical drag did not move the button as expected: before=({after_horizontal_x},{after_horizontal_y}) "
+            f"after=({final_x},{final_y}); native touch log tail: {diagnostic[-5000:]}"
         )
 
     # Force-stop/relaunch proves that the user's position survives an app process restart.
     adb("shell", "am", "force-stop", "com.mamoussa.aicouncil")
     adb("shell", "monkey", "-p", "com.mamoussa.aicouncil", "1")
     restored_x, restored_y, restored_node = find_refresh_button(validate_default_position=False)
-    if abs(restored_x - dragged_x) > 24 or abs(restored_y - dragged_y) > 24:
+    if abs(restored_x - final_x) > 24 or abs(restored_y - final_y) > 24:
         raise RuntimeError(
             f"The user-selected refresh position did not persist after relaunch: "
-            f"dragged=({dragged_x},{dragged_y}) restored=({restored_x},{restored_y})."
+            f"dragged=({final_x},{final_y}) restored=({restored_x},{restored_y})."
         )
     return {
         "initial": {"center_px": [initial_x, initial_y], "node": initial_node},
-        "dragged": {"center_px": [dragged_x, dragged_y], "node": dragged_node},
+        "after_horizontal_drag": {
+            "center_px": [after_horizontal_x, after_horizontal_y],
+            "node": horizontal_node,
+        },
+        "after_vertical_drag": {"center_px": [final_x, final_y], "node": vertical_node},
         "restored_after_process_restart": {
             "center_px": [restored_x, restored_y],
             "node": restored_node,
         },
-        "delta_px": [dragged_x - initial_x, dragged_y - initial_y],
+        "horizontal_delta_px": [horizontal_dx, horizontal_dy],
+        "vertical_delta_px": [final_x - after_horizontal_x, vertical_dy],
         "horizontal_drag": "PASS",
         "vertical_drag": "PASS",
         "position_persistence": "PASS",
