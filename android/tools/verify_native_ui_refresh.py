@@ -40,7 +40,7 @@ def node_has_label(node: ET.Element, expected: str) -> bool:
     )
 
 
-def find_refresh_button() -> tuple[int, int, dict[str, str]]:
+def find_refresh_button(validate_default_position: bool = True) -> tuple[int, int, dict[str, str]]:
     """Wait for the WebView to finish rendering and enable its native refresh control."""
     deadline = time.monotonic() + TIMEOUT_SECONDS
     local = ARTIFACTS / "native-refresh-button-window.xml"
@@ -72,18 +72,25 @@ def find_refresh_button() -> tuple[int, int, dict[str, str]]:
                     sizes = re.findall(r"(\d+)x(\d+)", size_output)
                     if not sizes:
                         raise RuntimeError("Could not read emulator screen dimensions for refresh-card placement.")
-                    screen_width = int(sizes[-1][0])
-                    if left > screen_width * 0.15:
-                        raise RuntimeError(
-                            f"The native refresh card is not at the far left: left={left}px screen={screen_width}px."
-                        )
+                    screen_width, screen_height = (int(value) for value in sizes[-1])
+                    center_x = (left + right) // 2
                     center_y = (top + bottom) // 2
-                    if not (0.45 <= center_y / screen_width <= 0.80):
+                    if not (0 <= left < right <= screen_width and 0 <= top < bottom <= screen_height):
                         raise RuntimeError(
-                            f"The native refresh card is outside the version-badge row: centerY={center_y}px "
-                            f"screenWidth={screen_width}px."
+                            f"The native refresh card is outside the screen: bounds={bounds} "
+                            f"screen={screen_width}x{screen_height}."
                         )
-                    return (left + right) // 2, center_y, node.attrib
+                    if validate_default_position:
+                        if left > screen_width * 0.15:
+                            raise RuntimeError(
+                                f"The native refresh card is not at the far left: left={left}px screen={screen_width}px."
+                            )
+                        if not (0.45 <= center_y / screen_width <= 0.80):
+                            raise RuntimeError(
+                                f"The native refresh card is outside the initial version row: centerY={center_y}px "
+                                f"screenWidth={screen_width}px."
+                            )
+                    return center_x, center_y, node.attrib
         elif pulled:
             last_observation = "accessibility hierarchy could not be pulled yet"
 
@@ -94,14 +101,74 @@ def find_refresh_button() -> tuple[int, int, dict[str, str]]:
         f"{TIMEOUT_SECONDS}s; last observation: {last_observation}."
     )
 
+def _bounds(node: dict[str, str]) -> tuple[int, int, int, int]:
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if not match:
+        raise RuntimeError("The refresh button returned invalid accessibility bounds.")
+    return tuple(int(value) for value in match.groups())  # type: ignore[return-value]
+
+
+def _drag_and_verify_refresh_button() -> dict[str, object]:
+    initial_x, initial_y, initial_node = find_refresh_button()
+    left, top, right, bottom = _bounds(initial_node)
+    screen_size_output = adb("shell", "wm", "size")
+    sizes = re.findall(r"(\d+)x(\d+)", screen_size_output)
+    if not sizes:
+        raise RuntimeError("Could not read emulator screen dimensions for drag acceptance.")
+    screen_width, screen_height = (int(value) for value in sizes[-1])
+    button_width, button_height = right - left, bottom - top
+
+    # Exercise a rightward and upward drag. The target remains fully inside the screen.
+    delta_x = max(64, round(screen_width * 0.12))
+    delta_y = max(64, round(screen_width * 0.10))
+    target_left = min(left + delta_x, screen_width - button_width - 8)
+    target_top = max(8, top - delta_y)
+    target_x = target_left + button_width // 2
+    target_y = target_top + button_height // 2
+    if target_left - left < 40 or top - target_top < 40:
+        raise RuntimeError("Emulator dimensions do not leave enough room to validate horizontal and vertical dragging.")
+
+    adb("shell", "input", "swipe", str(initial_x), str(initial_y), str(target_x), str(target_y), "650")
+    dragged_x, dragged_y, dragged_node = find_refresh_button(validate_default_position=False)
+    if abs(dragged_x - initial_x) < 40 or abs(dragged_y - initial_y) < 40:
+        raise RuntimeError(
+            f"The refresh card did not move on both axes: before=({initial_x},{initial_y}) "
+            f"after=({dragged_x},{dragged_y})."
+        )
+
+    # Force-stop/relaunch proves that the user's position survives an app process restart.
+    adb("shell", "am", "force-stop", "com.mamoussa.aicouncil")
+    adb("shell", "monkey", "-p", "com.mamoussa.aicouncil", "1")
+    restored_x, restored_y, restored_node = find_refresh_button(validate_default_position=False)
+    if abs(restored_x - dragged_x) > 24 or abs(restored_y - dragged_y) > 24:
+        raise RuntimeError(
+            f"The user-selected refresh position did not persist after relaunch: "
+            f"dragged=({dragged_x},{dragged_y}) restored=({restored_x},{restored_y})."
+        )
+    return {
+        "initial": {"center_px": [initial_x, initial_y], "node": initial_node},
+        "dragged": {"center_px": [dragged_x, dragged_y], "node": dragged_node},
+        "restored_after_process_restart": {
+            "center_px": [restored_x, restored_y],
+            "node": restored_node,
+        },
+        "delta_px": [dragged_x - initial_x, dragged_y - initial_y],
+        "horizontal_drag": "PASS",
+        "vertical_drag": "PASS",
+        "position_persistence": "PASS",
+    }
+
+
 def main() -> int:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    drag_evidence = _drag_and_verify_refresh_button()
     adb("logcat", "-c")
-    x, y, node = find_refresh_button()
+    x, y, node = find_refresh_button(validate_default_position=False)
     report: dict[str, object] = {
-        "schema": "ai-council-native-ui-refresh-acceptance/v1",
+        "schema": "ai-council-native-ui-refresh-acceptance/v2",
         "button_label": LABEL,
         "button_node": node,
+        "drag_acceptance": drag_evidence,
         "tap_px": [x, y],
         "status": "IN_PROGRESS",
     }
@@ -134,9 +201,9 @@ def main() -> int:
         raise RuntimeError(
             "Native UI refresh did not complete with a rendered page and an explicit verification outcome."
         )
+    print("ANDROID_REFRESH_BUTTON_DRAG=PASS")
     print("ANDROID_NATIVE_UI_REFRESH=PASS")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
