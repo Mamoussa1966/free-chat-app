@@ -939,7 +939,7 @@ def test_native_refresh_button_supports_two_axis_drag_and_persists_position():
     assert "moveRefreshButtonFromTouch(root, view, deltaX, deltaY);" in dragger
     assert "moveRefreshButtonFromTouch(root, view, finalDeltaX, finalDeltaY);" in dragger
     assert "applyRefreshButtonPosition(root, nextLeft, nextTop)" in move_helper
-    assert "Math.max(0, Math.min(" in dragger
+    assert "Math.max(0, Math.min(" in move_helper
     assert "saveRefreshButtonPosition(root)" in dragger
     assert "putBoolean(REFRESH_POSITION_CUSTOM_KEY, true)" in activity
     assert "putFloat(REFRESH_POSITION_LEFT_KEY" in activity
