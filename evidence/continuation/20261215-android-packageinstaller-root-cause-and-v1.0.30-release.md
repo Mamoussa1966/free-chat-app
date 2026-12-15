@@ -119,3 +119,17 @@ None of these open PRs changes the Production `AndroidUpdateManager.java` or `Up
 
 Strict $0. No paid API/provider calls, Cloudflare/Worker changes, DNS/TLS policy changes, secret values or signing-key changes, permissions changes, billing changes, Auth/RLS/database writes, or user-data changes. Existing owner signing secrets were consumed only by the protected Production Android Release workflow; their values were not read or exposed in the repository or chat. The verified APK is an in-place update with the same package and owner signing certificate; uninstalling the existing app is not required.
 
+
+
+### API 23 post-release in-app update — completed PASS
+
+- Run #49599316713; job #152737913191: SUCCESS.
+- Artifact #16908454902; SHA-256 `f7d363fa833a71c968a03d546c77e99bd8d4a495d051d3b86e7a4d5d72ff87bc`.
+- Result JSON records `status=PASS`, `previous_release_install=PASS`, `main_activity_launch=PASS`, exactly one in-app update-button tap, a real PackageInstaller `Displayed` event and resumed confirmation activity, a rendered confirmation screenshot, explicit test-device INSTALL confirmation, installed versionCode 30, updated-app relaunch PASS and WorkManager periodic job PASS.
+- `automatic_discovery_download_checksum_validation_and_user_confirmed_install=PASS`.
+- Confirmation-screen screenshot: `api23-package-installer-confirmation.png`. Android displayed the existing-app update confirmation and the OS message that existing app data would not be lost.
+- The report includes an unattributed WebView/X509Util trust warning in its diagnostics. The release-discovery/download/checksum/signer/PackageInstaller acceptance nevertheless completed PASS. No TLS bypass or trust-store override was used.
+
+### API 29 status at this revision
+
+Run #49599316641; job #152737912630 remains IN_PROGRESS. Do not infer success from API 23 or API 35 results.
