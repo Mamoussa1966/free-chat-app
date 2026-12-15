@@ -386,6 +386,19 @@ def test_live_android_auto_update_acceptance_runs_api23_only_after_release_succe
     assert "launch_and_verify_main_activity(report, api_level)" in script
     assert "topResumedActivity" in script and "mResumedActivity" in script
     assert 'adb("shell", "pidof", PACKAGE' in script
+
+    # The post-PackageInstaller relaunch must verify the actual AI Council MainActivity
+    # and process, not merely a stale package TaskRecord plus the Home launcher's resume.
+    assert script.count("launch_and_verify_main_activity(report, api_level)") == 2
+    updated_relaunch = script.split('report["pre_update_main_activity_launch"]', 1)[1].split(
+        'if api_level == 23:', 1
+    )[0]
+    assert "post_update_resumed = report.get(\"main_activity_resumed_line\", \"\")" in updated_relaunch
+    assert "post_update_pid = report.get(\"main_activity_process_id\", \"\")" in updated_relaunch
+    assert '"mainactivity" in post_update_resumed.casefold()' in updated_relaunch
+    assert "bool(post_update_pid)" in updated_relaunch
+    assert 'if PACKAGE in activity_state and (' not in updated_relaunch
+    assert 'report["updated_app_relaunch"] = (' in updated_relaunch
     assert "main_activity_launch_diagnostics" in script
     assert "BLOCKED_EMULATOR_SYSTEM_SERVER_UNSTABLE" in script
     assert "BLOCKED_EMULATOR_WEBVIEW_PROVIDER_MISSING" in script
