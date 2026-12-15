@@ -381,7 +381,6 @@ def test_council_brand_artwork_is_fixed_at_zero_outer_spacing_without_cropping()
     assert "height: var(--council-brand-height);" in source
     assert "top: var(--council-brand-height) !important;" in source
     assert "height: calc(100dvh - var(--council-brand-height)) !important;" in source
-    assert "height: calc(100dvh - var(--council-brand-height)) !important;" in source
     brand_start = source.index(".st-key-council-brand {")
     image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
     brand_css = source[brand_start:image_start]
