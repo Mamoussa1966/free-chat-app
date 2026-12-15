@@ -163,6 +163,15 @@ required_source_fragments = [
     'unsent_user_content_or_active_media',
     'WEBVIEW_STATE_RESTORE_SKIPPED=process_recreated',
     'rendered ? "COMPLETE" : (errorPage ? "FAILED" : "TIMEOUT")',
+    'private Button refreshUiButton;',
+    'private void onUserRefreshClicked()',
+    'R.string.web_ui_refresh_button',
+    'evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT',
+    'evaluateJavascript(UI_REVISION_SCRIPT',
+    'beginFreshWebViewLoad("user_requested_update", true);',
+    'finishUserInitiatedUiRefresh(rendered, domResult);',
+    "uiRevision='+encodeURIComponent(uiRevision)",
+    'WEBVIEW_USER_REFRESH=UPDATED',
 ]
 for fragment in required_source_fragments:
     assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
