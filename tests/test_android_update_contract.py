@@ -785,3 +785,26 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
     assert "cookieManager.setAcceptThirdPartyCookies(webView, true)" in activity
     assert "WebSettings.LOAD_DEFAULT" in activity
 
+def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
+    root = Path(__file__).resolve().parents[1]
+    helper = (root / "android/tools/verify_native_ui_refresh.py").read_text(encoding="utf-8")
+    emulator = (root / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
+    checker = (root / "android/tools/check_android_source.py").read_text(encoding="utf-8")
+
+    assert 'LABEL = "تحديث التطبيق"' in helper
+    assert r're.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)' in helper
+    assert 'WEBVIEW_USER_REFRESH=STARTED' in helper
+    assert 'WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE' in helper
+    assert 'WEBVIEW_USER_REFRESH=UPDATED' in helper
+    assert 'WEBVIEW_USER_REFRESH=ALREADY_CURRENT' in helper
+    assert 'WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED' in helper
+    assert "ANDROID_NATIVE_UI_REFRESH=PASS" in helper
+    assert "python3 android/tools/verify_native_ui_refresh.py" in emulator
+    assert "ANDROID_NATIVE_UI_REFRESH=PASS" in emulator
+    assert "verify_native_ui_refresh.py" in checker
+
+    import re
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", "[12,34][56,78]")
+    assert match is not None
+    assert tuple(int(value) for value in match.groups()) == (12, 34, 56, 78)
+
