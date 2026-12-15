@@ -68,6 +68,7 @@ ALLOWED_BASELINE_CHANGES = {
     "tests/test_android_update_contract.py",
     "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java",
     "android/app/src/main/java/com/mamoussa/aicouncil/UpdateInstallReceiver.java",
+    "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java",
     "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java",
     "android/app/src/main/res/values/strings.xml",
     "android/tools/check_android_source.py",
