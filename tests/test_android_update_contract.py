@@ -247,12 +247,16 @@ def test_package_installer_commit_cannot_be_abandoned_after_submission():
     input_close = install.index("try (InputStream input = new FileInputStream(apkFile))")
     callback_setup = install.index("Intent callbackIntent", input_close)
     commit = install.index("session.commit(statusPendingIntent.getIntentSender())")
-    submitted = install.index("commitSubmitted = true;", commit)
-    abandon_guard = install.index("if (!commitSubmitted)", submitted)
+    attempted = install.index("commitAttempted = true;", callback_setup)
+    submitted = install.index("commitSubmitted = true;", attempted)
+    abandon_guard = install.index("if (!commitAttempted)", submitted)
     abandon = install.index("installer.abandonSession(sessionId);", abandon_guard)
     finally_close = install.index("session.close();", abandon)
 
-    assert input_close < callback_setup < commit < submitted < abandon_guard < abandon < finally_close
+    assert input_close < callback_setup < commit
+    assert attempted < commit < submitted < abandon_guard < abandon < finally_close
+    assert "UPDATE_PACKAGE_INSTALL_COMMIT_ATTEMPTED" in install
+    assert "UPDATE_PACKAGE_INSTALL_COMMIT_RESULT_UNCERTAIN" in install
     staged = install[input_close:callback_setup]
     assert "session.fsync(output)" in staged
     assert "try (OutputStream output = session.openWrite(" in staged
