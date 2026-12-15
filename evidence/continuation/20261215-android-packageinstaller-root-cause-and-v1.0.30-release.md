@@ -103,7 +103,7 @@ The Production release automatically triggered two additional real in-app update
 - Android 10/API 29 in-app update acceptance: run #49599316641; job #152737912630.
 - Android 6/API 23 automatic update acceptance: run #49599316713; job #152737913191.
 
-Both jobs were still in progress when this report was first written. Their final result must be added before declaring those platform runs PASS or FAIL. These workflows start from the immediately previous public owner-signed APK v1.0.29; therefore they exercise the v1.0.29 updater while proving the in-app update to v1.0.30. The new v1.0.30 PackageInstaller code will be exercised by a subsequent v1.0.30-to-next-release in-app update, not by claiming that the previous package's code was retroactively changed.
+The Android API23 workflow has completed SUCCESS. The Android API29 workflow completed with a harness FAIL after the update itself reached versionCode 30 and the installer confirmation was approved; its artifact proves the final Activity was the launcher rather than AI Council MainActivity. PR #305 was created to correct this false-positive post-update relaunch check. Both post-release workflows start from the immediately previous public owner-signed APK v1.0.29; therefore they exercise the v1.0.29 updater while proving the in-app update to v1.0.30. The new v1.0.30 PackageInstaller code will be exercised by a subsequent v1.0.30-to-next-release in-app update, not by claiming that the previous package's code was retroactively changed.
 
 ## Open PR overlap review
 
@@ -130,6 +130,37 @@ Strict $0. No paid API/provider calls, Cloudflare/Worker changes, DNS/TLS policy
 - Confirmation-screen screenshot: `api23-package-installer-confirmation.png`. Android displayed the existing-app update confirmation and the OS message that existing app data would not be lost.
 - The report includes an unattributed WebView/X509Util trust warning in its diagnostics. The release-discovery/download/checksum/signer/PackageInstaller acceptance nevertheless completed PASS. No TLS bypass or trust-store override was used.
 
-### API 29 status at this revision
+### API 29 post-release in-app update — installer PASS, harness FAIL
 
-Run #49599316641; job #152737912630 remains IN_PROGRESS. Do not infer success from API 23 or API 35 results.
+Run #49599316641; job #152737912630 completed FAILURE. Artifact #16910270506; SHA-256 `f05d79911d8aadbb11be14931652697e05dff34e54e046deb381b5dd66564d97`.
+
+The artifact's functional PackageInstaller outcome is positive:
+- Previous owner-signed v1.0.29 APK installed successfully.
+- MainActivity opened before the update.
+- The explicit in-app update button was tapped.
+- Android's install-from-this-source permission was granted.
+- PackageInstaller confirmation was seen and approved.
+- PackageManager reported installed versionCode 30.
+- The updater result recorded updated_app_relaunch=PASS.
+
+But the captured final foreground activity is `com.android.launcher3/.Launcher`, not AI Council. Logcat records Android force-stopping the package and killing the old app process during package replacement. WorkManager initialization and scheduling (`SystemJobService`, `Scheduling work ID ... Job ID 0`) were logged before package replacement; after replacement the artifact contains no registered AI Council JobScheduler entry.
+
+This exposes an acceptance-harness false positive, not a demonstrated PackageInstaller abort: the post-update relaunch predicate merely checked that the package string appeared somewhere in dumpsys and that some activity was resumed. That could pass while the Home launcher was foregrounded and an old AI Council TaskRecord remained in history. The artifact's final screenshot independently shows the Android Home launcher.
+
+### Follow-up harness repair — PR #305
+
+PR #305, `test(android): verify updated MainActivity before WorkManager acceptance`, was opened on the exact Production base `fe64295a36c27e2d567be405421606b9055c7e5c`, head `4b7a48f10cc7a67880616e24a6981080836b9203`.
+
+- After installer reports target versionCode, it now calls the existing strict `launch_and_verify_main_activity()` verifier again.
+- It preserves the pre-update launch evidence separately.
+- It requires the exact resumed `com.mamoussa.aicouncil/.MainActivity` and a live app PID before setting updated_app_relaunch=PASS.
+- It leaves the WorkManager JobScheduler registry assertion mandatory and only runs that check after the updated Activity is proven live.
+- Changed files are limited to the API29 updater acceptance script, its contract test, and the release-integrity allowlist. No APK/app bytecode/release version/product behavior was changed.
+
+Exact-head PR #305 checks at the time of this report revision:
+- AI Council CI #49602702908: SUCCESS.
+- Public Streamlit shell #49602703151: SUCCESS; its deployed runtime-SHA subjob was skipped on the PR event.
+- Android 10 APK signer compatibility #49602703007: IN_PROGRESS.
+- PR #305 remains OPEN / UNMERGED pending the final exact-head Android10 signer check.
+
+The Production API29 acceptance workflow has a protected-branch push trigger limited to the updated acceptance script/workflow. After PR #305 merges, it can rerun against the already published immutable v1.0.30 release without rebuilding or publishing a new APK.
