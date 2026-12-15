@@ -61,6 +61,7 @@ ALLOWED_BASELINE_CHANGES = {
     "tests/test_hardening.py", "tests/test_v216_hardening.py",
     "public_runtime_identity.py",
     ".github/scripts/verify_hosted_streamlit_runtime_sha.py",
+    ".github/scripts/verify_android_auto_update.py",
     "tests/test_hotfix16430_deployment_attestation.py",
     "tests/test_runtime_script_execution_evidence.py",
     "tests/test_council_mobile_ux.py",
