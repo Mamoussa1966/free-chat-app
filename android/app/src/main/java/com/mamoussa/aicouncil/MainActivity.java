@@ -260,9 +260,12 @@ public final class MainActivity extends Activity {
         }
         userInitiatedUiRefresh = false;
         String currentRevision = revisionFromDomAcceptance(domResult);
-        if (!rendered || currentRevision.isEmpty()) {
+        if (!rendered) {
             Log.w(WEBVIEW_COMPAT_TAG, "WEBVIEW_USER_REFRESH=NOT_VERIFIED");
             Toast.makeText(this, R.string.web_ui_refresh_failed, Toast.LENGTH_LONG).show();
+        } else if (currentRevision.isEmpty()) {
+            Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED");
+            Toast.makeText(this, R.string.web_ui_refresh_loaded_unverified, Toast.LENGTH_LONG).show();
         } else if (!uiRevisionBeforeUserRefresh.isEmpty()
                 && !uiRevisionBeforeUserRefresh.equals(currentRevision)) {
             Log.i(WEBVIEW_COMPAT_TAG,
@@ -515,7 +518,7 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams refreshParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 dp(42),
-                Gravity.TOP | Gravity.END
+                Gravity.TOP | Gravity.RIGHT
         );
         refreshParams.setMargins(0, dp(4), dp(8), 0);
         root.addView(refreshUiButton, refreshParams);
