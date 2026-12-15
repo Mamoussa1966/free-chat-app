@@ -12057,3 +12057,39 @@ This checkpoint supersedes the earlier PR #298 Draft/unmerged notes above.
 - Report: `evidence/continuation/20261214-pr298-production-merge-and-ui-acceptance.md`
 - Report SHA-256: `a5f5702369bdc79a49ad05a5e02d1c51b889c49cfa4e317bd6345e538af1246f`
 - Report commit: `8af8f540c7f0b79f2945f5865f6b38c191c2ba08`; baseline update commit: `298233b2c43ab4c849768ab55afb79ea24189fec`; latest Issue #79 checkpoint comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713651109
+
+
+---
+
+## 2026-12-15 — Android main-room visibility: sidebar startup root cause and PR #299
+
+### User screenshot and root cause
+The 2026-12-15 Android screenshot shows the Streamlit sidebar expanded over most of the usable phone viewport, leaving the main Council room visible only as a narrow strip. The production entrypoint `app.py` explicitly sets `initial_sidebar_state="expanded"`, which opens this drawer at startup. Git history shows this setting is longstanding and was retained by the 2026-12-08 app-icon update; this is not a merge conflict introduced by PR #298.
+
+### Acceptance-test gap
+The mobile browser fixture in `tests/browser/test_mobile_acceptance.py` launched `main.py` directly, bypassing the deployed `app.py` page configuration. The test opened the sidebar to inspect diagnostic controls and later closed it, but never asserted the initial production entrypoint state. This explains how prior browser checks passed while the real app could start with the drawer expanded.
+
+### Historical UX intent preserved
+- PR #246 (`39609f85983f905554d864423b2dc5c81d4272fa`) retained the full-width logo and main Council/chat surface; it moved only account/provider eligibility, cost-policy and privacy detail into the sidebar.
+- PR #184 (`e4e4d9b74d54416f30a4634b7a52ebb99c408c73`) moved advanced runtime details to the sidebar at the owner's request.
+- PR #277/#281 preserved the main text composer/Send flow and mobile first-fold layout.
+- PR #298 (`bddda14fb2c5651685ec5fe98a148a8cb9e307a0`) visually redesigned the main room; it did not relocate the room into the sidebar.
+
+### Bבדed correction — PR #299
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/299
+- Branch: `fix/mobile-sidebar-default-collapsed-20261215`
+- Base: Production `bddda14fb2c5651685ec5fe98a148a8cb9e307a0`
+- Head at checkpoint: `bc9e102f795810c66fffe6484b12814b9320cdb0`
+- Exactly two files: `app.py` changes `initial_sidebar_state` from `expanded` to `collapsed`; mobile acceptance now launches `app.py` and asserts the sidebar is collapsed on first render while the main room remains visible. Existing sidebar-open diagnostics and composer acceptance remain in place.
+- PR #299 is open, non-draft, mergeable, 2 commits ahead / 0 behind. CI run #49461054994 was PENDING at checkpoint; no pass is claimed and no merge was performed.
+
+### Post-merge runtime proof boundary
+The anonymous live-runtime check #49390559471 completed FAILURE after 19 attempts with TimeoutError. Sanitized output reports app health HTTP 200, but runtime SHA, UI revision and complete source-bundle identity remain NOT_PROVEN. This does not establish a wrong deployed SHA; existing baseline evidence identifies the anonymous Streamlit hosting/authentication boundary. Do not change app sharing/privacy settings or use paid automation to bypass it.
+
+### Scope
+No primary UI content was removed or moved. Sidebar remains available on demand. No provider/API, Auth/session, persistence, dispatch, voice, Production database, Android APK, Cloudflare/Worker, secrets, permissions, billing, DNS/TLS or user-data changes. Strict $0. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS` remain unchanged.
+
+### Evidence files
+- Report: `evidence/continuation/20261215-sidebar-default-state-root-cause.md`
+- Report SHA-256: `e2b178d3b241a9524d96614dc20c74a733797c5de1767633291abcfb95b0e21c`
+- Report commit: `2a1e7bd52d35e3a12258c0a4d6fb006915891812`
