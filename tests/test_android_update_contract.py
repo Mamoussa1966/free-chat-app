@@ -900,6 +900,8 @@ def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
     checker = (root / "android/tools/check_android_source.py").read_text(encoding="utf-8")
 
     assert 'LABEL = "تحديث التطبيق"' in helper
+    assert 'left > screen_width * 0.15' in helper
+    assert 'center_y / screen_width' in helper
     assert r're.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)' in helper
     assert 'WEBVIEW_USER_REFRESH=STARTED' in helper
     assert 'WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE' in helper
