@@ -5417,8 +5417,10 @@ def _render_main_room_shell() -> None:
            Keep the sidebar toggle floating above the logo so advanced sections
            remain reachable while the brand artwork starts at y=0. */
         header[data-testid="stHeader"] {
-            height: 0 !important;
-            min-height: 0 !important;
+            /* Keep Streamlit's toolbar DOM and sidebar navigation visible, but
+               make its full-height row transparent over the logo at y=0. */
+            height: 3.75rem !important;
+            min-height: 3.75rem !important;
             background: transparent !important;
             pointer-events: none !important;
             overflow: visible !important;
