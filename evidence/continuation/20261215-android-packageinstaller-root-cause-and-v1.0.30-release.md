@@ -1,0 +1,121 @@
+# Android PackageInstaller root-cause review and v1.0.30 Production release
+
+Date: 2026-12-15 (Asia/Riyadh)
+Repository: `Mamoussa1966/free-chat-app`
+Production branch: `gitops-v0.4-final`
+Production HEAD at this checkpoint: `fe64295a36c27e2d567be405421606b9055c7e5c`
+
+## Executive result
+
+The PackageInstaller lifecycle repair from PR #303 and its acceptance-harness correction from PR #304 are both merged to Production in sequence. Android v1.0.30 is owner-signed, its release workflow completed successfully, and the public GitHub Release is published:
+
+https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.30
+
+This record distinguishes the functional Android 15 APK replacement acceptance from the separate API 23/API 29 in-app updater acceptance jobs. At the time this report was created, the post-release API 23 and API 29 in-app update workflows were still running; no PASS is claimed for those two jobs here.
+
+## Relevant merged-PR root-cause review
+
+### Initial foreground installer and resource lifecycle — PR #205
+
+PR #205 added the first signed, verified foreground APK updater. The original `startPackageInstall()` implementation used try-with-resources for both `PackageInstaller.Session` and the APK input stream, submitted `session.commit()`, and routed any caught exception to `installer.abandonSession(sessionId)`.
+
+That catch covered resource-close failures after the commit call as well as failures before commit. It did not distinguish a session that had already been handed to PackageInstaller from a session that had not yet been committed. The old receiver also logged only whether a status message was present, rather than retaining the exact status and detail.
+
+### Foreground/background behavior drift — PRs #225 and #230
+
+PR #225 changed the foreground lifecycle to download and open the system installer automatically after resume/update preparation. PR #230 added a second, WorkManager-based background discovery/download path. That worker stages a checksum-verified APK and notification; it does not independently perform the PackageInstaller commit.
+
+The paths historically differed in their signer metadata extraction and update lifecycle. PR #248 subsequently corrected the consent regression from v1.0.16 by requiring an explicit in-app install tap before the system confirmation. Current Production source retains that user-consent boundary.
+
+### Earlier compatibility corrections — PRs #264, #271, #274, #294 and #296
+
+- PR #264 corrected the Android 6/API 23 acceptance harness: it now waits for a visibly rendered PackageInstaller confirmation window and identifies the actual INSTALL action rather than relying on focus order that could select CANCEL.
+- PR #271 corrected a separate WebView-origin regression: Android's UI uses the native Streamlit host while the Worker remains the update transport. This is not the cause of a PackageInstaller abort.
+- PR #274 introduced a shared strict single-signer verifier for foreground and WorkManager paths, including modern/legacy PackageManager archive-signature handling on Android 10/API 29. No signature bypass was introduced.
+- PR #294 changed only the API 29 TCG previous-APK install timeout; its evidence showed the app and PackageInstaller had not been reached.
+- PR #296 changed only the API 29 JobScheduler parser to recognize both AOSP JOB-header and ComponentInfo formats. It did not alter APK install behavior.
+
+### Product repair — PR #303
+
+PR #303 merged at `1f5877926736783d785052bf461c385661b84445`.
+
+The repair:
+- Closes and fsyncs the APK input/output streams before invoking PackageInstaller commit.
+- Records `commitAttempted` before calling `session.commit()`.
+- Calls `abandonSession()` only when commit has not been attempted.
+- Treats Session.close() after commit as best-effort; a close exception is logged and cannot abandon the already-submitted session.
+- Persists the numeric callback status, session ID, sanitized status detail, callback stage and timestamp locally.
+- Logs whether the Android confirmation activity was launched, missing or failed to launch.
+- Preserves SHA-256, package/version checks, the exact owner signer and explicit user confirmation.
+
+The original handset toast alone did not contain enough status detail to prove which PackageInstaller condition caused that historical attempt to abort. The source-level lifecycle flaw is verified and removed; the detailed receiver diagnostics now exist for subsequent attempts.
+
+### Acceptance-harness repair — PR #304
+
+PR #304 merged at `fe64295a36c27e2d567be405421606b9055c7e5c`, directly on top of PR #303.
+
+The preceding Android 15 job had functionally passed the v1.0.29-to-v1.0.30 owner-signed package replacement, drawn MainActivity, Streamlit DOM, foreground/native refresh and WorkManager registration. It returned failure later when ADB/QEMU teardown broke a late diagnostic capture. PR #304 moved the mandatory fatal-exception logcat check before optional screenshot/hierarchy collection and made the final screenshot diagnostic non-fatal after functional acceptance. It did not change application bytecode, release version, signing or PackageInstaller behavior.
+
+## Production and release evidence
+
+Production branch HEAD: `fe64295a36c27e2d567be405421606b9055c7e5c`.
+
+Android release metadata on that branch:
+- Version name: `1.0.30`
+- Version code: `30`
+- Package: `com.mamoussa.aicouncil`
+- Minimum Android: API 23
+- Owner signing certificate verification: PASS
+- Non-debuggable Release build, lint, package identity, zipalign, signature and checksum verification: PASS
+
+Public Release:
+- Tag: `android-v1.0.30`
+- URL: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.30
+- APK asset: `app-debug.apk`
+- APK asset SHA-256 recorded by GitHub Release metadata: `95a3c17a0368aed105cb475f44f276f6d9ea3ab764755784c4b530cd72da7efd`
+- APK size: 2,203,938 bytes
+
+Production run evidence:
+- Android APK workflow #49598231440: SUCCESS; its lint/build/signing job, Android 15 emulator job and public release job all completed SUCCESS.
+- Production AI Council CI #49598231577: SUCCESS.
+- HOTFIX164.15 #49598231535: SUCCESS.
+- HOTFIX164.17 #49598231518: SUCCESS.
+- HOTFIX164.16 #49598231613: SUCCESS.
+- Catalog Download Visual Acceptance #49599316534: SUCCESS.
+
+The exact Android 15 evidence artifact is run #49598231440, artifact #16907228652, digest `sha256:bc696a5f01a87f45fe6dfdf7aa15d9df88115d24027af4f6ba26498f6f7ce274`. Its `emulator-result.txt` records:
+- `UPGRADE_SOURCE=android-v1.0.29_OWNER_SIGNED`
+- `IN_PLACE_UPDATE=android-v1.0.29_TO_android-v1.0.30_PASS`
+- `ANDROID_APP_WINDOW_DRAWN=PASS`
+- `STREAMLIT_DOM_ACCEPTANCE=PASS`
+- `ANDROID_NATIVE_UI_REFRESH=PASS`
+- `WEBVIEW_FOREGROUND_REFRESH=PASS`
+- `WEBVIEW_FRESH_NETWORK_LOAD=PASS`
+- `BACKGROUND_PERIODIC_UPDATE_WORK=REGISTERED`
+- `APK_INSTALL=PASS`
+- `APP_SCREENSHOT=CAPTURED`
+
+Important evidence boundary: this Android 15 release job uses the production release's clean-emulator `adb install -r` upgrade path. It proves owner-signed package replacement and the rendered app acceptance, but it is not by itself a test of the newly changed v1.0.30 in-app `AndroidUpdateManager.startPackageInstall()` implementation.
+
+## Post-release in-app updater runs
+
+The Production release automatically triggered two additional real in-app updater acceptance workflows from the exact Production release:
+- Android 10/API 29 in-app update acceptance: run #49599316641; job #152737912630.
+- Android 6/API 23 automatic update acceptance: run #49599316713; job #152737913191.
+
+Both jobs were still in progress when this report was first written. Their final result must be added before declaring those platform runs PASS or FAIL. These workflows start from the immediately previous public owner-signed APK v1.0.29; therefore they exercise the v1.0.29 updater while proving the in-app update to v1.0.30. The new v1.0.30 PackageInstaller code will be exercised by a subsequent v1.0.30-to-next-release in-app update, not by claiming that the previous package's code was retroactively changed.
+
+## Open PR overlap review
+
+Open Android-related PRs at this checkpoint:
+- #250 affects only the Android auto-update acceptance script/workflow/contract tests.
+- #267 affects only an API 23 Worker TLS probe.
+- #270 affects only a Worker/Streamlit browser diagnostic.
+- #239 affects only Android 15 emulator bootstrap workflow/test tooling.
+- #204 affects only the Streamlit version badge.
+None of these open PRs changes the Production `AndroidUpdateManager.java` or `UpdateInstallReceiver.java` product code. They were not merged as part of this repair.
+
+## Safety and release scope
+
+Strict $0. No paid API/provider calls, Cloudflare/Worker changes, DNS/TLS policy changes, secret values or signing-key changes, permissions changes, billing changes, Auth/RLS/database writes, or user-data changes. Existing owner signing secrets were consumed only by the protected Production Android Release workflow; their values were not read or exposed in the repository or chat. The verified APK is an in-place update with the same package and owner signing certificate; uninstalling the existing app is not required.
+
