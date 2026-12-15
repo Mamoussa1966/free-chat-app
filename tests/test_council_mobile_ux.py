@@ -562,8 +562,8 @@ def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
     # Detailed diagnostic output and machine-readable synthesis are reachable
     # through collapsed sidebar sections, not injected into the conversation body.
     results_start = run_app.index("if st.session_state.last_diagnostics:")
-    history_marker = run_app.index("request_history = build_request_history_index(chat)", results_start)
-    results_ui = run_app[results_start:history_marker]
+    history_start = run_app.index("    if request_history:", results_start)
+    results_ui = run_app[results_start:history_start]
     assert 'with st.expander("🧪 نتائج تشخيص المزوّدين (متقدم)", expanded=False):' in results_ui
     assert 'with st.expander("🔐 تدقيق التنفيذ والربط (متقدم)", expanded=False):' in results_ui
     assert 'with st.expander("🧠 تفاصيل توليف المجلس (متقدم)", expanded=False):' in results_ui
@@ -574,8 +574,7 @@ def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
     assert "st.json(syn)" in results_ui
 
     # Existing-request comparison/export is a read-only sidebar workflow.
-    history_start = results_ui.index("request_history = build_request_history_index(chat)")
-    history_ui = results_ui[history_start:]
+    history_ui = run_app[history_start:]
     assert 'if request_history:\n        with st.sidebar:\n            with st.expander("🗂️ سجل الطلبات السابقة ومقارنة الجولات وتصدير القرار", expanded=False):' in history_ui
     assert "build_cross_round_comparison(selected_history_entry.get(\"results\") or [])" in history_ui
     assert "build_safe_decision_record(chat, str(selected_history_request_id))" in history_ui
