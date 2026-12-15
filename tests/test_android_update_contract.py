@@ -764,6 +764,14 @@ def test_android15_emulator_requires_a_drawn_streamlit_page_not_only_resumed_act
     assert 'STREAMLIT_DOM_ACCEPTANCE="streamlitRoot=true;streamlitMain=true;mainContent=true;appTitle=true;notFound=false' in script
     assert 'ANDROID_APP_WINDOW_DRAWN=PASS' in script
     assert 'STREAMLIT_DOM_ACCEPTANCE=PASS' in script
+    logcat_capture = script.index('adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt')
+    fatal_check = script.index('FATAL EXCEPTION', logcat_capture)
+    install_pass = script.index('echo "APK_INSTALL=PASS"', fatal_check)
+    optional_window_dump = script.index('if adb shell uiautomator dump /sdcard/ai-council-window.xml', install_pass)
+    optional_screenshot = script.index('adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png', optional_window_dump)
+    assert logcat_capture < fatal_check < install_pass < optional_window_dump < optional_screenshot
+    assert 'APP_SCREENSHOT=UNAVAILABLE_POST_ACCEPTANCE_DIAGNOSTIC' in script
+    assert 'APP_SCREENSHOT=CAPTURED' in script
     assert 'android-emulator/webview-acceptance-log.txt' in script
     assert ".stAppViewContainer,.stApp" in activity
     assert ".stMain" in activity and ".stMainBlockContainer" in activity

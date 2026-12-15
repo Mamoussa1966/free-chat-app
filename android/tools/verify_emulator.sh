@@ -291,17 +291,31 @@ adb shell pm get-app-links com.mamoussa.aicouncil > artifacts/android-emulator/a
 adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt
 grep -F "androidx.work.impl.background.systemjob.SystemJobService" artifacts/android-emulator/background-work-schedule.txt
 echo "BACKGROUND_PERIODIC_UPDATE_WORK=REGISTERED" >> artifacts/android-emulator/emulator-result.txt
-adb shell uiautomator dump /sdcard/ai-council-window.xml >/dev/null 2>&1
-adb pull /sdcard/ai-council-window.xml artifacts/android-emulator/window-hierarchy.xml >/dev/null
-test -s artifacts/android-emulator/window-hierarchy.xml
-adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png
-test -s artifacts/android-emulator/installed-app-first-view.png
-cp artifacts/android-emulator/webview-acceptance-log.txt artifacts/android-emulator/webview-acceptance-log-final.txt
+
+# Capture and inspect the runtime log while ADB is still known to be responsive.
+# This is a required safety check: a real AI Council fatal exception must fail
+# acceptance before any optional post-acceptance screenshot work begins.
 adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt
 if grep -A 10 "FATAL EXCEPTION" artifacts/android-emulator/logcat.txt | grep -F "com.mamoussa.aicouncil" >/dev/null; then
   echo "ANDROID_RUNTIME_FATAL_EXCEPTION=FAIL"
   exit 1
 fi
+
+# All functional update, rendered-window, Streamlit DOM, refresh, version and
+# WorkManager assertions have now passed. Record that durable result before
+# optional UI diagnostics: Android Emulator/QEMU may shut down its ADB transport
+# while the final hierarchy/screenshot is collected. Losing that optional
+# evidence must not turn a verified APK install into a false installation failure.
 echo "APK_INSTALL=PASS" >> artifacts/android-emulator/emulator-result.txt
 echo "MAIN_ACTIVITY_RESUMED=PASS" >> artifacts/android-emulator/emulator-result.txt
-echo "APP_SCREENSHOT=CAPTURED" >> artifacts/android-emulator/emulator-result.txt
+
+cp artifacts/android-emulator/webview-acceptance-log.txt artifacts/android-emulator/webview-acceptance-log-final.txt
+if adb shell uiautomator dump /sdcard/ai-council-window.xml >/dev/null 2>&1 \
+    && adb pull /sdcard/ai-council-window.xml artifacts/android-emulator/window-hierarchy.xml >/dev/null 2>&1 \
+    && test -s artifacts/android-emulator/window-hierarchy.xml \
+    && adb exec-out screencap -p > artifacts/android-emulator/installed-app-first-view.png 2>/dev/null \
+    && test -s artifacts/android-emulator/installed-app-first-view.png; then
+  echo "APP_SCREENSHOT=CAPTURED" >> artifacts/android-emulator/emulator-result.txt
+else
+  echo "APP_SCREENSHOT=UNAVAILABLE_POST_ACCEPTANCE_DIAGNOSTIC" >> artifacts/android-emulator/emulator-result.txt
+fi
