@@ -12382,3 +12382,56 @@ Report SHA-256: `a546140523819081bec0519c3c33d6f74d9759dfeb91e835106fe175c40c2e1
 - **Separate residual — Live Streamlit Runtime Identity NOT PROVEN:** workflow #49670851280 / job #152994267915 ended FAILURE with `TimeoutError` after 19 attempts. Health remained HTTP 200 / `ok`; expected public identity probe did not return. Runtime commit, source-bundle SHA/completeness, probe-module SHA and main-room UI revision are `NOT_PROVEN`. Available evidence does not distinguish deployment delay from another probe/routing issue. Hosted runtime and live web version-card rendering remain NOT PROVEN; this does not invalidate Android v1.0.33 release or Android 15 acceptance.
 - Probe was fresh-browser/read-only and anonymous. Strict $0 maintained; no provider API calls/inference, secrets, permissions, billing, Auth/RLS/database, Cloudflare/Worker, DNS/TLS or user-data changes. Existing Cloudflare account plan/usage, Workers AI usage, Observability and Log Explorer residuals remain UNVERIFIED. Unrelated PRs were not modified.
 - Standalone report: `evidence/continuation/pr311-android-v1.0.33-final-acceptance-20261216.md`; SHA-256: `1912543ba6a9c6e2bff09a8d78361fb342576c8224cb93134112c44beec5097b`.
+
+
+---
+
+## OWNER CONTINUITY + EXACT PRODUCTION RUNTIME ATTESTATION — 2026-12-16
+
+### Mandatory continuation operating rules (owner instruction)
+- Required read order for every continuation: (1) `evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md`; (2) `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json`; (3) this authoritative Baseline; (4) newest actual owner/project comment on Issue #79; (5) live protected Production HEAD and only relevant exact-SHA evidence.
+- Never reopen a CLOSED/PASS gate without new authoritative evidence of a relevant scope-matching regression or explicit owner request.
+- Never ask again for supplied information or artifacts for the same scope.
+- Never repeat successful tests without a concrete relevant technical reason.
+- Never turn unrelated historical/superseded items into pending work or convert old history into new actions.
+- Never change Production, merge, deploy, dispatch/rerun, or change secrets/permissions/billing/Worker/Cloudflare/Auth/RLS/database/DNS/TLS/user data without explicit authorization for that exact bounded operation.
+- Report only material deltas; do not repeat the project timeline. Preserve exact PR/commit/run/job/artifact/release/version/SHA-256 identifiers.
+- Strict $0 and provenance discipline remain mandatory. Owner-attested runtime observations must not be described as independently instrumented.
+
+### Live Production and PR #311 checkpoint
+- Protected Production branch `gitops-v0.4-final` was read from GitHub on 2026-12-16 and resolves to `0561942854ba3e3944c9ff895deaf87763936018`.
+- PR #311 is CLOSED / MERGED. Feature head `5768050525638d63f9e88ac25dacb53540a7ee3b`; squash merge SHA equals current Production HEAD.
+- Android v1.0.33 / versionCode 33 is publicly released. APK SHA-256: `f75f06ebc43e99292fb7e3b2bca274d1fb8b7c76bd7bd75faa1ddf3c5a357ccd`; owner certificate SHA-256: `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`.
+- Production post-merge checks: AI Council CI #49670851357; HOTFIX164.15 #49670851314; HOTFIX164.16 #49670851213; HOTFIX164.17 #49670851042; Catalog #49670851134; Voice #49670851231; Mobile UI #49670851221 — SUCCESS.
+- Production Android workflow #49670851209 succeeded. Android 15 job #152995470622 passed in-place v1.0.32→1.0.33, horizontal/vertical dragging, persisted position and refresh tap. Artifact #16942410811 SHA-256: `c879f9283dff70ca16cebeac0d6ef2c42a285f1e1fafb4475932078258d62d1b`.
+- These successful checks remain closed; do not rerun absent relevant changed inputs or regression.
+
+### New authenticated owner-supplied Streamlit runtime evidence
+Owner supplied a fresh runtime report in this continuation:
+- Runtime checkout: `0561942854ba3e3944c9ff895deaf87763936018`; branch `gitops-v0.4-final`.
+- Process start: 2026-12-15 19:00:51 AST / 16:00:51 UTC; PID 247; process metadata: `linux_procfs`.
+- App script execution: `2026-12-15T23:48:59.637Z`.
+- Git source: `git_rev_parse_HEAD`; observed Git commit=true; display matches attestation=true.
+- HOTFIX123 Release Identity Gate PASS; Runtime Match=True; frozen provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- V26.3 Message→Request→Round authoritative persistence chain and HOTFIX145 Core Preserved.
+- Main-room UI revision: `council-main-room-v3-20261215`.
+- Source bundle contract: `hotfix164.30-deployment-source-attestation/v1`; complete=true.
+- Source bundle SHA-256: `2959ddcfc1fa1933910ac8624170378ecaa424c2da5500e0c1fc82e3cb2dff85`.
+
+**Classification:** `PASS_OWNER_ATTESTED_RUNTIME_SHA_AND_SOURCE_BUNDLE_MATCH`. The values above came from the owner's authenticated in-app diagnostic. PID/process metadata and in-app source-bundle fields are owner-attested, not independently read by the assistant from the hosted process. GitHub independently confirms the protected Production branch has the same SHA.
+
+### Correct interpretation of the earlier anonymous probe
+- Live Runtime Identity workflow #49670851280 / job #152994267915 remains FAILURE with TimeoutError after 19 anonymous attempts; health endpoint returned HTTP 200, while runtime identity was not obtained by that anonymous probe.
+- Do not relabel that workflow as PASS. The new authenticated owner-supplied process diagnostic is a distinct evidence path and now establishes the owner's serving process identity against exact Production HEAD.
+- Actual visual/browser confirmation that the live version badge rendered exactly as styled is a separate evidence category; do not infer that visual observation solely from source identity or CSS acceptance.
+- No user action or repeated diagnostic is required for the exact SHA and runtime values already supplied here.
+
+### Documentation-only evidence bundle
+- Continuity/report record: `evidence/continuation/20261216-owner-continuity-rules-and-runtime-attestation.md`.
+- SHA-256: `3b1cb4877d432762b6f6931389d64e42991f0a9843b5cad7fdd596d8a3626620`.
+- Report commit: `1ad7a528caf6ad15075647c44de69e68ccef1cdb`; checksum sidecar commit: `941393ae5db48d83494a38557031ab983647ffb0`.
+- Continuity Protocol correction commit: `30c6ecbfe89b10616ed0a693abf46d68f399ad9e`, blob `925c3ade957b8ec364686d937c80dbfc2e4df355`.
+- The existing daily automation `AI Council Daily Progress` was updated with the mandatory order, current evidence-branch path, anti-repeat rules, exact-operation authorization and delta-only reporting. Its enabled DAILY / Asia-Riyadh schedule and report-only/read-only boundary were preserved.
+- Prior Current State snapshot `2026-12-14.15` was stale and pointed at PR #297 / SHA `a07cd820...`; it is being superseded by the synchronized Current State snapshot for 2026-12-16.
+
+Strict $0. This synchronization changed documentation on the evidence branch and the existing report-only automation prompt only. It did not change Production source, merge PRs, deploy, rebuild/publish APKs, dispatch/rerun tests, call providers, or mutate secrets, permissions, billing, Cloudflare/Worker, Auth/RLS, database, DNS/TLS or user data.
