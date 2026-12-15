@@ -12139,3 +12139,40 @@ Strict $0. No provider/API invocation, routing/dispatch change, Production datab
 Detailed report and SHA-256:
 - evidence/continuation/20261215-pr300-sidebar-relocation-and-production-checkpoint.md
 - SHA-256: 108779022c87cd0ef3cda45e855d8b9de44f14acd268d64661ecd70095307b4b
+
+
+---
+
+## AUTHORITATIVE UPDATE — 2026-12-15 — PR #301 live-runtime verifier authentication fix
+
+PR #301 (https://github.com/Mamoussa1966/free-chat-app/pull/301) is CLOSED / MERGED. It was based on Production SHA c6083139eb8c5cc97e1e68a0178b416f3fcebd4f, tested at feature head 56fa2a4bb8c8c8e69c6e45fef7ede69e22ff4a16 (3 commits ahead / 0 behind), and squash-merged at 6d0f648a0fc9d13f8a9dff932582ac763058ba28. Current Production HEAD at checkpoint: 6d0f648a0fc9d13f8a9dff932582ac763058ba28.
+
+### Root cause and fix
+The previous live-runtime identity run #49465932314 stopped before any Streamlit request because the verifier's anonymous GitHub REST lookup of the Production branch received HTTP 403 rate limit exceeded, attempts=0. PR #301 adds use of the short-lived GITHUB_TOKEN only for api.github.com URLs, with the workflow's already-existing contents: read permission. The workflow passes github.token only to the verifier step. The token is never sent to Streamlit health or runtime-probe URLs. A regression test asserts this URL-specific authorization boundary.
+
+### Exact PR-head acceptance
+- AI Council CI PR event #49466469879: SUCCESS.
+- AI Council CI push event / required branch check #49466464354: SUCCESS.
+- Public Streamlit shell #49466469905: SUCCESS.
+- Deployed-runtime SHA verification was SKIPPED on the PR event; no live identity claim is derived from that run.
+
+### Post-merge checks at checkpoint
+Workflows were triggered on exact Production SHA 6d0f648a0fc9d13f8a9dff932582ac763058ba28:
+- Live Runtime Identity #49466712039: IN_PROGRESS at checkpoint; actual deploy/source probe step had started after browser installation. Live source identity remains NOT_PROVEN until exact run concludes PASS.
+- AI Council CI #49466712092: IN_PROGRESS.
+- HOTFIX164.15 #49466712066: IN_PROGRESS.
+- HOTFIX164.16 #49466712031: IN_PROGRESS.
+
+The decisive live identity conditions remain: exact observed runtime SHA equals Production HEAD; UI revision council-main-room-v2-20261214; complete source bundle and public probe module hashes. A successful public shell check alone is insufficient.
+
+### Historical failures distinguished
+- #49390559471 ended after 19 attempts with TimeoutError after health HTTP 200; runtime identity NOT_PROVEN.
+- #49465932314 failed before attempts / Streamlit fetch due to anonymous GitHub API HTTP 403 rate limit.
+Neither event establishes that a wrong SHA was deployed.
+
+### Safety scope
+Strict $0. No new secret, repository permission, billing setting, API/provider, Auth/session, database/RLS, Android/APK, Cloudflare/Worker, DNS/TLS, or user-data changes. Workflow token uses existing contents: read only for GitHub branch read. The runtime probe stays public-safe/read-only and runs before Auth without reading user state or invoking providers.
+
+Detailed report and SHA-256:
+- evidence/continuation/20261215-pr301-runtime-verifier-auth-and-postmerge-checkpoint.md
+- 7c0d8aac814094268d78d8258ca042113aebbec0f0b3200b2d9efefe12622215
