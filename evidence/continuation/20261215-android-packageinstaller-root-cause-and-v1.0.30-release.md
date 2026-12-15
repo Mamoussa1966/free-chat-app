@@ -163,4 +163,4 @@ Exact-head PR #305 checks before merge:
 - Android 10 APK signer compatibility #49602703007: SUCCESS.
 - PR #305 merged to protected Production at `8a75c9a5fc83ebd49c5f0da7917ac1e813a5c6c6`.
 
-The Production API29 acceptance workflow has now been triggered by the merged script change, against the already published immutable v1.0.30 release without rebuilding or publishing a new APK: run #49604223243 / job #152755570147 (IN_PROGRESS at this report revision). Production CI #49604223194 and HOTFIX164.16 #49604223090 are also IN_PROGRESS after the protected-branch push. The release remains v1.0.30.
+The Production API29 acceptance workflow has now been triggered by the merged script change, against the already published immutable v1.0.30 release without rebuilding or publishing a new APK: run #49604223243 / job #152755570147 (IN_PROGRESS at this report revision). Production CI #49604223194 and HOTFIX164.16 #49604223090 both completed SUCCESS. The release remains v1.0.30.
