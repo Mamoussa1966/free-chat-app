@@ -12093,3 +12093,9 @@ No primary UI content was removed or moved. Sidebar remains available on demand.
 - Report: `evidence/continuation/20261215-sidebar-default-state-root-cause.md`
 - Report SHA-256: `e2b178d3b241a9524d96614dc20c74a733797c5de1767633291abcfb95b0e21c`
 - Report commit: `2a1e7bd52d35e3a12258c0a4d6fb006915891812`
+
+
+### PR #299 CI guard correction — 2026-12-15
+The first CI run #49461054994 failed at the release-package guard, not in Python import or provider identity: `Unauthorized baseline modifications: ['app.py']`. The previous guard allowed only one exact app.py text including `initial_sidebar_state="expanded"`. The fix did not weaken the guard: the exact one-purpose approved entrypoint constant now matches the reviewed branded entrypoint with `initial_sidebar_state="collapsed"`; regression tests assert this exact state and explicitly reject the expanded variant. The app.py update remains the only runtime behavior change.
+
+Updated PR #299 head: `0a771d7eb05df2bce47bc709edbb311b23402536`; compare to Production `bddda14fb2c5651685ec5fe98a148a8cb9e307a0`: 4 commits ahead / 0 behind; exactly four files changed (`app.py`, `build_release.py`, `tests/browser/test_mobile_acceptance.py`, `tests/test_streamlit_app_icon.py`). PR remains open and mergeable. New CI run #49461315549 was PENDING at this checkpoint. Do not merge until this exact head passes and the mobile browser test confirms initial collapsed state using `app.py`.
