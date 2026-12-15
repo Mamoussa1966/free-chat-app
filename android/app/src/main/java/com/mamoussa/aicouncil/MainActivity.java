@@ -331,13 +331,37 @@ public final class MainActivity extends Activity {
                     restoreRefreshButton();
                     return;
                 }
-                uiRevisionBeforeUserRefresh = parseJavascriptRevision(revisionResult);
-                userInitiatedUiRefresh = true;
-                Log.i(WEBVIEW_COMPAT_TAG,
-                        "WEBVIEW_USER_REFRESH=STARTED previous="
-                                + (uiRevisionBeforeUserRefresh.isEmpty()
-                                ? "NOT_AVAILABLE" : uiRevisionBeforeUserRefresh));
-                beginFreshWebViewLoad("user_requested_update", true);
+                String previousRevision = parseJavascriptRevision(revisionResult);
+                // Re-check immediately before navigation: protect text/files/media that may
+                // have changed while the previous revision marker was being read.
+                targetView.evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT, finalSafetyResult -> {
+                    if (webView != targetView || isFinishing()) {
+                        restoreRefreshButton();
+                        return;
+                    }
+                    if (!"true".equals(finalSafetyResult)
+                            || fileChooserCallback != null || pendingAudioRequest != null) {
+                        Log.i(WEBVIEW_COMPAT_TAG,
+                                "WEBVIEW_USER_REFRESH=BLOCKED reason=state_changed_before_navigation");
+                        Toast.makeText(this, R.string.web_ui_refresh_blocked, Toast.LENGTH_LONG).show();
+                        restoreRefreshButton();
+                        return;
+                    }
+                    String latestUrl = targetView.getUrl();
+                    Uri latestUri = latestUrl == null ? null : Uri.parse(latestUrl);
+                    if (latestUri == null || !getAppHost().equalsIgnoreCase(latestUri.getHost())) {
+                        Toast.makeText(this, R.string.web_ui_refresh_not_ready, Toast.LENGTH_LONG).show();
+                        restoreRefreshButton();
+                        return;
+                    }
+                    uiRevisionBeforeUserRefresh = previousRevision;
+                    userInitiatedUiRefresh = true;
+                    Log.i(WEBVIEW_COMPAT_TAG,
+                            "WEBVIEW_USER_REFRESH=STARTED previous="
+                                    + (uiRevisionBeforeUserRefresh.isEmpty()
+                                    ? "NOT_AVAILABLE" : uiRevisionBeforeUserRefresh));
+                    beginFreshWebViewLoad("user_requested_update", true);
+                });
             });
         });
     }
