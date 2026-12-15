@@ -12213,3 +12213,39 @@ This section supersedes the preceding PR #301 checkpoint that still listed post-
 Detailed report:
 - `evidence/continuation/20261215-pr300-sidebar-relocation-final-acceptance.md`
 - SHA-256: `15ea2e592836d853f68917ed1d946021edeb2cfa3734ec830ea618c35a13ad3e`
+
+
+---
+
+## PERSISTENT OPERATIONS NOTE — Streamlit Community Cloud Reboot handoff (2026-12-15)
+
+### Canonical owner-facing link
+
+`https://share.streamlit.io/` is the correct **Streamlit Community Cloud workspace / administration portal** to open when the owner needs to reboot AI Council after a hosted Streamlit update. It is not the deployed app URL.
+
+### Required steps to include at the end of hosted Streamlit updates
+
+1. Open https://share.streamlit.io/.
+2. Sign in using the GitHub account linked to Streamlit Community Cloud.
+3. Select the workspace for repository owner `Mamoussa1966`.
+4. Locate AI Council (repository `Mamoussa1966/free-chat-app`).
+5. Tap the three-dot overflow menu `⋮` beside the app.
+6. Choose **Reboot**, then confirm **Reboot**.
+
+### Mandatory handoff rule
+
+Every final completion message for a change affecting the hosted Streamlit app must include a direct, clickable link labelled **Open Streamlit Cloud to Reboot AI Council** pointing to `https://share.streamlit.io/`, followed by the concise Reboot steps. Never substitute the public `*.streamlit.app` application URL for this administration link. The public app URL may be given separately only when the user also needs to open the application.
+
+Do not imply that Streamlit Reboot updates an installed Android APK; APK and hosted Streamlit update paths must be distinguished.
+
+Streamlit's official documentation confirms this workspace/menu path:
+- https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/reboot-your-app
+- https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app
+
+The Reboot action can interrupt active users and may take a few minutes while the app redeploys.
+
+This note records a procedure only. It authorizes no Production code/configuration change, reboot execution, secrets or permission update, billing action, Cloudflare/Worker operation, APK release, database/Auth/RLS write, or user-data mutation. Strict $0 remains mandatory.
+
+Durable standalone record:
+- `evidence/continuation/20261215-streamlit-cloud-reboot-handoff.md`
+- SHA-256: `581c54240bf6c51bf10a54ccebb1013b8f105f1bb460beb7103af15c39900175`
