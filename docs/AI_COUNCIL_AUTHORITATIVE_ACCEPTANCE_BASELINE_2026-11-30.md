@@ -12075,7 +12075,7 @@ The mobile browser fixture in `tests/browser/test_mobile_acceptance.py` launched
 - PR #277/#281 preserved the main text composer/Send flow and mobile first-fold layout.
 - PR #298 (`bddda14fb2c5651685ec5fe98a148a8cb9e307a0`) visually redesigned the main room; it did not relocate the room into the sidebar.
 
-### Bבדed correction — PR #299
+### Bounded correction — PR #299
 - PR: https://github.com/Mamoussa1966/free-chat-app/pull/299
 - Branch: `fix/mobile-sidebar-default-collapsed-20261215`
 - Base: Production `bddda14fb2c5651685ec5fe98a148a8cb9e307a0`
