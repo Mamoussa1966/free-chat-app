@@ -286,22 +286,22 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert composer_panel_style["borderWidth"] >= 1, composer_panel_style
             print("COUNCIL_MAIN_ROOM_VISIBLE_DESIGN=PASS")
 
-            # The main conversation page is a user surface, not the operator dashboard.
-            # Keep the Streamlit sidebar toggle, but hide developer/share toolbar controls.
+            # Restore the owner's GitHub/source and hosted Streamlit controls while
+            # keeping them in the transparent header, outside the main conversation lane.
             toolbar = page.locator('[data-testid="stToolbar"]')
             if toolbar.count():
-                assert toolbar.is_visible(), "Streamlit header must remain available for sidebar navigation."
+                assert toolbar.is_visible(), "Streamlit header must remain available for navigation."
             toolbar_actions = page.locator('[data-testid="stToolbarActions"]')
             if toolbar_actions.count():
-                assert not toolbar_actions.is_visible(), "Developer/share actions must be hidden."
+                assert toolbar_actions.is_visible(), "GitHub/source account controls must remain visible."
             deploy_button = page.locator('[data-testid="stAppDeployButton"]')
             if deploy_button.count():
-                assert not deploy_button.is_visible(), "Deploy action must be hidden."
+                assert deploy_button.is_visible(), "Hosted Streamlit account control must remain visible."
             sidebar_toggle = page.locator('[data-testid="stExpandSidebarButton"]')
             if sidebar_toggle.count():
                 assert sidebar_toggle.is_visible(), "Sidebar toggle must remain visible."
             main_text = page.locator('[data-testid="stMain"] .block-container').inner_text()
-            assert "Fork" not in page.locator("body").inner_text()
+            assert "Fork" not in main_text
             assert "بوابة الإصدار:" not in main_text
             assert "وكلاء مهيؤون للإرسال المجاني:" not in main_text
             assert "نجاح آخر جولة:" not in main_text
