@@ -181,14 +181,20 @@ for fragment in required_source_fragments:
 assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-native bridge."
 assert "webView.clearCache(" not in source, "A UI refresh must not clear WebView storage."
 assert "cookieManager.removeAllCookies(" not in source, "A UI refresh must preserve authenticated cookies."
-assert "document.querySelectorAll('textarea,input[type=text]" in source, (
-    "Foreground refresh must protect unsubmitted text fields."
+assert "window.frames.length" in source and "frameDoc=window.frames[f].document" in source, (
+    "Foreground refresh must inspect accessible same-origin component frames."
 )
-assert "document.querySelectorAll('input[type=file]')" in source, (
-    "Foreground refresh must protect selected attachments."
+assert "for(var d=0;d<docs.length;d++){var doc=docs[d]" in source, (
+    "Foreground refresh must apply safety checks to every accessible document."
 )
-assert "document.querySelectorAll('audio,video')" in source, (
-    "Foreground refresh must protect active media."
+assert "doc.querySelectorAll('textarea,input[type=text]" in source, (
+    "Foreground refresh must protect unsubmitted text fields in the page and components."
+)
+assert "doc.querySelectorAll('input[type=file]')" in source, (
+    "Foreground refresh must protect selected attachments in the page and components."
+)
+assert "doc.querySelectorAll('audio,video')" in source, (
+    "Foreground refresh must protect active media in the page and components."
 )
 assert "media[m].srcObject" in source, (
     "Foreground refresh must preserve a live MediaRecorder preview."
