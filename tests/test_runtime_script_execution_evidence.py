@@ -37,3 +37,21 @@ def test_main_room_ui_revision_is_exposed_in_public_runtime_and_authenticated_do
     room_title = run_app.index('st.title("غرفة المجلس")', shell_render)
     assert auth_gate < shell_render < room_title
     assert "st.markdown(" not in run_app[:shell_render]
+
+
+
+def test_public_runtime_identity_uses_read_only_github_token_only_for_github_api():
+    verifier = (ROOT / ".github/scripts/verify_hosted_streamlit_runtime_sha.py").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/android-native-streamlit-origin.yml").read_text(encoding="utf-8")
+
+    assert 'if url.startswith("https://api.github.com/"):' in verifier
+    assert 'token = os.environ.get("GITHUB_TOKEN", "").strip()' in verifier
+    assert 'headers["Authorization"] = f"Bearer {token}"' in verifier
+    assert 'headers["X-GitHub-Api-Version"] = "2022-11-28"' in verifier
+
+    live_step = workflow.split(
+        "- name: Wait for Streamlit deployment and verify live Git HEAD plus source bundle",
+        1,
+    )[1]
+    assert "GITHUB_TOKEN: ${{ github.token }}" in live_step
+    assert "permissions:\n  contents: read" in workflow

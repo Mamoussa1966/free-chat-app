@@ -88,4 +88,6 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Wait for Streamlit deployment and verify live Git HEAD plus source bundle
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python .github/scripts/verify_hosted_streamlit_runtime_sha.py
