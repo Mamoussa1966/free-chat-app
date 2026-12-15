@@ -12305,3 +12305,16 @@ Standalone report:
 - Relevant historical conflicts and their fixes are detailed in `evidence/continuation/20261215-android-packageinstaller-root-cause-and-v1.0.30-release.md`.
 - Standalone report SHA-256: `6643d28e025777422a9fb8464d6ae3b5f59ad67af66734db279716312f3a4cbf`.
 - Strict $0. No paid provider calls, Cloudflare/Worker changes, DNS/TLS policy, secrets, permissions, billing, Auth/RLS/database writes, or user-data changes. No uninstall or app-data wipe is required for this same-signer package update.
+
+
+
+---
+
+## API 29 false-positive diagnosis and PR #305 — 2026-12-15
+
+- Post-release API29 run #49599316641 / job #152737912630 ended FAILURE after Android PackageInstaller had actually approved and installed v1.0.30. The artifact #16910270506 (SHA-256 `f05d79911d8aadbb11be14931652697e05dff34e54e046deb381b5dd66564d97`) records `previous_release_install=PASS`, `package_installer_confirmation_seen=true`, `package_installer_confirmation_approved_by_test_device=true`, `installed_version_code_after_update=30`, and an `updated_app_relaunch=PASS` that was not correctly established.
+- Root cause: after APK replacement Android killed the old AI Council process. The harness accepted a stale package TaskRecord plus the presence of any resumed Activity as proof of the new app launch. The actual foreground Activity at capture was `com.android.launcher3/.Launcher`. The artifact’s logcat shows the package process being force-stopped/killed during replacement and WorkManager scheduling diagnostics only before replacement.
+- This is an acceptance-harness false positive, not evidence that PackageInstaller aborted or that the APK signature/version/checksum failed. The WorkManager registry assertion correctly failed because the updated MainActivity was never proven to be running.
+- PR #305 head `4b7a48f10cc7a67880616e24a6981080836b9203`, base Production `fe64295a36c27e2d567be405421606b9055c7e5c`: invokes the existing strict MainActivity/PID verifier after package installation and before the WorkManager check; preserves the initial launch diagnostics; adds a contract guard against the weak predicate; updates the release-integrity allowlist. This changes only the test harness/tests/build allowlist, not APK or product behavior.
+- Exact-head checks at update: AI Council CI #49602702908 SUCCESS; public app shell #49602703151 SUCCESS (live runtime-SHA subjob skipped on PR); Android 10 archive signer compatibility #49602703007 IN_PROGRESS. PR #305 is OPEN / UNMERGED pending that final check.
+- Standalone report: `evidence/continuation/20261215-android-packageinstaller-root-cause-and-v1.0.30-release.md`; SHA-256 `95023aea00104834e8c65475b3a791ad321bc4e7cf14a9a278201e543d18510c`.
