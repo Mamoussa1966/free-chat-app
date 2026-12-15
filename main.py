@@ -5438,11 +5438,15 @@ def _render_main_room_shell() -> None:
             color: #fff !important;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
         }
-        /* Hide right-side developer/share actions while preserving the header
-           and its left-side sidebar toggle for participant and history access. */
+        /* Restore the owner's GitHub/source and hosted Streamlit account controls.
+           The transparent header remains above the fixed logo; re-enable pointer input
+           only on these controls so they remain clickable without blocking the page. */
         div[data-testid="stToolbarActions"],
         div[data-testid="stAppDeployButton"] {
-            display: none !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            z-index: 1103 !important;
         }
         #MainMenu {
             display: none !important;

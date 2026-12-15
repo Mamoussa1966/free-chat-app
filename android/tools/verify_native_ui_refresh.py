@@ -32,26 +32,67 @@ def adb(*args: str, timeout: int = 30, check: bool = True) -> str:
     return command(["adb", *args], timeout=timeout, check=check)
 
 
-def find_refresh_button() -> tuple[int, int, dict[str, str]]:
-    adb("shell", "uiautomator", "dump", REMOTE_UI, timeout=90, check=False)
-    local = ARTIFACTS / "native-refresh-button-window.xml"
-    adb("pull", REMOTE_UI, str(local), timeout=30)
-    root = ET.fromstring(local.read_text(encoding="utf-8"))
-    for node in root.iter("node"):
-        label = " ".join(
-            part for part in (node.attrib.get("text", ""), node.attrib.get("content-desc", ""))
-            if part
-        ).strip()
-        if label != LABEL or node.attrib.get("enabled") == "false":
-            continue
-        bounds = node.attrib.get("bounds", "")
-        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
-        if not match:
-            continue
-        left, top, right, bottom = (int(value) for value in match.groups())
-        return (left + right) // 2, (top + bottom) // 2, node.attrib
-    raise RuntimeError("The native 'تحديث التطبيق' button was not found or is disabled.")
+def node_has_label(node: ET.Element, expected: str) -> bool:
+    """Match either accessibility label field without concatenating duplicates."""
+    return any(
+        (node.attrib.get(attribute) or "").strip() == expected
+        for attribute in ("text", "content-desc")
+    )
 
+
+def find_refresh_button() -> tuple[int, int, dict[str, str]]:
+    """Wait for the WebView to finish rendering and enable its native refresh control."""
+    deadline = time.monotonic() + TIMEOUT_SECONDS
+    local = ARTIFACTS / "native-refresh-button-window.xml"
+    last_observation = "button not present in the accessibility hierarchy"
+
+    while time.monotonic() < deadline:
+        local.unlink(missing_ok=True)
+        adb("shell", "uiautomator", "dump", REMOTE_UI, timeout=20, check=False)
+        pulled = adb("pull", REMOTE_UI, str(local), timeout=15, check=False)
+        if local.exists():
+            try:
+                root = ET.fromstring(local.read_text(encoding="utf-8"))
+            except (ET.ParseError, OSError) as error:
+                last_observation = f"accessibility hierarchy not ready ({type(error).__name__})"
+            else:
+                for node in root.iter("node"):
+                    if not node_has_label(node, LABEL):
+                        continue
+                    if node.attrib.get("enabled") == "false":
+                        last_observation = "button is present but still disabled while WebView loads"
+                        break
+                    bounds = node.attrib.get("bounds", "")
+                    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+                    if not match:
+                        last_observation = "enabled button has no valid accessibility bounds"
+                        break
+                    left, top, right, bottom = (int(value) for value in match.groups())
+                    size_output = adb("shell", "wm", "size")
+                    sizes = re.findall(r"(\d+)x(\d+)", size_output)
+                    if not sizes:
+                        raise RuntimeError("Could not read emulator screen dimensions for refresh-card placement.")
+                    screen_width = int(sizes[-1][0])
+                    if left > screen_width * 0.15:
+                        raise RuntimeError(
+                            f"The native refresh card is not at the far left: left={left}px screen={screen_width}px."
+                        )
+                    center_y = (top + bottom) // 2
+                    if not (0.45 <= center_y / screen_width <= 0.80):
+                        raise RuntimeError(
+                            f"The native refresh card is outside the version-badge row: centerY={center_y}px "
+                            f"screenWidth={screen_width}px."
+                        )
+                    return (left + right) // 2, center_y, node.attrib
+        elif pulled:
+            last_observation = "accessibility hierarchy could not be pulled yet"
+
+        time.sleep(2)
+
+    raise RuntimeError(
+        f"The native '{LABEL}' button did not become visible and enabled within "
+        f"{TIMEOUT_SECONDS}s; last observation: {last_observation}."
+    )
 
 def main() -> int:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)

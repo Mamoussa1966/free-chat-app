@@ -164,6 +164,13 @@ required_source_fragments = [
     'WEBVIEW_STATE_RESTORE_SKIPPED=process_recreated',
     'rendered ? "COMPLETE" : (errorPage ? "FAILED" : "TIMEOUT")',
     'private Button refreshUiButton;',
+    'private void positionRefreshButton(FrameLayout root)',
+    'Gravity.TOP | Gravity.LEFT',
+    'refreshBackground.setColor(0xF214243B);',
+    'refreshBackground.setCornerRadius(dp(999));',
+    'refreshBackground.setStroke(dp(1), 0xCCFFFFFF);',
+    'refreshUiButton.setElevation(dp(4));',
+    'root.addOnLayoutChangeListener(',
     'private void onUserRefreshClicked()',
     'R.string.web_ui_refresh_button',
     'evaluateJavascript(SAFE_WEBVIEW_REFRESH_SCRIPT',
@@ -178,6 +185,7 @@ required_source_fragments = [
 for fragment in required_source_fragments:
     assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
 
+assert "Gravity.TOP | Gravity.RIGHT" not in source, "Native refresh card must not remain in the upper-right corner."
 assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-native bridge."
 assert "webView.clearCache(" not in source, "A UI refresh must not clear WebView storage."
 assert "cookieManager.removeAllCookies(" not in source, "A UI refresh must preserve authenticated cookies."
