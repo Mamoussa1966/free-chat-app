@@ -12249,3 +12249,41 @@ This note records a procedure only. It authorizes no Production code/configurati
 Durable standalone record:
 - `evidence/continuation/20261215-streamlit-cloud-reboot-handoff.md`
 - SHA-256: `581c54240bf6c51bf10a54ccebb1013b8f105f1bb460beb7103af15c39900175`
+
+
+---
+
+## FINAL PRODUCTION UPDATE — 2026-12-15 — PR #302 zero-gap logo, native safe refresh and Android 1.0.29 release
+
+PR #302 was merged by squash at `95bdb742addb1f8627595105f23186ea42f83a3b`. The protected Production branch `gitops-v0.4-final` was re-read and points to this exact SHA.
+
+### Owner requirements completed
+- Main-room logo is fixed at the viewport's top edge with `top: 0`, `margin: 0`, and `padding: 0`; its exact image height is reserved below it so the logo does not scroll with the page and the content does not move underneath it. Mobile and desktop browser visual acceptance passed.
+- Native Android button **تحديث التطبيق** performs a safe fresh WebView network navigation and checks the public UI revision before/after. It does not issue a server Reboot, invoke a model/provider, or expose administrative credentials.
+- Refresh safety scans the main document and accessible same-origin frames (including Streamlit custom component/audio input frames) for unsent text, files, active media/recording controls, and pending native file/audio operations. It blocks refresh when work is pending. Cookies and DOM storage are retained; no JavaScript bridge or secrets are exposed.
+- The actual enabled native button was tapped on the Android 15 emulator and logged `ANDROID_NATIVE_UI_REFRESH=PASS`.
+
+### Exact-head PR #302 acceptance — feature SHA fe0fdb579b7bf625a1c1058348557c45c8d39592
+CI #49566938655 PASS; mobile/Auth+phone #49566938485 PASS; voice #49566938502 PASS; Catalog visual #49566938600 PASS; isolated RLS #49566938544 PASS; public Streamlit shell #49566938553 PASS (live identity skipped on PR event); Android APK build/emulator #49566938555 PASS; Android 10/API29 signer compatibility #49566938521 PASS; push CI #49566921765 PASS.
+
+### Post-merge Production acceptance — merge SHA 95bdb742addb1f8627595105f23186ea42f83a3b
+AI Council CI #49568507756 PASS; Mobile UI #49568507518 PASS; Voice #49568507452 PASS; Catalog visual #49568507449 PASS; HOTFIX164.15 #49568507546 PASS; HOTFIX164.16 #49568507767 PASS; HOTFIX164.17 #49568507420 PASS.
+
+### Android Release 1.0.29
+- Production APK run #49568507561 completed SUCCESS.
+- Owner's persistent signing key was available; owner certificate match PASS.
+- Non-debuggable Release lint/build, APK identity, alignment, signature and checksum checks PASS.
+- Android 15 emulator job #152628854868 completed SUCCESS. Evidence file explicitly records `IN_PLACE_UPDATE=android-v1.0.28_TO_android-v1.0.29_PASS`, `ANDROID_APP_WINDOW_DRAWN=PASS`, `STREAMLIT_DOM_ACCEPTANCE=PASS`, `ANDROID_NATIVE_UI_REFRESH=PASS`, `WEBVIEW_FOREGROUND_REFRESH=PASS`, `WEBVIEW_FRESH_NETWORK_LOAD=PASS`, `BACKGROUND_PERIODIC_UPDATE_WORK=REGISTERED`, and `APK_INSTALL=PASS`.
+- Public GitHub Release `android-v1.0.29` is published: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.29
+- Version code 29; package `com.mamoussa.aicouncil`; min API 23.
+- APK SHA-256: `c67aca14c87c61d03d781066796eaf00a9293816a06155740e3b4ec7ab6ebac4`.
+- Existing 1.0.28 users need this one APK upgrade to gain the native button; subsequent hosted UI changes can be refreshed without another APK when the new Streamlit version is deployed.
+
+### Live Streamlit source identity residual
+Post-merge Live Runtime Identity #49568507712 ended FAILURE after 19 anonymous-browser attempts and TimeoutError. Health was HTTP 200/ok, while runtime SHA, UI revision, source bundle and probe-module hash remain `NOT_PROVEN`; `production_head_after` was `NOT_READ`. This does not prove that an old/wrong source is deployed. It does not negate the successful Production merge, CI, UI browser acceptance or APK release. Do not weaken Auth/privacy or use paid automation to bypass the boundary.
+
+Strict $0. No provider/API inference, Cloudflare Worker/configuration, secret, permission, billing, Production database/Auth/RLS write, DNS/TLS, or user-data change. The work used only the explicitly authorized app/UI/Android/source-validation scope.
+
+Standalone report:
+- `evidence/continuation/20261215-pr302-zero-gap-logo-safe-refresh-final-acceptance.md`
+- SHA-256: `28e6ee0291cdbbffa53925b55168f0784b4dda34f6f828ee196345e9be3b17de`
