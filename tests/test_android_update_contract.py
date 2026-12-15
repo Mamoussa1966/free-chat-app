@@ -223,12 +223,45 @@ def test_package_installer_update_permission_and_status_receiver_are_declared():
     assert "PACKAGE_INSTALL_SUCCESS" in receiver
     assert "PACKAGE_INSTALL_FAILURE" in receiver
     assert "EXTRA_STATUS_MESSAGE" in receiver
-    assert "statusMessagePresent=" in receiver
+    assert "sanitizeStatusDetail" in receiver
+    assert "statusDetail=" in receiver
+    assert "last_install_status_detail" in receiver
+    assert "confirmation_activity_launched" in receiver
+    assert "PACKAGE_INSTALL_CONFIRMATION_LAUNCH_FAILED" in receiver
     assert "INSTALL_FAILED_ABORTED" in receiver
     assert "version_match = re.fullmatch(r\"1\\.0\\.(\\d+)\"" in checker
     assert "version_code == version_match.group(1)" in checker
     assert '"20"' not in checker and '"1.0.20"' not in checker
     assert "ANDROID_SIGNED_IN_PLACE_UPDATE_POLICY=PASS" in checker
+
+
+def test_package_installer_commit_cannot_be_abandoned_after_submission():
+    manager = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
+    ).read_text(encoding="utf-8")
+    start = manager.index("private void startPackageInstall(")
+    end = manager.index("private String readHttpsText(", start)
+    install = manager[start:end]
+
+    input_close = install.index("try (InputStream input = new FileInputStream(apkFile))")
+    callback_setup = install.index("Intent callbackIntent", input_close)
+    commit = install.index("session.commit(statusPendingIntent.getIntentSender())")
+    attempted = install.index("commitAttempted = true;", callback_setup)
+    submitted = install.index("commitSubmitted = true;", attempted)
+    abandon_guard = install.index("if (!commitAttempted)", submitted)
+    abandon = install.index("installer.abandonSession(sessionId);", abandon_guard)
+    finally_close = install.index("session.close();", abandon)
+
+    assert input_close < callback_setup < commit
+    assert attempted < commit < submitted < abandon_guard < abandon < finally_close
+    assert "UPDATE_PACKAGE_INSTALL_COMMIT_ATTEMPTED" in install
+    assert "UPDATE_PACKAGE_INSTALL_COMMIT_RESULT_UNCERTAIN" in install
+    staged = install[input_close:callback_setup]
+    assert "session.fsync(output)" in staged
+    assert "try (OutputStream output = session.openWrite(" in staged
+    assert "UPDATE_PACKAGE_INSTALL_COMMIT_SUBMITTED" in install
+    assert "UPDATE_PACKAGE_INSTALL_POST_COMMIT_ERROR" in install
 
 
 def test_background_update_worker_is_periodic_verified_and_resumable():
