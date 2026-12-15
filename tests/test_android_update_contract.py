@@ -923,6 +923,12 @@ def test_native_refresh_button_supports_two_axis_drag_and_persists_position():
     assert "MotionEvent.ACTION_UP" in dragger
     assert "event.getRawX()" in dragger and "event.getRawY()" in dragger
     assert "root.requestDisallowInterceptTouchEvent(true);" in dragger
+    assert "refreshButtonTouchActive = true;" in dragger
+    assert "refreshButtonTouchActive = false;" in dragger
+    assert "event.getRawX() - refreshTouchDownRawX" in dragger
+    assert "event.getRawY() - refreshTouchDownRawY" in dragger
+    assert "moveRefreshButtonFromTouch(root, view, finalDeltaX, finalDeltaY);" in dragger
+    assert "|| refreshButtonTouchActive" in activity.split("private void positionRefreshButton(FrameLayout root)", 1)[1].split("private void applyRefreshButtonPosition", 1)[0]
     assert "root.requestDisallowInterceptTouchEvent(false);" in dragger
     assert "WEBVIEW_REFRESH_BUTTON_TOUCH=DOWN" in dragger
     assert "WEBVIEW_REFRESH_BUTTON_TOUCH=DRAG_STARTED" in dragger
