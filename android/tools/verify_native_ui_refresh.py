@@ -59,13 +59,13 @@ def find_refresh_button() -> tuple[int, int, dict[str, str]]:
                         last_observation = "button is present but still disabled while WebView loads"
                         break
                     bounds = node.attrib.get("bounds", "")
-                    match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", bounds)
+                    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
                     if not match:
                         last_observation = "enabled button has no valid accessibility bounds"
                         break
                     left, top, right, bottom = (int(value) for value in match.groups())
                     size_output = adb("shell", "wm", "size")
-                    sizes = re.findall(r"(\\d+)x(\\d+)", size_output)
+                    sizes = re.findall(r"(\d+)x(\d+)", size_output)
                     if not sizes:
                         raise RuntimeError("Could not read emulator screen dimensions for refresh-card placement.")
                     screen_width = int(sizes[-1][0])
