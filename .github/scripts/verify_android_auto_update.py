@@ -116,18 +116,27 @@ def wait_for_package_install_success_and_process_exit(
     *,
     timeout_seconds: int = 120,
 ) -> None:
-    """Wait for the PackageInstaller SUCCESS callback and package-replacement process teardown.
+    """Wait for PackageInstaller SUCCESS, the expected APK, and exit of the old app process.
 
-    PackageManager may expose the new versionCode before the install callback is delivered.
-    Launching MainActivity at that point races the final package-replacement force-stop and
-    can make WorkManager acceptance inspect a process that Android is about to kill.
+    Android may start a fresh package process to deliver the install-success receiver
+    callback or other package events. Therefore pidof(PACKAGE) is not expected to be
+    empty after replacement. The correct boundary is that the PID of the pre-update
+    MainActivity process is no longer running, while the target version and terminal
+    PackageInstaller SUCCESS callback are both visible.
     """
     deadline = time.monotonic() + timeout_seconds
     success_line = ""
-    failure_line = ""
-    last_pid = ""
+    last_pid_output = ""
     last_version: int | None = None
     last_log = ""
+    previous_pid = str(
+        report.get("pre_update_main_activity_process_id", "")
+    ).strip()
+    if not previous_pid:
+        raise RuntimeError(
+            "The acceptance test did not retain the pre-update MainActivity PID; "
+            "the package-replacement process boundary cannot be verified."
+        )
 
     while time.monotonic() < deadline:
         last_log = adb("logcat", "-d", "-t", "6000", check=False)
@@ -152,8 +161,11 @@ def wait_for_package_install_success_and_process_exit(
                 success_line = success_lines[-1].strip()
 
         last_version = installed_version_code()
-        last_pid = adb("shell", "pidof", PACKAGE, check=False).strip()
-        if success_line and last_version == expected_version_code and not last_pid:
+        last_pid_output = adb("shell", "pidof", PACKAGE, check=False).strip()
+        current_pids = set(last_pid_output.split())
+        old_process_still_running = previous_pid in current_pids
+
+        if success_line and last_version == expected_version_code and not old_process_still_running:
             teardown_lines = [
                 line.strip() for line in last_log.splitlines()
                 if (
@@ -164,7 +176,12 @@ def wait_for_package_install_success_and_process_exit(
             report["package_installer_success_callback_seen"] = True
             report["package_installer_success_callback_log"] = success_line[-600:]
             report["package_replacement_installed_version_code"] = last_version
+            report["package_replacement_old_process_id"] = previous_pid
             report["package_replacement_old_process_exit"] = "PASS"
+            report["package_replacement_remaining_process_ids"] = sorted(current_pids)
+            report["package_replacement_process_transition"] = (
+                "NEW_PACKAGE_PROCESS_PRESENT" if current_pids else "NO_PACKAGE_PROCESS_PRESENT"
+            )
             report["package_replacement_teardown_log"] = teardown_lines[-3:]
             return
         time.sleep(1)
@@ -172,14 +189,19 @@ def wait_for_package_install_success_and_process_exit(
     report["package_installer_success_callback_seen"] = bool(success_line)
     report["package_installer_success_callback_log"] = success_line[-600:]
     report["package_replacement_installed_version_code"] = last_version
-    report["package_replacement_remaining_process_id"] = last_pid or "NONE"
+    report["package_replacement_old_process_id"] = previous_pid
+    report["package_replacement_old_process_still_running"] = (
+        previous_pid in set(last_pid_output.split())
+    )
+    report["package_replacement_remaining_process_ids"] = last_pid_output or "NONE"
     report["package_replacement_last_log_tail"] = last_log[-2500:]
     raise RuntimeError(
-        "The test did not observe PackageInstaller's explicit SUCCESS callback followed "
-        "by termination of the pre-replacement app process before relaunch. "
-        f"success_callback={bool(success_line)}; version={last_version}; pid={last_pid or 'NONE'}."
+        "The test did not observe PackageInstaller's explicit SUCCESS callback, "
+        "the expected installed version, and termination of the pre-update MainActivity "
+        "process before relaunch. "
+        f"success_callback={bool(success_line)}; version={last_version}; "
+        f"old_pid={previous_pid}; current_pids={last_pid_output or 'NONE'}."
     )
-
 
 def installed_version_code() -> int | None:
     output = adb("shell", "dumpsys", "package", PACKAGE, check=False)
