@@ -139,6 +139,7 @@ public final class MainActivity extends Activity {
     private int refreshTouchStartLeftPx;
     private int refreshTouchStartTopPx;
     private boolean refreshButtonWasDragged;
+    private boolean refreshButtonTouchActive;
 
     private boolean wasPackageUpdatedSinceLastLaunch() {
         try {
@@ -269,7 +270,8 @@ public final class MainActivity extends Activity {
     }
 
     private void positionRefreshButton(FrameLayout root) {
-        if (root == null || refreshUiButton == null || root.getWidth() <= 0 || root.getHeight() <= 0) {
+        if (root == null || refreshUiButton == null || root.getWidth() <= 0 || root.getHeight() <= 0
+                || refreshButtonTouchActive) {
             return;
         }
         float density = getResources().getDisplayMetrics().density;
@@ -341,6 +343,20 @@ public final class MainActivity extends Activity {
         refreshUiButton.setLayoutParams(params);
     }
 
+    private void moveRefreshButtonFromTouch(
+            FrameLayout root, View view, float deltaX, float deltaY
+    ) {
+        int buttonWidth = view.getWidth();
+        int buttonHeight = view.getHeight();
+        int maxLeft = Math.max(0, root.getWidth() - buttonWidth);
+        int maxTop = Math.max(0, root.getHeight() - buttonHeight);
+        int nextLeft = Math.max(0, Math.min(
+                refreshTouchStartLeftPx + Math.round(deltaX), maxLeft));
+        int nextTop = Math.max(0, Math.min(
+                refreshTouchStartTopPx + Math.round(deltaY), maxTop));
+        applyRefreshButtonPosition(root, nextLeft, nextTop);
+    }
+
     private void saveRefreshButtonPosition(FrameLayout root) {
         if (root == null || refreshUiButton == null) {
             return;
@@ -377,6 +393,7 @@ public final class MainActivity extends Activity {
                     refreshTouchStartLeftPx = params.leftMargin;
                     refreshTouchStartTopPx = params.topMargin;
                     refreshButtonWasDragged = false;
+                    refreshButtonTouchActive = true;
                     root.requestDisallowInterceptTouchEvent(true);
                     view.setPressed(true);
                     Log.i(WEBVIEW_COMPAT_TAG,
@@ -399,27 +416,25 @@ public final class MainActivity extends Activity {
                                 "WEBVIEW_REFRESH_BUTTON_TOUCH=DRAG_STARTED dx=" + deltaX
                                         + " dy=" + deltaY + " touchSlop=" + touchSlop);
                     }
-                    int buttonWidth = view.getWidth();
-                    int buttonHeight = view.getHeight();
-                    int maxLeft = Math.max(0, root.getWidth() - buttonWidth);
-                    int maxTop = Math.max(0, root.getHeight() - buttonHeight);
-                    int nextLeft = Math.max(0, Math.min(
-                            refreshTouchStartLeftPx + Math.round(deltaX), maxLeft));
-                    int nextTop = Math.max(0, Math.min(
-                            refreshTouchStartTopPx + Math.round(deltaY), maxTop));
-                    applyRefreshButtonPosition(root, nextLeft, nextTop);
+                    moveRefreshButtonFromTouch(root, view, deltaX, deltaY);
                     return true;
                 }
                 case MotionEvent.ACTION_UP: {
                     view.setPressed(false);
                     if (refreshButtonWasDragged) {
+                        // Apply the final pointer coordinates as MOVE delivery can be coalesced.
+                        float finalDeltaX = event.getRawX() - refreshTouchDownRawX;
+                        float finalDeltaY = event.getRawY() - refreshTouchDownRawY;
+                        moveRefreshButtonFromTouch(root, view, finalDeltaX, finalDeltaY);
                         saveRefreshButtonPosition(root);
                         Log.i(WEBVIEW_COMPAT_TAG,
-                                "WEBVIEW_REFRESH_BUTTON_TOUCH=DRAG_FINISHED");
+                                "WEBVIEW_REFRESH_BUTTON_TOUCH=DRAG_FINISHED finalDx=" + finalDeltaX
+                                        + " finalDy=" + finalDeltaY);
                     } else {
                         Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_REFRESH_BUTTON_TOUCH=TAP");
                         view.performClick();
                     }
+                    refreshButtonTouchActive = false;
                     root.requestDisallowInterceptTouchEvent(false);
                     refreshButtonWasDragged = false;
                     return true;
@@ -427,9 +442,15 @@ public final class MainActivity extends Activity {
                 case MotionEvent.ACTION_CANCEL: {
                     view.setPressed(false);
                     if (refreshButtonWasDragged) {
+                        moveRefreshButtonFromTouch(
+                                root, view,
+                                event.getRawX() - refreshTouchDownRawX,
+                                event.getRawY() - refreshTouchDownRawY
+                        );
                         saveRefreshButtonPosition(root);
                     }
                     Log.w(WEBVIEW_COMPAT_TAG, "WEBVIEW_REFRESH_BUTTON_TOUCH=CANCEL");
+                    refreshButtonTouchActive = false;
                     root.requestDisallowInterceptTouchEvent(false);
                     refreshButtonWasDragged = false;
                     return true;
