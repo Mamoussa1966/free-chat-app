@@ -212,6 +212,10 @@ required_update_fragments = [
     "AndroidUpdateSignatureVerifier.hasMatchingSingleSigner(installed, candidate)",
     "PackageInstaller.SessionParams.USER_ACTION_REQUIRED",
     "session.commit(statusPendingIntent.getIntentSender())",
+    "commitSubmitted = true;",
+    "if (!commitSubmitted)",
+    "UPDATE_PACKAGE_INSTALL_COMMIT_SUBMITTED",
+    "UPDATE_PACKAGE_INSTALL_POST_COMMIT_ERROR",
     "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES",
 ]
 for fragment in required_update_fragments:
@@ -284,6 +288,11 @@ assert ".putBoolean(AndroidUpdateManager.PREF_PENDING_REQUIRES_TAP, true)" in wo
 receiver_source = UPDATE_RECEIVER.read_text(encoding="utf-8")
 assert "INSTALL_FAILED_ABORTED" in receiver_source
 assert "status == PackageInstaller.STATUS_FAILURE_ABORTED" in receiver_source
+assert "sanitizeStatusDetail" in receiver_source
+assert "statusDetail=" in receiver_source
+assert "last_install_status_detail" in receiver_source
+assert "PACKAGE_INSTALL_CONFIRMATION_LAUNCHED" in receiver_source
+assert "PACKAGE_INSTALL_CONFIRMATION_LAUNCH_FAILED" in receiver_source
 assert "R.string.update_install_aborted" in receiver_source
 assert "androidx.work:work-runtime:2.10.1" in BUILD_GRADLE.read_text(encoding="utf-8")
 assert "UpdateCheckWorker.schedule(this)" in SOURCE.read_text(encoding="utf-8")
