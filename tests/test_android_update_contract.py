@@ -900,6 +900,25 @@ def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
     checker = (root / "android/tools/check_android_source.py").read_text(encoding="utf-8")
 
     assert 'LABEL = "تحديث التطبيق"' in helper
+    assert "def node_has_label(node: ET.Element, expected: str) -> bool:" in helper
+    assert 'if not node_has_label(node, LABEL):' in helper
+    helper_path = root / "android/tools/verify_native_ui_refresh.py"
+    helper_spec = importlib.util.spec_from_file_location("verify_native_ui_refresh", helper_path)
+    assert helper_spec is not None and helper_spec.loader is not None
+    helper_module = importlib.util.module_from_spec(helper_spec)
+    helper_spec.loader.exec_module(helper_module)
+    duplicated_label = ET.fromstring(
+        '<node text="تحديث التطبيق" content-desc="تحديث التطبيق" enabled="true" />'
+    )
+    split_label = ET.fromstring(
+        '<node text="" content-desc="تحديث التطبيق" enabled="true" />'
+    )
+    unrelated_label = ET.fromstring(
+        '<node text="تحديث القائمة" content-desc="Main menu" enabled="true" />'
+    )
+    assert helper_module.node_has_label(duplicated_label, "تحديث التطبيق")
+    assert helper_module.node_has_label(split_label, "تحديث التطبيق")
+    assert not helper_module.node_has_label(unrelated_label, "تحديث التطبيق")
     assert 'left > screen_width * 0.15' in helper
     assert 'center_y / screen_width' in helper
     assert r're.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)' in helper
