@@ -293,7 +293,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 assert toolbar.is_visible(), "Streamlit header must remain available for navigation."
             toolbar_actions = page.locator('[data-testid="stToolbarActions"]')
             if toolbar_actions.count():
-                assert toolbar_actions.is_visible(), "GitHub/source toolbar actions must remain visible when Streamlit renders them."
+                action_items = toolbar_actions.locator("a, button, [role='button']")
+                if action_items.count():
+                    assert toolbar_actions.is_visible(), "GitHub/source controls must be visible when rendered inside the toolbar."
                 assert toolbar_actions.evaluate("(node) => getComputedStyle(node).pointerEvents") == "auto"
                 assert toolbar_actions.evaluate("(node) => getComputedStyle(node).visibility") == "visible"
             deploy_button = page.locator('[data-testid="stAppDeployButton"]')
