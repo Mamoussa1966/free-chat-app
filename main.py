@@ -7383,7 +7383,13 @@ def _render_global_shell_policy() -> None:
         "}"
         "#MainMenu{display:none !important;}"
         "</style>"
-        f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>"
+    )
+    # Emit the revision marker as a plain app-document node. Android's native
+    # WebView uses document.querySelector; Playwright locators alone can hide
+    # a DOM-boundary mismatch by traversing component/shadow boundaries.
+    st.markdown(
+        f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>",
+        unsafe_allow_html=True,
     )
     # Community Cloud injects its red Hosted with Streamlit badge outside the
     # Streamlit app root. A same-origin component frame hides only its external

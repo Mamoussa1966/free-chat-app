@@ -30,6 +30,8 @@ def test_main_room_ui_revision_is_exposed_in_public_runtime_and_authenticated_do
     global_shell = main_source[global_shell_start:global_shell_end]
     marker = "id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden"
     assert marker in global_shell
+    assert "st.markdown(" in global_shell
+    assert "unsafe_allow_html=True" in global_shell
 
     run_app = main_source[main_source.index("def run_app() -> None:"):]
     global_policy_render = run_app.index("_render_global_shell_policy()")
