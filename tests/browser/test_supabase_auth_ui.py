@@ -552,6 +552,18 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
               docs.href = "https://docs.streamlit.io/";
               docs.textContent = "Streamlit documentation";
               document.body.appendChild(docs);
+
+              for (const [id, testId] of [
+                ["ai-council-test-account-actions", "stToolbarActions"],
+                ["ai-council-test-hosted-control", "stAppDeployButton"],
+                ["ai-council-test-manage-app", "stStatusWidget"]
+              ]) {
+                const control = document.createElement("div");
+                control.id = id;
+                control.setAttribute("data-testid", testId);
+                control.textContent = "Streamlit developer control";
+                document.body.appendChild(control);
+              }
             }, { once: true });
             """
         )
@@ -568,6 +580,17 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
             )
             assert page.locator("#ai-council-test-streamlit-docs-link").is_visible(), (
                 "The Hosted badge filter must not hide Streamlit documentation links."
+            )
+            page.wait_for_function(
+                """() => [
+                  "ai-council-test-account-actions",
+                  "ai-council-test-hosted-control",
+                  "ai-council-test-manage-app"
+                ].every(id => {
+                  const control = document.getElementById(id);
+                  return !!control && getComputedStyle(control).display === "none";
+                })""",
+                timeout=10_000,
             )
             _sign_in(
                 page,
