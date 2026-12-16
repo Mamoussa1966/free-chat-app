@@ -492,9 +492,9 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, R.string.web_ui_refresh_current, Toast.LENGTH_LONG).show();
         } else {
             Log.i(WEBVIEW_COMPAT_TAG,
-                    "WEBVIEW_USER_REFRESH=LOADED revision=" + currentRevision
+                    "WEBVIEW_USER_REFRESH=LOADED_CURRENT_REVISION_VERIFIED revision=" + currentRevision
                             + " previous_revision=NOT_AVAILABLE");
-            Toast.makeText(this, R.string.web_ui_refresh_loaded_unverified, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.web_ui_refresh_loaded_verified, Toast.LENGTH_LONG).show();
         }
         uiRevisionBeforeUserRefresh = "";
         restoreRefreshButton();
