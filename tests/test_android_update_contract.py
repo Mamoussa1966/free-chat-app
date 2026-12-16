@@ -955,7 +955,7 @@ def test_android_webview_hides_community_cloud_chrome_on_load_and_after_streamli
     assert "MutationObserver" in policy
     assert "pointer-events" in policy
     assert "visibility" in policy
-    assert "status=PASS" in policy
+    assert "result.visible===0&&result.observers>0?'PASS':'FAIL'" in policy
 
     page_finish = activity.split("public void onPageFinished", 1)[1].split("@Override", 1)[0]
     assert "applyNativeStreamlitChromePolicy(view, url)" in page_finish
