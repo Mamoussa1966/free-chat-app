@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-16",
-  "snapshot_version": "2026-12-16.17",
-  "purpose": "Synchronize PR #314 direct-DOM runtime marker fix, Production HEAD 85e2429d, terminal anonymous Streamlit Runtime identity NOT_PROVEN result, official Android v1.0.35 release, and detailed post-release API29/API23 updater residuals.",
+  "snapshot_version": "2026-12-16.18",
+  "purpose": "Record owner-confirmed v1.0.36 physical-handset Toast reproduction, PR #316 Android v1.0.37 cleanup and exact PR-head acceptance, while preserving Production HEAD 8696223268bd5680fc221e8159ac15bf1de95745 and all strict $0 boundaries.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
@@ -16,23 +16,19 @@
     "last_evidence_verification": {
       "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
       "production_branch": "gitops-v0.4-final",
-      "production_head": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
+      "production_head": "8696223268bd5680fc221e8159ac15bf1de95745",
       "production_branch_verified_from_github_branch_ref": true,
-      "latest_issue_79_comment_id": 7765454992,
-      "latest_merged_relevant_pr": 314,
-      "merge_commit": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
-      "pr314_runtime_identity_run": 49760047627,
-      "pr314_runtime_identity_status": "FAILURE_TIMEOUT_NOT_PROVEN",
-      "android_release": "android-v1.0.35",
-      "android_release_id": 484502557,
-      "android_release_url": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.35",
+      "latest_issue_79_comment_id": 7767266638,
+      "latest_merged_relevant_pr": 315,
+      "pr316_head": "6ceced13fa6dd20c16f450a6e8896dedb6f1abf2",
+      "pr316_state": "OPEN_UNMERGED",
+      "pr316_required_checks_recorded": "AI Council CI, Catalog Visual, Android Release Build, Android 15 Fresh Install UI, Android 10 API29 Signer all SUCCESS",
+      "physical_handset_version": "1.0.36",
+      "physical_handset_toast": "STILL_PRESENT_BEFORE_AUTH",
       "strict_zero_dollar": true,
       "provider_api_calls": 0,
       "paid_operations": 0,
-      "cloudflare_worker_or_account_mutations": 0,
-      "secrets_permissions_billing_dns_tls_changes": 0,
-      "production_auth_database_rls_mutations": 0,
-      "current_state_previous_update_commit": "05c96eb8c62c9723a48f72ef2422e0be98d118fe"
+      "production_mutation": false
     },
     "latest_issue_79_comment_before_this_snapshot": 7694515323,
     "baseline_update_commit": "5e705f3ef2dcc3d5b81afe77a9eaa75fa364fed0",
@@ -41,21 +37,21 @@
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "6f5b6f2cc2620a8c0340cfefaa19f9fe36c3660c",
-    "latest_issue_79_comment_id": 7705272404,
+    "latest_issue_79_comment_id": 7767266638,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
-    "report_path": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
-    "report_sha256": "327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f",
+    "report_path": "evidence/continuation/pr316-android-v1.0.37-toast-removal-acceptance-20261216.md",
+    "report_sha256": "022cbc8f69b6eb017a66127ad4d37aa3745251a9e21f8e1f7c406f1dd52fda9f",
     "latest_issue_comment_before_snapshot": 7694515323,
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7705272404",
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638",
     "latest_baseline_blob_sha_after_sync": "9233d8f939497832be1965d3e84213b9ddb18e49",
     "latest_continuity_protocol_blob_sha_after_sync": "7188aefeeb666714e7223994acd4ba3ae71a9de5",
     "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7764878981",
-    "latest_report_path": "evidence/continuation/pr313-native-webview-chrome-acceptance-20261216.md",
-    "latest_report_sha256": "0a01e22b775293c52f8532be281a31c930cefbdc6e94abef576fbbdb4d61f411",
+    "latest_report_path": "evidence/continuation/pr316-android-v1.0.37-toast-removal-acceptance-20261216.md",
+    "latest_report_sha256": "022cbc8f69b6eb017a66127ad4d37aa3745251a9e21f8e1f7c406f1dd52fda9f",
     "latest_report_commit": "4e4ed120a6d5b514e5709a02300b9b0a0e1f5596",
     "latest_report_sidecar_commit": "cff6791f70cd3c33723b478e6b93127087a6c7ad",
-    "production_head_rechecked_after_records": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
+    "production_head_rechecked_after_records": "8696223268bd5680fc221e8159ac15bf1de95745",
     "documentation_only": true,
     "production_mutation": false,
     "workflows_dispatched_or_rerun": false,
@@ -63,10 +59,14 @@
     "paid_operations": 0,
     "report_sidecar_commit": "841ece486106249da6d901868ee69fa7e7377c67",
     "production_branch": "gitops-v0.4-final",
-    "production_head": "c98a8567d371e96899c9d47aaa9499ad7a1082c5",
+    "production_head": "8696223268bd5680fc221e8159ac15bf1de95745",
     "production_branch_verified_from_github_ref": true,
-    "latest_merged_relevant_pr": 313,
-    "latest_issue_comment_id": 7764878981
+    "latest_merged_relevant_pr": 315,
+    "latest_issue_comment_id": 7764878981,
+    "production_branch_verified_from_github_branch_ref": true,
+    "cloudflare_worker_or_account_mutations": 0,
+    "secrets_permissions_billing_dns_tls_changes": 0,
+    "production_auth_database_rls_mutations": 0
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -76,14 +76,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
+    "head": "8696223268bd5680fc221e8159ac15bf1de95745",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 314,
+    "latest_merged_pr": 315,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
-    "merged_at_utc": "2026-12-16T09:04:xxZ",
-    "previous_head": "c98a8567d371e96899c9d47aaa9499ad7a1082c5",
-    "summary": "PR #314 is merged. UI revision marker is now a plain app-document HTML node so Android WebView document.querySelector can read it. Post-merge CI/Mobile/Voice/HOTFIX gates passed. Anonymous live Runtime identity timed out after 19 attempts; Runtime SHA/source bundle/UI revision remain NOT_PROVEN."
+    "merge_commit": "8696223268bd5680fc221e8159ac15bf1de95745",
+    "merged_at_utc": "2026-12-16T09:31:28Z",
+    "previous_head": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
+    "summary": "PR #315 is the latest Production merge and contains the Android refresh-completion Toast suppression. Owner confirmed Android v1.0.36 is installed but the retired message still appears before authentication. PR #316 is open and unmerged; Production remains unchanged."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1407,7 +1407,7 @@
     "current_closed_task": "android_version_badge_live_confirmation_20261214",
     "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24"
   },
-  "current_user_visible_summary": "PR #313 is merged at Production HEAD c98a8567d371e96899c9d47aaa9499ad7a1082c5. The v1.0.34 false-positive was traced to accepting LOADED_UNVERIFIED plus relying on an embedded page component to hide host chrome. Native WebView now hides the Streamlit toolbar/actions, status widget and Hosted badge; exact PR-head Android 15 evidence shows targets=3, hidden=3, visible=0, observers=2. Production owner-signed Android v1.0.35/versionCode35 is published immutably after in-place v1.0.34→1.0.35 Android15 PASS. APK SHA-256 e13c1fc2e24d947552a8ac7bea96cb65c9fbff1f802daf5f00653d12f913a3e1; official download/release links recorded in Issue #79. Post-release Android 10/API29 and API23 updater acceptance workflows #49758307346 and #49758307120 are IN_PROGRESS. Live Streamlit Python UI revision/runtime source SHA remains NOT_PROVEN because anonymous Community Cloud access does not mount the runtime marker; no claim of runtime identity. Strict $0 and external-service/data protections unchanged. Owner decision PUBLIC BETA — GO unchanged.",
+  "current_user_visible_summary": "Owner confirms Android v1.0.36 is installed but the retired refresh Toast still appears before authentication. PR #316 removes the unused string resource and adds cold-start/post-refresh UI hierarchy checks plus an APK resource-table guard. PR-head CI, catalog visual, Android Release build, Android 15 fresh-install UI acceptance (retired Toast absent at startup and after refresh), and Android 10/API29 signer instrumentation all PASS. The PR artifact is not owner-signed, its Production Release job was skipped as expected for a PR, and no public v1.0.37 exists. PR #316 remains open/unmerged; Production remains at 8696223268bd5680fc221e8159ac15bf1de95745. Hosted Runtime/UI revision remains NOT_PROVEN. Strict $0 and no external-service, secrets, billing, permission, Production DB/Auth/RLS or user-data changes.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1639,7 +1639,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7764878981,
+  "latest_issue_79_comment_id": 7767266638,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3231,7 +3231,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7765454992,
+  "latest_issue_comment_id": 7767266638,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4945,7 +4945,7 @@
     "issue_79_final_status_comment_id": 7712387302,
     "issue_79_final_status_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7765454992",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5064,7 +5064,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7764878981",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5105,8 +5105,8 @@
     "strict_zero_dollar": true
   },
   "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
-  "latest_report_path": "evidence/continuation/pr314-runtime-dom-marker-closure-20261216.md",
-  "latest_report_sha256": "6f5b4233491be328af1e69b61768c42697f6fcf256104d1c218ac4af6db0335c",
+  "latest_report_path": "evidence/continuation/pr316-android-v1.0.37-toast-removal-acceptance-20261216.md",
+  "latest_report_sha256": "022cbc8f69b6eb017a66127ad4d37aa3745251a9e21f8e1f7c406f1dd52fda9f",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -6410,24 +6410,24 @@
     "issue_79_merge_comment": 7764621867
   },
   "android_release_latest": {
-    "tag": "android-v1.0.35",
-    "version_name": "1.0.35",
-    "version_code": 35,
+    "tag": "android-v1.0.36",
+    "version_name": "1.0.36",
+    "version_code": 36,
     "is_latest_github_release": true,
     "is_public": true,
-    "release_id": 484502557,
-    "release_url": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.35",
-    "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.35/app-debug.apk",
-    "checksum_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.35/app-debug.apk.sha256",
-    "icon_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.35/ai_council_icon_512.png",
-    "published_at": "2026-12-16T08:55:58Z",
+    "release_id": 484552714,
+    "release_url": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.36",
+    "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.36/app-debug.apk",
+    "checksum_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.36/app-debug.apk.sha256",
+    "icon_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.36/ai_council_icon_512.png",
+    "published_at": "2026-12-16T09:37:34Z",
     "immutable": true,
     "prerelease": false,
     "draft": false,
     "package": "com.mamoussa.aicouncil",
     "min_api": 23,
-    "apk_size_bytes": 2208462,
-    "apk_sha256": "e13c1fc2e24d947552a8ac7bea96cb65c9fbff1f802daf5f00653d12f913a3e1",
+    "apk_size_bytes": 2208352,
+    "apk_sha256": "f241dd21b229e8d45fb19644abc7992dc2799350c685809e2a18687e913da516",
     "signer_certificate_sha256": "D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8"
   },
   "android_v1_0_35_post_release_acceptance": {
@@ -6596,9 +6596,76 @@
     "repeat_policy": "Do not rerun unchanged or alter host privacy/sharing, Cloudflare, tokens or permissions. Only use a permitted owner-authenticated in-app Runtime attestation."
   },
   "owner_physical_device_after_v1_0_35": {
-    "status": "NOT_YET_OWNER_CONFIRMED",
-    "previous_owner_report": "v1.0.34 installed and old screen remained; this APK predates native WebView fix",
-    "expected_correct_release": "android-v1.0.35",
-    "physical_handset_observation": "NOT_AVAILABLE_TO_AGENT"
+    "status": "OWNER_CONFIRMED_V1_0_36_BUT_RETIRED_TOAST_PERSISTS",
+    "installed_version_name": "1.0.36",
+    "installed_version_code": 36,
+    "observed_message": "تمت إعادة تحميل الواجهة، لكن تعذر مقارنة بصمة الإصدار السابقة.",
+    "observed_timing": "Before authentication and before the main app screen opens",
+    "owner_observation_date": "2026-12-16",
+    "next_physical_confirmation": "Only after a future owner-signed public v1.0.37 release; do not request screenshots now."
+  },
+  "pr316_android_refresh_toast_20261216": {
+    "status": "OPEN_UNMERGED_PR_HEAD_ACCEPTANCE_PASS",
+    "pr": 316,
+    "branch": "fix/android-remove-retired-refresh-toast-20261216",
+    "head": "6ceced13fa6dd20c16f450a6e8896dedb6f1abf2",
+    "base_production_sha": "8696223268bd5680fc221e8159ac15bf1de95745",
+    "target_version_name": "1.0.37",
+    "target_version_code": 37,
+    "source_diagnosis": "Retired normal-completion Toast was not referenced in Java source but its unused Arabic string resource remained packaged in v1.0.36. Prior native refresh acceptance checked Logcat rather than the Android UI hierarchy for this text.",
+    "ci": {
+      "run_id": 49773665516,
+      "status": "SUCCESS",
+      "tests": "1350 passed / 3 skipped"
+    },
+    "catalog_visual": {
+      "run_id": 49773665616,
+      "status": "SUCCESS"
+    },
+    "public_shell": {
+      "run_id": 49773665602,
+      "job_id": 153338567791,
+      "status": "SUCCESS",
+      "runtime_identity_job_id": 153338569984,
+      "runtime_identity_job_status": "SKIPPED_FOR_PR"
+    },
+    "android_release_build": {
+      "run_id": 49773665492,
+      "job_id": 153338568145,
+      "status": "SUCCESS",
+      "apk_resource_check": "PASS",
+      "owner_signing": "NOT_APPLICABLE_TO_PULL_REQUEST_DISPOSABLE_KEY"
+    },
+    "android15": {
+      "run_id": 49773665492,
+      "job_id": 153339482167,
+      "status": "SUCCESS",
+      "install_mode": "FRESH_INSTALL_PULL_REQUEST_EVENT",
+      "legacy_refresh_toast_startup": "ABSENT",
+      "legacy_refresh_toast_after_refresh": "ABSENT",
+      "hosted_chrome_policy": "PASS",
+      "native_ui_refresh": "PASS",
+      "horizontal_drag": "PASS",
+      "vertical_drag": "PASS",
+      "position_persistence": "PASS",
+      "live_ui_revision": "NOT_PROVEN_NOT_PRESENT_IN_LIVE_DOM"
+    },
+    "android10_api29_signer": {
+      "run_id": 49773665622,
+      "job_id": 153338567460,
+      "status": "SUCCESS",
+      "instrumentation": "ANDROID_API29_SIGNER_INSTRUMENTATION=PASS",
+      "artifact_id": 16987786323
+    },
+    "public_release_job": {
+      "job_id": 153341692356,
+      "status": "SKIPPED_FOR_PULL_REQUEST"
+    },
+    "production_sha_at_checkpoint": "8696223268bd5680fc221e8159ac15bf1de95745",
+    "production_mutation": false,
+    "public_release_created": false,
+    "owner_signed_candidate": false,
+    "physical_handset_confirmation_pending": true,
+    "strict_zero_dollar": true
   }
 }

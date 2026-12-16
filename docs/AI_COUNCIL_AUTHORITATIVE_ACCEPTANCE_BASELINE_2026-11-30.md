@@ -12516,3 +12516,42 @@ This update supersedes the immediately preceding PR #313-only state. Production 
 - Last Cloudflare account snapshot remains `PARTIAL_UNVERIFIED` (older Production SHA/run #48074721689). Billable Usage v2 403, billing-profile/invoice endpoints 404, and empty subscription/history rows do not prove Free plan or zero charges; Workers AI Analytics is estimate-only, not a billing meter.
 - Strict `$0`. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TLS, secret/token/permission/billing, Production Supabase/Auth/RLS/database, or user-data changes occurred during PR #314 or this evidence update. No G9 gate is reopened.
 - Standalone evidence: `evidence/continuation/pr314-runtime-dom-marker-closure-20261216.md`; SHA-256 `6f5b4233491be328af1e69b61768c42697f6fcf256104d1c218ac4af6db0335c`.
+
+
+---
+
+## FINAL AUTHORITATIVE UPDATE — PR #316 exact-head Android Toast acceptance (2026-12-16)
+
+This update supersedes the PR #314-only Android release state above. It records the owner's physical v1.0.36 reproduction and the exact PR #316 acceptance. It does **not** authorize or perform a Production merge.
+
+### Owner-confirmed handset reproduction and source diagnosis
+- The owner confirmed that Android package `1.0.36` / versionCode `36` is installed, while the exact Arabic message `تمت إعادة تحميل الواجهة، لكن تعذر مقارنة بصمة الإصدار السابقة.` is still visible before authentication and before the main app screen.
+- Production `gitops-v0.4-final` is at `8696223268bd5680fc221e8159ac15bf1de95745`, PR #315's merge SHA.
+- At that Production SHA, `MainActivity.finishUserInitiatedUiRefresh()` does not reference the retired message; the exact message remained only as an unused `strings.xml` resource. The previous Android 15 test checked Logcat, not the live Android accessibility hierarchy for the exact text at cold start and after refresh.
+
+### PR #316 — open and unmerged
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/316.
+- Head: `6ceced13fa6dd20c16f450a6e8896dedb6f1abf2`; base Production SHA: `8696223268bd5680fc221e8159ac15bf1de95745`.
+- Target version: Android `1.0.37` / versionCode `37`.
+- Ten files changed. The PR removes the unused retired string resource, adds source-wide absence checks, inspects the APK resource table to prevent packaging the retired key, and adds accessibility-hierarchy checks during cold start and after tapping the native refresh control. It updates Android version metadata and catalog/download/share links only.
+
+### Exact PR-head acceptance — complete
+- AI Council CI #49773665516: **SUCCESS**, 1,350 passed / 3 skipped.
+- Catalog Download Visual #49773665616: **SUCCESS**.
+- Public Streamlit shell job #153338567791 / run #49773665602: **SUCCESS**. The separate deployed Runtime SHA job #153338569984 was **SKIPPED** on the PR event; do not call this Runtime identity proof.
+- Android Release lint/build/package job #153338568145 / run #49773665492: **SUCCESS**. The APK resource-table absence check passed. Because this was a pull-request build, the owner signing secret was unavailable; the candidate was not owner-signed and the log explicitly reports `OWNER_CERTIFICATE_MATCH=NOT_APPLICABLE_TO_PULL_REQUEST_DISPOSABLE_KEY`.
+- Android 15 emulator job #153339482167 / run #49773665492: **SUCCESS**. As this was a `pull_request` event, `verify_emulator.sh` used the `FRESH_INSTALL` path; this is not an owner-signed in-place upgrade. Its acceptance JSON records `legacy_refresh_toast_startup=ABSENT` and `legacy_refresh_toast_after_refresh=ABSENT`; native refresh and hosted-chrome policy PASS; horizontal/vertical drag and position persistence PASS. `live_ui_revision` remains `NOT_PROVEN_NOT_PRESENT_IN_LIVE_DOM`.
+- Android 10/API29 PackageManager archive-signer instrumentation #49773665622 / job #153338567460: **SUCCESS**, `ANDROID_API29_SIGNER_INSTRUMENTATION=PASS`; artifact #16987786323.
+- Public GitHub Release job #153341692356: **SKIPPED** on the PR event, as expected. No public v1.0.37 release was created.
+
+### Current Production and official release
+- PR #316 is OPEN, mergeable, and NOT MERGED. No reviews or review threads were recorded at this checkpoint.
+- Production remains unchanged at `8696223268bd5680fc221e8159ac15bf1de95745`.
+- Latest official owner-signed public Android release remains immutable `android-v1.0.36` / versionCode 36, release ID `484552714`, published `2026-12-16T09:37:34Z`. APK size 2,208,352 bytes; SHA-256 `f241dd21b229e8d45fb19644abc7992dc2799350c685809e2a18687e913da516`; owner certificate SHA-256 `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`. The PR APK is a disposable test candidate and must not be distributed.
+- The emulator evidence is not physical-phone confirmation. The owner will need the future owner-signed v1.0.37 release before confirming the original handset symptom is gone.
+
+### Cost and isolation
+Strict `$0`. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TLS change, secret/permission/billing mutation, Production Supabase/Auth/RLS/database write, or user-data change. No Production merge or release. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED_PASS_WITH_RECORDED_RESIDUALS` remain unchanged.
+
+Standalone report: `evidence/continuation/pr316-android-v1.0.37-toast-removal-acceptance-20261216.md`; SHA-256: `022cbc8f69b6eb017a66127ad4d37aa3745251a9e21f8e1f7c406f1dd52fda9f`.
+Prior Issue #79 PR #316 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638.
