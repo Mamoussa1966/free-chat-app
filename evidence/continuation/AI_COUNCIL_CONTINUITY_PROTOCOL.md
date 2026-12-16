@@ -899,3 +899,21 @@ Do not change Community Cloud privacy/access or Cloudflare/account permissions t
 For Android API29/API23, do not rerun the current workflows unchanged. First inspect the exact WorkManager merged manifest/service state and package replacement callback path. Any follow-up must preserve explicit user tap + Android confirmation, validate package/version/signer before reconciling a missing callback, and prove the actual MainActivity PID before relaunch PASS. Keep API29 background scheduling and API23 callback/relaunch separately classified.
 
 Strict $0 remains mandatory. Do not mutate secrets, permissions, billing, Cloudflare/Worker/DNS/TLS, Production Supabase/Auth/RLS/data or provider settings. Do not reopen closed gates or rerun successful checks absent a concrete source/input regression. Keep owner decision `PUBLIC BETA — GO` separate from technical evidence.
+
+---
+
+## 2026-12-16 — PR #316 final owner-signed Android v1.0.37 release closure
+
+- Production merge SHA: `17af0bf29b70543fd2424293fda1513eb648d7cc`; PR #316 is CLOSED / MERGED.
+- Production Android run #49775841463 is SUCCESS. Owner-signed Release APK build job #153346107833 passed certificate matching and APK resource validation. Certificate SHA-256: `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`; APK SHA-256: `155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840`.
+- Android 15 Production job #153347255683 is SUCCESS. The job installed/checksummed public v1.0.36, updated in place to v1.0.37/versionCode 37, and its accessibility acceptance payload records both legacy Toast probes ABSENT: `legacy_refresh_toast_startup=ABSENT`, `legacy_refresh_toast_after_refresh=ABSENT`. Native refresh/hosted chrome/drag/position tests PASS.
+- Exact merge-SHA CI #49775841365, Catalog #49775841382 and HOTFIX164.15/.16/.17 #49775841375/#49775841416/#49775841617 all SUCCESS.
+- Public release #484627695, tag `android-v1.0.37`, was published at `2026-12-16T10:37:32Z`; non-draft/non-prerelease. APK asset SHA matches owner-signed build. Official APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.37/app-debug.apk.
+- Physical handset confirmation remains owner-pending after installing the published APK. Do not state emulator PASS as handset PASS or request screenshots before the owner tries the release.
+- Streamlit Runtime identity remains separately NOT_PROVEN. Cloudflare account-level Free/$0 remains PARTIAL_UNVERIFIED; do not infer no charges, do not reopen G9, and do not repeat old account reads without new relevant access/evidence.
+- Strict $0 and no-mutation boundaries remain. No provider/API calls, paid operations, Cloudflare/Worker, secrets, permissions, billing, DNS/TLS, Production Auth/RLS/database or user-data changes occurred. No workflows were dispatched/rerun during verification.
+- Standalone report: `evidence/continuation/pr316-android-v1.0.37-final-release-acceptance-20261216.md`; SHA-256 `af808ea656336bf987eee441c74be1c71fac772adfc560592f4c7cf0848f37c1`. Issue #79 checkpoint: #7767847786.
+
+### Updated continuation procedure
+Read this Continuity Protocol and `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json` first, then the Authoritative Baseline and newest actual Issue #79 comment. Re-read the Production branch ref before source/runtime claims. Reuse this exact successful Android 15 release acceptance; do not rerun it without a source/input regression. The only remaining task for this Toast symptom is owner confirmation on the physical handset after installing public v1.0.37.
+

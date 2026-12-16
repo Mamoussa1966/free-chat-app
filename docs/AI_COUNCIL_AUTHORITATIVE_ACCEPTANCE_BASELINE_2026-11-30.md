@@ -12634,3 +12634,63 @@ Strict `$0`. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TL
 Standalone report: `evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md`; SHA-256: `fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266`.
 
 Issue #79 owner-signed build checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767604000.
+
+---
+
+## FINAL AUTHORITATIVE UPDATE — PR #316 Production Android v1.0.37 RELEASED; Android 15 in-place acceptance PASS (2026-12-16)
+
+This update supersedes the immediately preceding post-merge checkpoint that left the Android 15 owner-signed upgrade in progress.
+
+### Production identity and merge
+- PR #316 is CLOSED / MERGED by Squash at `17af0bf29b70543fd2424293fda1513eb648d7cc`.
+- The protected Production branch `gitops-v0.4-final` was read directly from the GitHub branch ref and matches `17af0bf29b70543fd2424293fda1513eb648d7cc`.
+- No subsequent Production source commit was made for this evidence closure.
+
+### Owner-signed v1.0.37 build — PASS
+- Production Android workflow #49775841463; build job #153346107833 — SUCCESS.
+- Package `com.mamoussa.aicouncil`; versionName `1.0.37`; versionCode `37`.
+- Persistent owner key available; `OWNER_CERTIFICATE_MATCH=PASS`.
+- Owner certificate SHA-256: `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`.
+- Attestation: `APK_VARIANT=RELEASE`, `APK_DEBUGGABLE=false`; retired Toast resource `ABSENT`.
+- APK SHA-256: `155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840`.
+- Build artifact #16987516512, archive SHA-256 `281ee1fd0ec56b2c4e7a881f55c69c243b0f8e66412ff72209d6107d170fb63d`.
+
+The published APK retains the historical filename `app-debug.apk` for updater compatibility; the production attestation confirms it is the non-debuggable Release variant.
+
+### Production Android 15 in-place upgrade — PASS
+- Run #49775841463, emulator job #153347255683 — SUCCESS.
+- Job log validates and installs the previously public owner-signed v1.0.36 APK, observes versionCode 36, then applies the v1.0.37 package as an update and observes versionCode 37.
+- Live accessibility/UI acceptance payload: `status=PASS`; `legacy_refresh_toast_startup=ABSENT`; `legacy_refresh_toast_after_refresh=ABSENT`; `ANDROID_LEGACY_REFRESH_TOAST=ABSENT`.
+- Hosted Chrome policy, native UI refresh, horizontal/vertical drag and position persistence — PASS.
+- Android emulator evidence artifact #16988716018 (3,247,073 bytes).
+
+This is an owner-signed in-place upgrade acceptance on the Production Android 15 emulator. It is not physical-handset confirmation.
+
+### Exact-Production post-merge checks — PASS
+All bound to `17af0bf29b70543fd2424293fda1513eb648d7cc`:
+- AI Council CI #49775841365 — SUCCESS.
+- Catalog Download Visual #49775841382 — SUCCESS.
+- HOTFIX164.15 #49775841375 — SUCCESS.
+- HOTFIX164.16 #49775841416 — SUCCESS.
+- HOTFIX164.17 #49775841617 — SUCCESS.
+The PR exact-head CI #49773665516 recorded 1,350 passed / 3 skipped; the separate post-merge CI run also completed SUCCESS.
+
+### Public release — PUBLISHED
+- Latest GitHub Release: `android-v1.0.37`, release ID #484627695.
+- Published at `2026-12-16T10:37:32Z`; non-draft and non-prerelease.
+- Release page: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.37
+- APK asset #889955171, 2,207,934 bytes; SHA-256 matches the owner-signed build exactly: `155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840`.
+- Checksum asset #889955185; icon asset #889955187.
+- Direct APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.37/app-debug.apk
+- Direct checksum: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.37/app-debug.apk.sha256
+- Direct icon: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.37/ai_council_icon_512.png
+
+### Remaining physical-device confirmation and independent residuals
+- The owner last reported physical Android v1.0.36 with the old message still visible. Confirmation after installing the official v1.0.37 APK remains pending; do not claim a physical-handset PASS or request another screenshot before the owner tests the published package. Same-owner-certificate update is supported; uninstall/data wipe is not required.
+- Hosted Streamlit Runtime SHA/source-bundle/live UI revision remains a separate NOT_PROVEN residual.
+- Cloudflare account-wide Free/$0 remains PARTIAL_UNVERIFIED. The Android workflow did not alter Cloudflare evidence and does not prove zero external charges. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO remains unchanged.
+- Strict $0. No provider/API inference, paid operation, Cloudflare/Worker/account, DNS/TLS, secret, permission, billing, Production Auth/RLS/database or user-data mutation occurred. No workflow was dispatched or rerun during this verification.
+
+Standalone report: `evidence/continuation/pr316-android-v1.0.37-final-release-acceptance-20261216.md`; SHA-256 `af808ea656336bf987eee441c74be1c71fac772adfc560592f4c7cf0848f37c1`.
+Latest Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767847786.
+
