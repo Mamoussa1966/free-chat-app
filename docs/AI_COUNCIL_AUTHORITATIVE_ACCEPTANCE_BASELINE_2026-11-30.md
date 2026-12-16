@@ -12632,3 +12632,5 @@ Post-merge report: `evidence/continuation/pr316-android-v1.0.37-production-merge
 Strict `$0`. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TLS, secrets/permissions/billing, Production Supabase/Auth/RLS/database or user-data mutation. The authorized source merge is complete; automatic public release remains gated on the Android 15 Production test.
 
 Standalone report: `evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md`; SHA-256: `fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266`.
+
+Issue #79 owner-signed build checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767604000.
