@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 MANIFEST = ROOT / "android/app/src/main/AndroidManifest.xml"
 SOURCE = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+STRINGS = ROOT / "android/app/src/main/res/values/strings.xml"
 UPDATE_MANAGER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/AndroidUpdateManager.java"
 UPDATE_RECEIVER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateInstallReceiver.java"
 UPDATE_WORKER = ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/UpdateCheckWorker.java"
@@ -211,6 +212,19 @@ assert refresh_completion.count("Toast.makeText") == 1, (
     "Only a genuine WebView refresh failure may produce a completion notification."
 )
 assert "R.string.web_ui_refresh_failed" in refresh_completion
+
+# Retired normal-completion Toasts must not exist in resources or Android Java sources.
+retired_refresh_completion_key = "web_ui_refresh_loaded_unverified"
+retired_refresh_completion_text = "تمت إعادة تحميل الواجهة، لكن تعذر مقارنة بصمة الإصدار السابقة."
+strings_source = STRINGS.read_text(encoding="utf-8")
+assert f'name="{retired_refresh_completion_key}"' not in strings_source
+assert retired_refresh_completion_text not in strings_source
+java_source_root = ROOT / "android/app/src/main/java"
+for java_path in java_source_root.rglob("*.java"):
+    java_source = java_path.read_text(encoding="utf-8")
+    assert retired_refresh_completion_key not in java_source, (
+        f"Retired refresh completion message is still referenced in {java_path}."
+    )
 for completion_message in (
     "web_ui_refresh_loaded_unverified",
     "web_ui_refresh_updated",
@@ -384,6 +398,8 @@ for fragment in (
 
 emulator_script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
 assert "python3 android/tools/verify_native_ui_refresh.py" in emulator_script
+assert "ANDROID_LEGACY_REFRESH_TOAST=ABSENT" in emulator_script
+assert "LEGACY_REFRESH_TOAST_TEXT" in native_refresh_test_source
 
 icon = ROOT / "android/store-assets/ai_council_icon_512.png"
 assert icon.is_file(), "Generated 512x512 store icon is missing."

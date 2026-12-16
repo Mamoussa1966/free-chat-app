@@ -899,6 +899,8 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
     ):
         assert f"R.string.{message_key}" not in completion
     assert "uiRevision='+encodeURIComponent(uiRevision)" in activity
+    assert 'name="web_ui_refresh_loaded_unverified"' not in strings
+    assert "تمت إعادة تحميل الواجهة، لكن تعذر مقارنة بصمة الإصدار السابقة." not in strings
 
     # Safety checks must also inspect same-origin Streamlit component frames; audio_input
     # can be rendered in an iframe even though the outer page contains no recorder control.
@@ -1021,6 +1023,37 @@ def test_native_refresh_button_supports_two_axis_drag_and_persists_position():
     assert "getBoolean(REFRESH_POSITION_CUSTOM_KEY, false)" in activity
     assert "view.performClick();" in dragger
     assert "WEBVIEW_REFRESH_BUTTON_POSITION=SAVED" in activity
+
+
+
+def test_legacy_refresh_completion_toast_is_absent_from_apk_resources_and_runtime_acceptance():
+    strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+    legacy_key = "web_ui_refresh_loaded_unverified"
+    legacy_text = "تمت إعادة تحميل الواجهة، لكن تعذر مقارنة بصمة الإصدار السابقة."
+    assert legacy_key not in strings
+    assert legacy_text not in strings
+
+    java_root = ROOT / "android/app/src/main/java"
+    for source_path in java_root.rglob("*.java"):
+        source = source_path.read_text(encoding="utf-8")
+        assert legacy_key not in source, f"Retired Toast reference remains in {source_path}."
+
+    checker = (ROOT / "android/tools/check_android_source.py").read_text(encoding="utf-8")
+    assert "retired_refresh_completion_key" in checker
+    assert 'java_source_root.rglob("*.java")' in checker
+
+    helper = (ROOT / "android/tools/verify_native_ui_refresh.py").read_text(encoding="utf-8")
+    assert "LEGACY_REFRESH_TOAST_TEXT" in helper
+    assert "legacy_refresh_toast_startup" in helper
+    assert '_assert_no_legacy_refresh_toast("after-refresh")' in helper
+    assert "ANDROID_LEGACY_REFRESH_TOAST=ABSENT" in helper
+
+    emulator = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
+    assert 'echo "ANDROID_LEGACY_REFRESH_TOAST=ABSENT"' in emulator
+
+    workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
+    assert '"$aapt" dump resources dist/app-debug.apk' in workflow
+    assert "APK_LEGACY_REFRESH_TOAST_RESOURCE=ABSENT" in workflow
 
 
 def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():

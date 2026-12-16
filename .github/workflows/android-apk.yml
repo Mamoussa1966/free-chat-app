@@ -134,6 +134,14 @@ jobs:
           "$aapt" dump badging dist/app-debug.apk | tee dist/apk-badging.txt
           grep -F "package: name='com.mamoussa.aicouncil' versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'" dist/apk-badging.txt
           grep -F "application-label:'AI Council'" dist/apk-badging.txt
+          apk_resources="$(mktemp)"
+          "$aapt" dump resources dist/app-debug.apk > "$apk_resources"
+          if grep -Fq 'web_ui_refresh_loaded_unverified' "$apk_resources"; then
+            echo "APK_RELEASE_BLOCKED: retired refresh-completion Toast text is still packaged."
+            rm -f "$apk_resources"
+            exit 1
+          fi
+          rm -f "$apk_resources"
           if grep -q 'application-debuggable' dist/apk-badging.txt; then
             echo "APK_RELEASE_BLOCKED: application-debuggable is forbidden in a public release."
             exit 1
@@ -161,6 +169,7 @@ jobs:
           echo "APK_VERSION=$APP_VERSION_NAME ($APP_VERSION_CODE)" >> dist/apk-build-attestation.txt
           echo "APK_SIGNER_SHA256=$actual_cert" >> dist/apk-build-attestation.txt
           echo "APK_ZIPALIGN=PASS" >> dist/apk-build-attestation.txt
+          echo "APK_LEGACY_REFRESH_TOAST_RESOURCE=ABSENT" >> dist/apk-build-attestation.txt
           sha256sum dist/app-debug.apk | tee dist/apk-sha256.txt
 
       - name: Upload signed Release APK, checksum, and build attestation

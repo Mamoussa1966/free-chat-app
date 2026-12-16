@@ -247,6 +247,7 @@ echo "STREAMLIT_DOM_ACCEPTANCE=PASS" >> artifacts/android-emulator/emulator-resu
 # Exercise the actual native user-facing refresh button after initial rendering.
 python3 android/tools/verify_native_ui_refresh.py
 echo "ANDROID_NATIVE_UI_REFRESH=PASS" >> artifacts/android-emulator/emulator-result.txt
+echo "ANDROID_LEGACY_REFRESH_TOAST=ABSENT" >> artifacts/android-emulator/emulator-result.txt
 
 # Reproduce a live handset return from background. The WebView must fetch fresh
 # hosted content after the threshold, without clearing cookies or local DOM storage.
