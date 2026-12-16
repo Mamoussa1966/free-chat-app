@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-16",
-  "snapshot_version": "2026-12-16.1",
+  "snapshot_version": "2026-12-16.2",
   "purpose": "Synchronize PR #297 live runtime identity timeout, current immutable Android v1.0.28 release/download URLs, and explicit no-new-APK distinction.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -1646,7 +1646,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7753218245,
+  "latest_issue_79_comment_id": 7753981254,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3240,7 +3240,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7753218245,
+  "latest_issue_comment_id": 7753981254,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4172,8 +4172,8 @@
     "standalone_report_sha256": "3b1cb4877d432762b6f6931389d64e42991f0a9843b5cad7fdd596d8a3626620",
     "report_commit": "1ad7a528caf6ad15075647c44de69e68ccef1cdb",
     "report_sidecar_commit": "941393ae5db48d83494a38557031ab983647ffb0",
-    "baseline_update_commit": "46816a04331af7d496794065c9e5d121311c05b4",
-    "baseline_blob_sha": "64af788e6bf8978983f8468e3e5b8af5dd8ad788",
+    "baseline_update_commit": "8500c4d684f49efba4dc1c66819f72fb7ef011f8",
+    "baseline_blob_sha": "09e3d16be61d1f18aa6d8ecad540acbfac053fef",
     "protocol_update_commit": "30c6ecbfe89b10616ed0a693abf46d68f399ad9e",
     "protocol_blob_sha": "925c3ade957b8ec364686d937c80dbfc2e4df355",
     "android_version": "1.0.33",
@@ -4192,7 +4192,11 @@
     "paid_operations": 0,
     "production_auth_database_rls_mutations": 0,
     "cloudflare_worker_or_account_mutations": 0,
-    "secrets_permissions_billing_dns_tls_changes": 0
+    "secrets_permissions_billing_dns_tls_changes": 0,
+    "issue_79_comment_id": 7753981254,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7753981254",
+    "current_state_snapshot": "2026-12-16.2",
+    "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION"
   },
   "pr_228": {
     "status": "CLOSED_MERGED",
@@ -4812,7 +4816,7 @@
     "do_not_request_again": true,
     "repeat_policy": "Do not repeat this documentation synchronization or the exact runtime diagnostic. Future continuations must follow the read order and anti-repeat rules in the protocol."
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7753218245",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7753981254",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -4931,7 +4935,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7713346024",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7753981254",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5585,7 +5589,7 @@
     "paid_browser_automation": "NOT_USED — the only interactive browser action that can use the saved context is explicitly metered against the TinyFish wallet; strict zero-dollar/no-paid automation constraint prohibits it.",
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
-  "latest_baseline_blob_sha_after_sync": "4a9c4829c91d3b41aa23bc38c6523239b5ec9baa",
+  "latest_baseline_blob_sha_after_sync": "09e3d16be61d1f18aa6d8ecad540acbfac053fef",
   "production_mutation_scope": "Owner's continuous authorization applied to PR #297 only: exact-head accepted, expected-head squash merge to gitops-v0.4-final, no Worker/account/security/billing/data mutations.",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -5895,7 +5899,7 @@
   "latest_baseline_addendum_path": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
   "latest_baseline_addendum_sha256": "f5826faf521146aef192c56b9ccc39c517651f37764bfd84b29cc6e873ab9642",
   "latest_baseline_addendum_blob_sha": "64af788e6bf8978983f8468e3e5b8af5dd8ad788",
-  "baseline_addendum_commit": "46816a04331af7d496794065c9e5d121311c05b4",
+  "baseline_addendum_commit": "8500c4d684f49efba4dc1c66819f72fb7ef011f8",
   "baseline_addendum_sidecar_commit": "4202366777dc3cc7e291f8769105098dd4f40a08",
   "android_stale_main_ui_v1_0_28_pr297_20261214": {
     "key": "android_stale_main_ui_v1_0_28_pr297_20261214",
@@ -6225,5 +6229,6 @@
     "actual_live_version_badge_visual_rendering": "NOT_INDEPENDENTLY_VISUALLY_CONFIRMED",
     "do_not_request_again": true,
     "repeat_policy": "Do not repeat the owner runtime identity diagnostic or anonymous probe for the same exact SHA. Preserve the owner-attested classification. Do not request a screenshot unless the owner explicitly resumes visual verification."
-  }
+  },
+  "baseline_addendum_blob_sha": "09e3d16be61d1f18aa6d8ecad540acbfac053fef"
 }
