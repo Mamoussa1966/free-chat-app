@@ -409,14 +409,14 @@ def test_council_logo_has_zero_gap_and_streamlit_chrome_is_hidden_globally():
     assert "padding-top: 0 !important;" in css
     assert "gap: 0 !important;" in css
     assert "row-gap: 0 !important;" in css
-    assert "+ div[data-testid=\\"stLayoutWrapper\\"] h1" in css
+    assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
     assert "margin-top: 0 !important;" in css
     assert "st-key-council-brand" in css
     assert "#MainMenu" in css
     assert "stSidebar" in css
 
     global_start = source.index("def _render_global_shell_policy()")
-    global_end = source.index("\\ndef run_app()", global_start)
+    global_end = source.index("\ndef run_app()", global_start)
     policy = source[global_start:global_end]
     assert "stToolbarActions" in policy
     assert "stAppDeployButton" in policy
