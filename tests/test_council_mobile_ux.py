@@ -400,7 +400,7 @@ def test_council_brand_artwork_is_fixed_at_zero_outer_spacing_without_cropping()
 
 
 
-def test_council_logo_has_zero_gap_before_main_content():
+def test_council_logo_has_zero_gap_and_streamlit_chrome_is_hidden_globally():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     start = source.index("def _render_main_room_shell()")
     end = source.index("def _active_chat_without_initialization()", start)
@@ -409,17 +409,22 @@ def test_council_logo_has_zero_gap_before_main_content():
     assert "padding-top: 0 !important;" in css
     assert "gap: 0 !important;" in css
     assert "row-gap: 0 !important;" in css
-    assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
+    assert "+ div[data-testid=\\"stLayoutWrapper\\"] h1" in css
     assert "margin-top: 0 !important;" in css
     assert "st-key-council-brand" in css
-    assert 'div[data-testid="stToolbarActions"]' in css
-    assert 'div[data-testid="stAppDeployButton"]' in css
-    owner_controls = css.split("/* Restore the owner's GitHub/source", 1)[1].split("}", 1)[0]
-    assert "visibility: visible !important;" in owner_controls
-    assert "pointer-events: auto !important;" in owner_controls
-    assert "display: none" not in owner_controls
     assert "#MainMenu" in css
     assert "stSidebar" in css
+
+    global_start = source.index("def _render_global_shell_policy()")
+    global_end = source.index("\\ndef run_app()", global_start)
+    policy = source[global_start:global_end]
+    assert "stToolbarActions" in policy
+    assert "stAppDeployButton" in policy
+    assert "display:none !important" in policy
+    assert "visibility:hidden !important" in policy
+    run_app = source[source.index("def run_app()"):]
+    assert run_app.index("_render_global_shell_policy()") < run_app.index("ensure_supabase_auth(st)")
+
 
 
 
