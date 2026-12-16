@@ -811,3 +811,35 @@ Standalone report: `evidence/continuation/20261214-android-version-badge-live-co
 - Report: `evidence/continuation/20261214-pr298-mobile-acceptance-pass.md`; SHA-256 `37a4362beb4c69c35c77fb816c7b202c64495e8f4b89b3253fcda699c2c872c3`; report commit `aadefac80f480f8a93b6205f3073c5276b075e9c`.
 - Issue #79 acceptance comment #7713313648; checksum clarification #7713346024. Current State snapshot `2026-12-14.15`.
 - Strict $0; no Production/deployment, APK, provider, Auth/database/RLS production, Cloudflare/Worker, secrets, permissions, billing, DNS/TLS or user-data mutation.
+
+---
+
+## 2026-12-16 — PR #313 native WebView chrome suppression and v1.0.35 production gate
+
+### Current controlling evidence
+- Evidence branch: `evidence/acceptance/20261216-pr313-native-webview-chrome-fix`.
+- Read Current State, then the newest authoritative Baseline update and the newest Issue #79 comment before continuing.
+- Latest Issue #79 comment at this checkpoint: #7764621867.
+- Production branch `gitops-v0.4-final` is at `c98a8567d371e96899c9d47aaa9499ad7a1082c5` after PR #313.
+- PR #313 is merged. Do not recreate or re-merge it.
+
+### What was fixed and proven
+- v1.0.34 emulator evidence #16976026928 established that WebView reloaded but reported `LOADED_UNVERIFIED` and no UI revision marker; the old acceptance test incorrectly treated that as PASS.
+- PR #313 adds a native top-level WebView policy for Streamlit toolbar/deploy/status widgets and Hosted with Streamlit link, with MutationObservers against host reinsertion.
+- On PR head `afeb3fb0a9d784400853dc8fb7cd35bf2943757a`, AI Council CI #49755679221 passed (1,349 passed / 3 skipped), Catalog #49755679224 passed, and Android 15 job #153279190891 passed.
+- Android 15 PR artifact #16978368308 proved `targets=3;hidden=3;visible=0;observers=2`; screenshot visibly lacked the former purple status control, Hosted badge and GitHub/account toolbar icon. Refresh, drag and position persistence passed.
+- `live_ui_revision` remains NOT_PROVEN because the public Community Cloud DOM still exposed an empty `uiRevision=`. Do not conflate native chrome suppression with Python runtime attestation.
+
+### Exact current next gate
+- Production Android APK workflow #49757177174 runs on merge SHA `c98a8567...`.
+- Production owner-signed Release APK build job #153282784124 completed SUCCESS. Version 1.0.35 / versionCode 35; owner certificate matched; APK size 2,208,462 bytes; APK SHA-256 `e13c1fc2e24d947552a8ac7bea96cb65c9fbff1f802daf5f00653d12f913a3e1`; build artifact #16979727429.
+- Production Android 15 in-place upgrade job #153284024789 was IN_PROGRESS at the last checkpoint. It must prove v1.0.34 to v1.0.35 with the persistent owner certificate. The public Release job must not be bypassed or manually created before it passes.
+- After the Android APK workflow completes successfully and publishes, inspect the actual immutable GitHub Release, APK asset digest, and the automatically triggered Production Android 10/API29 in-app updater/PackageInstaller workflow.
+- PR-only Android 10 signer diagnostic #49755679280 failed from infrastructure (ADB daemon and Maven/Gradle HTTP 429), with no signer mismatch. Do not repeat that same diagnostic without a concrete reason; the post-release Production Android 10 updater job is the meaningful check.
+
+### Anti-repeat and safety
+- Reuse all completed exact-head PASS results above; do not rerun CI, Catalog, PR Android 15, or HOTFIX checks without a source regression.
+- Do not claim v1.0.35 is public while Production Android 15 remains in progress. Do not give the user the disposable PR APK.
+- Strict $0. No provider inference/API calls, paid tools, Cloudflare/Worker/DNS/TLS, secrets, permissions, billing, Supabase Production/Auth/RLS/database or user-data mutations.
+- Keep owner decision `PUBLIC BETA — GO` separate from technical gate status. Keep Streamlit Runtime SHA/source-bundle as NOT_PROVEN; do not make changes to hosting privacy/access policy to force anonymous runtime attestation.
+- Report only new deltas. Do not ask the owner to repeat screenshots or previously completed steps.
