@@ -18,7 +18,7 @@ def test_main_room_ui_revision_is_exposed_in_public_runtime_and_authenticated_do
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
     identity_source = (ROOT / "public_runtime_identity.py").read_text(encoding="utf-8")
     verifier_source = (ROOT / ".github/scripts/verify_hosted_streamlit_runtime_sha.py").read_text(encoding="utf-8")
-    revision = "council-main-room-v3-20261215"
+    revision = "council-main-room-v4-20261216"
 
     assert f'MAIN_ROOM_UI_REVISION = "{revision}"' in identity_source
     assert '"main_room_ui_revision": MAIN_ROOM_UI_REVISION' in identity_source
