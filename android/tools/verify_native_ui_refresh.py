@@ -215,6 +215,8 @@ def main() -> int:
         "drag_acceptance": drag_evidence,
         "tap_px": [x, y],
         "status": "IN_PROGRESS",
+        "hosted_chrome_policy": "NOT_REPORTED",
+        "live_ui_revision": "NOT_PROVEN",
     }
     adb("shell", "input", "tap", str(x), str(y))
     deadline = time.monotonic() + TIMEOUT_SECONDS
