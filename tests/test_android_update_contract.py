@@ -885,6 +885,8 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
     assert "revisionFromDomAcceptance(domResult)" in activity
     assert "WEBVIEW_USER_REFRESH=UPDATED" in activity
     assert "WEBVIEW_USER_REFRESH=ALREADY_CURRENT" in activity
+    assert "WEBVIEW_USER_REFRESH=LOADED_CURRENT_REVISION_VERIFIED" in activity
+    assert "R.string.web_ui_refresh_loaded_verified" in activity
     assert "uiRevision='+encodeURIComponent(uiRevision)" in activity
 
     # Safety checks must also inspect same-origin Streamlit component frames; audio_input
@@ -908,6 +910,22 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
     assert "cookieManager.setAcceptCookie(true)" in activity
     assert "cookieManager.setAcceptThirdPartyCookies(webView, true)" in activity
     assert "WebSettings.LOAD_DEFAULT" in activity
+
+
+def test_streamlit_account_chrome_and_revision_marker_are_global_before_auth():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    helper_start = source.index("def _render_global_shell_policy()")
+    helper_end = source.index("\ndef run_app()", helper_start)
+    helper = source[helper_start:helper_end]
+    run_app = source[source.index("def run_app()"):]
+
+    assert "stToolbarActions" in helper
+    assert "stAppDeployButton" in helper
+    assert "display:none !important" in helper
+    assert "visibility:hidden !important" in helper
+    assert "ai-council-main-room-ui-revision" in helper
+    assert run_app.index("_render_global_shell_policy()") < run_app.index("ensure_supabase_auth(st)")
+    assert source.count("ai-council-main-room-ui-revision") == 1
 
 
 def test_native_refresh_button_supports_two_axis_drag_and_persists_position():
@@ -988,6 +1006,7 @@ def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
     assert 'WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE' in helper
     assert 'WEBVIEW_USER_REFRESH=UPDATED' in helper
     assert 'WEBVIEW_USER_REFRESH=ALREADY_CURRENT' in helper
+    assert 'WEBVIEW_USER_REFRESH=LOADED_CURRENT_REVISION_VERIFIED' in helper
     assert 'WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED' in helper
     assert "ANDROID_NATIVE_UI_REFRESH=PASS" in helper
     assert "python3 android/tools/verify_native_ui_refresh.py" in emulator
