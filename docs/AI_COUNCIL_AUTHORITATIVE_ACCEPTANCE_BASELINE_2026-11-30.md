@@ -12555,3 +12555,46 @@ Strict `$0`. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TL
 
 Standalone report: `evidence/continuation/pr316-android-v1.0.37-toast-removal-acceptance-20261216.md`; SHA-256: `022cbc8f69b6eb017a66127ad4d37aa3745251a9e21f8e1f7c406f1dd52fda9f`.
 Latest Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767451908. Previous PR #316 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638.
+
+
+---
+
+## FINAL AUTHORITATIVE UPDATE — PR #316 merged to Production; owner-signed v1.0.37 release gate running (2026-12-16)
+
+This checkpoint supersedes the previous PR #316 open/unmerged checkpoint. PR #316 has been squash-merged after its PR-head checks passed. The source merge is complete; its post-merge owner-signed Android build and upgrade/publication gates are still running and must not be represented as complete.
+
+### Merge and current Production identity
+- PR #316: https://github.com/Mamoussa1966/free-chat-app/pull/316 — CLOSED / MERGED.
+- Merge method: Squash. Merge commit: `17af0bf29b70543fd2424293fda1513eb648d7cc`.
+- Protected Production ref `gitops-v0.4-final` was re-read after merge and equals exactly `17af0bf29b70543fd2424293fda1513eb648d7cc`.
+- The Android source and catalog metadata now target `1.0.37` / versionCode `37`.
+- The latest **public** owner-signed release remains Android `v1.0.36` / versionCode 36 (release ID `484552714`, published 2026-12-16T09:37:34Z). v1.0.37 is not public yet.
+
+### Pre-merge exact-head proof retained
+- AI Council CI #49773665516: SUCCESS, 1,350 passed / 3 skipped.
+- Catalog Visual #49773665616: SUCCESS.
+- Android Release lint/build/package #49773665492 / job #153338568145: SUCCESS, including the APK resource-table assertion that the retired Toast resource is absent. The PR artifact used a disposable signing key; the owner certificate check was correctly classified NOT_APPLICABLE_TO_PULL_REQUEST_DISPOSABLE_KEY.
+- Android 15 PR job #153339482167: SUCCESS. Because the workflow event was `pull_request`, it used a fresh install. The UI acceptance result records `legacy_refresh_toast_startup=ABSENT` and `legacy_refresh_toast_after_refresh=ABSENT`; native refresh, hosted chrome, drag and position persistence passed. This is not an owner-signed in-place update.
+- Android 10/API29 signer instrumentation #49773665622 / job #153338567460: SUCCESS; `ANDROID_API29_SIGNER_INSTRUMENTATION=PASS`.
+- Public Streamlit shell job #153338567791 passed; the separate deployed Runtime identity job #153338569984 was SKIPPED on the PR event. Hosted Runtime SHA/UI revision remains NOT_PROVEN.
+
+### Exact post-merge Production runs — IN PROGRESS at checkpoint
+All are bound to Production merge SHA `17af0bf29b70543fd2424293fda1513eb648d7cc`:
+- AI Council Android APK #49775841463 / build job #153346107833 — IN_PROGRESS. This workflow must use the persistent owner signing key, verify the owner certificate, update Android v1.0.36 to v1.0.37 in place on Android 15, and publish only after acceptance passes.
+- AI Council CI #49775841365 / job #153346107981 — IN_PROGRESS.
+- Catalog Download Visual #49775841382 / job #153346107997 — IN_PROGRESS.
+- HOTFIX164.15 #49775841375 / job #153346107486 — IN_PROGRESS.
+- HOTFIX164.16 #49775841416 / job #153346107839 — IN_PROGRESS.
+- HOTFIX164.17 #49775841617 / job #153346109207 — IN_PROGRESS.
+
+Do not publish or share a v1.0.37 download link until the Android Production workflow completes successfully and GitHub confirms the immutable owner-signed Release.
+
+### Physical handset and independent Runtime residuals
+- Owner's phone is confirmed on v1.0.36 and still showed the retired message before authentication.
+- Android 15 PR acceptance is emulator-only and used a disposable-signing fresh install. The physical handset result remains pending a future owner-signed v1.0.37 release and owner confirmation.
+- The hosted Python Runtime SHA/source bundle and `live_ui_revision` remain NOT_PROVEN; the PR Public Shell pass does not alter that classification.
+
+### Cost and safety
+The Production source merge is owner-authorized and limited to this Android Toast fix, the Android version metadata and download/catalog/share links. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TLS, secrets/permissions/billing, Production Supabase/Auth/RLS/database or user-data changes occurred. Strict `$0`. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED_PASS_WITH_RECORDED_RESIDUALS` remain unchanged.
+
+Post-merge report: `evidence/continuation/pr316-android-v1.0.37-production-merge-checkpoint-20261216.md`; SHA-256: `4068ae09dae5e3212e35c6bbcddb05aca157e3b3788ab3b5be7115ba0aacc7fe`.
