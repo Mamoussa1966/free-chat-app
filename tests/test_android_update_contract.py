@@ -923,6 +923,9 @@ def test_streamlit_account_chrome_and_revision_marker_are_global_before_auth():
     assert "stAppDeployButton" in helper
     assert "stStatusWidget" in helper
     assert "display:none !important" in helper
+    assert "window.top.document" in helper
+    assert "MutationObserver" in helper
+    assert 'target.hostname === "streamlit.io"' in helper
     assert "visibility:hidden !important" in helper
     assert "ai-council-main-room-ui-revision" in helper
     assert run_app.index("_render_global_shell_policy()") < run_app.index("ensure_supabase_auth(st)")
