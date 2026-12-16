@@ -9,7 +9,7 @@
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "0e4e14c3a716017d653134f3334eb4d364a3bfcb",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7765287251,
+    "latest_issue_comment_before_this_snapshot": 7765454992,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -18,7 +18,7 @@
       "production_branch": "gitops-v0.4-final",
       "production_head": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
       "production_branch_verified_from_github_branch_ref": true,
-      "latest_issue_79_comment_id": 7765287251,
+      "latest_issue_79_comment_id": 7765454992,
       "latest_merged_relevant_pr": 314,
       "merge_commit": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
       "pr314_runtime_identity_run": 49760047627,
@@ -31,7 +31,8 @@
       "paid_operations": 0,
       "cloudflare_worker_or_account_mutations": 0,
       "secrets_permissions_billing_dns_tls_changes": 0,
-      "production_auth_database_rls_mutations": 0
+      "production_auth_database_rls_mutations": 0,
+      "current_state_previous_update_commit": "05c96eb8c62c9723a48f72ef2422e0be98d118fe"
     },
     "latest_issue_79_comment_before_this_snapshot": 7694515323,
     "baseline_update_commit": "5e705f3ef2dcc3d5b81afe77a9eaa75fa364fed0",
@@ -3230,7 +3231,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7765287251,
+  "latest_issue_comment_id": 7765454992,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4944,7 +4945,7 @@
     "issue_79_final_status_comment_id": 7712387302,
     "issue_79_final_status_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7765287251",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7765454992",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5469,8 +5470,8 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": null,
-  "latest_report_sidecar_commit": null,
+  "latest_report_commit": "ad9cad1c7ef5842b042fd6490d481baee6a3485f",
+  "latest_report_sidecar_commit": "593944d401d186f87dd07bc9934b2a2a6e7f5230",
   "production_head_rechecked_after_records": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
   "documentation_only": true,
   "production_mutation": false,
