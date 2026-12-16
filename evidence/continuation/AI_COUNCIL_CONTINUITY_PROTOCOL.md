@@ -917,3 +917,19 @@ Strict $0 remains mandatory. Do not mutate secrets, permissions, billing, Cloudf
 ### Updated continuation procedure
 Read this Continuity Protocol and `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json` first, then the Authoritative Baseline and newest actual Issue #79 comment. Re-read the Production branch ref before source/runtime claims. Reuse this exact successful Android 15 release acceptance; do not rerun it without a source/input regression. The only remaining task for this Toast symptom is owner confirmation on the physical handset after installing public v1.0.37.
 
+---
+
+## 2026-12-16 — Physical handset confirmation closes PR #316 refresh Toast symptom
+
+- The owner explicitly confirmed after receiving the public v1.0.37 APK: “تم تنفيذ المهمة بنجاح — اختفاء الرسالة القديمة.”
+- Record this as `OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS` for the specific legacy refresh Toast symptom. It is direct owner attestation; do not claim independent remote phone inspection or a newly read installed package/versionCode. No screenshot or repeated check is required.
+- Automated evidence remains separately PASS: Production Android workflow #49775841463 / Android 15 job #153347255683, owner-signed in-place v1.0.36 → v1.0.37, both startup and post-refresh Toast probes ABSENT.
+- PR #316 and Production SHA `17af0bf29b70543fd2424293fda1513eb648d7cc` remain unchanged. Public v1.0.37 release #484627695; APK SHA-256 `155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840`.
+- Exact Production merge-SHA CI #49775841365, Catalog #49775841382, HOTFIX164.15 #49775841375, HOTFIX164.16 #49775841416 and HOTFIX164.17 #49775841617 remain SUCCESS; do not rerun them for owner confirmation.
+- The specific Android Toast defect is CLOSED including owner-confirmed physical handset result. Hosted Streamlit Runtime identity remains NOT_PROVEN. Cloudflare Free/account-wide $0 remains PARTIAL_UNVERIFIED at the last recorded read; do not repeat it or infer zero charges. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO.
+- Strict $0; no Production, provider, Cloudflare/Worker, account, secret, permission, billing, DNS/TLS, Production Auth/RLS/database or user-data changes; no workflow dispatch/rerun.
+- Standalone report: `evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md`; SHA-256 `2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e`. Issue #79 comment #7768239696.
+
+### Continuation rule
+For this specific Toast symptom, no further release, source patch, emulator test, CI rerun, screenshot request or device version interrogation is pending. Treat the physical outcome as owner-confirmed and closed. Reopen only if the owner reports a concrete recurrence on the real handset or new contradictory evidence appears.
+

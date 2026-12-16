@@ -12694,3 +12694,32 @@ The PR exact-head CI #49773665516 recorded 1,350 passed / 3 skipped; the separat
 Standalone report: `evidence/continuation/pr316-android-v1.0.37-final-release-acceptance-20261216.md`; SHA-256 `af808ea656336bf987eee441c74be1c71fac772adfc560592f4c7cf0848f37c1`.
 Latest Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767847786.
 
+---
+
+## FINAL OWNER CONFIRMATION — PR #316 Android refresh Toast absent on physical handset (2026-12-16)
+
+This update closes the last owner-side confirmation for the retired refresh-completion message after the public v1.0.37 release.
+
+### Owner-confirmed physical handset result
+- After the official Android v1.0.37 APK was provided, the owner explicitly confirmed: **“تم تنفيذ المهمة بنجاح — اختفاء الرسالة القديمة.”**
+- Classification: `OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS` for the specific symptom (old refresh-completion message no longer visible on the real phone).
+- This is direct owner attestation, not independent remote inspection. No screenshot or separate package/version metadata read was included in this confirmation; do not invent a device versionCode or ask the owner to repeat the check.
+- The automated Production Android 15 evidence remains separate and independently PASS: job #153347255683, signed in-place upgrade v1.0.36 → v1.0.37, with `legacy_refresh_toast_startup=ABSENT` and `legacy_refresh_toast_after_refresh=ABSENT`.
+
+### Exact Production and release identity
+- PR #316 remains CLOSED / MERGED at `17af0bf29b70543fd2424293fda1513eb648d7cc`; Production branch `gitops-v0.4-final` still points to this exact SHA.
+- Public owner-signed release: `android-v1.0.37`, release #484627695.
+- APK SHA-256: `155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840`.
+- Owner certificate SHA-256: `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`; owner certificate match PASS, Gradle Release variant, `APK_DEBUGGABLE=false`.
+- AI Council CI #49775841365, Catalog Visual #49775841382 and HOTFIX164.15/.16/.17 #49775841375/#49775841416/#49775841617 remain SUCCESS. No successful workflow was rerun for this owner confirmation.
+
+### Final classification and residual boundaries
+- The specific Android retired-refresh-message defect is now **CLOSED — Production fix + public owner-signed v1.0.37 + Android 15 in-place acceptance PASS + owner-confirmed physical handset PASS**.
+- Hosted Streamlit Runtime SHA/source-bundle/live UI revision remains separately `NOT_PROVEN`; this confirmation does not alter it.
+- Cloudflare account-wide Free/$0 remains at the last recorded `PARTIAL_UNVERIFIED` status. No new Cloudflare read was performed; do not infer zero charges or reopen G9.
+- Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+- Strict `$0`; no provider/API call, paid operation, Production source, Cloudflare/Worker/account, DNS/TLS, secret, permission, billing, Auth/RLS/database or user-data mutation occurred. No workflow was dispatched or rerun.
+
+Standalone owner-confirmation report: `evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md`; SHA-256 `2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e`.
+Latest Issue #79 owner-confirmation checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768239696.
+

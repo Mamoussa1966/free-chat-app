@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-16",
-  "snapshot_version": "2026-12-16.21",
-  "purpose": "Record PR #316 final Production closure: owner-signed Android v1.0.37 publicly released after Android 15 signed in-place upgrade and legacy Toast absence acceptance passed; physical handset confirmation remains pending.",
+  "snapshot_version": "2026-12-16.22",
+  "purpose": "Record owner-confirmed physical handset disappearance of the retired Android refresh Toast after public v1.0.37; close PR #316's specific handset symptom while preserving independent Runtime and Cloudflare residuals.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "6bcc932dc0e307821bd5f0b44bb6eeb0e398a9f0",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7767847786,
+    "latest_issue_comment_before_this_snapshot": 7768239696,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -21,43 +21,32 @@
       "pr": 316,
       "pr_state": "CLOSED_MERGED",
       "merge_sha": "17af0bf29b70543fd2424293fda1513eb648d7cc",
-      "android_production_run_id": 49775841463,
-      "owner_signed_build_job_id": 153346107833,
-      "owner_certificate_match": "PASS",
-      "owner_certificate_sha256": "D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8",
-      "version_name": "1.0.37",
-      "version_code": 37,
-      "apk_sha256": "155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840",
-      "apk_debuggable": false,
-      "legacy_toast_resource": "ABSENT",
-      "android15_job_id": 153347255683,
+      "release": "android-v1.0.37",
+      "release_id": 484627695,
+      "android15_production_job_id": 153347255683,
       "android15_status": "SUCCESS",
-      "android15_upgrade": "android-v1.0.36_TO_android-v1.0.37_IN_PLACE",
-      "legacy_refresh_toast_startup": "ABSENT",
-      "legacy_refresh_toast_after_refresh": "ABSENT",
-      "public_release_id": 484627695,
-      "public_release_tag": "android-v1.0.37",
-      "public_release_status": "PUBLISHED",
-      "public_release_published_at_utc": "2026-12-16T10:37:32Z",
-      "public_release_apk_asset_id": 889955171,
-      "physical_handset_confirmation": "PENDING_OWNER_AFTER_PUBLIC_V1.0.37_INSTALL",
+      "owner_handset_result": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
+      "owner_confirmation": "تم تنفيذ المهمة بنجاح — اختفاء الرسالة القديمة.",
+      "device_version_metadata": "NOT_INDEPENDENTLY_READ_IN_CONFIRMATION",
+      "report_path": "evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md",
+      "report_sha256": "2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e",
       "strict_zero_dollar": true,
-      "production_mutations_during_verification": 0,
-      "workflow_reruns_or_dispatches_during_verification": 0
+      "no_production_mutation": true,
+      "no_workflow_rerun_or_dispatch": true
     },
-    "latest_issue_79_comment_before_this_snapshot": 7767847786,
+    "latest_issue_79_comment_before_this_snapshot": 7768239696,
     "baseline_update_commit": "5e705f3ef2dcc3d5b81afe77a9eaa75fa364fed0",
     "continuity_protocol_update_commit": "e14413b715d5af12284a48291bb63f63d920fd6f",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "3433508473ca24afc212ea3283944c1f2a6fbc75",
-    "latest_issue_79_comment_id": 7767847786,
+    "latest_issue_79_comment_id": 7768239696,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md",
     "report_sha256": "fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266",
     "latest_issue_comment_before_snapshot": 7694515323,
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767847786",
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768239696",
     "latest_baseline_blob_sha_after_sync": "9233d8f939497832be1965d3e84213b9ddb18e49",
     "latest_continuity_protocol_blob_sha_after_sync": "7188aefeeb666714e7223994acd4ba3ae71a9de5",
     "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
@@ -98,7 +87,7 @@
     "merge_commit": "17af0bf29b70543fd2424293fda1513eb648d7cc",
     "merged_at_utc": "2026-12-16T10:31:48Z",
     "previous_head": "8696223268bd5680fc221e8159ac15bf1de95745",
-    "summary": "PR #316 is merged to Production. Owner-signed Android v1.0.37 is publicly released after Production Android 15 in-place upgrade from v1.0.36 and live UI legacy Toast absence checks passed. Physical handset confirmation remains owner-pending; hosted Runtime and Cloudflare billing/Free-plan evidence remain separate residuals."
+    "summary": "PR #316 is merged to Production at 17af0bf29b70543fd2424293fda1513eb648d7cc. Owner-signed public Android v1.0.37 passed Production Android 15 in-place upgrade acceptance, and the owner subsequently confirmed that the retired refresh message disappeared on the physical handset. The specific Toast defect is CLOSED. Hosted Runtime and Cloudflare billing/Free-plan evidence remain independent residuals."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1422,7 +1411,7 @@
     "current_closed_task": "android_version_badge_live_confirmation_20261214",
     "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24"
   },
-  "current_user_visible_summary": "PR #316 is merged at Production SHA 17af0bf29b70543fd2424293fda1513eb648d7cc. The production owner-signed Android v1.0.37/versionCode37 APK build passed with OWNER_CERTIFICATE_MATCH=PASS; APK resource guard confirms the retired Toast string is absent. APK SHA-256 155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840; artifact #16987516512. Post-merge AI Council CI, Catalog Visual and HOTFIX164.15/.16/.17 all passed. Android 15 owner-signed in-place upgrade from v1.0.36 to v1.0.37 is still in progress and gates public Release publication. Official public release remains v1.0.36. Physical handset confirmation is pending; hosted Runtime SHA/UI revision remains NOT_PROVEN. Strict $0 and no external service, secrets, billing, permissions, Production DB/Auth/RLS or user-data changes.",
+  "current_user_visible_summary": "PR #316 is merged at Production SHA 17af0bf29b70543fd2424293fda1513eb648d7cc. Public owner-signed Android v1.0.37 is released. Production Android 15 owner-signed in-place upgrade PASS; startup and post-refresh legacy Toast probes ABSENT. The owner has now confirmed on the physical handset that the old message disappeared. This is owner-attested handset evidence; installed package/versionCode was not independently read from that confirmation. The specific Android Toast symptom is CLOSED. Hosted Runtime identity remains NOT_PROVEN; Cloudflare account-wide Free/$0 remains PARTIAL_UNVERIFIED. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO. Strict $0; no production or external-service mutations.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1654,7 +1643,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7767847786,
+  "latest_issue_79_comment_id": 7768239696,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3246,7 +3235,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7767847786,
+  "latest_issue_comment_id": 7768239696,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4960,7 +4949,7 @@
     "issue_79_final_status_comment_id": 7712387302,
     "issue_79_final_status_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767847786",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768239696",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5079,7 +5068,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767847786",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768239696",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5120,8 +5109,8 @@
     "strict_zero_dollar": true
   },
   "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
-  "latest_report_path": "evidence/continuation/pr316-android-v1.0.37-final-release-acceptance-20261216.md",
-  "latest_report_sha256": "af808ea656336bf987eee441c74be1c71fac772adfc560592f4c7cf0848f37c1",
+  "latest_report_path": "evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md",
+  "latest_report_sha256": "2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5485,8 +5474,8 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "94a0189351ad1265e0072dd891501d636162f245",
-  "latest_report_sidecar_commit": "a1032deb3f84eeb07ca008ec768ac001df6c975b",
+  "latest_report_commit": "e74ba01f27ad528a02a0499792d40f21bd8322c3",
+  "latest_report_sidecar_commit": "a1b88524e915f44b8bd5a0596931834f44e03d81",
   "production_head_rechecked_after_records": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
   "documentation_only": true,
   "production_mutation": false,
@@ -5932,7 +5921,7 @@
       "issue_comment_id": 7705272404
     }
   },
-  "latest_issue_comment_before_snapshot": 7764878981,
+  "latest_issue_comment_before_snapshot": 7768239696,
   "android_v1_0_26_pr291_20261214": {
     "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
     "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
@@ -6620,7 +6609,7 @@
     "next_physical_confirmation": "Only after a future owner-signed public v1.0.37 release; do not request screenshots now."
   },
   "pr316_android_refresh_toast_20261216": {
-    "status": "PUBLIC_V1_0_37_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
+    "status": "CLOSED_AUTOMATED_ANDROID15_PASS_AND_OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
     "pr": 316,
     "branch": "fix/android-remove-retired-refresh-toast-20261216",
     "head": "6ceced13fa6dd20c16f450a6e8896dedb6f1abf2",
@@ -6680,7 +6669,7 @@
     "production_mutation": false,
     "public_release_created": false,
     "owner_signed_candidate": false,
-    "physical_handset_confirmation_pending": true,
+    "physical_handset_confirmation_pending": false,
     "strict_zero_dollar": true,
     "merged": true,
     "merge_sha": "17af0bf29b70543fd2424293fda1513eb648d7cc",
@@ -6757,9 +6746,48 @@
     "standalone_final_report_path": "evidence/continuation/pr316-android-v1.0.37-final-release-acceptance-20261216.md",
     "standalone_final_report_sha256": "af808ea656336bf987eee441c74be1c71fac772adfc560592f4c7cf0848f37c1",
     "issue_79_final_comment_id": 7767847786,
-    "issue_79_final_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767847786"
+    "issue_79_final_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767847786",
+    "physical_handset_confirmation": {
+      "status": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
+      "date": "2026-12-16",
+      "owner_statement": "تم تنفيذ المهمة بنجاح — اختفاء الرسالة القديمة.",
+      "outcome": "Legacy refresh-completion message no longer visible on the physical handset.",
+      "provenance": "Direct owner in-chat attestation after public v1.0.37 APK link was supplied.",
+      "independent_remote_inspection": false,
+      "installed_package_version_independently_read": false,
+      "screenshot_supplied": false,
+      "repeat_request_required": false
+    }
   },
-  "physical_handset_confirmation_after_v1_0_37": "PENDING_OWNER_CONFIRMATION",
+  "physical_handset_confirmation_after_v1_0_37": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
   "evidence_sync_commit": "d4163169d1cdce05cf7a5bc86aa08fd9a078508b",
-  "latest_report_sidecar_path": "evidence/continuation/pr316-android-v1.0.37-final-release-acceptance-20261216.md.sha256"
+  "latest_report_sidecar_path": "evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md.sha256",
+  "owner_physical_device_after_v1_0_37": {
+    "status": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
+    "date": "2026-12-16",
+    "owner_statement": "تم تنفيذ المهمة بنجاح — اختفاء الرسالة القديمة.",
+    "outcome": "Legacy refresh-completion message no longer visible on the physical handset.",
+    "provenance": "Direct owner in-chat attestation after public v1.0.37 APK link was supplied.",
+    "independent_remote_inspection": false,
+    "installed_package_version_independently_read": false,
+    "screenshot_supplied": false,
+    "repeat_request_required": false
+  },
+  "android_toast_physical_handset_confirmation_20261216": {
+    "status": "CLOSED_OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
+    "production_sha": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+    "public_release_tag": "android-v1.0.37",
+    "release_id": 484627695,
+    "apk_sha256": "155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840",
+    "android15_automated_status": "PASS",
+    "android15_job_id": 153347255683,
+    "startup_probe": "ABSENT",
+    "after_refresh_probe": "ABSENT",
+    "owner_confirmed_physical_outcome": "OLD_MESSAGE_ABSENT",
+    "installed_version_code": "NOT_INDEPENDENTLY_READ",
+    "no_repeat_needed": true,
+    "report_path": "evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md",
+    "report_sha256": "2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e"
+  },
+  "official_public_android_release": "android-v1.0.37"
 }
