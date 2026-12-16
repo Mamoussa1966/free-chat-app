@@ -538,9 +538,60 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
             has_touch=True,
         )
         page = context.new_page()
+        page.add_init_script(
+            """
+            document.addEventListener("DOMContentLoaded", () => {
+              const hosted = document.createElement("a");
+              hosted.id = "ai-council-test-hosted-badge";
+              hosted.href = "https://streamlit.io/";
+              hosted.textContent = "Hosted with Streamlit";
+              document.body.appendChild(hosted);
+
+              const docs = document.createElement("a");
+              docs.id = "ai-council-test-streamlit-docs-link";
+              docs.href = "https://docs.streamlit.io/";
+              docs.textContent = "Streamlit documentation";
+              document.body.appendChild(docs);
+
+              for (const [id, testId] of [
+                ["ai-council-test-account-actions", "stToolbarActions"],
+                ["ai-council-test-hosted-control", "stAppDeployButton"],
+                ["ai-council-test-manage-app", "stStatusWidget"]
+              ]) {
+                const control = document.createElement("div");
+                control.id = id;
+                control.setAttribute("data-testid", testId);
+                control.textContent = "Streamlit developer control";
+                document.body.appendChild(control);
+              }
+            }, { once: true });
+            """
+        )
         browser_diagnostics = _install_turnstile_browser_diagnostics(page)
         try:
             page.goto(authenticated_council_app, wait_until="domcontentloaded", timeout=30_000)
+            _wait_for_login_form(page)
+            page.wait_for_function(
+                """() => {
+                  const badge = document.querySelector("#ai-council-test-hosted-badge");
+                  return !!badge && getComputedStyle(badge).display === "none";
+                }""",
+                timeout=15_000,
+            )
+            assert page.locator("#ai-council-test-streamlit-docs-link").is_visible(), (
+                "The Hosted badge filter must not hide Streamlit documentation links."
+            )
+            page.wait_for_function(
+                """() => [
+                  "ai-council-test-account-actions",
+                  "ai-council-test-hosted-control",
+                  "ai-council-test-manage-app"
+                ].every(id => {
+                  const control = document.getElementById(id);
+                  return !!control && getComputedStyle(control).display === "none";
+                })""",
+                timeout=10_000,
+            )
             _sign_in(
                 page,
                 config["SUPABASE_TEST_USER_A_EMAIL"],

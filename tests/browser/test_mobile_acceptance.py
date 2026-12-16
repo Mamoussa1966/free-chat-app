@@ -286,26 +286,28 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert composer_panel_style["borderWidth"] >= 1, composer_panel_style
             print("COUNCIL_MAIN_ROOM_VISIBLE_DESIGN=PASS")
 
-            # Restore the owner's GitHub/source and hosted Streamlit controls while
-            # keeping them in the transparent header, outside the main conversation lane.
+            # Owner-facing app chrome must not expose Streamlit account/deploy controls.
             toolbar = page.locator('[data-testid="stToolbar"]')
             if toolbar.count():
                 assert toolbar.is_visible(), "Streamlit header must remain available for navigation."
             toolbar_actions = page.locator('[data-testid="stToolbarActions"]')
             if toolbar_actions.count():
-                action_items = toolbar_actions.locator("a, button, [role='button']")
-                if action_items.count():
-                    assert toolbar_actions.is_visible(), "GitHub/source controls must be visible when rendered inside the toolbar."
-                assert toolbar_actions.evaluate("(node) => getComputedStyle(node).pointerEvents") == "auto"
-                assert toolbar_actions.evaluate("(node) => getComputedStyle(node).visibility") == "visible"
+                assert not toolbar_actions.is_visible(), "Streamlit account/source controls must be hidden."
             deploy_button = page.locator('[data-testid="stAppDeployButton"]')
             if deploy_button.count():
-                assert deploy_button.is_visible(), "Hosted Streamlit deploy/account control must remain visible when rendered."
-                assert deploy_button.evaluate("(node) => getComputedStyle(node).pointerEvents") == "auto"
-                assert deploy_button.evaluate("(node) => getComputedStyle(node).visibility") == "visible"
+                assert not deploy_button.is_visible(), "Streamlit Hosted/deploy control must be hidden."
+            manage_app_widget = page.locator('[data-testid="stStatusWidget"]')
+            if manage_app_widget.count():
+                assert not manage_app_widget.is_visible(), "Community Cloud Manage app status widget must be hidden."
+            hosted_badge = page.locator('a[href^="https://streamlit.io"], a[href^="https://www.streamlit.io"]')
+            for badge_index in range(hosted_badge.count()):
+                assert not hosted_badge.nth(badge_index).is_visible(), "Community Cloud Hosted with Streamlit badge must be hidden."
             sidebar_toggle = page.locator('[data-testid="stExpandSidebarButton"]')
             if sidebar_toggle.count():
                 assert sidebar_toggle.is_visible(), "Sidebar toggle must remain visible."
+            global_revision = page.locator("#ai-council-main-room-ui-revision")
+            assert global_revision.count() == 1, "The UI revision must be emitted once at app-shell level."
+            assert global_revision.get_attribute("data-revision") == "council-main-room-v4-20261216"
             main_text = page.locator('[data-testid="stMain"] .block-container').inner_text()
             assert "Fork" not in main_text
             assert "بوابة الإصدار:" not in main_text
