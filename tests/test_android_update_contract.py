@@ -932,6 +932,46 @@ def test_streamlit_account_chrome_and_revision_marker_are_global_before_auth():
     assert source.count("ai-council-main-room-ui-revision") == 1
 
 
+def test_android_webview_hides_community_cloud_chrome_on_load_and_after_streamlit_mount():
+    activity = (
+        ROOT
+        / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    native_script = (
+        ROOT / "android/tools/verify_native_ui_refresh.py"
+    ).read_text(encoding="utf-8")
+
+    policy_start = activity.index("STREAMLIT_HOSTED_CHROME_POLICY_SCRIPT")
+    policy_end = activity.index("private WebView webView;", policy_start)
+    policy = activity[policy_start:policy_end]
+    for selector in (
+        "stToolbarActions",
+        "stAppDeployButton",
+        "stStatusWidget",
+        "hosted with streamlit",
+        "streamlit.io",
+    ):
+        assert selector in policy
+    assert "MutationObserver" in policy
+    assert "pointer-events" in policy
+    assert "visibility" in policy
+    assert "status=PASS" in policy
+
+    page_finish = activity.split("public void onPageFinished", 1)[1].split("@Override", 1)[0]
+    assert "applyNativeStreamlitChromePolicy(view, url)" in page_finish
+    dom_probe = activity.split("private void probeStreamlitDom", 1)[1].split(
+        "private void logCompatibilityPanelVisibility", 1
+    )[0]
+    assert "applyNativeStreamlitChromePolicy(targetView, checkedUrl)" in dom_probe
+    assert "STREAMLIT_HOSTED_CHROME_POLICY=" in activity
+
+    # Android refresh acceptance must require the native chrome policy. Missing
+    # server UI revision is reported separately and cannot masquerade as verified.
+    assert "STREAMLIT_HOSTED_CHROME_POLICY=(PASS|FAIL)" in native_script
+    assert 'report["hosted_chrome_policy"] = "PASS"' in native_script
+    assert '"NOT_PROVEN_NOT_PRESENT_IN_LIVE_DOM"' in native_script
+
+
 def test_native_refresh_button_supports_two_axis_drag_and_persists_position():
     activity = (
         ROOT
