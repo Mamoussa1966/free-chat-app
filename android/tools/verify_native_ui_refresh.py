@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = ROOT / "artifacts" / "android-emulator"
 REMOTE_UI = "/sdcard/ai-council-refresh-button-window.xml"
 LABEL = "تحديث التطبيق"
+LEGACY_REFRESH_TOAST_TEXT = "تمت إعادة تحميل الواجهة، لكن تعذر مقارنة بصمة الإصدار السابقة."
 TIMEOUT_SECONDS = 120
 
 
@@ -52,7 +53,14 @@ def find_refresh_button(validate_default_position: bool = True) -> tuple[int, in
         pulled = adb("pull", REMOTE_UI, str(local), timeout=15, check=False)
         if local.exists():
             try:
-                root = ET.fromstring(local.read_text(encoding="utf-8"))
+                hierarchy_text = local.read_text(encoding="utf-8")
+                if LEGACY_REFRESH_TOAST_TEXT in hierarchy_text:
+                    diagnostic = ARTIFACTS / "legacy-refresh-toast-startup.xml"
+                    diagnostic.write_text(hierarchy_text, encoding="utf-8")
+                    raise RuntimeError(
+                        "Retired refresh-completion Toast appeared during cold-start UI acceptance."
+                    )
+                root = ET.fromstring(hierarchy_text)
             except (ET.ParseError, OSError) as error:
                 last_observation = f"accessibility hierarchy not ready ({type(error).__name__})"
             else:
@@ -100,6 +108,19 @@ def find_refresh_button(validate_default_position: bool = True) -> tuple[int, in
         f"The native '{LABEL}' button did not become visible and enabled within "
         f"{TIMEOUT_SECONDS}s; last observation: {last_observation}."
     )
+
+def _assert_no_legacy_refresh_toast(stage: str) -> None:
+    """Capture the Android window tree and fail if the retired Toast is visible."""
+    local = ARTIFACTS / f"legacy-refresh-toast-{stage}.xml"
+    local.unlink(missing_ok=True)
+    adb("shell", "uiautomator", "dump", REMOTE_UI, timeout=20, check=False)
+    adb("pull", REMOTE_UI, str(local), timeout=15, check=False)
+    if not local.exists():
+        raise RuntimeError(f"Could not capture Android UI hierarchy for Toast check ({stage}).")
+    hierarchy_text = local.read_text(encoding="utf-8")
+    if LEGACY_REFRESH_TOAST_TEXT in hierarchy_text:
+        raise RuntimeError(f"Retired refresh-completion Toast appeared ({stage}).")
+
 
 def _bounds(node: dict[str, str]) -> tuple[int, int, int, int]:
     match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
@@ -217,11 +238,15 @@ def main() -> int:
         "status": "IN_PROGRESS",
         "hosted_chrome_policy": "NOT_REPORTED",
         "live_ui_revision": "NOT_PROVEN",
+        "legacy_refresh_toast_startup": "ABSENT",
+        "legacy_refresh_toast_after_refresh": "IN_PROGRESS",
     }
     adb("shell", "input", "tap", str(x), str(y))
     deadline = time.monotonic() + TIMEOUT_SECONDS
     final_log = ""
     while time.monotonic() < deadline:
+        _assert_no_legacy_refresh_toast("after-refresh")
+        report["legacy_refresh_toast_after_refresh"] = "ABSENT"
         final_log = adb("logcat", "-d", "-s", "AICouncilWebViewCompat:I", timeout=20, check=False)
         if "WEBVIEW_USER_REFRESH=STARTED" in final_log:
             policy_markers = re.findall(r"STREAMLIT_HOSTED_CHROME_POLICY=(PASS|FAIL)", final_log)
@@ -259,6 +284,8 @@ def main() -> int:
         encoding="utf-8",
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    if report["status"] == "PASS":
+        print("ANDROID_LEGACY_REFRESH_TOAST=ABSENT")
     if report["status"] != "PASS":
         raise RuntimeError(
             "Native UI refresh did not complete with a rendered page and an explicit verification outcome."
