@@ -215,6 +215,8 @@ def main() -> int:
         "drag_acceptance": drag_evidence,
         "tap_px": [x, y],
         "status": "IN_PROGRESS",
+        "hosted_chrome_policy": "NOT_REPORTED",
+        "live_ui_revision": "NOT_PROVEN",
     }
     adb("shell", "input", "tap", str(x), str(y))
     deadline = time.monotonic() + TIMEOUT_SECONDS
@@ -222,7 +224,9 @@ def main() -> int:
     while time.monotonic() < deadline:
         final_log = adb("logcat", "-d", "-s", "AICouncilWebViewCompat:I", timeout=20, check=False)
         if "WEBVIEW_USER_REFRESH=STARTED" in final_log:
-            if "WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE" in final_log and any(
+            policy_markers = re.findall(r"STREAMLIT_HOSTED_CHROME_POLICY=(PASS|FAIL)", final_log)
+            policy_status = policy_markers[-1] if policy_markers else "NOT_REPORTED"
+            refresh_outcome = any(
                 marker in final_log
                 for marker in (
                     "WEBVIEW_USER_REFRESH=UPDATED",
@@ -230,10 +234,23 @@ def main() -> int:
                     "WEBVIEW_USER_REFRESH=LOADED_CURRENT_REVISION_VERIFIED",
                     "WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED",
                 )
+            )
+            if (
+                "WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE" in final_log
+                and refresh_outcome
+                and policy_status == "PASS"
             ):
                 report["status"] = "PASS"
+                report["hosted_chrome_policy"] = "PASS"
+                report["live_ui_revision"] = (
+                    "VERIFIED"
+                    if "council-main-room-ui-revision" in final_log
+                    and "council-main-room-v4-20261216" in final_log
+                    else "NOT_PROVEN_NOT_PRESENT_IN_LIVE_DOM"
+                )
                 break
-            if "WEBVIEW_FRESH_NETWORK_LOAD=FAILED" in final_log or "WEBVIEW_FRESH_NETWORK_LOAD=TIMEOUT" in final_log:
+            if policy_status == "FAIL" or "WEBVIEW_FRESH_NETWORK_LOAD=FAILED" in final_log or "WEBVIEW_FRESH_NETWORK_LOAD=TIMEOUT" in final_log:
+                report["hosted_chrome_policy"] = policy_status
                 break
         time.sleep(2)
     (ARTIFACTS / "native-ui-refresh-logcat.txt").write_text(final_log, encoding="utf-8")

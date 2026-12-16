@@ -117,6 +117,48 @@ public final class MainActivity extends Activity {
                     + "for(var j=0;j<docs.length;j++){var n=docs[j].querySelector('#ai-council-main-room-ui-revision');"
                     + "if(n){return n.getAttribute('data-revision')||'';}}return '';})()";
 
+    private static final String STREAMLIT_HOSTED_CHROME_POLICY_SCRIPT =
+            "(function(){try{"
+                    + "var docs=[document];"
+                    + "try{for(var f=0;f<window.frames.length&&f<32;f++){"
+                    + "try{var frameDoc=window.frames[f].document;if(frameDoc){docs.push(frameDoc);}}catch(frameError){}}"
+                    + "}catch(frameListError){}"
+                    + "var result={targets:0,hidden:0,visible:0,observers:0};"
+                    + "var selector='[data-testid=stToolbarActions],[data-testid=stAppDeployButton],[data-testid=stStatusWidget]';"
+                    + "var hide=function(el){if(!el||!el.style){return;}el.style.setProperty('display','none','important');"
+                    + "el.style.setProperty('visibility','hidden','important');"
+                    + "el.style.setProperty('pointer-events','none','important');};"
+                    + "var isHostedLink=function(el){var host=(el.hostname||'').toLowerCase();"
+                    + "var label=(el.textContent||el.innerText||'').replace(/\\s+/g,' ').toLowerCase();"
+                    + "return host==='streamlit.io'||/(^|\\.)streamlit\\.io$/.test(host)||label.indexOf('hosted with streamlit')>=0;};"
+                    + "var applyForDocument=function(doc){"
+                    + "var nodes=doc.querySelectorAll(selector);"
+                    + "for(var i=0;i<nodes.length;i++){result.targets++;hide(nodes[i]);}"
+                    + "var candidates=doc.querySelectorAll('a[href],button,[role=button]');"
+                    + "for(var j=0;j<candidates.length;j++){if(isHostedLink(candidates[j])){result.targets++;hide(candidates[j]);}}"
+                    + "};"
+                    + "for(var d=0;d<docs.length;d++){(function(doc){var win=doc.defaultView||window;"
+                    + "var apply=function(){applyForDocument(doc);};apply();"
+                    + "if(doc.documentElement&&win.MutationObserver&&!win.__aiCouncilHostedChromeObserver){"
+                    + "var observer=new win.MutationObserver(function(){apply();});"
+                    + "observer.observe(doc.documentElement,{childList:true,subtree:true,attributes:true,"
+                    + "attributeFilter:['href','data-testid','aria-label','title']});"
+                    + "win.__aiCouncilHostedChromeObserver=observer;}"
+                    + "if(win.__aiCouncilHostedChromeObserver){result.observers++;}"
+                    + "})(docs[d]);}"
+                    + "for(var q=0;q<docs.length;q++){(function(doc){var win=doc.defaultView||window;"
+                    + "var nodes=doc.querySelectorAll(selector);"
+                    + "for(var n=0;n<nodes.length;n++){var style=win.getComputedStyle?win.getComputedStyle(nodes[n]):null;"
+                    + "if(style&&(style.display==='none'||style.visibility==='hidden')){result.hidden++;}else{result.visible++;}}"
+                    + "var candidates=doc.querySelectorAll('a[href],button,[role=button]');"
+                    + "for(var a=0;a<candidates.length;a++){if(isHostedLink(candidates[a])){"
+                    + "var linkStyle=win.getComputedStyle?win.getComputedStyle(candidates[a]):null;"
+                    + "if(linkStyle&&(linkStyle.display==='none'||linkStyle.visibility==='hidden')){result.hidden++;}else{result.visible++;}}}"
+                    + "})(docs[q]);}"
+                    + "return 'status='+(result.visible===0&&result.observers>0?'PASS':'FAIL')"
+                    + "+';targets='+result.targets+';hidden='+result.hidden+';visible='+result.visible+';observers='+result.observers;"
+                    + "}catch(error){return 'status=FAIL;error='+String(error);}})()";
+
     private WebView webView;
     private AndroidUpdateManager updateManager;
     private ProgressBar progressBar;
@@ -239,6 +281,22 @@ public final class MainActivity extends Activity {
             webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
         }
         Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_FRESH_NETWORK_LOAD=" + outcome);
+    }
+
+    private void applyNativeStreamlitChromePolicy(WebView targetView, String checkedUrl) {
+        if (targetView == null || checkedUrl == null || !checkedUrl.equals(currentMainFrameUrl)
+                || isFinishing()) {
+            return;
+        }
+        targetView.evaluateJavascript(STREAMLIT_HOSTED_CHROME_POLICY_SCRIPT, result -> {
+            if (webView != targetView || !checkedUrl.equals(currentMainFrameUrl) || isFinishing()) {
+                return;
+            }
+            boolean passed = result != null && result.contains("status=PASS");
+            Log.i(WEBVIEW_COMPAT_TAG,
+                    "STREAMLIT_HOSTED_CHROME_POLICY=" + (passed ? "PASS" : "FAIL")
+                            + ";details=" + String.valueOf(result));
+        });
     }
 
     private String parseJavascriptRevision(String result) {
@@ -878,6 +936,12 @@ public final class MainActivity extends Activity {
                 String pageHost = Uri.parse(url).getHost();
                 Log.i(WEBVIEW_COMPAT_TAG,
                         "WEBVIEW_MAIN_FRAME_FINISHED host=" + (pageHost == null ? "none" : pageHost));
+                if (getAppHost().equalsIgnoreCase(pageHost) && url.equals(currentMainFrameUrl)) {
+                    // Apply inside the top-level WebView document. This also reaches Community
+                    // Cloud chrome outside Streamlit's own app root, which an embedded component
+                    // cannot reliably access across the hosting frame boundary.
+                    applyNativeStreamlitChromePolicy(view, url);
+                }
                 progressBar.setProgress(100);
                 progressBar.setVisibility(View.GONE);
                 if (getAppHost().equals(Uri.parse(url).getHost())
@@ -1126,6 +1190,11 @@ public final class MainActivity extends Activity {
                             && domResult.contains("notFound=false");
                     boolean errorPage = domResult != null && domResult.contains("notFound=true");
                     if (rendered || errorPage || attempt >= 420) {
+                        if (rendered) {
+                            // Reapply after Streamlit's asynchronous React mount and verify that
+                            // no hosted chrome target remains visible in the rendered document.
+                            applyNativeStreamlitChromePolicy(targetView, checkedUrl);
+                        }
                         String outcome = rendered ? "COMPLETE" : (errorPage ? "FAILED" : "TIMEOUT");
                         finishFreshWebViewLoad(outcome);
                         finishUserInitiatedUiRefresh(rendered, domResult);
