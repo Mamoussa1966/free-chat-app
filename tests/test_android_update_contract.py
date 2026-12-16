@@ -921,6 +921,7 @@ def test_streamlit_account_chrome_and_revision_marker_are_global_before_auth():
 
     assert "stToolbarActions" in helper
     assert "stAppDeployButton" in helper
+    assert "stStatusWidget" in helper
     assert "display:none !important" in helper
     assert "visibility:hidden !important" in helper
     assert "ai-council-main-room-ui-revision" in helper
