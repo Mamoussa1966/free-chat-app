@@ -9,7 +9,7 @@
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "cca4aaeab2320c4062bb2c8a479f5faa836f887e",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7768239696,
+    "latest_issue_comment_before_this_snapshot": 7768430787,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -48,21 +48,23 @@
       },
       "no_production_mutation": true,
       "no_workflow_rerun_or_dispatch": true,
-      "strict_zero_dollar": true
+      "strict_zero_dollar": true,
+      "daily_automation_issue_comment_id": 7768430787,
+      "governance_evidence_commit": "191387ad12020448f9e5b02e398c0282f39aa289"
     },
-    "latest_issue_79_comment_before_this_snapshot": 7768239696,
+    "latest_issue_79_comment_before_this_snapshot": 7768430787,
     "baseline_update_commit": "5e705f3ef2dcc3d5b81afe77a9eaa75fa364fed0",
     "continuity_protocol_update_commit": "e14413b715d5af12284a48291bb63f63d920fd6f",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "50752e6bece5054c456a4cf7a99d0ddcafd1a17b",
-    "latest_issue_79_comment_id": 7768239696,
+    "latest_issue_79_comment_id": 7768430787,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md",
     "report_sha256": "fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266",
     "latest_issue_comment_before_snapshot": 7694515323,
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768239696",
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768430787",
     "latest_baseline_blob_sha_after_sync": "9233d8f939497832be1965d3e84213b9ddb18e49",
     "latest_continuity_protocol_blob_sha_after_sync": "7188aefeeb666714e7223994acd4ba3ae71a9de5",
     "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
@@ -1659,7 +1661,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7768239696,
+  "latest_issue_79_comment_id": 7768430787,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -1694,7 +1696,10 @@
     "cloudflare_handling": "Reuse latest recorded report; preserve PARTIAL_UNVERIFIED; no redundant account read; never infer zero cost or Free plan.",
     "memory_handling": "Do not claim personal-memory write unless actually confirmed; this automation is not authorized to write memory.",
     "prompt_change_only": true,
-    "no_schedule_change": true
+    "no_schedule_change": true,
+    "issue_79_checkpoint_id": 7768430787,
+    "governance_report_path": "evidence/continuation/20261216-ai-council-continuity-rules-and-daily-automation-update.md",
+    "governance_report_sha256": "43322781baf7b8d55f15b7c5bf3bd4a1a84071cd583ae00a226e34a8accaa86b"
   },
   "pr_169": {
     "status": "CLOSED_MERGED_POST_MERGE_CHECKS_SUCCESS",
@@ -3270,7 +3275,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7768239696,
+  "latest_issue_comment_id": 7768430787,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4984,7 +4989,7 @@
     "issue_79_final_status_comment_id": 7712387302,
     "issue_79_final_status_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768239696",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768430787",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5103,7 +5108,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768239696",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768430787",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5956,7 +5961,7 @@
       "issue_comment_id": 7705272404
     }
   },
-  "latest_issue_comment_before_snapshot": 7768239696,
+  "latest_issue_comment_before_snapshot": 7768430787,
   "android_v1_0_26_pr291_20261214": {
     "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
     "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
@@ -6859,5 +6864,8 @@
       "no_repeat_needed": true
     }
   },
-  "latest_issue_79_comment_before_snapshot": 7768239696
+  "latest_issue_79_comment_before_snapshot": 7768239696,
+  "latest_evidence_sync_commit": "191387ad12020448f9e5b02e398c0282f39aa289",
+  "latest_governance_issue_comment_id": 7768430787,
+  "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768430787"
 }
