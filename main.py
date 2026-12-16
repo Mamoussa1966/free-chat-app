@@ -7385,6 +7385,45 @@ def _render_global_shell_policy() -> None:
         "</style>"
         f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>"
     )
+    # Community Cloud injects its red Hosted with Streamlit badge outside the
+    # Streamlit app root. A same-origin component frame hides only its external
+    # streamlit.io link and watches for the host to reinsert it after reruns.
+    st.components.v1.html(
+        """
+        <script>
+        (() => {
+          const hideHostedBadge = () => {
+            try {
+              const doc = window.top.document;
+              for (const link of doc.querySelectorAll("a[href]")) {
+                try {
+                  const target = new URL(link.href, doc.location.href);
+                  if (target.hostname === "streamlit.io" || target.hostname === "www.streamlit.io") {
+                    link.style.setProperty("display", "none", "important");
+                  }
+                } catch (_error) {}
+              }
+            } catch (_error) {}
+          };
+          try {
+            const host = window.top;
+            const doc = host.document;
+            hideHostedBadge();
+            if (!host.__aiCouncilHostedBadgeObserver) {
+              host.__aiCouncilHostedBadgeObserver = new MutationObserver(hideHostedBadge);
+              host.__aiCouncilHostedBadgeObserver.observe(doc.documentElement, {
+                childList: true,
+                subtree: true
+              });
+            }
+          } catch (_error) {}
+        })();
+        </script>
+        """,
+        height=0,
+        width=0,
+        scrolling=False,
+    )
 
 
 def run_app() -> None:
