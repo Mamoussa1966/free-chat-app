@@ -5438,16 +5438,6 @@ def _render_main_room_shell() -> None:
             color: #fff !important;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
         }
-        /* Restore the owner's GitHub/source and hosted Streamlit account controls.
-           The transparent header remains above the fixed logo; re-enable pointer input
-           only on these controls so they remain clickable without blocking the page. */
-        div[data-testid="stToolbarActions"],
-        div[data-testid="stAppDeployButton"] {
-            visibility: visible !important;
-            opacity: 1 !important;
-            pointer-events: auto !important;
-            z-index: 1103 !important;
-        }
         #MainMenu {
             display: none !important;
         }
@@ -5667,7 +5657,6 @@ def _render_main_room_shell() -> None:
             }
         }
         </style>"""
-        f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>",
         width="stretch",
     )
 
@@ -7377,6 +7366,26 @@ def _render_public_runtime_identity_probe() -> bool:
     return True
 
 
+def _render_global_shell_policy() -> None:
+    """Hide hosted Streamlit account chrome and expose the UI revision on every app screen.
+
+    This must run before the authentication gate so the login/Turnstile screen and
+    authenticated Council room share the same chrome policy and refresh fingerprint.
+    """
+    st.html(
+        "<style>"
+        "[data-testid='stToolbarActions'],"
+        "[data-testid='stAppDeployButton']{"
+        "display:none !important;"
+        "visibility:hidden !important;"
+        "pointer-events:none !important;"
+        "}"
+        "#MainMenu{display:none !important;}"
+        "</style>"
+        f"<span id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden aria-hidden='true'></span>"
+    )
+
+
 def run_app() -> None:
     # This is the current Streamlit script-run timestamp, not the long-lived
     # Python server process birth time. It advances on each full app rerun.
@@ -7389,6 +7398,9 @@ def run_app() -> None:
     # provider setup, or any normal application lifecycle.
     if _render_public_runtime_identity_probe():
         return
+    # Apply hosted-shell chrome and the refresh fingerprint before Auth renders
+    # either the Turnstile/login screen or the authenticated Council room.
+    _render_global_shell_policy()
     # Supabase Auth is opt-in until the real Auth/PostgREST acceptance gate passes.
     auth_gate = ensure_supabase_auth(st)
     if auth_gate is False:
