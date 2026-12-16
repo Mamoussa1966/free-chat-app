@@ -46,7 +46,6 @@
     <string name="web_ui_refresh_not_ready">انتظر حتى تكتمل صفحة AI Council، ثم حاول التحديث مجددًا.</string>
     <string name="web_ui_refresh_updated">تم تحديث واجهة AI Council إلى أحدث إصدار منشور.</string>
     <string name="web_ui_refresh_current">تم تحديث الصفحة بنجاح. لا يوجد إصدار واجهة أحدث منشور حاليًا.</string>
-    <string name="web_ui_refresh_loaded_unverified">تمت إعادة تحميل الواجهة، لكن تعذر مقارنة بصمة الإصدار السابقة.</string>
     <string name="web_ui_refresh_loaded_verified">تمت إعادة تحميل الواجهة والتحقق من بصمتها الحالية؛ لا تتوفر بصمة سابقة للمقارنة.</string>
     <string name="web_ui_refresh_failed">تعذر التحقق من تحديث الواجهة. تحقق من الاتصال وحاول مرة أخرى.</string>
 </resources>
