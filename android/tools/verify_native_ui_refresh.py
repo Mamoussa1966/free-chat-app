@@ -227,6 +227,7 @@ def main() -> int:
                 for marker in (
                     "WEBVIEW_USER_REFRESH=UPDATED",
                     "WEBVIEW_USER_REFRESH=ALREADY_CURRENT",
+                    "WEBVIEW_USER_REFRESH=LOADED_CURRENT_REVISION_VERIFIED",
                     "WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED",
                 )
             ):
