@@ -536,23 +536,21 @@ public final class MainActivity extends Activity {
             Log.w(WEBVIEW_COMPAT_TAG, "WEBVIEW_USER_REFRESH=NOT_VERIFIED");
             Toast.makeText(this, R.string.web_ui_refresh_failed, Toast.LENGTH_LONG).show();
         } else if (currentRevision.isEmpty()) {
+            // A completed page reload is intentionally quiet. Preserve the diagnostic
+            // state without displaying a stale/unverified completion toast to the user.
             Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED");
-            Toast.makeText(this, R.string.web_ui_refresh_loaded_unverified, Toast.LENGTH_LONG).show();
         } else if (!uiRevisionBeforeUserRefresh.isEmpty()
                 && !uiRevisionBeforeUserRefresh.equals(currentRevision)) {
             Log.i(WEBVIEW_COMPAT_TAG,
                     "WEBVIEW_USER_REFRESH=UPDATED previous=" + uiRevisionBeforeUserRefresh
                             + " current=" + currentRevision);
-            Toast.makeText(this, R.string.web_ui_refresh_updated, Toast.LENGTH_LONG).show();
         } else if (!uiRevisionBeforeUserRefresh.isEmpty()) {
             Log.i(WEBVIEW_COMPAT_TAG,
                     "WEBVIEW_USER_REFRESH=ALREADY_CURRENT revision=" + currentRevision);
-            Toast.makeText(this, R.string.web_ui_refresh_current, Toast.LENGTH_LONG).show();
         } else {
             Log.i(WEBVIEW_COMPAT_TAG,
                     "WEBVIEW_USER_REFRESH=LOADED_CURRENT_REVISION_VERIFIED revision=" + currentRevision
                             + " previous_revision=NOT_AVAILABLE");
-            Toast.makeText(this, R.string.web_ui_refresh_loaded_verified, Toast.LENGTH_LONG).show();
         }
         uiRevisionBeforeUserRefresh = "";
         restoreRefreshButton();

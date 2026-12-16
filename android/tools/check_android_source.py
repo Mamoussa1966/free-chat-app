@@ -204,6 +204,23 @@ required_source_fragments = [
 for fragment in required_source_fragments:
     assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
 
+refresh_completion = source.split(
+    "private void finishUserInitiatedUiRefresh(", 1
+)[1].split("private void onUserRefreshClicked()", 1)[0]
+assert refresh_completion.count("Toast.makeText") == 1, (
+    "Only a genuine WebView refresh failure may produce a completion notification."
+)
+assert "R.string.web_ui_refresh_failed" in refresh_completion
+for completion_message in (
+    "web_ui_refresh_loaded_unverified",
+    "web_ui_refresh_updated",
+    "web_ui_refresh_current",
+    "web_ui_refresh_loaded_verified",
+):
+    assert f"R.string.{completion_message}" not in refresh_completion, (
+        f"Routine WebView refresh completion must remain silent: {completion_message}"
+    )
+
 assert "Gravity.TOP | Gravity.RIGHT" not in source, "Native refresh card must not remain in the upper-right corner."
 assert "addJavascriptInterface(" not in source, "Do not expose a JavaScript-to-native bridge."
 assert "webView.clearCache(" not in source, "A UI refresh must not clear WebView storage."

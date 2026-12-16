@@ -886,7 +886,18 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
     assert "WEBVIEW_USER_REFRESH=UPDATED" in activity
     assert "WEBVIEW_USER_REFRESH=ALREADY_CURRENT" in activity
     assert "WEBVIEW_USER_REFRESH=LOADED_CURRENT_REVISION_VERIFIED" in activity
-    assert "R.string.web_ui_refresh_loaded_verified" in activity
+    completion = activity.split("private void finishUserInitiatedUiRefresh(", 1)[1].split(
+        "private void onUserRefreshClicked()", 1
+    )[0]
+    assert completion.count("Toast.makeText") == 1
+    assert "R.string.web_ui_refresh_failed" in completion
+    for message_key in (
+        "web_ui_refresh_loaded_unverified",
+        "web_ui_refresh_updated",
+        "web_ui_refresh_current",
+        "web_ui_refresh_loaded_verified",
+    ):
+        assert f"R.string.{message_key}" not in completion
     assert "uiRevision='+encodeURIComponent(uiRevision)" in activity
 
     # Safety checks must also inspect same-origin Streamlit component frames; audio_input
