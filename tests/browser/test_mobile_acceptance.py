@@ -296,6 +296,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             deploy_button = page.locator('[data-testid="stAppDeployButton"]')
             if deploy_button.count():
                 assert not deploy_button.is_visible(), "Streamlit Hosted/deploy control must be hidden."
+            manage_app_widget = page.locator('[data-testid="stStatusWidget"]')
+            if manage_app_widget.count():
+                assert not manage_app_widget.is_visible(), "Community Cloud Manage app status widget must be hidden."
             sidebar_toggle = page.locator('[data-testid="stExpandSidebarButton"]')
             if sidebar_toggle.count():
                 assert sidebar_toggle.is_visible(), "Sidebar toggle must remain visible."
