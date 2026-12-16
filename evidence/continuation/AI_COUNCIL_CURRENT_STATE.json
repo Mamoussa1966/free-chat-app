@@ -7,7 +7,7 @@
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "6bcc932dc0e307821bd5f0b44bb6eeb0e398a9f0",
+    "baseline_blob_sha_before_this_snapshot": "cca4aaeab2320c4062bb2c8a479f5faa836f887e",
     "latest_issue_number": 79,
     "latest_issue_comment_before_this_snapshot": 7768239696,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
@@ -40,7 +40,7 @@
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-    "continuity_protocol_blob_sha": "3433508473ca24afc212ea3283944c1f2a6fbc75",
+    "continuity_protocol_blob_sha": "50752e6bece5054c456a4cf7a99d0ddcafd1a17b",
     "latest_issue_79_comment_id": 7768239696,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md",
@@ -2472,8 +2472,8 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "d4163169d1cdce05cf7a5bc86aa08fd9a078508b",
-  "continuity_protocol_update_commit": "d4163169d1cdce05cf7a5bc86aa08fd9a078508b",
+  "baseline_update_commit": "219f6caabafc5487455653b1c0836b4800568509",
+  "continuity_protocol_update_commit": "219f6caabafc5487455653b1c0836b4800568509",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
     "pr": 180,
@@ -6760,7 +6760,7 @@
     }
   },
   "physical_handset_confirmation_after_v1_0_37": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
-  "evidence_sync_commit": "d4163169d1cdce05cf7a5bc86aa08fd9a078508b",
+  "evidence_sync_commit": "219f6caabafc5487455653b1c0836b4800568509",
   "latest_report_sidecar_path": "evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md.sha256",
   "owner_physical_device_after_v1_0_37": {
     "status": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
