@@ -12411,3 +12411,61 @@ This section supersedes the earlier checkpoint that treated Android v1.0.34 as t
 Standalone evidence report: `evidence/continuation/pr313-native-webview-chrome-acceptance-20261216.md`.
 Report SHA-256: `a12a74ddb9b171ec33f1dc7da3338462771a43f7814a5223825fc762b5cf154e`.
 Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7764621867.
+
+---
+
+## FINAL AUTHORITATIVE UPDATE — PR #313, Android v1.0.35 published (2026-12-16 08:56 UTC)
+
+This section supersedes the immediately preceding PR #313 checkpoint above where it still describes the Production Android 15 upgrade as pending and v1.0.35 as unpublished.
+
+### Production Android 15 and public Release — COMPLETE
+
+- Production Android workflow #49757177174 completed SUCCESS on exact Production SHA `c98a8567d371e96899c9d47aaa9499ad7a1082c5`.
+- Owner-signed Release build job #153282784124 passed. Owner keystore preparation succeeded; Release lint/build, package identity, non-debuggable check, zipalign, APK signature and checksum all passed.
+- Production Android 15 emulator job #153284024789 completed SUCCESS. It installed the prior public owner-signed v1.0.34 and upgraded it in place to v1.0.35:
+  - `UPGRADE_SOURCE=android-v1.0.34_OWNER_SIGNED`
+  - `IN_PLACE_UPDATE=android-v1.0.34_TO_android-v1.0.35_PASS`
+  - network validation and native Streamlit-host DNS PASS
+  - MainActivity top-resumed/window-drawn PASS
+  - Streamlit DOM acceptance PASS
+  - native WebView refresh PASS
+  - background pause/foreground refresh/fresh network load PASS
+  - WorkManager periodic update registration PASS
+  - APK install/relaunch PASS.
+- Production Android 15 evidence artifact #16979618166, outer SHA-256 `92d10023a6fccd936076df8fcae417d7807b272d6e126eb55c27bfd5d6819977`.
+- Production native refresh result: `hosted_chrome_policy=PASS`; `targets=3;hidden=3;visible=0;observers=2`; horizontal/vertical button drag and position persistence PASS. The first-view Android 15 screenshot confirms the previously visible purple Community Cloud status widget and red Hosted badge are absent from the WebView.
+- The Streamlit shell still reports an empty UI revision marker; `live_ui_revision=NOT_PROVEN_NOT_PRESENT_IN_LIVE_DOM` remains a separate hosting/runtime identity residual. The native WebView chrome suppression is proven and does not depend on an independent Python Runtime SHA attestation.
+
+### Official immutable Android v1.0.35 Release — PUBLISHED
+
+- GitHub Release ID `484502557`; tag `android-v1.0.35`; published `2026-12-16T08:55:58Z`.
+- Public URL: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.35.
+- `draft=false`; `prerelease=false`; `immutable=true`; target commit is exact Production SHA `c98a8567...`.
+- Package `com.mamoussa.aicouncil`; version 1.0.35 / versionCode 35; min API 23.
+- Owner certificate SHA-256 `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`.
+- APK asset ID #889560694; 2,208,462 bytes; SHA-256 `e13c1fc2e24d947552a8ac7bea96cb65c9fbff1f802daf5f00653d12f913a3e1`.
+- Checksum asset ID #889560697; app icon asset ID #889560690.
+- Direct official APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.35/app-debug.apk.
+
+### Post-release Android updater checks — IN PROGRESS
+
+Two automatic Production post-release workflows were triggered from successful Production APK workflow #49757177174 and exact Production SHA `c98a8567...`:
+
+- Android 10/API 29 in-app updater and PackageInstaller acceptance: run #49758307346 / job #153286571790 — IN_PROGRESS. It exercises actual release discovery, checksum/signer verification, explicit install consent and PackageInstaller path.
+- Android API 23 automatic updater acceptance: run #49758307120 / job #153286570898 — IN_PROGRESS. It verifies the in-app/background automatic update path.
+
+Do not mark either PASS until their final result and artifacts prove the target version installed/relaunched, explicit PackageInstaller user consent where applicable, and background scheduling/worker assertions. The PR-only Android10 diagnostic #49755679280 remains an infrastructure failure from ADB daemon startup and Maven/Gradle HTTP 429; no signer mismatch was reported. It is superseded by the above actual Production updater tests and must not be repeated.
+
+### Other Production checks and safety
+
+- AI Council CI #49757178250 SUCCESS.
+- HOTFIX164.15 #49757177976 SUCCESS.
+- HOTFIX164.16 #49757177406 SUCCESS.
+- HOTFIX164.17 #49757177436 SUCCESS.
+- Catalog visual #49757177741 SUCCESS.
+- Strict $0. No provider inference/API calls, paid operations, Cloudflare/Worker/DNS/TLS, secrets, permissions, billing, Supabase Production Auth/RLS/database, or user-data changes occurred.
+- Owner release decision `PUBLIC BETA — GO` is unchanged and remains distinct from technical evidence.
+- Streamlit Python Runtime SHA/source-bundle remains NOT_PROVEN from the anonymous probe. PR #313 did not change Python/Streamlit source; the native Android WebView policy proves host chrome suppression separately.
+- Standalone report: `evidence/continuation/pr313-native-webview-chrome-acceptance-20261216.md`.
+- Updated report SHA-256: `0a01e22b775293c52f8532be281a31c930cefbdc6e94abef576fbbdb4d61f411`.
+- Latest Issue #79 checkpoint: #7764878981 — https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7764878981.
