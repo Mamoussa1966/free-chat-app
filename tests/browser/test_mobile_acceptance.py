@@ -307,7 +307,25 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 assert sidebar_toggle.is_visible(), "Sidebar toggle must remain visible."
             global_revision = page.locator("#ai-council-main-room-ui-revision")
             assert global_revision.count() == 1, "The UI revision must be emitted once at app-shell level."
-            assert global_revision.get_attribute("data-revision") == "council-main-room-v4-20261216"
+            assert global_revision.get_attribute("data-revision") == "council-main-room-v5-20261216"
+            # Match Android's native WebView query path rather than relying
+            # only on Playwright's locator traversal across DOM boundaries.
+            direct_dom_revision = page.evaluate("""() => {
+                var docs = [document];
+                for (var frameIndex = 0; frameIndex < window.frames.length && frameIndex < 32; frameIndex++) {
+                    try {
+                        var frameDoc = window.frames[frameIndex].document;
+                        if (frameDoc) docs.push(frameDoc);
+                    } catch (_error) {}
+                }
+                for (var docIndex = 0; docIndex < docs.length; docIndex++) {
+                    var marker = docs[docIndex].querySelector("#ai-council-main-room-ui-revision");
+                    if (marker) return marker.getAttribute("data-revision") || "";
+                }
+                return "";
+            }""")
+            assert direct_dom_revision == "council-main-room-v5-20261216", direct_dom_revision
+            print("COUNCIL_GLOBAL_UI_REVISION_DIRECT_DOM=PASS")
             main_text = page.locator('[data-testid="stMain"] .block-container').inner_text()
             assert "Fork" not in main_text
             assert "بوابة الإصدار:" not in main_text
