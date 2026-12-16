@@ -12723,3 +12723,56 @@ This update closes the last owner-side confirmation for the retired refresh-comp
 Standalone owner-confirmation report: `evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md`; SHA-256 `2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e`.
 Latest Issue #79 owner-confirmation checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7768239696.
 
+---
+
+## FINAL OPERATING CONTRACT UPDATE — Continuity, anti-loop and daily follow-up (2026-12-16)
+
+This section records the owner's explicit rules for all future AI Council continuations. It supersedes older or weaker follow-up wording wherever they conflict.
+
+### Mandatory session-start order
+1. Read `evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md`.
+2. Read `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json`, including the owner-action ledger, closed gates and no-repeat guards.
+3. Read this authoritative Baseline.
+4. Read Issue #79 comments and identify the newest actual owner/project comment by timestamp and ID.
+5. Re-read live protected Production HEAD, then only relevant open PRs, reviews/review threads and exact-SHA CI/workflow evidence.
+6. Review the latest already-recorded Cloudflare/account evidence; do not rerun a successful account read merely to obtain a newer timestamp.
+7. Check recent conversation and the owner-action ledger before proposing any owner action.
+
+### Nine mandatory rules
+1. Never reopen a CLOSED/PASS gate absent new authoritative, scope-matching regression evidence or an explicit owner request.
+2. Never request information, files, screenshots, logs, IDs, SHAs, versions, settings or decisions already supplied for the same scope.
+3. Never rerun a successful test/workflow without a concrete technical reason: relevant source/config/input change, failed gate requiring correction, or reproducible regression. A newer timestamp alone is not a reason.
+4. Never present unrelated historical PRs, superseded findings, old failures, closed gates or completed work as pending.
+5. Never turn old history into current action items.
+6. Never mutate Production, merge, deploy, publish/rebuild an APK, dispatch/rerun workflows, or change DB/Auth/RLS, Worker/traffic, billing, secrets, permissions, DNS/TLS or account settings without explicit authorization for the exact bounded operation and target.
+7. Show only material deltas since the newest synchronized checkpoint; do not repeat project history.
+8. Preserve exact PR/commit/Production SHA, workflow/run/job/artifact, release/version, signer and SHA-256 identifiers, with provenance and owner-attestation boundaries.
+9. Strict `$0`; never infer PASS, Free plan, zero cost or successful deployment from missing data, 403/404, empty rows or workflow-level SUCCESS alone.
+
+### Three evidence levels
+- Personal continuity is supplemental and may be claimed only when a supported memory write actually succeeds.
+- Permanent GitHub records for a material owner-authorized delta: this Baseline, Current State JSON and one matching newest Issue #79 comment.
+- A separate result report bound to the exact inspected Production commit, with SHA-256 and a `.sha256` sidecar, linked from the Baseline and Issue #79. Keep evidence-only commits distinct from Production commits.
+
+### Daily automation contract
+- Existing task: `AI Council Daily Progress`, automation ID `6b13ea528fa081918aa532e69c381463`.
+- Prompt updated successfully on `2026-12-16T11:02:42.987511Z`.
+- Daily / Asia-Riyadh / flexible schedule, enabled state and report-only boundary preserved; next scheduled run returned by the automation service: `2026-12-17T09:00:00+03:00`.
+- The daily task must follow the mandatory read order, compare only material deltas, reuse exact-SHA PASS evidence, and stop with “no material delta” when nothing changed. It must not write GitHub, memory, branches, PRs, workflows or user data.
+
+### Current closed Android Toast outcome retained as a no-repeat example
+- PR #316 merged to Production at `17af0bf29b70543fd2424293fda1513eb648d7cc`; public owner-signed `android-v1.0.37`, release #484627695.
+- APK SHA-256: `155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840`.
+- Android 15 Production in-place upgrade job #153347255683 passed; startup and post-refresh legacy Toast checks both ABSENT.
+- Owner confirmed on the physical handset: “تم تنفيذ المهمة بنجاح — اختفاء الرسالة القديمة.” This is owner-attested physical outcome; installed package versionCode was not independently read from that message.
+- Specific Toast issue is CLOSED. No further screenshot request, version interrogation, installation request, release, patch or test is pending unless the owner reports a concrete recurrence.
+
+### Unchanged independent classifications
+- Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+- Hosted Streamlit Runtime identity remains `NOT_PROVEN`.
+- Latest recorded Cloudflare account report remains `PARTIAL_UNVERIFIED`; no new read occurred. Do not infer zero charges or reopen G9.
+- This operating-contract update is evidence/documentation only; it does not change Production source or configuration.
+
+Standalone report: `evidence/continuation/20261216-ai-council-continuity-rules-and-daily-automation-update.md`; SHA-256 `43322781baf7b8d55f15b7c5bf3bd4a1a84071cd583ae00a226e34a8accaa86b`.
+Latest Issue #79 checkpoint before this synchronization: #7768239696.
+

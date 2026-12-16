@@ -933,3 +933,45 @@ Read this Continuity Protocol and `evidence/continuation/AI_COUNCIL_CURRENT_STAT
 ### Continuation rule
 For this specific Toast symptom, no further release, source patch, emulator test, CI rerun, screenshot request or device version interrogation is pending. Treat the physical outcome as owner-confirmed and closed. Reopen only if the owner reports a concrete recurrence on the real handset or new contradictory evidence appears.
 
+---
+
+## 2026-12-16 — Owner-mandated continuation and anti-loop protocol; daily task refreshed
+
+### Mandatory start order
+1. Read this Continuity Protocol.
+2. Read `evidence/continuation/AI_COUNCIL_CURRENT_STATE.json`.
+3. Read the authoritative Baseline.
+4. Read all Issue #79 comments and identify the newest actual owner/project checkpoint by timestamp/ID.
+5. Verify live Production HEAD, then relevant open PRs/reviews/review threads and exact-SHA CI/workflows.
+6. Review latest already-recorded Cloudflare/account evidence without rerunning successful reads just for freshness.
+7. Check user-action ledger and recent conversation before proposing an action.
+
+### The nine owner rules
+1. Do not reopen CLOSED/PASS gates without new authoritative scope-matching regression evidence or explicit owner request.
+2. Do not ask again for supplied information/files/screenshots/logs/IDs/SHAs/versions/settings/decisions for the same scope.
+3. Do not rerun successful tests without a concrete technical reason: relevant source/config/input change, failed gate requiring correction, or reproducible regression. A newer timestamp alone is not a reason.
+4. Do not present unrelated historical PRs, superseded findings, old failures, closed gates or completed work as pending.
+5. Do not turn old history into current action items.
+6. No Production mutation, merge, deploy, APK rebuild/publication, workflow dispatch/rerun, DB/Auth/RLS, Worker/traffic, billing, secrets, permissions, DNS/TLS or account change without explicit authorization naming the bounded operation and target.
+7. Report only material deltas since the latest synchronized checkpoint.
+8. Preserve exact evidence identifiers and provenance, including commit/PR/run/job/artifact/release/version/SHA-256; distinguish owner-attested from independently inspected facts.
+9. Strict $0; never infer zero charges, Free plan, PASS or deployment from incomplete/missing data, 403/404, empty rows or workflow-level SUCCESS.
+
+### Three durable evidence layers
+- Personal memory is supplemental; claim it only after a genuine supported memory write succeeds.
+- For material authorized changes, synchronize Baseline + Current State + matching newest Issue #79 comment.
+- Keep a separate exact-Production-SHA-bound result report with SHA-256 sidecar; link from Baseline and Issue #79. Keep evidence commits separate from Production commits.
+
+### Existing daily follow-up task
+- `AI Council Daily Progress`; automation ID `6b13ea528fa081918aa532e69c381463`.
+- Prompt successfully updated on 2026-12-16 at `2026-12-16T11:02:42.987511Z`.
+- Existing DAILY / Asia-Riyadh / flexible schedule remains enabled; no schedule, timezone, cadence or thread-mode change. Next run: `2026-12-17T09:00:00+03:00`.
+- Daily automation remains report-only/read-only; it must not write GitHub or memory, create branches/PRs, trigger workflows or mutate data. It reports only new deltas, and returns no-material-delta when nothing materially changed.
+
+### Closed defect example — Android legacy refresh Toast
+PR #316, Production SHA `17af0bf29b70543fd2424293fda1513eb648d7cc`, public owner-signed Android `v1.0.37` release #484627695 and APK SHA-256 `155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840` are closed evidence. Production Android 15 in-place upgrade #153347255683 passed; startup and post-refresh Toast probes are ABSENT. The owner subsequently confirmed the message disappeared on the physical handset. This is owner attestation, not independent package-version interrogation. No more screenshot/version request, retest or follow-up is due unless a concrete recurrence is reported.
+
+Keep owner decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS unchanged. Hosted Runtime remains NOT_PROVEN. Cloudflare account Free/$0 remains PARTIAL_UNVERIFIED; do not infer zero cost or rerun old reads. Strict $0. No Production or account mutation.
+
+Standalone governance report: `evidence/continuation/20261216-ai-council-continuity-rules-and-daily-automation-update.md`; SHA-256 `43322781baf7b8d55f15b7c5bf3bd4a1a84071cd583ae00a226e34a8accaa86b`.
+

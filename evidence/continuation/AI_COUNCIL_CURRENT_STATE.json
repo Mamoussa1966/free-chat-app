@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-16",
-  "snapshot_version": "2026-12-16.22",
-  "purpose": "Record owner-confirmed physical handset disappearance of the retired Android refresh Toast after public v1.0.37; close PR #316's specific handset symptom while preserving independent Runtime and Cloudflare residuals.",
+  "snapshot_version": "2026-12-16.23",
+  "purpose": "Record owner-mandated continuation rules, update the existing daily AI Council Progress automation prompt, and preserve the no-repeat/closed-gate contract.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
@@ -18,21 +18,37 @@
       "production_branch": "gitops-v0.4-final",
       "production_head": "17af0bf29b70543fd2424293fda1513eb648d7cc",
       "production_branch_verified_from_github_branch_ref": true,
-      "pr": 316,
-      "pr_state": "CLOSED_MERGED",
-      "merge_sha": "17af0bf29b70543fd2424293fda1513eb648d7cc",
-      "release": "android-v1.0.37",
-      "release_id": 484627695,
-      "android15_production_job_id": 153347255683,
+      "pr316_state": "CLOSED_MERGED",
+      "pr316_merge_sha": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+      "public_android_release": "android-v1.0.37",
+      "public_release_id": 484627695,
+      "android15_job_id": 153347255683,
       "android15_status": "SUCCESS",
-      "owner_handset_result": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
-      "owner_confirmation": "تم تنفيذ المهمة بنجاح — اختفاء الرسالة القديمة.",
-      "device_version_metadata": "NOT_INDEPENDENTLY_READ_IN_CONFIRMATION",
-      "report_path": "evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md",
-      "report_sha256": "2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e",
-      "strict_zero_dollar": true,
+      "physical_handset_toast_outcome": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
+      "physical_handset_report_sha256": "2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e",
+      "merge_sha_checks": {
+        "ai_council_ci": 49775841365,
+        "catalog_visual": 49775841382,
+        "hotfix16415": 49775841375,
+        "hotfix16416": 49775841416,
+        "hotfix16417": 49775841617,
+        "all": "SUCCESS"
+      },
+      "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
+      "daily_automation_prompt_update": "SUCCESS",
+      "daily_automation_prompt_updated_at": "2026-12-16T11:02:42.987511Z",
+      "daily_automation_schedule": "UNCHANGED_DAILY_ASIA_RIYADH_FLEXIBLE_ENABLED_REPORT_ONLY",
+      "daily_automation_next_run": "2026-12-17T09:00:00+03:00",
+      "latest_recorded_cloudflare_report": {
+        "run_id": 48369330374,
+        "production_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+        "report_status": "PARTIAL_UNVERIFIED",
+        "account_wide_free_or_zero_dollar": "NOT_INDEPENDENTLY_VERIFIED",
+        "new_cloudflare_read_performed": false
+      },
       "no_production_mutation": true,
-      "no_workflow_rerun_or_dispatch": true
+      "no_workflow_rerun_or_dispatch": true,
+      "strict_zero_dollar": true
     },
     "latest_issue_79_comment_before_this_snapshot": 7768239696,
     "baseline_update_commit": "5e705f3ef2dcc3d5b81afe77a9eaa75fa364fed0",
@@ -1411,7 +1427,7 @@
     "current_closed_task": "android_version_badge_live_confirmation_20261214",
     "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24"
   },
-  "current_user_visible_summary": "PR #316 is merged at Production SHA 17af0bf29b70543fd2424293fda1513eb648d7cc. Public owner-signed Android v1.0.37 is released. Production Android 15 owner-signed in-place upgrade PASS; startup and post-refresh legacy Toast probes ABSENT. The owner has now confirmed on the physical handset that the old message disappeared. This is owner-attested handset evidence; installed package/versionCode was not independently read from that confirmation. The specific Android Toast symptom is CLOSED. Hosted Runtime identity remains NOT_PROVEN; Cloudflare account-wide Free/$0 remains PARTIAL_UNVERIFIED. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO. Strict $0; no production or external-service mutations.",
+  "current_user_visible_summary": "Owner's permanent AI Council continuity contract is explicitly codified: read Continuity Protocol → Current State → Baseline → newest Issue #79 comment → relevant live evidence; never reopen closed gates, repeat supplied questions or successful tests without a real reason, turn history into pending tasks, or mutate Production without exact operation authorization; report only new deltas and preserve exact identifiers. Existing AI Council Daily Progress automation ID 6b13ea528fa081918aa532e69c381463 prompt was updated successfully; DAILY Asia/Riyadh flexible schedule remains enabled and report-only. PR #316 Android Toast issue remains CLOSED after public v1.0.37, Android 15 PASS and owner-confirmed handset disappearance. Personal-memory write was not confirmed in this session; do not claim it was saved. Cloudflare latest recorded classification remains PARTIAL_UNVERIFIED; G9 closed and owner decision PUBLIC BETA — GO unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1648,18 +1664,37 @@
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
     "status": "ACTIVE_REPORT_ONLY_DAILY_ASIA_RIYADH",
-    "schedule": "DAILY — Asia/Riyadh",
-    "next_run_time": "2026-12-14T09:00:00+03:00",
-    "prompt_updated_on": "2026-12-14",
-    "owner_confirmed_closures_included": true,
+    "schedule": "DAILY — Asia/Riyadh — flexible",
+    "cadence": "DAILY",
+    "timezone": "Asia/Riyadh",
+    "enabled": true,
     "report_only": true,
-    "prompt_refresh": "Existing nine owner-mandated rules reaffirmed and clarified: mandatory read order; never reopen closed gates; no repeated user requests; no successful retests without concrete cause; no unrelated historical backlog; exact-operation Production authorization; never promote old history into current work; delta-only reporting; exact evidence identifiers. Added explicit closed owner-confirmed 1.0.24 live badge checkpoint and instruction not to request screenshot/reinstall/retest.",
-    "last_instruction_refresh": "Updated existing automation prompt only; existing DAILY / Asia-Riyadh schedule and enabled report-only boundary preserved.",
-    "prompt_updated_after_phase2": true,
-    "prompt_updated_after_phase5": true,
-    "prompt_updated_at_utc": "2026-12-10T19:14:21.098344Z",
+    "prompt_updated_on": "2026-12-16",
+    "prompt_updated_at_utc": "2026-12-16T11:02:42.987511Z",
+    "prompt_update_result": "SUCCESS",
     "schedule_changed": false,
-    "enabled": true
+    "next_run_time": "2026-12-17T09:00:00+03:00",
+    "mandatory_read_order": [
+      "Continuity Protocol",
+      "Current State",
+      "Authoritative Baseline",
+      "Newest actual Issue #79 comment",
+      "Live Production HEAD and relevant exact-SHA PR/review/CI evidence"
+    ],
+    "enforcement": [
+      "Never reopen closed gates absent new scope-matching regression or explicit owner request.",
+      "Never ask again for supplied information.",
+      "Never rerun successful tests absent concrete technical cause.",
+      "Never present unrelated historical or completed work as pending.",
+      "Never convert old history to current actions.",
+      "No Production mutation without explicit operation-specific authorization.",
+      "Delta-only reporting.",
+      "Preserve exact IDs, versions, SHAs and evidence provenance."
+    ],
+    "cloudflare_handling": "Reuse latest recorded report; preserve PARTIAL_UNVERIFIED; no redundant account read; never infer zero cost or Free plan.",
+    "memory_handling": "Do not claim personal-memory write unless actually confirmed; this automation is not authorized to write memory.",
+    "prompt_change_only": true,
+    "no_schedule_change": true
   },
   "pr_169": {
     "status": "CLOSED_MERGED_POST_MERGE_CHECKS_SUCCESS",
@@ -5108,9 +5143,9 @@
     "no_production_mutation": true,
     "strict_zero_dollar": true
   },
-  "personal_memory_write": "NOT_AVAILABLE_IN_THIS_SESSION; durable repo protocol, state, baseline, Issue #79 and SHA-256 report updated; no manual personal-memory write claimed.",
-  "latest_report_path": "evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md",
-  "latest_report_sha256": "2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e",
+  "personal_memory_write": "NOT_CONFIRMED_UNAVAILABLE_IN_THIS_SESSION; no personal-memory write claimed. Durable GitHub records and SHA-256 report are being synchronized; owner may start a new conversation to request a supported personal-memory save.",
+  "latest_report_path": "evidence/continuation/20261216-ai-council-continuity-rules-and-daily-automation-update.md",
+  "latest_report_sha256": "43322781baf7b8d55f15b7c5bf3bd4a1a84071cd583ae00a226e34a8accaa86b",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5474,8 +5509,8 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "e74ba01f27ad528a02a0499792d40f21bd8322c3",
-  "latest_report_sidecar_commit": "a1b88524e915f44b8bd5a0596931834f44e03d81",
+  "latest_report_commit": "2cf363e355861a0dad287a80d288f44a5eae46cc",
+  "latest_report_sidecar_commit": "df6f1f5b0cfd85a408d072418d81b5b2c5f766a6",
   "production_head_rechecked_after_records": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
   "documentation_only": true,
   "production_mutation": false,
@@ -6761,7 +6796,7 @@
   },
   "physical_handset_confirmation_after_v1_0_37": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
   "evidence_sync_commit": "219f6caabafc5487455653b1c0836b4800568509",
-  "latest_report_sidecar_path": "evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md.sha256",
+  "latest_report_sidecar_path": "evidence/continuation/20261216-ai-council-continuity-rules-and-daily-automation-update.md.sha256",
   "owner_physical_device_after_v1_0_37": {
     "status": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
     "date": "2026-12-16",
@@ -6789,5 +6824,40 @@
     "report_path": "evidence/continuation/pr316-android-v1.0.37-physical-handset-confirmation-20261216.md",
     "report_sha256": "2dab0fe64258c6a79caab4a28d1548ab4878aa4b71e2d3c2fc9b213c6c685e3e"
   },
-  "official_public_android_release": "android-v1.0.37"
+  "official_public_android_release": "android-v1.0.37",
+  "owner_mandated_continuation_rules_20261216": {
+    "status": "AUTHORITATIVE_OWNER_INSTRUCTION",
+    "session_start_order": [
+      "Continuity Protocol",
+      "Current State JSON",
+      "Authoritative Baseline",
+      "Newest actual Issue #79 comment",
+      "Live Production HEAD and only relevant PR/review/CI/Cloudflare evidence"
+    ],
+    "rules": {
+      "never_reopen_closed_gates_without_scope_matching_new_regression_or_explicit_owner_request": true,
+      "never_request_information_already_supplied": true,
+      "never_repeat_successful_tests_without_concrete_technical_reason": true,
+      "never_present_unrelated_historical_items_as_pending": true,
+      "never_convert_old_history_into_current_actions": true,
+      "never_mutate_production_without_operation_specific_authorization": true,
+      "delta_only_reporting": true,
+      "preserve_exact_identifiers_and_evidence_provenance": true,
+      "strict_zero_dollar": true
+    },
+    "three_evidence_levels": [
+      "Personal memory only if a supported write succeeds; never claim otherwise.",
+      "Baseline + Current State + matching newest Issue #79 comment for material owner-authorized changes.",
+      "Standalone report bound to exact inspected Production SHA, SHA-256 sidecar, linked from Baseline and Issue #79."
+    ],
+    "android_toast_case": {
+      "status": "CLOSED_AUTOMATED_AND_OWNER_CONFIRMED",
+      "pr": 316,
+      "production_sha": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+      "release": "android-v1.0.37",
+      "physical_handset_outcome": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
+      "no_repeat_needed": true
+    }
+  },
+  "latest_issue_79_comment_before_snapshot": 7768239696
 }
