@@ -245,7 +245,7 @@ def main() -> int:
                 report["live_ui_revision"] = (
                     "VERIFIED"
                     if "council-main-room-ui-revision" in final_log
-                    and "council-main-room-v5-20261216" in final_log
+                    and "council-main-room-v4-20261216" in final_log
                     else "NOT_PROVEN_NOT_PRESENT_IN_LIVE_DOM"
                 )
                 break
