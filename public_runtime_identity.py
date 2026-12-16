@@ -11,7 +11,7 @@ import hotfix16430_deployment_attestation as attestation
 
 
 SCHEMA = "ai-council-public-runtime-identity/v1"
-MAIN_ROOM_UI_REVISION = "council-main-room-v5-20261216"
+MAIN_ROOM_UI_REVISION = "council-main-room-v4-20261216"
 
 
 def build_public_runtime_identity(root: Path | str | None = None) -> dict:
