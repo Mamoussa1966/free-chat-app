@@ -843,3 +843,30 @@ Standalone report: `evidence/continuation/20261214-android-version-badge-live-co
 - Strict $0. No provider inference/API calls, paid tools, Cloudflare/Worker/DNS/TLS, secrets, permissions, billing, Supabase Production/Auth/RLS/database or user-data mutations.
 - Keep owner decision `PUBLIC BETA — GO` separate from technical gate status. Keep Streamlit Runtime SHA/source-bundle as NOT_PROVEN; do not make changes to hosting privacy/access policy to force anonymous runtime attestation.
 - Report only new deltas. Do not ask the owner to repeat screenshots or previously completed steps.
+
+---
+
+## 2026-12-16 — PR #313 merged; Android v1.0.35 published
+
+### Production state
+- Production branch `gitops-v0.4-final` is at `c98a8567d371e96899c9d47aaa9499ad7a1082c5`; PR #313 is CLOSED/MERGED. Do not recreate or re-merge it.
+- Native WebView host chrome suppression is implemented and confirmed on Android 15; old v1.0.34 false-positive acceptance has been corrected.
+- Production Android APK workflow #49757177174 and Android 15 emulator job #153284024789 completed SUCCESS. The evidence proves an owner-signed in-place update from Android v1.0.34 to v1.0.35, plus `targets=3;hidden=3;visible=0;observers=2`, native refresh PASS, horizontal/vertical button drag and position persistence PASS, DOM/network/foreground/background/WorkManager/launch PASS.
+- Official immutable, non-draft, non-prerelease public GitHub Release `android-v1.0.35` is now PUBLISHED: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.35.
+- VersionCode 35; package `com.mamoussa.aicouncil`; APK SHA-256 `e13c1fc2e24d947552a8ac7bea96cb65c9fbff1f802daf5f00653d12f913a3e1`; owner certificate SHA-256 `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`.
+- Do not provide/use PR-only disposable-signing artifacts; the public release above is the owner-signed artifact.
+
+### Remaining live workflows at checkpoint
+- Android 10/API29 actual in-app updater / PackageInstaller: run #49758307346, job #153286571790 — IN_PROGRESS.
+- Android API23 in-app automatic updater acceptance: run #49758307120, job #153286570898 — IN_PROGRESS.
+- Inspect only these exact workflows and their artifacts; do not rerun successful CI/Production checks or the prior PR-only signer diagnostic #49755679280 (its failure was ADB startup plus Maven/Gradle HTTP 429, not a signer mismatch).
+- Latest Issue #79 comment at checkpoint: #7764878981.
+- Evidence report `evidence/continuation/pr313-native-webview-chrome-acceptance-20261216.md`; SHA-256 `0a01e22b775293c52f8532be281a31c930cefbdc6e94abef576fbbdb4d61f411`.
+- The latest Baseline now contains the PR #313 merge, official public v1.0.35 release and pending API23/API29 workflow IDs. Update Current State after this protocol update.
+
+### Residual identity scope
+- Native host chrome suppression is proven for Android WebView.
+- Hosted Python UI revision remains `NOT_PROVEN_NOT_PRESENT_IN_LIVE_DOM`; do not describe the Python Runtime SHA/source bundle as verified and do not try to force anonymous attestation by changing Community Cloud access/privacy settings.
+- This is an Android/native WebView change only; do not infer that the remote Python app source changed.
+- Strict $0 remains required. No provider APIs/inference, paid tools, Cloudflare/Worker/DNS/TLS, secrets, permissions, billing, Supabase Production/Auth/RLS/database, or user data changes.
+- Owner release decision `PUBLIC BETA — GO` remains unchanged; keep it separate from technical evidence.
