@@ -47,3 +47,24 @@ Other Production checks on merge SHA `c98a8567...` completed SUCCESS: AI Council
 ## Safety and residuals
 
 Strict $0. No provider API/inference calls, paid operations, Cloudflare/Worker/DNS/TLS changes, secret, permission, billing, Supabase Production Auth/RLS/database, or user-data changes occurred. PR #313 did not change Python/Streamlit source; the native WebView policy hides hosted chrome independently of the unverified Python Runtime SHA. The owner decision `PUBLIC BETA — GO` is unchanged and distinct from technical evidence. The public v1.0.35 release and post-release Android 10 in-app update acceptance remain pending the Production Android 15 result.
+
+## Production v1.0.35 release — published after in-place Android 15 PASS
+
+- Production Android workflow #49757177174 completed SUCCESS on merge SHA `c98a8567d371e96899c9d47aaa9499ad7a1082c5`.
+- Production Android 15 emulator job #153284024789 completed SUCCESS. Its artifact #16979618166 has outer SHA-256 `92d10023a6fccd936076df8fcae417d7807b272d6e126eb55c27bfd5d6819977`.
+- The emulator's `emulator-result.txt` proves `UPGRADE_SOURCE=android-v1.0.34_OWNER_SIGNED` and `IN_PLACE_UPDATE=android-v1.0.34_TO_android-v1.0.35_PASS`; network validation, DNS, Activity top-resumed/window-drawn, Streamlit DOM, native UI refresh, background pause, foreground refresh, fresh network load, WorkManager registration, APK install and relaunch all PASS.
+- The Production native refresh result records `hosted_chrome_policy=PASS`, `live_ui_revision=NOT_PROVEN_NOT_PRESENT_IN_LIVE_DOM`, horizontal/vertical drag PASS, and position persistence PASS. The screenshot shows the Streamlit purple status widget and red Hosted badge absent in the native WebView.
+- Immutable public GitHub Release `android-v1.0.35` was published at `2026-12-16T08:55:58Z`: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.35. Release ID `484502557`; `draft=false`; `prerelease=false`; `immutable=true`; target commit equals the Production merge SHA.
+- Public APK asset ID `889560694`, size 2,208,462 bytes; SHA-256 `e13c1fc2e24d947552a8ac7bea96cb65c9fbff1f802daf5f00653d12f913a3e1`. Official checksum sidecar asset ID `889560697`; icon asset ID `889560690`.
+- Direct APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.35/app-debug.apk
+
+## Post-release Android 10 and API 23 in-app update acceptance
+
+Both official Production post-release workflows were triggered automatically after the successful public APK workflow and were IN_PROGRESS at this checkpoint:
+
+- Android 10/API 29 real in-app updater and PackageInstaller acceptance: run #49758307346, job #153286571790.
+- Android API 23 automatic in-app updater acceptance: run #49758307120, job #153286570898.
+
+Do not claim either API target PASS until each workflow returns its final status and the artifact proves actual release discovery, checksum/signer validation, explicit in-app user tap/PackageInstaller confirmation where applicable, installed target version, relaunch, and scheduled worker assertions.
+
+The prior PR-only Android 10 signer diagnostic #49755679280 remains an infrastructure failure (ADB daemon startup and Maven/Gradle HTTP 429), not a signer mismatch; it is superseded for user acceptance by the actual post-release workflows above. Do not rerun it.
