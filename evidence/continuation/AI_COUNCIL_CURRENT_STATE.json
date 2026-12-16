@@ -18,7 +18,7 @@
       "production_branch": "gitops-v0.4-final",
       "production_head": "8696223268bd5680fc221e8159ac15bf1de95745",
       "production_branch_verified_from_github_branch_ref": true,
-      "latest_issue_79_comment_id": 7767266638,
+      "latest_issue_79_comment_id": 7767451908,
       "latest_merged_relevant_pr": 315,
       "pr316_head": "6ceced13fa6dd20c16f450a6e8896dedb6f1abf2",
       "pr316_state": "OPEN_UNMERGED",
@@ -37,12 +37,12 @@
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "6f5b6f2cc2620a8c0340cfefaa19f9fe36c3660c",
-    "latest_issue_79_comment_id": 7767266638,
+    "latest_issue_79_comment_id": 7767451908,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/pr316-android-v1.0.37-toast-removal-acceptance-20261216.md",
     "report_sha256": "022cbc8f69b6eb017a66127ad4d37aa3745251a9e21f8e1f7c406f1dd52fda9f",
     "latest_issue_comment_before_snapshot": 7694515323,
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638",
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767451908",
     "latest_baseline_blob_sha_after_sync": "9233d8f939497832be1965d3e84213b9ddb18e49",
     "latest_continuity_protocol_blob_sha_after_sync": "7188aefeeb666714e7223994acd4ba3ae71a9de5",
     "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
@@ -1639,7 +1639,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7767266638,
+  "latest_issue_79_comment_id": 7767451908,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3231,7 +3231,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7767266638,
+  "latest_issue_comment_id": 7767451908,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4945,7 +4945,7 @@
     "issue_79_final_status_comment_id": 7712387302,
     "issue_79_final_status_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767451908",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5064,7 +5064,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767451908",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",

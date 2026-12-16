@@ -12554,4 +12554,4 @@ This update supersedes the PR #314-only Android release state above. It records 
 Strict `$0`. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TLS change, secret/permission/billing mutation, Production Supabase/Auth/RLS/database write, or user-data change. No Production merge or release. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED_PASS_WITH_RECORDED_RESIDUALS` remain unchanged.
 
 Standalone report: `evidence/continuation/pr316-android-v1.0.37-toast-removal-acceptance-20261216.md`; SHA-256: `022cbc8f69b6eb017a66127ad4d37aa3745251a9e21f8e1f7c406f1dd52fda9f`.
-Prior Issue #79 PR #316 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638.
+Latest Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767451908. Previous PR #316 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7767266638.
