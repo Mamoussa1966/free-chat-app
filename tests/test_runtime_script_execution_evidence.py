@@ -25,17 +25,18 @@ def test_main_room_ui_revision_is_exposed_in_public_runtime_and_authenticated_do
     assert 'payload.get("main_room_ui_revision")' in verifier_source
     assert 'report["main_room_ui_revision"] == MAIN_ROOM_UI_REVISION' in verifier_source
 
-    shell_start = main_source.index("def _render_main_room_shell()")
-    shell_end = main_source.index("def _active_chat_without_initialization()", shell_start)
-    shell = main_source[shell_start:shell_end]
+    global_shell_start = main_source.index("def _render_global_shell_policy()")
+    global_shell_end = main_source.index("\\ndef run_app()", global_shell_start)
+    global_shell = main_source[global_shell_start:global_shell_end]
     marker = "id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden"
-    assert marker in shell
+    assert marker in global_shell
 
     run_app = main_source[main_source.index("def run_app() -> None:"):]
+    global_policy_render = run_app.index("_render_global_shell_policy()")
     auth_gate = run_app.index("auth_gate = ensure_supabase_auth(st)")
     shell_render = run_app.index("_render_main_room_shell()")
     room_title = run_app.index('st.title("غرفة المجلس")', shell_render)
-    assert auth_gate < shell_render < room_title
+    assert global_policy_render < auth_gate < shell_render < room_title
     assert "st.markdown(" not in run_app[:shell_render]
 
 
