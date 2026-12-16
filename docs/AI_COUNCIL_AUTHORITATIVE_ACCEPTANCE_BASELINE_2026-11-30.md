@@ -12469,3 +12469,50 @@ Do not mark either PASS until their final result and artifacts prove the target 
 - Standalone report: `evidence/continuation/pr313-native-webview-chrome-acceptance-20261216.md`.
 - Updated report SHA-256: `0a01e22b775293c52f8532be281a31c930cefbdc6e94abef576fbbdb4d61f411`.
 - Latest Issue #79 checkpoint: #7764878981 — https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7764878981.
+
+
+---
+
+## AUTHORITATIVE ENGINEERING UPDATE — PR #314 merged; runtime identity result terminal (2026-12-16)
+
+This update supersedes the immediately preceding PR #313-only state. Production HEAD and latest post-merge checks below were re-read from GitHub. The user has also reported that v1.0.34 still displayed the old Streamlit chrome; that is expected because the actual native WebView fix was introduced in PR #313 and included in v1.0.35, not v1.0.34.
+
+### Production and PR #314
+
+- Protected Production branch `gitops-v0.4-final` now points to `85e2429d67d5ac963ffb7ec02f8b2e9b55c79310`.
+- PR #314 is CLOSED / MERGED at that exact SHA: https://github.com/Mamoussa1966/free-chat-app/pull/314.
+- Root cause: PR #313's native WebView host-chrome fix works independently, but Android's direct `document.querySelector` could not read the marker when it was emitted inside `st.html`; the previous Playwright locator did not reproduce the native DOM lookup.
+- PR #314 moves the hidden `#ai-council-main-room-ui-revision` marker to an ordinary app-document HTML node via `st.markdown(..., unsafe_allow_html=True)` before Auth, and adds the native-equivalent direct DOM query to phone-viewport acceptance.
+- No Android source, APK metadata, signing configuration, or release asset changed in PR #314; no v1.0.36 build is required for this Python-only correction.
+
+### Exact-head and Production checks
+
+- PR #314 exact-head AI Council CI #49759562739: SUCCESS, 1,349 passed / 3 skipped.
+- PR #314 Mobile UI #49759562484: SUCCESS, 2 passed, including the direct `document.querySelector` assertion.
+- PR #314 Voice #49759562512: SUCCESS.
+- PR #314 Public Streamlit shell #49759562673: SUCCESS; deployed Runtime identity job is skipped on PR events and is not claimed as PASS.
+- PR #314 local isolated Supabase RLS #49759563410: SUCCESS; local-only stack, no Production DB access/write.
+- Post-merge Production on SHA `85e2429...`: AI Council CI #49760047718 PASS; Mobile #49760047866 PASS; Voice #49760047761 PASS; HOTFIX164.15 #49760047716 PASS; HOTFIX164.16 #49760047785 PASS; HOTFIX164.17 #49760047682 PASS.
+
+### Live Streamlit Runtime identity — terminal NOT PROVEN
+
+- Exact Production post-merge workflow #49760047627 / job #153292431122 completed FAILURE after 19 anonymous-browser attempts over 540 seconds with `TimeoutError`.
+- Its terminal JSON records `app_health.http_status=200`, `app_health.status=ok`, but `runtime_commit=NOT_PROVEN`, `runtime_commit_source=NOT_PROVEN`, `main_room_ui_revision=NOT_PROVEN`, `source_bundle_sha256=NOT_PROVEN`, `source_bundle_complete=false`, `public_runtime_probe_module_sha256=NOT_PROVEN`, and `production_head_after=NOT_READ`.
+- This is consistent with the Community Cloud anonymous hosting/login boundary preventing Python from mounting; it does not prove a stale/wrong source SHA and does not negate PR #314 or its direct-DOM browser acceptance.
+- Do not change Streamlit privacy/sharing, Cloudflare, DNS/TLS, tokens, permissions, or billing to bypass the boundary. Do not rerun this anonymous probe unchanged or claim live Runtime PASS. The correct remaining evidence path is a permitted owner-authenticated in-app Runtime attestation, with no screenshots or repeated user inputs requested until needed.
+
+### Android v1.0.35 and post-release updater residuals
+
+- Official immutable owner-signed Android v1.0.35 remains the latest public release: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.35.
+- Direct APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.35/app-debug.apk.
+- Version 1.0.35 / versionCode 35; APK 2,208,462 bytes; SHA-256 `e13c1fc2e24d947552a8ac7bea96cb65c9fbff1f802daf5f00653d12f913a3e1`; owner certificate SHA-256 `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`.
+- Production Android 15 run #49757177174 / job #153284024789 passed the owner-signed in-place update from v1.0.34 to v1.0.35; artifact #16979618166, outer SHA-256 `92d10023a6fccd936076df8fcae417d7807b272d6e126eb55c27bfd5d6819977`. Native WebView policy logged `targets=3;hidden=3;visible=0;observers=2`, with host chrome absent in the emulator screenshot. This is emulator proof, not physical handset proof.
+- Android 10/API29 post-release run #49758307346 / job #153286571790: checksum/signer, explicit PackageInstaller approval, `PACKAGE_INSTALL_SUCCESS`, versionCode35 and MainActivity relaunch all PASS. WorkManager enqueue and WorkInfo ENQUEUED PASS, but `dumpsys jobscheduler` did not show registered `SystemJobService` within 90 seconds. Background periodic scheduling registration remains NOT_PROVEN; do not weaken the assertion or rerun unchanged.
+- Android API23 post-release run #49758307120 / job #153286570898: release discovery, APK HTTPS download, checksum/signer, PackageInstaller handoff, package codePath replacement to versionCode35 and app-data retention observed. The explicit `PACKAGE_INSTALL_SUCCESS` callback was not captured and the harness did not relaunch MainActivity; Launcher was foreground at capture. Full API23 update acceptance remains NOT_PROVEN. WebView X509Util log is not attributed to APK download because the updater's HTTPS/SHA/signer checks succeeded. Do not rerun unchanged; any next fix must reconcile the package-replaced event only after validating exact installed package/version/signer, recover the installer terminal state safely, and obtain the exact MainActivity process identity before relaunch acceptance.
+- The user's v1.0.34 install did not contain PR #313's fix. v1.0.35 is the first public APK containing the native host-chrome fix. Physical handset acceptance on v1.0.35 is still owner-pending; do not claim the handset has been remotely inspected.
+
+### Cost, account and mutation boundaries
+
+- Last Cloudflare account snapshot remains `PARTIAL_UNVERIFIED` (older Production SHA/run #48074721689). Billable Usage v2 403, billing-profile/invoice endpoints 404, and empty subscription/history rows do not prove Free plan or zero charges; Workers AI Analytics is estimate-only, not a billing meter.
+- Strict `$0`. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TLS, secret/token/permission/billing, Production Supabase/Auth/RLS/database, or user-data changes occurred during PR #314 or this evidence update. No G9 gate is reopened.
+- Standalone evidence: `evidence/continuation/pr314-runtime-dom-marker-closure-20261216.md`; SHA-256 `6f5b4233491be328af1e69b61768c42697f6fcf256104d1c218ac4af6db0335c`.
