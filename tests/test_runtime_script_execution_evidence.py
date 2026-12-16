@@ -26,7 +26,7 @@ def test_main_room_ui_revision_is_exposed_in_public_runtime_and_authenticated_do
     assert 'report["main_room_ui_revision"] == MAIN_ROOM_UI_REVISION' in verifier_source
 
     global_shell_start = main_source.index("def _render_global_shell_policy()")
-    global_shell_end = main_source.index("\\ndef run_app()", global_shell_start)
+    global_shell_end = main_source.index("\ndef run_app()", global_shell_start)
     global_shell = main_source[global_shell_start:global_shell_end]
     marker = "id='ai-council-main-room-ui-revision' data-revision='{MAIN_ROOM_UI_REVISION}' hidden"
     assert marker in global_shell
