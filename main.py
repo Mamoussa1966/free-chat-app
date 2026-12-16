@@ -5656,7 +5656,7 @@ def _render_main_room_shell() -> None:
                 margin: 0.05rem 0 0.25rem;
             }
         }
-        </style>"""
+        </style>""",
         width="stretch",
     )
 
