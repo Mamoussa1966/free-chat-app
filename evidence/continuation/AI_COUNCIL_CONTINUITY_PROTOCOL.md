@@ -870,3 +870,32 @@ Standalone report: `evidence/continuation/20261214-android-version-badge-live-co
 - This is an Android/native WebView change only; do not infer that the remote Python app source changed.
 - Strict $0 remains required. No provider APIs/inference, paid tools, Cloudflare/Worker/DNS/TLS, secrets, permissions, billing, Supabase Production/Auth/RLS/database, or user data changes.
 - Owner release decision `PUBLIC BETA — GO` remains unchanged; keep it separate from technical evidence.
+
+
+---
+
+## 2026-12-16 — Continuity update after PR #314 and terminal live-runtime result
+
+### Mandatory current reference
+
+- Evidence branch: `evidence/acceptance/20261216-pr314-runtime-dom-closure`.
+- Current Production branch: `gitops-v0.4-final`, exact HEAD `85e2429d67d5ac963ffb7ec02f8b2e9b55c79310`.
+- PR #314 merged. It exposes the UI revision marker as a normal app-document node via `st.markdown(..., unsafe_allow_html=True)`; the mobile test now asserts the same direct DOM query used by Android.
+- Owner-signed Android v1.0.35 remains public/current; no APK rebuild is needed for PR #314.
+
+### Latest outcomes
+
+- PR #314 exact-head gates: CI #49759562739 (1,349 passed / 3 skipped), Mobile direct-DOM #49759562484, Voice #49759562512, Public shell #49759562673, local isolated RLS #49759563410 — all SUCCESS.
+- Post-merge gates on exact Production SHA: CI #49760047718, Mobile #49760047866, Voice #49760047761, HOTFIX164.15 #49760047716, HOTFIX164.16 #49760047785, HOTFIX164.17 #49760047682 — all SUCCESS.
+- Live Runtime #49760047627 / job #153292431122 — terminal FAILURE / TimeoutError after 19 anonymous-browser attempts / 540s. Health HTTP 200; Runtime SHA, source bundle and UI revision are NOT_PROVEN. Do not treat HTTP 200 as Runtime identity proof and do not rerun unchanged.
+- Android 15 Production v1.0.34→v1.0.35 in-place upgrade #49757177174 / job #153284024789 — PASS; host-chrome policy `targets=3;hidden=3;visible=0;observers=2`.
+- Android 10/API29 #49758307346 / job #153286571790 — install/checksum/signer/explicit consent/PackageInstaller success/version35/MainActivity relaunch PASS; WorkManager enqueue succeeded but SystemJobService registration in JobScheduler was not proven.
+- API23 #49758307120 / job #153286570898 — target package code path/version35 and data retention observed; explicit PackageInstaller success callback absent and MainActivity not relaunched. Full API23 acceptance NOT_PROVEN.
+
+### Next permitted delta
+
+Do not change Community Cloud privacy/access or Cloudflare/account permissions to force an anonymous Runtime probe. If a permitted owner-authenticated in-app Runtime attestation is available, use that exact output to compare Runtime commit and source bundle against Production HEAD. Do not ask the owner to resend screenshots already provided.
+
+For Android API29/API23, do not rerun the current workflows unchanged. First inspect the exact WorkManager merged manifest/service state and package replacement callback path. Any follow-up must preserve explicit user tap + Android confirmation, validate package/version/signer before reconciling a missing callback, and prove the actual MainActivity PID before relaunch PASS. Keep API29 background scheduling and API23 callback/relaunch separately classified.
+
+Strict $0 remains mandatory. Do not mutate secrets, permissions, billing, Cloudflare/Worker/DNS/TLS, Production Supabase/Auth/RLS/data or provider settings. Do not reopen closed gates or rerun successful checks absent a concrete source/input regression. Keep owner decision `PUBLIC BETA — GO` separate from technical evidence.
