@@ -263,7 +263,7 @@ def test_public_runtime_identity_exposes_only_allowlisted_source_metadata(tmp_pa
     report = build_public_runtime_identity(tmp_path)
     assert report["schema"] == "ai-council-public-runtime-identity/v1"
     assert report["repository"] == "Mamoussa1966/free-chat-app"
-    assert report["main_room_ui_revision"] == "council-main-room-v4-20261216"
+    assert report["main_room_ui_revision"] == "council-main-room-v5-20261216"
     assert report["expected_deployment_branch"] == "gitops-v0.4-final"
     assert report["observed_git_commit_sha"] == production_sha
     assert report["observed_git_commit_source"] == "git_rev_parse_HEAD"
