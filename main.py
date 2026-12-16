@@ -7375,7 +7375,8 @@ def _render_global_shell_policy() -> None:
     st.html(
         "<style>"
         "[data-testid='stToolbarActions'],"
-        "[data-testid='stAppDeployButton']{"
+        "[data-testid='stAppDeployButton'],"
+        "[data-testid='stStatusWidget']{"
         "display:none !important;"
         "visibility:hidden !important;"
         "pointer-events:none !important;"
