@@ -12598,3 +12598,37 @@ Do not publish or share a v1.0.37 download link until the Android Production wor
 The Production source merge is owner-authorized and limited to this Android Toast fix, the Android version metadata and download/catalog/share links. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TLS, secrets/permissions/billing, Production Supabase/Auth/RLS/database or user-data changes occurred. Strict `$0`. Owner decision `PUBLIC BETA — GO` and G9 `CLOSED_PASS_WITH_RECORDED_RESIDUALS` remain unchanged.
 
 Post-merge report: `evidence/continuation/pr316-android-v1.0.37-production-merge-checkpoint-20261216.md`; SHA-256: `4068ae09dae5e3212e35c6bbcddb05aca157e3b3788ab3b5be7115ba0aacc7fe`.
+
+
+---
+
+## POST-MERGE AUTHORITATIVE UPDATE — owner-signed Android v1.0.37 build PASS; Android 15 in-place upgrade pending (2026-12-16)
+
+- Production Android workflow #49775841463 / build job #153346107833 completed **SUCCESS** on merge SHA `17af0bf29b70543fd2424293fda1513eb648d7cc`.
+- `ANDROID_OWNER_SIGNING_KEY=AVAILABLE`; `OWNER_CERTIFICATE_MATCH=PASS`. This is the persistent owner signing key, unlike the disposable PR candidate.
+- APK package `com.mamoussa.aicouncil`; versionName `1.0.37`; versionCode `37`.
+- APK resource guard: `APK_LEGACY_REFRESH_TOAST_RESOURCE=ABSENT`.
+- APK SHA-256: `155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840`.
+- Build artifact #16987516512 (`ai-council-android-289`), outer size 2,425,682 bytes, GitHub artifact SHA-256 `281ee1fd0ec56b2c4e7a881f55c69c243b0f8e66412ff72209d6107d170fb63d`.
+
+### Other post-merge Production checks
+- AI Council CI #49775841365: **SUCCESS**.
+- Catalog Visual #49775841382: **SUCCESS**.
+- HOTFIX164.15 #49775841375: **SUCCESS**.
+- HOTFIX164.16 #49775841416: **SUCCESS**.
+- HOTFIX164.17 #49775841617: **SUCCESS**.
+
+### Remaining release gate — Android 15 owner-signed in-place upgrade
+- Android Production run #49775841463, emulator job #153347255683 remains **IN_PROGRESS** at the install/upgrade/launch step.
+- This is the Production push path. Its script fetches the prior owner-signed public v1.0.36 APK, verifies its published checksum, installs it, and then performs `adb install -r` with the newly built owner-signed v1.0.37 APK. The release job may publish only after this Android 15 acceptance succeeds.
+- Until that run completes and GitHub confirms the immutable Release, v1.0.37 is **not public**. The official release remains v1.0.36.
+
+### Physical device and residuals
+- The owner reports v1.0.36 installed on the physical phone and the retired message still visible before authentication. Do not ask for another screenshot now.
+- Android 15 PR acceptance is emulator-only and used a disposable-signing fresh install. The Production Android 15 in-place upgrade is the correct next automated test, but it is not physical-handset proof.
+- Physical confirmation after installing the future owner-signed public v1.0.37 remains pending.
+- Streamlit Runtime SHA/source bundle and live UI revision remain NOT_PROVEN and are independent of this Android-only correction.
+
+Strict `$0`. No provider API/inference, paid operation, Cloudflare/Worker/DNS/TLS, secrets/permissions/billing, Production Supabase/Auth/RLS/database or user-data mutation. The authorized source merge is complete; automatic public release remains gated on the Android 15 Production test.
+
+Standalone report: `evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md`; SHA-256: `fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266`.
