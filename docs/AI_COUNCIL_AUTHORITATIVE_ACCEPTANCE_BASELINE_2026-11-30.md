@@ -12366,3 +12366,48 @@ Standalone continuation report: `evidence/continuation/20261215-android-packagei
 
 Standalone acceptance report: `evidence/continuation/pr309-android-v1.0.32-final-acceptance-20261216.md`  
 Report SHA-256: `a546140523819081bec0519c3c33d6f74d9759dfeb91e835106fe175c40c2e12`.
+
+---
+
+## AUTHORITATIVE UPDATE — 2026-12-16 — PR #313 Native WebView Community Cloud Chrome Fix
+
+This section supersedes the earlier checkpoint that treated Android v1.0.34 as the latest public package and that still had PR #312's Streamlit chrome fix awaiting runtime deployment. PR #313 is now merged. Production Android v1.0.35 is built and owner-signed, but its exact Production Android 15 in-place upgrade is still IN_PROGRESS; therefore the public v1.0.35 release is not yet published.
+
+### Root-cause correction from the v1.0.34 installed-app artifact
+- The exact v1.0.34 Android 15 artifact #16976026928 (run #49748949819) displayed the purple Community Cloud status control and red Hosted badge. Its `native-ui-refresh-logcat.txt` recorded `WEBVIEW_FRESH_NETWORK_LOAD=COMPLETE`, `WEBVIEW_USER_REFRESH=LOADED_UNVERIFIED`, and an empty `uiRevision=` while the native acceptance still returned PASS.
+- The false PASS came from accepting `LOADED_UNVERIFIED` as a successful current-page revision. The previous native test therefore proved that WebView reloaded, not that the hosted chrome had been removed or that the current Streamlit revision was verified.
+- The independent anonymous Live Runtime run #49748949778 ended after 19 attempts with TimeoutError; Health HTTP 200, while Runtime SHA, UI revision, and source bundle remained NOT_PROVEN. This does not prove a wrong SHA; Community Cloud's anonymous hosting/login layer can intercept before the Python runtime mounts.
+
+### PR #313 — merged to Production
+- PR #313: https://github.com/Mamoussa1966/free-chat-app/pull/313 — squash-merged at `c98a8567d371e96899c9d47aaa9499ad7a1082c5` on 2026-12-16.
+- Protected Production branch `gitops-v0.4-final` was re-read and equals the merge SHA.
+- The Android native WebView policy hides `stToolbarActions`, `stAppDeployButton`, `stStatusWidget`, and the Hosted with Streamlit link from the top-level WebView document. It uses MutationObservers to suppress reinsertion after rerenders and is applied after main-frame load and Streamlit DOM mount.
+- Native refresh acceptance now requires `STREAMLIT_HOSTED_CHROME_POLICY=PASS`. The server UI revision is separately reported as VERIFIED or NOT_PROVEN; an empty runtime revision is never converted into a PASS.
+- Android version metadata and catalog/share links advanced to v1.0.35 / versionCode 35. No Python/Streamlit application source was changed in PR #313.
+
+### Exact PR-head tests and visual proof
+- PR head `afeb3fb0a9d784400853dc8fb7cd35bf2943757a`: AI Council CI #49755679221 SUCCESS (1,349 passed / 3 skipped; Production Core PASS); Catalog visual #49755679224 SUCCESS; public Streamlit shell #49755679281 SUCCESS (runtime identity subjob skipped on PR event).
+- Android Release build #49755679257 / job #153277926937 SUCCESS; non-debuggable Release built with disposable PR signing key.
+- Android 15 emulator #49755679257 / job #153279190891 SUCCESS; artifact #16978368308, SHA-256 `9ffdff786066bcacb50137644c140d7ce67a2b9452223ca445aedcb84a35e478`.
+- Evidence logs show `ANDROID_NATIVE_UI_REFRESH=PASS`, `STREAMLIT_HOSTED_CHROME_POLICY=PASS`, `targets=3;hidden=3;visible=0;observers=2`, fresh network load, and horizontal/vertical refresh-button drag and saved position PASS. The installed-app screenshot confirms the purple status control, Hosted badge, and GitHub/account toolbar action are absent.
+- The same PR artifact reports `live_ui_revision=NOT_PROVEN_NOT_PRESENT_IN_LIVE_DOM` because Community Cloud still supplied no UI revision marker. Native host-chrome suppression is independently proven; no Python Runtime SHA pass is claimed.
+- Android10 PR-only PackageManager signer diagnostic #49755679280 ended FAILURE from infrastructure: ADB daemon connection errors followed by Maven Central/Gradle Plugin Portal HTTP 429 while resolving `com.google.errorprone:error_prone_annotations:2.3.1`. No PackageManager signer mismatch was reported. This is not the required branch-protection check. The real Production Android 10 in-app updater/PackageInstaller acceptance is configured to run after the Production Android APK workflow succeeds.
+
+### Production v1.0.35 build — owner signature verified; Android 15 upgrade pending
+- Production Android APK workflow #49757177174 on exact merge SHA `c98a8567d371e96899c9d47aaa9499ad7a1082c5`; build job #153282784124 completed SUCCESS. The persistent owner signing key was available.
+- Package `com.mamoussa.aicouncil`; version 1.0.35 / versionCode 35 / minimum API 23; `APK_VARIANT=RELEASE`; `APK_DEBUGGABLE=false`; `APK_ZIPALIGN=PASS`.
+- Owner certificate SHA-256: `D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8`.
+- APK size 2,208,462 bytes; APK SHA-256 `e13c1fc2e24d947552a8ac7bea96cb65c9fbff1f802daf5f00653d12f913a3e1`.
+- Build artifact #16979727429; outer artifact SHA-256 `3e5aaf602a6edf0a4b63449e5e7c46cdf708ff7cde7cfb2e0231296409ee32d5`.
+- Android 15 Production emulator job #153284024789 remained IN_PROGRESS at checkpoint. It must prove the owner-signed in-place update from public v1.0.34 to v1.0.35. The automated public-release job is gated on this PASS. GitHub did not yet contain tag/release `android-v1.0.35`; do not share the PR artifact (it has a disposable signer).
+- Other Production checks on merge SHA completed SUCCESS: AI Council CI #49757178250; HOTFIX164.15 #49757177976; HOTFIX164.16 #49757177406; HOTFIX164.17 #49757177436; Catalog visual #49757177741.
+
+### Safety and remaining boundary
+- Strict $0. No provider API/inference calls, paid tools/operations, Cloudflare/Worker/DNS/TLS, secrets, permissions, billing, Supabase Production Auth/RLS/database, or user-data changes.
+- Owner release decision `PUBLIC BETA — GO` remains unchanged and is separate from technical proof.
+- Android v1.0.35 is not yet a public release. Wait for the Production Android 15 in-place upgrade workflow outcome; after a successful publish, inspect the immutable Release APK digest and the actual Android 10 in-app update workflow.
+- Streamlit live Python Runtime SHA/source-bundle identity remains NOT_PROVEN from the anonymous probe. The native WebView policy fixes the Android app's unwanted host chrome without claiming that the underlying Python runtime revision has been independently attested.
+
+Standalone evidence report: `evidence/continuation/pr313-native-webview-chrome-acceptance-20261216.md`.
+Report SHA-256: `a12a74ddb9b171ec33f1dc7da3338462771a43f7814a5223825fc762b5cf154e`.
+Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7764621867.
