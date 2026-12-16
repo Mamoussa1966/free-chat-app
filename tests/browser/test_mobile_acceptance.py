@@ -299,6 +299,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             manage_app_widget = page.locator('[data-testid="stStatusWidget"]')
             if manage_app_widget.count():
                 assert not manage_app_widget.is_visible(), "Community Cloud Manage app status widget must be hidden."
+            hosted_badge = page.locator('a[href^="https://streamlit.io"], a[href^="https://www.streamlit.io"]')
+            for badge_index in range(hosted_badge.count()):
+                assert not hosted_badge.nth(badge_index).is_visible(), "Community Cloud Hosted with Streamlit badge must be hidden."
             sidebar_toggle = page.locator('[data-testid="stExpandSidebarButton"]')
             if sidebar_toggle.count():
                 assert sidebar_toggle.is_visible(), "Sidebar toggle must remain visible."
