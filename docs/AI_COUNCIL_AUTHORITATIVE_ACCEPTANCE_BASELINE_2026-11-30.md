@@ -12951,5 +12951,5 @@ The owner expressly authorizes one minimal live Groq request, strictly on Free a
 
 ### Durable evidence
 - Standalone report: [20261217-groq-owner-attestation-and-live-test-scope.md](evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md).
-- Report SHA-256: `bf6c5b4b9033fab4c5b1dc687cf88ea3a78b4ae11be470f57f28b708ed85a69f`; sidecar: `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
+- Report SHA-256: `ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b`; sidecar: `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
 - This is evidence-branch documentation only. It does not alter Production source/configuration or any secret, account, permission, payment or billing setting. No provider call, paid operation or test rerun occurred while recording the attestation.
