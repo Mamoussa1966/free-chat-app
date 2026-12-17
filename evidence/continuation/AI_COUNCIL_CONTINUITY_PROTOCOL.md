@@ -1019,3 +1019,12 @@ SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-g
 - Never ask for or place the API key in chat/GitHub/logs/reports. The existing exact-key SHA-256 check is a security binding, not a request to re-prove the owner's account facts. No secret-store write is authorized by this record.
 - The current app already supports explicit per-message provider selection; select Groq Cloud alone. A live call and persistence PASS must not be claimed before observed. The available GitHub/public web tools do not provide authenticated, non-paid control of the owner's Streamlit session or protected secret store.
 - Report: `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md`; SHA-256 `ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b`; sidecar `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
+
+
+### Issue #79 synchronization — Groq Free owner attestation (2026-12-17)
+
+- Matching owner checkpoint: [Issue #79 comment #7794618492](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7794618492).
+- Evidence-branch record commit before this synchronization: `949e72d72bf92ec3933849e2994807e84a55d70e`.
+- Current State snapshot: `2026-12-17.6`; this synchronization records the matching Issue comment ID and URL.
+- Standalone report: [20261217-groq-owner-attestation-and-live-test-scope.md](evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md); SHA-256 `ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b`; sidecar `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
+- Account status remains PASS — OWNER-CONFIRMED Free $0 / no payment method / no payments. One live Groq-only test is authorized; no live request or Message → Request → Round proof is claimed yet.

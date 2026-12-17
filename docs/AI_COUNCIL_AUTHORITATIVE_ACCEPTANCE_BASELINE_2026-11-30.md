@@ -12953,3 +12953,12 @@ The owner expressly authorizes one minimal live Groq request, strictly on Free a
 - Standalone report: [20261217-groq-owner-attestation-and-live-test-scope.md](evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md).
 - Report SHA-256: `ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b`; sidecar: `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
 - This is evidence-branch documentation only. It does not alter Production source/configuration or any secret, account, permission, payment or billing setting. No provider call, paid operation or test rerun occurred while recording the attestation.
+
+
+### Issue #79 synchronization — Groq Free owner attestation (2026-12-17)
+
+- Matching owner checkpoint: [Issue #79 comment #7794618492](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7794618492).
+- Evidence-branch record commit before this synchronization: `949e72d72bf92ec3933849e2994807e84a55d70e`.
+- Current State snapshot: `2026-12-17.6`; this synchronization records the matching Issue comment ID and URL.
+- Standalone report: [20261217-groq-owner-attestation-and-live-test-scope.md](evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md); SHA-256 `ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b`; sidecar `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
+- Account status remains PASS — OWNER-CONFIRMED Free $0 / no payment method / no payments. One live Groq-only test is authorized; no live request or Message → Request → Round proof is claimed yet.
