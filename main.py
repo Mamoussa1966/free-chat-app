@@ -3217,7 +3217,7 @@ def _run_council_chairman(
 ) -> dict:
     """Run at most one zero-cost, single-model Chairman pass inside the same Request."""
     outcome = {
-        "schema": "ai-council-chairman/v1",
+        "schema": "ai-council-chairman/v2",
         "status": "NOT_RUN",
         "request_id": str(request_id or ""),
         "round": int(final_round_no or 0),
@@ -3236,12 +3236,12 @@ def _run_council_chairman(
         if str(key).strip()
     }
     chair_key = str(chairman_seat_key or "").strip()
+    if not chair_key or chair_key not in selected:
+        outcome["status"] = "BLOCKED_CHAIRMAN_NOT_AN_EXPLICITLY_SELECTED_SEAT"
+        return outcome
     if chair_key != "groq_cloud":
         outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_REQUIRES_GROQ_STRICT_SCHEMA"
         outcome["classification"] = "STRICT_JSON_SCHEMA_PROVIDER_REQUIRED"
-        return outcome
-    if not chair_key or chair_key not in selected:
-        outcome["status"] = "BLOCKED_CHAIRMAN_NOT_AN_EXPLICITLY_SELECTED_SEAT"
         return outcome
 
     seat = next((item for item in get_seats() if item.key == chair_key), None)
