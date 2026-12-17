@@ -1645,8 +1645,11 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": content}],
-            "max_tokens": token_limit,
         }
+        if structured_mode:
+            payload["max_completion_tokens"] = token_limit
+        else:
+            payload["max_tokens"] = token_limit
         if response_format is not None:
             if not isinstance(response_format, dict) or response_format.get("type") != "json_schema":
                 raise ProviderError("Groq Chairman requires the strict JSON Schema response format", error_class="configuration")
