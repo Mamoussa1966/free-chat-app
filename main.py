@@ -1955,6 +1955,24 @@ def _worker_failure(seat, exc: Exception, model_candidates: dict | None = None, 
     }
 
 
+def _safe_attempt_failure_fields(detail: dict) -> dict:
+    """Persist only bounded failure/transport codes; never raw provider data."""
+    failure_code = str(detail.get("failure_code") or "").strip().lower()
+    if not re.fullmatch(r"[a-z0-9_:-]{1,64}", failure_code):
+        failure_code = ""
+    transport_status = str(detail.get("transport_attempt_status") or "NOT_PROVEN").strip().upper()
+    if transport_status not in {"HTTP_RESPONSE_RECEIVED", "HTTP_ERROR", "NETWORK_TIMEOUT", "NETWORK_ERROR", "TRANSPORT_FAILED", "NOT_PROVEN"}:
+        transport_status = "NOT_PROVEN"
+    http_status = detail.get("transport_http_status_code")
+    if not (isinstance(http_status, int) and not isinstance(http_status, bool) and 100 <= http_status <= 599):
+        http_status = None
+    return {
+        "failure_code": failure_code,
+        "transport_attempt_status": transport_status,
+        "transport_http_status_code": http_status,
+    }
+
+
 def _history_attempt_summaries(details: list[dict]) -> list[dict]:
     """Persist only the original compact, non-sensitive classifications in History."""
     allowed = {
@@ -1980,6 +1998,7 @@ def _history_attempt_summaries(details: list[dict]) -> list[dict]:
             "round": int(detail.get("round", 0) or 0),
             "final_result": str(detail.get("final_result") or "FAILED").upper(),
         }
+        summary.update(_safe_attempt_failure_fields(detail))
         if "_display_created_at" in detail:
             try:
                 summary["created_at_epoch"] = float(detail.get("_display_created_at"))
@@ -2008,6 +2027,7 @@ def _safe_attempt_telemetry(details: list[dict], result: dict | None = None) -> 
             "final_result": str(detail.get("final_result") or "FAILED").upper(),
             "cascade_action": str(detail.get("cascade_action") or ("CASCADE_CONTINUE" if detail.get("retryable") else "CASCADE_STOP")).upper(),
             "cascade_reason": str(detail.get("cascade_reason") or "").strip(),
+            **_safe_attempt_failure_fields(detail),
         })
     return out
 
@@ -4720,12 +4740,25 @@ def _render_saved_attempt_telemetry(attempts: list[dict]) -> None:
         action = str(item.get("cascade_action") or "CASCADE_STOP").upper()
         action_label = action_labels.get(action, "قرار غير معروف")
         retry_label = "نعم" if item.get("retryable") is True else "لا"
+        failure_code = str(item.get("failure_code") or "").strip()
+        transport_status = str(item.get("transport_attempt_status") or "NOT_PROVEN").upper()
+        transport_http = item.get("transport_http_status_code")
+        transport_http_label = (
+            f"HTTP {transport_http}"
+            if isinstance(transport_http, int) and not isinstance(transport_http, bool)
+            else "غير متاح"
+        )
         st.caption(f"المحاولة {attempt} · {model}")
         st.caption(
             f"Classification: {classification} — {class_label} · "
             f"HTTP Status: {http_label} · Execution Time: {duration_label} (زمن التنفيذ: {duration_label}) · "
             f"Cascade Action: {action_label} · Retryable: {retry_label} (قابلة لإعادة المحاولة: {retry_label})"
         )
+        if failure_code or transport_status != "NOT_PROVEN" or transport_http is not None:
+            st.caption(
+                f"Failure Code: {failure_code or 'NOT_RECORDED'} · "
+                f"Transport: {transport_status} · Transport HTTP: {transport_http_label}"
+            )
 
 
 def _render_saved_context_handoff_receipts(receipts: list[dict]) -> None:
