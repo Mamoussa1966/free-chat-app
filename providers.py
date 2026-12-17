@@ -1066,6 +1066,17 @@ def _mark_runtime_transport_attempt(
     _RUNTIME_ATTESTATION_LOCAL.value = record
 
 
+def _current_transport_http_status_code() -> Optional[int]:
+    """Return the HTTP status from this thread's current prepared request only."""
+    record = getattr(_RUNTIME_ATTESTATION_LOCAL, "value", {}) or {}
+    if not isinstance(record, dict) or record.get("transport_response_received") is not True:
+        return None
+    status = record.get("transport_http_status_code")
+    if isinstance(status, int) and not isinstance(status, bool) and 100 <= status <= 599:
+        return status
+    return None
+
+
 def _runtime_payload_attestation(url: str, payload: dict, prepared_body=None) -> dict:
     """Attest the exact prepared HTTP body supplied to requests.post(data=...).
 
@@ -1537,6 +1548,10 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             "model": model,
             "messages": [{"role": "user", "content": content}],
             "max_completion_tokens": MAX_OUTPUT_TOKENS,
+            # GLM-4.7-Flash enables reasoning by default. This council seat
+            # expects a user-facing answer in the bounded completion budget;
+            # disable hidden reasoning so short answers are not starved of output.
+            "chat_template_kwargs": {"enable_thinking": False},
             # Fail fast instead of queueing a request when Workers AI is busy.
             "options": {"rejectIfBusy": True},
         }
@@ -1554,7 +1569,11 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         text = _chat_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
-            raise ProviderError("Cloudflare provider model identity mismatch", error_class="execution_identity_mismatch")
+            raise ProviderError(
+                "Cloudflare provider model identity mismatch",
+                _current_transport_http_status_code(),
+                "execution_identity_mismatch",
+            )
 
     elif seat.kind == "deepseek_chat":
         # DeepSeek official OpenAI-compatible Chat Completions API.
@@ -1624,7 +1643,11 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         raise ProviderError("unsupported provider contract", error_class="configuration")
 
     if not text:
-        raise ProviderError("official provider returned no text", error_class="empty_response")
+        raise ProviderError(
+            "official provider returned no text",
+            _current_transport_http_status_code(),
+            "empty_response",
+        )
     if seat.key == "deepseek":
         return {"text": text, "provider_reported_model": provider_reported_model, "__runtime_attestation": _take_runtime_payload_attestation()}
     if seat.key == "gemini":
@@ -1679,6 +1702,9 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
             "attempt": d.get("attempt"),
             "model": str(d.get("model") or "").strip(),
             "status_code": d.get("status_code"),
+            "failure_code": str(d.get("failure_code") or ""),
+            "transport_attempt_status": str(d.get("transport_attempt_status") or "NOT_PROVEN"),
+            "transport_http_status_code": d.get("transport_http_status_code"),
             "classification": _canonical_error_classification(str(d.get("classification") or "UNKNOWN")),
             "retryable": bool(d.get("retryable", False)),
             "latency": round(float(d.get("latency", 0.0) or 0.0), 3),
@@ -1697,6 +1723,9 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
             "attempt": d.get("attempt"),
             "model": str(d.get("model") or "").strip(),
             "status_code": d.get("status_code"),
+            "failure_code": str(d.get("failure_code") or ""),
+            "transport_attempt_status": str(d.get("transport_attempt_status") or "NOT_PROVEN"),
+            "transport_http_status_code": d.get("transport_http_status_code"),
             "classification": _canonical_error_classification(str(d.get("classification") or "UNKNOWN")),
             "retryable": bool(d.get("retryable", False)),
             "execution_time": round(float(d.get("execution_time", d.get("latency", 0.0)) or 0.0), 3),
@@ -2093,6 +2122,16 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             return result
         except ProviderError as exc:
             failed_runtime_attestation = _failed_runtime_attestation(exc, executed_model)
+            transport_http_status_code = (failed_runtime_attestation or {}).get("transport_http_status_code")
+            if not (isinstance(transport_http_status_code, int) and not isinstance(transport_http_status_code, bool) and 100 <= transport_http_status_code <= 599):
+                transport_http_status_code = None
+            diagnostic_status_code = exc.status_code if exc.status_code is not None else transport_http_status_code
+            failure_code = str(exc.error_class or "provider_error").strip().lower()
+            if not re.fullmatch(r"[a-z0-9_:-]{1,64}", failure_code):
+                failure_code = "provider_error"
+            transport_attempt_status = str((failed_runtime_attestation or {}).get("transport_attempt_status") or "NOT_PROVEN").upper()
+            if transport_attempt_status not in {"HTTP_RESPONSE_RECEIVED", "HTTP_ERROR", "NETWORK_TIMEOUT", "NETWORK_ERROR", "TRANSPORT_FAILED", "NOT_PROVEN"}:
+                transport_attempt_status = "NOT_PROVEN"
             last_error = exc
             classification = _canonical_error_classification(exc.error_class)
             cascade_action, cascade_reason = _cascade_decision(exc, classification, index)
@@ -2101,7 +2140,10 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 "provider": seat.name,
                 "attempt": index + 1,
                 "model": executed_model,
-                "status_code": exc.status_code,
+                "status_code": diagnostic_status_code,
+                "failure_code": failure_code,
+                "transport_attempt_status": transport_attempt_status,
+                "transport_http_status_code": transport_http_status_code,
                 "error_class": exc.error_class,
                 "classification": classification,
                 "classification_label": _friendly_error_class(exc.error_class),
@@ -2133,6 +2175,18 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             normalized = _canonical_error_classification(internal)
             wrapped = ProviderError(text or exc.__class__.__name__, status_code, internal)
             failed_runtime_attestation = _failed_runtime_attestation(wrapped, executed_model)
+            transport_http_status_code = (failed_runtime_attestation or {}).get("transport_http_status_code")
+            if not (isinstance(transport_http_status_code, int) and not isinstance(transport_http_status_code, bool) and 100 <= transport_http_status_code <= 599):
+                transport_http_status_code = None
+            if status_code is None:
+                status_code = transport_http_status_code
+                wrapped.status_code = status_code
+            failure_code = str(internal or "provider_error").strip().lower()
+            if not re.fullmatch(r"[a-z0-9_:-]{1,64}", failure_code):
+                failure_code = "provider_error"
+            transport_attempt_status = str((failed_runtime_attestation or {}).get("transport_attempt_status") or "NOT_PROVEN").upper()
+            if transport_attempt_status not in {"HTTP_RESPONSE_RECEIVED", "HTTP_ERROR", "NETWORK_TIMEOUT", "NETWORK_ERROR", "TRANSPORT_FAILED", "NOT_PROVEN"}:
+                transport_attempt_status = "NOT_PROVEN"
             last_error = wrapped
             cascade_action, cascade_reason = _cascade_decision(wrapped, normalized, index)
             attempt_diagnostics.append({
@@ -2141,6 +2195,9 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 "attempt": index + 1,
                 "model": executed_model,
                 "status_code": status_code,
+                "failure_code": failure_code,
+                "transport_attempt_status": transport_attempt_status,
+                "transport_http_status_code": transport_http_status_code,
                 "error_class": internal,
                 "classification": normalized,
                 "classification_label": _friendly_error_class(internal),
