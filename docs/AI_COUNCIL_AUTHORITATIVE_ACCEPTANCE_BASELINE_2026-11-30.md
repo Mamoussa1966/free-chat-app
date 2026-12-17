@@ -12875,7 +12875,7 @@ Post-merge workflows on exact Production SHA `c881b31a7d5ea858b2e73988e933d4710e
 
 ### Durable evidence synchronization
 - Standalone report: [pr317-groq-cloud-production-merge-20261217.md](evidence/continuation/pr317-groq-cloud-production-merge-20261217.md).
-- Report SHA-256: `184fe1486b7ad5d25b70b28b0334b3252d2f866283602fae361db35a73c1969b`; sidecar: `evidence/continuation/pr317-groq-cloud-production-merge-20261217.md.sha256`.
+- Report SHA-256: `8fb001ae3189140813630a40246d80c188840bd8f2d1b9687f3ea75d893d1b57`; sidecar: `evidence/continuation/pr317-groq-cloud-production-merge-20261217.md.sha256`.
 - Matching Issue #79 checkpoint: [comment #7793423693](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7793423693).
 - Current State is synchronized as snapshot `2026-12-17.4` on this evidence-only branch; it records merge SHA, exact-head workflow IDs, report hash, Issue #79 comment ID and live-dispatch boundary.
 - This addendum and its report are evidence-only. No production configuration or user secret changed.
