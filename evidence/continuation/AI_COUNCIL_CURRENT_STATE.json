@@ -63,19 +63,19 @@
       "production_mutation": false
     },
     "latest_issue_79_comment_before_this_snapshot": 7792486080,
-    "baseline_update_commit": "5e705f3ef2dcc3d5b81afe77a9eaa75fa364fed0",
+    "baseline_update_commit": "ad419ba49dd480d9e7da4360e1dde82de197d602",
     "continuity_protocol_update_commit": "e14413b715d5af12284a48291bb63f63d920fd6f",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "50752e6bece5054c456a4cf7a99d0ddcafd1a17b",
-    "latest_issue_79_comment_id": 7791720977,
+    "latest_issue_79_comment_id": 7807440269,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md",
     "report_sha256": "fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266",
     "latest_issue_comment_before_snapshot": 7694515323,
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
-    "latest_baseline_blob_sha_after_sync": "4a1a2dcb344fed1f1aa434a66126e4e8c78e3915",
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269",
+    "latest_baseline_blob_sha_after_sync": "5350912085fc014d561493f9d82a821e9682bf9d",
     "latest_continuity_protocol_blob_sha_after_sync": "7188aefeeb666714e7223994acd4ba3ae71a9de5",
     "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7764878981",
@@ -2665,7 +2665,7 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "219f6caabafc5487455653b1c0836b4800568509",
+  "baseline_update_commit": "ad419ba49dd480d9e7da4360e1dde82de197d602",
   "continuity_protocol_update_commit": "bc446da91de3d0af81202907c25f619c29503e07",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
@@ -5759,7 +5759,7 @@
     "paid_browser_automation": "NOT_USED — the only interactive browser action that can use the saved context is explicitly metered against the TinyFish wallet; strict zero-dollar/no-paid automation constraint prohibits it.",
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
-  "latest_baseline_blob_sha_after_sync": "b3c23bb1f3807ecf98bd90563cc8f2e3efe869c0",
+  "latest_baseline_blob_sha_after_sync": "5350912085fc014d561493f9d82a821e9682bf9d",
   "production_mutation_scope": "Evidence-only synchronization for PR314 and post-release results; no production code/service/account mutation in this documentation update.",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -5958,7 +5958,7 @@
       "issue_comment_id": 7705272404
     }
   },
-  "latest_issue_comment_before_snapshot": 7799356125,
+  "latest_issue_comment_before_snapshot": 7807440269,
   "android_v1_0_26_pr291_20261214": {
     "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
     "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
@@ -6861,7 +6861,7 @@
       "no_repeat_needed": true
     }
   },
-  "latest_issue_79_comment_before_snapshot": 7799356125,
+  "latest_issue_79_comment_before_snapshot": 7807440269,
   "latest_evidence_sync_commit": "bc446da91de3d0af81202907c25f619c29503e07",
   "latest_governance_issue_comment_id": 7792486080,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
@@ -7422,7 +7422,7 @@
     "runtime_identity_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357",
     "runtime_identity_report_sha256": "c8c097f2c8ac8102fc33d3df2e9b47166bd1ef371efcb45a18dda706d9fcc5be"
   },
-  "latest_baseline_update_commit": "f5d96ed15c91529c4ba5fdb3ddfc79defd78d1bb",
+  "latest_baseline_update_commit": "ad419ba49dd480d9e7da4360e1dde82de197d602",
   "last_evidence_verification": {
     "production_branch": "gitops-v0.4-final",
     "production_head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
@@ -7445,7 +7445,7 @@
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7797397556",
     "current_state": "FINAL_SYNC_PENDING_READBACK"
   },
-  "latest_report_sidecar_blob_sha": "c7be190e035dc76220b506ff1148865d225da1f7",
+  "latest_report_sidecar_blob_sha": "f4e8faf467ba91903ffe28ccef70b3af4675803e",
   "groq_cloud_live_acceptance_20261217": {
     "status": "CLOSED_PASS_FULLY_SYNCHRONIZED",
     "closure": "GROQ_SINGLE_LIVE_REQUEST_ACCEPTED_WITH_CANONICAL_STORE_CHAIN_PASS_AND_RECORDED_ID_DOMAIN_BOUNDARY",
@@ -8068,11 +8068,14 @@
     "report_sha256": "9486ecce82ed13bf7e55e5d1759010f2588557ce8bf743f469c56a4cdeb42a98",
     "report_sidecar_path": "evidence/continuation/20261217-cloudflare-groq-handoff-receipt-root-cause-pr326.md.sha256",
     "report_issue_comment_id": 7807440269,
-    "report_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269"
+    "report_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269",
+    "report_sidecar_blob_sha": "f4e8faf467ba91903ffe28ccef70b3af4675803e"
   },
   "production_source_merge": true,
   "production_configuration_mutation": false,
   "production_data_mutation": false,
   "assistant_provider_api_calls": 0,
-  "manual_workflow_dispatches_or_reruns": 0
+  "manual_workflow_dispatches_or_reruns": 0,
+  "latest_baseline_blob_sha": "5350912085fc014d561493f9d82a821e9682bf9d",
+  "evidence_branch_head_before_current_state_write": "ad419ba49dd480d9e7da4360e1dde82de197d602"
 }
