@@ -9,7 +9,7 @@
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "b3c23bb1f3807ecf98bd90563cc8f2e3efe869c0",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7805179162,
+    "latest_issue_comment_before_this_snapshot": 7805370603,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -1814,7 +1814,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7805179162,
+  "latest_issue_79_comment_id": 7805370603,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -4980,7 +4980,7 @@
     "prior_multi_seat_request": "NOT_VERIFIABLE — Cloudflare returned NO_RESPONSE; no validated source output existed to pass to Groq; new receipts cannot retroactively alter the old request.",
     "next_delta": "Inspect only the already-running exact-Production-SHA Runtime Identity workflow #50011722198 / job #154162813149. Do not repeat provider tests or successful CI."
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7797397556",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7805370603",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5099,7 +5099,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7805179162",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7805370603",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -7171,7 +7171,7 @@
   "latest_groq_runtime_report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
   "latest_groq_runtime_report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
   "latest_runtime_identity_probe_status": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
-  "snapshot_updated_at_utc": "2026-12-17T12:03:00Z",
+  "snapshot_updated_at_utc": "2026-12-17T12:06:30Z",
   "latest_groq_runtime_issue_79_comment_id": 7794108659,
   "latest_groq_runtime_baseline_update_commit": "fe7e64167ca370638e3c948ba830e07bd1eec3d1",
   "latest_baseline_blob_sha_after_groq_runtime_sync": "a04da31b0f37ff8813e9ed438c48a072eee7530d",
@@ -7548,7 +7548,7 @@
   "owner_performed_provider_api_calls": 1,
   "assistant_performed_provider_api_calls": 0,
   "provider_api_call_provenance": "One owner-performed, previously authorized Groq Cloud Free-tier request; no provider call was made by the assistant during documentation synchronization.",
-  "latest_issue_comment_after_sync": 7805179162,
+  "latest_issue_comment_after_sync": 7805370603,
   "final_record_sync": {
     "status": "COMPLETE",
     "report_path": "evidence/continuation/20261217-groq-live-request-message-request-round-acceptance.md",
@@ -7570,8 +7570,8 @@
     "paid_operations": 0,
     "assistant_provider_api_calls": 0
   },
-  "latest_synchronized_issue_79_comment_id": 7805179162,
-  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7805179162",
+  "latest_synchronized_issue_79_comment_id": 7805370603,
+  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7805370603",
   "safe_provider_attempt_diagnostics_pr319_20261217": {
     "status": "MERGED_PRODUCTION_CI_PASS",
     "pr": 319,
@@ -7952,8 +7952,8 @@
     "report_sidecar_commit": "b794a5059f0dc2a306a406f06a134c293e047015",
     "baseline_append_commit": "f5d96ed15c91529c4ba5fdb3ddfc79defd78d1bb",
     "baseline_new_blob_sha": "b3c23bb1f3807ecf98bd90563cc8f2e3efe869c0",
-    "issue_79_comment_id": 7805179162,
-    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7805179162",
+    "issue_79_comment_id": 7805370603,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7805370603",
     "strict_zero_dollar": true,
     "assistant_provider_api_calls": 0,
     "paid_operations": 0,
@@ -8001,7 +8001,8 @@
     },
     "continuity_protocol_update_commit": "bc446da91de3d0af81202907c25f619c29503e07",
     "continuity_protocol_blob_sha": "9808153a902de0ebddf81011fc8fb375d94dc56e",
-    "hosted_runtime_identity": "NOT_PROVEN_ANONYMOUS_STREAMLIT_ACCESS_TIMEOUT"
+    "hosted_runtime_identity": "NOT_PROVEN_ANONYMOUS_STREAMLIT_ACCESS_TIMEOUT",
+    "final_issue_79_runtime_boundary_comment_id": 7805370603
   },
   "workflow_dispatches_or_reruns": 0
 }
