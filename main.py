@@ -3218,14 +3218,19 @@ CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
 }
 
 
-def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
-    """Return only currently approved, zero-cost models with a tested strict-schema adapter."""
+def _chairman_engine_supported_models(seat) -> tuple[str, ...]:
+    """Return the statically tested strict-schema capability for this provider seat."""
     if seat is None or getattr(seat, "kind", "") != "chat_completions":
         return ()
-    supported = CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST.get(
+    return tuple(CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST.get(
         str(getattr(seat, "key", "") or "").strip(),
         frozenset(),
-    )
+    ))
+
+
+def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
+    """Return only currently approved, zero-cost models with a tested strict-schema adapter."""
+    supported = set(_chairman_engine_supported_models(seat))
     if not supported:
         return ()
     approved = tuple(get_model_candidates_for_dispatch(seat) or ())
@@ -3271,6 +3276,10 @@ def _run_council_chairman(
     if seat is None:
         outcome["status"] = "BLOCKED_SEAT_NOT_AVAILABLE"
         return outcome
+    if not _chairman_engine_supported_models(seat):
+        outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_MODEL_NOT_SUPPORTED"
+        outcome["classification"] = "STRICT_JSON_SCHEMA_MODEL_REQUIRED"
+        return outcome
     block_reason = str(provider_zero_cost_policy_block_reason(seat) or "").strip()
     if block_reason:
         outcome["status"] = "BLOCKED_ZERO_COST_POLICY"
@@ -3279,8 +3288,8 @@ def _run_council_chairman(
 
     approved_models = _chairman_engine_model_candidates(seat)
     if not approved_models:
-        outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_MODEL_NOT_SUPPORTED"
-        outcome["classification"] = "STRICT_JSON_SCHEMA_MODEL_REQUIRED"
+        outcome["status"] = "BLOCKED_NO_CURRENTLY_APPROVED_MODEL"
+        outcome["classification"] = "FREE_MODEL_NOT_APPROVED"
         return outcome
     configured_models = tuple(model_candidates.get(chair_key) or ())
     selected_model = next(
