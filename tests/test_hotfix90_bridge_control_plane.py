@@ -6,7 +6,7 @@ def test_hotfix90_bridge_control_plane_is_explicit_and_provider_agnostic():
     ds = next(s for s in seats if s.key == "deepseek")
     gem = next(s for s in seats if s.key == "gemini")
     explicit_prompt = (
-        "AI Council — FINAL RUNTIME CLOSURE TEST MESSAGE 1 OF 2\\n"
+        "AI Council — FINAL RUNTIME CLOSURE TEST MESSAGE 1 OF 2\n"
         "TRANSACTIONAL BRIDGE — REQUIRED"
     )
     dp = providers._prompt(explicit_prompt, "BRIDGE CONTEXT CAPABILITY (SANITIZED)", 1, ds, "deepseek-flash")
