@@ -13255,3 +13255,23 @@ Sidecar: evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr32
 - Evidence report and SHA-256 are recorded in the PR #328 addendum immediately above.
 - Evidence branch: `evidence/acceptance/20261217-pr327-chairman-production-acceptance`.
 - Current State will advance to snapshot `2026-12-17.18` with the same Production SHA, post-merge workflow IDs, report checksum and Issue comment ID.
+
+
+---
+
+## 2026-12-17 — Owner-supplied live three-edge handoff acceptance after PR #328
+
+**Superseding functional disposition for PR #328:** the prior PR #328 entry's `live Cloudflare → Gemini handoff = NOT_RUN` is historical at its report cutoff. The owner subsequently supplied an authenticated in-app result for a fresh Request that records all three normal shared-context edges as PASS.
+
+- Request: `c5f1025ed93b485bad9d31aafce933a4`; Round 1.
+- Production `gitops-v0.4-final` HEAD independently re-read as `7a158286221cf6c2bc8b4325519e6e9dffbdc359`, the PR #328 merge SHA.
+- **Cloudflare Workers AI → Gemini:** source model `@cf/zai-org/glm-4.7-flash`; target `gemini-3.5-flash-lite`; `source_output_available=YES`; `source_output_in_target_payload=YES`; `target_shared_context_in_prepared_payload=YES`; `target_prepared_payload_verified=YES`; target transport `HTTP_RESPONSE_RECEIVED`; HTTP 200; UI disposition **PASS**.
+- **Cloudflare Workers AI → Groq Cloud:** source output and complete shared context both present in verified prepared body; target model `openai/gpt-oss-20b`; HTTP 200; UI disposition **PASS**.
+- **Gemini → Groq Cloud:** source output and complete shared context both present in verified prepared body; target model `openai/gpt-oss-20b`; HTTP 200; UI disposition **PASS**.
+- Both Groq receipts display the same target prepared-payload SHA-256 prefix `2bd94633fe8fdbf1…`, consistent with the two source-output checks applying to the same Groq target body. The owner-supplied UI copy did not include the full digest; only its displayed prefix is retained.
+- The three transfers are **OWNER-ATTESTED LIVE FUNCTIONAL PASS** for the specified Request/Round. This closes the functional handoff defect for the tested normal request and satisfies the prepared-body receipt acceptance criteria. The old failed Request `516be5e32b484a4fa2074ab9db8b9a57` remains historical and unchanged. Do not replay or re-run successful handoff requests merely to repeat this proof.
+- Evidence provenance is owner-supplied text copied from the authenticated in-app session; the assistant did not issue/replay any provider request. This evidence does not include an advanced Runtime Identity block. Therefore exact hosted Streamlit process SHA/source-bundle identity remains **NOT_PROVEN** even though the Production source SHA is independently known and the live functional receipts pass. Obtain the Runtime block from the same authenticated session if needed; do not submit another provider Request for that purpose.
+- Separate quality observations: the opt-in Chairman produced a live response but the UI classified it as **UNSTRUCTURED** (required schema not met); it is not Chairman acceptance PASS. Phase 6 showed no valid HTTPS source linked to a saved claim and no alternate source selected. Consequently the generated claims about a “5D” electroforming product, five-axis integration, bath additives and dissolvable templates remain unverified; the disagreement among agents is not factual proof.
+- Strict $0 remains intact in this work: no assistant-side provider calls, no paid operations, no retries/replays, no secrets/account/Worker/traffic/billing/permissions/Production data/Auth/RLS/DNS/TLS changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO remains unchanged.
+
+Standalone owner-attested live acceptance report: `evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md`; SHA-256 `bfca45b2ca80da3156e485639c11b429c9a4fa1bdee3c790c64e98c48210db60`; sidecar `evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md.sha256`.
