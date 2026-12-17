@@ -7037,7 +7037,7 @@
       "current_state": "READBACK_PASS_AFTER_UPDATE",
       "baseline": "READBACK_PASS",
       "standalone_report": "READBACK_PASS",
-      "sha256_sidecar": "READBACK_PASS_MATCHES_REPORT_SHA256",
+      "sha256_sidecar": "READBACK_PASS_MATCHES_REPORT_SHA256_AFTER_LIBRARY_OVERWRITE",
       "issue_79_comment_id": 7792486080,
       "issue_79_comment_updated_to_current_snapshot": "2026-12-17.3",
       "daily_automation_prompt": "READBACK_PASS_OVERRIDE_PRESENT",
@@ -7051,9 +7051,10 @@
       "report_library_file_id": "file_000000008ea8820884841e1d3e2135aa",
       "report_library_file_ref": "libfile_521294a07b5481918af7ab3077046563",
       "sidecar_path": "/AI Council/Reports/2026-12-17-owner-closed-topics-no-reopen-governance.md.sha256",
-      "sidecar_library_file_id": "file_0000000075a4820893f59e8fe5e88980",
+      "sidecar_library_file_id": "libfile_8d7cc33a86c481919d86a35d0cad8ed0",
       "sidecar_library_file_ref": "libfile_8d7cc33a86c481919d86a35d0cad8ed0",
-      "upload_status": "BOTH_SUCCEEDED"
+      "upload_status": "BOTH_SUCCEEDED",
+      "sidecar_file_id": "file_00000000a84082119bfc6fa499987a11"
     },
     "current_state_final_previous_blob_sha": "bf1b0fa8fcd29c6fca320571ac7594ba59c10ea8",
     "current_state_verified_update_commit": "1a8f6b60416ff1fe10218edcbeb214eb761b2ba4"
