@@ -25,7 +25,8 @@ def _source(seat: str, provider: str, content: str, *, round_no: int = 1, status
         "name": provider,
         "status": status,
         "executed_model": "approved-model",
-        "content": f"{content}\\nعبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+        "content": f"{content}
+عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
     }
 
 
@@ -393,7 +394,7 @@ def test_chairman_parser_rejects_unissued_source_id_inside_key_finding():
         "source-1": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
         "source-2": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
     }
-    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest)
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest, validation_texts)
     assert parsed["status"] == "PARTIAL"
     assert parsed["unsupported_source_references"] == ["source-99"]
 
@@ -679,7 +680,7 @@ def test_chairman_empty_key_findings_is_valid_when_no_finding_is_established():
         "source-1": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
         "source-2": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
     }
-    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest)
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest, validation_texts)
     assert parsed["status"] == "READY"
     assert parsed["key_findings"] == []
     assert parsed["consensus_points"] == []
