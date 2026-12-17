@@ -543,11 +543,11 @@ class SharedContextBridge:
         # private transaction material. Ordinary answers remain shareable, but a
         # Bridge write-shaped assignment must fail closed before any Gemini prompt.
         bridge_write_attempt_present = bool(
-            re.search(r"(?im)^\\s*BRIDGE_WRITE\\s*:", raw)
-            or re.search(r"\\bBRIDGE_[A-Z0-9_]+\\s*=", raw, re.IGNORECASE)
+            re.search(r"(?im)^\s*BRIDGE_WRITE\s*:", raw)
+            or re.search(r"\bBRIDGE_[A-Z0-9_]+\s*=", raw, re.IGNORECASE)
         )
         base = re.sub(
-            r"(?i)\\b(BRIDGE_[A-Z0-9_]+)\\s*=\\s*([^\\r\\n]+)",
+            r"(?i)\b(BRIDGE_[A-Z0-9_]+)\s*=\s*([^\r\n]+)",
             r"[REDACTED_BRIDGE_KEY] = [REDACTED_BRIDGE_VALUE]",
             base,
         )
