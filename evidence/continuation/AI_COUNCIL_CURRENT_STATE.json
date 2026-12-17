@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-18",
-  "snapshot_version": "2026-12-18.3",
-  "purpose": "PR #336 Chairman v3 merged to Production at d8c9502a829bbd3a95986b288db68e98cf9512d6. Exact Production CI/regression and companion UI/voice/HOTFIX checks passed (1,426 passed / 3 skipped). The hosted Runtime Identity workflow #50180140653 ultimately failed after 19 attempts with TimeoutError; /healthz returned HTTP 200/ok, but runtime SHA and source bundle remain NOT_PROVEN. One new Chairman v3 functional request is still required, but must wait for exact runtime identity proof. Strict $0, G9 closure, and PUBLIC BETA GO unchanged.",
+  "snapshot_version": "2026-12-18.4",
+  "purpose": "PR #336 Chairman v3 merged to Production at d8c9502a829bbd3a95986b288db68e98cf9512d6. Exact Production CI/regression and companion UI/voice/HOTFIX checks passed (1,426 passed / 3 skipped). The hosted Runtime Identity workflow #50180140653 ultimately failed after 19 attempts with TimeoutError; /healthz returned HTTP 200/ok, but runtime SHA and source bundle remain NOT_PROVEN. One new Chairman v3 functional request is still required, but must wait for exact runtime identity proof. Strict $0, G9 closure, and PUBLIC BETA GO unchanged. Existing owner-authenticated Runtime Identity sidebar is the next safe path; do not repeat anonymous browser probe.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261218-pr336-chairman-v3-production",
@@ -1647,7 +1647,7 @@
     "preserve_history_without_promoting_it_to_work": true,
     "gemini_followup_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING"
   },
-  "current_user_visible_summary": "PR #336 Chairman v3 merged to Production at d8c9502a829bbd3a95986b288db68e98cf9512d6. Exact Production CI passed 1,426 tests / 3 skipped; HOTFIX164.15/.16/.17, mobile UI and voice checks passed; isolated local RLS passed on feature head. Runtime Identity workflow #50180140653 ended FAILURE after 19 attempts with TimeoutError. Public /healthz returned HTTP 200/ok, but runtime SHA and source bundle are NOT_PROVEN. Owner Request 6f2477021ea546989f023fc7fc4852a8 is V2-era output evidence, not v3. One new v3 live Request remains on hold until exact read-only Runtime Identity proof. $0, G9 CLOSED, PUBLIC BETA GO unchanged.",
+  "current_user_visible_summary": "PR #336 Chairman v3 merged to Production d8c9502a829bbd3a95986b288db68e98cf9512d6; exact CI passed 1,426 / 3 skipped and all companion checks passed. Anonymous live Runtime Identity probe failed after 19 attempts with TimeoutError; /healthz HTTP 200/ok; exact runtime SHA/source bundle NOT_PROVEN. The known Streamlit anonymous-host boundary is documented. Safe next step: owner expands 🛠️ معلومات الإصدار والتشغيل (متقدم), clicks 📋 نسخ التقرير, and shares only Runtime checkout commit/source/source-identity JSON. Need exact SHA d8 plus source git_rev_parse_HEAD and complete bundle with digests. Prior PR328 SHA 7a158 is stale. Chairman v3 live Request remains on hold. Strict $0, G9 CLOSED, PUBLIC BETA GO unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -5037,7 +5037,7 @@
   },
   "latest_task": {
     "key": "pr336_chairman_v3_source_grounded_production_20261218",
-    "status": "MERGED_PRODUCTION_CI_PASS_RUNTIME_IDENTITY_TIMEOUT_NOT_PROVEN_V3_LIVE_FUNCTIONAL_PENDING",
+    "status": "MERGED_PRODUCTION_CI_PASS_RUNTIME_IDENTITY_ANONYMOUS_TIMEOUT_OWNER_ATTESTATION_PENDING_V3_LIVE_FUNCTIONAL_PENDING",
     "completed_on": "2026-12-18",
     "pr": 336,
     "feature_head": "011042785eb4bb415c8472f4d6fbe9132d9fbd4d",
@@ -5051,8 +5051,8 @@
       "Isolated local RLS success on exact feature head",
       "Chairman v3 and UI code confirmed present on Production"
     ],
-    "runtime_boundary": "Hosted Runtime Identity workflow #50180140653 completed FAILURE after 19 attempts with RuntimeError/TimeoutError. Public /healthz was HTTP 200/status ok, but runtime_commit, runtime_commit_source, production_head_after and source bundle were NOT_PROVEN. This is not a confirmed application outage.",
-    "next_required_delta": "Do not rerun workflow #50180140653 blindly. First obtain one approved read-only live Runtime Identity observation for exact Production SHA d8c9502a829bbd3a95986b288db68e98cf9512d6. Only after exact runtime identity is proven, obtain one NEW Chairman v3 in-app Request with Gemini + Cloudflare ordinary participants and Groq openai/gpt-oss-20b Chairman-only. Request ID and safe diagnostics only. Do not reuse prior Request 6f2477021ea546989f023fc7fc4852a8.",
+    "runtime_boundary": "Anonymous Runtime Identity workflow #50180140653 failed with TimeoutError after 19 attempts while /healthz was HTTP 200/ok. This matches the known Streamlit anonymous-host access boundary noted by the existing workflow and prior PR #324/#328 records. It does not prove app outage; runtime SHA remains NOT_PROVEN.",
+    "next_required_delta": "Owner should open sidebar 🛠️ معلومات الإصدار والتشغيل (متقدم), click 📋 نسخ التقرير, and share only non-secret Runtime checkout commit, source field, and Runtime source identity JSON. Expected observed_git_commit_sha d8c9502a829bbd3a95986b288db68e98cf9512d6, source git_rev_parse_HEAD, source_bundle_complete=true, and valid source/module SHA-256. Prior PR328 attestation SHA 7a158286221cf6c2bc8b4325519e6e9dffbdc359 is historical/stale. No new Chairman v3 Request until current runtime attestation passes.",
     "strict_zero_dollar": true,
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "owner_release_decision": "PUBLIC BETA — GO",
@@ -5065,7 +5065,7 @@
     "no_paid_operations": true,
     "manual_workflow_dispatches_or_reruns": 0,
     "report_path": "evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md",
-    "report_sha256": "31fec307d81a41a7bd002fb403a1ad23d592cdac91d64d8a955459add0694aa3",
+    "report_sha256": "b181ab8477d1991d888e4df72d3f6ce7ad19020bc762525b0850c5f8c5dc7d86",
     "runtime_workflow_run_id": 50180140653,
     "runtime_workflow_result": "FAILURE_TIMEOUT_19_ATTEMPTS_HEALTH_200_IDENTITY_NOT_PROVEN"
   },
@@ -5236,7 +5236,7 @@
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
   "latest_report_path": "evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md",
-  "latest_report_sha256": "31fec307d81a41a7bd002fb403a1ad23d592cdac91d64d8a955459add0694aa3",
+  "latest_report_sha256": "b181ab8477d1991d888e4df72d3f6ce7ad19020bc762525b0850c5f8c5dc7d86",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -10118,10 +10118,30 @@
   "latest_baseline_blob_sha_after_pr336": "5baab3ff32ed77ab4fc91da84408b00e2316ad7d",
   "continuity_protocol_latest_update_commit": "f9b48d6521dbabe446a89f2cdc3cc688a7643e3f",
   "latest_issue_comment_after_runtime_final": 7824382849,
-  "latest_baseline_blob_sha_after_pr336_final": "3c7b5b3fcea9d5c1698298ed1e727a797726d792",
-  "latest_continuity_protocol_blob_sha_after_pr336_final": "0eca190e40288f5634575bf6289ba28ec46f7d91",
+  "latest_baseline_blob_sha_after_pr336_final": "d951d3538190a6b03a09b1ce5eb6ed55a06efcd8",
+  "latest_continuity_protocol_blob_sha_after_pr336_final": "a821054e3dc8a2c6fdba98c4fa3573e33d3cb1fa",
   "baseline_final_update_commit": "d51a845f3512a5f070e4c905c0c2d04dcacea4c5",
   "continuity_protocol_final_update_commit": "9a82cabed9edffb7767d0a77e3f15803f1512814",
   "report_final_update_commit": "928a8c78a8297b8d4bc45ac1794c12e71a215829",
-  "report_sidecar_final_update_commit": "0f19ac4308b8896f42bc13b8efbc574c54185972"
+  "report_sidecar_final_update_commit": "0f19ac4308b8896f42bc13b8efbc574c54185972",
+  "baseline_final_runtime_owner_attestation_commit": "1f1320c22d128d8b2ccb16b6b0e0b0f2d13bfb18",
+  "baseline_final_runtime_owner_attestation_blob": "d951d3538190a6b03a09b1ce5eb6ed55a06efcd8",
+  "continuity_protocol_runtime_owner_attestation_commit": "0b51020f7b610be5cc907a8522f39ee28b793ae9",
+  "continuity_protocol_runtime_owner_attestation_blob": "a821054e3dc8a2c6fdba98c4fa3573e33d3cb1fa",
+  "owner_next_action": {
+    "status": "WAITING_FOR_OWNER_SUPPLIED_READ_ONLY_RUNTIME_IDENTITY",
+    "app_sidebar_expander": "🛠️ معلومات الإصدار والتشغيل (متقدم)",
+    "copy_control": "📋 نسخ التقرير",
+    "share_only": [
+      "Runtime checkout commit",
+      "Runtime commit source",
+      "Runtime source identity JSON"
+    ],
+    "expected_runtime_sha": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+    "expected_runtime_source": "git_rev_parse_HEAD",
+    "required_source_bundle_complete": true,
+    "prior_sha_not_current": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+    "no_credentials_or_secrets": true,
+    "no_new_provider_request_until_pass": true
+  }
 }
