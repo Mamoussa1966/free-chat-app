@@ -16,7 +16,7 @@ class V216CompatibilityTests(unittest.TestCase):
         sidebar_end = source.index("def run_app()", sidebar_start)
         sidebar = source[sidebar_start:sidebar_end]
         self.assertIn("سياسة عدم التكلفة", sidebar)
-        self.assertIn("Cloudflare Workers AI Free", sidebar)
+        self.assertIn("الوكلاء والنماذج التي تجتاز بوابة عدم التكلفة الحالية", sidebar)
         self.assertIn("لا Local Engine ولا Paid fallback", sidebar)
         self.assertIn("provider_zero_cost_policy_block_reason", source)
         self.assertIn("GEMINI_API_ZERO_COST_CONFIRMED", providers)
