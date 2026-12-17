@@ -13275,3 +13275,21 @@ Sidecar: evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr32
 - Strict $0 remains intact in this work: no assistant-side provider calls, no paid operations, no retries/replays, no secrets/account/Worker/traffic/billing/permissions/Production data/Auth/RLS/DNS/TLS changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO remains unchanged.
 
 Standalone owner-attested live acceptance report: `evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md`; SHA-256 `bfca45b2ca80da3156e485639c11b429c9a4fa1bdee3c790c64e98c48210db60`; sidecar `evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md.sha256`.
+
+
+---
+
+## 2026-12-17 — Owner-authenticated Runtime Identity PASS for PR #328 Production
+
+- The owner supplied the authenticated in-app Runtime Identity and source-identity JSON for the current Streamlit process.
+- Reported checkout: `7a158286221cf6c2bc8b4325519e6e9dffbdc359`, source `git_rev_parse_HEAD`, reference branch `gitops-v0.4-final`.
+- The assistant independently re-read GitHub's protected Production branch ref during this continuation; its HEAD is exactly `7a158286221cf6c2bc8b4325519e6e9dffbdc359`. The runtime checkout SHA, the JSON's `observed_git_commit_sha`, and the independently read branch HEAD match exactly.
+- Owner-reported Streamlit process: started `2026-12-17 19:48:24 AST` / `16:48:24 UTC`; PID `243`; process metadata source `linux_procfs`.
+- HOTFIX123 Release Identity Gate: `PASS`; frozen provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match `True`; V26.3 Message→Request→Round chain and HOTFIX145 Core Preserved.
+- Source identity schema: `ai-council-runtime-source-identity/v1`; app script execution start `2026-12-17T17:08:04.418Z`; UI revision `council-main-room-v4-20261216`; `observed_git_commit_from_git=true`; `runtime_commit_display_matches_attestation=true`; `source_bundle_complete=true`; source contract `hotfix164.30-deployment-source-attestation/v1`; app-attested source bundle SHA-256 `b751cda66fe10910cf5aa1e8dc8f9640712ebcd2e114df7e21ca0273140a6d93`.
+- **Disposition: PASS — OWNER-ATTESTED EXACT PRODUCTION RUNTIME IDENTITY WITH COMPLETE SOURCE-BUNDLE ATTESTATION.** The runtime/process metadata and source-bundle completeness/hash are owner-supplied app attestation. The assistant independently verified the GitHub branch SHA equality; the raw source bundle was not downloaded and independently re-hashed.
+- This closes the post-PR-328 Runtime Identity evidence gap. Together with the owner-attested live Request `c5f1025ed93b485bad9d31aafce933a4`, Round 1, which shows Cloudflare→Gemini, Cloudflare→Groq and Gemini→Groq all prepared-body handoff PASS, the PR #328 functional and runtime identity acceptance is **CLOSED / PASS** for the reported deployment.
+- Do not repeat the provider Request, CI, HOTFIX, Mobile, Voice or RLS suites. No provider inference/API call, secret, account, Worker, traffic, billing, permission, Production data/Auth/RLS, DNS/TLS, or APK change was made while recording this attestation. Strict `$0` preserved.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner release decision remains `PUBLIC BETA — GO`.
+- Standalone report: `evidence/continuation/20261217-pr328-runtime-identity-owner-attestation.md`; SHA-256 `2d06e71d133ea2f2438e001fdb2e24396909d24cea767337d4d63be42dcfd702`; sidecar `evidence/continuation/20261217-pr328-runtime-identity-owner-attestation.md.sha256`.
+
