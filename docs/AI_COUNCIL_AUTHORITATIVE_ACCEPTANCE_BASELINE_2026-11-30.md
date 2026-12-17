@@ -13121,3 +13121,19 @@ No live multi-provider acceptance test was repeated; the previously closed Groq 
 - Report and sidecar correction commit: `d587921a810876a659607fe208e878d4cea5ff8c` on evidence branch `evidence/acceptance/20261216-pr314-runtime-dom-closure`.
 - Matching Issue #79 checkpoint: [comment #7799356125](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7799356125).
 - Current State advances to `2026-12-17.11`.
+
+
+---
+
+## 2026-12-17 — Normal shared-context handoff receipts merged and accepted
+
+- PR #319 merged safe provider-attempt diagnostics at `53414b57297237ce1414ded0c75037b76c4252d2`.
+- PR #321 merged request-scoped normal shared-context handoff receipts at `534322b7d5590cb077922c43eb745f6db85a14a8`.
+- PR #322 merged the anti-false-positive rule at exact Production HEAD `7d03c8defba1e5ffdbc22d4178b830e85b595777`. The receipt can show PASS only when the complete shared-context snapshot and exact validated source output are both present in the verified target `requests.PreparedRequest.body`, bound to the same Request/round/seat, and the target succeeds. Partial coincidences remain NOT_PROVEN.
+- PR #322 exact-head CI #50011202528: 1,373 passed / 3 skipped; Mobile phone viewport, Auth, isolated local RLS (including cleanup), Voice and public Streamlit shell SUCCESS.
+- Exact Production SHA checks: AI Council CI #50011722278 (1,373 passed / 3 skipped; Production Core PASS; release ZIP/SHA-256 verified), HOTFIX164.15 #50011722178, HOTFIX164.16 #50011722213, HOTFIX164.17 #50011722162, Mobile #50011722187 and Voice #50011722268 all SUCCESS.
+- Read-only Production Status Report #50011872366 SUCCESS; artifact #17096026240; artifact digest `19bcff548694fb199a29df099e1abaf4b6aba94c02665d628a75e7d6b6c3b7f1`.
+- Hosted Streamlit runtime identity for exact SHA `7d03c8defba1e5ffdbc22d4178b830e85b595777` remained IN_PROGRESS at report cutoff: run #50011722198 / job #154162813149. Do not claim hosted Runtime SHA/source bundle/UI revision PASS until a terminal exact-SHA result is observed. The earlier run for `534322b...` was cancelled when the newer exact-SHA run superseded it; it is neither PASS nor an application failure.
+- The prior Cloudflare `NO_RESPONSE` two-seat request remains NOT_VERIFIABLE for source-output handoff; no validated Cloudflare output existed to pass to Groq. The new receipts apply only to future requests after the new source is live; they do not retroactively alter history.
+- Strict $0 preserved. No assistant provider inference/API calls, manual workflow dispatch/reruns, Worker/traffic/secret/credential/permission/billing/DNS/TLS, Production DB/Auth/RLS/data or APK mutations occurred. Owner decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS are unchanged.
+- Independent report: `evidence/continuation/20261217-shared-context-handoff-production-acceptance.md`; SHA-256 `26e42473df3927f63f1d356eadfec41bdd22ba1697e3975d41d8b4b5cc944dcd`; sidecar `evidence/continuation/20261217-shared-context-handoff-production-acceptance.md.sha256`.
