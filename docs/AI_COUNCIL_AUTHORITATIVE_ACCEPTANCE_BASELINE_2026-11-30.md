@@ -12920,5 +12920,5 @@ These official pages explain plan distinctions only; they do not prove the owner
 - Runtime identity report SHA-256: `8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88`.
 - Checksum sidecar: `evidence/continuation/pr317-groq-runtime-identity-20261217.md.sha256`.
 - Current State snapshot updated to `2026-12-17.5`; it records the exact owner-supplied probe, provenance, bundle fingerprints and still-closed live-dispatch boundary.
-- The matching checkpoint is being synchronized to Issue #79.
+- Matching Issue #79 checkpoint: [comment #7794108659](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7794108659).
 - Evidence-only update: Production source, app configuration, secrets, billing and permissions remain untouched. Strict `$0` preserved.
