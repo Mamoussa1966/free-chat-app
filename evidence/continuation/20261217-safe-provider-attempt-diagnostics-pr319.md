@@ -13,7 +13,7 @@
 
 **IMPLEMENTED; ALL PR ACCEPTANCE WORKFLOWS SUCCESSFUL; PR OPEN / NOT MERGED.**
 
-The UI previously projected the latest canonical per-seat result into a compact object containing status, Request ID, round, and model identity, but omitted its already-persisted safe `attempt_telemetry`. As a result, the existing aأتنويبيانيـ تننجنويبيانيـ expander could not show the classification, HTTP code, execution duration, or cascade decision for a failed provider attempt.
+The UI previously projected the latest canonical per-seat result into a compact object containing status, Request ID, round, and model identity, but omitted its already-persisted safe `attempt_telemetry`. As a result, the existing execution-details expander could not show the classification, HTTP code, execution duration, or cascade decision for a failed provider attempt.
 
 The change now carries a strictly allowlisted projection into that UI expander and renders, per attempt:
 - normalized public classification (a timeout remains the neutral `NO_RESPONSE`);
@@ -47,7 +47,7 @@ Three tests were added for safe telemetry projection, status propagation, and UI
 | Supabase RLS database tests | `50004961546` | `154140060386` | SUCCESS — isolated stack, migrations, RLS tests, cleanup |
 | Voice virtual-microphone browser smoke | `50004961417` | `154140059909` | SUCCESS |
 | AI Council Live Runtime Identity Acceptance | `50004961374` | `154140059896` | SUCCESS — public app shell |
-| AI council live Runtime Identity Acceptance | `50004961374` | `154140062747` | SKIPPED — deployed Runtime SHA subjob not run for PR |
+| AI Council Live Runtime Identity Acceptance | `50004961374` | `154140062747` | SKIPPED — deployed Runtime SHA subjob not run for PR |
 
 The CI job also passed the frozen HOTFIX164.30 identity contract, candidate ZIP verification, and SHA-256 sidecar verification. The PR runtime-identity workflow's public-shell job success is not a claim that the deployed Production Runtime SHA was checked; that separate subjob was skipped as shown above.
 
