@@ -31,6 +31,7 @@ from council_evidence_tools import (
     serialize_safe_decision_record,
 )
 from council_source_verification import verify_source_claim
+from council_chairman import build_council_chairman_prompt, parse_council_chairman_output
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -3175,7 +3176,245 @@ def _durable_round_checkpoint(
     return True
 
 
-def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False) -> list[dict]:
+
+def _run_council_chairman(
+    user_prompt: str,
+    all_results: list[dict],
+    request_id: str,
+    final_round_no: int,
+    selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None,
+    chairman_seat_key: str,
+    credentials: dict,
+    model_candidates: dict,
+    deadline: float | None,
+    bridge_controls: list[tuple[str, str]] | None = None,
+) -> dict:
+    """Run at most one zero-cost, single-model Chairman pass inside the same Request."""
+    outcome = {
+        "schema": "ai-council-chairman/v1",
+        "status": "NOT_RUN",
+        "request_id": str(request_id or ""),
+        "round": int(final_round_no or 0),
+        "requested": True,
+        "invocation_count": 0,
+        "provider": "",
+        "seat_key": str(chairman_seat_key or ""),
+        "model": "",
+        "source_manifest": [],
+        "classification": "",
+        "latency_ms": None,
+    }
+    selected = {
+        str(key).strip()
+        for key in (selected_seat_keys or ())
+        if str(key).strip()
+    }
+    chair_key = str(chairman_seat_key or "").strip()
+    if not chair_key or chair_key not in selected:
+        outcome["status"] = "BLOCKED_CHAIRMAN_NOT_AN_EXPLICITLY_SELECTED_SEAT"
+        return outcome
+
+    seat = next((item for item in get_seats() if item.key == chair_key), None)
+    if seat is None:
+        outcome["status"] = "BLOCKED_SEAT_NOT_AVAILABLE"
+        return outcome
+    block_reason = str(provider_zero_cost_policy_block_reason(seat) or "").strip()
+    if block_reason:
+        outcome["status"] = "BLOCKED_ZERO_COST_POLICY"
+        outcome["classification"] = "ZERO_COST_POLICY_BLOCK"
+        return outcome
+
+    approved_models = tuple(get_model_candidates_for_dispatch(seat) or ())
+    configured_models = tuple(model_candidates.get(chair_key) or ())
+    selected_model = next(
+        (model for model in configured_models if model and model in approved_models),
+        "",
+    )
+    if not selected_model:
+        outcome["status"] = "BLOCKED_NO_CURRENTLY_APPROVED_MODEL"
+        outcome["classification"] = "FREE_MODEL_NOT_APPROVED"
+        return outcome
+    credential = str(credentials.get(chair_key) or "").strip()
+    if not credential:
+        outcome["status"] = "BLOCKED_CREDENTIAL_MISSING"
+        outcome["classification"] = "CREDENTIAL_MISSING"
+        return outcome
+
+    try:
+        prompt_bundle = build_council_chairman_prompt(
+            user_prompt,
+            all_results,
+            request_id=request_id,
+        )
+    except ValueError as exc:
+        outcome["status"] = "BLOCKED_INSUFFICIENT_COUNCIL_SOURCES"
+        outcome["classification"] = str(exc)[:80]
+        return outcome
+
+    outcome.update({
+        "provider": str(seat.name or seat.key)[:100],
+        "seat_key": chair_key,
+        "model": selected_model,
+        "source_manifest": prompt_bundle["source_manifest"],
+        "source_count": int(prompt_bundle["source_count"]),
+        "distinct_seat_count": int(prompt_bundle["distinct_seat_count"]),
+        "call_contract": "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK",
+    })
+    forbidden_values = tuple(
+        str(value)
+        for _, value in (bridge_controls or [])
+        if str(value or "").strip()
+    )
+    # Exactly one allowlisted candidate is passed to call_seat. The provider
+    # adapter itself is pinned to zero transport retries and cannot add a paid fallback.
+    outcome["invocation_count"] = 1
+    try:
+        response = call_seat(
+            seat,
+            prompt_bundle["prompt"],
+            "",
+            int(final_round_no),
+            False,
+            credential,
+            attachments=[],
+            model_candidates=(selected_model,),
+            deadline=deadline,
+            request_id=str(request_id),
+            forbidden_bridge_values=forbidden_values,
+        )
+    except Exception as exc:
+        outcome["status"] = "FAILED"
+        outcome["classification"] = type(exc).__name__[:80]
+        return outcome
+
+    response_status = str((response or {}).get("status") or "").strip().upper()
+    attempted_models = [
+        str(item).strip()
+        for item in ((response or {}).get("attempted_models") or [])
+        if str(item).strip()
+    ]
+    executed_model = str(
+        (response or {}).get("executed_model")
+        or (response or {}).get("model")
+        or ""
+    ).strip()
+    reported_model = str((response or {}).get("provider_reported_model") or "").strip()
+    if response_status != "SUCCESS" or not str((response or {}).get("content") or "").strip():
+        outcome["status"] = "FAILED"
+        outcome["classification"] = str((response or {}).get("classification") or "CHAIRMAN_NO_RESPONSE")[:80]
+        return outcome
+    if (
+        executed_model != selected_model
+        or reported_model != selected_model
+        or (attempted_models and attempted_models != [selected_model])
+        or not _provider_identity_matches(chair_key, selected_model, reported_model)
+    ):
+        outcome["status"] = "IDENTITY_MISMATCH"
+        outcome["classification"] = "CHAIRMAN_MODEL_IDENTITY_MISMATCH"
+        return outcome
+
+    raw_content = _sanitize_agent_prose(str(response.get("content") or ""), request_id)
+    parsed = parse_council_chairman_output(
+        raw_content,
+        prompt_bundle["source_manifest"],
+    )
+    try:
+        latency_ms = max(0, int(float(response.get("latency") or 0.0) * 1000))
+    except (TypeError, ValueError, OverflowError):
+        latency_ms = None
+    output_digest = hashlib.sha256(raw_content.encode("utf-8")).hexdigest()
+    outcome.update(parsed)
+    outcome.update({
+        "request_id": str(request_id),
+        "round": int(final_round_no),
+        "requested": True,
+        "invocation_count": 1,
+        "provider": str(seat.name or seat.key)[:100],
+        "seat_key": chair_key,
+        "model": selected_model,
+        "classification": str((response or {}).get("classification") or "SUCCESS")[:80],
+        "latency_ms": latency_ms,
+        "output_sha256": output_digest,
+        "call_contract": "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK",
+    })
+    return outcome
+
+
+def _render_latest_council_chairman(chat: dict) -> None:
+    """Render only the latest saved Request's chairman result; no provider or storage I/O."""
+    records = chat.get("request_records") if isinstance(chat, dict) else None
+    if not isinstance(records, list) or not records:
+        return
+    latest = next((row for row in reversed(records) if isinstance(row, dict)), None)
+    if not isinstance(latest, dict):
+        return
+    synthesis = latest.get("synthesis")
+    synthesis = synthesis if isinstance(synthesis, dict) else {}
+    chairman = synthesis.get("chairman")
+    if not isinstance(chairman, dict):
+        return
+
+    status = str(chairman.get("status") or "UNKNOWN").upper()
+    with st.container(border=True):
+        st.subheader("🧠 الخلاصة النهائية لرئيس المجلس")
+        st.caption(
+            f"Request: {str(latest.get('request_id') or '')} · "
+            f"المقعد: {str(chairman.get('provider') or chairman.get('seat_key') or 'غير محدد')} · "
+            f"النموذج: {str(chairman.get('model') or 'غير متاح')}"
+        )
+        if status in {"READY", "PARTIAL"}:
+            st.markdown("**الخلاصة التنفيذية**")
+            st.markdown(str(chairman.get("executive_summary") or "لم يقدم رئيس المجلس خلاصة منظمة."))
+            for key, title in (
+                ("consensus_points", "نقاط الاتفاق"),
+                ("disagreements", "نقاط الاختلاف"),
+                ("evidence_assessment", "تقييم ما أوردته الإجابات من أدلة"),
+                ("uncertainties", "المعلومات غير المحسومة"),
+                ("recommendations", "التوصيات"),
+            ):
+                values = chairman.get(key) if isinstance(chairman.get(key), list) else []
+                if values:
+                    st.markdown(f"**{title}**")
+                    for value in values:
+                        st.markdown(f"- {value}")
+            confidence = str(chairman.get("confidence_level") or "UNASSESSED")
+            rationale = str(chairman.get("confidence_rationale") or "")
+            st.caption(f"تقدير الثقة النوعي الذي أعاده النموذج: {confidence}. {rationale}")
+            manifest = chairman.get("source_manifest") if isinstance(chairman.get("source_manifest"), list) else []
+            if manifest:
+                with st.expander("مصادر الإجابات الداخلة في التوليف", expanded=False):
+                    for item in manifest:
+                        if not isinstance(item, dict):
+                            continue
+                        st.caption(
+                            f"{item.get('source_id')} · {item.get('provider')} · "
+                            f"{item.get('model')} · Round {item.get('round')} · "
+                            f"SHA-256 {str(item.get('response_sha256') or '')[:16]}…"
+                        )
+                        for url in item.get("source_links", []) if isinstance(item.get("source_links"), list) else []:
+                            st.markdown(f"[مرجع أورده المزود — غير متحقق مستقلًا]({url})")
+            unsupported = chairman.get("unsupported_source_references") or []
+            if unsupported:
+                st.warning("أحال رئيس المجلس إلى معرفات مصادر غير صادرة عن التطبيق: " + "، ".join(unsupported))
+            if status == "PARTIAL":
+                st.warning("التوليف جزئي أو خالف عقد الإخراج؛ راجع التحفظات قبل الاعتماد.")
+        elif status == "UNSTRUCTURED":
+            st.warning("وصل رد رئيس المجلس، لكنه لم يطابق البنية المنظمة المطلوبة.")
+            st.markdown(str(chairman.get("raw_text") or "لا يوجد نص قابل للعرض."))
+        else:
+            st.warning(
+                "لم تُنتج خلاصة نهائية. حالة التنفيذ: "
+                + status
+                + " · التصنيف: "
+                + str(chairman.get("classification") or "غير متاح")
+            )
+        st.caption(
+            "هذه خلاصة نموذجية من إجابات المجلس، وليست تحققًا مستقلًا من الحقيقة. "
+            "الاتفاق ليس برهانًا؛ استخدم المرحلة السادسة لفحص الادعاءات والمصادر صراحةً."
+        )
+
+
+def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "") -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
     # request is returned from its immutable in-chat result cache.
@@ -3229,6 +3468,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     if normalized_selected_seat_keys is not None:
         record["selected_seat_keys"] = list(normalized_selected_seat_keys)
         record["provider_selection_mode"] = "EXPLICIT_OPERATOR_SELECTION"
+    record["council_chairman_requested"] = bool(enable_council_chairman)
+    record["council_chairman_seat_key"] = str(chairman_seat_key or "") if enable_council_chairman else ""
     canonical_upsert_request(chat, record, st.session_state)
     canonical_upsert_message(chat, {
         "message_id": current_user_message_id,
@@ -3247,6 +3488,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     chat.setdefault("audit_events", [])
     chat["audit_events"] = [e for e in chat.get("audit_events", []) if e.get("request_id") != request_id]
     all_results: list[dict] = []
+    chairman_result = None
     total_rounds = _round_count_for_request(rounds, user_prompt, bridge_controls)
     # HOTFIX126: round identity is conversation-scoped, not reset to r1 for every
     # new Request. The provider still executes exactly `total_rounds` rounds for
@@ -3368,6 +3610,32 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         "attempt_summaries": _history_attempt_summaries(result.get("attempt_diagnostics", []) or []),
                         "request_id": request_id, "result_key": result_key, "created_at": _now(),
                     })
+            if enable_council_chairman and local_round_no == total_rounds:
+                # The Chairman is part of the final Round's execution window:
+                # run it before finish_round() and the durable terminal checkpoint.
+                lifecycle.record("COUNCIL_CHAIRMAN_START", round_id=round_no, status="STARTED")
+                chairman_result = _run_council_chairman(
+                    user_prompt,
+                    all_results,
+                    request_id,
+                    round_no,
+                    normalized_selected_seat_keys,
+                    chairman_seat_key,
+                    credentials,
+                    model_candidates,
+                    deadline,
+                    bridge_controls,
+                )
+                lifecycle.record(
+                    "COUNCIL_CHAIRMAN_RESULT",
+                    round_id=round_no,
+                    status=str(chairman_result.get("status") or "UNKNOWN"),
+                    metadata={
+                        "chairman_seat_key": str(chairman_result.get("seat_key") or ""),
+                        "invocation_count": str(chairman_result.get("invocation_count") or 0),
+                        "model": str(chairman_result.get("model") or ""),
+                    },
+                )
             keys = set(chat.get("result_keys", []))
             keys.update(f"{request_id}:{round_no}:{r.get('seat', '')}" for r in round_results)
             chat["result_keys"] = list(keys)[-MAX_CHAT_MESSAGES:]
@@ -3453,6 +3721,15 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 bool(record.get("bridge_runtime_contract") == "STRICT_LIVE"),
             )
             record["synthesis"] = synthesize_council_results(all_results)
+            if chairman_result is not None:
+                record["synthesis"]["chairman"] = copy.deepcopy(chairman_result)
+                record["request_metrics"]["council_chairman"] = {
+                    "requested": True,
+                    "invocation_count": int(chairman_result.get("invocation_count") or 0),
+                    "status": str(chairman_result.get("status") or "UNKNOWN"),
+                    "seat_key": str(chairman_result.get("seat_key") or ""),
+                    "model": str(chairman_result.get("model") or ""),
+                }
             record["synthesis"]["conversation_id"] = chat.get("conversation_id")
             record["synthesis"]["session_id"] = chat.get("session_id")
             record["synthesis"]["provenance_count"] = sum(len(provenance_for_result(chat, current_user_message_id, int(r.get("round") or 1), r)) for r in all_results if isinstance(r, dict))
@@ -8121,6 +8398,8 @@ def run_app() -> None:
         for seat in eligible_provider_seats
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
+    enable_council_chairman = False
+    chairman_seat_key = ""
     with st.container(key="council-participant-panel"):
         with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
             save_without_ai = bool(st.checkbox(
@@ -8182,6 +8461,37 @@ def run_app() -> None:
             ))
             if require_two_provider_test and len(selected_provider_keys) < 2:
                 st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
+            chairman_candidates = [
+                seat for seat in eligible_provider_seats
+                if seat.key in set(selected_provider_keys)
+                and seat.key in {"groq_cloud", "cloudflare_workers_ai"}
+                and get_model_candidates_for_dispatch(seat)
+            ]
+            enable_council_chairman = bool(st.checkbox(
+                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (استدعاء مجاني إضافي واحد)",
+                value=False,
+                key=f"council_chairman_enabled_{selection_nonce}",
+                disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
+                help="يحتاج إجابتين ناجحتين من مقعدين مختلفين. يستخدم مقعدًا اخترته بالفعل ونموذجًا مجانيًا مؤهلًا واحدًا، دون إعادة محاولة أو مزود احتياطي.",
+            ))
+            if len(selected_provider_keys) < 2:
+                st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
+                enable_council_chairman = False
+            elif not chairman_candidates:
+                st.caption("لا يوجد ضمن اختياراتك مقعد مؤهل لتشغيل رئيس المجلس وفق سياسة صفر دولار.")
+                enable_council_chairman = False
+            if enable_council_chairman:
+                chairman_options = [seat.key for seat in chairman_candidates]
+                preferred = next((key for key in ("groq_cloud", "cloudflare_workers_ai") if key in chairman_options), chairman_options[0])
+                options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
+                chairman_seat_key = st.selectbox(
+                    "اختر رئيس المجلس من المقاعد المحددة",
+                    options=chairman_options,
+                    index=chairman_options.index(preferred),
+                    format_func=lambda key: provider_labels.get(key, key),
+                    key=f"council_chairman_provider_{selection_nonce}_{options_key}",
+                )
+                st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
             folder_files = _render_attachment_picker()
 
     # The normal text composer is the primary action; optional voice capture
@@ -8249,6 +8559,7 @@ def run_app() -> None:
         chat, model_candidates, credentials, selected_provider_keys,
         require_two_provider_test,
     )
+    _render_latest_council_chairman(chat)
 
     prompt = ""
     attachments: list[dict] = []
@@ -8518,6 +8829,8 @@ def run_app() -> None:
                     user_message_id, request_id, bridge_controls,
                     selected_seat_keys=selected_provider_keys,
                     enforce_zero_cost_model_policy=True,
+                    enable_council_chairman=enable_council_chairman,
+                    chairman_seat_key=chairman_seat_key,
                 )
         st.session_state.last_results = [_public_result(r) for r in results]
         # V24 authoritative ledgers derive only from application-owned runtime results.
