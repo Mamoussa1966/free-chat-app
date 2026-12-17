@@ -4724,7 +4724,7 @@ def _render_saved_attempt_telemetry(attempts: list[dict]) -> None:
         st.caption(
             f"Classification: {classification} — {class_label} · "
             f"HTTP Status: {http_label} · Execution Time: {duration_label} (زمن التنفيذ: {duration_label}) · "
-            f"Cascade Action: {action_label} · Retryable: {retry_label}"
+            f"Cascade Action: {action_label} · Retryable: {retry_label} (قابلة لإعادة المحاولة: {retry_label})"
         )
 
 
