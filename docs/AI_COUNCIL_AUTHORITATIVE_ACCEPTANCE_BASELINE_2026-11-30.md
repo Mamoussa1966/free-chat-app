@@ -13575,3 +13575,20 @@ This addendum supersedes the earlier point-in-time note that the post-merge Runt
 - Updated standalone report: `evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md`; SHA-256 `31fec307d81a41a7bd002fb403a1ad23d592cdac91d64d8a955459add0694aa3`; sidecar file accompanies it.
 - The single new Chairman v3 live Request remains blocked on a successful read-only Runtime Identity attestation for exact Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`. The owner-supplied Request `6f2477021ea546989f023fc7fc4852a8` is prior Chairman v2 output evidence and must not be replayed or counted as v3 acceptance.
 - G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner `PUBLIC BETA — GO` and strict `$0` remain unchanged.
+
+
+---
+
+## 2026-12-18 — Owner-authenticated Runtime Identity recovery path
+
+The completed anonymous runtime probe #50180140653 failed at the known Streamlit Community Cloud anonymous-host access boundary. Production workflow source `.github/workflows/android-native-streamlit-origin.yml` contains an owner-directed marker to skip only that exact anonymous probe on a designated merge; PR #336 did not carry that marker, so the automatic post-merge job ran. No manual rerun or access-policy change followed.
+
+The app already exposes an owner-authenticated, non-secret diagnostic in the sidebar under `🛠️ معلومات الإصدار والتشغيل (متقدم)`, with a `📋 نسخ التقرير` control. Use this existing report instead of repeating the anonymous browser probe. The owner may paste only the safe Runtime fields:
+- `Runtime checkout commit`
+- `المصدر` (must be `git_rev_parse_HEAD`)
+- `Runtime source identity JSON` including `observed_git_commit_sha`, `source_bundle_complete`, `source_bundle_sha256`, `public_runtime_probe_module_sha256`, and `main_room_ui_revision`.
+
+For current Production acceptance, expected SHA is `d8c9502a829bbd3a95986b288db68e98cf9512d6`; require exact SHA match, `source_bundle_complete=true`, and valid 64-hex source/module digests. A previous owner-attested PR #328 Runtime identity at SHA `7a158286221cf6c2bc8b4325519e6e9dffbdc359` is historical and stale for PR #336. Do not accept it as current.
+No secrets, API keys, authorization headers, process environment, or private user data are needed. Do not weaken access policies or repeat blind anonymous probes.
+
+Only after this owner-supplied read-only identity matches current Production should one new Chairman v3 functional Request be run. The earlier Request `6f2477021ea546989f023fc7fc4852a8` remains V2-era output evidence and must not be replayed.
