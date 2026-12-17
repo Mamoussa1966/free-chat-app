@@ -13156,3 +13156,22 @@ Strict $0 preserved. No assistant provider API calls, new provider requests, sec
 Independent report: `evidence/continuation/20261217-provider-diagnostics-visibility-fix.md`  
 SHA-256: `b9c2424f84ffac3476b2b1c073a0447c8f914ae231fe5297a1279c58d6ad996e`  
 Sidecar: `evidence/continuation/20261217-provider-diagnostics-visibility-fix.md.sha256`
+
+
+---
+
+## 2026-12-17 — Cloudflare GLM-4.7 empty-output correction (PR #324)
+
+PR #324 was merged to protected Production `gitops-v0.4-final` at `4b6525aa65c6bd415f80e630f1e3c930276738ae` on 2026-12-17 11:51:27 UTC. It explicitly sets `chat_template_kwargs.enable_thinking=false` for the approved `@cf/zai-org/glm-4.7-flash` seat, preserves Cloudflare's documented `max_completion_tokens` field and `rejectIfBusy`, and adds safe diagnostics for failure code, transport outcome and HTTP status. Raw provider bodies, prompts, credentials and raw error text remain excluded. The exact model allowlist, owner-confirmed account-bound Workers Free gate, pinned endpoint, no-retry and no-fallback behavior remain unchanged.
+
+Triggering request `516be5e32b484a4fa2074ab9db8b9a57` remains a historical failed handoff: Cloudflare produced no usable text; Groq returned `NO_CONTEXT`; Bridge commit was rejected and the independent Bridge export was `NOT_PROVEN`. The historical request does not contain a failure code or HTTP status adequate to establish whether the exact failure was an empty completion, model-identity validation error or earlier transport error. The GLM default-thinking budget-consumption mechanism is the strongest documented/code-supported hypothesis, not a retroactively proven provider-side diagnosis.
+
+The contradictory proposed PR #325 that changed `max_completion_tokens` to deprecated `max_tokens` was closed without merge and annotated as superseded. Production retains `max_completion_tokens`.
+
+PR-head AI Council CI, public Streamlit shell, mobile UI, Voice and isolated local RLS checks passed. Exact Production merge-SHA AI Council CI, HOTFIX164.15, HOTFIX164.16, HOTFIX164.17, mobile UI and Voice checks passed. Hosted Streamlit exact Production SHA/source-bundle workflow #50046278945 was still running at the time this baseline addendum was written; it must not be treated as PASS until its result and runtime SHA are verified.
+
+No new Cloudflare or Groq inference request was made by PR or CI; actual post-fix Cloudflare generation and Cloudflare→Groq handoff therefore remain NOT_PROVEN. The old request is not replayed or retroactively altered. Strict $0 preserved. No secrets, account, Worker, traffic, billing, permissions, DNS/TLS or production database/Auth/RLS configuration was changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS and PUBLIC BETA — GO remains unchanged.
+
+Independent evidence report: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md`  
+SHA-256: `c0dfb56ba6b99d2d00125e7fe514556cc21c14d5754789400b965d9f64f58177`  
+Sidecar: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md.sha256`
