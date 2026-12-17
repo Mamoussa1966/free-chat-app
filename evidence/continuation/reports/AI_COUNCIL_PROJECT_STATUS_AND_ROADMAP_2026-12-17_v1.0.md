@@ -11,7 +11,7 @@
 ## PDF archive record
 
 - PDF: `AI_Council_Project_Status_and_Roadmap_2026-12-17_v1.0.pdf`
-- SHA-256: `1f91382be0555ff20b989aeceb6cf0a15181d2309ad3fd8969b13c8f8a7a811b`
+- SHA-256: `0c3dd52cde2b299e1dbdd3f66604309215ef37e1a62f87f83fdc919f09ddc17f`
 - Persistent Library path: `/AI Council/Reports/AI_Council_Project_Status_and_Roadmap_2026-12-17_v1.0.pdf`
 - Library file ID: `file_0000000006f8820882ec970c54b8b1f6`
 - Library folder: https://chatgpt.com/library/d/6b233ab41f5881919402c1ba4aa3618b
