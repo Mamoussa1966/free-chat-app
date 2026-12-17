@@ -451,3 +451,57 @@ def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reas
         "prompt_tokens": 123, "completion_tokens": 456, "total_tokens": 579
     }
 
+
+def test_chairman_empty_key_findings_is_valid_when_no_finding_is_established():
+    data = json.loads(_chairman_json())
+    data["key_findings"] = []
+    data["consensus_points"] = []
+    data["disagreements"] = []
+    data["recommendations"] = []
+    data["next_steps"] = []
+    manifest = [
+        {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
+        {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
+    ]
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest)
+    assert parsed["status"] == "READY"
+    assert parsed["key_findings"] == []
+    assert parsed["consensus_points"] == []
+
+
+def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monkeypatch):
+    captured = {}
+
+    def fake_official(*args, **kwargs):
+        captured["kwargs"] = kwargs
+        return {
+            "text": "structured JSON response",
+            "provider_reported_model": "openai/gpt-oss-20b",
+            "provider_finish_reason": "stop",
+            "provider_usage_metadata": {"prompt_tokens": 10, "completion_tokens": 20, "total_tokens": 30},
+        }
+
+    monkeypatch.setattr(providers, "get_model_candidates_for_dispatch", lambda seat: ("openai/gpt-oss-20b",))
+    monkeypatch.setattr(providers, "groq_free_tier_is_confirmed", lambda api_key=None: True)
+    monkeypatch.setattr(providers, "call_official", fake_official)
+    result = providers.call_seat(
+        providers.GROQ_CLOUD_SEAT,
+        "chairman prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("openai/gpt-oss-20b",),
+        request_id=REQUEST_ID,
+        response_format=CHAIRMAN_RESPONSE_FORMAT,
+        max_output_tokens=4096,
+        reasoning_effort="low",
+    )
+    assert captured["kwargs"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
+    assert captured["kwargs"]["max_output_tokens"] == 4096
+    assert captured["kwargs"]["reasoning_effort"] == "low"
+    assert result["status"] == "SUCCESS"
+    assert result["provider_finish_reason"] == "stop"
+    assert result["provider_output_mode"] == "GROQ_STRICT_JSON_SCHEMA"
+    assert result["provider_usage_metadata"]["completion_tokens"] == 20
+
