@@ -13407,3 +13407,24 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 ### Issue #79
 - Continuation comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7819262077
 - This addendum records source changes and CI only; live runtime acceptance remains explicitly pending.
+
+
+---
+
+## 2026-12-17 — PR #333 Groq independent deadline and NO_RESPONSE correction merged to Production
+
+- PR #333: https://github.com/Mamoussa1966/free-chat-app/pull/333
+- Feature head: `901800e6fa884a19f2c030d01e1a2a175b379aba`; base before merge: `221067a7fc187b1d9a859dc307a56ed10b67f0f0`.
+- Merged by guarded Squash at `2026-12-17T20:23:17Z`; Production merge SHA: `57f769cb2d650f490604849fa75d82ce09c5db89`.
+- Direct GitHub Production branch read confirms `gitops-v0.4-final` points exactly to the merge SHA. PR state is CLOSED / MERGED.
+- Changed files: `main.py`, `providers.py`, `tests/test_cloudflare_round_deadline_priority.py`. Groq Cloud now receives an independent bounded seat deadline instead of inheriting the potentially consumed Council request deadline. Its existing finite 300-second seat budget and per-attempt 25-second HTTP timeout remain enforced. No extra retries, paid provider, or paid fallback was added.
+- Public diagnostics preserve `NO_RESPONSE` rather than downgrading it to `UNKNOWN`; regression coverage confirms no-attempt Groq classification remains `NO_RESPONSE` with execution status `NOT_EXECUTED`. Non-approved seats retain the shared request deadline.
+- Exact-head PR CI and feature push CI succeeded: AI Council CI #50147370132 and #50147362911; Voice #50147370078; Mobile #50147370281; Supabase RLS #50147370452.
+- PR Runtime Identity workflow #50147370029 passed its public Streamlit shell test but skipped the deployed-SHA verification job; it is not a live Runtime Identity PASS.
+- Active production ruleset #25483477 requires `CI / regression-and-package`, Squash, linear history and resolved review threads; required approval count is zero. Exact required CI passed; PR was mergeable and had no unresolved review threads. Merge used expected head SHA `901800e6fa884a19f2c030d01e1a2a175b379aba`.
+- Production push triggered exact-new-SHA workflows: AI Council CI #50149344323; HOTFIX164.15 #50149344241; HOTFIX164.16 #50149344228; HOTFIX164.17 #50149344198; Mobile #50149344257; Voice #50149344246; Live Runtime Identity #50149344436. All were IN_PROGRESS at the evidence cutoff.
+- Live Runtime Identity job #154642475857 had successfully checked out the exact Production SHA; isolated browser installation was in progress and the explicit “Wait for Streamlit deployment and verify live Git HEAD plus source bundle” step was still pending. No deployed Streamlit SHA/source-bundle PASS is claimed yet.
+- No Cloudflare account/Worker/route/traffic/secret/provider setting, billing, permission, Supabase Production data/Auth/RLS, or deployment credential was changed by this work. No provider inference or paid API call was issued. Strict $0 is preserved.
+- G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO remains unchanged. Do not reopen either gate because of this engineering continuation.
+- Disposition at cutoff: **PR #333 MERGED; Production source verified at `57f769cb2d650f490604849fa75d82ce09c5db89`; PR CI PASS; Production post-merge CI and live Runtime Identity pending.** One exact-SHA runtime proof and one ordinary live acceptance request remain required; do not repeat successful provider suites or broad regression suites without a relevant failure.
+- Standalone report: `evidence/continuation/20261217-pr333-groq-production-merge-acceptance.md`; SHA-256: `fe549f81787d300afd2884aaa4d2532362b32e14189f49137149183453a87ef0`; sidecar: `evidence/continuation/20261217-pr333-groq-production-merge-acceptance.md.sha256`.
