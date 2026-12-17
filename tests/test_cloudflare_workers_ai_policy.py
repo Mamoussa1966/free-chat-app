@@ -48,11 +48,11 @@ def _cloudflare_seat():
     return next(seat for seat in providers.get_seats() if seat.key == "cloudflare_workers_ai")
 
 
-def test_cloudflare_agent_is_loaded_at_dynamic_seat_9_after_groq(monkeypatch):
+def test_cloudflare_agent_is_loaded_at_optional_dynamic_seat_8(monkeypatch):
     monkeypatch.setattr(providers, "_setting", _settings(_configured_values()))
     seat = _cloudflare_seat()
 
-    assert seat.room_slot == 9
+    assert seat.room_slot == 8
     assert seat.kind == "cloudflare_workers_ai"
     assert seat.env_names == ("CLOUDFLARE_API_TOKEN",)
     assert seat.model_env == ("CLOUDFLARE_WORKERS_AI_FREE_MODELS",)
