@@ -12776,3 +12776,17 @@ This section records the owner's explicit rules for all future AI Council contin
 Standalone report: `evidence/continuation/20261216-ai-council-continuity-rules-and-daily-automation-update.md`; SHA-256 `43322781baf7b8d55f15b7c5bf3bd4a1a84071cd583ae00a226e34a8accaa86b`.
 Latest Issue #79 checkpoint before this synchronization: #7768239696.
 
+
+
+---
+
+## Approved project status and roadmap PDF — 2026-12-17 (v1.0)
+
+- This is the approved Arabic project status/reference roadmap snapshot reviewed against Production `gitops-v0.4-final` SHA `17af0bf29b70543fd2424293fda1513eb648d7cc`.
+- The 11-page PDF binary is retained in ChatGPT Library at `/AI Council/Reports/AI_Council_Project_Status_and_Roadmap_2026-12-17_v1.0.pdf`; Library file ID: `file_0000000006f8820882ec970c54b8b1f6`; folder: https://chatgpt.com/library/d/6b233ab41f5881919402c1ba4aa3618b.
+- PDF SHA-256, recalculated from both the local file and the materialized Library copy: `0c3dd52cde2b299e1dbdd3f66604309215ef37e1a62f87f83fdc919f09ddc17f`.
+- GitHub evidence branch `evidence/acceptance/20261216-pr314-runtime-dom-closure` stores the editable report manifest at `evidence/continuation/reports/AI_COUNCIL_PROJECT_STATUS_AND_ROADMAP_2026-12-17_v1.0.md` and checksum sidecar at `evidence/continuation/reports/AI_Council_Project_Status_and_Roadmap_2026-12-17_v1.0.pdf.sha256`. The PDF binary itself is stored in Library; this record does not claim a binary PDF GitHub blob.
+- Matching Issue #79 record: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7791720977.
+- Weekly review task: `AI Council Weekly Roadmap`, automation ID `6b233a6ff1a481918cc89eccec6dc5e8`; Mondays, flexible around 08:00 Asia/Riyadh; next run `2026-12-21T08:00:00+03:00`. The separate existing daily progress automation remains unchanged.
+- This document is a status/roadmap reference, not a production release gate. Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; hosted Runtime remains `NOT_PROVEN`; Cloudflare account-wide Free/zero billing remains `PARTIAL_UNVERIFIED`.
+- This archival transaction did not change Production source/configuration, deploy, merge, publish/build APK, dispatch/rerun workflows, call providers, alter accounts/secrets/permissions/billing, or modify Production data.
