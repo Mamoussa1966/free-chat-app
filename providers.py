@@ -1868,10 +1868,14 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         # direct callers must pass through the same credential, plan and
         # exact-model allowlist gate as the main dispatcher.
         approved = set(get_model_candidates_for_dispatch(seat))
+        if seat.key == GROQ_CLOUD_KEY and not groq_free_tier_is_confirmed(api_key=credential):
+            # Bind the actual credential passed to this execution, not only
+            # the key currently present in the settings snapshot.
+            approved.clear()
         selected_candidates = (
             tuple(model for model in supplied_candidates if model in approved)
             if model_candidates is not None
-            else get_model_candidates_for_dispatch(seat)
+            else tuple(model for model in get_model_candidates_for_dispatch(seat) if model in approved)
         )
     else:
         selected_candidates = (
