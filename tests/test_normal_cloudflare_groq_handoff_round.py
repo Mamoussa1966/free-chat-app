@@ -1,0 +1,242 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from types import SimpleNamespace
+
+import main
+
+
+REQUEST_ID = "normal-handoff-round-request"
+SOURCE_TEXT = "X9K2M5P1Q8R4"
+
+
+def _seats():
+    return (
+        SimpleNamespace(
+            key="cloudflare_workers_ai",
+            name="Cloudflare Workers AI",
+            label="Cloudflare Workers AI",
+            room_slot=9,
+            kind="cloudflare_workers_ai",
+        ),
+        SimpleNamespace(
+            key="groq_cloud",
+            name="Groq Cloud",
+            label="Groq Cloud",
+            room_slot=8,
+            kind="chat_completions",
+        ),
+    )
+
+
+def _run_round(monkeypatch, *, include_groq_attestation=True):
+    seats = _seats()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+    monkeypatch.setattr(main, "_dispatch_gate", lambda *args, **kwargs: (True, "READY_FREE_MODEL"))
+    monkeypatch.setattr(main, "_render_live_cascade_telemetry", lambda result: None)
+
+    def fake_call_seat(
+        seat,
+        user_prompt,
+        shared_context,
+        round_no,
+        local_fallback,
+        credential,
+        attachments=None,
+        model_candidates=None,
+        deadline=None,
+        request_id="",
+    ):
+        calls.append(seat.key)
+        model = (model_candidates or ("test-model",))[0]
+        actual_prompt = "\n\n".join(
+            part for part in (str(user_prompt or ""), str(shared_context or "")) if part
+        )
+        result = {
+            "seat": seat.key,
+            "name": seat.name,
+            "label": seat.label,
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "mode": "official",
+            "model": model,
+            "executed_model": model,
+            "provider_reported_model": model,
+            "content": SOURCE_TEXT,
+            "error": None,
+            "latency": 0.01,
+            "attempted_models": [model],
+            "attempt_diagnostics": [],
+            "attempt_summaries": [],
+            "attempt_telemetry": [],
+            "runtime_execution_events": [{
+                "provider": seat.key,
+                "attempt": 1,
+                "model": model,
+                "status": "SUCCESS",
+                "execution_started": True,
+                "execution_time": 0.01,
+                "status_code": 200,
+                "request_id": request_id,
+                "round": round_no,
+                "attempt_id": f"{request_id}:r{round_no}:a1",
+            }],
+            "official_authenticated": True,
+            "request_id": request_id,
+            "round": round_no,
+            "_provider_input_prompt": actual_prompt,
+        }
+        if seat.key == "groq_cloud" and include_groq_attestation:
+            payload = {
+                "model": model,
+                "messages": [{"role": "user", "content": actual_prompt}],
+            }
+            payload_json = json.dumps(
+                payload,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            result["_runtime_payload_attestation"] = {
+                "payload_json": payload_json,
+                "payload_sha256": hashlib.sha256(payload_json.encode("utf-8")).hexdigest(),
+                "prepared_request_verified": True,
+                "transport_boundary": "requests.PreparedRequest.body",
+                "transport_attempt_status": "HTTP_RESPONSE_RECEIVED",
+                "transport_response_received": True,
+                "transport_response_attached": True,
+                "transport_http_status_code": 200,
+                "request_id": request_id,
+                "round_no": round_no,
+                "seat_key": seat.key,
+                "seat_slot": seat.room_slot,
+                "executed_model": model,
+            }
+        return result
+
+    monkeypatch.setattr(main, "call_seat", fake_call_seat)
+    results = main._run_round(
+        "Repeat the Cloudflare token from the shared context exactly.",
+        {"messages": []},
+        1,
+        {"cloudflare_workers_ai": "test-token", "groq_cloud": "test-token"},
+        [],
+        {
+            "cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",),
+            "groq_cloud": ("openai/gpt-oss-20b",),
+        },
+        "normal-handoff-message",
+        None,
+        REQUEST_ID,
+        selected_seat_keys=("cloudflare_workers_ai", "groq_cloud"),
+    )
+    return calls, {row["seat"]: row for row in results}
+
+
+def _persisted_chat(by_seat):
+    return {
+        "request_records": [{
+            "request_id": REQUEST_ID,
+            "results": [
+                main._public_result(by_seat["cloudflare_workers_ai"]),
+                main._public_result(by_seat["groq_cloud"]),
+            ],
+        }]
+    }
+
+
+def test_normal_cloudflare_to_groq_round_emits_and_persists_exact_body_receipt(monkeypatch):
+    calls, by_seat = _run_round(monkeypatch)
+
+    assert calls == ["cloudflare_workers_ai", "groq_cloud"]
+    groq = by_seat["groq_cloud"]
+    receipts = groq["context_handoff_receipts"]
+    assert len(receipts) == 1
+
+    receipt = receipts[0]
+    assert receipt["source_seat_key"] == "cloudflare_workers_ai"
+    assert receipt["target_seat_key"] == "groq_cloud"
+    assert receipt["source_output_available"] is True
+    assert receipt["source_output_in_target_payload"] == "YES"
+    assert receipt["target_shared_context_in_prepared_payload"] == "YES"
+    assert receipt["target_prepared_payload_verified"] is True
+    assert receipt["target_transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
+    assert receipt["target_http_status_code"] == 200
+    assert receipt["target_response_received"] is True
+    assert receipt["handoff_status"] == "PASS"
+    assert SOURCE_TEXT not in json.dumps(receipt)
+    assert "payload_json" not in receipt
+
+    public_groq = main._public_result(groq)
+    assert public_groq.get("context_handoff_receipts"), (
+        "public projection dropped handoff receipt: " + repr(receipt)
+    )
+    saved_projection = main._safe_saved_context_handoff_receipts(public_groq)
+    assert saved_projection, (
+        "safe persistence projection dropped handoff receipt: " + repr(receipt)
+    )
+    assert main._safe_saved_context_handoff_receipts({
+        "context_handoff_receipts": saved_projection
+    }) == saved_projection, "safe receipt projection must be idempotent"
+
+    latest = main._latest_seat_execution_result(_persisted_chat(by_seat), "groq_cloud")
+    assert latest is not None
+    status = main._seat_execution_status(latest)
+    assert status["context_handoff_receipts"][0]["handoff_status"] == "PASS"
+    assert status["context_handoff_receipt_missing"] is False
+
+
+def test_successful_pair_without_target_attestation_is_visible_as_not_proven(monkeypatch):
+    calls, by_seat = _run_round(monkeypatch, include_groq_attestation=False)
+
+    assert calls == ["cloudflare_workers_ai", "groq_cloud"]
+    groq = by_seat["groq_cloud"]
+    assert groq["status"] == "SUCCESS"
+    assert len(groq["context_handoff_receipts"]) == 1
+    receipt = groq["context_handoff_receipts"][0]
+    assert receipt["source_output_available"] is True
+    assert receipt["target_prepared_payload_verified"] is False
+    assert receipt["target_response_received"] is False
+    assert receipt["handoff_status"] == "NOT_PROVEN"
+
+    latest = main._latest_seat_execution_result(_persisted_chat(by_seat), "groq_cloud")
+    assert latest is not None
+    status = main._seat_execution_status(latest)
+    assert status["context_handoff_receipts"][0]["handoff_status"] == "NOT_PROVEN"
+    assert status["context_handoff_receipt_missing"] is False
+
+
+def test_successful_cloudflare_groq_pair_with_no_saved_receipt_is_flagged_not_proven():
+    chat = {
+        "request_records": [{
+            "request_id": REQUEST_ID,
+            "results": [
+                {
+                    "seat": "cloudflare_workers_ai",
+                    "request_id": REQUEST_ID,
+                    "round": 1,
+                    "status": "SUCCESS",
+                    "content": SOURCE_TEXT,
+                    "executed_model": "@cf/zai-org/glm-4.7-flash",
+                },
+                {
+                    "seat": "groq_cloud",
+                    "request_id": REQUEST_ID,
+                    "round": 1,
+                    "status": "SUCCESS",
+                    "content": SOURCE_TEXT,
+                    "executed_model": "openai/gpt-oss-20b",
+                    "attempt_telemetry": [],
+                    "context_handoff_receipts": [],
+                },
+            ],
+        }]
+    }
+
+    latest = main._latest_seat_execution_result(chat, "groq_cloud")
+    assert latest is not None
+    assert latest["context_handoff_receipt_missing"] is True
+    status = main._seat_execution_status(latest)
+    assert status["context_handoff_receipt_missing"] is True

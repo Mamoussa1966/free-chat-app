@@ -4482,6 +4482,29 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                 round_no = int(result.get("round") or 0)
             except (TypeError, ValueError):
                 round_no = 0
+            saved_receipts = _safe_saved_context_handoff_receipts(result)
+            paired_cloudflare_success = False
+            if target_seat == "groq_cloud" and str(result.get("status") or "").strip().upper() == "SUCCESS":
+                for source_result in results:
+                    if not isinstance(source_result, dict):
+                        continue
+                    if str(source_result.get("seat") or "").strip() != "cloudflare_workers_ai":
+                        continue
+                    source_request_id = str(source_result.get("request_id") or record_request_id).strip()
+                    try:
+                        source_round = int(source_result.get("round") or 0)
+                    except (TypeError, ValueError):
+                        source_round = 0
+                    if (
+                        source_request_id == result_request_id
+                        and source_round == round_no
+                        and str(source_result.get("status") or "").strip().upper() == "SUCCESS"
+                    ):
+                        paired_cloudflare_success = True
+                        break
+            context_handoff_receipt_missing = bool(
+                paired_cloudflare_success and not saved_receipts
+            )
             return {
                 "seat": target_seat,
                 "status": str(result.get("status") or "UNKNOWN").strip().upper(),
@@ -4496,7 +4519,8 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                 ],
                 "executed_model": str(result.get("executed_model") or result.get("model") or "").strip(),
                 "attempt_telemetry": _safe_saved_attempt_telemetry(result),
-                "context_handoff_receipts": _safe_saved_context_handoff_receipts(result),
+                "context_handoff_receipts": saved_receipts,
+                "context_handoff_receipt_missing": context_handoff_receipt_missing,
                 # Only a successful persisted RequestRecord row is eligible for
                 # read-only display fallback if the matching room message is absent.
                 "content": (
@@ -4534,6 +4558,7 @@ def _seat_execution_status(result: dict) -> dict:
         "executed_model": str((result or {}).get("executed_model") or "").strip(),
         "attempt_telemetry": _safe_saved_attempt_telemetry(result or {}),
         "context_handoff_receipts": _safe_saved_context_handoff_receipts(result or {}),
+        "context_handoff_receipt_missing": bool((result or {}).get("context_handoff_receipt_missing")),
     }
 
 
@@ -4684,7 +4709,11 @@ def _safe_saved_context_handoff_receipts(result: dict) -> list[dict]:
             http_status = None
         if http_status is not None and not 100 <= http_status <= 599:
             http_status = None
+        # Preserve the allowlisted schema marker so a sanitized receipt can be
+        # safely projected again by the latest-result and UI-status layers.
+        # Without it, the second sanitizer pass discarded every valid receipt.
         safe.append({
+            "schema": "provider-context-handoff/v1",
             "request_id": str(item.get("request_id") or "")[:160],
             "round": safe_int(item.get("round"), 1, 1000000),
             "source_seat_key": source_key,
@@ -4965,7 +4994,9 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             # is required to inspect the target-side context handoff after the
             # response message has been rendered.
             diagnostics_available = bool(
-                latest_status["attempt_telemetry"] or latest_status["context_handoff_receipts"]
+                latest_status["attempt_telemetry"]
+                or latest_status["context_handoff_receipts"]
+                or latest_status["context_handoff_receipt_missing"]
             )
             with st.expander("تفاصيل آخر تنفيذ", expanded=diagnostics_available):
                 if latest_status["reason"]:
@@ -4973,6 +5004,11 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                 st.caption(f"حالة التنفيذ: {latest_status['status']}")
                 if latest_status["request_id"]:
                     st.caption(f"Request ID: {latest_status['request_id']} · Round {latest_status['round']}")
+                if latest_status["context_handoff_receipt_missing"]:
+                    st.warning(
+                        "نجح Cloudflare وGroq في Request/Round نفسيهما، لكن سجل الطلب لا يحتوي إيصال نقل السياق. "
+                        "حالة الإثبات: NOT_PROVEN؛ تطابق الردين وحده لا يثبت محتوى جسم طلب الوجهة."
+                    )
                 if latest_status["attempted_models"]:
                     st.caption("محاولات النماذج: " + " → ".join(latest_status["attempted_models"]))
                 elif latest_status["executed_model"]:
