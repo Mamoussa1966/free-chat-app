@@ -12828,3 +12828,54 @@ SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-g
 - Matching latest owner-governance checkpoint: [Issue #79 comment #7792486080](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080).
 - The matching Current State snapshot is `2026-12-17.3`; it carries `closed_topic_registry`, Gemini's superseding owner-directed closure, automation update IDs, report path and SHA-256.
 - Standalone report SHA-256: `44b047c08fca1b86e9c8c20296855d07cf95471f171489322504db15afad4907`; sidecar at `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256`.
+
+
+---
+
+## FINAL AUTHORITATIVE UPDATE — PR #317 Groq Cloud merged to Production (2026-12-17)
+
+This addendum records the owner-authorized Groq Cloud source integration. It updates the current Production SHA snapshot only; it does not claim live Groq execution or reopen any unrelated/closed topic.
+
+### Production merge identity
+- PR #317, `feat(provider): add Groq Cloud Free-tier seat with fail-closed billing guard`, is **CLOSED / MERGED** by Squash.
+- PR feature head: `acd68aad55495a9d091d9374d8a45c45d968e079`; base before merge: `17af0bf29b70543fd2424293fda1513eb648d7cc`.
+- Merge commit: `c881b31a7d5ea858b2e73988e933d4710eb54f94`.
+- Direct GitHub re-read confirmed protected Production branch `gitops-v0.4-final` points to this exact commit.
+- Changed files: `README.md`, `providers.py`, `tests/test_groq_cloud_policy.py`.
+
+### Groq provider contract
+- Groq Cloud is a distinct provider identity, not xAI Grok.
+- Official endpoint: `https://api.groq.com/openai/v1/chat/completions`; only initial model allowlisted: `openai/gpt-oss-20b`.
+- Groq reserves room seat 8 only when a syntactically valid `GROQ_API_KEY` exists; dynamic agents then begin at seat 9. Without that credential the existing seat registry remains unchanged.
+- Dispatch requires an exact-key SHA-256 binding and explicit operator attestations: `GROQ_API_ZERO_COST_CONFIRMED=true`, matching `GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256`, `GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE`, and `GROQ_API_ZERO_COST_CONFIRMED_NO_PAID_BILLING=true`. The source explicitly states these are attestations, not an independent billing API proof.
+- The actual execution credential is separately checked against the attested key. Caller-provided models cannot bypass the one-model allowlist. Rate/quota HTTP 429 stops the attempt; no second model or cross-provider paid fallback is invoked.
+
+### Exact-head acceptance — all PASS
+PR-head AI Council CI:
+- PR event #49962204527 — SUCCESS, `1,361 passed / 3 skipped`.
+- Push event #49962197784 — SUCCESS, `1,361 passed / 3 skipped`.
+
+Post-merge workflows on exact Production SHA `c881b31a7d5ea858b2e73988e933d4710eb54f94`:
+- AI Council CI #49963244646 — SUCCESS, `1,361 passed / 3 skipped`; artifact #17073814797, SHA-256 `286e9f6ccbe15ab4c6664144655edf0ec1c4ea302530f7ba992519a69970a7c4`.
+- HOTFIX164.15 #49963244935 — SUCCESS, `1,361 passed / 3 skipped`; artifact #17075556331, SHA-256 `da11d26e2a81fbe34ef6234432b60b96f14607a5dcb6fd8f7e007ad426b14f7c`.
+- HOTFIX164.16 #49963244731 — SUCCESS, `1,361 passed / 3 skipped`; artifact #17075163406, SHA-256 `5269b184a982f61e40dbffde2b310b855b5b55f998fffcb74efb5980855b18bb`.
+- HOTFIX164.17 #49963244582 — SUCCESS, `1,361 passed / 3 skipped`; artifact #17075226020, SHA-256 `e93ba7bc153ab154f2c3c79366646c78c214553cd375b8161849a6a07b111443`.
+- The four exact-merge workflows passed the full regression suite, Production Core, frozen identity/scope guards and release ZIP verification. Successful runs were not repeated.
+
+### Read-only Production Status Report
+- Run #49963386092 completed SUCCESS and uploaded artifact #17074922598; artifact SHA-256: `d7df9ea4b7561166a5451f4b8cab33c0227ef05c032a3be4101a575649859988`.
+- Internal `report_status=WARN`, while `ci.current_commit_status=PASS` for the current Production SHA. The WARN is a repository-history summary that includes earlier intermediate Groq feature-branch heads whose CI failed before later corrections and successful exact-head runs. It is not a failing check on the merged commit.
+- The same report explicitly says it does **not** prove current live hosted deployment: its recorded deployed-commit closure is older and bound to another commit. Therefore source merge and exact-commit CI are PASS; hosted Streamlit runtime activation on this SHA remains NOT PROVEN.
+
+### $0 / live provider boundary
+- No Groq API request/inference was sent, no secret/key was created, read, changed or disclosed, and no account, billing, permission or Production service configuration was modified.
+- No paid operation or fallback occurred; strict `$0` was preserved.
+- Live Groq execution remains **NOT RUN / NOT PROVEN**. The exact account/key Free status and absence of paid billing have not been independently verified here. Keep dispatch fail-closed until the owner verifies those conditions and the protected settings are supplied securely in the app's secret/configuration store.
+- A real provider response and its canonical `Message → Request → Round` persistence chain have not been demonstrated. Do not label live Groq acceptance PASS.
+
+### Durable evidence synchronization
+- Standalone report: [pr317-groq-cloud-production-merge-20261217.md](evidence/continuation/pr317-groq-cloud-production-merge-20261217.md).
+- Report SHA-256: `184fe1486b7ad5d25b70b28b0334b3252d2f866283602fae361db35a73c1969b`; sidecar: `evidence/continuation/pr317-groq-cloud-production-merge-20261217.md.sha256`.
+- Matching Issue #79 checkpoint: [comment #7793423693](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7793423693).
+- Current State is synchronized as snapshot `2026-12-17.4` on this evidence-only branch; it records merge SHA, exact-head workflow IDs, report hash, Issue #79 comment ID and live-dispatch boundary.
+- This addendum and its report are evidence-only. No production configuration or user secret changed.
