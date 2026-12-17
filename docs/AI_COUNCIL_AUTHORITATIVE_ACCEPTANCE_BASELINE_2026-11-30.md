@@ -13368,3 +13368,42 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 - Report commit: `3b384c30d2638e3621718642a579c79135a3937a`; sidecar commit: `fb16f71d06883978034d064c8b44c5faf992170a`.
 - Matching Issue #79 checkpoint: comment #7817089977 (https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7817089977).
 - Evidence-only branch: `evidence/acceptance/20261217-pr327-chairman-production-acceptance`. Production source remains `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`.
+
+
+---
+
+## 2026-12-17 — Production prompt-isolation root-cause correction and Chairman bounded-window merge
+
+**Scope:** Production provider-prompt defect observed in live Request `f2ffa09d652c4ec08bad39e873e3b53f`; no closed G9 or prior Android/Runtime gates are reopened.
+
+### Root cause — confirmed from exact Production source and persisted live output
+- Production `providers.py::_prompt()` appended `BRIDGE CONTROL-PLANE CONTRACT` to every provider request, including ordinary user questions.
+- The generic branch for seats other than DeepSeek and Gemini instructed the model: `output exactly NO_TEST_ACTION`.
+- The supplied Cloudflare response was an unrelated test-control response despite HTTP 200. This is a prompt-scope defect, not a model-quality conclusion and not a transport-success proof.
+- The Bridge protocol itself remains required for explicit Bridge test requests. The defect was the missing opt-in boundary in the shared prompt builder.
+- Recent provider PR chain reviewed for relevant interactions: #317 Groq Free seat; #318 Cloudflare Free release gate; #319/#323 diagnostics; #321/#322/#326 normal handoff receipts; #324 Cloudflare empty-response classification; #328 Gemini normal shared-context restoration; #329 Chairman strict schema. These features are distinct from the shared prompt contamination.
+
+### Production merges
+- PR #330 merged by squash to Production: `0a991d18683fa4f0e5a4ea06fbcbf4ff88c3724e`. Its six acceptance workflows had passed before merge. It adds one independent bounded 45-second Chairman window and per-call timeout, preserves canonical SUCCESS classification, and includes the already accepted UI/Phase-6 changes.
+- PR #332 merged by squash to Production: `221067a7fc187b1d9a859dc307a56ed10b67f0f0`. It gates Bridge-only instructions on explicit markers and leaves ordinary prompts free of Bridge protocol text.
+- PR #332 exact head: `ffb1a273ef61bb90ecd98fd776507a118a62df36`. Both pull_request and push AI Council CI workflows passed; release ZIP and SHA-256 checks passed.
+- PR #331 was superseded and closed unmerged after its first CI exposed a fixture assumption (optional provider seats absent without credentials). PR #332 was recreated from the post-#330 Production SHA with deterministic Seat fixtures and passed CI. No code from #331 was merged.
+
+### Regression coverage
+- Normal Gemini, Cloudflare Workers AI, and Groq prompts must not contain Bridge control-plane text, `NO_TEST_ACTION`, or `BRIDGE_WRITE`.
+- Mentioning a bridge in an ordinary distributed-systems question does not activate the Bridge test.
+- Explicit `TRANSACTIONAL BRIDGE` requests retain the existing DeepSeek/Gemini/other-seat test roles.
+- The Chairman timeout remains a single bounded approved Groq call, with no retry, no alternate model, no provider fallback, and no paid route.
+
+### Current Production state and evidence boundary
+- Production branch `gitops-v0.4-final` was independently read after merge and points to `221067a7fc187b1d9a859dc307a56ed10b67f0f0`.
+- Post-merge AI Council CI push run #50146348757 completed its job successfully; PR and push CI for #332 were successful.
+- Historical HOTFIX164.15 and HOTFIX164.16 workflows triggered by the production push are separate evidence jobs. Their status does not reopen G9 and must not overwrite closed historical dispositions.
+- Owner-supplied Runtime Identity block in this conversation reports pre-merge SHA `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`, with process start `2026-12-17 22:32:46 AST / 19:32:46 UTC`. It is valid for that prior commit only and does not attest the new Production SHA.
+- No post-merge live Runtime Identity or live inference has yet been observed. Do not claim deployed-runtime acceptance or live Chairman READY from CI alone. The next live acceptance should use one normal request after the hosted app reloads, then verify the new runtime SHA and check that Cloudflare returns a substantive answer rather than Bridge-control prose.
+- Strict $0 policy remains unchanged. No provider secrets, provider configuration, billing, permissions, Cloudflare account/Worker/routes, Supabase production data/Auth/RLS, or deployment credentials were modified. No paid provider or fallback was enabled.
+- G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Owner release decision PUBLIC BETA — GO remains unchanged.
+
+### Issue #79
+- Continuation comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7819262077
+- This addendum records source changes and CI only; live runtime acceptance remains explicitly pending.
