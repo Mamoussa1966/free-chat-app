@@ -308,6 +308,8 @@ def test_chairman_ui_is_opt_in_and_limited_to_selected_free_eligible_seats():
     assert 'seat.key in set(selected_provider_keys)' in source
     assert 'len(selected_provider_keys) < 2' in source
     assert 'get_model_candidates_for_dispatch(seat)' in source
+    assert 'seat.key == "groq_cloud"' in source
+    assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
 def test_chairman_schema_is_fixed_and_domain_neutral():
