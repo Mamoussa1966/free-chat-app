@@ -25,7 +25,9 @@ Chairman v3 provides one stable, domain-neutral output contract for every Counci
 4. consensus_points and disagreements.
 5. evidence_assessment, risks_and_limitations and uncertainties.
 6. recommendations and next_steps.
-7. comparison_matrix: every comparison aspect records every participant as ADDRESSED, NOT_ADDRESSED or UNCLEAR, with exact excerpts for addressed positions.\n8. source_quality: one quality assessment per participant; incoherence labels require an exact supporting excerpt.\n9. Qualitative confidence_level and confidence_rationale.
+7. comparison_matrix: every comparison aspect records every participant as ADDRESSED, NOT_ADDRESSED or UNCLEAR, with exact excerpts for addressed positions.
+8. source_quality: one quality assessment per participant; incoherence labels require an exact supporting excerpt.
+9. Qualitative confidence_level and confidence_rationale.
 
 All top-level and nested keys are required by the strict JSON Schema. additionalProperties=false prevents ad-hoc output keys. Empty arrays are permitted where no consensus, disagreement, risk, uncertainty, recommendation or next step is justified. An empty key_findings array is valid when no discrete finding is sufficiently supported by the supplied responses.
 
@@ -33,7 +35,11 @@ All top-level and nested keys are required by the strict JSON Schema. additional
 
 - source_ids identify application-owned provider responses, not independently verified publications.
 - The allowed finding evidence states are SOURCE_REFERENCED_NOT_VERIFIED, PROVIDER_AGREEMENT_ONLY, REASONED_INFERENCE, CONFLICTING_PROVIDER_INPUTS and NOT_ESTABLISHED.
-- Provider agreement is not proof. Provider links remain unverified until the separate explicit source-content verification workflow checks them.\n- Every evidence excerpt is validated locally as a contiguous, normalized substring of the exact response text. This proves attribution to a provider response, not truth.\n- Every comparison row covers all participating sources. NOT_ADDRESSED is distinct from agreement/disagreement and contains no excerpt.\n- Every consensus/disagreement narrative item cites at least two issued source IDs.\n- Source quality assesses response coherence, not factual correctness; PARTLY_INCOHERENT and INCOHERENT require exact excerpts.
+- Provider agreement is not proof. Provider links remain unverified until the separate explicit source-content verification workflow checks them.
+- Every evidence excerpt is validated locally as a contiguous, normalized substring of the exact response text. This proves attribution to a provider response, not truth.
+- Every comparison row covers all participating sources. NOT_ADDRESSED is distinct from agreement/disagreement and contains no excerpt.
+- Every consensus/disagreement narrative item cites at least two issued source IDs.
+- Source quality assesses response coherence, not factual correctness; PARTLY_INCOHERENT and INCOHERENT require exact excerpts.
 - The Chairman cannot browse, execute tools/code, access accounts or perform external actions.
 - Domain-aware instructions require assumptions, units, scope, jurisdiction/time, professional-review caveats or testable next steps when materially relevant; they do not change the required envelope.
 
