@@ -12879,3 +12879,46 @@ Post-merge workflows on exact Production SHA `c881b31a7d5ea858b2e73988e933d4710e
 - Matching Issue #79 checkpoint: [comment #7793423693](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7793423693).
 - Current State is synchronized as snapshot `2026-12-17.4` on this evidence-only branch; it records merge SHA, exact-head workflow IDs, report hash, Issue #79 comment ID and live-dispatch boundary.
 - This addendum and its report are evidence-only. No production configuration or user secret changed.
+
+
+---
+
+## FINAL AUTHORITATIVE UPDATE — Groq Runtime identity confirmed by owner-supplied public probe (2026-12-17)
+
+This update records the owner's current public Runtime identity output for the PR #317 Production merge. It supersedes only the earlier **NOT PROVEN** hosted Streamlit source-identity statement for this exact Production SHA; it does not change the Groq account billing or live-dispatch gate.
+
+### Deployed source identity
+- Owner supplied the public read-only `?runtime_probe=1` output, generated at `2026-12-17T03:29:36+00:00`.
+- Probe result: `PASS`; `observed_git_commit_source=git_rev_parse_HEAD`.
+- Observed SHA: `c881b31a7d5ea858b2e73988e933d4710eb54f94`, exactly matching PR #317's squash merge and protected Production branch `gitops-v0.4-final`.
+- Main-room UI revision: `council-main-room-v4-20261216`.
+- `source_bundle_complete=true`.
+- Combined source bundle SHA-256: `8a1e3a12d4508bd3422cf3ff2c3c5ad67642d755909d335ef227f93e7441eafe`.
+- Public runtime probe module SHA-256: `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`.
+- Classification: **PASS — OWNER-SUPPLIED PUBLIC RUNTIME IDENTITY PROBE; EXACT PRODUCTION SHA MATCH**.
+
+The probe source in Production obtains the current checkout SHA from `git rev-parse HEAD` and calculates the source bundle from the deployed checkout. The assistant did not independently retrieve the Streamlit endpoint during this session; the output was supplied by the owner. Therefore this is owner-supplied evidence, not assistant-observed evidence. The public probe does not include Linux process PID/start-time or the full HOTFIX164.30 deployed-commit closure artifact; neither is inferred.
+
+This closes the hosted Streamlit **source identity on the exact Groq Production SHA** as owner-confirmed. It does not alter the historical Production Status Report's own scope: that older report by itself still does not prove deployment.
+
+### Groq account and live-dispatch boundary — unchanged
+- Exact Groq organization/account tier: **NOT VERIFIED**.
+- Absence of paid Developer billing configuration, outstanding balance or paid invoice: **NOT VERIFIED**.
+- Live Groq API request: **NOT RUN**.
+- Real provider response and canonical `Message → Request → Round` persistence: **NOT RUN / NOT PROVEN**.
+- Groq dispatch stays fail-closed. No API key was supplied in chat. No provider request, Streamlit Secret mutation, account/billing/permission change, paid operation, workflow dispatch/rerun, Production mutation or CI rerun occurred.
+
+### Current official Groq documentation context
+- Groq's current Rate Limits page lists `openai/gpt-oss-20b` in its Free Plan table at 10 RPM, 100 RPD, 8K TPM and 200K TPD, while noting that exact limits are organization-specific and should be checked in the account's Limits page.
+- Groq's Billing FAQ states that upgrading from Free to Developer requires a valid payment method and Developer usage is pay-as-you-go with invoices in arrears/progressive thresholds.
+- The model page also displays token pricing ($0.17 per million input tokens and $0.36 per million output tokens). Public model availability or the Free Plan limits table does not establish this account's actual plan or billing state.
+
+These official pages explain plan distinctions only; they do not prove the owner's organization tier or absence of paid billing.
+
+### Durable evidence synchronization
+- Runtime identity report: `evidence/continuation/pr317-groq-runtime-identity-20261217.md`.
+- Runtime identity report SHA-256: `8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88`.
+- Checksum sidecar: `evidence/continuation/pr317-groq-runtime-identity-20261217.md.sha256`.
+- Current State snapshot updated to `2026-12-17.5`; it records the exact owner-supplied probe, provenance, bundle fingerprints and still-closed live-dispatch boundary.
+- The matching checkpoint is being synchronized to Issue #79.
+- Evidence-only update: Production source, app configuration, secrets, billing and permissions remain untouched. Strict `$0` preserved.
