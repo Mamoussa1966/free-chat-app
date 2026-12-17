@@ -292,7 +292,7 @@ def _clean_key_findings(value: Any) -> tuple[list[dict], bool]:
     if not isinstance(value, list):
         return [], False
     cleaned: list[dict] = []
-    valid = True
+    valid = len(value) <= MAX_LIST_ITEMS
     for item in value[:MAX_LIST_ITEMS]:
         if not isinstance(item, dict) or set(item) != {"finding", "source_ids", "evidence_status"}:
             valid = False
@@ -392,7 +392,8 @@ def parse_council_chairman_output(raw_output: Any, source_manifest: Any) -> dict
 
     for field in _OUTPUT_LIST_FIELDS:
         raw_items = data.get(field)
-        if not isinstance(raw_items, list) or not all(isinstance(item, str) for item in raw_items):
+        if (not isinstance(raw_items, list) or len(raw_items) > MAX_LIST_ITEMS
+                or not all(isinstance(item, str) for item in raw_items)):
             values_valid = False
             continue
         cleaned_items = _clean_string_list(raw_items)
