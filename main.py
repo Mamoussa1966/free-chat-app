@@ -488,6 +488,11 @@ class SharedContextBridge:
         self._provider_user_prompts: dict[int, str] = {}
         self._resolved_reads: dict[str, dict] = {}
         self._runtime_payload_attestations: dict[int, dict] = {}
+        # Normal multi-seat context delivery is recorded independently from the
+        # legacy DeepSeek/Gemini transactional proof. Raw source outputs and HTTP
+        # bodies remain transient; only hashes, identities, booleans and safe status
+        # fields are projected into the canonical Request result.
+        self._handoff_sources: list[dict] = []
         # HOTFIX164.3: one immutable application-owned bridge evidence ledger per
         # logical Request. Provider prose/ordering is never used as proof.
         self._runtime_bridge_evidence = {
@@ -588,6 +593,173 @@ class SharedContextBridge:
         user_part = str(self._provider_user_prompts.get(int(seat_slot)) or "")
         context_part = str(self._provider_input_prompts.get(int(seat_slot)) or "")
         return "\n\n".join(part for part in (user_part, context_part) if part)
+
+    def record_handoff_source(self, seat, result: dict, output_validated: bool = False) -> None:
+        """Keep a transient, round-local source index for subsequent seat handoff proofs."""
+        content = str((result or {}).get("content") or "").strip() if output_validated else ""
+        key = str(getattr(seat, "key", "") or "").strip().lower()
+        if not key:
+            return
+        model = str((result or {}).get("executed_model") or (result or {}).get("model") or "").strip()[:160]
+        if model and not re.fullmatch(r"[A-Za-z0-9._:/@-]+", model):
+            model = "MODEL_ID_WITHHELD"
+        row = {
+            "source_seat_key": key,
+            "source_seat": int(getattr(seat, "room_slot", 0) or 0),
+            "source_provider": str(getattr(seat, "name", "") or "")[:80],
+            "source_model": model,
+            "source_status": str((result or {}).get("status") or "UNKNOWN").strip().upper()[:48],
+            "source_classification": _canonical_error_classification(
+                str((result or {}).get("classification") or (result or {}).get("status") or "UNKNOWN")
+            ),
+            "source_output_available": bool(content),
+            "source_output_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest() if content else "",
+            "source_output_chars": len(content),
+            "_source_output": content,
+        }
+        self._handoff_sources = [
+            existing for existing in self._handoff_sources
+            if str(existing.get("source_seat_key") or "") != key
+        ]
+        self._handoff_sources.append(row)
+
+    @staticmethod
+    def _payload_contains_text(payload_json: str, needle: str) -> bool:
+        """Check whether exact source/context text appears in the prepared JSON body."""
+        expected = str(needle or "")
+        if not expected:
+            return False
+        try:
+            payload = json.loads(str(payload_json or ""))
+        except (TypeError, ValueError):
+            return False
+        pending = [payload]
+        while pending:
+            item = pending.pop()
+            if isinstance(item, str):
+                if expected in item:
+                    return True
+            elif isinstance(item, dict):
+                pending.extend(item.values())
+            elif isinstance(item, list):
+                pending.extend(item)
+        return False
+
+    def context_handoff_receipts_for_target(
+        self,
+        target_seat,
+        shared_context_prompt: str,
+        provider_input_prompt: str,
+        attestation: dict,
+        target_result: dict,
+    ) -> list[dict]:
+        """Build redacted source→target receipts from the exact prepared provider body."""
+        if not self._handoff_sources:
+            return []
+        evidence = attestation if isinstance(attestation, dict) else {}
+        payload_json = evidence.get("payload_json") if isinstance(evidence.get("payload_json"), str) else ""
+        supplied_hash = str(evidence.get("payload_sha256") or "").strip().lower()
+        computed_hash = hashlib.sha256(payload_json.encode("utf-8")).hexdigest() if payload_json else ""
+        try:
+            payload_bytes = len(payload_json.encode("utf-8"))
+        except Exception:
+            payload_bytes = 0
+        target_key = str(getattr(target_seat, "key", "") or "").strip().lower()
+        target_slot = int(getattr(target_seat, "room_slot", 0) or 0)
+        request_bound = str(evidence.get("request_id") or "") == self.request_id
+        try:
+            round_bound = int(evidence.get("round_no") or 0) == int(self.round_no)
+            evidence_slot = int(evidence.get("seat_slot") or 0)
+        except (TypeError, ValueError):
+            round_bound = False
+            evidence_slot = 0
+        payload_verified = bool(
+            payload_json
+            and re.fullmatch(r"[0-9a-f]{64}", supplied_hash)
+            and supplied_hash == computed_hash
+            and evidence.get("prepared_request_verified") is True
+            and evidence.get("transport_boundary") == "requests.PreparedRequest.body"
+            and request_bound
+            and round_bound
+            and str(evidence.get("seat_key") or "").strip().lower() == target_key
+            and evidence_slot == target_slot
+        )
+        shared_context = str(shared_context_prompt or "")
+        shared_context_in_payload = (
+            "YES" if payload_verified and (not shared_context or self._payload_contains_text(payload_json, shared_context))
+            else "NO" if payload_verified else "NOT_PROVEN"
+        )
+        target_input = str(provider_input_prompt or "")
+        target_status = str((target_result or {}).get("status") or "UNKNOWN").strip().upper()[:48]
+        target_response_received = bool(
+            evidence.get("transport_response_attached") is True
+            and evidence.get("transport_response_received") is True
+        )
+        raw_http = evidence.get("transport_http_status_code")
+        try:
+            http_status = int(raw_http) if raw_http not in (None, "") and not isinstance(raw_http, bool) else None
+        except (TypeError, ValueError):
+            http_status = None
+        if http_status is not None and not 100 <= http_status <= 599:
+            http_status = None
+        raw_attempt_status = str(evidence.get("transport_attempt_status") or "NOT_PROVEN").strip().upper()
+        allowed_attempt_statuses = {
+            "HTTP_RESPONSE_RECEIVED", "HTTP_ERROR", "NETWORK_TIMEOUT", "NETWORK_ERROR",
+            "TRANSPORT_FAILED", "NOT_PROVEN",
+        }
+        if raw_attempt_status not in allowed_attempt_statuses:
+            raw_attempt_status = "NOT_PROVEN"
+        input_sha = hashlib.sha256(target_input.encode("utf-8")).hexdigest() if target_input else ""
+        receipts = []
+        for source in self._handoff_sources:
+            source_content = str(source.get("_source_output") or "")
+            output_available = bool(source.get("source_output_available") and source_content)
+            included = (
+                "YES" if payload_verified and output_available and self._payload_contains_text(payload_json, source_content)
+                else "NO" if payload_verified and output_available
+                else "NOT_APPLICABLE" if not output_available
+                else "NOT_PROVEN"
+            )
+            if not output_available:
+                handoff_status = "SOURCE_OUTPUT_UNAVAILABLE"
+            elif not payload_verified:
+                handoff_status = "NOT_PROVEN"
+            elif included != "YES":
+                handoff_status = "SOURCE_OUTPUT_NOT_INCLUDED"
+            elif target_response_received and target_status == "SUCCESS":
+                handoff_status = "PASS"
+            else:
+                handoff_status = "PREPARED_BUT_RESPONSE_UNCONFIRMED"
+            receipts.append({
+                "schema": "provider-context-handoff/v1",
+                "request_id": self.request_id,
+                "round": int(self.round_no),
+                "source_seat_key": str(source.get("source_seat_key") or ""),
+                "source_seat": int(source.get("source_seat") or 0),
+                "source_provider": str(source.get("source_provider") or "")[:80],
+                "source_model": str(source.get("source_model") or "")[:160],
+                "source_status": str(source.get("source_status") or "UNKNOWN")[:48],
+                "source_classification": str(source.get("source_classification") or "UNKNOWN")[:48],
+                "source_output_available": output_available,
+                "source_output_sha256": str(source.get("source_output_sha256") or ""),
+                "source_output_chars": int(source.get("source_output_chars") or 0),
+                "target_seat_key": target_key,
+                "target_seat": target_slot,
+                "target_provider": str(getattr(target_seat, "name", "") or "")[:80],
+                "target_model": str((target_result or {}).get("executed_model") or (target_result or {}).get("model") or "")[:160],
+                "target_status": target_status,
+                "target_input_sha256": input_sha,
+                "target_shared_context_in_prepared_payload": shared_context_in_payload,
+                "target_prepared_payload_verified": payload_verified,
+                "target_payload_sha256": supplied_hash if payload_verified else "",
+                "target_payload_bytes": payload_bytes if payload_verified else 0,
+                "target_transport_attempt_status": raw_attempt_status,
+                "target_http_status_code": http_status,
+                "target_response_received": target_response_received,
+                "source_output_in_target_payload": included,
+                "handoff_status": handoff_status,
+            })
+        return receipts
 
     def record_runtime_payload_attestation(self, seat, attestation: dict) -> None:
         """Capture an integrity-checked HTTP body attestation bound to this Request/Round.
@@ -985,6 +1157,7 @@ class SharedContextBridge:
 
     def append_agent_output(self, seat, result: dict) -> None:
         valid, reason = _validate_bridge_provider_output(seat, result)
+        self.record_handoff_source(seat, result, output_validated=valid)
         if not valid:
             self._record_trace(
                 source_seat=getattr(seat, "room_slot", 0),
@@ -2508,6 +2681,14 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             execution_stage = "BRIDGE_EVIDENCE_RECORDING"
             bridge.record_provider_input(seat, actual_provider_prompt or provider_prompt)
             bridge.record_runtime_payload_attestation(seat, runtime_attestation)
+            if not strict_live_bridge and not bridge_test_active and bridge._handoff_sources:
+                result["context_handoff_receipts"] = bridge.context_handoff_receipts_for_target(
+                    seat,
+                    shared_context_prompt=provider_prompt,
+                    provider_input_prompt=actual_provider_prompt or "",
+                    attestation=runtime_attestation,
+                    target_result=result,
+                )
             # HOTFIX164.1: complete the application-owned target-side READ only
             # after the actual Gemini HTTP/provider call has returned. This makes
             # the persisted Bridge lifecycle causally ordered rather than merely
@@ -2623,6 +2804,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 # runtime ledger cannot claim a successful target transport.
                 bridge._record_bridge_event("TARGET_DISPATCH", seat=2, target_seat=2, provider="Gemini", status="ACCEPTED")
                 bridge._record_bridge_event("TARGET_RESPONSE", seat=2, target_seat=2, provider="Gemini", status="PROVIDER_ERROR")
+            bridge.record_handoff_source(seat, failure, output_validated=False)
             results[seat.key] = failure
 
     for seat in seats:
@@ -4286,6 +4468,7 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                 ],
                 "executed_model": str(result.get("executed_model") or result.get("model") or "").strip(),
                 "attempt_telemetry": _safe_saved_attempt_telemetry(result),
+                "context_handoff_receipts": _safe_saved_context_handoff_receipts(result),
                 # Only a successful persisted RequestRecord row is eligible for
                 # read-only display fallback if the matching room message is absent.
                 "content": (
@@ -4322,6 +4505,7 @@ def _seat_execution_status(result: dict) -> dict:
         ],
         "executed_model": str((result or {}).get("executed_model") or "").strip(),
         "attempt_telemetry": _safe_saved_attempt_telemetry(result or {}),
+        "context_handoff_receipts": _safe_saved_context_handoff_receipts(result or {}),
     }
 
 
@@ -4406,6 +4590,105 @@ def _safe_saved_attempt_telemetry(result: dict) -> list[dict]:
     return safe_rows[:20]
 
 
+def _safe_saved_context_handoff_receipts(result: dict) -> list[dict]:
+    """Return only allowlisted context-delivery receipt fields from a Request result."""
+    source = result.get("context_handoff_receipts") or []
+    if not isinstance(source, list):
+        return []
+    allowed_statuses = {
+        "SOURCE_OUTPUT_UNAVAILABLE", "NOT_PROVEN", "SOURCE_OUTPUT_NOT_INCLUDED",
+        "PREPARED_BUT_RESPONSE_UNCONFIRMED", "PASS",
+    }
+    allowed_result_statuses = {
+        "SUCCESS", "NO_RESPONSE", "NO_RESPONSE_AFTER_CASCADE", "PROVIDER_ERROR",
+        "NETWORK_ERROR", "TIMEOUT", "API_ERROR", "RATE_LIMITED", "QUOTA_EXCEEDED",
+        "AUTHENTICATION_ERROR", "MODEL_UNAVAILABLE", "INVALID_REQUEST", "NOT_EXECUTED",
+        "NOT_CONFIGURED", "UNKNOWN",
+    }
+    safe = []
+    for item in source[:20]:
+        if not isinstance(item, dict) or item.get("schema") != "provider-context-handoff/v1":
+            continue
+        source_key = str(item.get("source_seat_key") or "").strip().lower()
+        target_key = str(item.get("target_seat_key") or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9_-]{1,40}", source_key) or not re.fullmatch(r"[a-z0-9_-]{1,40}", target_key):
+            continue
+        status = str(item.get("handoff_status") or "NOT_PROVEN").strip().upper()
+        if status not in allowed_statuses:
+            status = "NOT_PROVEN"
+        source_status = str(item.get("source_status") or "UNKNOWN").strip().upper()
+        if source_status not in allowed_result_statuses:
+            source_status = "UNKNOWN"
+        target_status = str(item.get("target_status") or "UNKNOWN").strip().upper()
+        if target_status not in allowed_result_statuses:
+            target_status = "UNKNOWN"
+        def safe_name(value):
+            text = str(value or "").strip()[:80]
+            return text if text and re.fullmatch(r"[A-Za-z0-9 ._-]+", text) else "PROVIDER_NAME_WITHHELD"
+        def safe_model(value):
+            text = str(value or "").strip()[:160]
+            return text if not text or re.fullmatch(r"[A-Za-z0-9._:/@-]+", text) else "MODEL_ID_WITHHELD"
+        def safe_hash(value):
+            text = str(value or "").strip().lower()
+            return text if re.fullmatch(r"[0-9a-f]{64}", text) else ""
+        def safe_int(value, minimum, maximum):
+            try:
+                number = int(value)
+            except (TypeError, ValueError):
+                return 0
+            return number if minimum <= number <= maximum else 0
+        included = str(item.get("source_output_in_target_payload") or "NOT_PROVEN").strip().upper()
+        if included not in {"YES", "NO", "NOT_APPLICABLE", "NOT_PROVEN"}:
+            included = "NOT_PROVEN"
+        context_included = str(item.get("target_shared_context_in_prepared_payload") or "NOT_PROVEN").strip().upper()
+        if context_included not in {"YES", "NO", "NOT_PROVEN"}:
+            context_included = "NOT_PROVEN"
+        attempt_status = str(item.get("target_transport_attempt_status") or "NOT_PROVEN").strip().upper()
+        if attempt_status not in {
+            "HTTP_RESPONSE_RECEIVED", "HTTP_ERROR", "NETWORK_TIMEOUT", "NETWORK_ERROR",
+            "TRANSPORT_FAILED", "NOT_PROVEN",
+        }:
+            attempt_status = "NOT_PROVEN"
+        raw_http = item.get("target_http_status_code")
+        try:
+            http_status = int(raw_http) if raw_http not in (None, "") and not isinstance(raw_http, bool) else None
+        except (TypeError, ValueError):
+            http_status = None
+        if http_status is not None and not 100 <= http_status <= 599:
+            http_status = None
+        safe.append({
+            "request_id": str(item.get("request_id") or "")[:160],
+            "round": safe_int(item.get("round"), 1, 1000000),
+            "source_seat_key": source_key,
+            "source_seat": safe_int(item.get("source_seat"), 0, 20),
+            "source_provider": safe_name(item.get("source_provider")),
+            "source_model": safe_model(item.get("source_model")),
+            "source_status": source_status,
+            "source_classification": _public_display_class(
+                _canonical_error_classification(str(item.get("source_classification") or "UNKNOWN"))
+            ),
+            "source_output_available": item.get("source_output_available") is True,
+            "source_output_sha256": safe_hash(item.get("source_output_sha256")),
+            "source_output_chars": safe_int(item.get("source_output_chars"), 0, 40000),
+            "target_seat_key": target_key,
+            "target_seat": safe_int(item.get("target_seat"), 0, 20),
+            "target_provider": safe_name(item.get("target_provider")),
+            "target_model": safe_model(item.get("target_model")),
+            "target_status": target_status,
+            "target_input_sha256": safe_hash(item.get("target_input_sha256")),
+            "target_shared_context_in_prepared_payload": context_included,
+            "target_prepared_payload_verified": item.get("target_prepared_payload_verified") is True,
+            "target_payload_sha256": safe_hash(item.get("target_payload_sha256")),
+            "target_payload_bytes": safe_int(item.get("target_payload_bytes"), 0, 4000000),
+            "target_transport_attempt_status": attempt_status,
+            "target_http_status_code": http_status,
+            "target_response_received": item.get("target_response_received") is True,
+            "source_output_in_target_payload": included,
+            "handoff_status": status,
+        })
+    return safe
+
+
 def _render_saved_attempt_telemetry(attempts: list[dict]) -> None:
     """Render whitelisted provider-attempt telemetry; never render raw error text."""
     rows = [item for item in (attempts or []) if isinstance(item, dict)]
@@ -4431,6 +4714,48 @@ def _render_saved_attempt_telemetry(attempts: list[dict]) -> None:
         retry_label = "نعم" if item.get("retryable") is True else "لا"
         st.caption(f"المحاولة {attempt} · {model} · {classification} — {class_label}")
         st.caption(f"{http_label} · زمن التنفيذ: {duration_label} · {action_label} · قابلة لإعادة المحاولة: {retry_label}")
+
+
+def _render_saved_context_handoff_receipts(receipts: list[dict]) -> None:
+    """Render hash-only provider context handoff receipts without prompt/payload text."""
+    rows = [item for item in (receipts or []) if isinstance(item, dict)]
+    if not rows:
+        return
+    status_labels = {
+        "PASS": "مُثبت: محتوى المصدر موجود في جسم طلب الوجهة واستُلم رد منها.",
+        "SOURCE_OUTPUT_UNAVAILABLE": "لم ينتج المصدر ردًا ناجحًا؛ لا يوجد محتوى لتمريره.",
+        "SOURCE_OUTPUT_NOT_INCLUDED": "نص المصدر لم يظهر في جسم الطلب المحضّر للوجهة.",
+        "PREPARED_BUT_RESPONSE_UNCONFIRMED": "وُجد المحتوى في جسم الطلب المحضّر، لكن استلام رد ناجح من الوجهة غير مثبت.",
+        "NOT_PROVEN": "أدلة التمرير غير مكتملة؛ لا يمكن تأكيد النتيجة.",
+    }
+    for item in rows:
+        st.caption(
+            f"تمرير السياق: {item.get('source_provider')} ({item.get('source_model') or 'النموذج غير محدد'}) "
+            f"→ {item.get('target_provider')} ({item.get('target_model') or 'النموذج غير محدد'})"
+        )
+        st.caption(
+            f"حالة المصدر: {item.get('source_status')} · "
+            f"ناتج المصدر متاح: {'نعم' if item.get('source_output_available') else 'لا'}"
+        )
+        included = str(item.get("source_output_in_target_payload") or "NOT_PROVEN")
+        included_label = {
+            "YES": "نعم", "NO": "لا", "NOT_APPLICABLE": "لا ينطبق — لا يوجد ناتج مصدر",
+            "NOT_PROVEN": "غير مثبت",
+        }.get(included, "غير مثبت")
+        context_label = {
+            "YES": "نعم", "NO": "لا", "NOT_PROVEN": "غير مثبت",
+        }.get(str(item.get("target_shared_context_in_prepared_payload") or "NOT_PROVEN"), "غير مثبت")
+        http = item.get("target_http_status_code")
+        http_label = f"HTTP {http}" if isinstance(http, int) and not isinstance(http, bool) else "HTTP غير مسجل"
+        st.caption(
+            f"ناتج المصدر داخل طلب الوجهة: {included_label} · "
+            f"السياق المشترك داخل الطلب: {context_label} · {http_label}"
+        )
+        payload_hash = str(item.get("target_payload_sha256") or "")
+        if payload_hash:
+            st.caption(f"بصمة جسم الطلب: {payload_hash[:16]}…")
+        handoff = str(item.get("handoff_status") or "NOT_PROVEN")
+        st.caption(status_labels.get(handoff, status_labels["NOT_PROVEN"]))
 
 
 def _seat_result_has_message(chat: dict, seat, result: dict) -> bool:
@@ -4597,17 +4922,21 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                 else:
                     st.warning(f"آخر نتيجة: {latest_status['label']}")
 
-                with st.expander("تفاصيل آخر تنفيذ", expanded=False):
-                    if latest_status["reason"]:
-                        st.caption(latest_status["reason"])
-                    st.caption(f"حالة التنفيذ: {latest_status['status']}")
-                    if latest_status["request_id"]:
-                        st.caption(f"Request ID: {latest_status['request_id']} · Round {latest_status['round']}")
-                    if latest_status["attempted_models"]:
-                        st.caption("محاولات النماذج: " + " → ".join(latest_status["attempted_models"]))
-                    elif latest_status["executed_model"]:
-                        st.caption(f"النموذج المنفذ: {latest_status['executed_model']}")
-                    _render_saved_attempt_telemetry(latest_status["attempt_telemetry"])
+            # Successful seats also retain expandable request diagnostics. This
+            # is required to inspect the target-side context handoff after the
+            # response message has been rendered.
+            with st.expander("تفاصيل آخر تنفيذ", expanded=False):
+                if latest_status["reason"]:
+                    st.caption(latest_status["reason"])
+                st.caption(f"حالة التنفيذ: {latest_status['status']}")
+                if latest_status["request_id"]:
+                    st.caption(f"Request ID: {latest_status['request_id']} · Round {latest_status['round']}")
+                if latest_status["attempted_models"]:
+                    st.caption("محاولات النماذج: " + " → ".join(latest_status["attempted_models"]))
+                elif latest_status["executed_model"]:
+                    st.caption(f"النموذج المنفذ: {latest_status['executed_model']}")
+                _render_saved_attempt_telemetry(latest_status["attempt_telemetry"])
+                _render_saved_context_handoff_receipts(latest_status["context_handoff_receipts"])
         elif not messages:
             return
 
