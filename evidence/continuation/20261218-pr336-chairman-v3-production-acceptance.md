@@ -37,8 +37,12 @@
 ## 4. Hosted Streamlit Runtime Identity
 
 - [Runtime Identity workflow #50180140653](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50180140653) targets the exact Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
-- At this evidence cutoff, GitHub still reports the dedicated step `Wait for Streamlit deployment and verify live Git HEAD plus source bundle` as `IN_PROGRESS`. No completed runtime payload/log was available. Therefore live Runtime SHA match and source-bundle attestation are **NOT_PROVEN at this cutoff**; this is not labeled PASS or FAIL.
-- The PR-time anonymous Streamlit shell check passed, but it is not a substitute for this post-merge live Runtime Identity check. Do not infer deployment identity from CI or the branch SHA alone.
+- [Runtime Identity workflow #50180140653](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50180140653) completed with conclusion **FAILURE** on the exact target Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
+- The dedicated step `Wait for Streamlit deployment and verify live Git HEAD plus source bundle` failed after **19 attempts** with `failure_type=RuntimeError` and `failure_code=TimeoutError` (completed at `2026-12-17T23:18:39Z`; workflow completed at `23:18:42Z`).
+- Public app health was independently read as **HTTP 200 / status ok**. This is evidence that the health endpoint responds; it is not evidence that the live code identity was measured or that the complete source bundle was exposed.
+- Exact probe output: `production_head_before=d8c9502a829bbd3a95986b288db68e98cf9512d6`; `production_head_after=NOT_READ`; `runtime_commit=NOT_PROVEN`; `runtime_commit_source=NOT_PROVEN`; `source_bundle_complete=false`; `source_bundle_sha256=NOT_PROVEN`; `public_runtime_probe_module_sha256=NOT_PROVEN`; `main_room_ui_revision=NOT_PROVEN`; `attempts=19`; `result=FAIL`.
+- Therefore the hosted Runtime SHA match and source-bundle attestation remain **NOT_PROVEN**. The timeout does **not** prove the Streamlit application is down: its `/healthz` endpoint returned healthy. The PR-time anonymous Streamlit shell check also passed, but neither substitutes for a post-merge live source-identity attestation. Do not infer deployment identity from CI or the branch SHA alone.
+- No access-policy relaxation, login, saved-chat access, prompt submission, Send action, provider inference, or secrets change was used to force the probe. The failed workflow was not rerun.
 
 ## 5. Owner-supplied prior live request evidence
 
@@ -48,7 +52,7 @@ This owner-supplied result provides the previously requested same-Request functi
 
 ## 6. Remaining narrow functional acceptance
 
-After the current Runtime Identity workflow reaches a final result and the deployed app is confirmed on `d8c9502a829bbd3a95986b288db68e98cf9512d6`, one NEW in-app Request is still needed to verify Chairman v3. The owner should select Gemini and Cloudflare Workers AI as ordinary participants and use Groq Cloud `openai/gpt-oss-20b` as Chairman engine only, not as an ordinary participant. In the same Request/final Round, retain the Request ID and safe participant/Chairman diagnostics.
+Before one NEW in-app Request is used to verify Chairman v3, obtain a successful read-only Runtime Identity attestation for `d8c9502a829bbd3a95986b288db68e98cf9512d6`. The current public anonymous probe timed out; do not treat the healthy `/healthz` response as proof of deployed source identity. The owner should select Gemini and Cloudflare Workers AI as ordinary participants and use Groq Cloud `openai/gpt-oss-20b` as Chairman engine only, not as an ordinary participant. In the same Request/final Round, retain the Request ID and safe participant/Chairman diagnostics.
 
 The v3 result should show:
 - each finding's quote is a literal excerpt from its named participant;
