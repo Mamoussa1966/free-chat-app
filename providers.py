@@ -247,14 +247,11 @@ ERROR_CLASS_INVALID_REQUEST = "INVALID_REQUEST"
 ERROR_CLASS_NETWORK_ERROR = "NETWORK_ERROR"
 ERROR_CLASS_TIMEOUT = "TIMEOUT"
 ERROR_CLASS_UNKNOWN = "UNKNOWN"
-# Keep this canonical status idempotent across repeated safe/history/UI projections.
-ERROR_CLASS_EXECUTION_IDENTITY_MISMATCH = "EXECUTION_IDENTITY_MISMATCH"
 ERROR_CLASSES = (
     ERROR_CLASS_MODEL_UNAVAILABLE, ERROR_CLASS_QUOTA_EXCEEDED,
     ERROR_CLASS_RATE_LIMITED, ERROR_CLASS_AUTHENTICATION_ERROR,
     ERROR_CLASS_API_ERROR, ERROR_CLASS_PAID_PLAN_REQUIRED, ERROR_CLASS_TRANSIENT_PROVIDER_ERROR, ERROR_CLASS_INVALID_REQUEST,
     ERROR_CLASS_NETWORK_ERROR, ERROR_CLASS_TIMEOUT, ERROR_CLASS_UNKNOWN,
-    ERROR_CLASS_EXECUTION_IDENTITY_MISMATCH,
 )
 
 
@@ -957,7 +954,13 @@ def _canonical_error_classification(error_class: str) -> str:
         "provider": "API_ERROR",
         "invalid_request": "INVALID_REQUEST",
     }
-    normalized = str(error_class or "").strip().upper()
+    raw_classification = str(error_class or "").strip()
+    # This exact uppercase value is already a public canonical category. Keep
+    # it stable on repeated projections, without changing the distinct internal
+    # lowercase "execution_identity_mismatch" mapping used by other providers.
+    if raw_classification == "EXECUTION_IDENTITY_MISMATCH":
+        return raw_classification
+    normalized = raw_classification.upper()
     # SUCCESS is an execution outcome, not a provider error class. Preserve it
     # when projecting safe attempt telemetry and persisted diagnostics.
     if normalized == "SUCCESS":
