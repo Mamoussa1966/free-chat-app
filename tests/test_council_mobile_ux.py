@@ -513,7 +513,8 @@ def test_response_cards_keep_provider_diagnostics_collapsed_and_hide_seat_number
 
     assert 'st.subheader(str(seat.label or seat.name))' in ai_room
     assert "seat.room_slot" not in ai_room
-    assert 'with st.expander("تفاصيل آخر تنفيذ", expanded=False):' in ai_room
+    assert 'diagnostics_available = bool(' in ai_room
+    assert 'with st.expander("تفاصيل آخر تنفيذ", expanded=diagnostics_available):' in ai_room
     assert 'with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):' in ai_room
     details_start = ai_room.index('with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):')
     assert "Request ID =" in ai_room[details_start:]
