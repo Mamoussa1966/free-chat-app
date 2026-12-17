@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-17",
-  "snapshot_version": "2026-12-17.20",
+  "snapshot_version": "2026-12-17.21",
   "purpose": "PR #328 functional handoff and hosted Runtime Identity acceptance are now CLOSED/PASS for Production SHA 7a158286221cf6c2bc8b4325519e6e9dffbdc359. Owner-supplied live Request c5f1025ed93b485bad9d31aafce933a4 Round 1 showed all three directed prepared-body handoffs PASS. Owner-authenticated Runtime Identity now matches the same Production SHA and attests a complete source bundle. No repeat provider request or CI is required.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -63,7 +63,7 @@
       "production_mutation": false
     },
     "latest_issue_79_comment_before_this_snapshot": 7814083931,
-    "baseline_update_commit": "ca072d85cbc5f1e134f5f6ef600022aba67ec02b",
+    "baseline_update_commit": "773acaa7bc207d314426b67d71137e90e93f6994",
     "continuity_protocol_update_commit": "e14413b715d5af12284a48291bb63f63d920fd6f",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
@@ -75,7 +75,7 @@
     "report_sha256": "fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266",
     "latest_issue_comment_before_snapshot": 7694515323,
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269",
-    "latest_baseline_blob_sha_after_sync": "bb654fb6cd901ef9ed080075908d09f1bb2c8752",
+    "latest_baseline_blob_sha_after_sync": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72",
     "latest_continuity_protocol_blob_sha_after_sync": "7188aefeeb666714e7223994acd4ba3ae71a9de5",
     "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7814083931",
@@ -102,11 +102,11 @@
     "baseline_update_commit_after_governance": "daf606ca5ec20face1012de0d448f8cf0835fae0",
     "baseline_final_sync_commit": "26266d0b20c5c48c8fbfd06d7e99b95d758bbb7c",
     "baseline_final_sync_blob_sha": "13549713dc0c7ea58f5ce97529d6f34894dcccdb",
-    "current_state_snapshot": "2026-12-17.20",
+    "current_state_snapshot": "2026-12-17.21",
     "latest_issue_comment_after_sync": 7814083931,
-    "latest_baseline_update_commit": "ca072d85cbc5f1e134f5f6ef600022aba67ec02b",
-    "production_head_after_sync": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
-    "latest_baseline_blob_sha_before_this_snapshot": "bb654fb6cd901ef9ed080075908d09f1bb2c8752"
+    "latest_baseline_update_commit": "773acaa7bc207d314426b67d71137e90e93f6994",
+    "production_head_after_sync": "7a158286221cf6c2bc8b4325519e6d9ffbdc359",
+    "latest_baseline_blob_sha_before_this_snapshot": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -5555,7 +5555,7 @@
   },
   "latest_report_commit": "0dd8802b669e00203d98d50e4528b2d514cea7e4",
   "latest_report_sidecar_commit": "61ac981861cc2c68cf3b0fc4e4de26071b3a087b",
-  "production_head_rechecked_after_records": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+  "production_head_rechecked_after_records": "7a158286221cf6c2bc8b4325519e6d9ffbdc359",
   "documentation_only": true,
   "production_mutation": false,
   "workflows_dispatched_or_rerun": false,
@@ -5801,7 +5801,7 @@
     "paid_browser_automation": "NOT_USED — the only interactive browser action that can use the saved context is explicitly metered against the TinyFish wallet; strict zero-dollar/no-paid automation constraint prohibits it.",
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
-  "latest_baseline_blob_sha_after_sync": "bb654fb6cd901ef9ed080075908d09f1bb2c8752",
+  "latest_baseline_blob_sha_after_sync": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72",
   "production_mutation_scope": "Evidence-only synchronization for PR314 and post-release results; no production code/service/account mutation in this documentation update.",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -7464,7 +7464,7 @@
     "runtime_identity_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357",
     "runtime_identity_report_sha256": "c8c097f2c8ac8102fc33d3df2e9b47166bd1ef371efcb45a18dda706d9fcc5be"
   },
-  "latest_baseline_update_commit": "ca072d85cbc5f1e134f5f6ef600022aba67ec02b",
+  "latest_baseline_update_commit": "773acaa7bc207d314426b67d71137e90e93f6994",
   "last_evidence_verification": {
     "production_branch": "gitops-v0.4-final",
     "production_head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
@@ -8118,7 +8118,7 @@
   "production_data_mutation": 0,
   "assistant_provider_api_calls": 0,
   "manual_workflow_dispatches_or_reruns": 0,
-  "latest_baseline_blob_sha": "bb654fb6cd901ef9ed080075908d09f1bb2c8752",
+  "latest_baseline_blob_sha": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72",
   "evidence_branch_head_before_current_state_write": "ad419ba49dd480d9e7da4360e1dde82de197d602",
   "owner_runtime_attestation_after_pr326_20261217": {
     "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
@@ -9558,8 +9558,8 @@
   },
   "assistant_provider_calls": 0,
   "no_provider_calls_by_assistant": true,
-  "last_synced_baseline_commit": "ca072d85cbc5f1e134f5f6ef600022aba67ec02b",
-  "last_synced_baseline_blob_sha": "bb654fb6cd901ef9ed080075908d09f1bb2c8752",
+  "last_synced_baseline_commit": "773acaa7bc207d314426b67d71137e90e93f6994",
+  "last_synced_baseline_blob_sha": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72",
   "last_synced_report_commit": "0dd8802b669e00203d98d50e4528b2d514cea7e4",
   "last_synced_sidecar_commit": "61ac981861cc2c68cf3b0fc4e4de26071b3a087b",
   "runtime_identity_after_pr328_20261217": {
