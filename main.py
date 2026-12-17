@@ -493,6 +493,12 @@ class SharedContextBridge:
         # bodies remain transient; only hashes, identities, booleans and safe status
         # fields are projected into the canonical Request result.
         self._handoff_sources: list[dict] = []
+        # Freeze the source set and shared-context snapshot at each target's
+        # dispatch boundary. Receipt construction is finalized after the whole
+        # Round, so it cannot depend on mutable source lists or the order in
+        # which provider results are subsequently appended.
+        self._handoff_source_snapshots: dict[int, list[dict]] = {}
+        self._shared_context_snapshots: dict[int, str] = {}
         # HOTFIX164.3: one immutable application-owned bridge evidence ledger per
         # logical Request. Provider prose/ordering is never used as proof.
         self._runtime_bridge_evidence = {
@@ -588,6 +594,35 @@ class SharedContextBridge:
         self._provider_input_prompts[slot] = str(prompt or "")
         self._provider_user_prompts[slot] = str(provider_user_prompt or "")
 
+    def snapshot_handoff_target(self, seat, shared_context_prompt: str) -> None:
+        """Freeze earlier validated sources for this target before its HTTP dispatch."""
+        slot = int(getattr(seat, "room_slot", 0) or 0)
+        self._handoff_source_snapshots[slot] = copy.deepcopy(self._handoff_sources)
+        self._shared_context_snapshots[slot] = str(shared_context_prompt or "")
+
+    def finalize_normal_handoff_receipts(self, target_seats, results: dict) -> None:
+        """Attach round-finalized receipts, including NOT_PROVEN when target attestation is absent."""
+        result_map = results if isinstance(results, dict) else {}
+        for target_seat in target_seats or []:
+            target_key = str(getattr(target_seat, "key", "") or "").strip().lower()
+            slot = int(getattr(target_seat, "room_slot", 0) or 0)
+            source_rows = self._handoff_source_snapshots.get(slot)
+            if not isinstance(source_rows, list) or not source_rows:
+                continue
+            target_result = result_map.get(target_key)
+            if not isinstance(target_result, dict):
+                continue
+            receipts = self.context_handoff_receipts_for_target(
+                target_seat,
+                shared_context_prompt=self._shared_context_snapshots.get(slot, ""),
+                provider_input_prompt=self._provider_input_prompts.get(slot, ""),
+                attestation=self._runtime_payload_attestations.get(slot, {}) or {},
+                target_result=target_result,
+                source_rows=source_rows,
+            )
+            if receipts:
+                target_result["context_handoff_receipts"] = receipts
+
     def _provider_input_text(self, seat_slot: int) -> str:
         """Return the sanitized user + shared-context input that is sent to a seat."""
         user_part = str(self._provider_user_prompts.get(int(seat_slot)) or "")
@@ -652,9 +687,11 @@ class SharedContextBridge:
         provider_input_prompt: str,
         attestation: dict,
         target_result: dict,
+        source_rows: list[dict] | None = None,
     ) -> list[dict]:
         """Build redacted source→target receipts from the exact prepared provider body."""
-        if not self._handoff_sources:
+        sources = source_rows if isinstance(source_rows, list) else self._handoff_sources
+        if not sources:
             return []
         evidence = attestation if isinstance(attestation, dict) else {}
         payload_json = evidence.get("payload_json") if isinstance(evidence.get("payload_json"), str) else ""
@@ -711,7 +748,7 @@ class SharedContextBridge:
             raw_attempt_status = "NOT_PROVEN"
         input_sha = hashlib.sha256(target_input.encode("utf-8")).hexdigest() if target_input else ""
         receipts = []
-        for source in self._handoff_sources:
+        for source in sources:
             source_content = str(source.get("_source_output") or "")
             output_available = bool(source.get("source_output_available") and source_content)
             included = (
@@ -2637,6 +2674,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 forbidden_control_plane_ids=forbidden_control_plane_ids,
             )
             bridge.record_provider_input(seat, provider_prompt, provider_user_prompt=provider_user_prompt)
+            bridge.snapshot_handoff_target(seat, provider_prompt)
             if strict_live_bridge and seat.key == "gemini":
                 # The provider boundary and readiness gate have passed; this is the
                 # application-owned dispatch decision immediately before transport.
@@ -2709,14 +2747,9 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             execution_stage = "BRIDGE_EVIDENCE_RECORDING"
             bridge.record_provider_input(seat, actual_provider_prompt or provider_prompt)
             bridge.record_runtime_payload_attestation(seat, runtime_attestation)
-            if not strict_live_bridge and not bridge_test_active and bridge._handoff_sources:
-                result["context_handoff_receipts"] = bridge.context_handoff_receipts_for_target(
-                    seat,
-                    shared_context_prompt=provider_prompt,
-                    provider_input_prompt=actual_provider_prompt or "",
-                    attestation=runtime_attestation,
-                    target_result=result,
-                )
+            # Normal Cloudflare/Groq and multi-seat receipts are attached by the
+            # Round finalizer after every target/source result has completed.
+            # This avoids relying on an inline result mutation at one seat boundary.
             # HOTFIX164.1: complete the application-owned target-side READ only
             # after the actual Gemini HTTP/provider call has returned. This makes
             # the persisted Bridge lifecycle causally ordered rather than merely
@@ -2860,6 +2893,9 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                     model_candidates, request_id, round_no,
                 ),
             )
+
+    if not strict_live_bridge and not bridge_test_active:
+        bridge.finalize_normal_handoff_receipts(bridge_order, results)
 
     # FINAL CLOSURE: materialize exactly one canonical Bridge evidence record per
     # logical Request, after the complete round has finished.  This deliberately
@@ -4482,6 +4518,29 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                 round_no = int(result.get("round") or 0)
             except (TypeError, ValueError):
                 round_no = 0
+            saved_receipts = _safe_saved_context_handoff_receipts(result)
+            paired_cloudflare_success = False
+            if target_seat == "groq_cloud" and str(result.get("status") or "").strip().upper() == "SUCCESS":
+                for source_result in results:
+                    if not isinstance(source_result, dict):
+                        continue
+                    if str(source_result.get("seat") or "").strip() != "cloudflare_workers_ai":
+                        continue
+                    source_request_id = str(source_result.get("request_id") or record_request_id).strip()
+                    try:
+                        source_round = int(source_result.get("round") or 0)
+                    except (TypeError, ValueError):
+                        source_round = 0
+                    if (
+                        source_request_id == result_request_id
+                        and source_round == round_no
+                        and str(source_result.get("status") or "").strip().upper() == "SUCCESS"
+                    ):
+                        paired_cloudflare_success = True
+                        break
+            context_handoff_receipt_missing = bool(
+                paired_cloudflare_success and not saved_receipts
+            )
             return {
                 "seat": target_seat,
                 "status": str(result.get("status") or "UNKNOWN").strip().upper(),
@@ -4496,7 +4555,8 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                 ],
                 "executed_model": str(result.get("executed_model") or result.get("model") or "").strip(),
                 "attempt_telemetry": _safe_saved_attempt_telemetry(result),
-                "context_handoff_receipts": _safe_saved_context_handoff_receipts(result),
+                "context_handoff_receipts": saved_receipts,
+                "context_handoff_receipt_missing": context_handoff_receipt_missing,
                 # Only a successful persisted RequestRecord row is eligible for
                 # read-only display fallback if the matching room message is absent.
                 "content": (
@@ -4534,6 +4594,7 @@ def _seat_execution_status(result: dict) -> dict:
         "executed_model": str((result or {}).get("executed_model") or "").strip(),
         "attempt_telemetry": _safe_saved_attempt_telemetry(result or {}),
         "context_handoff_receipts": _safe_saved_context_handoff_receipts(result or {}),
+        "context_handoff_receipt_missing": bool((result or {}).get("context_handoff_receipt_missing")),
     }
 
 
@@ -4965,7 +5026,9 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             # is required to inspect the target-side context handoff after the
             # response message has been rendered.
             diagnostics_available = bool(
-                latest_status["attempt_telemetry"] or latest_status["context_handoff_receipts"]
+                latest_status["attempt_telemetry"]
+                or latest_status["context_handoff_receipts"]
+                or latest_status["context_handoff_receipt_missing"]
             )
             with st.expander("تفاصيل آخر تنفيذ", expanded=diagnostics_available):
                 if latest_status["reason"]:
@@ -4973,6 +5036,11 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                 st.caption(f"حالة التنفيذ: {latest_status['status']}")
                 if latest_status["request_id"]:
                     st.caption(f"Request ID: {latest_status['request_id']} · Round {latest_status['round']}")
+                if latest_status["context_handoff_receipt_missing"]:
+                    st.warning(
+                        "نجح Cloudflare وGroq في Request/Round نفسيهما، لكن سجل الطلب لا يحتوي إيصال نقل السياق. "
+                        "حالة الإثبات: NOT_PROVEN؛ تطابق الردين وحده لا يثبت محتوى جسم طلب الوجهة."
+                    )
                 if latest_status["attempted_models"]:
                     st.caption("محاولات النماذج: " + " → ".join(latest_status["attempted_models"]))
                 elif latest_status["executed_model"]:
