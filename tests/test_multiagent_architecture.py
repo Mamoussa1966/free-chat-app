@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import providers
 
-def test_extra_agents_are_loaded_after_original_five_plus_deepseek_and_capped_at_twenty():
+def test_extra_agents_follow_groq_seat_and_are_capped_at_twenty():
     extras = []
     for i in range(20):
         extras.append({
@@ -18,9 +18,11 @@ def test_extra_agents_are_loaded_after_original_five_plus_deepseek_and_capped_at
     assert [s.key for s in seats[:5]] == ["openai", "gemini", "claude", "grok", "kimi"]
     assert seats[5].key == "deepseek"
     assert seats[5].room_slot == 7
+    assert seats[6].key == "groq_cloud"
+    assert seats[6].room_slot == 8
     assert len(seats) == 19
-    assert seats[-1].key == "agent12"
-    assert [s.room_slot for s in seats] == [1, 2, 3, 4, 5, 7] + list(range(8, 21))
+    assert seats[-1].key == "agent11"
+    assert [s.room_slot for s in seats] == [1, 2, 3, 4, 5, 7, 8] + list(range(9, 21))
 
 def test_extra_agent_credentials_and_models_are_explicit():
     config = [{
@@ -40,7 +42,7 @@ def test_extra_agent_credentials_and_models_are_explicit():
 def test_invalid_extra_agent_is_ignored():
     config = [{"key": "bad key", "name": "Bad", "endpoint": "https://example.invalid", "credential_names": ["K"], "model_names": ["M"], "kind": "chat_completions"}]
     with patch("providers._setting", return_value=json.dumps(config)):
-        assert len(providers.get_seats()) == 6
+        assert len(providers.get_seats()) == 7
 
 
 def test_main_executes_dynamic_get_seats_not_static_builtin_alias():
@@ -60,6 +62,7 @@ def test_room_seat_contract_reserves_user_as_seat_six_and_deepseek_as_seat_seven
     assert slots["grok"] == 4
     assert slots["kimi"] == 5
     assert slots["deepseek"] == 7
+    assert slots["groq_cloud"] == 8
     assert 6 not in slots.values()
 
 
