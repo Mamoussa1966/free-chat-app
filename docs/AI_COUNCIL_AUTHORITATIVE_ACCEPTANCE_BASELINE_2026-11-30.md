@@ -13466,3 +13466,23 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 - Live Runtime Identity workflow #50164266954 was still IN_PROGRESS at this evidence cutoff; do not claim deployed runtime SHA/source-bundle acceptance until it completes.
 - Standalone report: `evidence/continuation/20261218-chairman-engine-decoupling.md`; SHA-256: `bb512602b852bdba2b336fa177c3a5ce849cc0ed036468f46d22769173d6d3d4`; sidecar: `evidence/continuation/20261218-chairman-engine-decoupling.md.sha256`.
 - No live provider inference, secrets, provider account settings, Cloudflare Worker/account/routes/traffic, billing, permissions, Supabase Production data/Auth/RLS or Android changes. Strict $0 preserved. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO unchanged.
+
+
+---
+
+## 2026-12-18 — PR #335 Gemini execution-identity classification projection correction
+
+**Disposition: CODE FIX + EXACT-HEAD CI PASS / PR OPEN-UNMERGED / PRODUCTION UNCHANGED.**
+
+- Owner-supplied live Request reviewed: `64b0cd6e8bf54c748216d1e45f985ab6`, Round 1. Cloudflare Workers AI and Groq Cloud returned SUCCESS; Cloudflare→Groq handoff was PASS; Gemini had one NO_RESPONSE attempt and a second HTTP 200 attempt surfaced as UNKNOWN; Chairman synthesis completed. This record does not prove Gemini output success.
+- Source diagnosis: the Gemini adapter uses strict Google `modelVersion` identity validation. The dedicated internal error `gemini_execution_identity_mismatch` maps to public `EXECUTION_IDENTITY_MISMATCH`, but repeated history/UI canonicalization changed that already-canonical uppercase value to UNKNOWN.
+- PR: [#335 — preserve execution identity diagnostics across projections](https://github.com/Mamoussa1966/free-chat-app/pull/335).
+- Feature branch: `fix/gemini-identity-classification-idempotence-20261218`; final tested head: `cc997b554eadb24132147e3a2ad04a0dc150bf4f`.
+- Base/current Production SHA: `4df9c15c6613a556912eb64293947f2b6565b309`; direct branch read after CI still matched this SHA.
+- Scope: `providers.py`, `tests/test_provider_runtime.py`, `tests/test_hotfix120_3_provider_response_path.py`. The final implementation preserves the exact uppercase public canonical category on repeat projection while retaining lowercase generic `execution_identity_mismatch` → `API_ERROR` behavior used by existing DeepSeek/provider paths. Strict Gemini modelVersion validation, terminal mismatch handling, no fallback and strict $0 remain unchanged.
+- Exact-head PR CI run [#50171540947](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50171540947): SUCCESS; full regression **1,420 passed / 3 skipped / 0 failed**; Production Core PASS; frozen provider and HOTFIX164.30 identity PASS; release ZIP and SHA-256 sidecar verification PASS.
+- Artifact `HOTFIX164.30-automation-foundation-50171540947-1`, ID `17171471735`, size 4,552,435 bytes, SHA-256 `c7fe970df41d5c513643b078ed0482bff4de760c84e0f18ea6e2f02adae15839`.
+- PR remains OPEN / mergeable / UNMERGED with no submitted reviews. No Production merge/deployment, live provider inference, secrets/settings/billing/permission changes, Cloudflare/Supabase Production changes, or Android changes were made.
+- The prior first CI attempt exposed three compatibility failures from an overly broad classification-table change; the final implementation was narrowed to preserve the existing generic mapping, and the final exact-head CI above passed. Do not use the first attempt as the accepted result.
+- Standalone report: `evidence/continuation/20261218-gemini-identity-classification-projection.md`; SHA-256: `02bcffbe8339784cda7e9f6374a01ea2e04cf831614577a198a90a9a2c0bdd83`; sidecar: `evidence/continuation/20261218-gemini-identity-classification-projection.md.sha256`.
+- **Remaining boundary:** this PR closes the diagnostic projection bug and its regression tests. It does not prove historical Gemini modelVersion omission vs mismatch, does not establish live Gemini SUCCESS, and does not close the live Chairman acceptance. PR #335 requires review and explicit owner authorization before merge. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
