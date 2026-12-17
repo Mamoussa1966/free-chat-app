@@ -13428,3 +13428,22 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 - G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO remains unchanged. Do not reopen either gate because of this engineering continuation.
 - Disposition at cutoff: **PR #333 MERGED; Production source verified at `57f769cb2d650f490604849fa75d82ce09c5db89`; PR CI PASS; Production post-merge CI and live Runtime Identity pending.** One exact-SHA runtime proof and one ordinary live acceptance request remain required; do not repeat successful provider suites or broad regression suites without a relevant failure.
 - Standalone report: `evidence/continuation/20261217-pr333-groq-production-merge-acceptance.md`; SHA-256: `fe549f81787d300afd2884aaa4d2532362b32e14189f49137149183453a87ef0`; sidecar: `evidence/continuation/20261217-pr333-groq-production-merge-acceptance.md.sha256`.
+
+---
+
+## 2026-12-17 — PR #333 post-merge Production checks PASS; live Runtime Identity pending
+
+- Exact Production gitops-v0.4-final SHA independently re-read: 57f769cb2d650f490604849fa75d82ce09c5db89.
+- Post-merge AI Council CI #50149344323: SUCCESS; 1,416 passed / 3 skipped; Production Core PASS; release ZIP checksum and archive integrity PASS.
+- HOTFIX164.15 #50149344241: release validator/full regression/provider identity/ZIP job SUCCESS; separate final-publication job SKIPPED, not PASS.
+- HOTFIX164.16 #50149344228: full regression and fresh ZIP round-trip SUCCESS.
+- HOTFIX164.17 #50149344198: full regression, Production Core and ZIP round-trip SUCCESS.
+- Mobile UI #50149344257: real Council phone viewport SUCCESS; separate Supabase Auth/encrypted restore/account-switching job SKIPPED, not PASS.
+- Voice #50149344246: virtual-microphone/audio-preview browser smoke SUCCESS.
+- All workflow results above are on the exact Production SHA 57f769cb2d650f490604849fa75d82ce09c5db89.
+- Live Runtime Identity workflow #50149344436 remains IN_PROGRESS at the latest check. Job #154642475857 checked out the exact Production commit, installed its browser successfully, and is executing the wait for Streamlit deployment plus live Git HEAD/source-bundle verification. Its configured wait window is 540 seconds with 15-second retry intervals.
+- The live probe is read-only/anonymous and does not submit prompts, open saved conversations, or call providers. It must verify health 200/ok, runtime schema, observed_git_commit_sha equality with Production HEAD before/after, git_rev_parse_HEAD source, expected UI revision, complete source bundle, and valid source-bundle/module SHA-256 digests.
+- No PASS_LIVE_RUNTIME_MATCHES_PRODUCTION result is available yet. Do not claim Streamlit deployment/runtime acceptance until that exact result or a matching owner-authenticated in-app Runtime Identity is received.
+- After exact runtime identity, the remaining live functional acceptance is one ordinary Council request to verify the prompt-isolation correction and that Groq begins an HTTP attempt after Gemini. Do not repeat successful Gemini cascade tests or broad CI suites without a relevant failure.
+- No provider inference/paid API, Cloudflare account/Worker/route/traffic, secret, billing, permission, Supabase Production data/Auth/RLS, or deployment credential was changed. Strict $0 preserved. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO unchanged.
+- Standalone post-merge report: evidence/continuation/20261217-pr333-postmerge-production-checks.md; SHA-256: 5fc404cbfc1d4f349a7021506edd6e734c0c52e4b488d9cc123ff0ba96080b41; sidecar: evidence/continuation/20261217-pr333-postmerge-production-checks.md.sha256.
