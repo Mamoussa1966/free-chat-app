@@ -25,8 +25,7 @@ def _source(seat: str, provider: str, content: str, *, round_no: int = 1, status
         "name": provider,
         "status": status,
         "executed_model": "approved-model",
-        "content": f"{content}
-عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+        "content": f"{content}\nعبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
     }
 
 
