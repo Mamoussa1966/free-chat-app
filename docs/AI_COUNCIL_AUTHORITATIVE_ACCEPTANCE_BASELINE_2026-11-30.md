@@ -13486,3 +13486,30 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 - The prior first CI attempt exposed three compatibility failures from an overly broad classification-table change; the final implementation was narrowed to preserve the existing generic mapping, and the final exact-head CI above passed. Do not use the first attempt as the accepted result.
 - Standalone report: `evidence/continuation/20261218-gemini-identity-classification-projection.md`; SHA-256: `02bcffbe8339784cda7e9f6374a01ea2e04cf831614577a198a90a9a2c0bdd83`; sidecar: `evidence/continuation/20261218-gemini-identity-classification-projection.md.sha256`.
 - **Remaining boundary:** this PR closes the diagnostic projection bug and its regression tests. It does not prove historical Gemini modelVersion omission vs mismatch, does not establish live Gemini SUCCESS, and does not close the live Chairman acceptance. PR #335 requires review and explicit owner authorization before merge. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
+
+
+---
+
+## 2026-12-18 — PR #335 post-merge Production and Runtime Identity acceptance
+
+**Supersedes the earlier PR #335 OPEN / UNMERGED snapshot. Disposition: MERGED / EXACT PRODUCTION HEAD VERIFIED / POST-MERGE CI PASS / HOSTED RUNTIME IDENTITY PASS / ONE LIVE FUNCTIONAL REQUEST REMAINS.**
+
+- PR #335: https://github.com/Mamoussa1966/free-chat-app/pull/335 — CLOSED / MERGED by Squash.
+- Tested feature head: `cc997b554eadb24132147e3a2ad04a0dc150bf4f`.
+- Production squash merge SHA: `02ff2eb48c9b6260451fc2616ae77c21fc88102e`.
+- Direct GitHub read of `gitops-v0.4-final` after merge returned exactly the merge SHA. Compare from former Production SHA `4df9c15c6613a556912eb64293947f2b6565b309`: 1 commit ahead / 0 behind; exactly three changed files: `providers.py`, `tests/test_provider_runtime.py`, `tests/test_hotfix120_3_provider_response_path.py`.
+- Post-merge AI Council CI #50173308139: SUCCESS on exact Production SHA — **1,420 passed / 3 skipped / 0 failed**; Production Core PASS; frozen provider identity PASS; HOTFIX164.30 release identity PASS; release ZIP integrity and SHA-256 sidecar PASS.
+- Artifact: `HOTFIX164.30-automation-foundation-50173308139-1`, ID `17171651666`, size `4,552,443` bytes, SHA-256 `178115b5898e277fea269eda642ea34ac573b141b992c8cdf708c9b55bd6df65`.
+- HOTFIX164.15 run #50173307920: validator/full-test/ZIP-round-trip job SUCCESS — 1,420 passed / 3 skipped; separate release-publication job SKIPPED because this was an automatic push, so no release publication is claimed.
+- Fresh anonymous public Runtime Identity probe at `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1`: schema `ai-council-public-runtime-identity/v1`, `result=PASS`, exact observed runtime SHA `02ff2eb48c9b6260451fc2616ae77c21fc88102e`, source `git_rev_parse_HEAD`, expected branch `gitops-v0.4-final`, main-room revision `council-main-room-v4-20261216`, `source_bundle_complete=true`.
+- Runtime source bundle SHA-256: `5cdd5bf8cc8371070bf1cbe622509ecb208ee8bf28e93245a86dea86a1d6b4b7`; public probe module SHA-256: `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`; probe timestamp: `2026-12-17T22:31:37+00:00` UTC. Separate `/healthz` read: HTTP 200 / `{"status":"ok"}`.
+- A normal root-page extraction by the same read-only fetcher returned a CSS preload error; because the dedicated Runtime Identity route rendered the complete PASS payload, classify that as a fetcher/page-render limitation, not a confirmed end-user browser outage. No interactive browser was available.
+- No live provider inference was submitted by the assistant after merge. The prior Request `64b0cd6e8bf54c748216d1e45f985ab6` is pre-merge and does not satisfy the new acceptance.
+- **One remaining live functional request:** ordinary participants Gemini + Cloudflare Workers AI; Groq Cloud `openai/gpt-oss-20b` as Chairman engine only and not an ordinary participant. In the same Request/final Round require Gemini SUCCESS with Google `modelVersion` validated, Cloudflare SUCCESS, then Groq strict JSON Schema Chairman COMPLETED from both participant responses. Preserve same Request ID and safe result/attempt diagnostics. Do not repeat historical Cloudflare/Groq handoff or broad CI tests.
+- Assistant-side interactive browser automation was not started because TinyFish reported a negative wallet balance (-$0.104) and auto-reload unconfigured. No top-up or paid browser credit was used. This is an external browser-tool constraint; project API/provider policy remains strict `$0`. Owner can initiate the single request from the deployed app session; request only the Request ID and safe result evidence afterward, not screenshots or credentials.
+- No provider settings, API keys/secrets, model allowlists, Cloudflare account/Worker/routes/traffic/billing, Supabase Production data/Auth/RLS, Android or permission changes. No workflow dispatch/rerun was made.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner release decision `PUBLIC BETA — GO` is unchanged.
+- Standalone post-merge report: `evidence/continuation/20261218-pr335-postmerge-production-acceptance.md`; SHA-256: `ddce9f250506a3436805c19aa85f90643d28c3c2e3d621a3e1af8ad5b4b0187c`; sidecar: `evidence/continuation/20261218-pr335-postmerge-production-acceptance.md.sha256`.
+- Current State operational index was updated after this merge; it preserves earlier historical records and adds a scoped PR #335 post-merge acceptance item. It is subordinate to this Baseline and the latest Issue #79 comment.
+
+**Acceptance boundary:** code correction, merge, exact Production source, post-merge automation and public Runtime Identity are PASS. The one post-merge live Gemini + Cloudflare participants / Groq Chairman-only functional request remains NOT RUN / NOT PROVEN; do not report overall functional closure until that same-Request/final-Round result exists.
