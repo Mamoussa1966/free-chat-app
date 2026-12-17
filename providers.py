@@ -221,7 +221,7 @@ def _load_extra_seats() -> Tuple[Seat, ...]:
         label = str(item.get("label") or f"🔑 {name}").strip()[:80]
         # Reserve room slot 6 for the human operator. Dynamic agents therefore
         # begin at room slot 8, after the DeepSeek seat 7.
-        result.append(Seat(key, name[:80], label, credential_names[:5], model_names[:5], endpoint[:500], kind, 8 + len(result)))
+        result.append(Seat(key, name[:80], label, credential_names[:5], model_names[:5], endpoint[:500], kind, 9 + len(result)))
     return tuple(result)
 
 def get_seats() -> Tuple[Seat, ...]:
@@ -779,7 +779,7 @@ def _sanitize(text: str, secrets: Iterable[str] = ()) -> str:
         if len(token) >= 6:
             value = value.replace(token, "[REDACTED]")
     value = re.sub(r"(?i)(api[_ -]?key|authorization|bearer|x-api-key|x-goog-api-key)\s*[:=]\s*[^\s,;]+", r"\1=[REDACTED]", value)
-    value = re.sub(r"(?i)(sk-[A-Za-z0-9._-]{8,}|xai-[A-Za-z0-9._-]{8,}|AIza[A-Za-z0-9_-]{20,})", "[REDACTED]", value)
+    value = re.sub(r"(?i)(gsk_[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9._-]{8,}|xai-[A-Za-z0-9._-]{8,}|AIza[A-Za-z0-9_-]{20,})", "[REDACTED]", value)
     value = re.sub(r"(?i)(secret|token|password)\s*[:=]\s*[^\s,;]+", r"\1=[REDACTED]", value)
     return re.sub(r"\s+", " ", value).strip()[:MAX_ERROR_CHARS]
 
