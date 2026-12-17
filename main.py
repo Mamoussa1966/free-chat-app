@@ -543,7 +543,15 @@ class SharedContextBridge:
         # projection.  Neither the bridge key (for example BRIDGE_RESULT) nor
         # its value is exposed to Gemini.  The application owns the target-side
         # READ and resolves it after the provider request has completed.
-        if self._values or any("BRIDGE AGENT OUTPUT" in entry for entry in self._entries) or (self._committed and str(getattr(target_seat, "key", "") or "") == "gemini"):
+        # Normal multi-provider context is intentionally untrusted reference data
+        # and must reach the next selected seat. Only transactional Bridge modes
+        # (or a detected private Bridge value) suppress provider-output records.
+        # Previously, the mere presence of any prior agent output activated the
+        # capability-only projection, silently dropping ordinary context for Gemini.
+        bridge_private_context = bool(
+            self.strict_live_source or self.application_owned_test or self._values
+        )
+        if bridge_private_context:
             capability = (
                 "BRIDGE CONTEXT CAPABILITY (SANITIZED):\n"
                 "A committed transactional bridge state exists for this round.\n"
@@ -554,8 +562,11 @@ class SharedContextBridge:
                 "No Bridge ID, Bridge key, or Bridge value is present in this provider input."
             )
             base = (base + "\n\n" if base else "") + capability
-        if str(getattr(target_seat, "key", "") or "") == "gemini":
-            # Defense in depth: the target must not receive source protocol records,
+        if (
+            str(getattr(target_seat, "key", "") or "") == "gemini"
+            and bridge_private_context
+        ):
+            # Defense in depth: transactional Bridge targets must not receive source protocol records,
             # bridge key literals, or bridge values.  Keep only the sanitized capability
             # projection below.
             base = re.sub(
