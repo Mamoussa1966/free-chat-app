@@ -7,7 +7,11 @@ import main
 from council_chairman import (
     build_council_chairman_prompt,
     parse_council_chairman_output,
+    CHAIRMAN_RESPONSE_FORMAT,
+    CHAIRMAN_MAX_OUTPUT_TOKENS,
+    CHAIRMAN_REASONING_EFFORT,
 )
+import providers
 
 
 REQUEST_ID = "chairman-request-123456"
@@ -25,14 +29,31 @@ def _source(seat: str, provider: str, content: str, *, round_no: int = 1, status
     }
 
 
-def _chairman_json():
+def _chairman_json(domain="engineering"):
     return json.dumps({
-        "executive_summary": "الخلاصة مستندة إلى إجابتين مستقلتين.",
-        "consensus_points": ["النقطتان تتفقان على السبب الأول [source-1] [source-2]."],
+        "domain": domain,
+        "task_type": "analysis",
+        "executive_summary": "الخلاصة مستندة إلى إجابات مستقلة مع إظهار حدود الأدلة.",
+        "assumptions_and_method": "تمت مقارنة إجابات المقاعد المختارة دون تحقق خارجي مستقل.",
+        "key_findings": [
+            {
+                "finding": "النتيجة الأولى مدعومة بما ورد في إجابة المقعد الأول.",
+                "source_ids": ["source-1"],
+                "evidence_status": "SOURCE_REFERENCED_NOT_VERIFIED",
+            },
+            {
+                "finding": "توجد نقطة اتفاق محدودة بين إجابتين.",
+                "source_ids": ["source-1", "source-2"],
+                "evidence_status": "PROVIDER_AGREEMENT_ONLY",
+            },
+        ],
+        "consensus_points": ["تتفق الإجابتان على السبب الأول [source-1] [source-2]."],
         "disagreements": ["تختلف الإجابتان في أولوية الإجراء."],
         "evidence_assessment": ["المصدران يذكران المعلومة نفسها، ولم يُفحص الرابط مستقلًا [source-1]."],
+        "risks_and_limitations": ["لا تثبت استجابة المزود وحدها صحة الادعاء."],
         "uncertainties": ["لا تتوفر قياسات ميدانية كافية."],
         "recommendations": ["تحقق من القياس قبل اعتماد الإجراء."],
+        "next_steps": ["اجمع القياسات والوثائق المرجعية قبل اتخاذ القرار."],
         "confidence_level": "MODERATE",
         "confidence_rationale": "التقارب موجود لكن الدليل الخارجي لم يُتحقق منه.",
     }, ensure_ascii=False)
@@ -55,7 +76,7 @@ def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_sea
         request_id=REQUEST_ID,
     )
 
-    assert bundle["schema"] == "ai-council-chairman/v1"
+    assert bundle["schema"] == "ai-council-chairman/v2"
     assert bundle["source_count"] == 2
     assert bundle["distinct_seat_count"] == 2
     assert len(bundle["source_manifest"]) == 2
@@ -137,6 +158,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
         "key": "groq_cloud",
         "name": "Groq Cloud",
         "room_slot": 8,
+        "kind": "chat_completions",
     })()
     monkeypatch.setattr(main, "get_seats", lambda: [seat])
     monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
@@ -149,6 +171,8 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
             "status": "SUCCESS",
             "classification": "SUCCESS",
             "content": _chairman_json(),
+            "provider_finish_reason": "stop",
+            "provider_output_mode": "GROQ_STRICT_JSON_SCHEMA",
             "model": "openai/gpt-oss-20b",
             "executed_model": "openai/gpt-oss-20b",
             "provider_reported_model": "openai/gpt-oss-20b",
@@ -179,7 +203,14 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert args[3] == 1
     assert kwargs["model_candidates"] == ("openai/gpt-oss-20b",)
     assert kwargs["request_id"] == REQUEST_ID
+    assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
+    assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 4096
+    assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "low"
+    assert kwargs["response_format"]["json_schema"]["strict"] is True
     assert result["status"] == "READY"
+    assert result["domain"] == "engineering"
+    assert result["provider_output_mode"] == "GROQ_STRICT_JSON_SCHEMA"
+    assert result["generation_termination_status"] == "COMPLETED"
     assert result["invocation_count"] == 1
     assert result["request_id"] == REQUEST_ID
     assert result["round"] == 1
@@ -192,6 +223,7 @@ def test_chairman_zero_cost_gate_blocks_before_any_provider_call(monkeypatch):
         "key": "groq_cloud",
         "name": "Groq Cloud",
         "room_slot": 8,
+        "kind": "chat_completions",
     })()
     monkeypatch.setattr(main, "get_seats", lambda: [seat])
     monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "FREE_ATTESTATION_MISSING")
@@ -223,6 +255,7 @@ def test_chairman_does_not_retry_after_provider_exception(monkeypatch):
         "key": "groq_cloud",
         "name": "Groq Cloud",
         "room_slot": 8,
+        "kind": "chat_completions",
     })()
     monkeypatch.setattr(main, "get_seats", lambda: [seat])
     monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
@@ -275,3 +308,144 @@ def test_chairman_ui_is_opt_in_and_limited_to_selected_free_eligible_seats():
     assert 'seat.key in set(selected_provider_keys)' in source
     assert 'len(selected_provider_keys) < 2' in source
     assert 'get_model_candidates_for_dispatch(seat)' in source
+
+
+def test_chairman_schema_is_fixed_and_domain_neutral():
+    schema = CHAIRMAN_RESPONSE_FORMAT["json_schema"]["schema"]
+    required = set(schema["required"])
+    assert required == set(schema["properties"])
+    assert schema["additionalProperties"] is False
+    assert CHAIRMAN_RESPONSE_FORMAT["type"] == "json_schema"
+    assert CHAIRMAN_RESPONSE_FORMAT["json_schema"]["strict"] is True
+    manifest = [
+        {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
+        {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
+    ]
+    for domain in ("engineering", "science", "medicine", "law", "finance", "business", "software", "general"):
+        parsed = parse_council_chairman_output(_chairman_json(domain), manifest)
+        assert parsed["status"] == "READY"
+        assert parsed["domain"] == domain
+        assert parsed["key_findings"]
+        assert parsed["next_steps"]
+
+
+def test_chairman_parser_keeps_truncated_json_unstructured():
+    raw = _chairman_json()[:-48]
+    parsed = parse_council_chairman_output(raw, [])
+    assert parsed["status"] == "UNSTRUCTURED"
+    assert parsed["classification"] == "INVALID_JSON_OR_TRUNCATED_OUTPUT"
+    assert parsed["raw_text"] == raw
+
+
+def test_chairman_parser_marks_missing_and_extra_fields_partial():
+    data = json.loads(_chairman_json())
+    data.pop("next_steps")
+    data["unapproved_field"] = "must not be silently accepted"
+    manifest = [
+        {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
+        {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
+    ]
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest)
+    assert parsed["status"] == "PARTIAL"
+    assert any("missing required fields" in item for item in parsed["limitations"])
+
+
+def test_chairman_parser_rejects_unissued_source_id_inside_key_finding():
+    data = json.loads(_chairman_json())
+    data["key_findings"][0]["source_ids"] = ["source-99"]
+    manifest = [
+        {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
+        {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
+    ]
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest)
+    assert parsed["status"] == "PARTIAL"
+    assert parsed["unsupported_source_references"] == ["source-99"]
+
+
+def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(monkeypatch):
+    seat = type("Seat", (), {
+        "key": "groq_cloud", "name": "Groq Cloud", "room_slot": 8,
+        "kind": "chat_completions",
+    })()
+    monkeypatch.setattr(main, "get_seats", lambda: [seat])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("openai/gpt-oss-20b",))
+    monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
+    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: {
+        "status": "SUCCESS",
+        "classification": "SUCCESS",
+        "content": _chairman_json(),
+        "provider_finish_reason": "length",
+        "provider_output_mode": "GROQ_STRICT_JSON_SCHEMA",
+        "model": "openai/gpt-oss-20b",
+        "executed_model": "openai/gpt-oss-20b",
+        "provider_reported_model": "openai/gpt-oss-20b",
+        "attempted_models": ["openai/gpt-oss-20b"],
+        "latency": 0.25,
+    })
+    result = main._run_council_chairman(
+        "حلل النتائج.",
+        [_source("groq_cloud", "Groq Cloud", "الأولى."), _source("cloudflare_workers_ai", "Cloudflare", "الثانية.")],
+        REQUEST_ID, 1, ("groq_cloud", "cloudflare_workers_ai"), "groq_cloud",
+        {"groq_cloud": "test-credential"},
+        {"groq_cloud": ("openai/gpt-oss-20b",)}, None,
+    )
+    assert result["status"] == "PARTIAL"
+    assert result["generation_finish_reason"] == "length"
+    assert result["generation_termination_status"] == "TRUNCATED"
+
+
+def test_chairman_cloudflare_seat_is_blocked_from_claiming_strict_schema(monkeypatch):
+    cloudflare = type("Seat", (), {
+        "key": "cloudflare_workers_ai", "name": "Cloudflare", "room_slot": 9,
+        "kind": "cloudflare_workers_ai",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [cloudflare])
+    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: calls.append((args, kwargs)))
+    result = main._run_council_chairman(
+        "حلل النتائج.",
+        [_source("cloudflare_workers_ai", "Cloudflare", "الأولى."), _source("groq_cloud", "Groq", "الثانية.")],
+        REQUEST_ID, 1, ("cloudflare_workers_ai", "groq_cloud"), "cloudflare_workers_ai",
+        {"cloudflare_workers_ai": "test-credential"},
+        {"cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",)}, None,
+    )
+    assert result["status"] == "BLOCKED_STRUCTURED_OUTPUT_REQUIRES_GROQ_STRICT_SCHEMA"
+    assert result["invocation_count"] == 0
+    assert calls == []
+
+
+def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reason(monkeypatch):
+    captured = {}
+
+    def fake_post(endpoint, headers, payload, timeout, deadline, retries=None):
+        captured.update({"endpoint": endpoint, "payload": payload, "retries": retries})
+        return {
+            "model": "openai/gpt-oss-20b",
+            "choices": [{
+                "message": {"content": _chairman_json()},
+                "finish_reason": "stop",
+            }],
+            "usage": {"prompt_tokens": 123, "completion_tokens": 456, "total_tokens": 579},
+        }
+
+    monkeypatch.setattr(providers, "_post", fake_post)
+    response = providers.call_official(
+        providers.GROQ_CLOUD_SEAT,
+        "Produce the council synthesis.",
+        "openai/gpt-oss-20b",
+        "test-credential",
+        response_format=CHAIRMAN_RESPONSE_FORMAT,
+        max_output_tokens=4096,
+        reasoning_effort="low",
+    )
+    assert captured["endpoint"] == providers.GROQ_CLOUD_ENDPOINT
+    assert captured["payload"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
+    assert captured["payload"]["max_tokens"] == 4096
+    assert captured["payload"]["reasoning_effort"] == "low"
+    assert captured["retries"] == 0
+    assert response["provider_finish_reason"] == "stop"
+    assert response["provider_usage_metadata"] == {
+        "prompt_tokens": 123, "completion_tokens": 456, "total_tokens": 579
+    }
+
