@@ -169,6 +169,15 @@ def test_normal_cloudflare_to_groq_round_emits_and_persists_exact_body_receipt(m
     assert SOURCE_TEXT not in json.dumps(receipt)
     assert "payload_json" not in receipt
 
+    public_groq = main._public_result(groq)
+    assert public_groq.get("context_handoff_receipts"), (
+        "public projection dropped handoff receipt: " + repr(receipt)
+    )
+    saved_projection = main._safe_saved_context_handoff_receipts(public_groq)
+    assert saved_projection, (
+        "safe persistence projection dropped handoff receipt: " + repr(receipt)
+    )
+
     latest = main._latest_seat_execution_result(_persisted_chat(by_seat), "groq_cloud")
     assert latest is not None
     status = main._seat_execution_status(latest)
