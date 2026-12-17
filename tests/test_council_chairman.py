@@ -25,7 +25,7 @@ def _source(seat: str, provider: str, content: str, *, round_no: int = 1, status
         "name": provider,
         "status": status,
         "executed_model": "approved-model",
-        "content": content,
+        "content": f"{content}\\nعبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
     }
 
 
@@ -37,18 +37,37 @@ def _chairman_json(domain="engineering"):
         "assumptions_and_method": "تمت مقارنة إجابات المقاعد المختارة دون تحقق خارجي مستقل.",
         "key_findings": [
             {
-                "finding": "النتيجة الأولى مدعومة بما ورد في إجابة المقعد الأول.",
+                "finding": "النتيجة الأولى مدعومة باقتباس حرفي من إجابة المشارك الأول.",
                 "source_ids": ["source-1"],
+                "evidence_quotes": [{"source_id": "source-1", "excerpt": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."}],
                 "evidence_status": "SOURCE_REFERENCED_NOT_VERIFIED",
             },
             {
-                "finding": "توجد نقطة اتفاق محدودة بين إجابتين.",
+                "finding": "توجد نقطة اتفاق محدودة مدعومة باقتباسات من إجابتين.",
                 "source_ids": ["source-1", "source-2"],
+                "evidence_quotes": [
+                    {"source_id": "source-1", "excerpt": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."},
+                    {"source_id": "source-2", "excerpt": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."},
+                ],
                 "evidence_status": "PROVIDER_AGREEMENT_ONLY",
             },
         ],
+        "comparison_matrix": [
+            {
+                "aspect": "الهدف المعلن",
+                "classification": "AGREEMENT",
+                "participants": [
+                    {"source_id": "source-1", "coverage": "ADDRESSED", "note": "تناول المشارك هذا الجانب.", "evidence_quotes": ["عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."]},
+                    {"source_id": "source-2", "coverage": "ADDRESSED", "note": "تناول المشارك هذا الجانب.", "evidence_quotes": ["عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."]},
+                ],
+            }
+        ],
+        "source_quality": [
+            {"source_id": "source-1", "assessment": "COHERENT", "rationale": "الإجابة قابلة للفهم.", "evidence_quotes": []},
+            {"source_id": "source-2", "assessment": "COHERENT", "rationale": "الإجابة قابلة للفهم.", "evidence_quotes": []},
+        ],
         "consensus_points": ["تتفق الإجابتان على السبب الأول [source-1] [source-2]."],
-        "disagreements": ["تختلف الإجابتان في أولوية الإجراء."],
+        "disagreements": ["تختلف الإجابتان في أولوية الإجراء [source-1] [source-2]."],
         "evidence_assessment": ["المصدران يذكران المعلومة نفسها، ولم يُفحص الرابط مستقلًا [source-1]."],
         "risks_and_limitations": ["لا تثبت استجابة المزود وحدها صحة الادعاء."],
         "uncertainties": ["لا تتوفر قياسات ميدانية كافية."],
@@ -76,7 +95,7 @@ def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_sea
         request_id=REQUEST_ID,
     )
 
-    assert bundle["schema"] == "ai-council-chairman/v2"
+    assert bundle["schema"] == "ai-council-chairman/v3"
     assert bundle["source_count"] == 2
     assert bundle["distinct_seat_count"] == 2
     assert len(bundle["source_manifest"]) == 2
@@ -116,7 +135,7 @@ def test_chairman_parser_accepts_valid_structure_and_checks_application_source_i
         ],
         request_id=REQUEST_ID,
     )
-    parsed = parse_council_chairman_output(_chairman_json(), bundle["source_manifest"])
+    parsed = parse_council_chairman_output(_chairman_json(), bundle["source_manifest"], bundle["source_validation_texts"])
 
     assert parsed["status"] == "READY"
     assert parsed["confidence_level"] == "MODERATE"
@@ -137,7 +156,7 @@ def test_chairman_parser_marks_unsupported_source_reference_partial():
         request_id=REQUEST_ID,
     )
 
-    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"])
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
     assert parsed["status"] == "PARTIAL"
     assert parsed["unsupported_source_references"] == ["source-99"]
 
@@ -324,11 +343,17 @@ def test_chairman_schema_is_fixed_and_domain_neutral():
         {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
         {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
     ]
+    validation_texts = {
+        "source-1": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+        "source-2": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+    }
     for domain in ("engineering", "science", "medicine", "law", "finance", "business", "software", "general"):
-        parsed = parse_council_chairman_output(_chairman_json(domain), manifest)
+        parsed = parse_council_chairman_output(_chairman_json(domain), manifest, validation_texts)
         assert parsed["status"] == "READY"
         assert parsed["domain"] == domain
         assert parsed["key_findings"]
+        assert parsed["comparison_matrix"]
+        assert parsed["source_quality"]
         assert parsed["next_steps"]
 
 
@@ -348,7 +373,11 @@ def test_chairman_parser_marks_missing_and_extra_fields_partial():
         {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
         {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
     ]
-    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest)
+    validation_texts = {
+        "source-1": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+        "source-2": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+    }
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest, validation_texts)
     assert parsed["status"] == "PARTIAL"
     assert any("missing required fields" in item for item in parsed["limitations"])
 
@@ -360,9 +389,91 @@ def test_chairman_parser_rejects_unissued_source_id_inside_key_finding():
         {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
         {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
     ]
+    validation_texts = {
+        "source-1": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+        "source-2": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+    }
     parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest)
     assert parsed["status"] == "PARTIAL"
     assert parsed["unsupported_source_references"] == ["source-99"]
+
+
+
+def test_chairman_rejects_paraphrased_or_fabricated_evidence_quotes():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["key_findings"][0]["evidence_quotes"][0]["excerpt"] = "اقتباس غير موجود في نص الإجابة إطلاقًا."
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any("verbatim source evidence" in item for item in parsed["limitations"])
+
+
+def test_chairman_preserves_not_addressed_instead_of_inventing_agreement():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["consensus_points"] = []
+    data["disagreements"] = []
+    data["comparison_matrix"][0]["classification"] = "ONE_SIDED"
+    data["comparison_matrix"][0]["participants"][1] = {
+        "source_id": "source-2",
+        "coverage": "NOT_ADDRESSED",
+        "note": "لم تتناول الإجابة هذا الجانب.",
+        "evidence_quotes": [],
+    }
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+    assert parsed["comparison_matrix"][0]["participants"][1]["coverage"] == "NOT_ADDRESSED"
+
+
+def test_chairman_requires_every_source_in_each_comparison_row():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["comparison_matrix"][0]["participants"].pop()
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any("Comparison rows" in item for item in parsed["limitations"])
+
+
+def test_chairman_requires_verbatim_excerpt_for_incoherent_source_quality_flag():
+    bundle = build_council_chairman_prompt(
+        "قيّم اتساق الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["source_quality"][1]["assessment"] = "INCOHERENT"
+    data["source_quality"][1]["evidence_quotes"] = []
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any("Source-quality assessment" in item for item in parsed["limitations"])
 
 
 def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(monkeypatch):
@@ -564,6 +675,10 @@ def test_chairman_empty_key_findings_is_valid_when_no_finding_is_established():
         {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
         {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
     ]
+    validation_texts = {
+        "source-1": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+        "source-2": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
+    }
     parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest)
     assert parsed["status"] == "READY"
     assert parsed["key_findings"] == []
