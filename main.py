@@ -332,12 +332,15 @@ def _provider_execution_deadline(seat, request_deadline: float | None) -> float 
     Normal rounds dispatch Cloudflare before Gemini.  If Gemini inherits the
     shared request deadline, a slow Cloudflare response can consume the budget
     before Gemini starts or before its Free cascade reaches the next candidate.
-    Both currently dispatchable providers therefore receive an independent
-    cascade budget.  Any explicit per-attempt provider timeout remains enforced
-    inside providers.call_seat; this does not enable paid models or add retries.
+    All three currently dispatchable zero-cost providers therefore receive
+    an independent cascade budget. Groq Cloud is especially important here:
+    it runs after Gemini, so inheriting the whole-request deadline can suppress
+    its first attempt after a slow Gemini cascade. Its own finite seat budget
+    and per-attempt HTTP timeout remain enforced inside providers.call_seat.
+    This does not enable paid models or add retries.
     """
     key = str(getattr(seat, "key", "") or "").lower()
-    if key in {"cloudflare_workers_ai", "gemini"}:
+    if key in {"cloudflare_workers_ai", "gemini", "groq_cloud"}:
         return None
     return request_deadline
 
@@ -2112,7 +2115,7 @@ def _public_result(result: dict) -> dict:
             event["classification"] = PUBLIC_NO_RESPONSE
     classification = str(public.get("classification") or "").strip().upper()
     allowed_classes = {"NOT_CONFIGURED", "REQUEST_CREATED", "DISPATCH_REJECTED", "NOT_EXECUTED", "EXECUTION_STARTED", "PROVIDER_ERROR", "TRANSIENT_PROVIDER_ERROR", "MODEL_UNAVAILABLE", "QUOTA_ERROR", "SUCCESS",
-                       "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR", "INVALID_REQUEST", "NETWORK_ERROR", "TIMEOUT", "UNKNOWN", "EXECUTION_IDENTITY_MISMATCH", "NO_FREE_MODEL_CONFIGURED"}
+                       "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR", "INVALID_REQUEST", "NETWORK_ERROR", "TIMEOUT", "NO_RESPONSE", "UNKNOWN", "EXECUTION_IDENTITY_MISMATCH", "NO_FREE_MODEL_CONFIGURED"}
     # HOTFIX128: no attempted model means no provider API error can be claimed.
     if not [m for m in (public.get("attempted_models") or []) if str(m).strip()]:
         if classification in {"API_ERROR", "PROVIDER_ERROR", "UNKNOWN"}:

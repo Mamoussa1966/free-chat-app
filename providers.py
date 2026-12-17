@@ -959,6 +959,9 @@ def _canonical_error_classification(error_class: str) -> str:
     # when projecting safe attempt telemetry and persisted diagnostics.
     if normalized == "SUCCESS":
         return "SUCCESS"
+    # NO_RESPONSE is a public timeout projection, not an unknown provider error.
+    if normalized == "NO_RESPONSE":
+        return "NO_RESPONSE"
     if normalized in ERROR_CLASSES:
         return normalized
     normalized = str(error_class or "").strip()
@@ -979,6 +982,7 @@ def _friendly_error_class(error_class: str) -> str:
         "INVALID_REQUEST": "INVALID_REQUEST",
         "NETWORK_ERROR": "NETWORK_ERROR",
         "TIMEOUT": "TIMEOUT",
+        "NO_RESPONSE": "NO_RESPONSE",
         "UNKNOWN": "UNKNOWN",
         "EXECUTION_IDENTITY_MISMATCH": "EXECUTION_IDENTITY_MISMATCH",
     }
