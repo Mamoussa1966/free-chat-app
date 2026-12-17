@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-17",
-  "snapshot_version": "2026-12-17.1",
-  "purpose": "Record owner-mandated continuation rules, update the existing daily AI Council Progress automation prompt, and preserve the no-repeat/closed-gate contract.",
+  "snapshot_version": "2026-12-17.2",
+  "purpose": "Superseding owner directive: enforce the closed-topic no-reopen policy globally, specifically closing Gemini follow-up by owner direction, update both recurring automation prompts, and preserve a SHA-256-bound standalone governance record.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
@@ -1380,6 +1380,47 @@
       "result": "CI 1,339 passed/3 skipped, Mobile/Auth, Voice, public shell, isolated local RLS and Production CI/Mobile/Voice/HOTFIX164.15/.16/.17 SUCCESS. Post-merge live runtime identity is IN_PROGRESS.",
       "do_not_request_again": true,
       "repeat_policy": "Inspect existing run #49378229926 only; do not repeat successful workflows, ask for screenshot/background interval, alter access policy or use paid automation."
+    },
+    {
+      "key": "owner_closed_topics_non_reopen_20261217",
+      "status": "COMPLETED_GOVERNANCE_DIRECTIVE_RECORDED_AND_AUTOMATIONS_UPDATED",
+      "completed_on": "2026-12-17",
+      "requested_once": true,
+      "user_explicitly_requested": "Record the no-reopen instruction in all project records and personal memory; ensure previously closed topics are not reopened.",
+      "result": "Added the controlling closed-topic registry, superseding Baseline and Continuity Protocol sections, standalone SHA-256-bound governance report, and matching Issue #79 checkpoint (comment to be recorded after this Current State write). Updated existing Daily Progress and Weekly Roadmap automation prompts; their schedules, enabled states, timezones and report-only boundaries remain unchanged.",
+      "gemini_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING",
+      "no_repeat_user_inputs": true,
+      "do_not_reopen_closed_topics": true,
+      "no_reopen_without_owner_direction": true,
+      "production_head": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+      "production_mutation": false,
+      "provider_api_calls": 0,
+      "paid_operations": 0,
+      "tests_rerun": 0,
+      "workflows_dispatched_or_rerun": false,
+      "automation_updates": {
+        "daily": {
+          "id": "6b13ea528fa081918aa532e69c381463",
+          "success": true,
+          "updated_at": "2026-12-17T02:07:11.177570Z",
+          "enabled": true,
+          "schedule_unchanged": true
+        },
+        "weekly": {
+          "id": "6b233a6ff1a481918cc89eccec6dc5e8",
+          "success": true,
+          "updated_at": "2026-12-17T02:07:20.380032Z",
+          "enabled": true,
+          "schedule_unchanged": true
+        }
+      },
+      "report_path": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md",
+      "report_sha256": "44b047c08fca1b86e9c8c20296855d07cf95471f171489322504db15afad4907",
+      "sidecar_path": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256",
+      "continuity_protocol_commit": "65d7b7c00508546854b69882184410bf81505411",
+      "baseline_commit": "daf606ca5ec20face1012de0d448f8cf0835fae0",
+      "report_commit": "103401e9c3f3e550f66dd735e40bd3bb30bcb605",
+      "report_sidecar_commit": "5aa8c6ebe451410aba2db806b207eaa2f3fb4286"
     }
   ],
   "zero_cost_and_safety": {
@@ -1437,7 +1478,13 @@
     "never_reopen_closed_gates": true,
     "never_convert_old_history_into_pending_work": true,
     "current_closed_task": "android_version_badge_live_confirmation_20261214",
-    "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24"
+    "current_closed_task_status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
+    "never_reopen_closed_without_owner_direction": true,
+    "closed_topic_registry": "closed_topic_registry",
+    "consult_registry_before_every_user_question_or_work_recommendation": true,
+    "do_not_surface_closed_topics_as_pending": true,
+    "preserve_history_without_promoting_it_to_work": true,
+    "gemini_followup_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING"
   },
   "current_user_visible_summary": "Owner's permanent AI Council continuity contract is explicitly codified: read Continuity Protocol → Current State → Baseline → newest Issue #79 comment → relevant live evidence; never reopen closed gates, repeat supplied questions or successful tests without a real reason, turn history into pending tasks, or mutate Production without exact operation authorization; report only new deltas and preserve exact identifiers. Existing AI Council Daily Progress automation ID 6b13ea528fa081918aa532e69c381463 prompt was updated successfully; DAILY Asia/Riyadh flexible schedule remains enabled and report-only. PR #316 Android Toast issue remains CLOSED after public v1.0.37, Android 15 PASS and owner-confirmed handset disappearance. Personal-memory write was not confirmed in this session; do not claim it was saved. Cloudflare latest recorded classification remains PARTIAL_UNVERIFIED; G9 closed and owner decision PUBLIC BETA — GO unchanged.",
   "pr_164_premerge_checks": {
@@ -3660,7 +3707,9 @@
       "billing_probes": 0,
       "external_billing_plan": "NOT_VERIFIED_BY_LOCAL_PREFLIGHT",
       "interpretation": "Local allowlist/configuration snapshot only; does not send a provider request or billing probe."
-    }
+    },
+    "current_followup_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING",
+    "historical_status_is_audit_only": true
   },
   "latest_post_pr188_cloudflare": {
     "production_sha": "3e1ac52f1bc0467e8c20abe9bc8009bfa489be45",
@@ -3855,7 +3904,7 @@
     "no_runtime_process_metadata_inferred": true
   },
   "gemini_after_pr191": {
-    "status": "BLOCKED_PENDING_OWNER_KEY_ROTATION_AND_STREAMLIT_SECRET_BINDING",
+    "status": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING",
     "project_id": "gen-lang-client-0662159229",
     "project_free_tier_visual_evidence": "PASS_OWNER_SUPPLIED_PAIRED_SCREENSHOTS_ACCEPTED",
     "key_type_auth": "NOT_VERIFIED_FROM_ACCEPTED_SCREENSHOTS",
@@ -3887,7 +3936,12 @@
       "Refresh app and verify Runtime + Gemini-only local eligibility; test replacement.",
       "After confirming replacement is active, disable/delete exposed old key. Never reuse it."
     ],
-    "official_key_guidance": "https://ai.google.dev/gemini-api/docs/api-key; Google recommends proving replacement is active before disabling/deleting compromised key. New AI Studio keys are Authentication keys since 2026-05-28; verify the type."
+    "official_key_guidance": "https://ai.google.dev/gemini-api/docs/api-key; Google recommends proving replacement is active before disabling/deleting compromised key. New AI Studio keys are Authentication keys since 2026-05-28; verify the type.",
+    "historical_status_before_owner_override": "BLOCKED_PENDING_OWNER_KEY_ROTATION_AND_STREAMLIT_SECRET_BINDING",
+    "current_followup_disposition": "CLOSED_BY_OWNER_DIRECTIVE",
+    "owner_directive_date": "2026-12-17",
+    "do_not_surface_as_pending": true,
+    "reopen_only_if_owner_explicitly_requests": true
   },
   "latest_issue_79_checkpoint": 7695067412,
   "runtime_owner_attestation_after_pr197": {
@@ -6905,6 +6959,66 @@
     "workflows_dispatched_or_rerun": false,
     "tests_repeated": false,
     "provider_calls": 0,
+    "paid_operations": 0
+  },
+  "closed_topic_registry": {
+    "status": "AUTHORITATIVE_OWNER_OVERRIDE_ACTIVE",
+    "version": "2026-12-17.1",
+    "recorded_on": "2026-12-17",
+    "scope": "All AI Council topics previously recorded CLOSED, PASS, COMPLETED, ACCEPTED or OWNER-CONFIRMED across future chats, reports, roadmaps, recommendations, questions and automations.",
+    "controlling_rule": "Do not reopen a closed topic, repeat its tests/requests, or surface it as pending because older historical records contain BLOCKED, NOT_RUN or PENDING wording.",
+    "reopening_conditions": [
+      "The owner explicitly requests reopening of that exact topic.",
+      "New authoritative evidence proves a concrete regression against the exact previously accepted scope; present the prior closure and contradictory evidence, preserve the closure, then wait for the owner's explicit direction before changing status or creating work."
+    ],
+    "insufficient_reasons": [
+      "New Production SHA alone",
+      "Unrelated failure",
+      "Stale history or old status fields",
+      "Changed timestamp",
+      "Incomplete or unverified evidence"
+    ],
+    "preserve_historical_records": true,
+    "consult_before_every_recommendation_or_question": true,
+    "suppress_closed_items_from_routine_reports": true,
+    "gemini": {
+      "status": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING",
+      "owner_instruction_date": "2026-12-17",
+      "owner_instruction": "The owner explicitly instructed not to reopen the Gemini subject again and stated its results were already recorded.",
+      "old_gemini_status_fields": "Historical audit context only; not current blockers or tasks.",
+      "prohibited_unsolicited_followups": [
+        "AI Studio checks",
+        "API key rotation",
+        "Streamlit secret changes",
+        "dispatch preflight",
+        "live inference",
+        "model selection",
+        "provider follow-up"
+      ],
+      "reopen_only_if_owner_explicitly_requests": true
+    },
+    "standalone_record": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md",
+    "standalone_record_sha256": "44b047c08fca1b86e9c8c20296855d07cf95471f171489322504db15afad4907",
+    "standalone_sidecar": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256"
+  },
+  "governance_update_20261217": {
+    "status": "RECORDED",
+    "production_sha_verified": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+    "prior_issue_79_comment_id": 7791720977,
+    "report_path": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md",
+    "report_sha256": "44b047c08fca1b86e9c8c20296855d07cf95471f171489322504db15afad4907",
+    "sidecar_path": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256",
+    "protocol_commit": "65d7b7c00508546854b69882184410bf81505411",
+    "baseline_commit": "daf606ca5ec20face1012de0d448f8cf0835fae0",
+    "report_commit": "103401e9c3f3e550f66dd735e40bd3bb30bcb605",
+    "sidecar_commit": "5aa8c6ebe451410aba2db806b207eaa2f3fb4286",
+    "daily_automation_updated": true,
+    "weekly_automation_updated": true,
+    "schedules_changed": false,
+    "production_mutation": false,
+    "workflows_dispatched_or_rerun": false,
+    "tests_rerun": 0,
+    "provider_api_calls": 0,
     "paid_operations": 0
   }
 }
