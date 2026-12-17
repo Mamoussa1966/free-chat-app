@@ -2056,6 +2056,9 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 if seat.key == "gemini" and GEMINI_REQUEST_TIMEOUT is not None
                 else _configured_provider_timeout_seconds()
             )
+            # Keep a safe initialized value available even when an invalid
+            # override is rejected before the effective request timeout is set.
+            effective_timeout = configured_timeout
             if request_timeout_seconds is not None:
                 try:
                     timeout_override = float(request_timeout_seconds)
