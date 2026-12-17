@@ -380,7 +380,7 @@ def _clean_string_list(value: Any) -> list[str]:
 
 def _normalized_evidence_text(value: Any) -> str:
     normalized = unicodedata.normalize("NFKC", str(value or ""))
-    return re.sub(r"\\s+", " ", normalized).strip().casefold()
+    return re.sub(r"\s+", " ", normalized).strip().casefold()
 
 
 def _verified_quote(value: Any, source_id: str, source_texts: dict[str, str]) -> tuple[str, bool]:
