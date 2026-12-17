@@ -13173,7 +13173,7 @@ PR-head AI Council CI, public Streamlit shell, mobile UI, Voice and isolated loc
 No new Cloudflare or Groq inference request was made by PR or CI; actual post-fix Cloudflare generation and Cloudflare→Groq handoff therefore remain NOT_PROVEN. The old request is not replayed or retroactively altered. Strict $0 preserved. No secrets, account, Worker, traffic, billing, permissions, DNS/TLS or production database/Auth/RLS configuration was changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS and PUBLIC BETA — GO remains unchanged.
 
 Independent evidence report: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md`  
-SHA-256: `186c9b5100fd5f120b79db0b81a5bc9fd387bb96a106cf0fbad89215ad12da1a`  
+SHA-256: `f22dac596a41ecccf8171dfcb8f1829daa2c7a9dc6396f40969cfb4224db4054`  
 Sidecar: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md.sha256`
 
 
@@ -13184,3 +13184,16 @@ The related merged PR chain was checked as one execution path. PR #317 reserves 
 The report checksum above supersedes the earlier report checksum in the initial PR #324 checkpoint; report path is unchanged. Updated integration-review report: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md`  
 SHA-256: `186c9b5100fd5f120b79db0b81a5bc9fd387bb96a106cf0fbad89215ad12da1a`  
 Sidecar: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md.sha256`
+
+
+### Hosted Runtime verification reconciliation — 2026-12-17
+
+The exact Production hosted-runtime workflow #50046278945 completed FAILURE at 2026-12-17 12:01:30 UTC. It confirmed /healthz HTTP 200 and exact Production SHA before the attempt, but after 19 anonymous Chromium attempts across 540 seconds it returned failure_code=TimeoutError; runtime SHA, commit source, and source bundle remained NOT_PROVEN. This is an anonymous probe reachability/access result, not a Provider API result and not proof that the merged source is wrong.
+
+Historical diagnostic PR #285 (closed without merge) had already established the Streamlit Community Cloud anonymous-host boundary on 2026-12-14: initial root and ?runtime_probe=1 both returned to / after redirects through share.streamlit.io/-/auth/app and /-/login; query parameter preserved, HTTP/CSS succeeded, but the page lacked a Streamlit app container and public runtime marker. That diagnostic was intentionally closed without merge because this boundary cannot be corrected safely through source changes without changing hosting access/sharing. The new #50046278945 run did not capture its own page-state detail, so the precise redirect chain is not asserted again; its timeout is consistent with the earlier diagnosed access limitation.
+
+No change was made to Streamlit sharing/privacy/Auth, user account, Cloudflare, Workers, secrets, permissions, billing, traffic, DNS/TLS or production data. Do not rerun the anonymous probe or modify access settings to force a PASS. Runtime identity remains NOT_PROVEN until the existing authenticated owner in-app runtime report or another supported read-only source proves exact SHA and bundle.
+
+Updated report: evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md
+SHA-256: f22dac596a41ecccf8171dfcb8f1829daa2c7a9dc6396f40969cfb4224db4054
+Sidecar: evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md.sha256
