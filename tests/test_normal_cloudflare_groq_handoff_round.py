@@ -177,6 +177,9 @@ def test_normal_cloudflare_to_groq_round_emits_and_persists_exact_body_receipt(m
     assert saved_projection, (
         "safe persistence projection dropped handoff receipt: " + repr(receipt)
     )
+    assert main._safe_saved_context_handoff_receipts({
+        "context_handoff_receipts": saved_projection
+    }) == saved_projection, "safe receipt projection must be idempotent"
 
     latest = main._latest_seat_execution_result(_persisted_chat(by_seat), "groq_cloud")
     assert latest is not None
