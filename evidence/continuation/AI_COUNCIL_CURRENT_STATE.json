@@ -7009,7 +7009,7 @@
     "standalone_sidecar": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256"
   },
   "governance_update_20261217": {
-    "status": "FULLY_SYNCHRONIZED_READBACK_PENDING",
+    "status": "FULLY_SYNCHRONIZED_AND_READBACK_VERIFIED",
     "production_sha_verified": "17af0bf29b70543fd2424293fda1513eb648d7cc",
     "prior_issue_79_comment_id": 7791720977,
     "report_path": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md",
@@ -7031,6 +7031,31 @@
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
     "baseline_final_sync_commit": "26266d0b20c5c48c8fbfd06d7e99b95d758bbb7c",
     "baseline_final_sync_blob_sha": "13549713dc0c7ea58f5ce97529d6f34894dcccdb",
-    "current_state_previous_snapshot": "2026-12-17.2"
+    "current_state_previous_snapshot": "2026-12-17.2",
+    "readback_verification": {
+      "continuity_protocol": "READBACK_PASS",
+      "current_state": "READBACK_PASS_AFTER_UPDATE",
+      "baseline": "READBACK_PASS",
+      "standalone_report": "READBACK_PASS",
+      "sha256_sidecar": "READBACK_PASS_MATCHES_REPORT_SHA256",
+      "issue_79_comment_id": 7792486080,
+      "issue_79_comment_updated_to_current_snapshot": "2026-12-17.3",
+      "daily_automation_prompt": "READBACK_PASS_OVERRIDE_PRESENT",
+      "weekly_automation_prompt": "READBACK_PASS_OVERRIDE_PRESENT",
+      "production_head": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+      "production_head_unchanged": true,
+      "personal_memory": "BIO_UPDATE_CONFIRMED"
+    },
+    "library_archive": {
+      "report_path": "/AI Council/Reports/2026-12-17-owner-closed-topics-no-reopen-governance.md",
+      "report_library_file_id": "file_000000008ea8820884841e1d3e2135aa",
+      "report_library_file_ref": "libfile_521294a07b5481918af7ab3077046563",
+      "sidecar_path": "/AI Council/Reports/2026-12-17-owner-closed-topics-no-reopen-governance.md.sha256",
+      "sidecar_library_file_id": "file_0000000075a4820893f59e8fe5e88980",
+      "sidecar_library_file_ref": "libfile_8d7cc33a86c481919d86a35d0cad8ed0",
+      "upload_status": "BOTH_SUCCEEDED"
+    },
+    "current_state_final_previous_blob_sha": "bf1b0fa8fcd29c6fca320571ac7594ba59c10ea8",
+    "current_state_verified_update_commit": "1a8f6b60416ff1fe10218edcbeb214eb761b2ba4"
   }
 }
