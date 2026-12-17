@@ -145,8 +145,8 @@ class Seat:
 #   AI seats 1..5 = the original five agents
 #   user seat 6   = the human operator (not an API Seat)
 #   DeepSeek seat 7 = the first added official AI agent
-#   Groq Cloud seat 8 = the first additional Free-tier API seat
-#   configurable dynamic agents start at seat 9
+#   Groq Cloud optionally occupies seat 8 when its credential is configured
+#   configurable dynamic agents start at seat 8 or 9 accordingly
 # The human seat is intentionally NOT part of BUILTIN_SEATS/get_seats().
 BUILTIN_SEATS = (
     Seat("openai", "ChatGPT", "🔑 ChatGPT", ("OPENAI_API_KEY",), ("OPENAI_FREE_MODELS",), "https://api.openai.com/v1/responses", "openai_responses", 1),
@@ -155,9 +155,13 @@ BUILTIN_SEATS = (
     Seat("grok", "Grok", "🔑 Grok", ("XAI_API_KEY", "GROK_API_KEY"), ("GROK_FREE_MODELS", "XAI_FREE_MODELS"), "https://api.x.ai/v1/responses", "xai_responses", 4),
     Seat("kimi", "Kimi", "🔑 Kimi", ("KIMI_API_KEY", "MOONSHOT_API_KEY"), ("KIMI_FREE_MODELS", "MOONSHOT_FREE_MODELS"), "https://api.moonshot.ai/v1/chat/completions", "chat_completions", 5),
     Seat("deepseek", "DeepSeek", "🔑 DeepSeek", ("DEEPSEEK_API_KEY",), ("DEEPSEEK_FREE_MODELS",), "https://api.deepseek.com/chat/completions", "deepseek_chat", 7),
-    Seat(GROQ_CLOUD_KEY, "Groq Cloud", "🔑 Groq Cloud", ("GROQ_API_KEY",), ("GROQ_FREE_MODELS",), GROQ_CLOUD_ENDPOINT, "chat_completions", 8),
 )
-# Compatibility alias: the original first-class agent seats retain their stable identities.
+GROQ_CLOUD_SEAT = Seat(
+    GROQ_CLOUD_KEY, "Groq Cloud", "🔑 Groq Cloud",
+    ("GROQ_API_KEY",), ("GROQ_FREE_MODELS",),
+    GROQ_CLOUD_ENDPOINT, "chat_completions", 8,
+)
+# Compatibility alias: the six original first-class agents remain the canonical built-ins.
 SEATS = BUILTIN_SEATS
 
 def _load_extra_seats() -> Tuple[Seat, ...]:
@@ -170,17 +174,17 @@ def _load_extra_seats() -> Tuple[Seat, ...]:
     """
     import json
     raw = _setting((EXTRA_AGENTS_SETTING,))
-    if not raw:
-        return ()
     try:
-        data = json.loads(raw)
+        data = json.loads(raw) if raw else []
     except Exception:
-        return ()
+        data = []
     if not isinstance(data, list):
-        return ()
-    builtins = {s.key for s in BUILTIN_SEATS}
+        data = []
+    builtins = {s.key for s in BUILTIN_SEATS} | {GROQ_CLOUD_KEY}
     allowed_kinds = {"chat_completions", "openai_responses", "xai_responses", "deepseek_chat", "gemini", "anthropic", "cloudflare_workers_ai"}
-    result = []
+    # Preserve the original six-seat registry until a Groq credential exists.
+    # Once configured, Groq occupies reserved seat 8 before dynamic agents.
+    result = [GROQ_CLOUD_SEAT] if _setting(("GROQ_API_KEY",)) else []
     for item in data:
         if not isinstance(item, dict):
             continue
@@ -219,9 +223,9 @@ def _load_extra_seats() -> Tuple[Seat, ...]:
         if not credential_names or not model_names:
             continue
         label = str(item.get("label") or f"🔑 {name}").strip()[:80]
-        # Reserve room slot 6 for the human operator. Dynamic agents therefore
-        # begin at room slot 9, after DeepSeek (7) and Groq Cloud (8).
-        result.append(Seat(key, name[:80], label, credential_names[:5], model_names[:5], endpoint[:500], kind, 9 + len(result)))
+        # Reserve room slot 6 for the human operator. Dynamic agents begin
+        # at seat 8, or seat 9 when the optional Groq seat is configured.
+        result.append(Seat(key, name[:80], label, credential_names[:5], model_names[:5], endpoint[:500], kind, 8 + len(result)))
     return tuple(result)
 
 def get_seats() -> Tuple[Seat, ...]:
