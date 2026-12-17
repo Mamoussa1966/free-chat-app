@@ -443,7 +443,7 @@ def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reas
     )
     assert captured["endpoint"] == providers.GROQ_CLOUD_ENDPOINT
     assert captured["payload"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
-    assert captured["payload"]["max_tokens"] == 4096
+    assert captured["payload"]["max_completion_tokens"] == 4096
     assert captured["payload"]["reasoning_effort"] == "low"
     assert captured["retries"] == 0
     assert response["provider_finish_reason"] == "stop"
