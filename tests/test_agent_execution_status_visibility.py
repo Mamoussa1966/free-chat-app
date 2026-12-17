@@ -215,3 +215,107 @@ def test_control_suppression_marker_does_not_hide_surrounding_agent_prose():
     )
     assert "حُجبت تعليمات التحكم الداخلية" in displayed
     assert "The agent has no separate user-facing text." in displayed
+
+
+def test_latest_result_exposes_only_safe_saved_attempt_diagnostics():
+    secret_text = "private provider payload and authorization=NEVER_RENDER_THIS"
+    chat = {
+        "request_records": [
+            _request("request-safe-telemetry", [
+                _result(
+                    "cloudflare_workers_ai",
+                    "request-safe-telemetry",
+                    1,
+                    "NO_RESPONSE",
+                    classification="NO_RESPONSE",
+                    attempted_models=["@cf/zai-org/glm-4.7-flash"],
+                    error=secret_text,
+                    attempt_telemetry=[{
+                        "attempt": 1,
+                        "model": "@cf/zai-org/glm-4.7-flash",
+                        "status_code": None,
+                        "classification": "TIMEOUT",
+                        "retryable": False,
+                        "execution_time": 19.75,
+                        "cascade_action": "CASCADE_STOP",
+                        "cascade_reason": secret_text,
+                        "final_result": "FAILED",
+                        "error": secret_text,
+                        "authorization": "Bearer NEVER_RENDER_THIS",
+                    }],
+                ),
+            ]),
+        ],
+    }
+
+    latest = _latest_seat_execution_result(chat, "cloudflare_workers_ai")
+
+    assert latest is not None
+    assert latest["attempt_telemetry"] == [{
+        "attempt": 1,
+        "model": "@cf/zai-org/glm-4.7-flash",
+        "status_code": None,
+        "classification": "NO_RESPONSE",
+        "execution_time": 19.75,
+        "cascade_action": "CASCADE_STOP",
+        "retryable": False,
+        "final_result": "FAILED",
+    }]
+    assert "error" not in latest
+    assert "authorization" not in str(latest)
+    assert "NEVER_RENDER_THIS" not in str(latest)
+    assert "private provider payload" not in str(latest)
+
+
+def test_seat_execution_status_carries_only_projected_attempt_telemetry():
+    telemetry = [{
+        "attempt": 1,
+        "model": "free-model",
+        "status_code": 429,
+        "classification": "RATE_LIMITED",
+        "execution_time": 1.234,
+        "cascade_action": "CASCADE_STOP",
+        "retryable": False,
+        "final_result": "FAILED",
+    }]
+    status = _seat_execution_status({
+        "status": "PROVIDER_ERROR",
+        "classification": "PROVIDER_ERROR",
+        "request_id": "r-safe",
+        "round": 1,
+        "attempt_telemetry": telemetry,
+        "error": "private failure text",
+    })
+
+    assert status["attempt_telemetry"] == telemetry
+    assert "error" not in status
+    assert "private failure text" not in str(status)
+
+
+def test_saved_attempt_telemetry_renderer_shows_safe_fields_only(monkeypatch):
+    import main
+
+    rendered = []
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+
+    main._render_saved_attempt_telemetry([{
+        "attempt": 1,
+        "model": "@cf/zai-org/glm-4.7-flash",
+        "status_code": None,
+        "classification": "NO_RESPONSE",
+        "execution_time": 19.75,
+        "cascade_action": "CASCADE_STOP",
+        "retryable": False,
+        "final_result": "FAILED",
+        "error": "NEVER_RENDER_THIS",
+        "cascade_reason": "NEVER_RENDER_THIS",
+    }])
+
+    output = "\\n".join(rendered)
+    assert "NO_RESPONSE" in output
+    assert "لم يصل رد من المزوّد" in output
+    assert "زمن التنفيذ: 19.750 ثانية" in output
+    assert "لم يُسجّل رمز HTTP" in output
+    assert "إيقاف سلسلة النماذج" in output
+    assert "قابلة لإعادة المحاولة: لا" in output
+    assert "NEVER_RENDER_THIS" not in output
