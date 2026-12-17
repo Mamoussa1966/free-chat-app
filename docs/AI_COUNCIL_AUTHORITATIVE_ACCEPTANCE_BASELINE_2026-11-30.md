@@ -13447,3 +13447,22 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 - After exact runtime identity, the remaining live functional acceptance is one ordinary Council request to verify the prompt-isolation correction and that Groq begins an HTTP attempt after Gemini. Do not repeat successful Gemini cascade tests or broad CI suites without a relevant failure.
 - No provider inference/paid API, Cloudflare account/Worker/route/traffic, secret, billing, permission, Supabase Production data/Auth/RLS, or deployment credential was changed. Strict $0 preserved. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO unchanged.
 - Standalone post-merge report: evidence/continuation/20261217-pr333-postmerge-production-checks.md; SHA-256: 5fc404cbfc1d4f349a7021506edd6e734c0c52e4b488d9cc123ff0ba96080b41; sidecar: evidence/continuation/20261217-pr333-postmerge-production-checks.md.sha256.
+
+
+---
+
+## 2026-12-18 — PR #334 Chairman engine/participant decoupling
+
+- Root cause traced across merged Chairman PRs: PR #327 v1 required the Chairman engine to be one of the already-selected participant seats; PR #329 v2 narrowed the strict-schema capability to Groq Cloud + `openai/gpt-oss-20b` but retained the participant-seat membership filter and runtime guard. This produced the UI caption requiring Groq Cloud among participant seats.
+- PR #330's independent 45-second Chairman deadline, PR #332's Bridge prompt isolation correction and PR #333's Groq participant deadline were reviewed; none introduced this coupling.
+- PR #334: https://github.com/Mamoussa1966/free-chat-app/pull/334 — squash merged to Production `gitops-v0.4-final`.
+- Feature head: `955f62798c1d9a8b9047c88d27b2b909a1b755af`; Production merge SHA: `4df9c15c6613a556912eb64293947f2b6565b309`.
+- The Chairman remains a functional role. Engine selection is now independent of participant selection; the engine consumes only successful participant responses from the same Request. The exact UI caption requiring Groq as a participant was removed.
+- Strict-schema capability is now an explicit provider/model allowlist, currently only Groq Cloud + `openai/gpt-oss-20b`, and is independently intersected with current credential-bound Free-tier eligibility. Other engines require exact-model and strict-schema transport/validation proof before addition.
+- Strict JSON Schema v2, source validation, one call, no retry/fallback, no paid path, same Request/final Round and $0 controls are preserved.
+- PR exact-head AI Council CI #50163951225: SUCCESS — 1,418 passed / 3 skipped; release ZIP/SHA-256 PASS.
+- Production post-merge AI Council CI #50164266958: SUCCESS — 1,418 passed / 3 skipped; release ZIP/SHA-256 PASS.
+- Production post-merge Mobile #50164266949: SUCCESS; Voice #50164266880: SUCCESS; HOTFIX164.15 #50164266969: SUCCESS; HOTFIX164.16 #50164266903: SUCCESS; HOTFIX164.17 #50164266866: SUCCESS.
+- Live Runtime Identity workflow #50164266954 was still IN_PROGRESS at this evidence cutoff; do not claim deployed runtime SHA/source-bundle acceptance until it completes.
+- Standalone report: `evidence/continuation/20261218-chairman-engine-decoupling.md`; SHA-256: `bb512602b852bdba2b336fa177c3a5ce849cc0ed036468f46d22769173d6d3d4`; sidecar: `evidence/continuation/20261218-chairman-engine-decoupling.md.sha256`.
+- No live provider inference, secrets, provider account settings, Cloudflare Worker/account/routes/traffic, billing, permissions, Supabase Production data/Auth/RLS or Android changes. Strict $0 preserved. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO unchanged.
