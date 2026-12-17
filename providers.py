@@ -1711,7 +1711,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         # RequestRecord/UI projection; only hashes and booleans are persisted.
         attestation = _take_runtime_payload_attestation()
         result = {"text": text, "provider_reported_model": provider_reported_model}
-        if seat.key == GROQ_CLOUD_KEY:
+        if seat.key == GROQ_CLOUD_KEY and response_format is not None:
             result["provider_finish_reason"] = provider_finish_reason
             if provider_usage_metadata:
                 result["provider_usage_metadata"] = provider_usage_metadata
