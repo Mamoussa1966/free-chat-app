@@ -4745,7 +4745,12 @@ def _safe_saved_context_handoff_receipts(result: dict) -> list[dict]:
             http_status = None
         if http_status is not None and not 100 <= http_status <= 599:
             http_status = None
+        # Keep the allowlisted schema marker in the sanitized projection.
+        # _latest_seat_execution_result() and _seat_execution_status() both use
+        # this sanitizer; dropping it here made the second, idempotent read reject
+        # a valid receipt and silently remove all handoff evidence from the UI.
         safe.append({
+            "schema": "provider-context-handoff/v1",
             "request_id": str(item.get("request_id") or "")[:160],
             "round": safe_int(item.get("round"), 1, 1000000),
             "source_seat_key": source_key,
