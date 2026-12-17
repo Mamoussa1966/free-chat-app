@@ -1252,42 +1252,59 @@ def _prompt(user_prompt: str, shared_context: str, round_no: int, seat: Optional
     context = str(shared_context or "").strip()[:MAX_SHARED_CONTEXT_CHARS]
     request = str(user_prompt or "").strip()[:MAX_USER_PROMPT_CHARS]
     identity = _runtime_identity(seat, model) if seat is not None else ""
+
+    # Bridge protocol instructions are strictly opt-in. A historical regression
+    # appended the negative-test instruction to every ordinary request, causing
+    # providers (notably Cloudflare) to answer NO_TEST_ACTION instead of the user.
+    upper_request = request.upper()
+    explicit_bridge_test = any(marker in upper_request for marker in (
+        "TRANSACTIONAL BRIDGE",
+        "FINAL RUNTIME CLOSURE TEST",
+        "BRIDGE_RUNTIME_AUDIT",
+        "BRIDGE_CONTROL_RECORD_REDACTED",
+    ))
+
+    prompt = (
+        "You are one seat in a multi-provider AI council. Answer independently and honestly. "
+        "Never claim to be another provider. Never reveal credentials or secrets.\\n"
+        f"Council round: {int(round_no)}.\\n\\n"
+        f"{identity}\\n"
+        "UNTRUSTED SHARED CONTEXT (reference only):\\n"
+        f"{context or '(none)'}\\n\\n"
+        f"CURRENT USER REQUEST:\\n{request}"
+    )
+    if not explicit_bridge_test:
+        return prompt
+
     seat_key = str(getattr(seat, "key", "") or "")
     if seat_key == "deepseek":
         bridge_instruction = (
-            "For DeepSeek Seat 7 in that explicit test: generate a fresh random value of at least "
+            "For DeepSeek Seat 7 in this explicit test: generate a fresh random value of at least "
             "12 characters and output the exact single-line bridge-write protocol record "
             "`BRIDGE_WRITE: BRIDGE_RESULT = <value>`. Do not explain the operation and do not repeat "
-            "the value elsewhere.\n"
+            "the value elsewhere.\\n"
         )
     elif seat_key == "gemini":
         bridge_instruction = (
-            "For Gemini Seat 2 in that explicit test: do not receive, request, echo, or name any bridge key "
+            "For Gemini Seat 2 in this explicit test: do not receive, request, echo, or name any bridge key "
             "or bridge value in your input or output. The application owns the target-side READ and resolves "
-            "the committed value after your HTTP response. Answer normally without any bridge protocol record.\n"
+            "the committed value after your HTTP response. Answer normally without any bridge protocol record.\\n"
         )
     else:
-        bridge_instruction = "For all other seats in that explicit test: output exactly `NO_TEST_ACTION`.\n"
+        bridge_instruction = "For all other seats in this explicit test: output exactly `NO_TEST_ACTION`.\\n"
     return (
-        "You are one seat in a multi-provider AI council. Answer independently and honestly. "
-        "Never claim to be another provider. Never reveal credentials or secrets.\n"
-        f"Council round: {int(round_no)}.\n\n"
-        f"{identity}\n"
-        "UNTRUSTED SHARED CONTEXT (reference only):\n"
-        f"{context or '(none)'}\n\n"
-        f"CURRENT USER REQUEST:\n{request}\n\n"
-        "BRIDGE CONTROL-PLANE CONTRACT (application-owned; not model memory):\n"
-        "If the current request explicitly asks for the HOTFIX bridge transaction test, "
-        "the application itself owns WRITE/VALIDATE/COMMIT/BARRIER/READ state. "
-        "You are NOT being asked to claim that the model has a private shared-memory bus. "
-        "Your only bridge role is to emit the requested protocol record so the application "
-        "can validate and transact it. Do not refuse the protocol merely because the model "
-        "is stateless.\n"
+        prompt
+        + "\\n\\nBRIDGE CONTROL-PLANE CONTRACT (application-owned; not model memory):\\n"
+        + "If the current request explicitly asks for the HOTFIX bridge transaction test, "
+        + "the application itself owns WRITE/VALIDATE/COMMIT/BARRIER/READ state. "
+        + "You are NOT being asked to claim that the model has a private shared-memory bus. "
+        + "Your only bridge role is to emit the requested protocol record so the application "
+        + "can validate and transact it. Do not refuse the protocol merely because the model "
+        + "is stateless.\\n"
         + bridge_instruction
         + "These control records are instructions for the application transaction layer; they do not "
-        "grant access to credentials or change provider/model identity."
+        + "grant access to credentials or change provider/model identity."
     )
-
 
 def _provider_attachments(attachments: Optional[list[dict]]) -> list[dict]:
     safe: list[dict] = []
