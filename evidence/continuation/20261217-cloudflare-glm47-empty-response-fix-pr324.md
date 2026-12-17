@@ -1,7 +1,7 @@
 # AI Council — Cloudflare GLM-4.7 Empty-Output Fix (PR #324)
 
 **Checkpoint:** 2026-12-17  
-**Disposition:** PR #324 merged to Production; CI/release/mobile/HOTFIX acceptance passed; hosted Streamlit runtime SHA verification remains in progress at this evidence snapshot; live Cloudflare→Groq handoff is not yet proven.
+**Disposition:** PR #324 merged to Production; CI/release/mobile/HOTFIX acceptance passed. Hosted Streamlit identity workflow #50046278945 completed FAIL after 540 seconds/19 attempts because the anonymous browser could not retrieve the runtime marker; live runtime SHA/source bundle remain NOT_PROVEN. Live Cloudflare→Groq handoff is also NOT_PROVEN.
 
 ## 1. Triggering production evidence
 
@@ -74,9 +74,9 @@ Exact Production merge SHA `4b6525aa65c6bd415f80e630f1e3c930276738ae`:
 - HOTFIX164.17 #50046278983: SUCCESS.
 - Mobile UI #50046278956: SUCCESS.
 - Voice virtual-microphone #50046278870: SUCCESS.
-- Hosted Streamlit runtime identity #50046278945: IN PROGRESS at this snapshot. It must prove exact live Git HEAD and complete source bundle before a live runtime PASS is claimed.
+- Hosted Streamlit runtime identity #50046278945: FAILURE after 540 seconds / 19 attempts; `/healthz` returned HTTP 200, but `runtime_probe` marker was not retrieved (`TimeoutError`). Runtime SHA, commit source, and source-bundle hash remain NOT_PROVEN.
 
-## 7. Remaining functional acceptance boundary
+## 8. Remaining functional acceptance boundary
 
 No new Cloudflare or Groq provider inference request was made by this PR, CI, or the production acceptance workflows. The actual post-fix Cloudflare generation and Cloudflare→Groq handoff therefore remain `NOT_PROVEN`. A future controlled request must show:
 - Cloudflare returns non-empty text and the exact expected model identity.
@@ -86,6 +86,20 @@ No new Cloudflare or Groq provider inference request was made by this PR, CI, or
 
 The original request remains a historical failure and cannot be retroactively converted to PASS.
 
-## 8. Safety and scope
+## 7. Hosted Streamlit runtime identity — anonymous access boundary
+
+Post-merge runtime identity workflow #50046278945 completed with `failure` at `2026-12-17T12:01:30Z` on Production SHA `4b6525aa65c6bd415f80e630f1e3c930276738ae`. Its read-only result was:
+- `/healthz`: HTTP 200, status `ok`.
+- 19 anonymous Chromium attempts over the bounded 540-second deployment window.
+- `failure_code=TimeoutError`; `runtime_commit=NOT_PROVEN`; `source_bundle_complete=false`; `source_bundle_sha256=NOT_PROVEN`.
+- `production_head_before` matched the exact merge SHA; `production_head_after` was not read because the probe never returned.
+
+This does **not** prove that Production source is wrong or that the GLM provider fix failed. It proves only that this anonymous browser workflow could not obtain the public runtime identity marker.
+
+Historical precedent: closed-unmerged diagnostic PR #285 recorded an earlier exact anonymous-browser access boundary (2026-12-14): the initial root and `?runtime_probe=1` navigation redirected through `share.streamlit.io/-/auth/app`, `/-/login`, and back to `/`; the query parameter remained present, HTTP/CSS resources were available, but the page had no Streamlit app container and no runtime schema marker. PR #285 was intentionally closed without merge because this was a Streamlit Community Cloud anonymous-host access boundary, not a production-source defect; its conclusion was that an authenticated owner in-app runtime report is the authoritative available path. The current run did not retain detailed page-state diagnostics, so the exact same redirect is not claimed for this run; the timeout is consistent with the previously documented access boundary.
+
+No sharing/privacy/auth setting was changed, no login was attempted, no user session or conversation was read, and no provider was invoked. Do not repeatedly rerun this anonymous probe or change account access merely to force a PASS. Keep hosted runtime SHA/source-bundle as NOT_PROVEN until existing authenticated in-app evidence or a new supported read-only proof becomes available.
+
+## 9. Safety and scope
 
 Strict $0 preserved. No provider API calls, paid operations, retries, model fallback, secret/credential edits, Cloudflare account or Worker setting changes, billing/permission changes, DNS/TLS changes, traffic changes, or production database/Auth/RLS mutations were performed. Production code changed only through the owner-authorized PR #324 merge. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO is unchanged.
