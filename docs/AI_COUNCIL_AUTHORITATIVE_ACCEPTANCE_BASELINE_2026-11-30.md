@@ -13592,3 +13592,10 @@ For current Production acceptance, expected SHA is `d8c9502a829bbd3a95986b288db6
 No secrets, API keys, authorization headers, process environment, or private user data are needed. Do not weaken access policies or repeat blind anonymous probes.
 
 Only after this owner-supplied read-only identity matches current Production should one new Chairman v3 functional Request be run. The earlier Request `6f2477021ea546989f023fc7fc4852a8` remains V2-era output evidence and must not be replayed.
+
+
+### Issue #79 final owner handoff comment
+- Owner-side Runtime Identity copy instruction: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824474124.
+- SHA typo correction in the following comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824480666.
+- The correct historical PR #328 Runtime SHA is `7a158286221cf6c2bc8b4325519e6e9dffbdc359`; it is stale for current Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
+- Latest issue checkpoint is comment #7824480666.
