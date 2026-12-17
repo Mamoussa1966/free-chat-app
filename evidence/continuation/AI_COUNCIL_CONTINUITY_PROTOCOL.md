@@ -1118,3 +1118,17 @@ Rules:
 - Do not submit a new Chairman v3 provider request until the exact Production runtime identity is established by an approved read-only observation.
 - The one new v3 functional Request must use Gemini + Cloudflare as ordinary participants and Groq `openai/gpt-oss-20b` as Chairman-only; it must not reuse prior V2 Request IDs.
 - G9 closure, PUBLIC BETA GO, and strict $0 boundaries remain unchanged.
+
+
+---
+
+## 2026-12-18 — Owner-authenticated Runtime Identity when anonymous probe is blocked
+
+When the anonymous Streamlit probe reaches the known hosting access boundary or times out, do not weaken application access policy, expose sessions, or repeat the same anonymous browser workflow. Use the existing sidebar's `🛠️ معلومات الإصدار والتشغيل (متقدم)` → `📋 نسخ التقرير` as the owner-authenticated read-only evidence channel.
+
+Accept only the non-secret report fields needed for identity:
+- Runtime checkout commit must equal exact current `gitops-v0.4-final` SHA.
+- Runtime source must be `git_rev_parse_HEAD`.
+- Runtime source identity JSON must report `source_bundle_complete=true`, a valid 64-hex source-bundle SHA-256, valid probe-module SHA-256, and the current main-room UI revision.
+- A prior attestation for an earlier commit is historical and cannot bind a later Production SHA.
+Do not ask for credentials, keys, raw process environment or user data. Do not rerun the known public anonymous probe as a substitute. A fresh Chairman v3 provider Request is allowed only after the current Runtime Identity is established.
