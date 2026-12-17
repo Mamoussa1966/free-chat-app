@@ -1028,3 +1028,16 @@ SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-g
 - Current State snapshot: `2026-12-17.6`; this synchronization records the matching Issue comment ID and URL.
 - Standalone report: [20261217-groq-owner-attestation-and-live-test-scope.md](evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md); SHA-256 `ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b`; sidecar `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
 - Account status remains PASS — OWNER-CONFIRMED Free $0 / no payment method / no payments. One live Groq-only test is authorized; no live request or Message → Request → Round proof is claimed yet.
+
+
+---
+
+## 2026-12-17 Cloudflare GLM-4.7 correction — continuation guard
+
+- PR #324 is merged to Production at `4b6525aa65c6bd415f80e630f1e3c930276738ae`; see Current State `cloudflare_glm47_empty_output_fix_pr324_20261217` and the independent report `20261217-cloudflare-glm47-empty-response-fix-pr324.md`.
+- Keep Cloudflare's correct `max_completion_tokens` request field for the approved `@cf/zai-org/glm-4.7-flash` model. The attempted `max_tokens` replacement in PR #325 is wrong for this model contract and must not be revived.
+- The GLM seat now explicitly sends `chat_template_kwargs.enable_thinking=false`; the change is isolated to the approved Cloudflare seat. Free/account gate, pinned endpoint, single-model allowlist, `rejectIfBusy`, bounded timeout, no retry and no fallback remain unchanged.
+- The historical request `516be5e32b484a4fa2074ab9db8b9a57` remains a failed, non-replayed handoff. Its source output was unavailable; Groq's `NO_CONTEXT` is not a pass. Do not rewrite the historical result.
+- The merged fix and offline acceptance do not prove a live provider response. Require one controlled post-deployment Cloudflare→Groq request with non-empty Cloudflare output, exact model identity, exact source text in Groq's verified prepared body, literal token equality, and application-owned receipt/Bridge PASS before closing the functional handoff.
+- At this snapshot, hosted Streamlit exact Production SHA/source-bundle workflow #50046278945 is still IN_PROGRESS and live post-fix provider handoff is NOT_PROVEN. Reuse the existing workflow; do not duplicate tests or invoke paid/metered browser automation.
+- Strict $0 remains mandatory. Do not change Cloudflare account/Worker settings, secrets, credentials, permissions, billing, traffic, DNS/TLS, or Production data.
