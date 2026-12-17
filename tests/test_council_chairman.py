@@ -40,7 +40,7 @@ def _chairman_json():
 
 def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_seals_sources():
     rows = [
-        _source("groq_cloud", "Groq Cloud", "النتيجة الأولى. https://example.com/report?token=secret-value"),
+        _source("groq_cloud", "Groq Cloud", "النتيجة الأولى. https://example.com/report?token=secret-value https://127.0.0.1/private https://localhost/admin https://example.org:8443/private"),
         _source("cloudflare_workers_ai", "Cloudflare", "النتيجة الثانية. sk-1234567890-secret"),
         _source("deepseek", "Other", "يجب تجاهل هذه النتيجة.", status="FAILED"),
         {
@@ -68,6 +68,9 @@ def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_sea
     assert "sk-1234567890-secret" not in bundle["prompt"]
     assert "?token=" not in bundle["prompt"]
     assert all(len(row["response_sha256"]) == 64 for row in bundle["source_manifest"])
+    links = bundle["source_manifest"][0]["source_links"]
+    assert links == ["https://example.com/report"]
+    assert all("127.0.0.1" not in link and "localhost" not in link and ":8443" not in link for link in links)
 
 
 def test_chairman_requires_two_distinct_successful_provider_seats():

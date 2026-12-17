@@ -8,6 +8,7 @@ request identity, execution and persistence.
 """
 
 import hashlib
+import ipaddress
 import json
 import re
 from urllib.parse import urlsplit, urlunsplit
@@ -36,9 +37,25 @@ def _safe_source_links(text: str) -> list[str]:
                 or not parts.hostname
                 or parts.username is not None
                 or parts.password is not None
+                or parts.port not in (None, 443)
             ):
                 continue
-            clean = urlunsplit(("https", parts.netloc, parts.path or "/", "", ""))
+            host = parts.hostname.encode("idna").decode("ascii").lower().rstrip(".")
+            if (
+                not host
+                or host == "localhost"
+                or host.endswith((".localhost", ".local", ".internal", ".test", ".invalid"))
+                or not re.fullmatch(r"[a-z0-9.-]+", host)
+            ):
+                continue
+            try:
+                ipaddress.ip_address(host)
+            except ValueError:
+                pass
+            else:
+                # Do not surface IP-literal links from untrusted provider prose.
+                continue
+            clean = urlunsplit(("https", host, parts.path or "/", "", ""))
         except (TypeError, ValueError):
             continue
         if clean not in links:
