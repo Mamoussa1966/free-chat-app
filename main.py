@@ -493,12 +493,6 @@ class SharedContextBridge:
         # bodies remain transient; only hashes, identities, booleans and safe status
         # fields are projected into the canonical Request result.
         self._handoff_sources: list[dict] = []
-        # Freeze the source set and shared-context snapshot at each target's
-        # dispatch boundary. Receipt construction is finalized after the whole
-        # Round, so it cannot depend on mutable source lists or the order in
-        # which provider results are subsequently appended.
-        self._handoff_source_snapshots: dict[int, list[dict]] = {}
-        self._shared_context_snapshots: dict[int, str] = {}
         # HOTFIX164.3: one immutable application-owned bridge evidence ledger per
         # logical Request. Provider prose/ordering is never used as proof.
         self._runtime_bridge_evidence = {
@@ -594,35 +588,6 @@ class SharedContextBridge:
         self._provider_input_prompts[slot] = str(prompt or "")
         self._provider_user_prompts[slot] = str(provider_user_prompt or "")
 
-    def snapshot_handoff_target(self, seat, shared_context_prompt: str) -> None:
-        """Freeze earlier validated sources for this target before its HTTP dispatch."""
-        slot = int(getattr(seat, "room_slot", 0) or 0)
-        self._handoff_source_snapshots[slot] = copy.deepcopy(self._handoff_sources)
-        self._shared_context_snapshots[slot] = str(shared_context_prompt or "")
-
-    def finalize_normal_handoff_receipts(self, target_seats, results: dict) -> None:
-        """Attach round-finalized receipts, including NOT_PROVEN when target attestation is absent."""
-        result_map = results if isinstance(results, dict) else {}
-        for target_seat in target_seats or []:
-            target_key = str(getattr(target_seat, "key", "") or "").strip().lower()
-            slot = int(getattr(target_seat, "room_slot", 0) or 0)
-            source_rows = self._handoff_source_snapshots.get(slot)
-            if not isinstance(source_rows, list) or not source_rows:
-                continue
-            target_result = result_map.get(target_key)
-            if not isinstance(target_result, dict):
-                continue
-            receipts = self.context_handoff_receipts_for_target(
-                target_seat,
-                shared_context_prompt=self._shared_context_snapshots.get(slot, ""),
-                provider_input_prompt=self._provider_input_prompts.get(slot, ""),
-                attestation=self._runtime_payload_attestations.get(slot, {}) or {},
-                target_result=target_result,
-                source_rows=source_rows,
-            )
-            if receipts:
-                target_result["context_handoff_receipts"] = receipts
-
     def _provider_input_text(self, seat_slot: int) -> str:
         """Return the sanitized user + shared-context input that is sent to a seat."""
         user_part = str(self._provider_user_prompts.get(int(seat_slot)) or "")
@@ -687,11 +652,9 @@ class SharedContextBridge:
         provider_input_prompt: str,
         attestation: dict,
         target_result: dict,
-        source_rows: list[dict] | None = None,
     ) -> list[dict]:
         """Build redacted source→target receipts from the exact prepared provider body."""
-        sources = source_rows if isinstance(source_rows, list) else self._handoff_sources
-        if not sources:
+        if not self._handoff_sources:
             return []
         evidence = attestation if isinstance(attestation, dict) else {}
         payload_json = evidence.get("payload_json") if isinstance(evidence.get("payload_json"), str) else ""
@@ -748,7 +711,7 @@ class SharedContextBridge:
             raw_attempt_status = "NOT_PROVEN"
         input_sha = hashlib.sha256(target_input.encode("utf-8")).hexdigest() if target_input else ""
         receipts = []
-        for source in sources:
+        for source in self._handoff_sources:
             source_content = str(source.get("_source_output") or "")
             output_available = bool(source.get("source_output_available") and source_content)
             included = (
@@ -2674,7 +2637,6 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 forbidden_control_plane_ids=forbidden_control_plane_ids,
             )
             bridge.record_provider_input(seat, provider_prompt, provider_user_prompt=provider_user_prompt)
-            bridge.snapshot_handoff_target(seat, provider_prompt)
             if strict_live_bridge and seat.key == "gemini":
                 # The provider boundary and readiness gate have passed; this is the
                 # application-owned dispatch decision immediately before transport.
@@ -2747,9 +2709,14 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             execution_stage = "BRIDGE_EVIDENCE_RECORDING"
             bridge.record_provider_input(seat, actual_provider_prompt or provider_prompt)
             bridge.record_runtime_payload_attestation(seat, runtime_attestation)
-            # Normal Cloudflare/Groq and multi-seat receipts are attached by the
-            # Round finalizer after every target/source result has completed.
-            # This avoids relying on an inline result mutation at one seat boundary.
+            if not strict_live_bridge and not bridge_test_active and bridge._handoff_sources:
+                result["context_handoff_receipts"] = bridge.context_handoff_receipts_for_target(
+                    seat,
+                    shared_context_prompt=provider_prompt,
+                    provider_input_prompt=actual_provider_prompt or "",
+                    attestation=runtime_attestation,
+                    target_result=result,
+                )
             # HOTFIX164.1: complete the application-owned target-side READ only
             # after the actual Gemini HTTP/provider call has returned. This makes
             # the persisted Bridge lifecycle causally ordered rather than merely
@@ -2893,9 +2860,6 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                     model_candidates, request_id, round_no,
                 ),
             )
-
-    if not strict_live_bridge and not bridge_test_active:
-        bridge.finalize_normal_handoff_receipts(bridge_order, results)
 
     # FINAL CLOSURE: materialize exactly one canonical Bridge evidence record per
     # logical Request, after the complete round has finished.  This deliberately
@@ -4745,10 +4709,9 @@ def _safe_saved_context_handoff_receipts(result: dict) -> list[dict]:
             http_status = None
         if http_status is not None and not 100 <= http_status <= 599:
             http_status = None
-        # Keep the allowlisted schema marker in the sanitized projection.
-        # _latest_seat_execution_result() and _seat_execution_status() both use
-        # this sanitizer; dropping it here made the second, idempotent read reject
-        # a valid receipt and silently remove all handoff evidence from the UI.
+        # Preserve the allowlisted schema marker so a sanitized receipt can be
+        # safely projected again by the latest-result and UI-status layers.
+        # Without it, the second sanitizer pass discarded every valid receipt.
         safe.append({
             "schema": "provider-context-handoff/v1",
             "request_id": str(item.get("request_id") or "")[:160],
