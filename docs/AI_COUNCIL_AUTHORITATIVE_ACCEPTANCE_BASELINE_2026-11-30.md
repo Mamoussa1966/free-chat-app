@@ -13173,5 +13173,14 @@ PR-head AI Council CI, public Streamlit shell, mobile UI, Voice and isolated loc
 No new Cloudflare or Groq inference request was made by PR or CI; actual post-fix Cloudflare generation and Cloudflare→Groq handoff therefore remain NOT_PROVEN. The old request is not replayed or retroactively altered. Strict $0 preserved. No secrets, account, Worker, traffic, billing, permissions, DNS/TLS or production database/Auth/RLS configuration was changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS and PUBLIC BETA — GO remains unchanged.
 
 Independent evidence report: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md`  
-SHA-256: `c0dfb56ba6b99d2d00125e7fe514556cc21c14d5754789400b965d9f64f58177`  
+SHA-256: `186c9b5100fd5f120b79db0b81a5bc9fd387bb96a106cf0fbad89215ad12da1a`  
+Sidecar: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md.sha256`
+
+
+### Supplemental merged-PR integration review — 2026-12-17
+
+The related merged PR chain was checked as one execution path. PR #317 reserves Groq seat 8 and moves Cloudflare to dynamic seat 9 when Groq is configured; request `516be5e32b484a4fa2074ab9db8b9a57` records exactly Cloudflare source seat 9 and Groq target seat 8, so no seat collision is evidenced. PR #318 removed the source-level Cloudflare release hold while retaining the account-bound Workers Free gate and model allowlist; the triggering request was `DISPATCH_ACCEPTED`, proving it passed that gate. PR #319 added attempt telemetry but the historical record did not retain a safe semantic failure code or transport HTTP status. PR #321 correctly emitted `SOURCE_OUTPUT_UNAVAILABLE` when no source text existed; PR #322 correctly rejected Bridge PASS because the source result was not successful. PR #323 made the new telemetry visible and did not alter provider execution. PR #156/#300 collapsed advanced diagnostics for UI simplicity; the later #323 change made populated diagnostics visible. No merged-PR conflict in seat binding, handoff order, or false-positive guard was found. The actionable provider-side correction remains the GLM-4.7 thinking-budget setting in PR #324, with precise failure diagnostics added for future requests. The exact historical provider failure subtype remains unproven.
+
+The report checksum above supersedes the earlier report checksum in the initial PR #324 checkpoint; report path is unchanged. Updated integration-review report: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md`  
+SHA-256: `186c9b5100fd5f120b79db0b81a5bc9fd387bb96a106cf0fbad89215ad12da1a`  
 Sidecar: `evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr324.md.sha256`
