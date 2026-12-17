@@ -292,6 +292,49 @@ def test_seat_execution_status_carries_only_projected_attempt_telemetry():
     assert "private failure text" not in str(status)
 
 
+
+def test_saved_success_attempt_remains_success_in_safe_saved_telemetry():
+    import main
+
+    safe = main._safe_saved_attempt_telemetry({
+        "attempt_telemetry": [{
+            "attempt": 4,
+            "model": "gemini-3.5-flash-lite",
+            "status_code": 200,
+            "classification": "SUCCESS",
+            "execution_time": 60.641,
+            "cascade_action": "SUCCESS",
+            "retryable": False,
+            "final_result": "SUCCESS",
+        }],
+    })
+
+    assert len(safe) == 1
+    assert safe[0]["classification"] == "SUCCESS"
+    assert safe[0]["cascade_action"] == "SUCCESS"
+    assert safe[0]["final_result"] == "SUCCESS"
+
+
+def test_http_200_does_not_promote_a_failed_attempt_to_success():
+    import main
+
+    safe = main._safe_saved_attempt_telemetry({
+        "attempt_telemetry": [{
+            "attempt": 1,
+            "model": "gateway-model",
+            "status_code": 200,
+            "classification": "UNKNOWN",
+            "execution_time": 1.0,
+            "cascade_action": "CASCADE_STOP",
+            "retryable": False,
+            "final_result": "FAILED",
+        }],
+    })
+
+    assert safe[0]["classification"] == "UNKNOWN"
+    assert safe[0]["final_result"] == "FAILED"
+
+
 def test_saved_attempt_telemetry_renderer_shows_safe_fields_only(monkeypatch):
     import main
 

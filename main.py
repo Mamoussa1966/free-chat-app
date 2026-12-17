@@ -11,6 +11,7 @@ import time
 import uuid
 import threading
 import os
+from urllib.parse import urlsplit
 
 import streamlit as st
 
@@ -101,6 +102,9 @@ MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 300.0
+# Chairman runs after participant execution and must not inherit an already
+# exhausted request deadline. Its single Groq call remains strictly bounded.
+CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 45.0
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
@@ -3318,6 +3322,7 @@ def _run_council_chairman(
             response_format=CHAIRMAN_RESPONSE_FORMAT,
             max_output_tokens=CHAIRMAN_MAX_OUTPUT_TOKENS,
             reasoning_effort=CHAIRMAN_REASONING_EFFORT,
+            request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
         )
     except Exception as exc:
         outcome["status"] = "FAILED"
@@ -3700,6 +3705,11 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # The Chairman is part of the final Round's execution window:
                 # run it before finish_round() and the durable terminal checkpoint.
                 lifecycle.record("COUNCIL_CHAIRMAN_START", round_id=round_no, status="STARTED")
+                # Chairman runs only after participant results exist. Give its
+                # one strict-schema call a fresh bounded window so slow Free
+                # cascades that intentionally do not inherit the request
+                # deadline cannot starve synthesis at the end of the Request.
+                chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
                 chairman_result = _run_council_chairman(
                     user_prompt,
                     all_results,
@@ -3709,7 +3719,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     chairman_seat_key,
                     credentials,
                     model_candidates,
-                    deadline,
+                    chairman_deadline,
                     bridge_controls,
                 )
                 lifecycle.record(
@@ -4093,21 +4103,56 @@ def _build_compact_copy_control(payload: str, control_id: str = "council-preflig
     )
 
 
-def _phase6_pairs_from_dossier(evidence_dossier: Any) -> dict[str, tuple[dict, dict]]:
-    """Return only exact saved claim/source links eligible for explicit Phase 6 retrieval."""
+def _phase6_claims_from_dossier(evidence_dossier: Any) -> dict[str, dict]:
+    """Return only application-saved claim references eligible for explicit source checks."""
     if not isinstance(evidence_dossier, dict) or evidence_dossier.get("status") != "READY":
         return {}
     automated = evidence_dossier.get("automated_assessment")
     automated = automated if isinstance(automated, dict) else {}
+    claims = {}
+    for item in automated.get("claim_classifications", []):
+        if not isinstance(item, dict):
+            continue
+        claim_ref = str(item.get("claim_reference") or "").strip()
+        statement = str(item.get("statement_excerpt") or "").strip()
+        if claim_ref and statement:
+            claims[claim_ref] = item
+    return claims
+
+
+def _phase6_manual_https_url_candidate(value: Any) -> bool:
+    """Syntactically gate an operator-supplied URL; public DNS is checked only on click."""
+    raw = str(value or "").strip()
+    if not raw or len(raw) > 2048:
+        return False
+    try:
+        parts = urlsplit(raw)
+        host = str(parts.hostname or "").lower().rstrip(".")
+        port = parts.port
+    except (TypeError, ValueError):
+        return False
+    if (
+        parts.scheme.lower() != "https"
+        or not host
+        or parts.username is not None
+        or parts.password is not None
+        or bool(parts.query)
+        or bool(parts.fragment)
+        or port not in (None, 443)
+        or host == "localhost"
+        or host.endswith((".localhost", ".local", ".internal", ".test", ".invalid"))
+    ):
+        return False
+    return True
+
+
+def _phase6_pairs_from_dossier(evidence_dossier: Any) -> dict[str, tuple[dict, dict]]:
+    """Return only exact saved claim/source links eligible for explicit Phase 6 retrieval."""
+    claims = _phase6_claims_from_dossier(evidence_dossier)
+    if not claims:
+        return {}
     traceability = evidence_dossier.get("source_traceability")
     traceability = traceability if isinstance(traceability, dict) else {}
-    claims = {
-        str(item.get("claim_reference") or ""): item
-        for item in automated.get("claim_classifications", [])
-        if isinstance(item, dict)
-        and item.get("claim_reference")
-        and item.get("statement_excerpt")
-    }
     pairs: dict[str, tuple[dict, dict]] = {}
     for source_item in traceability.get("sources", []):
         if not isinstance(source_item, dict):
@@ -4162,8 +4207,8 @@ def _render_phase6_sidebar(chat: dict) -> None:
                     st.info("لا توجد إجابات ناجحة كافية لهذا الطلب لتجهيز فحص المرحلة السادسة.")
                 else:
                     st.info(
-                        "لا يوجد في هذا الطلب رابط HTTPS صالح البنية ومرتبط بمرجع ادعاء محفوظ؛ "
-                        "لم يتم اختيار مصدر بديل."
+                        "لا يوجد في هذا الطلب رابط HTTPS محفوظ ومرتبط بادعاء. يمكنك إدخال مصدر رسمي "
+                        "وربطه يدويًا أدناه؛ لن يختار النظام مصدرًا بديلًا تلقائيًا."
                     )
     else:
         st.info("لا يوجد طلب محفوظ بعد. أرسل طلبًا واحتفظ بنتائجه أولًا.")
@@ -4171,6 +4216,7 @@ def _render_phase6_sidebar(chat: dict) -> None:
     phase6_claim = None
     phase6_source = None
     phase6_report_key = ""
+    manual_source_selected = False
     if phase6_pairs:
         phase6_options = list(phase6_pairs)
         dossier_key = hashlib.sha256("|".join(phase6_options).encode("utf-8")).hexdigest()[:10]
@@ -4192,16 +4238,65 @@ def _render_phase6_sidebar(chat: dict) -> None:
             f"council_phase6_report_{history_chat_key}_"
             f"{selected_entry['ordinal']}_{pair_digest}"
         )
+    elif selected_entry and dossier_status == "READY":
+        manual_claims = _phase6_claims_from_dossier(dossier)
+        if manual_claims:
+            st.caption(
+                "مصدر يدخله المستخدم: اختر ادعاءً محفوظًا وأدخل رابط HTTPS الرسمي المرتبط به. "
+                "لا يحدث أي جلب أو اتصال شبكي أثناء الكتابة."
+            )
+            claim_refs = list(manual_claims)
+            selected_claim_ref = st.selectbox(
+                "الادعاء المحفوظ لربطه بالمصدر",
+                options=claim_refs,
+                format_func=lambda ref: (
+                    f"{manual_claims[ref].get('classification', 'CLAIM')} · "
+                    f"{manual_claims[ref].get('statement_excerpt', '')[:100]}"
+                ),
+                key=(
+                    f"council_phase6_manual_claim_{history_chat_key}_"
+                    f"{selected_entry['ordinal']}"
+                ),
+            )
+            manual_url = st.text_input(
+                "رابط HTTPS الرسمي للمصدر",
+                placeholder="https://help.solidworks.com/...",
+                key=(
+                    f"council_phase6_manual_url_{history_chat_key}_"
+                    f"{selected_entry['ordinal']}"
+                ),
+                help="استخدم الرابط الأساسي دون معاملات تتبع أو query أو fragment. تُفحص الوجهة العامة عند الضغط فقط.",
+            )
+            if manual_url and not _phase6_manual_https_url_candidate(manual_url):
+                st.warning(
+                    "الرابط غير مؤهل: يلزم HTTPS على المنفذ 443 دون بيانات اعتماد أو معاملات query/fragment، "
+                    "ويجب أن يكون اسم مضيف عام."
+                )
+            if _phase6_manual_https_url_candidate(manual_url):
+                phase6_claim = manual_claims[selected_claim_ref]
+                phase6_source = {
+                    "url": str(manual_url).strip(),
+                    "host": str(urlsplit(str(manual_url).strip()).hostname or ""),
+                    "source_reference": "USER_SUPPLIED",
+                }
+                manual_source_selected = True
+                manual_digest = hashlib.sha256(
+                    f"{selected_claim_ref}|{str(manual_url).strip()}".encode("utf-8")
+                ).hexdigest()[:12]
+                phase6_report_key = (
+                    f"council_phase6_manual_report_{history_chat_key}_"
+                    f"{selected_entry['ordinal']}_{manual_digest}"
+                )
 
     selected_ordinal = int(selected_entry.get("ordinal") or 0) if selected_entry else 0
+    phase6_ready = bool(phase6_claim and phase6_source and phase6_report_key)
     phase6_clicked = st.button(
         "فحص محتوى المصدر المحدد",
         key=f"council_phase6_sidebar_run_{history_chat_key}_{selected_ordinal}",
         use_container_width=True,
-        disabled=not bool(phase6_pairs),
+        disabled=not phase6_ready,
         help=(
-            "يظل الزر معطلًا حتى يتوفر طلب محفوظ ورابط HTTPS صالح مرتبط بادعاء. "
-            "الضغط ينفذ قراءة عامة واحدة محدودة."
+            "لا يحدث جلب المصدر إلا بعد الضغط. يُنفّذ فحص HTTPS عامًا واحدًا محدودًا دون استدعاء مزوّد AI."
         ),
     )
     if phase6_clicked and phase6_claim and phase6_source and phase6_report_key:
@@ -4212,6 +4307,8 @@ def _render_phase6_sidebar(chat: dict) -> None:
 
     phase6_report = st.session_state.get(phase6_report_key) if phase6_report_key else None
     if isinstance(phase6_report, dict):
+        if manual_source_selected:
+            st.caption("مصدر يدخله المستخدم وربطه يدويًا بالادعاء؛ نتيجة الفحص لا تثبت الحقيقة وحدها.")
         st.caption(
             f"حالة المصدر: {phase6_report.get('status', 'UNKNOWN')} · "
             f"التصنيف النصي: {phase6_report.get('assessment', {}).get('classification', 'NOT_AVAILABLE')}"
@@ -4260,7 +4357,7 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
         st.caption("المقاعد: ChatGPT 1 · Gemini 2 · Claude 3 · Grok 4 · Kimi 5 · أنت 6 · DeepSeek 7 · وكلاء إضافيون من 8")
         rounds = st.slider("عدد الجولات", 1, MAX_ROUNDS, max(1, min(rounds, MAX_ROUNDS)), 1)
         st.session_state.rounds = rounds
-        st.caption("🆓 سياسة عدم التكلفة: Cloudflare Workers AI Free فقط بعد اجتياز ضوابط التكلفة؛ لا Local Engine ولا Paid fallback ولا تحويل إلى خدمات مدفوعة.")
+        st.caption("🆓 سياسة عدم التكلفة: الإرسال مقتصر على الوكلاء والنماذج التي تجتاز بوابة عدم التكلفة الحالية؛ لا Local Engine ولا Paid fallback ولا تحويل إلى خدمات مدفوعة.")
         with st.expander("🔒 الخصوصية ومعلومات الاستخدام", expanded=False):
             st.caption("لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة. راجع شروط المزوّد الذي تختاره قبل إرسال محتوى خاص.")
         cloudflare_seat = next(

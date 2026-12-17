@@ -206,6 +206,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 4096
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "low"
+    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 45.0
     assert kwargs["response_format"]["json_schema"]["strict"] is True
     assert result["status"] == "READY"
     assert result["domain"] == "engineering"
@@ -452,6 +453,43 @@ def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reas
     }
 
 
+
+def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_results():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    start = source.index("def _run_council(")
+    end = source.index("def _run_hotfix141_abc_harness", start)
+    orchestrator = source[start:end]
+
+    assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
+    chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
+    assert "chairman_deadline" in chairman_call
+    assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
+
+
+
+def test_call_seat_rejects_unbounded_chairman_timeout_before_provider_transport(monkeypatch):
+    calls = []
+    monkeypatch.setattr(providers, "get_model_candidates_for_dispatch", lambda seat: ("openai/gpt-oss-20b",))
+    monkeypatch.setattr(providers, "groq_free_tier_is_confirmed", lambda api_key=None: True)
+    monkeypatch.setattr(providers, "call_official", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    result = providers.call_seat(
+        providers.GROQ_CLOUD_SEAT,
+        "chairman prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("openai/gpt-oss-20b",),
+        request_id=REQUEST_ID,
+        request_timeout_seconds=120.1,
+    )
+
+    assert result["status"] == "FAILED"
+    assert calls == []
+
+
+
 def test_chairman_empty_key_findings_is_valid_when_no_finding_is_established():
     data = json.loads(_chairman_json())
     data["key_findings"] = []
@@ -473,6 +511,7 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
     captured = {}
 
     def fake_official(*args, **kwargs):
+        captured["args"] = args
         captured["kwargs"] = kwargs
         return {
             "text": "structured JSON response",
@@ -496,7 +535,9 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
         response_format=CHAIRMAN_RESPONSE_FORMAT,
         max_output_tokens=4096,
         reasoning_effort="low",
+        request_timeout_seconds=45.0,
     )
+    assert captured["args"][4] == 45.0
     assert captured["kwargs"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert captured["kwargs"]["max_output_tokens"] == 4096
     assert captured["kwargs"]["reasoning_effort"] == "low"

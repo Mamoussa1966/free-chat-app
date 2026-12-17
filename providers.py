@@ -955,6 +955,10 @@ def _canonical_error_classification(error_class: str) -> str:
         "invalid_request": "INVALID_REQUEST",
     }
     normalized = str(error_class or "").strip().upper()
+    # SUCCESS is an execution outcome, not a provider error class. Preserve it
+    # when projecting safe attempt telemetry and persisted diagnostics.
+    if normalized == "SUCCESS":
+        return "SUCCESS"
     if normalized in ERROR_CLASSES:
         return normalized
     normalized = str(error_class or "").strip()
@@ -1921,7 +1925,7 @@ def _validate_provider_output_schema(seat: Seat, result: dict, expected_model: s
         raise ProviderError("provider output attempted_models is invalid", error_class="invalid_response")
 
 
-def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None) -> dict:
+def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, request_timeout_seconds: Optional[float] = None) -> dict:
     del local_fallback
     forbidden_bridge_values = tuple(str(v) for v in (forbidden_bridge_values or ()) if str(v))
     # HOTFIX160: Bridge values are never allowed to cross the provider boundary.
@@ -2052,6 +2056,17 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 if seat.key == "gemini" and GEMINI_REQUEST_TIMEOUT is not None
                 else _configured_provider_timeout_seconds()
             )
+            # Keep a safe initialized value available even when an invalid
+            # override is rejected before the effective request timeout is set.
+            effective_timeout = configured_timeout
+            if request_timeout_seconds is not None:
+                try:
+                    timeout_override = float(request_timeout_seconds)
+                except (TypeError, ValueError):
+                    raise ProviderError("invalid per-call request timeout", error_class="configuration")
+                if not 1.0 <= timeout_override <= 120.0:
+                    raise ProviderError("per-call request timeout is outside the safe 1..120 second bound", error_class="configuration")
+                configured_timeout = timeout_override
             effective_timeout = configured_timeout
             if seat_deadline is not None:
                 remaining_seat = _remaining(seat_deadline) or 0.0

@@ -12,6 +12,7 @@ Chairman v2 provides one stable, domain-neutral output contract for every Counci
 - The Chairman receives only the already-selected successful responses from the exact Request. Its output uses the same Request ID and final Round and is persisted in the existing synthesis.chairman record.
 - Exactly one selected model and one provider adapter invocation are allowed. The provider transport has zero retries. No second model, provider fallback, paid fallback, hidden Request or extra Round is introduced.
 - Groq response_format.type=json_schema, strict=true, the application-owned schema, a 4096-token response ceiling and low reasoning effort are applied only to the Chairman call. Normal participant calls are unchanged.
+- After the participant rounds complete, Chairman receives an independent 45-second maximum deadline and matching per-call HTTP timeout. This prevents an exhausted participant/request deadline from starving the single final synthesis call; it adds at most 45 seconds to the enabled request, and still permits exactly one allowlisted Groq invocation with zero retries/fallbacks.
 - The adapter records only safe finish_reason and bounded token-usage counts needed to diagnose completion. Raw HTTP bodies, credentials and prompts are not persisted as Chairman diagnostics.
 
 ## Universal schema fields
