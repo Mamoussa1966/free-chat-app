@@ -182,7 +182,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
 
     monkeypatch.setattr(main, "call_seat", fake_call_seat)
     sources = [
-        _source("groq_cloud", "Groq Cloud", "الإجابة الأولى."),
+        _source("gemini", "Gemini", "الإجابة الأولى."),
         _source("cloudflare_workers_ai", "Cloudflare", "الإجابة الثانية."),
     ]
     result = main._run_council_chairman(
@@ -190,7 +190,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
         sources,
         REQUEST_ID,
         1,
-        ("groq_cloud", "cloudflare_workers_ai"),
+        ("gemini", "cloudflare_workers_ai"),
         "groq_cloud",
         {"groq_cloud": "test-credential"},
         {"groq_cloud": ("openai/gpt-oss-20b",)},
@@ -396,6 +396,69 @@ def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(
     assert result["status"] == "PARTIAL"
     assert result["generation_finish_reason"] == "length"
     assert result["generation_termination_status"] == "TRUNCATED"
+
+
+def test_chairman_engine_is_independent_from_selected_participant_seats(monkeypatch):
+    groq = type("Seat", (), {
+        "key": "groq_cloud",
+        "name": "Groq Cloud",
+        "room_slot": 8,
+        "kind": "chat_completions",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [groq])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("openai/gpt-oss-20b",))
+    monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
+
+    def fake_call_seat(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "content": _chairman_json(),
+            "provider_finish_reason": "stop",
+            "provider_output_mode": "GROQ_STRICT_JSON_SCHEMA",
+            "model": "openai/gpt-oss-20b",
+            "executed_model": "openai/gpt-oss-20b",
+            "provider_reported_model": "openai/gpt-oss-20b",
+            "attempted_models": ["openai/gpt-oss-20b"],
+            "latency": 0.2,
+        }
+
+    monkeypatch.setattr(main, "call_seat", fake_call_seat)
+    participant_keys = ("gemini", "cloudflare_workers_ai")
+    participant_results = [
+        _source("gemini", "Gemini", "إجابة Gemini."),
+        _source("cloudflare_workers_ai", "Cloudflare", "إجابة Cloudflare."),
+    ]
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        participant_results,
+        REQUEST_ID,
+        1,
+        participant_keys,
+        "groq_cloud",
+        {"groq_cloud": "test-credential"},
+        {"groq_cloud": ("openai/gpt-oss-20b",)},
+        None,
+    )
+
+    assert result["status"] == "READY"
+    assert result["seat_key"] == "groq_cloud"
+    assert result["source_count"] == 2
+    assert len(calls) == 1
+    assert calls[0][0][0] is groq
+
+
+def test_chairman_ui_does_not_require_engine_to_be_a_participant():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    start = source.index("            chairman_candidates = [")
+    end = source.index("            enable_council_chairman = bool", start)
+    candidate_block = source[start:end]
+    assert "seat.key in set(selected_provider_keys)" not in candidate_block
+    assert "رئيس المجلس المنظّم يتطلب اختيار Groq Cloud ضمن المقاعد" not in source
+    assert "اختر محرك رئيس المجلس (مستقل عن المشاركين)" in source
 
 
 def test_chairman_cloudflare_seat_is_blocked_from_claiming_strict_schema(monkeypatch):
