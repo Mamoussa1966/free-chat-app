@@ -3466,6 +3466,11 @@ def _render_latest_council_chairman(chat: dict) -> None:
             if assumptions:
                 st.markdown("**الافتراضات والمنهج**")
                 st.markdown(assumptions)
+            manifest = chairman.get("source_manifest") if isinstance(chairman.get("source_manifest"), list) else []
+            source_labels = {
+                str(item.get("source_id") or ""): str(item.get("provider") or item.get("seat_key") or "")
+                for item in manifest if isinstance(item, dict)
+            }
             findings = chairman.get("key_findings") if isinstance(chairman.get("key_findings"), list) else []
             if findings:
                 st.markdown("**النتائج الرئيسية**")
@@ -3479,11 +3484,13 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         f"حالة الدليل: {evidence_status} · "
                         f"مصادر إجابات المجلس: {', '.join(source_ids) if source_ids else 'غير محددة'}"
                     )
-            manifest = chairman.get("source_manifest") if isinstance(chairman.get("source_manifest"), list) else []
-            source_labels = {
-                str(item.get("source_id") or ""): str(item.get("provider") or item.get("seat_key") or "")
-                for item in manifest if isinstance(item, dict)
-            }
+                    for quote in item.get("evidence_quotes", []) if isinstance(item.get("evidence_quotes"), list) else []:
+                        if not isinstance(quote, dict):
+                            continue
+                        source_id = str(quote.get("source_id") or "")
+                        provider_label = source_labels.get(source_id, source_id)
+                        st.caption(f"{source_id} · {provider_label}")
+                        st.markdown(f"> {quote.get('excerpt', '')}")
             comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
             if comparison_rows:
                 st.markdown("**المقارنة المسندة بين المشاركين**")
