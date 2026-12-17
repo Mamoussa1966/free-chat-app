@@ -1004,5 +1004,5 @@ This is a superseding owner governance directive and applies to every continuati
 This establishes a mandatory procedural control; it is not a claim that a language model can never make a future error. Future continuations must consult these controlling records and the automation instructions before surfacing any closed topic. This update is evidence/documentation-only. No Production source, deployment, APK, provider, credential, Cloudflare, secret, permission, billing, database, Auth/RLS, DNS/TLS, workflow or user-data mutation occurred; no test was rerun and no paid operation/provider call occurred.
 
 Standalone record: `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md`.
-SHA-256: `80b9e8fd46848a411096d401e07065606fcc652f9ae1123a5b0b73f8348d0b1a`.
+SHA-256: `44b047c08fca1b86e9c8c20296855d07cf95471f171489322504db15afad4907`.
 SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256`.
