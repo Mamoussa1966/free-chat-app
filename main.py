@@ -4291,7 +4291,7 @@ def _render_phase6_sidebar(chat: dict) -> None:
     selected_ordinal = int(selected_entry.get("ordinal") or 0) if selected_entry else 0
     phase6_ready = bool(phase6_claim and phase6_source and phase6_report_key)
     phase6_clicked = st.button(
-        "فحص المصدر اليدوي المحدد" if manual_source_selected else "فحص محتوى المصدر المحدد",
+        "فحص محتوى المصدر المحدد",
         key=f"council_phase6_sidebar_run_{history_chat_key}_{selected_ordinal}",
         use_container_width=True,
         disabled=not phase6_ready,
