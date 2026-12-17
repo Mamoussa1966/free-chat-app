@@ -457,11 +457,37 @@ def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reas
 def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_results():
     source = Path(main.__file__).read_text(encoding="utf-8")
     start = source.index("def _run_council(")
-    end = source.index("\\ndef _run_hotfix141_abc_harness", start)
+    end = source.index("def _run_hotfix141_abc_harness", start)
     orchestrator = source[start:end]
 
     assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
-    assert "                    chairman_deadline,\\n                    bridge_controls," in orchestrator
+    chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
+    assert "chairman_deadline" in chairman_call
+    assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
+
+
+
+def test_call_seat_rejects_unbounded_chairman_timeout_before_provider_transport(monkeypatch):
+    calls = []
+    monkeypatch.setattr(providers, "get_model_candidates_for_dispatch", lambda seat: ("openai/gpt-oss-20b",))
+    monkeypatch.setattr(providers, "groq_free_tier_is_confirmed", lambda api_key=None: True)
+    monkeypatch.setattr(providers, "call_official", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    result = providers.call_seat(
+        providers.GROQ_CLOUD_SEAT,
+        "chairman prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("openai/gpt-oss-20b",),
+        request_id=REQUEST_ID,
+        request_timeout_seconds=120.1,
+    )
+
+    assert result["status"] == "FAILED"
+    assert calls == []
+
 
 
 def test_chairman_empty_key_findings_is_valid_when_no_finding_is_established():
