@@ -302,14 +302,14 @@ def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     assert chairman_execution < checkpoint_projection < final_round_checkpoint
 
 
-def test_chairman_ui_is_opt_in_and_limited_to_selected_free_eligible_seats():
+def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
     source = Path(main.__file__).read_text(encoding="utf-8")
     marker = source.index('key=f"council_chairman_enabled_')
     assert "value=False" in source[marker - 500:marker + 200]
-    assert 'seat.key in set(selected_provider_keys)' in source
     assert 'len(selected_provider_keys) < 2' in source
-    assert 'get_model_candidates_for_dispatch(seat)' in source
-    assert 'seat.key == "groq_cloud"' in source
+    assert 'if _chairman_engine_model_candidates(seat)' in source
+    assert 'seat.key in set(selected_provider_keys)' not in source
+    assert '"groq_cloud": frozenset({"openai/gpt-oss-20b"})' in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
