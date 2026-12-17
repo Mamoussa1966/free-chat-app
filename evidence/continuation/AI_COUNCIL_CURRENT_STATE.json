@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-17",
-  "snapshot_version": "2026-12-17.3",
+  "snapshot_version": "2026-12-17.4",
   "purpose": "Superseding owner directive: enforce the closed-topic no-reopen policy globally, specifically closing Gemini follow-up by owner direction, update both recurring automation prompts, and preserve a SHA-256-bound standalone governance record.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -112,14 +112,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+    "head": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 316,
+    "latest_merged_pr": 317,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "17af0bf29b70543fd2424293fda1513eb648d7cc",
-    "merged_at_utc": "2026-12-16T10:31:48Z",
-    "previous_head": "8696223268bd5680fc221e8159ac15bf1de95745",
-    "summary": "PR #316 is merged to Production at 17af0bf29b70543fd2424293fda1513eb648d7cc. Owner-signed public Android v1.0.37 passed Production Android 15 in-place upgrade acceptance, and the owner subsequently confirmed that the retired refresh message disappeared on the physical handset. The specific Toast defect is CLOSED. Hosted Runtime and Cloudflare billing/Free-plan evidence remain independent residuals."
+    "merge_commit": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+    "merged_at_utc": "2026-12-17T02:54:58Z",
+    "previous_head": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+    "summary": "PR #317 Groq Cloud integration is squash-merged at c881b31a7d5ea858b2e73988e933d4710eb54f94; protected Production branch directly matches. Exact-head AI Council CI and HOTFIX164.15/.16/.17 all passed (1,361 passed / 3 skipped each). Live Groq remains fail-closed and was not called; hosted Streamlit activation on this SHA is not proven by the read-only status report."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1428,6 +1428,24 @@
       "issue_79_comment_id": 7792486080,
       "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
       "baseline_final_sync_commit": "26266d0b20c5c48c8fbfd06d7e99b95d758bbb7c"
+    },
+    {
+      "key": "groq_cloud_pr317_production_merge_20261217",
+      "status": "COMPLETED_SOURCE_MERGE_AND_EXACT_HEAD_POSTMERGE_CHECKS_PASS_LIVE_DISPATCH_FAIL_CLOSED",
+      "completed_on": "2026-12-17",
+      "requested_once": false,
+      "pr": 317,
+      "production_sha": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+      "merge_sha": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+      "result": "Groq Cloud seat integration merged; exact Production CI and HOTFIX164.15/.16/.17 all SUCCESS. The only allowed model is openai/gpt-oss-20b; Free-tier eligibility remains unverified and dispatch remains fail-closed.",
+      "no_provider_calls": true,
+      "strict_zero_dollar": true,
+      "no_secret_or_billing_mutations": true,
+      "live_execution": "NOT_RUN_BY_DESIGN",
+      "live_message_request_round_proof": "NOT_PROVEN",
+      "hosted_runtime_activation": "NOT_PROVEN_BY_READ_ONLY_STATUS_REPORT",
+      "next_required_delta": "None for the merged source/CI scope. Only if owner explicitly activates live Groq: verify exact account Free/no-paid tier, securely configure the exact-key fingerprint attestation, then perform a deliberately authorized live request and verify its canonical Message→Request→Round binding.",
+      "repeat_policy": "Do not rerun successful checks or recreate this PR absent a relevant source/configuration change or concrete regression."
     }
   ],
   "zero_cost_and_safety": {
@@ -1725,7 +1743,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7792486080,
+  "latest_issue_79_comment_id": 7793423693,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -5060,7 +5078,7 @@
     "issue_79_final_status_comment_id": 7712387302,
     "issue_79_final_status_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7793423693",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5179,7 +5197,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7793423693",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5593,7 +5611,7 @@
   },
   "latest_report_commit": "2cf363e355861a0dad287a80d288f44a5eae46cc",
   "latest_report_sidecar_commit": "df6f1f5b0cfd85a408d072418d81b5b2c5f766a6",
-  "production_head_rechecked_after_records": "85e2429d67d5ac963ffb7ec02f8b2e9b55c79310",
+  "production_head_rechecked_after_records": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
   "documentation_only": true,
   "production_mutation": false,
   "workflows_dispatched_or_rerun": false,
@@ -6038,7 +6056,7 @@
       "issue_comment_id": 7705272404
     }
   },
-  "latest_issue_comment_before_snapshot": 7791720977,
+  "latest_issue_comment_before_snapshot": 7792486080,
   "android_v1_0_26_pr291_20261214": {
     "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
     "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
@@ -6942,7 +6960,7 @@
     }
   },
   "latest_issue_79_comment_before_snapshot": 7768239696,
-  "latest_evidence_sync_commit": "191387ad12020448f9e5b02e398c0282f39aa289",
+  "latest_evidence_sync_commit": "084b8d0064af0f92b1d7fbcf80f449784dde5852",
   "latest_governance_issue_comment_id": 7792486080,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
   "weekly_roadmap_report": {
@@ -7064,5 +7082,127 @@
     },
     "current_state_final_previous_blob_sha": "bf1b0fa8fcd29c6fca320571ac7594ba59c10ea8",
     "current_state_verified_update_commit": "1a8f6b60416ff1fe10218edcbeb214eb761b2ba4"
-  }
+  },
+  "groq_cloud_pr317_20261217": {
+    "status": "SOURCE_MERGED_PRODUCTION_EXACT_HEAD_CHECKS_PASS_LIVE_DISPATCH_FAIL_CLOSED",
+    "pr": 317,
+    "title": "feat(provider): add Groq Cloud Free-tier seat with fail-closed billing guard",
+    "branch": "feat/groq-cloud-zero-cost-provider-20261217",
+    "feature_head": "acd68aad55495a9d091d9374d8a45c45d968e079",
+    "base_production_sha": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+    "merge_method": "squash",
+    "merge_sha": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+    "production_branch_head_verified": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+    "changed_files": [
+      "README.md",
+      "providers.py",
+      "tests/test_groq_cloud_policy.py"
+    ],
+    "provider_contract": {
+      "provider_identity": "groq_cloud; distinct from xAI Grok",
+      "endpoint": "https://api.groq.com/openai/v1/chat/completions",
+      "initial_model_allowlist": [
+        "openai/gpt-oss-20b"
+      ],
+      "seat_policy": "Conditional seat 8 only with syntactically valid GROQ_API_KEY; dynamic seats start at 9; without key existing layout unchanged.",
+      "fail_closed_settings": [
+        "GROQ_API_KEY",
+        "GROQ_FREE_MODELS",
+        "GROQ_API_ZERO_COST_CONFIRMED=true",
+        "GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256 matching exact active key",
+        "GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE",
+        "GROQ_API_ZERO_COST_CONFIRMED_NO_PAID_BILLING=true"
+      ],
+      "attestation_limit": "Operator attestations bound to exact key fingerprint; not an independent live billing API proof.",
+      "execution_key_fingerprint_enforced": true,
+      "caller_model_allowlist_bypass_blocked": true,
+      "http_429_or_quota_behavior": "CASCADE_STOP; no retry, second model or cross-provider fallback"
+    },
+    "pr_head_ci": {
+      "pull_request_run_id": 49962204527,
+      "pull_request_conclusion": "success",
+      "push_run_id": 49962197784,
+      "push_conclusion": "success",
+      "tests": "1,361 passed / 3 skipped",
+      "artifact_id": 17074847643,
+      "artifact_sha256": "5108f97de0370ed6c7e0efc0c15c080a81c1012c8629c137f34a06c4d143ac9f"
+    },
+    "postmerge_checks": [
+      {
+        "name": "AI Council CI",
+        "run_id": 49963244646,
+        "conclusion": "success",
+        "tests": "1,361 passed / 3 skipped",
+        "artifact_id": 17073814797,
+        "artifact_sha256": "286e9f6ccbe15ab4c6664144655edf0ec1c4ea302530f7ba992519a69970a7c4"
+      },
+      {
+        "name": "HOTFIX164.15",
+        "run_id": 49963244935,
+        "conclusion": "success",
+        "tests": "1,361 passed / 3 skipped",
+        "artifact_id": 17075556331,
+        "artifact_sha256": "da11d26e2a81fbe34ef6234432b60b96f14607a5dcb6fd8f7e007ad426b14f7c"
+      },
+      {
+        "name": "HOTFIX164.16",
+        "run_id": 49963244731,
+        "conclusion": "success",
+        "tests": "1,361 passed / 3 skipped",
+        "artifact_id": 17075163406,
+        "artifact_sha256": "5269b184a982f61e40dbffde2b310b855b5b55f998fffcb74efb5980855b18bb"
+      },
+      {
+        "name": "HOTFIX164.17",
+        "run_id": 49963244582,
+        "conclusion": "success",
+        "tests": "1,361 passed / 3 skipped",
+        "artifact_id": 17075226020,
+        "artifact_sha256": "e93ba7bc153ab154f2c3c79366646c78c214553cd375b8161849a6a07b111443"
+      }
+    ],
+    "production_status_report": {
+      "run_id": 49963386092,
+      "conclusion": "success",
+      "artifact_id": 17074922598,
+      "artifact_sha256": "d7df9ea4b7561166a5451f4b8cab33c0227ef05c032a3be4101a575649859988",
+      "artifact_size_bytes": 2987,
+      "report_status": "WARN",
+      "current_commit_ci": "PASS",
+      "interpretation": "Repository-history scope includes intermediate Groq feature-head failures preceding later passing heads and older unrelated historical workflow entries. Not a failed check on current merged SHA.",
+      "this_report_proves_current_live_deployment": false
+    },
+    "runtime_and_live_scope": {
+      "hosted_streamlit_activation_on_merge_sha": "NOT_PROVEN",
+      "groq_exact_account_free_tier": "NOT_VERIFIED",
+      "groq_paid_billing_absence": "NOT_VERIFIED",
+      "live_groq_request": "NOT_RUN",
+      "message_request_round_persistence": "NOT_RUN_NOT_PROVEN",
+      "dispatch_policy": "KEEP_FAIL_CLOSED_UNTIL_EXACT_ACCOUNT_AND_KEY_TIER_VERIFIED"
+    },
+    "cost_and_mutation": {
+      "strict_zero_dollar": true,
+      "groq_provider_api_calls": 0,
+      "other_provider_api_calls": 0,
+      "secret_or_api_key_mutations": 0,
+      "account_or_billing_mutations": 0,
+      "permission_mutations": 0,
+      "paid_operations": 0
+    },
+    "report_path": "evidence/continuation/pr317-groq-cloud-production-merge-20261217.md",
+    "report_sha256": "184fe1486b7ad5d25b70b28b0334b3252d2f866283602fae361db35a73c1969b",
+    "report_sidecar_path": "evidence/continuation/pr317-groq-cloud-production-merge-20261217.md.sha256",
+    "report_commit": "ca8582403298f92409b6b3fd6b1968642e81b4be",
+    "report_sidecar_commit": "9bb2859ff5f0096dfb2d71e2c7d21d341b169a37",
+    "baseline_update_commit": "084b8d0064af0f92b1d7fbcf80f449784dde5852",
+    "issue_79_comment_id": 7793423693,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7793423693",
+    "production_source_merge": true,
+    "production_configuration_mutation": false,
+    "manual_workflow_dispatch_or_rerun": false,
+    "repeat_policy": "Do not repeat successful CI/HOTFIX checks or recreate PR #317 absent relevant source/configuration change or concrete regression. Live Groq acceptance is a separate owner-directed scope."
+  },
+  "latest_groq_report_path": "evidence/continuation/pr317-groq-cloud-production-merge-20261217.md",
+  "latest_groq_report_sha256": "184fe1486b7ad5d25b70b28b0334b3252d2f866283602fae361db35a73c1969b",
+  "groq_issue_79_comment_id": 7793423693
 }
