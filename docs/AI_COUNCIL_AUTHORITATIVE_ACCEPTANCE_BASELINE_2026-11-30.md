@@ -12922,3 +12922,34 @@ These official pages explain plan distinctions only; they do not prove the owner
 - Current State snapshot updated to `2026-12-17.5`; it records the exact owner-supplied probe, provenance, bundle fingerprints and still-closed live-dispatch boundary.
 - Matching Issue #79 checkpoint: [comment #7794108659](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7794108659).
 - Evidence-only update: Production source, app configuration, secrets, billing and permissions remain untouched. Strict `$0` preserved.
+
+
+---
+
+## FINAL OWNER ATTESTATION — Groq Free plan and no-payment confirmation (2026-12-17)
+
+This is the controlling owner-supplied account disposition for the Groq Cloud integration. It supersedes the prior Groq-specific `NOT_VERIFIED` account-plan/payment statements above; those earlier statements remain as historical chronology only.
+
+### Owner-confirmed account facts
+- The owner supplied the current Groq Console Billing → Plans page at https://console.groq.com/settings/billing/plans. The displayed account context is Personal / Default Project and the Current Plan is **Free — $0**.
+- The owner explicitly confirms that no bank card or other payment method has been registered, no bank/payment details have been entered, no money has been paid to Groq, and the account has not been upgraded to Developer.
+- Controlling classification: **PASS — OWNER-CONFIRMED FREE / NO PAYMENT METHOD / NO PAYMENTS**. Treat this as accepted owner attestation. Do not re-label it as unresolved, question it again, or request card details, bank statements, receipts, invoices, or repeated screenshots. Provenance is the Console page content and explicit owner statement; this is not described as an assistant-authenticated billing API read.
+
+### Bounded live test authorization
+The owner expressly authorizes one minimal live Groq request, strictly on Free and under the hard **$0** policy:
+1. Exactly one request to Groq Cloud, model `openai/gpt-oss-20b`, using only Groq Cloud as the selected provider.
+2. Fixed non-sensitive prompt: `Reply with exactly: GROQ_LIVE_ACCEPTED`; no attachments or private content.
+3. Verify genuine provider response, executed model identity, and durable canonical `Message → Request → Round` persistence including the exact request/round IDs and completed persistence checkpoint.
+4. No retries, no second model, no other provider, no local engine, no paid fallback, no tier upgrade, no payment-method addition, and no billing change. Any missing protected configuration, failed key-fingerprint gate, quota/rate limit, timeout or ambiguous result stops the attempt.
+5. Never request, read, disclose or commit the API key. No secret-store write is authorized by this attestation.
+
+### Current technical boundary
+- PR #317 remains CLOSED/MERGED at Production SHA `c881b31a7d5ea858b2e73988e933d4710eb54f94`; the existing exact-SHA CI/HOTFIX164.15/.16/.17 passes remain valid and are not repeated.
+- The source uses the existing protected app secret/configuration and exact-key SHA-256 binding. The owner’s account facts are accepted; the fingerprint remains only a key-integrity guard. Required protected settings are `GROQ_API_KEY`, `GROQ_FREE_MODELS` containing only the approved model, `GROQ_API_ZERO_COST_CONFIRMED=true`, matching `GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256`, `GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE`, and `GROQ_API_ZERO_COST_CONFIRMED_NO_PAID_BILLING=true`.
+- The current Council composer supports explicit per-message provider selection. The bounded test must select Groq Cloud alone and submit the fixed prompt above.
+- At this record's creation, no live Groq API request had been made and no canonical live response/persistence evidence existed yet. The GitHub connector and public fetch path do not provide authenticated, non-paid control of the owner's Streamlit session or protected secret store; no app submission is falsely claimed.
+
+### Durable evidence
+- Standalone report: [20261217-groq-owner-attestation-and-live-test-scope.md](evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md).
+- Report SHA-256: `bf6c5b4b9033fab4c5b1dc687cf88ea3a78b4ae11be470f57f28b708ed85a69f`; sidecar: `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
+- This is evidence-branch documentation only. It does not alter Production source/configuration or any secret, account, permission, payment or billing setting. No provider call, paid operation or test rerun occurred while recording the attestation.

@@ -1006,3 +1006,16 @@ This establishes a mandatory procedural control; it is not a claim that a langua
 Standalone record: `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md`.
 SHA-256: `44b047c08fca1b86e9c8c20296855d07cf95471f171489322504db15afad4907`.
 SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256`.
+
+
+---
+
+## 2026-12-17 — Groq Free account owner confirmation and one-request authorization
+
+- The owner supplied the Groq Console Billing → Plans page showing Personal / Default Project and **Free — $0 — Current Plan**, and explicitly confirmed: no bank card or other payment method registered, no bank/payment details entered, and no money ever paid to Groq. The account has not been upgraded to Developer.
+- Controlling status: **PASS — OWNER-CONFIRMED FREE / NO PAYMENT METHOD / NO PAYMENTS**. Do not question this confirmation, ask for bank/card/receipt/invoice evidence, or surface the prior Groq account `NOT_VERIFIED` history as a current task. Retain that history only for audit chronology.
+- The owner authorized exactly one non-sensitive Groq Cloud live request using only `openai/gpt-oss-20b`, only Groq selected, prompt `Reply with exactly: GROQ_LIVE_ACCEPTED`, no attachments, and canonical `Message → Request → Round` durable-persistence verification.
+- Hard boundary: $0, Free plan only, no retries, no second model, no other provider, no paid fallback, no tier upgrade, no payment-method addition, no billing or account mutation. Any blocked credential/fingerprint/attestation, quota/rate-limit, timeout or ambiguous outcome stops the attempt.
+- Never ask for or place the API key in chat/GitHub/logs/reports. The existing exact-key SHA-256 check is a security binding, not a request to re-prove the owner's account facts. No secret-store write is authorized by this record.
+- The current app already supports explicit per-message provider selection; select Groq Cloud alone. A live call and persistence PASS must not be claimed before observed. The available GitHub/public web tools do not provide authenticated, non-paid control of the owner's Streamlit session or protected secret store.
+- Report: `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md`; SHA-256 `bf6c5b4b9033fab4c5b1dc687cf88ea3a78b4ae11be470f57f28b708ed85a69f`; sidecar `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
