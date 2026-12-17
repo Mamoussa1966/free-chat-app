@@ -1640,7 +1640,15 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             result["__runtime_attestation"] = attestation
         return result
     if seat.key in {CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}:
-        return {"text": text, "provider_reported_model": provider_reported_model}
+        # Retain the exact prepared request-body attestation transiently so the
+        # application can prove whether a prior seat's shared-context text was
+        # present in this target request. The raw body is stripped before the
+        # RequestRecord/UI projection; only hashes and booleans are persisted.
+        attestation = _take_runtime_payload_attestation()
+        result = {"text": text, "provider_reported_model": provider_reported_model}
+        if attestation:
+            result["__runtime_attestation"] = attestation
+        return result
     return text
 
 
@@ -1920,12 +1928,13 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
 
     def _failed_runtime_attestation(exc: ProviderError, attempted_model: str) -> dict:
         # Drain the thread-local record on every failure to prevent cross-attempt
-        # reuse. Only Gemini strict-closure diagnostics retain failed target-body
-        # metadata; a failed attempt is explicitly never attached to a successful
-        # provider response and therefore cannot satisfy the live Bridge gate.
+        # reuse. Preserve transient exact-body evidence for Gemini's strict
+        # contract and Cloudflare/Groq normal shared-context delivery diagnostics.
+        # The body is removed before persistence; a failed request never counts as
+        # a provider response or a successful handoff.
         captured = _take_runtime_payload_attestation()
         if (
-            str(seat.key or "").lower() != "gemini"
+            str(seat.key or "").lower() not in {"gemini", CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}
             or not isinstance(captured, dict)
             or not isinstance(captured.get("payload_json"), str)
             or not captured
