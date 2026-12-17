@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-17",
-  "snapshot_version": "2026-12-17.6",
-  "purpose": "Owner-confirmed Groq Free/no-payment account status; record one tightly bounded live Groq acceptance authorization while preserving the hard $0 boundary.",
+  "snapshot_version": "2026-12-17.7",
+  "purpose": "Owner-authorized PR #318 Cloudflare Workers AI source-level release-hold removal; exact Production merge and post-merge acceptance recorded.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
@@ -112,14 +112,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+    "head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 317,
+    "latest_merged_pr": 318,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
-    "merged_at_utc": "2026-12-17T02:54:58Z",
-    "previous_head": "17af0bf29b70543fd2424293fda1513eb648d7cc",
-    "summary": "PR #317 Groq Cloud integration is squash-merged at c881b31a7d5ea858b2e73988e933d4710eb54f94; protected Production branch directly matches. Exact-head AI Council CI and HOTFIX164.15/.16/.17 passed (1,361 passed / 3 skipped each). The owner-supplied public Runtime probe now reports PASS on this exact SHA with a complete source bundle. Groq account Free/no-paid eligibility remains unverified; live Groq dispatch and Message→Request→Round acceptance remain not run and fail-closed."
+    "merge_commit": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
+    "merged_at_utc": "2026-12-17T05:07:27Z",
+    "previous_head": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+    "summary": "PR #318 removed CLOUDFLARE_WORKERS_AI_RELEASE_HOLD and was squash-merged. Exact Production HEAD is 2b63712a69c53698ebe60d42a1e66ffbf6042e58. AI Council CI and HOTFIX164.15/.16/.17 exact-head checks all passed. Runtime activation on this new SHA is not independently verified."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -3397,7 +3397,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7792486080,
+  "latest_issue_comment_id": 7794618492,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5284,8 +5284,8 @@
     "scope": "AI Council owner directive: never reopen closed topics; Gemini CLOSED_BY_OWNER_DIRECTIVE; consult Continuity Protocol, Current State, Baseline and latest Issue #79 before recommending actions.",
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
-  "latest_report_path": "evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md",
-  "latest_report_sha256": "ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b",
+  "latest_report_path": "evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md",
+  "latest_report_sha256": "cb33f806573be2dd8879eee67028a30c603e0a15c38300b3c26315e123fe09f3",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5649,9 +5649,9 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "2cf363e355861a0dad287a80d288f44a5eae46cc",
+  "latest_report_commit": "b6f7ed2be2901e5b9f9732332cecfaa6c9a65ab4",
   "latest_report_sidecar_commit": "df6f1f5b0cfd85a408d072418d81b5b2c5f766a6",
-  "production_head_rechecked_after_records": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+  "production_head_rechecked_after_records": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
   "documentation_only": true,
   "production_mutation": false,
   "workflows_dispatched_or_rerun": false,
@@ -5897,7 +5897,7 @@
     "paid_browser_automation": "NOT_USED — the only interactive browser action that can use the saved context is explicitly metered against the TinyFish wallet; strict zero-dollar/no-paid automation constraint prohibits it.",
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
-  "latest_baseline_blob_sha_after_sync": "6bcc932dc0e307821bd5f0b44bb6eeb0e398a9f0",
+  "latest_baseline_blob_sha_after_sync": "eedb02a9a162ece794606e3165a69cc351c10b71",
   "production_mutation_scope": "Evidence-only synchronization for PR314 and post-release results; no production code/service/account mutation in this documentation update.",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -6936,7 +6936,7 @@
   },
   "physical_handset_confirmation_after_v1_0_37": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
   "evidence_sync_commit": "219f6caabafc5487455653b1c0836b4800568509",
-  "latest_report_sidecar_path": "evidence/continuation/20261216-ai-council-continuity-rules-and-daily-automation-update.md.sha256",
+  "latest_report_sidecar_path": "evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md.sha256",
   "owner_physical_device_after_v1_0_37": {
     "status": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
     "date": "2026-12-16",
@@ -7000,7 +7000,7 @@
     }
   },
   "latest_issue_79_comment_before_snapshot": 7768239696,
-  "latest_evidence_sync_commit": "b14328a332da3fb3c11124d267f6b6840dcc368f",
+  "latest_evidence_sync_commit": "b6f7ed2be2901e5b9f9732332cecfaa6c9a65ab4",
   "latest_governance_issue_comment_id": 7792486080,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
   "weekly_roadmap_report": {
@@ -7339,5 +7339,127 @@
   "latest_groq_owner_attestation_report_path": "evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md",
   "latest_groq_owner_attestation_report_sha256": "ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b",
   "latest_groq_owner_attestation_issue_79_comment_id": 7794618492,
-  "latest_evidence_sync_commit_before_comment": "949e72d72bf92ec3933849e2994807e84a55d70e"
+  "latest_evidence_sync_commit_before_comment": "949e72d72bf92ec3933849e2994807e84a55d70e",
+  "pr318_cloudflare_workers_ai_release_hold_removal_20261217": {
+    "status": "MERGED_SOURCE_AND_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS_RUNTIME_ACTIVATION_NOT_INDEPENDENTLY_VERIFIED",
+    "owner_authorized_in_current_conversation": true,
+    "pr": 318,
+    "title": "fix(cloudflare): remove Workers AI source-level release hold",
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/318",
+    "state": "CLOSED_MERGED",
+    "merge_method": "squash",
+    "pr_head": "04eaa9c3a55a6d272a99c7d35c810fb16965e656",
+    "expected_head_sha": "04eaa9c3a55a6d272a99c7d35c810fb16965e656",
+    "previous_production_head": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+    "production_sha": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
+    "production_branch_ref_verified": true,
+    "merged_at_utc": "2026-12-17T05:07:27Z",
+    "changed_files": [
+      "README.md",
+      "providers.py",
+      "tests/test_cloudflare_workers_ai_policy.py"
+    ],
+    "diff_summary": {
+      "additions": 15,
+      "deletions": 32,
+      "changed_files": 3
+    },
+    "source_checks": {
+      "hard_hold_constant_absent": true,
+      "account_id_equality_guard_retained": true,
+      "cloudflare_api_token_required": true,
+      "free_plan_attestation_required": true,
+      "allowed_models": [
+        "@cf/zai-org/glm-4.7-flash"
+      ],
+      "quota_rate_capacity_errors_terminal": true,
+      "paid_plan_required_terminal": true,
+      "retry_to_another_model": false,
+      "provider_fallback": false
+    },
+    "pr_head_ci": {
+      "run_id": 49979721707,
+      "job_id": 154057646729,
+      "conclusion": "success"
+    },
+    "postmerge_checks": {
+      "production_sha": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
+      "ai_council_ci": {
+        "run_id": 49981084665,
+        "job_id": 154062064700,
+        "conclusion": "success",
+        "tests_passed": 1361,
+        "tests_skipped": 3,
+        "artifact_id": 17083132567,
+        "artifact_sha256": "a42eba0f02aad944f64391346d8e90c0cd8c4fc3ca0538adb317bea3e5b57efe",
+        "candidate_zip_sha256": "c2dfa35cbed8a8540d968ec66df0b1d56fe433ab270dde22f627d0198b99b768"
+      },
+      "hotfix164_15": {
+        "run_id": 49981084861,
+        "job_id": 154062065288,
+        "conclusion": "success",
+        "artifact_id": 17082273269,
+        "artifact_sha256": "df1462192d883e630bb7a86e4ad508e957502b72d45a9dc8cdd67c732366e453",
+        "publish_subjob": "skipped_by_existing_final_closure_gate"
+      },
+      "hotfix164_16": {
+        "run_id": 49981084687,
+        "job_id": 154062064942,
+        "conclusion": "success",
+        "artifact_id": 17083345906,
+        "artifact_sha256": "96a2badf0f6949ad38b35bdf15f99b9d5d75a8da9b85d29c9278e1b528f24df4"
+      },
+      "hotfix164_17": {
+        "run_id": 49981084705,
+        "job_id": 154062064807,
+        "conclusion": "success",
+        "artifact_id": 17083097808,
+        "artifact_sha256": "34cc963a5a3d9f4e8f1188063f3e4425f2d26909228f78afc294aecc1af7deb0"
+      }
+    },
+    "production_status_report": {
+      "run_id": 49981219221,
+      "job_id": 154062502840,
+      "conclusion": "success",
+      "report_status": "WARN",
+      "current_commit_ci_status": "PASS",
+      "provider_api_calls": 0,
+      "repository_mutations": 0,
+      "artifact_id": 17081779668,
+      "artifact_sha256": "062372698c3d41d7dc3a9c5fe3175d01702418169f62a263120e8212aaf4db84",
+      "interpretation": "WARN is historical aggregate status; current exact merge commit CI is PASS."
+    },
+    "deployment": {
+      "source_promotion": "PASS",
+      "live_streamlit_runtime_identity": "NOT_INDEPENDENTLY_VERIFIED",
+      "runtime_probe_access": "PUBLIC_ENDPOINT_UNAVAILABLE_TO_READ_ONLY_BROWSER_IN_THIS_SESSION",
+      "prior_runtime_probe_sha": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+      "cloudflare_worker_deployment": "NOT_PERFORMED_NOT_REQUIRED; PR changed no Worker paths",
+      "worker_source_or_traffic_mutation": false
+    },
+    "live_cloudflare_inference": "NOT_PERFORMED",
+    "provider_api_calls": 0,
+    "paid_operations": 0,
+    "cloudflare_account_or_worker_mutations": 0,
+    "secrets_credentials_permissions_billing_dns_tls_changes": 0,
+    "auth_rls_database_user_data_changes": 0,
+    "workflow_dispatch_or_rerun": false,
+    "postmerge_workflows_push_triggered_automatically": true,
+    "strict_zero_dollar": true,
+    "g9_status": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "g9_reopened": false,
+    "owner_release_decision": "PUBLIC BETA — GO",
+    "report_path": "evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md",
+    "report_sha256": "cb33f806573be2dd8879eee67028a30c603e0a15c38300b3c26315e123fe09f3"
+  },
+  "latest_baseline_update_commit": "b6f7ed2be2901e5b9f9732332cecfaa6c9a65ab4",
+  "last_evidence_verification": {
+    "production_branch": "gitops-v0.4-final",
+    "production_head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
+    "production_branch_verified_from_github_branch_ref": true,
+    "pr318_state": "CLOSED_MERGED",
+    "pr318_merge_sha": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
+    "exact_head_postmerge_checks": "AI_COUNCIL_CI_AND_HOTFIX164_15_16_17_ALL_SUCCESS",
+    "g9_reopened": false
+  }
 }
