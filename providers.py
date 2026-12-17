@@ -184,7 +184,12 @@ def _load_extra_seats() -> Tuple[Seat, ...]:
     allowed_kinds = {"chat_completions", "openai_responses", "xai_responses", "deepseek_chat", "gemini", "anthropic", "cloudflare_workers_ai"}
     # Preserve the original six-seat registry until a Groq credential exists.
     # Once configured, Groq occupies reserved seat 8 before dynamic agents.
-    result = [GROQ_CLOUD_SEAT] if _setting(("GROQ_API_KEY",)) else []
+    groq_key = str(_setting(("GROQ_API_KEY",)) or "").strip()
+    result = (
+        [GROQ_CLOUD_SEAT]
+        if re.fullmatch(r"gsk_[A-Za-z0-9_-]{20,}", groq_key)
+        else []
+    )
     for item in data:
         if not isinstance(item, dict):
             continue
@@ -639,7 +644,10 @@ def groq_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
     enabled = str(_setting((GROQ_FREE_TIER_CONFIRMATION_SETTING,)) or "").strip().lower()
     configured_key = str(_setting(("GROQ_API_KEY",)) or "").strip()
     supplied_key = str(api_key or "").strip() if api_key is not None else configured_key
-    if not supplied_key or enabled not in {"1", "true", "yes", "on"}:
+    if (
+        not re.fullmatch(r"gsk_[A-Za-z0-9_-]{20,}", supplied_key)
+        or enabled not in {"1", "true", "yes", "on"}
+    ):
         return False
     if configured_key and not hmac.compare_digest(supplied_key, configured_key):
         return False
