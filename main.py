@@ -4321,8 +4321,7 @@ def _seat_execution_status(result: dict) -> dict:
             if str(model).strip()
         ],
         "executed_model": str((result or {}).get("executed_model") or "").strip(),
-        "attempt_telemetry": list((result or {}).get("attempt_telemetry") or []),
-        "attempt_telemetry": list((result or {}).get("attempt_telemetry") or []),
+        "attempt_telemetry": _safe_saved_attempt_telemetry(result or {}),
     }
 
 
