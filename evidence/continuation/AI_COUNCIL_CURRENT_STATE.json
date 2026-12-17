@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-17",
-  "snapshot_version": "2026-12-17.10",
+  "snapshot_version": "2026-12-17.11",
   "purpose": "Final synchronized closure of the owner-authorized single Groq Cloud live request and HOTFIX118 V26.3 canonical-store audit. Documentation-only evidence update; Production unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -7738,5 +7738,93 @@
     "no_test_or_workflow_rerun": true,
     "paid_operations": 0,
     "assistant_provider_api_calls": 0
+  },
+  "latest_synchronized_issue_79_comment_id": 7799356125,
+  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7799356125",
+  "safe_provider_attempt_diagnostics_pr319_20261217": {
+    "status": "IMPLEMENTED_PR_OPEN_ALL_PR_ACCEPTANCE_WORKFLOWS_SUCCESS",
+    "pr": 319,
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/319",
+    "pr_state": "OPEN",
+    "pr_merged": false,
+    "pr_mergeable": true,
+    "feature_branch": "fix/safe-provider-attempt-diagnostics-20261217",
+    "feature_head_sha": "d41b88e853568f1e16aed9220db7c22427958833",
+    "base_branch": "gitops-v0.4-final",
+    "production_head_at_final_verification": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
+    "production_head_unchanged": true,
+    "changed_files": [
+      "main.py",
+      "tests/test_agent_execution_status_visibility.py"
+    ],
+    "new_tests": 3,
+    "ui_fields": [
+      "classification",
+      "status_code",
+      "execution_time",
+      "cascade_action",
+      "retryable",
+      "model"
+    ],
+    "privacy_boundary": "Whitelisted projection only; no raw provider error, cascade_reason, credentials, authorization headers or provider payloads rendered.",
+    "checks": {
+      "ai_council_ci": {
+        "run_id": 50004961742,
+        "job_id": 154140060353,
+        "conclusion": "success",
+        "tests": "1364 passed / 3 skipped"
+      },
+      "mobile_phone_viewport": {
+        "run_id": 50004961489,
+        "job_id": 154140060127,
+        "conclusion": "success"
+      },
+      "mobile_auth_restore_switch": {
+        "run_id": 50004961489,
+        "job_id": 154140060799,
+        "conclusion": "success"
+      },
+      "supabase_rls_isolated_local": {
+        "run_id": 50004961546,
+        "job_id": 154140060386,
+        "conclusion": "success",
+        "cleanup": "success"
+      },
+      "voice_virtual_microphone": {
+        "run_id": 50004961417,
+        "job_id": 154140059909,
+        "conclusion": "success"
+      },
+      "runtime_public_shell": {
+        "run_id": 50004961374,
+        "job_id": 154140059896,
+        "conclusion": "success"
+      },
+      "runtime_deployed_sha_subjob": {
+        "run_id": 50004961374,
+        "job_id": 154140062747,
+        "conclusion": "skipped_for_pr"
+      }
+    },
+    "report_path": "evidence/continuation/20261217-safe-provider-attempt-diagnostics-pr319.md",
+    "report_sha256": "ae597801c2aa3b7dec67d8f7f00930477c7a1b40a83b803a24436f8d43b75947",
+    "report_evidence_commit": "d587921a810876a659607fe208e878d4cea5ff8c",
+    "sidecar_path": "evidence/continuation/20261217-safe-provider-attempt-diagnostics-pr319.md.sha256",
+    "issue_79_comment_id": 7799356125,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7799356125",
+    "strict_zero_dollar": true,
+    "assistant_provider_api_calls": 0,
+    "paid_operations": 0,
+    "manual_workflow_dispatches_or_reruns": 0,
+    "production_mutation": false,
+    "secrets_or_configuration_mutation": false,
+    "billing_or_permission_mutation": false,
+    "cloudflare_worker_or_traffic_mutation": false,
+    "production_database_auth_rls_mutation": false,
+    "apk_build_or_publication": false,
+    "merge_or_deployment": false,
+    "groq_single_request_gate_reopened": false,
+    "owner_release_decision": "PUBLIC BETA — GO",
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS"
   }
 }

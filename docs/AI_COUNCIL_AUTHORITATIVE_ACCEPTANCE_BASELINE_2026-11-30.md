@@ -13074,3 +13074,50 @@ The independent report is `evidence/continuation/20261217-groq-live-request-mess
 
 The evidence is bound to the verified Production source SHA `2b63712a69c53698ebe60d42a1e66ffbf6042e58` (`gitops-v0.4-final`, PR #318 CLOSED/MERGED). Existing exact-head runs were reused: AI Council CI #49981084665 (1,361 passed / 3 skipped), HOTFIX164.15 #49981084861, HOTFIX164.16 #49981084687, and HOTFIX164.17 #49981084705 (all SUCCESS); no rerun was performed. Production remains unchanged. Strict `$0` remains in force. Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS` and was not reopened.
 
+
+
+---
+
+## 2026-12-17 — Safe provider-attempt diagnostics UI implementation (PR #319)
+
+### Result and exact change
+
+**IMPLEMENTED; ALL PR ACCEPTANCE WORKFLOWS SUCCESSFUL; PR OPEN / NOT MERGED.**
+
+PR [#319](https://github.com/Mamoussa1966/free-chat-app/pull/319) adds a read-only safe attempt-diagnostics projection to the existing per-seat execution-details expander. The previous latest-result projection omitted its already-persisted `attempt_telemetry`, preventing the UI from showing the recorded classification, HTTP status, elapsed attempt time, and cascade decision after a provider failure.
+
+The updated UI displays, for each attempt, normalized public classification (timeout remains neutral `NO_RESPONSE`), HTTP status only when a valid 100–599 status was recorded, execution duration only when present and bounded, cascade action, retryability, and attempted model identity. Missing values remain unavailable; no inference is made.
+
+### Data minimization
+
+The new projection carries only: `attempt`, `model`, `status_code`, `classification`, `execution_time`, `cascade_action`, `retryable`, and `final_result`. It does not carry/render raw provider error text, `cascade_reason`, credentials, authorization headers, or raw provider payloads. Three tests cover projection, status propagation, and safe rendering with private error/authorization fields suppressed.
+
+Changed files: `main.py`; `tests/test_agent_execution_status_visibility.py`.
+
+### Exact PR head and CI evidence
+
+- Feature branch: `fix/safe-provider-attempt-diagnostics-20261217`.
+- Feature head: `d41b88e853568f1e16aed9220db7c22427958833`.
+- Base Production SHA: `2b63712a69c53698ebe60d42a1e66ffbf6042e58`.
+- AI Council CI #50004961742 / job #154140060353: **SUCCESS — 1,364 passed / 3 skipped**.
+- Mobile viewport #50004961489 / job #154140060127: **SUCCESS**.
+- Mobile Auth, encrypted restore and account-switching #50004961489 / job #154140060799: **SUCCESS**.
+- Isolated local Supabase RLS #50004961546 / job #154140060386: **SUCCESS**, including migrations, RLS test and cleanup.
+- Voice virtual-microphone #50004961417 / job #154140059909: **SUCCESS**.
+- Runtime public app shell #50004961374 / job #154140059896: **SUCCESS**.
+- Deployed Runtime SHA subjob #154140062747: **SKIPPED for PR**. The public-shell success is not represented as an exact Production Runtime SHA proof.
+
+### Production and governance boundary
+
+The Production branch was independently re-read after the PR workflows and remained exactly `2b63712a69c53698ebe60d42a1e66ffbf6042e58`. PR #319 remains OPEN, mergeable, and NOT MERGED. The PR changes only the two files above. No provider API/inference call, diagnostic dispatch, secret/configuration/account/permission/billing/Worker/traffic/DNS/TLS change, Production database/Auth/RLS mutation, APK operation, manual workflow dispatch, workflow rerun, merge, or deployment occurred. The RLS test used an isolated local Supabase stack. Strict `$0` preserved.
+
+No live multi-provider acceptance test was repeated; the previously closed Groq single-request acceptance gate was not reopened. Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`.
+
+### Standalone report and synchronization
+
+- Report: [20261217-safe-provider-attempt-diagnostics-pr319.md](../evidence/continuation/20261217-safe-provider-attempt-diagnostics-pr319.md).
+- SHA-256: `ae597801c2aa3b7dec67d8f7f00930477c7a1b40a83b803a24436f8d43b75947`.
+- Sidecar: [SHA-256 checksum](../evidence/continuation/20261217-safe-provider-attempt-diagnostics-pr319.md.sha256).
+- Report and sidecar correction commit: `d587921a810876a659607fe208e878d4cea5ff8c` on evidence branch `evidence/acceptance/20261216-pr314-runtime-dom-closure`.
+- Matching Issue #79 checkpoint: [comment #7799356125](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7799356125).
+- Current State advances to `2026-12-17.11`.
