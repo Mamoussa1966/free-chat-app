@@ -5219,7 +5219,13 @@
     "no_production_mutation": true,
     "strict_zero_dollar": true
   },
-  "personal_memory_write": "NOT_CONFIRMED_UNAVAILABLE_IN_THIS_SESSION; no personal-memory write claimed. Durable GitHub records and SHA-256 report are being synchronized; owner may start a new conversation to request a supported personal-memory save.",
+  "personal_memory_write": {
+    "status": "SUCCESS_CONFIRMED",
+    "recorded_on": "2026-12-17",
+    "source": "bio.update tool returned Model set context updated.",
+    "scope": "AI Council owner directive: never reopen closed topics; Gemini CLOSED_BY_OWNER_DIRECTIVE; consult Continuity Protocol, Current State, Baseline and latest Issue #79 before recommending actions.",
+    "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
+  },
   "latest_report_path": "evidence/continuation/20261216-ai-council-continuity-rules-and-daily-automation-update.md",
   "latest_report_sha256": "43322781baf7b8d55f15b7c5bf3bd4a1a84071cd583ae00a226e34a8accaa86b",
   "primary_room_ux_20261214": {
@@ -7044,7 +7050,7 @@
       "weekly_automation_prompt": "READBACK_PASS_OVERRIDE_PRESENT",
       "production_head": "17af0bf29b70543fd2424293fda1513eb648d7cc",
       "production_head_unchanged": true,
-      "personal_memory": "BIO_UPDATE_CONFIRMED"
+      "personal_memory": "BIO_UPDATE_CONFIRMED_AND_RECORDED_IN_CURRENT_STATE"
     },
     "library_archive": {
       "report_path": "/AI Council/Reports/2026-12-17-owner-closed-topics-no-reopen-governance.md",
