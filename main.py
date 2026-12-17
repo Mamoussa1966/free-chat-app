@@ -2548,6 +2548,9 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 "execution_id": execution_id,
                 "execution_claim": f"{request_id}:{round_no}:{seat.key}",
             }
+            # A selected seat blocked before provider dispatch is still an
+            # authoritative unavailable source for any later selected target.
+            bridge.record_handoff_source(seat, results[seat.key], output_validated=False)
             continue
         # FINAL CLOSURE P0: target execution is not independent of Bridge readiness.
         # Never dispatch Gemini while the DeepSeek source transaction is uncommitted.
