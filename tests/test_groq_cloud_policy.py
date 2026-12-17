@@ -96,6 +96,20 @@ def test_groq_direct_call_cannot_bypass_model_allowlist(monkeypatch):
     assert result["status"] == "NO_FREE_MODEL_CONFIGURED"
     assert result["attempted_models"] == []
 
+def test_groq_direct_call_rejects_a_credential_different_from_the_attested_key(monkeypatch):
+    monkeypatch.setattr(providers, "_setting", _settings(_confirmed_values()))
+    with patch(
+        "providers.call_official",
+        side_effect=AssertionError("mismatched credential must never reach transport"),
+    ) as call:
+        result = providers.call_seat(
+            _seat(), "safe local test", "", 1, False, "gsk_unattested_key",
+            model_candidates=(MODEL,),
+        )
+    assert call.call_count == 0
+    assert result["status"] == "NO_FREE_MODEL_CONFIGURED"
+    assert result["attempted_models"] == []
+
 
 def test_groq_adapter_uses_only_the_pinned_official_endpoint(monkeypatch):
     monkeypatch.setattr(providers, "_setting", _settings(_confirmed_values()))
