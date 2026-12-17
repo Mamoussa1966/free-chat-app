@@ -1410,12 +1410,15 @@ def _cloudflare_structured_error(data: dict) -> ProviderError | None:
     return ProviderError(f"{message}{code_suffix}", 200, internal)
 
 
-def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str], timeout: Optional[float] = REQUEST_TIMEOUT, attachments: Optional[list[dict]] = None, deadline: Optional[float] = None) -> str:
+def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str], timeout: Optional[float] = REQUEST_TIMEOUT, attachments: Optional[list[dict]] = None, deadline: Optional[float] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None) -> str:
     _RUNTIME_ATTESTATION_LOCAL.value = {}
     key = (credential or "").strip()
     if not key:
         raise ProviderError("no official credential configured", error_class="not_configured")
     model = str(model or "").strip()
+    structured_mode = any(value is not None for value in (response_format, max_output_tokens, reasoning_effort))
+    if structured_mode and seat.key != GROQ_CLOUD_KEY:
+        raise ProviderError("Chairman structured-output options are restricted to the approved Groq seat", error_class="configuration")
     # Some official response envelopes (notably Gemini generateContent) do not
     # expose a top-level model field. Keep the attestation optional for those
     # providers; execution identity is still anchored to the requested cascade
@@ -1631,7 +1634,36 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             else:
                 extracted = extract_text(att)
                 content.append({"type": "text", "text": f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }"})
-        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "messages": [{"role": "user", "content": content}], "max_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0)
+        token_limit = MAX_OUTPUT_TOKENS
+        if max_output_tokens is not None:
+            try:
+                token_limit = int(max_output_tokens)
+            except (TypeError, ValueError):
+                raise ProviderError("invalid structured output token limit", error_class="configuration")
+            if not 128 <= token_limit <= 4096:
+                raise ProviderError("structured output token limit is outside the safe bound", error_class="configuration")
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": content}],
+            "max_tokens": token_limit,
+        }
+        if response_format is not None:
+            if not isinstance(response_format, dict) or response_format.get("type") != "json_schema":
+                raise ProviderError("Groq Chairman requires the strict JSON Schema response format", error_class="configuration")
+            payload["response_format"] = response_format
+        if reasoning_effort is not None:
+            effort = str(reasoning_effort).strip().lower()
+            if effort not in {"low", "medium", "high"}:
+                raise ProviderError("invalid Groq reasoning effort", error_class="configuration")
+            payload["reasoning_effort"] = effort
+        data = _post(
+            seat.endpoint,
+            {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            payload,
+            timeout,
+            deadline,
+            0,
+        )
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
             raise ProviderError(
@@ -1639,6 +1671,16 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 error_class="execution_identity_mismatch",
             )
         text = _chat_text(data)
+        choices = data.get("choices") if isinstance(data, dict) else None
+        first_choice = choices[0] if isinstance(choices, list) and choices and isinstance(choices[0], dict) else {}
+        provider_finish_reason = str(first_choice.get("finish_reason") or "").strip().lower()
+        usage = data.get("usage") if isinstance(data, dict) else None
+        provider_usage_metadata = {}
+        if isinstance(usage, dict):
+            for usage_key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                value = usage.get(usage_key)
+                if isinstance(value, int) and value >= 0:
+                    provider_usage_metadata[usage_key] = value
     else:
         raise ProviderError("unsupported provider contract", error_class="configuration")
 
@@ -1669,6 +1711,10 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         # RequestRecord/UI projection; only hashes and booleans are persisted.
         attestation = _take_runtime_payload_attestation()
         result = {"text": text, "provider_reported_model": provider_reported_model}
+        if seat.key == GROQ_CLOUD_KEY:
+            result["provider_finish_reason"] = provider_finish_reason
+            if provider_usage_metadata:
+                result["provider_usage_metadata"] = provider_usage_metadata
         if attestation:
             result["__runtime_attestation"] = attestation
         return result
@@ -1872,7 +1918,7 @@ def _validate_provider_output_schema(seat: Seat, result: dict, expected_model: s
         raise ProviderError("provider output attempted_models is invalid", error_class="invalid_response")
 
 
-def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None) -> dict:
+def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None) -> dict:
     del local_fallback
     forbidden_bridge_values = tuple(str(v) for v in (forbidden_bridge_values or ()) if str(v))
     # HOTFIX160: Bridge values are never allowed to cross the provider boundary.
@@ -2013,12 +2059,26 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     else min(float(configured_timeout), remaining_seat)
                 )
             provider_prompt = _prompt(user_prompt, shared_context, round_no, seat, executed_model)
+            structured_options = {}
+            if response_format is not None or max_output_tokens is not None or reasoning_effort is not None:
+                if seat.key != GROQ_CLOUD_KEY:
+                    raise ProviderError("structured output is restricted to Groq Chairman", error_class="configuration")
+                structured_options = {
+                    "response_format": response_format,
+                    "max_output_tokens": max_output_tokens,
+                    "reasoning_effort": reasoning_effort,
+                }
             if deadline is None:
-                # Preserve compatibility with existing test doubles/legacy adapters
-                # that implement call_official with the historical six-argument seam.
-                raw_response = call_official(seat, provider_prompt, executed_model, credential, effective_timeout, attachments)
+                # Normal provider calls retain the historical adapter argument seam.
+                raw_response = call_official(
+                    seat, provider_prompt, executed_model, credential,
+                    effective_timeout, attachments, **structured_options
+                )
             else:
-                raw_response = call_official(seat, provider_prompt, executed_model, credential, effective_timeout, attachments, seat_deadline)
+                raw_response = call_official(
+                    seat, provider_prompt, executed_model, credential,
+                    effective_timeout, attachments, seat_deadline, **structured_options
+                )
             attempt_latency = round(time.perf_counter() - attempt_started, 3)
             runtime_attestation = raw_response.get("__runtime_attestation") if isinstance(raw_response, dict) else None
             if isinstance(runtime_attestation, dict) and runtime_attestation:
@@ -2039,6 +2099,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             provider_model_version = ""
             provider_response_id = ""
             provider_usage_metadata: dict = {}
+            provider_finish_reason = ""
             if isinstance(raw_response, dict) and "text" in raw_response:
                 content = str(raw_response.get("text") or "").strip()
                 provider_reported_model = str(raw_response.get("provider_reported_model") or "").strip()
@@ -2047,6 +2108,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 raw_usage = raw_response.get("provider_usage_metadata")
                 if isinstance(raw_usage, dict):
                     provider_usage_metadata = dict(raw_usage)
+                provider_finish_reason = str(raw_response.get("provider_finish_reason") or "").strip().lower()
             else:
                 # Backward-compatible synthetic test doubles return text only.
                 # The live Gemini HTTP adapter always returns a dict with Google modelVersion.
@@ -2073,6 +2135,10 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             result["_runtime_payload_attestation"] = runtime_attestation or {}
             result["successful_attempt_latency"] = attempt_latency
             result["effective_timeout"] = effective_timeout
+            if provider_finish_reason:
+                result["provider_finish_reason"] = provider_finish_reason
+            if response_format is not None:
+                result["provider_output_mode"] = "GROQ_STRICT_JSON_SCHEMA"
             if result.get("model") != result.get("executed_model") or result.get("executed_model") != executed_model:
                 raise ProviderError("model execution identity mismatch", error_class="execution_identity_mismatch")
             # Current release: when the official provider returns a model identity,
