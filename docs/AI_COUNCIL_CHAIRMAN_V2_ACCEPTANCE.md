@@ -8,7 +8,9 @@ Chairman v2 provides one stable, domain-neutral output contract for every Counci
 
 - The feature remains opt-in and off by default.
 - The original Council request still requires at least two selected, successful provider seats.
-- Chairman is restricted to the existing, owner-confirmed zero-cost Groq Cloud seat and its exact allowlisted model: openai/gpt-oss-20b. Cloudflare remains available as a Council participant; it is not offered as Chairman until its selected model has a documented strict-schema guarantee.
+- Chairman engine selection is independent of ordinary Council participant selection. The Chairman may synthesize successful responses from any two or more explicitly selected participant seats; the engine itself need not be one of those participants.
+- Current strict-schema engine registry contains only the owner-confirmed zero-cost Groq Cloud model `openai/gpt-oss-20b`, because that exact provider/model pair has a tested `json_schema` strict adapter. This is a current capability allowlist, not a permanent identity for the Chairman role.
+- Other providers/models may be added to the engine registry only after their exact Free-tier model, adapter request format, strict-schema behavior and response validation are independently tested. Cloudflare remains a normal Council participant and is not treated as strict-schema capable merely because it can return JSON text.
 - The Chairman receives only the already-selected successful responses from the exact Request. Its output uses the same Request ID and final Round and is persisted in the existing synthesis.chairman record.
 - Exactly one selected model and one provider adapter invocation are allowed. The provider transport has zero retries. No second model, provider fallback, paid fallback, hidden Request or extra Round is introduced.
 - Groq response_format.type=json_schema, strict=true, the application-owned schema, a 4096-token response ceiling and low reasoning effort are applied only to the Chairman call. Normal participant calls are unchanged.

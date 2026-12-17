@@ -3210,6 +3210,33 @@ def _durable_round_checkpoint(
 
 
 
+# Only provider/model pairs with an explicitly implemented and tested strict
+# JSON Schema transport may be used as a Chairman engine. This registry is
+# intentionally independent from the seats selected to answer the user prompt.
+CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
+    "groq_cloud": frozenset({"openai/gpt-oss-20b"}),
+}
+
+
+def _chairman_engine_supported_models(seat) -> tuple[str, ...]:
+    """Return the statically tested strict-schema capability for this provider seat."""
+    if seat is None or getattr(seat, "kind", "") != "chat_completions":
+        return ()
+    return tuple(CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST.get(
+        str(getattr(seat, "key", "") or "").strip(),
+        frozenset(),
+    ))
+
+
+def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
+    """Return only currently approved, zero-cost models with a tested strict-schema adapter."""
+    supported = set(_chairman_engine_supported_models(seat))
+    if not supported:
+        return ()
+    approved = tuple(get_model_candidates_for_dispatch(seat) or ())
+    return tuple(model for model in approved if model in supported)
+
+
 def _run_council_chairman(
     user_prompt: str,
     all_results: list[dict],
@@ -3237,23 +3264,21 @@ def _run_council_chairman(
         "classification": "",
         "latency_ms": None,
     }
-    selected = {
-        str(key).strip()
-        for key in (selected_seat_keys or ())
-        if str(key).strip()
-    }
+    # Chairman engine selection is independent of participant-seat selection.
+    # It synthesizes only successful participant responses already bound to this
+    # Request; the engine need not answer as an ordinary Council participant.
     chair_key = str(chairman_seat_key or "").strip()
-    if not chair_key or chair_key not in selected:
-        outcome["status"] = "BLOCKED_CHAIRMAN_NOT_AN_EXPLICITLY_SELECTED_SEAT"
-        return outcome
-    if chair_key != "groq_cloud":
-        outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_REQUIRES_GROQ_STRICT_SCHEMA"
-        outcome["classification"] = "STRICT_JSON_SCHEMA_PROVIDER_REQUIRED"
+    if not chair_key:
+        outcome["status"] = "BLOCKED_CHAIRMAN_ENGINE_NOT_CONFIGURED"
         return outcome
 
     seat = next((item for item in get_seats() if item.key == chair_key), None)
     if seat is None:
         outcome["status"] = "BLOCKED_SEAT_NOT_AVAILABLE"
+        return outcome
+    if not _chairman_engine_supported_models(seat):
+        outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_MODEL_NOT_SUPPORTED"
+        outcome["classification"] = "STRICT_JSON_SCHEMA_MODEL_REQUIRED"
         return outcome
     block_reason = str(provider_zero_cost_policy_block_reason(seat) or "").strip()
     if block_reason:
@@ -3261,7 +3286,11 @@ def _run_council_chairman(
         outcome["classification"] = "ZERO_COST_POLICY_BLOCK"
         return outcome
 
-    approved_models = tuple(get_model_candidates_for_dispatch(seat) or ())
+    approved_models = _chairman_engine_model_candidates(seat)
+    if not approved_models:
+        outcome["status"] = "BLOCKED_NO_CURRENTLY_APPROVED_MODEL"
+        outcome["classification"] = "FREE_MODEL_NOT_APPROVED"
+        return outcome
     configured_models = tuple(model_candidates.get(chair_key) or ())
     selected_model = next(
         (model for model in configured_models if model and model in approved_models),
@@ -3270,10 +3299,6 @@ def _run_council_chairman(
     if not selected_model:
         outcome["status"] = "BLOCKED_NO_CURRENTLY_APPROVED_MODEL"
         outcome["classification"] = "FREE_MODEL_NOT_APPROVED"
-        return outcome
-    if selected_model != "openai/gpt-oss-20b" or getattr(seat, "kind", "") != "chat_completions":
-        outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_MODEL_NOT_SUPPORTED"
-        outcome["classification"] = "STRICT_JSON_SCHEMA_MODEL_REQUIRED"
         return outcome
     credential = str(credentials.get(chair_key) or "").strip()
     if not credential:
@@ -8659,33 +8684,33 @@ def run_app() -> None:
             ))
             if require_two_provider_test and len(selected_provider_keys) < 2:
                 st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
+            # The Chairman is a separate synthesis engine, not a Council participant.
+            # Offer only seats with a current Free-policy pass and a tested strict-schema model.
             chairman_candidates = [
                 seat for seat in eligible_provider_seats
-                if seat.key in set(selected_provider_keys)
-                and seat.key == "groq_cloud"
-                and get_model_candidates_for_dispatch(seat)
+                if _chairman_engine_model_candidates(seat)
             ]
             enable_council_chairman = bool(st.checkbox(
                 "إنتاج خلاصة نهائية بواسطة رئيس المجلس (استدعاء مجاني إضافي واحد)",
                 value=False,
                 key=f"council_chairman_enabled_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يحتاج إجابتين ناجحتين من مقعدين مختلفين. يستخدم Groq GPT-OSS 20B بوضع JSON Schema الصارم، باستدعاء مجاني واحد، دون إعادة محاولة أو مزود احتياطي.",
+                help="يحتاج إجابتين ناجحتين من مقعدين مشاركين مختلفين. يختار محرك توليف مستقلًا من المحركات المجانية المؤهلة ذات دعم JSON Schema الصارم؛ استدعاء واحد بلا إعادة محاولة أو مزود احتياطي.",
             ))
             if len(selected_provider_keys) < 2:
                 st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
                 enable_council_chairman = False
             elif not chairman_candidates:
-                st.caption("رئيس المجلس المنظّم يتطلب اختيار Groq Cloud ضمن المقاعد، لأن النموذج المعتمد يدعم JSON Schema الصارم.")
+                st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
                 enable_council_chairman = False
             if enable_council_chairman:
                 chairman_options = [seat.key for seat in chairman_candidates]
                 preferred = "groq_cloud"
                 options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
                 chairman_seat_key = st.selectbox(
-                    "اختر رئيس المجلس من المقاعد المحددة",
+                    "اختر محرك رئيس المجلس (مستقل عن المشاركين)",
                     options=chairman_options,
-                    index=chairman_options.index(preferred),
+                    index=chairman_options.index(preferred) if preferred in chairman_options else 0,
                     format_func=lambda key: provider_labels.get(key, key),
                     key=f"council_chairman_provider_{selection_nonce}_{options_key}",
                 )
