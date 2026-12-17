@@ -199,9 +199,75 @@ def test_cloudflare_adapter_uses_only_official_endpoint_and_rejects_busy_request
     assert args[2]["max_completion_tokens"] == providers.MAX_OUTPUT_TOKENS
     assert "max_tokens" not in args[2]
     assert args[2]["options"] == {"rejectIfBusy": True}
+    assert args[2]["chat_template_kwargs"] == {"enable_thinking": False}
     assert args[2]["messages"][0]["content"] == "hello"
     assert args[-1] == 0
 
+
+
+
+def test_cloudflare_empty_http_200_response_retains_transport_failure_evidence(monkeypatch):
+    values = _configured_values()
+    monkeypatch.setattr(providers, "_setting", _settings(values))
+    seat = _cloudflare_seat()
+
+    class EmptyContentResponse:
+        status_code = 200
+        text = '{"model":"@cf/zai-org/glm-4.7-flash","choices":[{"message":{"content":""}}]}'
+
+        def json(self):
+            return {
+                "model": MODEL,
+                "choices": [{"message": {"content": ""}}],
+            }
+
+    with patch("providers.requests.post", return_value=EmptyContentResponse()):
+        result = providers.call_seat(
+            seat,
+            "create a five-word token",
+            "",
+            1,
+            False,
+            TOKEN,
+            model_candidates=(MODEL,),
+            request_id="cloudflare-empty-output-test",
+        )
+
+    assert result["status"] == "FAILED"
+    assert result["attempt_summaries"][0]["classification"] == "API_ERROR"
+    assert result["attempt_summaries"][0]["failure_code"] == "empty_response"
+    assert result["attempt_summaries"][0]["status_code"] == 200
+    assert result["attempt_telemetry"][0]["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
+    assert result["attempt_telemetry"][0]["transport_http_status_code"] == 200
+    assert result["attempt_telemetry"][0]["failure_code"] == "empty_response"
+
+
+def test_cloudflare_model_identity_failure_retains_http_200_status(monkeypatch):
+    values = _configured_values()
+    monkeypatch.setattr(providers, "_setting", _settings(values))
+    seat = _cloudflare_seat()
+    class ModelMismatchResponse:
+        status_code = 200
+        text = '{"choices":[{"message":{"content":"some text"}}]}'
+
+        def json(self):
+            return {"choices": [{"message": {"content": "some text"}}]}
+
+    with patch("providers.requests.post", return_value=ModelMismatchResponse()):
+        result = providers.call_seat(
+            seat,
+            "hello",
+            "",
+            1,
+            False,
+            TOKEN,
+            model_candidates=(MODEL,),
+            request_id="cloudflare-model-identity-test",
+        )
+
+    assert result["status"] == "FAILED"
+    assert result["attempt_summaries"][0]["failure_code"] == "execution_identity_mismatch"
+    assert result["attempt_summaries"][0]["status_code"] == 200
 
 def test_cloudflare_direct_call_cannot_bypass_the_free_model_allowlist(monkeypatch):
     values = _configured_values()
