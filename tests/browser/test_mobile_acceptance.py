@@ -475,7 +475,12 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             }
             sidebar_text = sidebar.inner_text()
             assert "سياسة عدم التكلفة" in sidebar_text
-            assert "Cloudflare Workers AI" in sidebar_text
+            # This browser fixture deliberately removes AI_COUNCIL_EXTRA_AGENTS
+            # and every provider credential. Cloudflare is a dynamic seat, so it
+            # must not appear in this isolated no-secrets test environment.
+            assert "Cloudflare Workers AI" not in sidebar_text
+            assert "فحص محلي قبل الإرسال" in sidebar_text
+            assert "الإرسال مقتصر على الوكلاء والنماذج التي تجتاز بوابة عدم التكلفة الحالية" in sidebar_text
             assert "الخصوصية ومعلومات الاستخدام" in sidebar_text
             for expected in (
                 "🧪 التدقيقات الفنية",
