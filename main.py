@@ -4285,6 +4285,7 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                     if str(model).strip()
                 ],
                 "executed_model": str(result.get("executed_model") or result.get("model") or "").strip(),
+                "attempt_telemetry": _safe_saved_attempt_telemetry(result),
                 # Only a successful persisted RequestRecord row is eligible for
                 # read-only display fallback if the matching room message is absent.
                 "content": (
@@ -4320,7 +4321,116 @@ def _seat_execution_status(result: dict) -> dict:
             if str(model).strip()
         ],
         "executed_model": str((result or {}).get("executed_model") or "").strip(),
+        "attempt_telemetry": _safe_saved_attempt_telemetry(result or {}),
     }
+
+
+def _safe_saved_attempt_telemetry(result: dict) -> list[dict]:
+    """Project only approved, non-sensitive attempt fields from a persisted result."""
+    source = result.get("attempt_telemetry") or result.get("attempt_summaries") or []
+    if not isinstance(source, list):
+        return []
+
+    allowed_classifications = {
+        "SUCCESS", "NOT_CONFIGURED", "DISPATCH_REJECTED", "DISPATCH_SUPPRESSED",
+        "BRIDGE_NOT_READY", "NOT_EXECUTED", "PROVIDER_ERROR",
+        "TRANSIENT_PROVIDER_ERROR", "MODEL_UNAVAILABLE", "QUOTA_ERROR",
+        "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR",
+        "INVALID_REQUEST", "NETWORK_ERROR", "NO_RESPONSE",
+        "NO_RESPONSE_AFTER_CASCADE", "UNKNOWN", "EXECUTION_STARTED",
+        "EXECUTION_IDENTITY_MISMATCH", "PAID_PLAN_REQUIRED",
+    }
+    allowed_actions = {"SUCCESS", "CASCADE_CONTINUE", "CASCADE_STOP"}
+    safe_rows = []
+    for index, detail in enumerate(source, start=1):
+        if not isinstance(detail, dict):
+            continue
+
+        classification = _public_display_class(
+            _canonical_error_classification(str(detail.get("classification") or "UNKNOWN"))
+        )
+        if classification not in allowed_classifications:
+            classification = "UNKNOWN"
+
+        retryable = detail.get("retryable") is True
+        action = str(detail.get("cascade_action") or "").strip().upper()
+        if action not in allowed_actions:
+            action = "CASCADE_CONTINUE" if retryable else (
+                "SUCCESS" if classification == "SUCCESS" else "CASCADE_STOP"
+            )
+
+        model = str(detail.get("model") or "").strip()[:160]
+        if model and not re.fullmatch(r"[A-Za-z0-9._:/@-]+", model):
+            model = "MODEL_ID_WITHHELD"
+
+        try:
+            attempt = int(detail.get("attempt"))
+            if attempt < 1:
+                attempt = index
+        except (TypeError, ValueError):
+            attempt = index
+
+        raw_status_code = detail.get("status_code")
+        try:
+            status_code = (
+                None if isinstance(raw_status_code, bool) or raw_status_code in (None, "")
+                else int(raw_status_code)
+            )
+        except (TypeError, ValueError):
+            status_code = None
+        if status_code is not None and not 100 <= status_code <= 599:
+            status_code = None
+
+        raw_duration = detail.get("execution_time", detail.get("latency"))
+        try:
+            execution_time = float(raw_duration) if raw_duration not in (None, "") else None
+        except (TypeError, ValueError):
+            execution_time = None
+        if execution_time is not None and not 0 <= execution_time <= 3600:
+            execution_time = None
+
+        final_result = str(detail.get("final_result") or "FAILED").strip().upper()
+        if final_result not in {"SUCCESS", "FAILED"}:
+            final_result = "SUCCESS" if classification == "SUCCESS" else "FAILED"
+
+        safe_rows.append({
+            "attempt": attempt,
+            "model": model,
+            "status_code": status_code,
+            "classification": classification,
+            "execution_time": round(execution_time, 3) if execution_time is not None else None,
+            "cascade_action": action,
+            "retryable": retryable,
+            "final_result": final_result,
+        })
+    return safe_rows[:20]
+
+
+def _render_saved_attempt_telemetry(attempts: list[dict]) -> None:
+    """Render whitelisted provider-attempt telemetry; never render raw error text."""
+    rows = [item for item in (attempts or []) if isinstance(item, dict)]
+    if not rows:
+        return
+    st.caption("تشخيص آمن للمحاولات — لا تُعرض رسائل الخطأ الخام أو بيانات الاعتماد.")
+    action_labels = {
+        "SUCCESS": "نجاح",
+        "CASCADE_CONTINUE": "استكمال سلسلة النماذج",
+        "CASCADE_STOP": "إيقاف سلسلة النماذج",
+    }
+    for item in rows:
+        attempt = item.get("attempt", "?")
+        model = str(item.get("model") or "غير محدد")
+        classification = str(item.get("classification") or "UNKNOWN").upper()
+        class_label = _SEAT_EXECUTION_STATUS_LABELS.get(classification, "حالة تنفيذ غير معروفة")
+        status_code = item.get("status_code")
+        http_label = f"HTTP {status_code}" if isinstance(status_code, int) and not isinstance(status_code, bool) else "لم يُسجّل رمز HTTP"
+        duration = item.get("execution_time")
+        duration_label = f"{float(duration):.3f} ثانية" if isinstance(duration, (int, float)) and not isinstance(duration, bool) else "غير مسجل"
+        action = str(item.get("cascade_action") or "CASCADE_STOP").upper()
+        action_label = action_labels.get(action, "قرار غير معروف")
+        retry_label = "نعم" if item.get("retryable") is True else "لا"
+        st.caption(f"المحاولة {attempt} · {model} · {classification} — {class_label}")
+        st.caption(f"{http_label} · زمن التنفيذ: {duration_label} · {action_label} · قابلة لإعادة المحاولة: {retry_label}")
 
 
 def _seat_result_has_message(chat: dict, seat, result: dict) -> bool:
@@ -4497,6 +4607,7 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                         st.caption("محاولات النماذج: " + " → ".join(latest_status["attempted_models"]))
                     elif latest_status["executed_model"]:
                         st.caption(f"النموذج المنفذ: {latest_status['executed_model']}")
+                    _render_saved_attempt_telemetry(latest_status["attempt_telemetry"])
         elif not messages:
             return
 
