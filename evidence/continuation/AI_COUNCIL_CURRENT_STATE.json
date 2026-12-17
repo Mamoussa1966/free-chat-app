@@ -119,7 +119,7 @@
     "merge_commit": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
     "merged_at_utc": "2026-12-17T02:54:58Z",
     "previous_head": "17af0bf29b70543fd2424293fda1513eb648d7cc",
-    "summary": "PR #317 Groq Cloud integration is squash-merged at c881b31a7d5ea858b2e73988e933d4710eb54f94; protected Production branch directly matches. Exact-head AI Council CI and HOTFIX164.15/.16/.17 all passed (1,361 passed / 3 skipped each). Live Groq remains fail-closed and was not called; hosted Streamlit activation on this SHA is not proven by the read-only status report."
+    "summary": "PR #317 Groq Cloud integration is squash-merged at c881b31a7d5ea858b2e73988e933d4710eb54f94; protected Production branch directly matches. Exact-head AI Council CI and HOTFIX164.15/.16/.17 passed (1,361 passed / 3 skipped each). The owner-supplied public Runtime probe now reports PASS on this exact SHA with a complete source bundle. Groq account Free/no-paid eligibility remains unverified; live Groq dispatch and Message→Request→Round acceptance remain not run and fail-closed."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -7188,7 +7188,8 @@
         "source_bundle_sha256": "8a1e3a12d4508bd3422cf3ff2c3c5ad67642d755909d335ef227f93e7441eafe",
         "report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
         "report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
-        "provenance": "OWNER_SUPPLIED_IN_CHAT; assistant did not independently retrieve the Streamlit endpoint"
+        "provenance": "OWNER_SUPPLIED_IN_CHAT; assistant did not independently retrieve the Streamlit endpoint",
+        "issue_79_comment_id": 7794108659
       }
     },
     "cost_and_mutation": {
