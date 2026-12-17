@@ -3251,7 +3251,7 @@ def _run_council_chairman(
 ) -> dict:
     """Run at most one zero-cost, single-model Chairman pass inside the same Request."""
     outcome = {
-        "schema": "ai-council-chairman/v2",
+        "schema": "ai-council-chairman/v3",
         "status": "NOT_RUN",
         "request_id": str(request_id or ""),
         "round": int(final_round_no or 0),
@@ -3387,6 +3387,7 @@ def _run_council_chairman(
     parsed = parse_council_chairman_output(
         raw_content,
         prompt_bundle["source_manifest"],
+        prompt_bundle.get("source_validation_texts"),
     )
     finish_reason = str((response or {}).get("provider_finish_reason") or "").strip().lower()
     termination_status = "COMPLETED" if finish_reason == "stop" else (
@@ -3465,6 +3466,11 @@ def _render_latest_council_chairman(chat: dict) -> None:
             if assumptions:
                 st.markdown("**الافتراضات والمنهج**")
                 st.markdown(assumptions)
+            manifest = chairman.get("source_manifest") if isinstance(chairman.get("source_manifest"), list) else []
+            source_labels = {
+                str(item.get("source_id") or ""): str(item.get("provider") or item.get("seat_key") or "")
+                for item in manifest if isinstance(item, dict)
+            }
             findings = chairman.get("key_findings") if isinstance(chairman.get("key_findings"), list) else []
             if findings:
                 st.markdown("**النتائج الرئيسية**")
@@ -3478,6 +3484,45 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         f"حالة الدليل: {evidence_status} · "
                         f"مصادر إجابات المجلس: {', '.join(source_ids) if source_ids else 'غير محددة'}"
                     )
+                    for quote in item.get("evidence_quotes", []) if isinstance(item.get("evidence_quotes"), list) else []:
+                        if not isinstance(quote, dict):
+                            continue
+                        source_id = str(quote.get("source_id") or "")
+                        provider_label = source_labels.get(source_id, source_id)
+                        st.caption(f"{source_id} · {provider_label}")
+                        st.markdown(f"> {quote.get('excerpt', '')}")
+            comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
+            if comparison_rows:
+                st.markdown("**المقارنة المسندة بين المشاركين**")
+                for row in comparison_rows:
+                    if not isinstance(row, dict):
+                        continue
+                    st.markdown(f"- **{row.get('aspect', 'جانب المقارنة')}** — {row.get('classification', 'NOT_COMPARABLE')}")
+                    for participant in row.get("participants", []) if isinstance(row.get("participants"), list) else []:
+                        if not isinstance(participant, dict):
+                            continue
+                        source_id = str(participant.get("source_id") or "")
+                        provider_label = source_labels.get(source_id, source_id)
+                        st.caption(
+                            f"{source_id} · {provider_label} · {participant.get('coverage', 'UNCLEAR')} · "
+                            f"{participant.get('note', '')}"
+                        )
+                        for excerpt in participant.get("evidence_quotes", []) if isinstance(participant.get("evidence_quotes"), list) else []:
+                            st.markdown(f"> {excerpt}")
+            quality_rows = chairman.get("source_quality") if isinstance(chairman.get("source_quality"), list) else []
+            if quality_rows:
+                st.markdown("**فحص اتساق إجابات المشاركين**")
+                for item in quality_rows:
+                    if not isinstance(item, dict):
+                        continue
+                    source_id = str(item.get("source_id") or "")
+                    st.caption(
+                        f"{source_id} · {source_labels.get(source_id, source_id)} · "
+                        f"{item.get('assessment', 'INSUFFICIENT')}"
+                    )
+                    st.markdown(str(item.get("rationale") or ""))
+                    for excerpt in item.get("evidence_quotes", []) if isinstance(item.get("evidence_quotes"), list) else []:
+                        st.markdown(f"> {excerpt}")
             for key, title in (
                 ("consensus_points", "نقاط الاتفاق"),
                 ("disagreements", "نقاط الاختلاف"),
@@ -3499,7 +3544,6 @@ def _render_latest_council_chairman(chat: dict) -> None:
                 f"اكتمال التوليد: {chairman.get('generation_termination_status', 'UNCONFIRMED')} · "
                 f"نوع الإخراج: {chairman.get('provider_output_mode', 'غير متاح')}"
             )
-            manifest = chairman.get("source_manifest") if isinstance(chairman.get("source_manifest"), list) else []
             if manifest:
                 with st.expander("مصادر الإجابات الداخلة في التوليف", expanded=False):
                     for item in manifest:

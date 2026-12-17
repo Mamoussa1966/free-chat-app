@@ -1,8 +1,8 @@
-# AI Council Chairman v2 — Universal Structured Output Contract
+# AI Council Chairman v3 — Source-Grounded Comparison Contract
 
 ## Goal
 
-Chairman v2 provides one stable, domain-neutral output contract for every Council task. The domain changes the analysis method and content, not the JSON envelope. The same schema is used for engineering, science, medicine, law, finance, business, software, operations, education and general questions.
+Chairman v3 provides one stable, domain-neutral output contract for every Council task. The domain changes the analysis method and content, not the JSON envelope. The same schema is used for engineering, science, medicine, law, finance, business, software, operations, education and general questions.
 
 ## Operator and execution contract
 
@@ -21,11 +21,13 @@ Chairman v2 provides one stable, domain-neutral output contract for every Counci
 
 1. domain and task_type.
 2. executive_summary and assumptions_and_method.
-3. key_findings, each with finding, application-issued source_ids and a constrained evidence_status.
+3. key_findings, each with finding, exact source excerpts, application-issued source_ids and a constrained evidence_status.
 4. consensus_points and disagreements.
 5. evidence_assessment, risks_and_limitations and uncertainties.
 6. recommendations and next_steps.
-7. Qualitative confidence_level and confidence_rationale.
+7. comparison_matrix: every comparison aspect records every participant as ADDRESSED, NOT_ADDRESSED or UNCLEAR, with exact excerpts for addressed positions.
+8. source_quality: one quality assessment per participant; incoherence labels require an exact supporting excerpt.
+9. Qualitative confidence_level and confidence_rationale.
 
 All top-level and nested keys are required by the strict JSON Schema. additionalProperties=false prevents ad-hoc output keys. Empty arrays are permitted where no consensus, disagreement, risk, uncertainty, recommendation or next step is justified. An empty key_findings array is valid when no discrete finding is sufficiently supported by the supplied responses.
 
@@ -34,13 +36,17 @@ All top-level and nested keys are required by the strict JSON Schema. additional
 - source_ids identify application-owned provider responses, not independently verified publications.
 - The allowed finding evidence states are SOURCE_REFERENCED_NOT_VERIFIED, PROVIDER_AGREEMENT_ONLY, REASONED_INFERENCE, CONFLICTING_PROVIDER_INPUTS and NOT_ESTABLISHED.
 - Provider agreement is not proof. Provider links remain unverified until the separate explicit source-content verification workflow checks them.
+- Every evidence excerpt is validated locally as a contiguous, normalized substring of the exact response text. This proves attribution to a provider response, not truth.
+- Every comparison row covers all participating sources. NOT_ADDRESSED is distinct from agreement/disagreement and contains no excerpt.
+- Every consensus/disagreement narrative item cites at least two issued source IDs.
+- Source quality assesses response coherence, not factual correctness; PARTLY_INCOHERENT and INCOHERENT require exact excerpts.
 - The Chairman cannot browse, execute tools/code, access accounts or perform external actions.
 - Domain-aware instructions require assumptions, units, scope, jurisdiction/time, professional-review caveats or testable next steps when materially relevant; they do not change the required envelope.
 
 ## Application acceptance
 
 - Non-JSON and truncated responses remain UNSTRUCTURED.
-- JSON with missing/extra fields, wrong types, empty mandatory strings, malformed key findings, invalid evidence states, unissued source IDs, or an unrecognized confidence level is PARTIAL, never READY.
+- JSON with missing/extra fields, wrong types, empty mandatory strings, malformed findings, unsupported/non-verbatim excerpts, incomplete participant coverage, absent per-source quality assessments, invalid evidence states, unissued source IDs, or unrecognized confidence is PARTIAL, never READY.
 - READY additionally requires a normal provider finish_reason=stop. length, missing or other finish reasons prevent READY even if the body happens to parse.
 - Only application-issued source IDs are accepted in key findings and narrative references.
 - The UI displays the domain, task type, assumptions/method, every key finding, its evidence state/source IDs and all remaining sections.
@@ -50,4 +56,4 @@ All top-level and nested keys are required by the strict JSON Schema. additional
 
 Strict $0, the current Groq Free owner attestation, exact credential/model revalidation, same-Request/final-Round persistence, idempotent completed-Request cache, no-retry/no-fallback, untrusted-input boundaries, raw-secret redaction and historical acceptance records remain unchanged.
 
-This contract guarantees a validated structured envelope when Chairman status is READY; it does not guarantee that the included provider statements are true or independently researched.
+This contract guarantees a validated structured envelope and source-text attribution when Chairman status is READY; it does not guarantee that provider statements are true, semantic classification is correct, or statements are independently researched.
