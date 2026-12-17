@@ -22,7 +22,22 @@ The strongest code-and-model-documentation hypothesis is GLM-4.7's default reaso
 
 The prior Streamlit log export was reviewed; it contains startup/environment information and repeated Streamlit component deprecation warnings, but no provider traceback or Cloudflare error detail for this request.
 
-## 3. Corrected implementation
+## 3. Merged-PR interaction and conflict analysis
+
+The relevant merged sequence was inspected as a dependency chain, not as isolated PR titles:
+
+- **PR #317 — Groq seat and dynamic Cloudflare seat allocation.** Groq takes reserved seat 8 when configured; Cloudflare remains a dynamic seat and is allocated seat 9. The triggering request confirms source Cloudflare seat 9 and target Groq seat 8. There is no observed seat-key collision or seat renumbering defect in this request.
+- **PR #318 — Cloudflare release-hold removal.** This enabled dispatch under the existing account-bound Workers Free gate and one-model allowlist. It did not introduce the model's generation parameters. The failed request shows `DISPATCH_ACCEPTED` and `execution_started=true`, so the failure occurred after the release/dispatch gate.
+- **PR #319 — safe attempt telemetry.** It introduced application-owned attempt diagnostics, but the failure record still lacked a safe `failure_code` and the HTTP status when a provider response passed transport but failed semantic output validation. PR #324 fills that diagnostic gap.
+- **PR #321 — shared-context handoff receipts.** This records whether source output was available and whether the exact output was carried to the target. In the triggering request, `SOURCE_OUTPUT_UNAVAILABLE` is the expected consequence of Cloudflare producing no usable result; it is not the origin of Cloudflare's failure.
+- **PR #322 — fail-closed Bridge acceptance.** It rejects Bridge PASS when the source result is not successful (`RESULT_NOT_SUCCESS`). The rejected Bridge commit is correct behavior and prevents a false positive; it did not cause the provider failure.
+- **PR #323 — diagnostic visibility.** It exposes saved attempt and handoff details in the UI when present. This is a visibility correction and does not change provider dispatch or request payloads.
+- **PR #156/#300 — collapsed advanced diagnostics UI.** These intentionally reduced default visual clutter. PR #323 later ensured new evidence becomes visible when present. This UI history is not a Cloudflare execution conflict.
+- **PR #320 was closed unmerged as superseded by #321; PR #325 was closed unmerged because its token-field change was incorrect.**
+
+**Conclusion of the integration review:** the inspected merged PRs do not show a Groq/Cloudflare seat-binding collision, a handoff ordering conflict, or an incorrect Bridge PASS guard. The source-side Cloudflare execution produced no usable text; PR #321/#322 then correctly prevented that absence from being represented as a successful handoff. The actionable model-specific correction is the GLM-4.7 thinking-budget control in PR #324, while the missing HTTP/failure-code evidence is corrected for future diagnosis. The exact historical provider-side failure subtype remains unproven.
+
+## 4. Corrected implementation
 
 PR #324: https://github.com/Mamoussa1966/free-chat-app/pull/324  
 Feature head: `3369d980031f6a7c2d72b39a83b2c238850f948a`  
@@ -37,13 +52,13 @@ Changes:
 
 Unchanged controls: `max_completion_tokens` remains the correct field for this model contract; `options.rejectIfBusy=true`, exact model allowlist, pinned official endpoint, account-bound Workers Free gate, bounded timeout, no retry, no alternate model, and no paid fallback remain intact.
 
-## 4. Superseded incorrect proposal
+## 5. Superseded incorrect proposal
 
 PR #325 proposed replacing `max_completion_tokens` with `max_tokens`. That proposal was incorrect for the targeted Cloudflare GLM-4.7-Flash contract; Cloudflare's model documentation marks `max_tokens` deprecated in favor of `max_completion_tokens`. PR #325 was closed without merge and annotated as superseded by PR #324.
 
 PR #325: https://github.com/Mamoussa1966/free-chat-app/pull/325
 
-## 5. Acceptance evidence
+## 6. Acceptance evidence
 
 PR #324 exact-head checks:
 - AI Council CI #50044385993: SUCCESS (full regression and release candidate/ZIP/SHA verification).
@@ -61,7 +76,7 @@ Exact Production merge SHA `4b6525aa65c6bd415f80e630f1e3c930276738ae`:
 - Voice virtual-microphone #50046278870: SUCCESS.
 - Hosted Streamlit runtime identity #50046278945: IN PROGRESS at this snapshot. It must prove exact live Git HEAD and complete source bundle before a live runtime PASS is claimed.
 
-## 6. Remaining functional acceptance boundary
+## 7. Remaining functional acceptance boundary
 
 No new Cloudflare or Groq provider inference request was made by this PR, CI, or the production acceptance workflows. The actual post-fix Cloudflare generation and Cloudflare→Groq handoff therefore remain `NOT_PROVEN`. A future controlled request must show:
 - Cloudflare returns non-empty text and the exact expected model identity.
@@ -71,6 +86,6 @@ No new Cloudflare or Groq provider inference request was made by this PR, CI, or
 
 The original request remains a historical failure and cannot be retroactively converted to PASS.
 
-## 7. Safety and scope
+## 8. Safety and scope
 
 Strict $0 preserved. No provider API calls, paid operations, retries, model fallback, secret/credential edits, Cloudflare account or Worker setting changes, billing/permission changes, DNS/TLS changes, traffic changes, or production database/Auth/RLS mutations were performed. Production code changed only through the owner-authorized PR #324 merge. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO is unchanged.
