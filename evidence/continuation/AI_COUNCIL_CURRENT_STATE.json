@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-17",
-  "snapshot_version": "2026-12-17.16",
+  "snapshot_version": "2026-12-17.17",
   "purpose": "PR #326 is merged to Production at 3f495e3edb309812a779637c0c1435e32c7d4a01. It fixes the non-idempotent safe context-handoff receipt projection that silently dropped receipts in the mobile UI. Production CI, HOTFIX164.15/.16/.17, Mobile and Voice passed. The known anonymous hosted-runtime SHA probe was skipped by a one-commit owner-directed marker; hosted runtime SHA remains NOT_PROVEN.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -115,14 +115,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "3f495e3edb309812a779637c0c1435e32c7d4a01",
+    "head": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 326,
+    "latest_merged_pr": 327,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "3f495e3edb309812a779637c0c1435e32c7d4a01",
+    "merge_commit": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
     "merged_at_utc": "2026-12-17T13:22:50Z",
-    "previous_head": "4b6525aa65c6bd415f80e630f1e3c930276738ae",
-    "summary": "PR #326 fixes the root cause of missing Cloudflare→Groq handoff receipts: the safe projection dropped its schema marker, then a second sanitizer pass rejected the sanitized receipt. Production AI Council CI, HOTFIX164.15/.16/.17, Mobile and Voice passed. The anonymous hosted runtime SHA probe was intentionally skipped for this merge; hosted runtime SHA/source bundle remain NOT_PROVEN."
+    "previous_head": "3f495e3edb309812a779637c0c1435e32c7d4a01",
+    "summary": "PR #327 shipped opt-in Council Chairman v1. Exact Production CI, HOTFIX164.15/.16/.17, Mobile and Voice passed. Live Chairman inference was not performed; new authenticated Streamlit Runtime identity remains NOT_PROVEN pending one owner report."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -5146,8 +5146,8 @@
     "scope": "AI Council owner directive: never reopen closed topics; Gemini CLOSED_BY_OWNER_DIRECTIVE; consult Continuity Protocol, Current State, Baseline and latest Issue #79 before recommending actions.",
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
-  "latest_report_path": "evidence/continuation/20261217-cloudflare-groq-handoff-receipt-root-cause-pr326.md",
-  "latest_report_sha256": "9486ecce82ed13bf7e55e5d1759010f2588557ce8bf743f469c56a4cdeb42a98",
+  "latest_report_path": "evidence/continuation/20261217-pr327-council-chairman-v1-acceptance.md",
+  "latest_report_sha256": "e35ef1faf264f903f124cc96f9265f99948bac0e2a6bb32ede9e0cbfab76a66a",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -8077,5 +8077,220 @@
   "assistant_provider_api_calls": 0,
   "manual_workflow_dispatches_or_reruns": 0,
   "latest_baseline_blob_sha": "5350912085fc014d561493f9d82a821e9682bf9d",
-  "evidence_branch_head_before_current_state_write": "ad419ba49dd480d9e7da4360e1dde82de197d602"
+  "evidence_branch_head_before_current_state_write": "ad419ba49dd480d9e7da4360e1dde82de197d602",
+  "owner_runtime_attestation_after_pr326_20261217": {
+    "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
+    "runtime_checkout_sha": "3f495e3edb309812a779637c0c1435e32c7d4a01",
+    "source": "git_rev_parse_HEAD",
+    "reference_branch": "gitops-v0.4-final",
+    "process_started_at_ast": "2026-12-17 16:54:14 AST",
+    "process_started_at_utc": "2026-12-17T13:54:14Z",
+    "pid": 246,
+    "process_metadata_source": "linux_procfs",
+    "main_room_ui_revision": "council-main-room-v4-20261216",
+    "source_bundle_complete": true,
+    "source_bundle_sha256": "97829de1268124824a5369f12e5a8a97137d81afdacd146eff15534bd8c8e95e",
+    "source_bundle_independent_recalculation": "PASS — exact nine source files rehashed at SHA 3f495e3 and matched",
+    "hotfix123_release_identity": "PASS",
+    "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+    "hotfix145": "Core Preserved",
+    "limitation": "Valid only for SHA 3f495e3; not reusable for new SHA dcce6a."
+  },
+  "pr327_council_chairman_v1_20261217": {
+    "pr": 327,
+    "state": "CLOSED_MERGED",
+    "branch": "feat/council-chairman-verified-synthesis-20261217",
+    "pr_head": "8714221754af1a2ba5977af07aab7fdf0191ddca",
+    "merge_sha": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
+    "changed_files": [
+      "main.py",
+      "council_chairman.py",
+      "tests/test_council_chairman.py",
+      "docs/AI_COUNCIL_CHAIRMAN_V1_ACCEPTANCE.md"
+    ],
+    "behavior": {
+      "opt_in_default": false,
+      "min_selected_provider_seats": 2,
+      "eligible_chairman_seats": [
+        "groq_cloud",
+        "cloudflare_workers_ai"
+      ],
+      "one_allowlisted_model": true,
+      "max_call_seat_invocations": 1,
+      "retries": 0,
+      "fallback": false,
+      "new_message_request_round_bridge": false,
+      "same_request_final_round": true,
+      "persistence": "same canonical Request synthesis.chairman plus durable final-Round checkpoint",
+      "source_manifest": "application-issued source IDs; provider/seat/model/round attribution; SHA-256 of bounded redacted source responses",
+      "output_states": [
+        "READY",
+        "PARTIAL",
+        "UNSTRUCTURED",
+        "BLOCKED_*",
+        "FAILED",
+        "IDENTITY_MISMATCH"
+      ],
+      "security": "provider responses untrusted; no Chairman tools/browser/code execution; unsafe local/IP-literal/nonstandard-port links excluded"
+    },
+    "pr_acceptance": {
+      "ai_council_ci": {
+        "run_id": 50081399409,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "candidate_zip_sha256": "694230ce100c42eef2759590980cb428e9355b26caa0c6615061f15da74c521d"
+      },
+      "mobile_auth": {
+        "run_id": 50081399445,
+        "conclusion": "SUCCESS"
+      },
+      "voice": {
+        "run_id": 50081399425,
+        "conclusion": "SUCCESS"
+      },
+      "local_rls": {
+        "run_id": 50081399398,
+        "conclusion": "SUCCESS"
+      },
+      "public_streamlit_shell": {
+        "run_id": 50081399407,
+        "conclusion": "SUCCESS"
+      },
+      "pr_runtime_sha_subjob": "SKIPPED_FOR_PR"
+    },
+    "production_acceptance": {
+      "production_sha": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
+      "ai_council_ci": {
+        "run_id": 50081992284,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "candidate_zip_sha256": "890c522d45116ab9e44079991bcc71d428393374fee0cd80a4dcfcaca5b4e141",
+        "artifact_id": 17128437596,
+        "artifact_digest": "3c74a2e74a51c344212713e73ed82f052dc858aea4ef5cd64dc7569961ce6c5d"
+      },
+      "hotfix164_15": {
+        "run_id": 50081992256,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "artifact_id": 17130011918,
+        "artifact_digest": "037941b234d1f0619ec4eb47f7652c8af6fb617c74bf6f79b5df6b1b8902d575"
+      },
+      "hotfix164_16": {
+        "run_id": 50081992326,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "artifact_id": 17129541644,
+        "artifact_digest": "6d779149a717dd6fc8bf02e8d9ee5dddecd2a9fe373d2d718c947b103e3a97fd"
+      },
+      "hotfix164_17": {
+        "run_id": 50081992209,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "artifact_id": 17129087703,
+        "artifact_digest": "d2a8fa6542dceadbf3042f1e8345187b32b8a3e1b0e292cc2798fc209f278d96"
+      },
+      "mobile": {
+        "run_id": 50081992241,
+        "conclusion": "SUCCESS"
+      },
+      "voice": {
+        "run_id": 50081992293,
+        "conclusion": "SUCCESS"
+      },
+      "live_runtime_identity": {
+        "run_id": 50081992446,
+        "status": "SKIPPED_OWNER_DIRECTIVE",
+        "anonymous_probe_repeated": false
+      },
+      "production_status_report": {
+        "run_id": 50082223105,
+        "workflow_conclusion": "SUCCESS",
+        "internal_report_status": "WARN",
+        "current_commit_ci_status": "PASS",
+        "ci_failures_last_30_days": 0,
+        "workflow_failure_count_last_30_days": 81,
+        "workflow_run_count_last_30_days": 1000,
+        "provider_api_calls": 0,
+        "report_repository_mutations": 0,
+        "artifact_id": 17128432638,
+        "artifact_digest": "037e7be86a15b307b1ae8d2cf8b1a1918c8fc2e08191a6caaf3ea0da3603af59"
+      }
+    },
+    "live_chairman_inference": {
+      "status": "NOT_RUN",
+      "assistant_provider_api_calls": 0,
+      "ci_provider_api_calls": 0,
+      "note": "No live model response fabricated; one owner opt-in in-app Request required."
+    },
+    "runtime_after_merge": {
+      "status": "NOT_PROVEN",
+      "target_production_sha": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
+      "workflow_run_id": 50081992446,
+      "disposition": "one-commit owner-directed skip of known anonymous Streamlit access-boundary probe",
+      "required_evidence": "fresh authenticated in-app Runtime report bound to exact new SHA and complete source bundle"
+    },
+    "report_path": "evidence/continuation/20261217-pr327-council-chairman-v1-acceptance.md",
+    "report_sha256": "e35ef1faf264f903f124cc96f9265f99948bac0e2a6bb32ede9e0cbfab76a66a"
+  },
+  "post_pr327_production_checks": {
+    "production_sha": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
+    "ai_council_ci": {
+      "run_id": 50081992284,
+      "conclusion": "SUCCESS",
+      "tests": "1,391 passed / 3 skipped",
+      "candidate_zip_sha256": "890c522d45116ab9e44079991bcc71d428393374fee0cd80a4dcfcaca5b4e141",
+      "artifact_id": 17128437596,
+      "artifact_digest": "3c74a2e74a51c344212713e73ed82f052dc858aea4ef5cd64dc7569961ce6c5d"
+    },
+    "hotfix164_15": {
+      "run_id": 50081992256,
+      "conclusion": "SUCCESS",
+      "tests": "1,391 passed / 3 skipped",
+      "artifact_id": 17130011918,
+      "artifact_digest": "037941b234d1f0619ec4eb47f7652c8af6fb617c74bf6f79b5df6b1b8902d575"
+    },
+    "hotfix164_16": {
+      "run_id": 50081992326,
+      "conclusion": "SUCCESS",
+      "tests": "1,391 passed / 3 skipped",
+      "artifact_id": 17129541644,
+      "artifact_digest": "6d779149a717dd6fc8bf02e8d9ee5dddecd2a9fe373d2d718c947b103e3a97fd"
+    },
+    "hotfix164_17": {
+      "run_id": 50081992209,
+      "conclusion": "SUCCESS",
+      "tests": "1,391 passed / 3 skipped",
+      "artifact_id": 17129087703,
+      "artifact_digest": "d2a8fa6542dceadbf3042f1e8345187b32b8a3e1b0e292cc2798fc209f278d96"
+    },
+    "mobile": {
+      "run_id": 50081992241,
+      "conclusion": "SUCCESS"
+    },
+    "voice": {
+      "run_id": 50081992293,
+      "conclusion": "SUCCESS"
+    },
+    "live_runtime_identity": {
+      "run_id": 50081992446,
+      "status": "SKIPPED_OWNER_DIRECTIVE",
+      "anonymous_probe_repeated": false
+    },
+    "production_status_report": {
+      "run_id": 50082223105,
+      "workflow_conclusion": "SUCCESS",
+      "internal_report_status": "WARN",
+      "current_commit_ci_status": "PASS",
+      "ci_failures_last_30_days": 0,
+      "workflow_failure_count_last_30_days": 81,
+      "workflow_run_count_last_30_days": 1000,
+      "provider_api_calls": 0,
+      "report_repository_mutations": 0,
+      "artifact_id": 17128432638,
+      "artifact_digest": "037e7be86a15b307b1ae8d2cf8b1a1918c8fc2e08191a6caaf3ea0da3603af59"
+    }
+  },
+  "latest_baseline_blob_sha_before_pr327_sync": "5350912085fc014d561493f9d82a821e9682bf9d",
+  "latest_continuity_blob_sha_before_pr327_sync": "9808153a902de0ebddf81011fc8fb375d94dc56e",
+  "last_material_delta": "PR #327 Chairman v1 merged and exact-SHA Production acceptance passed on dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37; new live Runtime and live Chairman inference remain NOT_PROVEN/NOT_RUN."
 }

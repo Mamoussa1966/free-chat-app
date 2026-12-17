@@ -1053,3 +1053,17 @@ SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-g
 - Do not reopen PR #285/#286 or rerun the anonymous runtime probe just to obtain a PASS. Do not alter Streamlit sharing/privacy/Auth, account permissions, or access settings. Use only existing authenticated owner in-app runtime identity evidence or another supported read-only path if such evidence is made available.
 - This hosting access-boundary failure is not evidence that PR #324's provider fix is wrong and is not an AI provider result. Live post-fix Cloudflare→Groq handoff remains NOT_PROVEN until a controlled real request meets the existing receipt acceptance rule.
 - Strict $0, no provider requests, no secrets/account/Worker/traffic/billing/permissions/DNS/TLS or production-data changes. No workflow rerun/dispatch.
+
+
+---
+
+## 2026-12-17 — PR #327 Council Chairman v1 production acceptance
+
+- PR #327 merged at Production SHA `dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37`; see the authoritative Baseline addendum and `evidence/continuation/20261217-pr327-council-chairman-v1-acceptance.md`.
+- Chairman v1 is opt-in/off by default; requires at least two selected seats and one already-selected, currently eligible Groq Cloud or Cloudflare Workers AI seat. One exact allowlisted model, at most one adapter call, no retry/fallback. It executes within the existing final Round and saves to the same Request and durable checkpoint.
+- PR and exact Production checks passed: AI Council CI, HOTFIX164.15/.16/.17, Mobile, Voice, local RLS on PR. Full regression: 1,391 passed / 3 skipped. No provider inference was performed by CI.
+- Do not infer live inference or factual verification from CI. Live Chairman response remains NOT_RUN until one owner-triggered in-app Request is performed under existing free-policy gates.
+- Do not repeat the anonymous Streamlit runtime probe. It was skipped for this single commit using the existing owner-directed marker. Previous owner Runtime attestation for SHA `3f495e3...` cannot attest new SHA `dcce6a...`; require one fresh authenticated in-app Runtime block for the new SHA, ideally alongside the one Chairman result in the same session.
+- Production status report internal WARN is rolling historical context; current commit CI PASS and zero current-commit CI failures in last 30 days. Do not classify it as a current feature regression.
+- No assistant/PR/CI provider API calls or paid operations; no secrets, Cloudflare, billing, permissions, DNS/TLS, Production Auth/RLS/database/data or Android APK changes. G9 CLOSED and PUBLIC BETA — GO unchanged.
+- P0 Chairman v1 is complete at code/CI/Production-source level. Existing Phase 6 remains; specialist templates, broader research integration, benchmark suite and usage/feedback analytics are later roadmap work.
