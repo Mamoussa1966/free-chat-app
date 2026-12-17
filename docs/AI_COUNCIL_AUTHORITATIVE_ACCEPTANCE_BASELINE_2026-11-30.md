@@ -13513,3 +13513,47 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 - Current State operational index was updated after this merge; it preserves earlier historical records and adds a scoped PR #335 post-merge acceptance item. It is subordinate to this Baseline and the latest Issue #79 comment.
 
 **Acceptance boundary:** code correction, merge, exact Production source, post-merge automation and public Runtime Identity are PASS. The one post-merge live Gemini + Cloudflare participants / Groq Chairman-only functional request remains NOT RUN / NOT PROVEN; do not report overall functional closure until that same-Request/final-Round result exists.
+
+
+---
+
+## 2026-12-18 — PR #336 Chairman v3 source-grounded comparison — Production merge
+
+**Disposition at record time: MERGED / EXACT PRODUCTION HEAD VERIFIED / POST-MERGE CI AND COMPANION ACCEPTANCE PASS / HOSTED RUNTIME IDENTITY STILL IN PROGRESS / NEW CHAIRMAN v3 LIVE REQUEST REQUIRED.**
+
+- PR #336: https://github.com/Mamoussa1966/free-chat-app/pull/336 — CLOSED / MERGED by Squash.
+- Feature branch: `fix/chairman-verbatim-evidence-comparison-20261218`; tested feature head `011042785eb4bb415c8472f4d6fbe9132d9fbd4d`.
+- Previous Production SHA: `02ff2eb48c9b6260451fc2616ae77c21fc88102e`.
+- Squash merge SHA and direct `gitops-v0.4-final` branch HEAD: `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
+- Four changed files: `council_chairman.py`, `main.py`, `tests/test_council_chairman.py`, `docs/AI_COUNCIL_CHAIRMAN_V2_ACCEPTANCE.md`.
+- Chairman strict envelope changed to `ai-council-chairman/v3`. It requires verbatim source excerpts locally checked against the exact response text; complete per-source coverage for every comparison row; explicit `ADDRESSED` / `NOT_ADDRESSED` / `UNCLEAR`; one quality assessment for every source; and a literal excerpt for incoherence flags. The UI renders finding quotes, comparison rows and source-quality evidence.
+- Six focused regression/UI tests cover fabricated/paraphrased quotes, `NOT_ADDRESSED`, missing participants, quality quote evidence, multiline quote normalization and visible finding-level citations.
+- The same Groq-only single-call strict-schema Chairman path, existing Free/model gate, no retry/fallback, $0 policy and all closed acceptance gates remain unchanged.
+
+### Exact Production checks
+- AI Council CI #50180140613: SUCCESS on exact Production SHA — **1,426 passed / 3 skipped / 0 failed**. Production Core, frozen provider identity, HOTFIX164.30 identity, release ZIP round-trip and SHA-256 sidecar all PASS.
+- CI candidate ZIP SHA-256: `745e15177e9b9d033ca0b5f6f5b36c51ae1b2c6fcb590c61115133563a9a7563`.
+- Artifact: `HOTFIX164.30-automation-foundation-50180140613-1`, ID `17173398990`, size `4,556,549` bytes, artifact SHA-256 `a642025ed9e057b81c411636a6ee369b8cddc685779b522f2a26308611abc792`.
+- HOTFIX164.15 #50180140579, HOTFIX164.16 #50180140666 and HOTFIX164.17 #50180140720: SUCCESS. HOTFIX164.15 release-publication job SKIPPED by normal automatic-push condition; no public release is claimed.
+- Mobile UI #50180140705 and Voice #50180140628: SUCCESS on exact Production SHA.
+- Isolated local Supabase RLS #50179742761: SUCCESS on exact PR head `011042785eb4bb415c8472f4d6fbe9132d9fbd4d`. Local-only stack; no Production DB/Auth/RLS mutation.
+
+### Hosted Runtime Identity boundary
+- Runtime Identity workflow #50180140653 targets exact Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
+- At this record cutoff, the deployed Streamlit Git HEAD/source bundle probe still reports `IN_PROGRESS`. No completed payload is available. Runtime SHA match is therefore `NOT_PROVEN_AT_SNAPSHOT`, not PASS or FAIL. The PR-time public shell test does not replace post-merge Runtime Identity.
+
+### Owner-supplied PR #335 functional output and v3 boundary
+- The owner supplied the in-app Request `6f2477021ea546989f023fc7fc4852a8`, Round 1: Gemini SUCCESS with validated Google `modelVersion=gemini-3.5-flash-lite`; Cloudflare Workers AI SUCCESS with `@cf/zai-org/glm-4.7-flash`; Groq Chairman `openai/gpt-oss-20b` COMPLETED from both. Groq as an ordinary participant was `NOT_EXECUTED`, consistent with Chairman-only use.
+- This satisfies the prior PR #335 / Chairman v2 same-Request output-shape evidence supplied by the owner. The Request record does not include a runtime SHA; its PR #335 Runtime Identity evidence was separate and bound to `02ff2eb48c9b6260451fc2616ae77c21fc88102e`.
+- That V2-era request does not validate v3. Once Runtime Identity workflow #50180140653 has a final PASS on `d8c9502a...`, obtain exactly one NEW in-app request with Gemini + Cloudflare as ordinary participants and Groq Chairman-only. Preserve the same Request ID and safe diagnostics. The expected v3 behavior is a `NOT_ADDRESSED` row where Cloudflare omitted a topic such as beach nourishment, exact quoted evidence for garbled text, and complete participant coverage in every comparison row.
+
+### Governance / cost boundaries
+- No assistant provider API calls or live inference; no paid operations.
+- No secrets/provider configuration/model allowlist/billing/permissions/Cloudflare Worker-account-route-traffic/DNS-TLS/Supabase Production DB/Auth/RLS/Android/APK changes.
+- No manual workflow dispatch or rerun. All post-merge workflows were automatic push-triggered checks.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner `PUBLIC BETA — GO` unchanged.
+- Standalone report: `evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md`; SHA-256: `edbc44def5f445046e955e2c48945423b90b61fc6808661ffc654e7cf40995a0`; sidecar: `evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md.sha256`.
+- Current State updated on evidence branch `evidence/acceptance/20261218-pr336-chairman-v3-production`.
+- Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824333417.
+
+**Acceptance boundary:** code implementation, merge, exact Production HEAD, post-merge CI and the listed companion checks are PASS. The hosted Runtime Identity and the new Chairman v3 live functional Request are not yet closed; do not report overall v3 functional closure until both are evidenced.
