@@ -20,7 +20,7 @@ SCHEMA = "ai-council-chairman/v2"
 MAX_SOURCES = 8
 MAX_SOURCE_CHARS = 4_000
 MAX_TASK_CHARS = 12_000
-MAX_OUTPUT_CHARS = 16_000
+MAX_OUTPUT_CHARS = 40_000
 MAX_LIST_ITEMS = 12
 MAX_ITEM_CHARS = 1_200
 _VALID_CONFIDENCE = {"LOW", "MODERATE", "HIGH"}
@@ -312,8 +312,8 @@ def _clean_key_findings(value: Any) -> tuple[list[dict], bool]:
             "source_ids": _clean_string_list(raw_source_ids),
             "evidence_status": evidence_status if evidence_status in _VALID_EVIDENCE_STATUSES else "NOT_ESTABLISHED",
         })
-    if not cleaned:
-        valid = False
+    # An empty key_findings array is valid when the supplied responses do not
+    # support a discrete factual finding; uncertainty is reported separately.
     return cleaned, valid
 
 
@@ -395,7 +395,10 @@ def parse_council_chairman_output(raw_output: Any, source_manifest: Any) -> dict
         if not isinstance(raw_items, list) or not all(isinstance(item, str) for item in raw_items):
             values_valid = False
             continue
-        result[field] = _clean_string_list(raw_items)
+        cleaned_items = _clean_string_list(raw_items)
+        if len(cleaned_items) != len(raw_items) or any(not item.strip() for item in raw_items):
+            values_valid = False
+        result[field] = cleaned_items
 
     findings, findings_valid = _clean_key_findings(data.get("key_findings"))
     result["key_findings"] = findings
