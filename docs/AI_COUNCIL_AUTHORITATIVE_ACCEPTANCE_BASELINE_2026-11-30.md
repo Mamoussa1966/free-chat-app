@@ -12821,3 +12821,10 @@ This establishes a mandatory procedural control; it is not a claim that a langua
 Standalone record: `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md`.
 SHA-256: `44b047c08fca1b86e9c8c20296855d07cf95471f171489322504db15afad4907`.
 SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256`.
+
+
+### Issue #79 synchronization — owner closed-topic directive (2026-12-17)
+
+- Matching latest owner-governance checkpoint: [Issue #79 comment #7792486080](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080).
+- The matching Current State snapshot is `2026-12-17.3`; it carries `closed_topic_registry`, Gemini's superseding owner-directed closure, automation update IDs, report path and SHA-256.
+- Standalone report SHA-256: `44b047c08fca1b86e9c8c20296855d07cf95471f171489322504db15afad4907`; sidecar at `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256`.
