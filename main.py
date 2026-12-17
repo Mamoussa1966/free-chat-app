@@ -539,6 +539,18 @@ class SharedContextBridge:
                 raw = raw.replace(value, "[REDACTED_BRIDGE_VALUE]")
         base = BRIDGE_WRITE_PATTERN.sub(lambda m: f"BRIDGE_WRITE: {m.group(1).strip()} = [REDACTED_BRIDGE_VALUE]", raw)
         base = re.sub(r"(?im)^(\s*Value:\s*).+$", r"\1[REDACTED_BRIDGE_VALUE]", base)
+        # Treat explicit or malformed Bridge protocol markers in provider prose as
+        # private transaction material. Ordinary answers remain shareable, but a
+        # Bridge write-shaped assignment must fail closed before any Gemini prompt.
+        bridge_write_attempt_present = bool(
+            re.search(r"(?im)^\\s*BRIDGE_WRITE\\s*:", raw)
+            or re.search(r"\\bBRIDGE_[A-Z0-9_]+\\s*=", raw, re.IGNORECASE)
+        )
+        base = re.sub(
+            r"(?i)\\b(BRIDGE_[A-Z0-9_]+)\\s*=\\s*([^\\r\\n]+)",
+            r"[REDACTED_BRIDGE_KEY] = [REDACTED_BRIDGE_VALUE]",
+            base,
+        )
         # HOTFIX123: the target prompt receives only a context-safe capability
         # projection.  Neither the bridge key (for example BRIDGE_RESULT) nor
         # its value is exposed to Gemini.  The application owns the target-side
@@ -549,7 +561,10 @@ class SharedContextBridge:
         # Previously, the mere presence of any prior agent output activated the
         # capability-only projection, silently dropping ordinary context for Gemini.
         bridge_private_context = bool(
-            self.strict_live_source or self.application_owned_test or self._values
+            self.strict_live_source
+            or self.application_owned_test
+            or self._values
+            or bridge_write_attempt_present
         )
         if bridge_private_context:
             capability = (
