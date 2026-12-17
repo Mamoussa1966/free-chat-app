@@ -157,7 +157,7 @@ BUILTIN_SEATS = (
     Seat("deepseek", "DeepSeek", "🔑 DeepSeek", ("DEEPSEEK_API_KEY",), ("DEEPSEEK_FREE_MODELS",), "https://api.deepseek.com/chat/completions", "deepseek_chat", 7),
     Seat(GROQ_CLOUD_KEY, "Groq Cloud", "🔑 Groq Cloud", ("GROQ_API_KEY",), ("GROQ_FREE_MODELS",), GROQ_CLOUD_ENDPOINT, "chat_completions", 8),
 )
-# Compatibility alias: the six original first-class agents remain the canonical built-ins.
+# Compatibility alias: the original first-class agent seats retain their stable identities.
 SEATS = BUILTIN_SEATS
 
 def _load_extra_seats() -> Tuple[Seat, ...]:
@@ -220,7 +220,7 @@ def _load_extra_seats() -> Tuple[Seat, ...]:
             continue
         label = str(item.get("label") or f"🔑 {name}").strip()[:80]
         # Reserve room slot 6 for the human operator. Dynamic agents therefore
-        # begin at room slot 8, after the DeepSeek seat 7.
+        # begin at room slot 9, after DeepSeek (7) and Groq Cloud (8).
         result.append(Seat(key, name[:80], label, credential_names[:5], model_names[:5], endpoint[:500], kind, 9 + len(result)))
     return tuple(result)
 
