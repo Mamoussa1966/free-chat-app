@@ -13137,3 +13137,22 @@ No live multi-provider acceptance test was repeated; the previously closed Groq 
 - The prior Cloudflare `NO_RESPONSE` two-seat request remains NOT_VERIFIABLE for source-output handoff; no validated Cloudflare output existed to pass to Groq. The new receipts apply only to future requests after the new source is live; they do not retroactively alter history.
 - Strict $0 preserved. No assistant provider inference/API calls, manual workflow dispatch/reruns, Worker/traffic/secret/credential/permission/billing/DNS/TLS, Production DB/Auth/RLS/data or APK mutations occurred. Owner decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS are unchanged.
 - Independent report: `evidence/continuation/20261217-shared-context-handoff-production-acceptance.md`; SHA-256 `26e42473df3927f63f1d356eadfec41bdd22ba1697e3975d41d8b4b5cc944dcd`; sidecar `evidence/continuation/20261217-shared-context-handoff-production-acceptance.md.sha256`.
+
+
+## 2026-12-17 — Provider diagnostics visibility correction (PR #323)
+
+PR #323 was squash-merged to protected Production `gitops-v0.4-final` at `99298315c5c762060a5816862b390007524e4700` (previous HEAD `7d03c8defba1e5ffdbc22d4178b830e85b595777`).
+
+Root cause: PR #156 and PR #300 intentionally collapsed advanced diagnostics to reduce UI clutter; PR #319 and PR #321 subsequently added attempt telemetry and shared-context handoff receipts inside the same per-seat `تفاصيل آخر تنفيذ` expander, which remained collapsed by default. The existing mobile UX test explicitly required that collapsed behavior and did not assert visibility when diagnostic data existed. The PR #321 receipt renderer also omitted `target_prepared_payload_verified` and `target_transport_attempt_status` from visible output. PR #317 (Groq seat/Cloudflare slot placement), PR #318 (Cloudflare release hold removal), and PR #322 (anti-false-positive handoff PASS guard) were reviewed; no transport identity or seat-binding conflict was found in those changes.
+
+PR #323 now automatically opens per-seat execution details only when telemetry/receipts exist, keeps no-diagnostic cards collapsed, explicitly renders all five attempt fields (Classification, HTTP Status, Execution Time, Cascade Action, Retryable) and all seven handoff fields (source_output_available, source_output_in_target_payload, target_shared_context_in_prepared_payload, target_prepared_payload_verified, target_transport_attempt_status, target_http_status_code, handoff_status), and adds UI integration/regression tests. The projection remains allowlisted; no raw payloads, prompts, credentials, or provider errors are exposed.
+
+Acceptance: PR-head CI #50025468362 PASS (1,376 passed / 3 skipped); phone viewport #50025468224, Voice #50025468240, public Streamlit shell #50025468257, Auth browser acceptance #50025468224 all SUCCESS; isolated local RLS #50025468241 subsequently SUCCESS. Exact Production merge-SHA CI #50025818827 PASS (1,376 passed / 3 skipped, release ZIP/SHA validation PASS); HOTFIX164.15 #50025818753, HOTFIX164.16 #50025818841, phone viewport #50025818839 and Voice #50025818757 SUCCESS. Exact hosted Streamlit SHA/source-bundle workflow #50025819597 remains IN_PROGRESS at this checkpoint; no hosted runtime PASS is claimed yet.
+
+Historical request `aceb580feba1465c8ff65908f9fd176d` remains NOT_VERIFIABLE for a successful Cloudflare→Groq output handoff. It predates deployment of PRs #319/#321/#322, so those new telemetry/receipt fields could not have been persisted on that request. PR #323 cannot retroactively reconstruct them; no provider replay was made or requested. New requests after deployment will show saved safe telemetry and receipts automatically when available.
+
+Strict $0 preserved. No assistant provider API calls, new provider requests, secret/configuration changes, Worker/account/traffic changes, billing/permission changes, or Production database/Auth/RLS mutations. PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged.
+
+Independent report: `evidence/continuation/20261217-provider-diagnostics-visibility-fix.md`  
+SHA-256: `b9c2424f84ffac3476b2b1c073a0447c8f914ae231fe5297a1279c58d6ad996e`  
+Sidecar: `evidence/continuation/20261217-provider-diagnostics-visibility-fix.md.sha256`
