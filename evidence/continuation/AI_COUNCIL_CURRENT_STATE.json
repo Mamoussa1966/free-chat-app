@@ -6960,7 +6960,7 @@
     }
   },
   "latest_issue_79_comment_before_snapshot": 7768239696,
-  "latest_evidence_sync_commit": "084b8d0064af0f92b1d7fbcf80f449784dde5852",
+  "latest_evidence_sync_commit": "b14328a332da3fb3c11124d267f6b6840dcc368f",
   "latest_governance_issue_comment_id": 7792486080,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
   "weekly_roadmap_report": {
@@ -7190,11 +7190,11 @@
       "paid_operations": 0
     },
     "report_path": "evidence/continuation/pr317-groq-cloud-production-merge-20261217.md",
-    "report_sha256": "184fe1486b7ad5d25b70b28b0334b3252d2f866283602fae361db35a73c1969b",
+    "report_sha256": "8fb001ae3189140813630a40246d80c188840bd8f2d1b9687f3ea75d893d1b57",
     "report_sidecar_path": "evidence/continuation/pr317-groq-cloud-production-merge-20261217.md.sha256",
     "report_commit": "ca8582403298f92409b6b3fd6b1968642e81b4be",
-    "report_sidecar_commit": "9bb2859ff5f0096dfb2d71e2c7d21d341b169a37",
-    "baseline_update_commit": "084b8d0064af0f92b1d7fbcf80f449784dde5852",
+    "report_sidecar_commit": "db555a6273a6df9812e7c9d3096568243807b011",
+    "baseline_update_commit": "b14328a332da3fb3c11124d267f6b6840dcc368f",
     "issue_79_comment_id": 7793423693,
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7793423693",
     "production_source_merge": true,
@@ -7203,6 +7203,6 @@
     "repeat_policy": "Do not repeat successful CI/HOTFIX checks or recreate PR #317 absent relevant source/configuration change or concrete regression. Live Groq acceptance is a separate owner-directed scope."
   },
   "latest_groq_report_path": "evidence/continuation/pr317-groq-cloud-production-merge-20261217.md",
-  "latest_groq_report_sha256": "184fe1486b7ad5d25b70b28b0334b3252d2f866283602fae361db35a73c1969b",
+  "latest_groq_report_sha256": "8fb001ae3189140813630a40246d80c188840bd8f2d1b9687f3ea75d893d1b57",
   "groq_issue_79_comment_id": 7793423693
 }
