@@ -975,3 +975,34 @@ Keep owner decision PUBLIC BETA — GO and G9 CLOSED — PASS WITH RECORDED RESI
 
 Standalone governance report: `evidence/continuation/20261216-ai-council-continuity-rules-and-daily-automation-update.md`; SHA-256 `43322781baf7b8d55f15b7c5bf3bd4a1a84071cd583ae00a226e34a8accaa86b`.
 
+
+
+## 2026-12-17 — Owner override: closed topics are not to be reopened
+
+This is a superseding owner governance directive and applies to every continuation, report, roadmap, automation, recommendation and owner question.
+
+### General closure rule
+- A topic recorded as CLOSED, PASS, COMPLETED, ACCEPTED or OWNER-CONFIRMED remains closed. Do not reopen it, re-test it, re-request evidence, or present it as pending merely because an older historical paragraph, nested state field, assistant memory, automation prompt or stale report contains BLOCKED / NOT_RUN / PENDING wording.
+- Reconsideration is permitted only when the owner explicitly asks to reopen that exact topic, or new authoritative evidence establishes a concrete regression against the exact previously accepted scope.
+- Even with new contradictory evidence, first present the prior closure and the precise scope-matching evidence; preserve the old closure and wait for the owner's explicit direction before changing the status or creating work.
+- A new Production SHA by itself, unrelated failures, stale history, timestamps, incomplete data or unverified assumptions are not reopening grounds.
+- Before any proposed action or question, consult the closed-topic registry and owner-action ledger. Do not surface closed topics in routine reports unless an authorized reopening condition exists.
+- Preserve historical records as audit history; append a newer controlling disposition rather than deleting or rewriting the earlier record.
+
+### Gemini-specific owner instruction
+- The owner expressly instructed: do not reopen Gemini again; its results were already recorded.
+- Controlling follow-up disposition: **CLOSED_BY_OWNER_DIRECTIVE — DO_NOT_REOPEN_OR_SURFACE_AS_PENDING**.
+- Earlier Gemini snapshots that contain BLOCKED / NOT_RUN / key-rotation / secret-binding / preflight / inference instructions are historical audit context only. They must not be proposed as current blockers, next steps, tests, requests, setup work or roadmap items.
+- Do not mention Gemini in routine status reports or propose AI Studio, key, secret, preflight, inference, model-selection or provider work unless the owner explicitly requests reopening Gemini.
+
+### Automations
+- The existing read-only daily automation and weekly roadmap automation were both updated on 2026-12-17 to include this override. Their existing enabled states, schedules and timezones remain unchanged.
+- Daily automation ID: `6b13ea528fa081918aa532e69c381463`.
+- Weekly automation ID: `6b233a6ff1a481918cc89eccec6dc5e8`.
+
+### Assurance and scope
+This establishes a mandatory procedural control; it is not a claim that a language model can never make a future error. Future continuations must consult these controlling records and the automation instructions before surfacing any closed topic. This update is evidence/documentation-only. No Production source, deployment, APK, provider, credential, Cloudflare, secret, permission, billing, database, Auth/RLS, DNS/TLS, workflow or user-data mutation occurred; no test was rerun and no paid operation/provider call occurred.
+
+Standalone record: `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md`.
+SHA-256: `80b9e8fd46848a411096d401e07065606fcc652f9ae1123a5b0b73f8348d0b1a`.
+SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256`.
