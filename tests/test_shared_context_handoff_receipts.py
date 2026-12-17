@@ -201,3 +201,77 @@ def test_malformed_handoff_rows_are_ignored():
             "not-a-record",
         ]
     }) == []
+
+
+def test_cloudflare_and_groq_adapters_return_transient_prepared_body_attestations(monkeypatch):
+    import providers
+
+    cases = [
+        (
+            providers.Seat(
+                "cloudflare_workers_ai",
+                "Cloudflare Workers AI",
+                "Cloudflare",
+                ("CLOUDFLARE_API_TOKEN",),
+                ("CLOUDFLARE_FREE_MODELS",),
+                providers.CLOUDFLARE_WORKERS_AI_ENDPOINT,
+                "cloudflare_workers_ai",
+                9,
+            ),
+            "@cf/zai-org/glm-4.7-flash",
+            "a" * 32,
+        ),
+        (
+            providers.Seat(
+                "groq_cloud",
+                "Groq Cloud",
+                "Groq",
+                ("GROQ_API_KEY",),
+                ("GROQ_FREE_MODELS",),
+                providers.GROQ_CLOUD_ENDPOINT,
+                "chat_completions",
+                8,
+            ),
+            "openai/gpt-oss-20b",
+            "",
+        ),
+    ]
+
+    for seat, model, account_id in cases:
+        def fake_setting(names):
+            if providers.CLOUDFLARE_ACCOUNT_ID_SETTING in names:
+                return account_id
+            return ""
+
+        def fake_candidates(_seat):
+            return (model,)
+
+        def fake_post(*args, **kwargs):
+            payload = {"messages": [{"role": "user", "content": "EXACT_PREPARED_PROMPT"}]}
+            payload_json = json.dumps(payload, sort_keys=True)
+            providers._RUNTIME_ATTESTATION_LOCAL.value = {
+                "payload_json": payload_json,
+                "payload_sha256": hashlib.sha256(payload_json.encode()).hexdigest(),
+                "prepared_request_verified": True,
+                "transport_boundary": "requests.PreparedRequest.body",
+                "transport_attempt_status": "HTTP_RESPONSE_RECEIVED",
+                "transport_response_received": True,
+                "transport_http_status_code": 200,
+            }
+            return {
+                "model": model,
+                "choices": [{"message": {"content": "provider response"}}],
+            }
+
+        monkeypatch.setattr(providers, "_setting", fake_setting)
+        monkeypatch.setattr(providers, "get_model_candidates_for_dispatch", fake_candidates)
+        monkeypatch.setattr(providers, "_post", fake_post)
+
+        result = providers.call_official(seat, "EXACT_PREPARED_PROMPT", model, "test-token", 2, None)
+
+        assert result["text"] == "provider response"
+        assert result["__runtime_attestation"]["prepared_request_verified"] is True
+        assert result["__runtime_attestation"]["payload_sha256"] == hashlib.sha256(
+            result["__runtime_attestation"]["payload_json"].encode()
+        ).hexdigest()
+        assert "authorization" not in result["__runtime_attestation"].get("payload_json", "").lower()
