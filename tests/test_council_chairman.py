@@ -476,7 +476,7 @@ def test_chairman_cloudflare_seat_is_blocked_from_claiming_strict_schema(monkeyp
         {"cloudflare_workers_ai": "test-credential"},
         {"cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",)}, None,
     )
-    assert result["status"] == "BLOCKED_STRUCTURED_OUTPUT_REQUIRES_GROQ_STRICT_SCHEMA"
+    assert result["status"] == "BLOCKED_STRUCTURED_OUTPUT_MODEL_NOT_SUPPORTED"
     assert result["invocation_count"] == 0
     assert calls == []
 
