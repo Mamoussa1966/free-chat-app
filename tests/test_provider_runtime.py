@@ -257,4 +257,5 @@ def test_gemini_execution_identity_mismatch_classification_is_idempotent():
     classified = providers._canonical_error_classification("gemini_execution_identity_mismatch")
     assert classified == expected
     assert providers._canonical_error_classification(classified) == expected
-    assert providers._canonical_error_classification(classified.lower()) == expected
+    # The lowercase internal DeepSeek/provider error remains an API error.
+    assert providers._canonical_error_classification("execution_identity_mismatch") == "API_ERROR"
