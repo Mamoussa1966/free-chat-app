@@ -42,7 +42,7 @@ PR-head:
 - Voice run #50025468240: SUCCESS.
 - Public Streamlit shell run #50025468257: SUCCESS.
 - Supabase Auth browser acceptance run #50025468224: SUCCESS.
-- The isolated local RLS run #50025468241 was still in progress at merge time; no database, Auth, or RLS source was changed by this UI-only PR.
+- The isolated local RLS run #50025468241 completed SUCCESS after merge; no database, Auth, or RLS source was changed by this UI-only PR.
 
 Exact Production merge SHA:
 - AI Council CI run #50025818827: SUCCESS, 1,376 passed / 3 skipped; release ZIP and SHA-256 validation succeeded.
@@ -54,6 +54,6 @@ Exact Production merge SHA:
 
 ## Historical request and safety boundary
 
-The owner-supplied request `aceb580feba1465c8ff65908f9fd176d` remains NOT_VERIFIABLE for a successful Cloudflare-to-Groq output handoff: Cloudflare returned `NO_RESPONSE`, so no validated source output was available to pass. The private application request record was not independently inspected. The UI fix does not replay the request or invent a receipt; it will display any already-persisted safe receipt/attempt telemetry associated with that request once the deployed UI is active.
+The owner-supplied request `aceb580feba1465c8ff65908f9fd176d` remains NOT_VERIFIABLE for a successful Cloudflare-to-Groq output handoff: Cloudflare returned `NO_RESPONSE`, so no validated source output was available to pass. The request was performed before PR #319/#321/#322 and their receipt/telemetry implementation were merged and deployed; therefore those diagnostics could not have been persisted on that historical request. PR #323 cannot retroactively reconstruct them, and no replay is authorized or needed for this UI fix. New requests after deployment will show the safe attempt telemetry and handoff receipt automatically when available.
 
 Strict $0 preserved. No assistant provider API calls, no new provider test requests, no secret/configuration changes, no Worker/account/traffic changes, no billing or permission changes, and no Production database/Auth/RLS mutations.
