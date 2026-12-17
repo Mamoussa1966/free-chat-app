@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-18",
-  "snapshot_version": "2026-12-18.2",
-  "purpose": "PR #336 Chairman v3 is merged to Production at d8c9502a829bbd3a95986b288db68e98cf9512d6. Exact Production CI/regression and companion post-merge UI/voice/HOTFIX checks passed (1,426 passed / 3 skipped). The post-merge hosted Runtime Identity check is still in progress at this snapshot; do not claim live Runtime SHA acceptance until it completes. The owner supplied the prior PR #335 same-Request Gemini + Cloudflare / Groq Chairman result; this does not validate Chairman v3. One new v3 functional Request remains after Runtime Identity passes. Strict $0, G9 closure and PUBLIC BETA GO unchanged.",
+  "snapshot_version": "2026-12-18.3",
+  "purpose": "PR #336 Chairman v3 merged to Production at d8c9502a829bbd3a95986b288db68e98cf9512d6. Exact Production CI/regression and companion UI/voice/HOTFIX checks passed (1,426 passed / 3 skipped). The hosted Runtime Identity workflow #50180140653 ultimately failed after 19 attempts with TimeoutError; /healthz returned HTTP 200/ok, but runtime SHA and source bundle remain NOT_PROVEN. One new Chairman v3 functional request is still required, but must wait for exact runtime identity proof. Strict $0, G9 closure, and PUBLIC BETA GO unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261218-pr336-chairman-v3-production",
@@ -124,7 +124,7 @@
     "merge_commit": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
     "merged_at_utc": "2026-12-17T23:08:55Z",
     "previous_head": "02ff2eb48c9b6260451fc2616ae77c21fc88102e",
-    "summary": "PR #336 Chairman v3 merged by Squash. Exact Production CI 1,426 passed / 3 skipped; HOTFIX164.15/.16/.17, Mobile and Voice exact-merge workflows passed. Isolated local RLS passed on feature head. Live Runtime Identity workflow #50180140653 is still IN_PROGRESS; do not claim hosted SHA match."
+    "summary": "PR #336 Chairman v3 source merge PASS; exact Production CI PASS (1,426 passed / 3 skipped); HOTFIX164.15/.16/.17, Mobile and Voice checks PASS. Public app health HTTP 200/ok. Post-merge hosted Runtime Identity check #50180140653 FAILED after 19 attempts with TimeoutError; live process SHA and source bundle NOT_PROVEN. No claim that the runtime is down or that its deployed SHA matches Production."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1647,7 +1647,7 @@
     "preserve_history_without_promoting_it_to_work": true,
     "gemini_followup_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING"
   },
-  "current_user_visible_summary": "PR #336 Chairman v3 merged to Production at d8c9502a829bbd3a95986b288db68e98cf9512d6. Exact Production CI passed 1,426 tests / 3 skipped; HOTFIX164.15/.16/.17, mobile UI and voice checks passed; isolated local RLS passed on feature head. Live Runtime Identity workflow #50180140653 is still in progress, so do not claim hosted SHA match yet. Owner supplied prior Request 6f2477021ea546989f023fc7fc4852a8 supports PR335/V2 same-request output shape but not v3. New v3 live Request remains after Runtime passes. $0, G9 CLOSED, PUBLIC BETA GO unchanged.",
+  "current_user_visible_summary": "PR #336 Chairman v3 merged to Production at d8c9502a829bbd3a95986b288db68e98cf9512d6. Exact Production CI passed 1,426 tests / 3 skipped; HOTFIX164.15/.16/.17, mobile UI and voice checks passed; isolated local RLS passed on feature head. Runtime Identity workflow #50180140653 ended FAILURE after 19 attempts with TimeoutError. Public /healthz returned HTTP 200/ok, but runtime SHA and source bundle are NOT_PROVEN. Owner Request 6f2477021ea546989f023fc7fc4852a8 is V2-era output evidence, not v3. One new v3 live Request remains on hold until exact read-only Runtime Identity proof. $0, G9 CLOSED, PUBLIC BETA GO unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1879,7 +1879,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7824333417,
+  "latest_issue_79_comment_id": 7824382849,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3493,7 +3493,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7824333417,
+  "latest_issue_comment_id": 7824382849,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5037,7 +5037,7 @@
   },
   "latest_task": {
     "key": "pr336_chairman_v3_source_grounded_production_20261218",
-    "status": "MERGED_PRODUCTION_CI_AND_COMPANION_CHECKS_PASS_RUNTIME_IDENTITY_IN_PROGRESS_V3_LIVE_FUNCTIONAL_PENDING",
+    "status": "MERGED_PRODUCTION_CI_PASS_RUNTIME_IDENTITY_TIMEOUT_NOT_PROVEN_V3_LIVE_FUNCTIONAL_PENDING",
     "completed_on": "2026-12-18",
     "pr": 336,
     "feature_head": "011042785eb4bb415c8472f4d6fbe9132d9fbd4d",
@@ -5051,8 +5051,8 @@
       "Isolated local RLS success on exact feature head",
       "Chairman v3 and UI code confirmed present on Production"
     ],
-    "runtime_boundary": "Hosted Runtime Identity run #50180140653 remains IN_PROGRESS; no runtime SHA/source-bundle PASS is claimed.",
-    "next_required_delta": "After runtime identity is confirmed, exactly one new owner-run in-app Request with Gemini + Cloudflare ordinary participants and Groq openai/gpt-oss-20b Chairman-only to validate Chairman v3 output. Request ID and safe diagnostics only. Do not replay old request or repeat broad CI.",
+    "runtime_boundary": "Hosted Runtime Identity workflow #50180140653 completed FAILURE after 19 attempts with RuntimeError/TimeoutError. Public /healthz was HTTP 200/status ok, but runtime_commit, runtime_commit_source, production_head_after and source bundle were NOT_PROVEN. This is not a confirmed application outage.",
+    "next_required_delta": "Do not rerun workflow #50180140653 blindly. First obtain one approved read-only live Runtime Identity observation for exact Production SHA d8c9502a829bbd3a95986b288db68e98cf9512d6. Only after exact runtime identity is proven, obtain one NEW Chairman v3 in-app Request with Gemini + Cloudflare ordinary participants and Groq openai/gpt-oss-20b Chairman-only. Request ID and safe diagnostics only. Do not reuse prior Request 6f2477021ea546989f023fc7fc4852a8.",
     "strict_zero_dollar": true,
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "owner_release_decision": "PUBLIC BETA — GO",
@@ -5065,9 +5065,11 @@
     "no_paid_operations": true,
     "manual_workflow_dispatches_or_reruns": 0,
     "report_path": "evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md",
-    "report_sha256": "edbc44def5f445046e955e2c48945423b90b61fc6808661ffc654e7cf40995a0"
+    "report_sha256": "31fec307d81a41a7bd002fb403a1ad23d592cdac91d64d8a955459add0694aa3",
+    "runtime_workflow_run_id": 50180140653,
+    "runtime_workflow_result": "FAILURE_TIMEOUT_19_ATTEMPTS_HEALTH_200_IDENTITY_NOT_PROVEN"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824333417",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824382849",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5186,7 +5188,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824333417",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824382849",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5234,7 +5236,7 @@
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
   "latest_report_path": "evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md",
-  "latest_report_sha256": "edbc44def5f445046e955e2c48945423b90b61fc6808661ffc654e7cf40995a0",
+  "latest_report_sha256": "31fec307d81a41a7bd002fb403a1ad23d592cdac91d64d8a955459add0694aa3",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5602,7 +5604,7 @@
   "latest_report_sidecar_commit": "d8356dbd12e6cb96e69a403c132eb04cbd528704",
   "production_head_rechecked_after_records": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
   "documentation_only": false,
-  "production_mutation": false,
+  "production_mutation": "PR #336 source merge only; evidence records updated on a separate branch.",
   "workflows_dispatched_or_rerun": false,
   "provider_api_calls": 0,
   "paid_operations": 0,
@@ -7654,8 +7656,8 @@
     "assistant_provider_api_calls": 0,
     "paid_operations": 0
   },
-  "latest_synchronized_issue_79_comment_id": 7824333417,
-  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824333417",
+  "latest_synchronized_issue_79_comment_id": 7824382849,
+  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824382849",
   "safe_provider_attempt_diagnostics_pr319_20261217": {
     "status": "MERGED_PRODUCTION_CI_PASS",
     "pr": 319,
@@ -8378,14 +8380,14 @@
   "latest_continuity_blob_sha_before_pr327_sync": "9808153a902de0ebddf81011fc8fb375d94dc56e",
   "last_material_delta": {
     "date": "2026-12-18",
-    "key": "pr336_chairman_v3_source_grounded_production_20261218",
+    "key": "pr336_chairman_v3_source_grounded_production_20261218_runtime_timeout",
     "previous_production_head": "02ff2eb48c9b6260451fc2616ae77c21fc88102e",
     "new_production_head": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
     "pr": 336,
     "merge": "SUCCESS",
     "exact_post_merge_ci": "PASS_1426_PASSED_3_SKIPPED",
-    "hosted_runtime_identity": "IN_PROGRESS_NOT_PROVEN_AT_SNAPSHOT",
-    "next_delta": "One new owner-run Chairman v3 functional Request after exact live Runtime Identity proof."
+    "hosted_runtime_identity": "FAIL_TIMEOUT_AFTER_19_ATTEMPTS_HEALTH_200_IDENTITY_NOT_PROVEN",
+    "next_delta": "Approved read-only runtime source-identity observation for exact Production SHA; only then one new Chairman v3 live functional Request."
   },
   "documentation_only_sync": true,
   "pr328_normal_cloudflare_gemini_handoff_20261217": {
@@ -10086,11 +10088,27 @@
     },
     "hosted_runtime_identity": {
       "run_id": 50180140653,
-      "status": "IN_PROGRESS_AT_SNAPSHOT",
+      "status": "FAILED_TIMEOUT_NOT_PROVEN",
+      "workflow_conclusion": "FAILURE",
       "target_sha": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
-      "result": "NOT_PROVEN_AT_SNAPSHOT",
-      "active_step": "Wait for Streamlit deployment and verify live Git HEAD plus source bundle",
-      "workflow_url": "https://github.com/Mamoussa1966/free-chat-app/actions/runs/50180140653"
+      "result": "FAIL",
+      "failure_type": "RuntimeError",
+      "failure_code": "TimeoutError",
+      "attempts": 19,
+      "checked_at_utc": "2026-12-17T23:09:27+00:00",
+      "completed_at_utc": "2026-12-17T23:18:39+00:00",
+      "app_health_http_status": 200,
+      "app_health_status": "ok",
+      "production_head_before": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+      "production_head_after": "NOT_READ",
+      "runtime_commit": "NOT_PROVEN",
+      "runtime_commit_source": "NOT_PROVEN",
+      "source_bundle_complete": false,
+      "source_bundle_sha256": "NOT_PROVEN",
+      "public_runtime_probe_module_sha256": "NOT_PROVEN",
+      "main_room_ui_revision": "NOT_PROVEN",
+      "workflow_url": "https://github.com/Mamoussa1966/free-chat-app/actions/runs/50180140653",
+      "interpretation": "Public health endpoint responds; live source identity not established. This is not proof the application is down."
     }
   },
   "latest_baseline_blob_sha_before_pr336_sync": "5690119cb3503a43cb08dd9f3be52e2c4a800eb1",
@@ -10098,5 +10116,12 @@
   "latest_github_commit_pr336_merge": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
   "latest_continuity_protocol_blob_sha_after_pr336": "37776da7b92ed6ca4b2fc1dcd453896a0926f86e",
   "latest_baseline_blob_sha_after_pr336": "5baab3ff32ed77ab4fc91da84408b00e2316ad7d",
-  "continuity_protocol_latest_update_commit": "f9b48d6521dbabe446a89f2cdc3cc688a7643e3f"
+  "continuity_protocol_latest_update_commit": "f9b48d6521dbabe446a89f2cdc3cc688a7643e3f",
+  "latest_issue_comment_after_runtime_final": 7824382849,
+  "latest_baseline_blob_sha_after_pr336_final": "3c7b5b3fcea9d5c1698298ed1e727a797726d792",
+  "latest_continuity_protocol_blob_sha_after_pr336_final": "0eca190e40288f5634575bf6289ba28ec46f7d91",
+  "baseline_final_update_commit": "d51a845f3512a5f070e4c905c0c2d04dcacea4c5",
+  "continuity_protocol_final_update_commit": "9a82cabed9edffb7767d0a77e3f15803f1512814",
+  "report_final_update_commit": "928a8c78a8297b8d4bc45ac1794c12e71a215829",
+  "report_sidecar_final_update_commit": "0f19ac4308b8896f42bc13b8efbc574c54185972"
 }
