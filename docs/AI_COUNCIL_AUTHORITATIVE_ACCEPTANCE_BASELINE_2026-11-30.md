@@ -13030,3 +13030,47 @@ Latest Issue #79 comment before this evidence synchronization: #7794618492.
 - Issue #79 checkpoint: [comment #7796027357](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357).
 - Current State snapshot advances from `2026-12-17.7` to `2026-12-17.8`.
 - Documentation-only evidence branch update; Production source and services remain unchanged.
+
+
+---
+
+## FINAL OWNER-REPORTED ACCEPTANCE — Groq Cloud live request and canonical V26.3 store (2026-12-17)
+
+### Result and exact request
+
+- The owner completed the single previously authorized Groq Cloud request; provider selection was Groq Cloud only, with the fixed non-sensitive prompt `Reply with exactly: GROQ_LIVE_ACCEPTED`.
+- The observed provider response was the exact string **`GROQ_LIVE_ACCEPTED`**.
+- The executed provider model was **`openai/gpt-oss-20b`**. The execution record lists only that model as attempted (position #1 in the Free model series).
+- Execution-panel Request ID: `7d2681aa94aa4eff879d6d3ed9ea10f4`.
+- No retry, second model, alternate provider, Local Engine, or paid fallback was used.
+
+### HOTFIX118 canonical lifecycle audit — PASS
+
+The owner supplied the HOTFIX118 Authoritative Historical Conversation Audit. Its authoritative source was `APPLICATION_OWNED_RUNTIME_STATE / V26_3_CANONICAL_CONVERSATION_STORE`; both `overall_authoritative_status` and `conversation_runtime_audit` were **PASS**.
+
+- Canonical Message ID: `b487f2155c7f47db8237597f050d6f0c`.
+- Canonical Request ID: `d62af836f91c47b69fc61ff530b3d309`.
+- Canonical Round ID: `6ec9635f2c87489bacb07619827bbeb8:d62af836f91c47b69fc61ff530b3d309:r1`.
+- Round #1 / ordinal #1; identity contract `V26.3.18-MONOTONIC-CONVERSATION-ROUND/v1`.
+- Canonical transport loaded and transport hash matched. Message→Request mapping, Request→Round mapping, chain integrity, unique round IDs, and canonical request/round binding all reported `true`.
+- One cascade attempt and one execution event; synthesis `READY`, successful provider `Groq Cloud`, one successful seat.
+- Persisted canonical counts: **1 Message / 1 Request / 1 Round**.
+- Canonical history SHA-256: `2f5510ecdd9d6ea04b106639e1f66c9f787b64fe1e44c7a2e666d14ef8b3bbcb`.
+- Audit reported `previous_request_reexecuted=false`, `paid_fallback=NOT_USED`, and `local_engine=NOT_USED`. API keys, auth headers, raw provider payloads, and sensitive diagnostics were absent from the audited state/history.
+
+### Evidence boundaries retained
+
+- The execution-panel Request ID (`7d2681aa94aa4eff879d6d3ed9ea10f4`) and canonical-store Request ID (`d62af836f91c47b69fc61ff530b3d309`) are distinct values in the supplied outputs. No explicit cross-reference equating them was supplied. The canonical chain's internal mappings pass; no literal equality between the two ID domains is asserted.
+- The audit proves the application-owned V26.3 canonical conversation store. It does **not** independently prove a separate external Supabase database commit; no such claim is made.
+- The audit's `historical_exact_two_contract=false` and the absence of bridge-audit rows are outside this single-request Groq acceptance scope and do not alter its result.
+- The owner-confirmed Groq Free `$0` / no payment method / no payments attestation remains accepted. No repeated billing evidence is requested.
+- The provider request was owner-performed under the prior one-request authorization. The documentation synchronization itself made no provider request, secret change, billing/account/permission mutation, Production mutation, workflow dispatch/rerun, or paid operation.
+
+### Final disposition and no-repeat rule
+
+**GROQ SINGLE LIVE REQUEST: CLOSED / PASS** for the exact response and model identity; **CANONICAL APPLICATION-OWNED MESSAGE → REQUEST → ROUND: PASS** under the HOTFIX118 evidence above, with the ID-domain and external-Supabase limits explicitly retained. Do not submit another Groq request or repeat this successful audit/CI/HOTFIX evidence absent explicit owner direction or a concrete, relevant regression.
+
+The independent report is `evidence/continuation/20261217-groq-live-request-message-request-round-acceptance.md`; report SHA-256: `8a47598dc9abe9bd0ac30a75981b29d9f269bf63facacc12b4803da6ff1220c0`; checksum sidecar: `evidence/continuation/20261217-groq-live-request-message-request-round-acceptance.md.sha256`. Report commit: `82321cd99860fc98c20513ca29d004e7eec709e3`; sidecar commit: `04be97cfe2b97809a55438684dda39278354f4c0`.
+
+The evidence is bound to the verified Production source SHA `2b63712a69c53698ebe60d42a1e66ffbf6042e58` (`gitops-v0.4-final`, PR #318 CLOSED/MERGED). Existing exact-head runs were reused: AI Council CI #49981084665 (1,361 passed / 3 skipped), HOTFIX164.15 #49981084861, HOTFIX164.16 #49981084687, and HOTFIX164.17 #49981084705 (all SUCCESS); no rerun was performed. Production remains unchanged. Strict `$0` remains in force. Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS` and was not reopened.
+
