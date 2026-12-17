@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-17",
-  "snapshot_version": "2026-12-17.4",
+  "snapshot_version": "2026-12-17.5",
   "purpose": "Superseding owner directive: enforce the closed-topic no-reopen policy globally, specifically closing Gemini follow-up by owner direction, update both recurring automation prompts, and preserve a SHA-256-bound standalone governance record.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -7084,7 +7084,7 @@
     "current_state_verified_update_commit": "1a8f6b60416ff1fe10218edcbeb214eb761b2ba4"
   },
   "groq_cloud_pr317_20261217": {
-    "status": "SOURCE_MERGED_PRODUCTION_EXACT_HEAD_CHECKS_PASS_LIVE_DISPATCH_FAIL_CLOSED",
+    "status": "SOURCE_MERGED_PRODUCTION_CHECKS_PASS_RUNTIME_IDENTITY_OWNER_CONFIRMED_LIVE_DISPATCH_FAIL_CLOSED",
     "pr": 317,
     "title": "feat(provider): add Groq Cloud Free-tier seat with fail-closed billing guard",
     "branch": "feat/groq-cloud-zero-cost-provider-20261217",
@@ -7173,12 +7173,23 @@
       "this_report_proves_current_live_deployment": false
     },
     "runtime_and_live_scope": {
-      "hosted_streamlit_activation_on_merge_sha": "NOT_PROVEN",
+      "hosted_streamlit_activation_on_merge_sha": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
       "groq_exact_account_free_tier": "NOT_VERIFIED",
       "groq_paid_billing_absence": "NOT_VERIFIED",
       "live_groq_request": "NOT_RUN",
       "message_request_round_persistence": "NOT_RUN_NOT_PROVEN",
-      "dispatch_policy": "KEEP_FAIL_CLOSED_UNTIL_EXACT_ACCOUNT_AND_KEY_TIER_VERIFIED"
+      "dispatch_policy": "KEEP_FAIL_CLOSED_UNTIL_EXACT_ACCOUNT_AND_KEY_TIER_VERIFIED",
+      "hosted_streamlit_activation_evidence": {
+        "probe_schema": "ai-council-public-runtime-identity/v1",
+        "generated_at_utc": "2026-12-17T03:29:36+00:00",
+        "observed_git_commit_sha": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "source_bundle_complete": true,
+        "source_bundle_sha256": "8a1e3a12d4508bd3422cf3ff2c3c5ad67642d755909d335ef227f93e7441eafe",
+        "report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
+        "report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
+        "provenance": "OWNER_SUPPLIED_IN_CHAT; assistant did not independently retrieve the Streamlit endpoint"
+      }
     },
     "cost_and_mutation": {
       "strict_zero_dollar": true,
@@ -7204,5 +7215,26 @@
   },
   "latest_groq_report_path": "evidence/continuation/pr317-groq-cloud-production-merge-20261217.md",
   "latest_groq_report_sha256": "8fb001ae3189140813630a40246d80c188840bd8f2d1b9687f3ea75d893d1b57",
-  "groq_issue_79_comment_id": 7793423693
+  "groq_issue_79_comment_id": 7793423693,
+  "groq_runtime_identity_probe_20261217": {
+    "status": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
+    "schema": "ai-council-public-runtime-identity/v1",
+    "generated_at_utc": "2026-12-17T03:29:36+00:00",
+    "expected_deployment_branch": "gitops-v0.4-final",
+    "observed_git_commit_sha": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+    "observed_git_commit_source": "git_rev_parse_HEAD",
+    "production_sha_match": true,
+    "main_room_ui_revision": "council-main-room-v4-20261216",
+    "source_bundle_complete": true,
+    "source_bundle_sha256": "8a1e3a12d4508bd3422cf3ff2c3c5ad67642d755909d335ef227f93e7441eafe",
+    "public_runtime_probe_module_sha256": "72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1",
+    "provenance": "OWNER_SUPPLIED_IN_CHAT; assistant did not independently retrieve the Streamlit endpoint",
+    "limitation": "Public probe does not include process PID/start-time or the full HOTFIX164.30 deployed-commit closure artifact.",
+    "report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
+    "report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88"
+  },
+  "latest_groq_runtime_report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
+  "latest_groq_runtime_report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
+  "latest_runtime_identity_probe_status": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
+  "snapshot_updated_at_utc": "2026-12-17T03:29:36+00:00"
 }
