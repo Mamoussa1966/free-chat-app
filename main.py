@@ -31,7 +31,7 @@ from council_evidence_tools import (
     serialize_safe_decision_record,
 )
 from council_source_verification import verify_source_claim
-from council_chairman import build_council_chairman_prompt, parse_council_chairman_output
+from council_chairman import (build_council_chairman_prompt, parse_council_chairman_output, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_REASONING_EFFORT)
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -3217,7 +3217,7 @@ def _run_council_chairman(
 ) -> dict:
     """Run at most one zero-cost, single-model Chairman pass inside the same Request."""
     outcome = {
-        "schema": "ai-council-chairman/v1",
+        "schema": "ai-council-chairman/v2",
         "status": "NOT_RUN",
         "request_id": str(request_id or ""),
         "round": int(final_round_no or 0),
@@ -3239,6 +3239,10 @@ def _run_council_chairman(
     if not chair_key or chair_key not in selected:
         outcome["status"] = "BLOCKED_CHAIRMAN_NOT_AN_EXPLICITLY_SELECTED_SEAT"
         return outcome
+    if chair_key != "groq_cloud":
+        outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_REQUIRES_GROQ_STRICT_SCHEMA"
+        outcome["classification"] = "STRICT_JSON_SCHEMA_PROVIDER_REQUIRED"
+        return outcome
 
     seat = next((item for item in get_seats() if item.key == chair_key), None)
     if seat is None:
@@ -3259,6 +3263,10 @@ def _run_council_chairman(
     if not selected_model:
         outcome["status"] = "BLOCKED_NO_CURRENTLY_APPROVED_MODEL"
         outcome["classification"] = "FREE_MODEL_NOT_APPROVED"
+        return outcome
+    if selected_model != "openai/gpt-oss-20b" or getattr(seat, "kind", "") != "chat_completions":
+        outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_MODEL_NOT_SUPPORTED"
+        outcome["classification"] = "STRICT_JSON_SCHEMA_MODEL_REQUIRED"
         return outcome
     credential = str(credentials.get(chair_key) or "").strip()
     if not credential:
@@ -3307,6 +3315,9 @@ def _run_council_chairman(
             deadline=deadline,
             request_id=str(request_id),
             forbidden_bridge_values=forbidden_values,
+            response_format=CHAIRMAN_RESPONSE_FORMAT,
+            max_output_tokens=CHAIRMAN_MAX_OUTPUT_TOKENS,
+            reasoning_effort=CHAIRMAN_REASONING_EFFORT,
         )
     except Exception as exc:
         outcome["status"] = "FAILED"
@@ -3344,6 +3355,19 @@ def _run_council_chairman(
         raw_content,
         prompt_bundle["source_manifest"],
     )
+    finish_reason = str((response or {}).get("provider_finish_reason") or "").strip().lower()
+    termination_status = "COMPLETED" if finish_reason == "stop" else (
+        "TRUNCATED" if finish_reason == "length" else "UNCONFIRMED"
+    )
+    if termination_status != "COMPLETED":
+        if parsed.get("status") == "READY":
+            parsed["status"] = "PARTIAL"
+        parsed.setdefault("limitations", []).append(
+            "Provider generation did not report a normal stop; the structured result is not eligible for READY."
+        )
+        parsed["generation_termination_status"] = termination_status
+    else:
+        parsed["generation_termination_status"] = "COMPLETED"
     try:
         latency_ms = max(0, int(float(response.get("latency") or 0.0) * 1000))
     except (TypeError, ValueError, OverflowError):
@@ -3362,6 +3386,15 @@ def _run_council_chairman(
         "latency_ms": latency_ms,
         "output_sha256": output_digest,
         "call_contract": "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK",
+        "generation_finish_reason": finish_reason or "NOT_REPORTED",
+        "provider_output_mode": str((response or {}).get("provider_output_mode") or "GROQ_STRICT_JSON_SCHEMA"),
+        "max_output_tokens": CHAIRMAN_MAX_OUTPUT_TOKENS,
+        "reasoning_effort": CHAIRMAN_REASONING_EFFORT,
+        "provider_usage_metadata": (
+            dict((response or {}).get("provider_usage_metadata") or {})
+            if isinstance((response or {}).get("provider_usage_metadata"), dict)
+            else {}
+        ),
     })
     return outcome
 
@@ -3389,14 +3422,37 @@ def _render_latest_council_chairman(chat: dict) -> None:
             f"النموذج: {str(chairman.get('model') or 'غير متاح')}"
         )
         if status in {"READY", "PARTIAL"}:
+            st.caption(
+                f"المجال: {chairman.get('domain') or 'غير محدد'} · "
+                f"نوع المهمة: {chairman.get('task_type') or 'غير محدد'}"
+            )
             st.markdown("**الخلاصة التنفيذية**")
             st.markdown(str(chairman.get("executive_summary") or "لم يقدم رئيس المجلس خلاصة منظمة."))
+            assumptions = str(chairman.get("assumptions_and_method") or "")
+            if assumptions:
+                st.markdown("**الافتراضات والمنهج**")
+                st.markdown(assumptions)
+            findings = chairman.get("key_findings") if isinstance(chairman.get("key_findings"), list) else []
+            if findings:
+                st.markdown("**النتائج الرئيسية**")
+                for item in findings:
+                    if not isinstance(item, dict):
+                        continue
+                    st.markdown(f"- {item.get('finding', '')}")
+                    source_ids = item.get("source_ids") if isinstance(item.get("source_ids"), list) else []
+                    evidence_status = str(item.get("evidence_status") or "NOT_ESTABLISHED")
+                    st.caption(
+                        f"حالة الدليل: {evidence_status} · "
+                        f"مصادر إجابات المجلس: {', '.join(source_ids) if source_ids else 'غير محددة'}"
+                    )
             for key, title in (
                 ("consensus_points", "نقاط الاتفاق"),
                 ("disagreements", "نقاط الاختلاف"),
-                ("evidence_assessment", "تقييم ما أوردته الإجابات من أدلة"),
+                ("evidence_assessment", "تقييم الأدلة الواردة في إجابات المجلس"),
+                ("risks_and_limitations", "المخاطر والقيود"),
                 ("uncertainties", "المعلومات غير المحسومة"),
                 ("recommendations", "التوصيات"),
+                ("next_steps", "الخطوات التالية"),
             ):
                 values = chairman.get(key) if isinstance(chairman.get(key), list) else []
                 if values:
@@ -3406,6 +3462,10 @@ def _render_latest_council_chairman(chat: dict) -> None:
             confidence = str(chairman.get("confidence_level") or "UNASSESSED")
             rationale = str(chairman.get("confidence_rationale") or "")
             st.caption(f"تقدير الثقة النوعي الذي أعاده النموذج: {confidence}. {rationale}")
+            st.caption(
+                f"اكتمال التوليد: {chairman.get('generation_termination_status', 'UNCONFIRMED')} · "
+                f"نوع الإخراج: {chairman.get('provider_output_mode', 'غير متاح')}"
+            )
             manifest = chairman.get("source_manifest") if isinstance(chairman.get("source_manifest"), list) else []
             if manifest:
                 with st.expander("مصادر الإجابات الداخلة في التوليف", expanded=False):
@@ -8502,7 +8562,7 @@ def run_app() -> None:
             chairman_candidates = [
                 seat for seat in eligible_provider_seats
                 if seat.key in set(selected_provider_keys)
-                and seat.key in {"groq_cloud", "cloudflare_workers_ai"}
+                and seat.key == "groq_cloud"
                 and get_model_candidates_for_dispatch(seat)
             ]
             enable_council_chairman = bool(st.checkbox(
@@ -8510,17 +8570,17 @@ def run_app() -> None:
                 value=False,
                 key=f"council_chairman_enabled_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يحتاج إجابتين ناجحتين من مقعدين مختلفين. يستخدم مقعدًا اخترته بالفعل ونموذجًا مجانيًا مؤهلًا واحدًا، دون إعادة محاولة أو مزود احتياطي.",
+                help="يحتاج إجابتين ناجحتين من مقعدين مختلفين. يستخدم Groq GPT-OSS 20B بوضع JSON Schema الصارم، باستدعاء مجاني واحد، دون إعادة محاولة أو مزود احتياطي.",
             ))
             if len(selected_provider_keys) < 2:
                 st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
                 enable_council_chairman = False
             elif not chairman_candidates:
-                st.caption("لا يوجد ضمن اختياراتك مقعد مؤهل لتشغيل رئيس المجلس وفق سياسة صفر دولار.")
+                st.caption("رئيس المجلس المنظّم يتطلب اختيار Groq Cloud ضمن المقاعد، لأن النموذج المعتمد يدعم JSON Schema الصارم.")
                 enable_council_chairman = False
             if enable_council_chairman:
                 chairman_options = [seat.key for seat in chairman_candidates]
-                preferred = next((key for key in ("groq_cloud", "cloudflare_workers_ai") if key in chairman_options), chairman_options[0])
+                preferred = "groq_cloud"
                 options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
                 chairman_seat_key = st.selectbox(
                     "اختر رئيس المجلس من المقاعد المحددة",
