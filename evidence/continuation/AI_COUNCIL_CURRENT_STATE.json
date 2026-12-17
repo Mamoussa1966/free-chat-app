@@ -1879,7 +1879,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7817089977,
+  "latest_issue_79_comment_id": 7823375944,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3493,7 +3493,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7815844970,
+  "latest_issue_comment_id": 7823375944,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5066,7 +5066,7 @@
     "report_path": "evidence/continuation/20261218-pr335-postmerge-production-acceptance.md",
     "report_sha256": "ddce9f250506a3436805c19aa85f90643d28c3c2e3d621a3e1af8ad5b4b0187c"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7815844970",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7823375944",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5185,7 +5185,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7817089977",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7823375944",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -6044,7 +6044,7 @@
       "issue_comment_id": 7705272404
     }
   },
-  "latest_issue_comment_before_snapshot": 7814083931,
+  "latest_issue_comment_before_snapshot": 7823375944,
   "android_v1_0_26_pr291_20261214": {
     "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
     "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
@@ -6152,7 +6152,7 @@
     "next_required_delta": "Owner in-place installs v1.0.26. If authenticated main UI still appears stale, copy one current advanced runtime report including app_script_execution_started_at_utc and compare against Production SHA and source bundle.",
     "cloudflare_required": false
   },
-  "latest_baseline_addendum_path": "evidence/continuation/pr313-native-webview-chrome-acceptance-20261216.md",
+  "latest_baseline_addendum_path": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
   "latest_baseline_addendum_sha256": "0a01e22b775293c52f8532be281a31c930cefbdc6e94abef576fbbdb4d61f411",
   "latest_baseline_addendum_blob_sha": "41b8eb4fa68512a427f3e74b56bb8ad131d836af",
   "baseline_addendum_commit": "732e7e25d52df52f2aa667d616199011e4cec8df",
@@ -6884,7 +6884,7 @@
   },
   "physical_handset_confirmation_after_v1_0_37": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
   "evidence_sync_commit": "61ac981861cc2c68cf3b0fc4e4de26071b3a087b",
-  "latest_report_sidecar_path": "evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md.sha256",
+  "latest_report_sidecar_path": "evidence/continuation/20261218-pr335-postmerge-production-acceptance.md.sha256",
   "owner_physical_device_after_v1_0_37": {
     "status": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
     "date": "2026-12-16",
@@ -7257,7 +7257,7 @@
   "latest_groq_runtime_report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
   "latest_groq_runtime_report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
   "latest_runtime_identity_probe_status": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
-  "snapshot_updated_at_utc": "2026-12-17T18:52:00Z",
+  "snapshot_updated_at_utc": "2026-12-17T22:36:09Z",
   "latest_groq_runtime_issue_79_comment_id": 7794108659,
   "latest_groq_runtime_baseline_update_commit": "fe7e64167ca370638e3c948ba830e07bd1eec3d1",
   "latest_baseline_blob_sha_after_groq_runtime_sync": "a04da31b0f37ff8813e9ed438c48a072eee7530d",
@@ -7508,7 +7508,7 @@
     "runtime_identity_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357",
     "runtime_identity_report_sha256": "c8c097f2c8ac8102fc33d3df2e9b47166bd1ef371efcb45a18dda706d9fcc5be"
   },
-  "latest_baseline_update_commit": "c07b6aaa5891b731aa50c20c8829332941ff6c5d",
+  "latest_baseline_update_commit": "0440f5fbc68e371a0f629aa8cf222d8dd46c7a02",
   "last_evidence_verification": {
     "production_branch": "gitops-v0.4-final",
     "production_head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
@@ -7531,7 +7531,7 @@
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7797397556",
     "current_state": "FINAL_SYNC_PENDING_READBACK"
   },
-  "latest_report_sidecar_blob_sha": "f4e8faf467ba91903ffe28ccef70b3af4675803e",
+  "latest_report_sidecar_blob_sha": "b0000cda6c8adf123033d14dba6f6200afdcdcce",
   "groq_cloud_live_acceptance_20261217": {
     "status": "CLOSED_PASS_FULLY_SYNCHRONIZED",
     "closure": "GROQ_SINGLE_LIVE_REQUEST_ACCEPTED_WITH_CANONICAL_STORE_CHAIN_PASS_AND_RECORDED_ID_DOMAIN_BOUNDARY",
@@ -7636,22 +7636,23 @@
   "provider_api_call_provenance": "One owner-performed, previously authorized Groq Cloud Free-tier request; no provider call was made by the assistant during documentation synchronization.",
   "latest_issue_comment_after_sync": 7814083931,
   "final_record_sync": {
+    "date": "2026-12-18",
+    "status": "PR335_MERGED_PRODUCTION_CI_PASS_RUNTIME_IDENTITY_PASS_ONE_POSTMERGE_LIVE_REQUEST_REMAINS",
     "evidence_branch": "evidence/acceptance/20261217-pr327-chairman-production-acceptance",
-    "baseline_update_commit": "c07b6aaa5891b731aa50c20c8829332941ff6c5d",
-    "baseline_blob_sha": "4d139d11d2f81135e3d4a0c139a9147a0c856052",
-    "report_path": "evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md",
-    "report_sha256": "c9446ec61b48e765053fb3acf350619d0900211addfc324bffaace1e117943d4",
-    "report_commit": "3b384c30d2638e3621718642a579c79135a3937a",
-    "sidecar_commit": "fb16f71d06883978034d064c8b44c5faf992170a",
-    "latest_issue_79_comment_id": 7817089977,
-    "production_head": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
-    "runtime_identity_status": "PASS_OWNER_ATTESTED",
-    "pr330_status": "OPEN_UNREVIEWED_UNMERGED_ALL_ACCEPTANCE_JOBS_PASS",
-    "no_live_chairman_ready": true,
-    "no_phase6_source_fetch": true,
-    "production_mutation": false,
-    "assistant_provider_api_calls": 0,
-    "paid_operations": 0
+    "report_path": "evidence/continuation/20261218-pr335-postmerge-production-acceptance.md",
+    "report_sha256": "ddce9f250506a3436805c19aa85f90643d28c3c2e3d621a3e1af8ad5b4b0187c",
+    "baseline_update_commit": "0440f5fbc68e371a0f629aa8cf222d8dd46c7a02",
+    "baseline_blob_sha": "5690119cb3503a43cb08dd9f3be52e2c4a800eb1",
+    "issue_79_comment_id": 7823375944,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7823375944",
+    "production_head": "02ff2eb48c9b6260451fc2616ae77c21fc88102e",
+    "runtime_identity_status": "PASS_DIRECT_READ_ONLY_PUBLIC_PROBE",
+    "exact_post_merge_ci_status": "PASS_1420_PASSED_3_SKIPPED",
+    "provider_api_calls_by_assistant": 0,
+    "paid_operations": 0,
+    "strict_zero_dollar": true,
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "owner_release_decision": "PUBLIC BETA — GO"
   },
   "latest_synchronized_issue_79_comment_id": 7814083931,
   "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7814083931",
@@ -8159,8 +8160,8 @@
   "production_data_mutation": false,
   "assistant_provider_api_calls": 0,
   "manual_workflow_dispatches_or_reruns": 0,
-  "latest_baseline_blob_sha": "4d139d11d2f81135e3d4a0c139a9147a0c856052",
-  "evidence_branch_head_before_current_state_write": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
+  "latest_baseline_blob_sha": "5690119cb3503a43cb08dd9f3be52e2c4a800eb1",
+  "evidence_branch_head_before_current_state_write": "0440f5fbc68e371a0f629aa8cf222d8dd46c7a02",
   "owner_runtime_attestation_after_pr326_20261217": {
     "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
     "runtime_checkout_sha": "3f495e3edb309812a779637c0c1435e32c7d4a01",
@@ -9975,5 +9976,6 @@
     "owner_release_decision": "PUBLIC BETA — GO",
     "strict_zero_dollar": true
   },
-  "updated_by": "AI Council post-merge acceptance synchronization"
+  "updated_by": "AI Council post-merge acceptance synchronization",
+  "latest_report_blob_sha": "562913e72f01b7f53d6ff44d07ce093ac3a3759a"
 }
