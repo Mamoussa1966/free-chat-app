@@ -21,7 +21,7 @@ def test_room_has_exactly_20_total_seats_with_human_at_six():
         seats = providers.get_seats()
     api_slots = [s.room_slot for s in seats]
     assert len(seats) == 19
-    assert api_slots == [1, 2, 3, 4, 5, 7, 8] + list(range(9, 21))
+    assert api_slots == [1, 2, 3, 4, 5, 7] + list(range(8, 21))
     assert 6 not in api_slots
     assert max(api_slots) == 20
 
