@@ -495,6 +495,17 @@ def test_chairman_requires_verbatim_excerpt_for_incoherent_source_quality_flag()
     assert any("Source-quality assessment" in item for item in parsed["limitations"])
 
 
+
+def test_chairman_ui_renders_verbatim_evidence_with_each_key_finding():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    start = source.index("def _render_latest_council_chairman(")
+    end = source.index("\ndef _run_council(", start)
+    renderer = source[start:end]
+    assert 'item.get("evidence_quotes", [])' in renderer
+    assert 'source_labels.get(source_id, source_id)' in renderer
+    assert 'st.markdown(f"> {quote.get(\'excerpt\', \'\')}")' in renderer
+
+
 def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(monkeypatch):
     seat = type("Seat", (), {
         "key": "groq_cloud", "name": "Groq Cloud", "room_slot": 8,
