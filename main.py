@@ -4720,51 +4720,49 @@ def _render_saved_attempt_telemetry(attempts: list[dict]) -> None:
         action = str(item.get("cascade_action") or "CASCADE_STOP").upper()
         action_label = action_labels.get(action, "قرار غير معروف")
         retry_label = "نعم" if item.get("retryable") is True else "لا"
-        st.caption(f"المحاولة {attempt} · {model} · {classification} — {class_label}")
-        st.caption(f"{http_label} · زمن التنفيذ: {duration_label} · {action_label} · قابلة لإعادة المحاولة: {retry_label}")
+        st.caption(f"المحاولة {attempt} · {model}")
+        st.caption(
+            f"Classification: {classification} — {class_label} · "
+            f"HTTP Status: {http_label} · Execution Time: {duration_label} (زمن التنفيذ: {duration_label}) · "
+            f"Cascade Action: {action_label} · Retryable: {retry_label} (قابلة لإعادة المحاولة: {retry_label})"
+        )
 
 
 def _render_saved_context_handoff_receipts(receipts: list[dict]) -> None:
-    """Render hash-only provider context handoff receipts without prompt/payload text."""
+    """Render every approved handoff receipt field without prompt or payload text."""
     rows = [item for item in (receipts or []) if isinstance(item, dict)]
     if not rows:
         return
     status_labels = {
-        "PASS": "مُثبت: محتوى المصدر موجود في جسم طلب الوجهة واستُلم رد منها.",
-        "SOURCE_OUTPUT_UNAVAILABLE": "لم ينتج المصدر ردًا ناجحًا؛ لا يوجد محتوى لتمريره.",
-        "SOURCE_OUTPUT_NOT_INCLUDED": "نص المصدر لم يظهر في جسم الطلب المحضّر للوجهة.",
-        "PREPARED_BUT_RESPONSE_UNCONFIRMED": "وُجد المحتوى في جسم الطلب المحضّر، لكن استلام رد ناجح من الوجهة غير مثبت.",
-        "NOT_PROVEN": "أدلة التمرير غير مكتملة؛ لا يمكن تأكيد النتيجة.",
+        "PASS": "PASS — نقل السياق مثبت واستجابة الوجهة ناجحة.",
+        "SOURCE_OUTPUT_UNAVAILABLE": "SOURCE_OUTPUT_UNAVAILABLE — المصدر لم ينتج ردًا صالحًا للتمرير.",
+        "SOURCE_OUTPUT_NOT_INCLUDED": "SOURCE_OUTPUT_NOT_INCLUDED — ناتج المصدر غير موجود في جسم طلب الوجهة.",
+        "PREPARED_BUT_RESPONSE_UNCONFIRMED": "PREPARED_BUT_RESPONSE_UNCONFIRMED — تم تجهيز الطلب لكن نجاح استجابة الوجهة غير مثبت.",
+        "NOT_PROVEN": "NOT_PROVEN — أدلة النقل غير مكتملة.",
     }
     for item in rows:
+        st.markdown("**إيصال نقل السياق بين المزوّدين**")
         st.caption(
-            f"تمرير السياق: {item.get('source_provider')} ({item.get('source_model') or 'النموذج غير محدد'}) "
-            f"→ {item.get('target_provider')} ({item.get('target_model') or 'النموذج غير محدد'})"
+            f"المصدر: {item.get('source_provider')} ({item.get('source_model') or 'النموذج غير محدد'}) "
+            f"→ الوجهة: {item.get('target_provider')} ({item.get('target_model') or 'النموذج غير محدد'})"
         )
-        st.caption(
-            f"حالة المصدر: {item.get('source_status')} · "
-            f"ناتج المصدر متاح: {'نعم' if item.get('source_output_available') else 'لا'}"
-        )
-        included = str(item.get("source_output_in_target_payload") or "NOT_PROVEN")
-        included_label = {
-            "YES": "نعم", "NO": "لا", "NOT_APPLICABLE": "لا ينطبق — لا يوجد ناتج مصدر",
-            "NOT_PROVEN": "غير مثبت",
-        }.get(included, "غير مثبت")
-        context_label = {
-            "YES": "نعم", "NO": "لا", "NOT_PROVEN": "غير مثبت",
-        }.get(str(item.get("target_shared_context_in_prepared_payload") or "NOT_PROVEN"), "غير مثبت")
+        st.caption(f"source_output_available: {'YES' if item.get('source_output_available') is True else 'NO'}")
+        included = str(item.get("source_output_in_target_payload") or "NOT_PROVEN").upper()
+        context_included = str(item.get("target_shared_context_in_prepared_payload") or "NOT_PROVEN").upper()
+        st.caption(f"source_output_in_target_payload: {included}")
+        st.caption(f"target_shared_context_in_prepared_payload: {context_included}")
+        verified = item.get("target_prepared_payload_verified") is True
+        st.caption(f"target_prepared_payload_verified: {'YES' if verified else 'NO'}")
+        transport_status = str(item.get("target_transport_attempt_status") or "NOT_PROVEN").upper()
+        st.caption(f"target_transport_attempt_status: {transport_status}")
         http = item.get("target_http_status_code")
-        http_label = f"HTTP {http}" if isinstance(http, int) and not isinstance(http, bool) else "HTTP غير مسجل"
-        st.caption(
-            f"ناتج المصدر داخل طلب الوجهة: {included_label} · "
-            f"السياق المشترك داخل الطلب: {context_label} · {http_label}"
-        )
+        http_label = str(http) if isinstance(http, int) and not isinstance(http, bool) else "NOT_RECORDED"
+        st.caption(f"target_http_status_code: {http_label}")
+        handoff = str(item.get("handoff_status") or "NOT_PROVEN").upper()
+        st.caption(status_labels.get(handoff, status_labels["NOT_PROVEN"]))
         payload_hash = str(item.get("target_payload_sha256") or "")
         if payload_hash:
             st.caption(f"بصمة جسم الطلب: {payload_hash[:16]}…")
-        handoff = str(item.get("handoff_status") or "NOT_PROVEN")
-        st.caption(status_labels.get(handoff, status_labels["NOT_PROVEN"]))
-
 
 def _seat_result_has_message(chat: dict, seat, result: dict) -> bool:
     """Whether this successful request/round already has its canonical response message."""
@@ -4933,7 +4931,10 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
             # Successful seats also retain expandable request diagnostics. This
             # is required to inspect the target-side context handoff after the
             # response message has been rendered.
-            with st.expander("تفاصيل آخر تنفيذ", expanded=False):
+            diagnostics_available = bool(
+                latest_status["attempt_telemetry"] or latest_status["context_handoff_receipts"]
+            )
+            with st.expander("تفاصيل آخر تنفيذ", expanded=diagnostics_available):
                 if latest_status["reason"]:
                     st.caption(latest_status["reason"])
                 st.caption(f"حالة التنفيذ: {latest_status['status']}")

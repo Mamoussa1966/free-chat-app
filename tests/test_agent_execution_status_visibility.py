@@ -319,3 +319,97 @@ def test_saved_attempt_telemetry_renderer_shows_safe_fields_only(monkeypatch):
     assert "إيقاف سلسلة النماذج" in output
     assert "قابلة لإعادة المحاولة: لا" in output
     assert "NEVER_RENDER_THIS" not in output
+
+
+def test_saved_attempt_telemetry_renderer_labels_every_requested_field(monkeypatch):
+    import main
+
+    rendered = []
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+    main._render_saved_attempt_telemetry([{
+        "attempt": 1,
+        "model": "free-model",
+        "status_code": 503,
+        "classification": "NO_RESPONSE",
+        "execution_time": 2.5,
+        "cascade_action": "CASCADE_STOP",
+        "retryable": False,
+        "final_result": "FAILED",
+    }])
+    output = "\\n".join(rendered)
+    for expected in ("Classification:", "HTTP Status:", "Execution Time:", "Cascade Action:", "Retryable:"):
+        assert expected in output
+    assert "NO_RESPONSE" in output and "503" in output and "2.500 ثانية" in output
+
+
+def test_saved_context_handoff_renderer_displays_all_required_receipt_fields(monkeypatch):
+    import main
+
+    rendered = []
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "markdown", lambda value: rendered.append(str(value)))
+    main._render_saved_context_handoff_receipts([{
+        "source_provider": "Cloudflare Workers AI",
+        "source_model": "@cf/zai-org/glm-4.7-flash",
+        "target_provider": "Groq Cloud",
+        "target_model": "openai/gpt-oss-20b",
+        "source_output_available": False,
+        "source_output_in_target_payload": "NOT_APPLICABLE",
+        "target_shared_context_in_prepared_payload": "NOT_PROVEN",
+        "target_prepared_payload_verified": False,
+        "target_transport_attempt_status": "NETWORK_TIMEOUT",
+        "target_http_status_code": None,
+        "handoff_status": "SOURCE_OUTPUT_UNAVAILABLE",
+        "target_payload_sha256": "",
+    }])
+    output = "\\n".join(rendered)
+    for expected in (
+        "source_output_available:",
+        "source_output_in_target_payload:",
+        "target_shared_context_in_prepared_payload:",
+        "target_prepared_payload_verified:",
+        "target_transport_attempt_status:",
+        "target_http_status_code:",
+        "SOURCE_OUTPUT_UNAVAILABLE",
+    ):
+        assert expected in output
+
+
+def test_provider_diagnostics_expander_opens_automatically_when_saved_telemetry_exists(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    import main
+
+    captured = {}
+    monkeypatch.setattr(main.st, "container", lambda **kwargs: nullcontext())
+    monkeypatch.setattr(main.st, "subheader", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "caption", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "warning", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "info", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "expander", lambda label, expanded=False: (captured.update(label=label, expanded=expanded) or nullcontext()))
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda seat: "")
+
+    seat = SimpleNamespace(key="cloudflare_workers_ai", name="Cloudflare Workers AI", label="Cloudflare")
+    chat = {
+        "messages": [],
+        "request_records": [{
+            "request_id": "visible-diagnostics-request",
+            "results": [{
+                "seat": "cloudflare_workers_ai",
+                "request_id": "visible-diagnostics-request",
+                "round": 1,
+                "status": "NO_RESPONSE",
+                "classification": "NO_RESPONSE",
+                "attempted_models": ["@cf/zai-org/glm-4.7-flash"],
+                "attempt_telemetry": [{
+                    "attempt": 1, "model": "@cf/zai-org/glm-4.7-flash",
+                    "status_code": None, "classification": "NO_RESPONSE",
+                    "execution_time": 1.0, "cascade_action": "CASCADE_STOP",
+                    "retryable": False, "final_result": "FAILED",
+                }],
+            }],
+        }],
+    }
+    main._render_ai_room(chat, seat, {"cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",)})
+    assert captured["label"] == "تفاصيل آخر تنفيذ"
+    assert captured["expanded"] is True
