@@ -239,7 +239,10 @@ def test_phase6_sidebar_button_is_visible_and_fail_closed_without_a_valid_pair()
     assert "_render_phase6_sidebar(chat)" in sidebar
     assert '**🧪 المرحلة السادسة — فحص محتوى المصدر**' in phase6
     assert 'st.button(\n        "فحص محتوى المصدر المحدد"' in phase6
-    assert "disabled=not bool(phase6_pairs)" in phase6
+    assert "disabled=not phase6_ready" in phase6
+    assert "_phase6_claims_from_dossier(dossier)" in phase6
+    assert "رابط HTTPS الرسمي للمصدر" in phase6
+    assert "لا يحدث أي جلب أو اتصال شبكي أثناء الكتابة." in phase6
     assert "verify_source_claim(" in phase6
     assert "build_request_history_index(chat)" in phase6
 
