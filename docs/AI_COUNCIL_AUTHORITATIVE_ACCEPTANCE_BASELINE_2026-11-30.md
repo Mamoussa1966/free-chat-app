@@ -12962,3 +12962,42 @@ The owner expressly authorizes one minimal live Groq request, strictly on Free a
 - Current State snapshot: `2026-12-17.6`; this synchronization records the matching Issue comment ID and URL.
 - Standalone report: [20261217-groq-owner-attestation-and-live-test-scope.md](evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md); SHA-256 `ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b`; sidecar `evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md.sha256`.
 - Account status remains PASS — OWNER-CONFIRMED Free $0 / no payment method / no payments. One live Groq-only test is authorized; no live request or Message → Request → Round proof is claimed yet.
+
+
+---
+
+## AUTHORITATIVE CLOSEOUT — PR #318 Cloudflare Workers AI source-level release-hold removal (2026-12-17)
+
+### Owner authorization and merge identity
+- The owner explicitly delegated merge and deployment of PR #318 in the current continuation, bounded to removal of the Cloudflare Workers AI source-level release hold.
+- PR #318 `fix(cloudflare): remove Workers AI source-level release hold` was squash-merged at `2026-12-17T05:07:27Z`.
+- PR head: `04eaa9c3a55a6d272a99c7d35c810fb16965e656`; base before merge: `c881b31a7d5ea858b2e73988e933d4710eb54f94`.
+- Merge commit and exact protected Production HEAD: `2b63712a69c53698ebe60d42a1e66ffbf6042e58`, branch `gitops-v0.4-final`; direct GitHub branch-ref readback matched exactly.
+- Changed files: `README.md`, `providers.py`, `tests/test_cloudflare_workers_ai_policy.py`.
+
+### Source policy result
+- Removed `CLOUDFLARE_WORKERS_AI_RELEASE_HOLD` and its hard-block branch from `providers.py`.
+- Kept exact account-ID binding between `CLOUDFLARE_WORKERS_FREE_CONFIRMED_ACCOUNT_ID` and `CLOUDFLARE_ACCOUNT_ID`, plus the configured Cloudflare API token requirement.
+- The only dispatch model remains `@cf/zai-org/glm-4.7-flash`.
+- Free allocation/quota exhaustion, rate/capacity, and Workers Paid-required errors remain terminal; no alternate model, provider fallback, retry, or paid path was added.
+- The account flags remain owner/operator attestations, not an independent live billing API. No new Cloudflare billing read or account proof was requested. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
+- Policy tests use mocked provider-call paths; no live Workers AI inference occurred.
+
+### Exact-head validation
+- PR-head CI run `49979721707` / required job `154057646729`: SUCCESS.
+- Post-merge AI Council CI run `49981084665` / job `154062064700`: SUCCESS, 1,361 passed / 3 skipped. Candidate ZIP SHA-256 `c2dfa35cbed8a8540d968ec66df0b1d56fe433ab270dde22f627d0198b99b768`; artifact `17083132567`; artifact digest `a42eba0f02aad944f64391346d8e90c0cd8c4fc3ca0538adb317bea3e5b57efe`.
+- HOTFIX164.15 run `49981084861` / job `154062065288`: SUCCESS; artifact `17082273269`, digest `df1462192d883e630bb7a86e4ad508e957502b72d45a9dc8cdd67c732366e453`. Conditional publish subjob skipped by the existing final-closure gate.
+- HOTFIX164.16 run `49981084687` / job `154062064942`: SUCCESS; artifact `17083345906`, digest `96a2badf0f6949ad38b35bdf15f99b9d5d75a8da9b85d29c9278e1b528f24df4`.
+- HOTFIX164.17 run `49981084705` / job `154062064807`: SUCCESS; artifact `17083097808`, digest `34cc963a5a3d9f4e8f1188063f3e4425f2d26909228f78afc294aecc1af7deb0`.
+- Read-only Production Status Report run `49981219221`: workflow SUCCESS; artifact `17081779668`, digest `062372698c3d41d7dc3a9c5fe3175d01702418169f62a263120e8212aaf4db84`. Internal summary `WARN` is historical aggregate status; its `current_commit_ci_status=PASS`, and `provider_api_calls=0`, `repository_mutations=0`.
+
+### Deployment and proof boundary
+- Source promotion to the protected Production branch is PASS.
+- The available read-only browser could not access the public Streamlit Runtime identity endpoint during this session. Runtime activation on SHA `2b63712a69c53698ebe60d42a1e66ffbf6042e58` is therefore NOT INDEPENDENTLY VERIFIED; the prior owner-supplied probe belongs to the previous SHA and is not reused.
+- PR #318 did not change Cloudflare Worker source paths. The path-filtered compatibility-Worker deploy workflow was not triggered; no Worker deployment or traffic mutation was needed or performed.
+- No provider inference, Cloudflare Worker/account, secrets, credentials, permissions, billing, DNS/TLS, Auth/RLS/database, or user-data change; no paid operation; no workflow dispatch/rerun. Automatic push-triggered post-merge workflows ran and passed.
+- Owner release decision remains PUBLIC BETA — GO. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS and was not reopened.
+
+Standalone report: `evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md`.
+SHA-256: `cb33f806573be2dd8879eee67028a30c603e0a15c38300b3c26315e123fe09f3`; checksum sidecar: `evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md.sha256`.
+Latest Issue #79 comment before this evidence synchronization: #7794618492.
