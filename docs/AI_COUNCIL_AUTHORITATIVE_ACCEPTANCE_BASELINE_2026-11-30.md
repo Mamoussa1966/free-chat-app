@@ -13001,3 +13001,32 @@ The owner expressly authorizes one minimal live Groq request, strictly on Free a
 Standalone report: `evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md`.
 SHA-256: `cb33f806573be2dd8879eee67028a30c603e0a15c38300b3c26315e123fe09f3`; checksum sidecar: `evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md.sha256`.
 Latest Issue #79 comment before this evidence synchronization: #7794618492.
+
+
+---
+
+## AUTHORITATIVE RUNTIME IDENTITY CLOSEOUT — PR #318 exact Production SHA (2026-12-17)
+
+### Owner-supplied public probe
+- The owner supplied the public read-only Runtime Identity JSON generated at `2026-12-17T05:16:49+00:00`, schema `ai-council-public-runtime-identity/v1`, result **PASS**.
+- Expected deployment branch: `gitops-v0.4-final`.
+- `observed_git_commit_sha`: `2b63712a69c53698ebe60d42a1e66ffbf6042e58`; this is an exact match to PR #318 squash merge and verified Production HEAD.
+- `observed_git_commit_source`: `git_rev_parse_HEAD`.
+- `main_room_ui_revision`: `council-main-room-v4-20261216`.
+- `source_bundle_complete`: `true`.
+- Public Runtime probe module SHA-256: `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`.
+- Source bundle SHA-256: `abaeaefef650d8738257913b9d329e7906db913c9f3b873277ee4b9483b90e9c`.
+- The probe states it is read-only, does not read sessions/conversations/secrets and does not invoke a provider.
+
+### Acceptance effect and boundary
+- This closes the only outstanding PR #318 item: hosted Streamlit Runtime identity is now **OWNER-SUPPLIED PUBLIC PROBE PASS ON EXACT PRODUCTION SHA**, with a complete source bundle. The earlier read-only browser CSS/preload access limitation is superseded by this exact-SHA JSON; no deployment or code change was required.
+- PR #318 remains CLOSED/MERGED at Production SHA `2b63712a69c53698ebe60d42a1e66ffbf6042e58`; its exact-head CI and HOTFIX164.15/.16/.17 checks remain SUCCESS. No tests were rerun.
+- The proof is a public Runtime identity observation, not a Cloudflare billing API read and not a live provider inference. No Cloudflare Workers AI inference, Worker deployment, traffic change, account/secret/permission/billing mutation, workflow dispatch/rerun, or paid operation occurred.
+- Strict `$0` remains intact. Owner decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS` and was not reopened.
+
+### Durable synchronization
+- Standalone report: `evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md`.
+- Report SHA-256: `c8c097f2c8ac8102fc33d3df2e9b47166bd1ef371efcb45a18dda706d9fcc5be`; sidecar: `evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md.sha256`.
+- Issue #79 checkpoint: [comment #7796027357](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357).
+- Current State snapshot advances from `2026-12-17.7` to `2026-12-17.8`.
+- Documentation-only evidence branch update; Production source and services remain unchanged.
