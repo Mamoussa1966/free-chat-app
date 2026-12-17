@@ -275,3 +275,21 @@ def test_cloudflare_and_groq_adapters_return_transient_prepared_body_attestation
             result["__runtime_attestation"]["payload_json"].encode()
         ).hexdigest()
         assert "authorization" not in result["__runtime_attestation"].get("payload_json", "").lower()
+
+
+def test_handoff_pass_requires_complete_shared_context_snapshot_in_target_body():
+    bridge, _, source_text = _source_bridge()
+    target = _seat("groq_cloud", 8, "Groq Cloud")
+    # The source string appears coincidentally in the body, but the complete
+    # context snapshot supplied by the bridge does not.
+    payload = _payload("user happened to mention: " + source_text)
+    receipt = bridge.context_handoff_receipts_for_target(
+        target,
+        shared_context_prompt="FULL_SHARED_CONTEXT_SNAPSHOT_NOT_PRESENT",
+        provider_input_prompt="user-only body",
+        attestation=_attestation(payload),
+        target_result={"status": "SUCCESS", "executed_model": "openai/gpt-oss-20b"},
+    )[0]
+    assert receipt["source_output_in_target_payload"] == "YES"
+    assert receipt["target_shared_context_in_prepared_payload"] == "NO"
+    assert receipt["handoff_status"] == "NOT_PROVEN"

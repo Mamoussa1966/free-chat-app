@@ -726,6 +726,11 @@ class SharedContextBridge:
                 handoff_status = "NOT_PROVEN"
             elif included != "YES":
                 handoff_status = "SOURCE_OUTPUT_NOT_INCLUDED"
+            elif shared_context_in_payload != "YES":
+                # A short source string could coincidentally occur in the user
+                # prompt. Require the complete bridge snapshot as well as the
+                # exact source output before any successful handoff claim.
+                handoff_status = "NOT_PROVEN"
             elif target_response_received and target_status == "SUCCESS":
                 handoff_status = "PASS"
             else:
