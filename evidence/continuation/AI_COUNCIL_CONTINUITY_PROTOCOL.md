@@ -1041,3 +1041,15 @@ SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-g
 - The merged fix and offline acceptance do not prove a live provider response. Require one controlled post-deployment Cloudflare→Groq request with non-empty Cloudflare output, exact model identity, exact source text in Groq's verified prepared body, literal token equality, and application-owned receipt/Bridge PASS before closing the functional handoff.
 - At this snapshot, hosted Streamlit exact Production SHA/source-bundle workflow #50046278945 is still IN_PROGRESS and live post-fix provider handoff is NOT_PROVEN. Reuse the existing workflow; do not duplicate tests or invoke paid/metered browser automation.
 - Strict $0 remains mandatory. Do not change Cloudflare account/Worker settings, secrets, credentials, permissions, billing, traffic, DNS/TLS, or Production data.
+
+
+---
+
+## 2026-12-17 — Hosted Streamlit runtime access-boundary result
+
+- Production merge SHA remains 4b6525aa65c6bd415f80e630f1e3c930276738ae. Exact Production CI, HOTFIX164.15/.16/.17, mobile and Voice acceptance passed.
+- Hosted runtime identity workflow #50046278945 completed FAILURE after 540 seconds / 19 anonymous-browser attempts. /healthz returned HTTP 200; runtime marker was not obtained; failure_code=TimeoutError; runtime SHA and source bundle remain NOT_PROVEN.
+- This result is consistent with the previously diagnosed anonymous Streamlit Community Cloud access boundary in closed-unmerged diagnostic PR #285 (2026-12-14): the anonymous browser was redirected through the host's app/login pages and reached the shell without a Streamlit app container or runtime marker. The current run did not retain page-state diagnostics, so do not assert the exact redirect chain again for this attempt.
+- Do not reopen PR #285/#286 or rerun the anonymous runtime probe just to obtain a PASS. Do not alter Streamlit sharing/privacy/Auth, account permissions, or access settings. Use only existing authenticated owner in-app runtime identity evidence or another supported read-only path if such evidence is made available.
+- This hosting access-boundary failure is not evidence that PR #324's provider fix is wrong and is not an AI provider result. Live post-fix Cloudflare→Groq handoff remains NOT_PROVEN until a controlled real request meets the existing receipt acceptance rule.
+- Strict $0, no provider requests, no secrets/account/Worker/traffic/billing/permissions/DNS/TLS or production-data changes. No workflow rerun/dispatch.
