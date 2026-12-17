@@ -13557,3 +13557,21 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 - Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824333417.
 
 **Acceptance boundary:** code implementation, merge, exact Production HEAD, post-merge CI and the listed companion checks are PASS. The hosted Runtime Identity and the new Chairman v3 live functional Request are not yet closed; do not report overall v3 functional closure until both are evidenced.
+
+
+---
+
+## 2026-12-18 — PR #336 Runtime Identity final-result addendum
+
+This addendum supersedes the earlier point-in-time note that the post-merge Runtime Identity workflow was still in progress.
+
+- Workflow [#50180140653](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50180140653), targeting exact Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`, completed with conclusion `failure`.
+- The deployed Streamlit source-identity probe made 19 anonymous-browser attempts, then returned `RuntimeError / TimeoutError`. The relevant step was `Wait for Streamlit deployment and verify live Git HEAD plus source bundle`.
+- The public application health check returned HTTP 200 / `status=ok`. Thus the public health endpoint responded, but the live source-identity probe timed out. Do not characterize this as a confirmed application outage.
+- Runtime identity fields remain unproven: `runtime_commit=NOT_PROVEN`, `runtime_commit_source=NOT_PROVEN`, `production_head_after=NOT_READ`, `source_bundle_complete=false`, `source_bundle_sha256=NOT_PROVEN`, `public_runtime_probe_module_sha256=NOT_PROVEN`, and `main_room_ui_revision=NOT_PROVEN`.
+- CI/source merge PASS does not establish the deployed Streamlit process SHA. The successful PR-time shell check and HTTP 200 health response do not substitute for Runtime Identity.
+- The workflow was not rerun. No authentication/access-policy/permission changes, secrets, provider settings, provider inference, account changes, or paid operations were used to force the probe.
+- Follow-up Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824382849.
+- Updated standalone report: `evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md`; SHA-256 `31fec307d81a41a7bd002fb403a1ad23d592cdac91d64d8a955459add0694aa3`; sidecar file accompanies it.
+- The single new Chairman v3 live Request remains blocked on a successful read-only Runtime Identity attestation for exact Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`. The owner-supplied Request `6f2477021ea546989f023fc7fc4852a8` is prior Chairman v2 output evidence and must not be replayed or counted as v3 acceptance.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner `PUBLIC BETA — GO` and strict `$0` remain unchanged.
