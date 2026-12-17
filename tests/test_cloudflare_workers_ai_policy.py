@@ -179,8 +179,6 @@ def test_cloudflare_dispatch_requires_the_api_token(monkeypatch):
 
 
 def test_cloudflare_adapter_uses_only_official_endpoint_and_rejects_busy_requests(monkeypatch):
-    # This test exercises adapter transport/error handling only; dispatch remains held.
-    monkeypatch.setattr(providers, "CLOUDFLARE_WORKERS_AI_RELEASE_HOLD", False)
     values = _configured_values()
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
@@ -226,8 +224,6 @@ def test_cloudflare_direct_call_cannot_bypass_the_free_model_allowlist(monkeypat
 
 
 def test_cloudflare_rate_or_quota_exhaustion_does_not_try_another_model(monkeypatch):
-    # This test exercises adapter transport/error handling only; dispatch remains held.
-    monkeypatch.setattr(providers, "CLOUDFLARE_WORKERS_AI_RELEASE_HOLD", False)
     values = _configured_values()
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
@@ -299,8 +295,6 @@ def test_cloudflare_rest_error_array_classifies_daily_quota_without_retry():
 
 
 def test_cloudflare_paid_plan_error_stops_without_model_fallback(monkeypatch):
-    # This test exercises adapter transport/error handling only; dispatch remains held.
-    monkeypatch.setattr(providers, "CLOUDFLARE_WORKERS_AI_RELEASE_HOLD", False)
     values = _configured_values()
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
