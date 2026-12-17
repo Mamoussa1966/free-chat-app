@@ -76,7 +76,6 @@ def test_groq_cloud_fails_closed_without_all_free_tier_attestations(monkeypatch)
         {"GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER": "DEVELOPER"},
         {"GROQ_API_ZERO_COST_CONFIRMED_NO_PAID_BILLING": "false"},
         {"GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256": "0" * 64},
-        {"GROQ_API_KEY": ""},
     )
     for override in cases:
         monkeypatch.setattr(
@@ -86,6 +85,13 @@ def test_groq_cloud_fails_closed_without_all_free_tier_attestations(monkeypatch)
         assert providers.groq_free_tier_is_confirmed() is False
         assert providers.get_model_candidates_for_dispatch(seat) == ()
         assert providers.provider_zero_cost_policy_block_reason(seat)
+
+
+def test_groq_seat_is_absent_until_an_api_key_is_configured(monkeypatch):
+    monkeypatch.setattr(
+        providers, "_setting", _settings(_confirmed_values(GROQ_API_KEY=""))
+    )
+    assert not any(seat.key == "groq_cloud" for seat in providers.get_seats())
 
 
 def test_groq_key_attestation_is_bound_to_the_exact_active_key(monkeypatch):
