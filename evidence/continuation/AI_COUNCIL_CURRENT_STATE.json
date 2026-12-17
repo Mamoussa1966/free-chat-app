@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-17",
-  "snapshot_version": "2026-12-17.7",
-  "purpose": "Owner-authorized PR #318 Cloudflare Workers AI source-level release-hold removal; exact Production merge and post-merge acceptance recorded.",
+  "snapshot_version": "2026-12-17.8",
+  "purpose": "Owner-confirmed public Runtime Identity PASS on exact PR #318 Production SHA; complete source bundle and durable evidence synchronization.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
@@ -3397,7 +3397,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7794618492,
+  "latest_issue_comment_id": 7796027357,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5118,7 +5118,7 @@
     "issue_79_final_status_comment_id": 7712387302,
     "issue_79_final_status_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7794618492",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5285,7 +5285,7 @@
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
   "latest_report_path": "evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md",
-  "latest_report_sha256": "cb33f806573be2dd8879eee67028a30c603e0a15c38300b3c26315e123fe09f3",
+  "latest_report_sha256": "c8c097f2c8ac8102fc33d3df2e9b47166bd1ef371efcb45a18dda706d9fcc5be",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5649,8 +5649,8 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "b6f7ed2be2901e5b9f9732332cecfaa6c9a65ab4",
-  "latest_report_sidecar_commit": "df6f1f5b0cfd85a408d072418d81b5b2c5f766a6",
+  "latest_report_commit": "0486f1c5c83eaa84a7e2c8201b9bfcdd1ed11942",
+  "latest_report_sidecar_commit": "ee3b499bc33b94c3a4fa2ac974eeea9edcb5f2fe",
   "production_head_rechecked_after_records": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
   "documentation_only": true,
   "production_mutation": false,
@@ -5897,7 +5897,7 @@
     "paid_browser_automation": "NOT_USED — the only interactive browser action that can use the saved context is explicitly metered against the TinyFish wallet; strict zero-dollar/no-paid automation constraint prohibits it.",
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
-  "latest_baseline_blob_sha_after_sync": "eedb02a9a162ece794606e3165a69cc351c10b71",
+  "latest_baseline_blob_sha_after_sync": "4159183eca0be9e07858c97c490ee7164569c30c",
   "production_mutation_scope": "Evidence-only synchronization for PR314 and post-release results; no production code/service/account mutation in this documentation update.",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
@@ -7000,7 +7000,7 @@
     }
   },
   "latest_issue_79_comment_before_snapshot": 7768239696,
-  "latest_evidence_sync_commit": "b6f7ed2be2901e5b9f9732332cecfaa6c9a65ab4",
+  "latest_evidence_sync_commit": "6b04218e11d0ac96e853b46b958a63b7f715d16e",
   "latest_governance_issue_comment_id": 7792486080,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
   "weekly_roadmap_report": {
@@ -7341,7 +7341,7 @@
   "latest_groq_owner_attestation_issue_79_comment_id": 7794618492,
   "latest_evidence_sync_commit_before_comment": "949e72d72bf92ec3933849e2994807e84a55d70e",
   "pr318_cloudflare_workers_ai_release_hold_removal_20261217": {
-    "status": "MERGED_SOURCE_AND_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS_RUNTIME_ACTIVATION_NOT_INDEPENDENTLY_VERIFIED",
+    "status": "MERGED_SOURCE_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS_PUBLIC_RUNTIME_IDENTITY_PASS_EXACT_SHA",
     "owner_authorized_in_current_conversation": true,
     "pr": 318,
     "title": "fix(cloudflare): remove Workers AI source-level release hold",
@@ -7431,11 +7431,28 @@
     },
     "deployment": {
       "source_promotion": "PASS",
-      "live_streamlit_runtime_identity": "NOT_INDEPENDENTLY_VERIFIED",
+      "live_streamlit_runtime_identity": "PASS_OWNER_SUPPLIED_PUBLIC_READ_ONLY_PROBE_EXACT_PRODUCTION_SHA",
       "runtime_probe_access": "PUBLIC_ENDPOINT_UNAVAILABLE_TO_READ_ONLY_BROWSER_IN_THIS_SESSION",
       "prior_runtime_probe_sha": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
       "cloudflare_worker_deployment": "NOT_PERFORMED_NOT_REQUIRED; PR changed no Worker paths",
-      "worker_source_or_traffic_mutation": false
+      "worker_source_or_traffic_mutation": false,
+      "runtime_probe": {
+        "schema": "ai-council-public-runtime-identity/v1",
+        "generated_at_utc": "2026-12-17T05:16:49+00:00",
+        "expected_deployment_branch": "gitops-v0.4-final",
+        "observed_git_commit_sha": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "main_room_ui_revision": "council-main-room-v4-20261216",
+        "public_runtime_probe_module_sha256": "72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1",
+        "source_bundle_complete": true,
+        "source_bundle_sha256": "abaeaefef650d8738257913b9d329e7906db913c9f3b873277ee4b9483b90e9c",
+        "result": "PASS",
+        "owner_supplied": true,
+        "read_only": true,
+        "reads_sessions_conversations_or_secrets": false,
+        "provider_calls": false
+      },
+      "earlier_browser_access_limitation": "SUPERSEDED_BY_OWNER_SUPPLIED_EXACT_SHA_RUNTIME_PROBE"
     },
     "live_cloudflare_inference": "NOT_PERFORMED",
     "provider_api_calls": 0,
@@ -7450,7 +7467,10 @@
     "g9_reopened": false,
     "owner_release_decision": "PUBLIC BETA — GO",
     "report_path": "evidence/continuation/20261217-pr318-cloudflare-workers-ai-release-hold-removal.md",
-    "report_sha256": "cb33f806573be2dd8879eee67028a30c603e0a15c38300b3c26315e123fe09f3"
+    "report_sha256": "cb33f806573be2dd8879eee67028a30c603e0a15c38300b3c26315e123fe09f3",
+    "runtime_identity_issue_79_comment_id": 7796027357,
+    "runtime_identity_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357",
+    "runtime_identity_report_sha256": "c8c097f2c8ac8102fc33d3df2e9b47166bd1ef371efcb45a18dda706d9fcc5be"
   },
   "latest_baseline_update_commit": "b6f7ed2be2901e5b9f9732332cecfaa6c9a65ab4",
   "last_evidence_verification": {
@@ -7460,6 +7480,9 @@
     "pr318_state": "CLOSED_MERGED",
     "pr318_merge_sha": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
     "exact_head_postmerge_checks": "AI_COUNCIL_CI_AND_HOTFIX164_15_16_17_ALL_SUCCESS",
-    "g9_reopened": false
-  }
+    "g9_reopened": false,
+    "public_runtime_identity": "PASS_OWNER_SUPPLIED_EXACT_PRODUCTION_SHA",
+    "source_bundle_complete": true
+  },
+  "latest_report_sidecar_blob_sha": "270f0382914c1afb7a3d3b04ca2aa5eb9b4e307d"
 }
