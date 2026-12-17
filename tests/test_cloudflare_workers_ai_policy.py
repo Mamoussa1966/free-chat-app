@@ -246,11 +246,14 @@ def test_cloudflare_model_identity_failure_retains_http_200_status(monkeypatch):
     values = _configured_values()
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
-    response = {
-        "choices": [{"message": {"content": "some text"}}],
-    }
+    class ModelMismatchResponse:
+        status_code = 200
+        text = '{"choices":[{"message":{"content":"some text"}}]}'
 
-    with patch("providers._post", return_value=response):
+        def json(self):
+            return {"choices": [{"message": {"content": "some text"}}]}
+
+    with patch("providers.requests.post", return_value=ModelMismatchResponse()):
         result = providers.call_seat(
             seat,
             "hello",
