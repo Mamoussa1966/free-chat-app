@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-18",
-  "snapshot_version": "2026-12-18.4",
+  "snapshot_version": "2026-12-18.5",
   "purpose": "PR #336 Chairman v3 merged to Production at d8c9502a829bbd3a95986b288db68e98cf9512d6. Exact Production CI/regression and companion UI/voice/HOTFIX checks passed (1,426 passed / 3 skipped). The hosted Runtime Identity workflow #50180140653 ultimately failed after 19 attempts with TimeoutError; /healthz returned HTTP 200/ok, but runtime SHA and source bundle remain NOT_PROVEN. One new Chairman v3 functional request is still required, but must wait for exact runtime identity proof. Strict $0, G9 closure, and PUBLIC BETA GO unchanged. Existing owner-authenticated Runtime Identity sidebar is the next safe path; do not repeat anonymous browser probe.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -1879,7 +1879,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7824382849,
+  "latest_issue_79_comment_id": 7824480666,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3493,7 +3493,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7824382849,
+  "latest_issue_comment_id": 7824480666,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5069,7 +5069,7 @@
     "runtime_workflow_run_id": 50180140653,
     "runtime_workflow_result": "FAILURE_TIMEOUT_19_ATTEMPTS_HEALTH_200_IDENTITY_NOT_PROVEN"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824382849",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824480666",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5188,7 +5188,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824382849",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824480666",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -7656,8 +7656,8 @@
     "assistant_provider_api_calls": 0,
     "paid_operations": 0
   },
-  "latest_synchronized_issue_79_comment_id": 7824382849,
-  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824382849",
+  "latest_synchronized_issue_79_comment_id": 7824480666,
+  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824480666",
   "safe_provider_attempt_diagnostics_pr319_20261217": {
     "status": "MERGED_PRODUCTION_CI_PASS",
     "pr": 319,
@@ -10143,5 +10143,9 @@
     "prior_sha_not_current": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
     "no_credentials_or_secrets": true,
     "no_new_provider_request_until_pass": true
-  }
+  },
+  "latest_user_handoff_comment_id": 7824474124,
+  "latest_sha_typo_correction_comment_id": 7824480666,
+  "latest_baseline_blob_sha_after_final_issue_sync": "bc25e61a18f763310e62a6e6077dbb8544c5f078",
+  "baseline_final_issue_sync_commit": "56fb0fc7ebc21e61a94698dfe51b6d557e0fa8e3"
 }
