@@ -954,7 +954,13 @@ def _canonical_error_classification(error_class: str) -> str:
         "provider": "API_ERROR",
         "invalid_request": "INVALID_REQUEST",
     }
-    normalized = str(error_class or "").strip().upper()
+    raw_classification = str(error_class or "").strip()
+    # This exact uppercase value is already a public canonical category. Keep
+    # it stable on repeated projections, without changing the distinct internal
+    # lowercase "execution_identity_mismatch" mapping used by other providers.
+    if raw_classification == "EXECUTION_IDENTITY_MISMATCH":
+        return raw_classification
+    normalized = raw_classification.upper()
     # SUCCESS is an execution outcome, not a provider error class. Preserve it
     # when projecting safe attempt telemetry and persisted diagnostics.
     if normalized == "SUCCESS":

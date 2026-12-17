@@ -57,6 +57,39 @@ def test_gemini_missing_model_version_fails_closed(monkeypatch):
         raise AssertionError("response without Google modelVersion must fail closed")
 
 
+def test_gemini_identity_mismatch_survives_history_and_saved_ui_projection(monkeypatch):
+    calls = []
+
+    class MissingModelVersion(_Response):
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": "Gemini OK"}]}}]}
+
+    monkeypatch.setattr(
+        providers.requests,
+        "post",
+        lambda *args, **kwargs: (calls.append(args[0]) or MissingModelVersion()),
+    )
+    seat = next(s for s in providers.get_seats() if s.key == "gemini")
+    result = providers.call_seat(
+        seat, "hello", "", 1, False, "test-key", [],
+        ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+        request_id="gemini-identity-projection",
+    )
+
+    assert result["status"] == "FAILED"
+    assert len(calls) == 1  # identity mismatch remains terminal; no model fallback
+    assert result["attempt_diagnostics"][0]["classification"] == "EXECUTION_IDENTITY_MISMATCH"
+    assert result["attempt_diagnostics"][0]["retryable"] is False
+
+    public = main._public_result(result)
+    assert public["classification"] == "EXECUTION_IDENTITY_MISMATCH"
+    assert public["attempt_summaries"][0]["classification"] == "EXECUTION_IDENTITY_MISMATCH"
+    assert public["attempt_telemetry"][0]["classification"] == "EXECUTION_IDENTITY_MISMATCH"
+
+    saved_status = main._seat_execution_status(public)
+    assert saved_status["attempt_telemetry"][0]["classification"] == "EXECUTION_IDENTITY_MISMATCH"
+
+
 def test_gemini_model_version_mismatch_is_terminal_without_fallback(monkeypatch):
     class WrongModelVersion(_Response):
         def json(self):

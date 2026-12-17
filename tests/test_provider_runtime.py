@@ -250,3 +250,12 @@ def test_success_is_a_distinct_execution_outcome_not_an_unknown_provider_error()
     assert providers._canonical_error_classification("SUCCESS") == "SUCCESS"
     assert providers._canonical_error_classification("success") == "SUCCESS"
     assert providers._canonical_error_classification("provider_error") == "API_ERROR"
+
+
+def test_gemini_execution_identity_mismatch_classification_is_idempotent():
+    expected = "EXECUTION_IDENTITY_MISMATCH"
+    classified = providers._canonical_error_classification("gemini_execution_identity_mismatch")
+    assert classified == expected
+    assert providers._canonical_error_classification(classified) == expected
+    # The lowercase internal DeepSeek/provider error remains an API error.
+    assert providers._canonical_error_classification("execution_identity_mismatch") == "API_ERROR"
