@@ -13,7 +13,7 @@ def _seats():
             key="cloudflare_workers_ai",
             name="Cloudflare Workers AI",
             label="Cloudflare Workers AI",
-            room_slot=9,
+            room_slot=8,
             kind="cloudflare_workers_ai",
         ),
         SimpleNamespace(
