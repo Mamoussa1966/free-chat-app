@@ -68,7 +68,7 @@ Read-only Production Status Report run `49981219221` completed `SUCCESS` on the 
 
 Its internal summary was `report_status=WARN` while `current_commit_ci_status=PASS`. The warning aggregates historical failures on intermediate Groq feature-branch commits and older workflow runs; it does not indicate failure on the current merge SHA. It recorded `provider_api_calls=0` and `repository_mutations=0`.
 
-Source promotion to the protected Production branch is **PASS**. The public Streamlit runtime identity endpoint could not be accessed by the available read-only browser tool in this session; therefore the live hosted Python process loading this exact SHA remains **NOT INDEPENDENTLY VERIFIED**. The prior owner-supplied Runtime probe was bound to the previous SHA `c881b31a...` and is not reused as proof for this new SHA.
+Source promotion to the protected Production branch is **PASS**. The owner-supplied public Runtime Identity probe confirms that the hosted Streamlit process is running exact Production SHA `2b63712a69c53698ebe60d42a1e66ffbf6042e58`, observed through `git_rev_parse_HEAD`, with `source_bundle_complete=true` and `result=PASS`. This supersedes the earlier read-only browser access limitation; no deployment or source change was required.
 
 The separate Cloudflare compatibility-Worker deploy workflow is path-filtered to `cloudflare/ai-council-streamlit-compat/**` and its own workflow file. PR #318 changed none of those paths. No Cloudflare Worker deployment, source change, traffic adjustment, secret write or credential operation was necessary or performed: this PR changes the Python application adapter, not Worker source.
 
@@ -81,4 +81,20 @@ The separate Cloudflare compatibility-Worker deploy workflow is path-filtered to
 - Owner release decision remains `PUBLIC BETA — GO`.
 - G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; it was not reopened or modified.
 
-**Final classification:** `PR318_SOURCE_MERGED_AND_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS; SOURCE_LEVEL_CLOUDFLARE_AI_HOLD_REMOVED; LIVE_STREAMLIT_RUNTIME_ACTIVATION_NOT_INDEPENDENTLY_VERIFIED; NO_LIVE_CLOUDFLARE_INFERENCE`.
+
+
+## Public Runtime Identity confirmation — exact Production SHA
+
+The owner supplied the public, read-only Runtime Identity JSON generated at `2026-12-17T05:16:49+00:00`. The probe reports schema `ai-council-public-runtime-identity/v1` and result **PASS**.
+
+- Expected branch: `gitops-v0.4-final`
+- Observed Git commit: `2b63712a69c53698ebe60d42a1e66ffbf6042e58` — exact match to the PR #318 squash merge and verified Production HEAD.
+- Commit observation source: `git_rev_parse_HEAD`
+- Main-room UI revision: `council-main-room-v4-20261216`
+- Complete source bundle: `true`
+- Public probe module SHA-256: `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`
+- Source bundle SHA-256: `abaeaefef650d8738257913b9d329e7906db913c9f3b873277ee4b9483b90e9c`
+
+This owner-supplied public probe is the accepted exact-SHA Runtime evidence. It states that the check is read-only and does not read sessions, conversations, or secrets and does not call any provider. The earlier browser-renderer/CSS preload limitation is superseded for acceptance by this supplied JSON result. This evidence does not imply a live Cloudflare Workers AI inference or an independent billing-plan API read.
+
+**Final classification:** `PR318_SOURCE_MERGED_AND_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS; SOURCE_LEVEL_CLOUDFLARE_AI_HOLD_REMOVED; OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PASS_ON_EXACT_PRODUCTION_SHA_WITH_COMPLETE_SOURCE_BUNDLE; NO_LIVE_CLOUDFLARE_INFERENCE`.
