@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from unittest.mock import patch
 
 import providers
@@ -47,6 +48,26 @@ def test_groq_cloud_is_a_dedicated_official_seat_eight(monkeypatch):
     assert seat.endpoint == "https://api.groq.com/openai/v1/chat/completions"
     assert seat.env_names == ("GROQ_API_KEY",)
     assert seat.model_env == ("GROQ_FREE_MODELS",)
+
+
+def test_groq_seat_is_added_only_when_configured_and_precedes_dynamic_agents(monkeypatch):
+    config = [{
+        "key": "extra_agent",
+        "name": "Extra Agent",
+        "credential_names": ["EXTRA_AGENT_API_KEY"],
+        "model_names": ["EXTRA_AGENT_FREE_MODELS"],
+        "endpoint": "https://example.invalid/v1/chat/completions",
+        "kind": "chat_completions",
+    }]
+    monkeypatch.setattr(
+        providers, "_setting",
+        _settings(_confirmed_values(AI_COUNCIL_EXTRA_AGENTS=json.dumps(config))),
+    )
+    seats = providers.get_seats()
+    groq = next(seat for seat in seats if seat.key == "groq_cloud")
+    extra = next(seat for seat in seats if seat.key == "extra_agent")
+    assert groq.room_slot == 8
+    assert extra.room_slot == 9
 
 
 def test_groq_cloud_fails_closed_without_all_free_tier_attestations(monkeypatch):
