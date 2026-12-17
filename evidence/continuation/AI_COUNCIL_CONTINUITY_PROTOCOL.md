@@ -1102,3 +1102,19 @@ Mandatory invariants for future Chairman results:
 8. The existing Chairman single-call, Groq-only, model/Free gate, strict JSON Schema, no retry/fallback and $0 restrictions remain unchanged. Do not add providers or use assistant-originated inference as an acceptance shortcut.
 
 A live Chairman v3 Request is distinct from prior Chairman v2 requests. Do not replay a historical Request; require one new owner-run same-Request/final-Round proof only after Production Runtime Identity has been verified. G9 closure and PUBLIC BETA GO remain unchanged.
+
+
+---
+
+## 2026-12-18 — Runtime Identity timeout handling after PR #336
+
+Runtime Identity workflow #50180140653 for Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6` ended `FAILURE` after 19 anonymous-browser attempts with `TimeoutError`. The public `/healthz` endpoint returned HTTP 200 / `ok`, but the runtime commit, source, and complete source bundle were NOT_PROVEN.
+
+Rules:
+- Distinguish public health from live source identity. A healthy health endpoint, successful CI, or exact Git branch SHA is not proof of the deployed process SHA.
+- Do not infer the app is down from the runtime-probe timeout; health was healthy.
+- Do not loosen auth/access policy, disclose or rotate secrets, or change permissions to force an anonymous Runtime Identity probe.
+- Do not rerun the failed workflow absent a concrete, owner-authorized technical diagnosis and a reasoned change to the probe conditions. No blind retries.
+- Do not submit a new Chairman v3 provider request until the exact Production runtime identity is established by an approved read-only observation.
+- The one new v3 functional Request must use Gemini + Cloudflare as ordinary participants and Groq `openai/gpt-oss-20b` as Chairman-only; it must not reuse prior V2 Request IDs.
+- G9 closure, PUBLIC BETA GO, and strict $0 boundaries remain unchanged.
