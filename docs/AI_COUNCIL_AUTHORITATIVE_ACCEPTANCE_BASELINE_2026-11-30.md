@@ -13321,3 +13321,50 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 - Strict $0 maintained in the assistant/CI activity: no provider inference, paid operation, secret/credential, billing, permission, Worker setting/traffic, Production Auth/RLS/database/data, DNS/TLS or Android APK/source mutation.
 - Standalone record: `evidence/continuation/20261217-pr329-chairman-v2-production-acceptance.md`; SHA-256 `8a9f90d3cf1c50b3e1e8173888dfa1305571966eb90286d86308175d0b2fd3a4`; sidecar `evidence/continuation/20261217-pr329-chairman-v2-production-acceptance.md.sha256`.
 - Evidence branch: `evidence/acceptance/20261217-pr327-chairman-production-acceptance`. Production source is at the squash merge SHA above; this baseline addendum is evidence-only.
+
+
+---
+
+## 2026-12-17 — Owner-authenticated Runtime Identity PASS for PR #329; PR #330 code acceptance
+
+**This addendum supersedes only the prior PR #329 Runtime Identity status of `IN_PROGRESS_AT_CUTOFF`. It does not rewrite the historical cutoff record, and it does not change Production source or any closed release gate.**
+
+### PR #329 exact Production Runtime Identity
+
+- Owner supplied the authenticated Streamlit in-app Runtime block and source identity JSON for checkout `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`, source `git_rev_parse_HEAD`, reference branch `gitops-v0.4-final`.
+- GitHub protected Production branch was independently re-read and points to the same exact SHA: `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`.
+- Owner-reported Streamlit process start: `2026-12-17 21:17:03 AST` / `18:17:03 UTC`; PID `247`; process metadata source `linux_procfs`.
+- Runtime identity JSON: schema `ai-council-runtime-source-identity/v1`; app script execution started `2026-12-17T18:35:19.634Z`; UI revision `council-main-room-v4-20261216`; observed Git commit matches; `runtime_commit_display_matches_attestation=true`.
+- `source_bundle_complete=true`; contract `hotfix164.30-deployment-source-attestation/v1`; owner-reported source bundle SHA-256 `4b5a42dd9bbc60ed22231f4705c741090ea80e2e81e97659b4659d7661037ed1`.
+- HOTFIX123 Release Identity Gate PASS; frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match=True; V26.3 Message→Request→Round chain and HOTFIX145 Core Preserved.
+- **Disposition: PASS — OWNER-ATTESTED EXACT PRODUCTION RUNTIME IDENTITY WITH COMPLETE SOURCE-BUNDLE ATTESTATION.** Production SHA equality is independently verified from GitHub. Process metadata and the app-reported source bundle completeness/hash are owner-supplied authenticated runtime evidence; the raw bundle was not separately downloaded and re-hashed by the assistant.
+- Automated anonymous Runtime Identity probe remains SKIPPED by design; the known anonymous probe was not repeated. The owner-authenticated exact-SHA report is the replacement evidence for this Runtime Identity item.
+
+### PR #330 follow-up implementation and exact-head acceptance
+
+- PR #330: https://github.com/Mamoussa1966/free-chat-app/pull/330
+- Branch: `fix/chairman-budget-success-telemetry-phase6-20261217`; feature head: `5da798b73f6caee407c7328a92df49126e80f43e`.
+- Exact base and unchanged Production HEAD: `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`.
+- Changes: opt-in Chairman receives one independent bounded 45-second execution window and matching per-call HTTP timeout, while preserving existing Groq Free/credential/model gate, strict schema, one call, no retry and no fallback; safe telemetry now preserves explicit SUCCESS without interpreting HTTP 200 alone as success; policy banner describes the active dynamic zero-cost eligibility gate; Phase 6 supports explicit operator-supplied HTTPS source linking to a saved claim, with fetch only after explicit button click and public-address checks.
+- CI push #50129946874 and PR CI #50129956924: SUCCESS; full regression **1,413 passed / 3 skipped**; release ZIP and checksum verification PASS.
+- Mobile phone viewport and Supabase Auth/encrypted restore/account switching #50129956900: SUCCESS.
+- Voice virtual microphone/preview #50129956962: SUCCESS.
+- Isolated local Supabase stack, migrations, PostgreSQL RLS/two-account isolation and teardown #50129957070: SUCCESS.
+- Public Streamlit app-shell check #50129956955: SUCCESS; its anonymous Runtime subjob was SKIPPED, not PASS.
+- PR #330 remains OPEN, mergeable, unreviewed and unmerged. No Production source change, deployment, or merge is authorized by this acceptance report; require separate review and explicit owner merge authorization.
+
+### Remaining task boundaries and safety
+
+- No live Chairman response with `status=READY` has been observed on the current Production Runtime. Mocked tests/CI do not establish live inference acceptance.
+- The Phase 6 manual source-link implementation is accepted at code/CI level, but no external source fetch was performed for the supplied SOLIDWORKS claims. A real verification remains unperformed until the owner supplies the official HTTPS URL, selects the saved claim and explicitly clicks the source-check button.
+- No assistant provider inference, no external Phase 6 fetch, no paid operation, no secret or provider setting change, no Cloudflare account/Worker/traffic mutation, no billing/permission change, no Production Auth/RLS/database/data mutation, and no deployment occurred while recording this update. Strict $0 preserved.
+- Latest Cloudflare account evidence remains historical `PARTIAL_UNVERIFIED`; this update neither infers Free/$0 nor reopens G9. G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner release decision remains `PUBLIC BETA — GO`.
+
+### Durable evidence and Issue #79
+
+- Standalone report: `evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md`.
+- SHA-256: `c9446ec61b48e765053fb3acf350619d0900211addfc324bffaace1e117943d4`.
+- Sidecar: `evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md.sha256`.
+- Report commit: `3b384c30d2638e3621718642a579c79135a3937a`; sidecar commit: `fb16f71d06883978034d064c8b44c5faf992170a`.
+- Matching Issue #79 checkpoint: comment #7817089977 (https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7817089977).
+- Evidence-only branch: `evidence/acceptance/20261217-pr327-chairman-production-acceptance`. Production source remains `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`.
