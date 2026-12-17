@@ -1814,7 +1814,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7807440269,
+  "latest_issue_79_comment_id": 7810405141,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -5099,7 +5099,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7810405141",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -6862,7 +6862,7 @@
     }
   },
   "latest_issue_79_comment_before_snapshot": 7807440269,
-  "latest_evidence_sync_commit": "bc446da91de3d0af81202907c25f619c29503e07",
+  "latest_evidence_sync_commit": "5c1c31a8be372d123844de76d7fdb6cb83df961a",
   "latest_governance_issue_comment_id": 7792486080,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
   "weekly_roadmap_report": {
@@ -7570,8 +7570,8 @@
     "paid_operations": 0,
     "assistant_provider_api_calls": 0
   },
-  "latest_synchronized_issue_79_comment_id": 7807440269,
-  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269",
+  "latest_synchronized_issue_79_comment_id": 7810405141,
+  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7810405141",
   "safe_provider_attempt_diagnostics_pr319_20261217": {
     "status": "MERGED_PRODUCTION_CI_PASS",
     "pr": 319,
@@ -8292,5 +8292,19 @@
   },
   "latest_baseline_blob_sha_before_pr327_sync": "5350912085fc014d561493f9d82a821e9682bf9d",
   "latest_continuity_blob_sha_before_pr327_sync": "9808153a902de0ebddf81011fc8fb375d94dc56e",
-  "last_material_delta": "PR #327 Chairman v1 merged and exact-SHA Production acceptance passed on dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37; new live Runtime and live Chairman inference remain NOT_PROVEN/NOT_RUN."
+  "last_material_delta": "PR #327 Chairman v1 merged and exact-SHA Production acceptance passed on dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37; new live Runtime and live Chairman inference remain NOT_PROVEN/NOT_RUN.",
+  "documentation_only_sync": {
+    "branch": "evidence/acceptance/20261217-pr327-chairman-production-acceptance",
+    "head_before_current_state_write": "5c1c31a8be372d123844de76d7fdb6cb83df961a",
+    "production_mutation": false,
+    "files_updated": [
+      "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
+      "evidence/continuation/AI_COUNCIL_CONTINUITY_PROTOCOL.md",
+      "evidence/continuation/AI_COUNCIL_CURRENT_STATE.json",
+      "evidence/continuation/20261217-pr327-council-chairman-v1-acceptance.md",
+      "evidence/continuation/20261217-pr327-council-chairman-v1-acceptance.md.sha256"
+    ],
+    "report_sha256": "e35ef1faf264f903f124cc96f9265f99948bac0e2a6bb32ede9e0cbfab76a66a",
+    "issue_79_comment_id": 7810405141
+  }
 }
