@@ -399,6 +399,25 @@ def test_chairman_parser_rejects_unissued_source_id_inside_key_finding():
 
 
 
+
+def test_chairman_accepts_verbatim_quotes_across_whitespace_layout_changes():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["key_findings"][0]["evidence_quotes"][0]["excerpt"] = (
+        "عبارة\nاختبارية ثابتة للتحقق من إسناد الاقتباس."
+    )
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+
+
 def test_chairman_rejects_paraphrased_or_fabricated_evidence_quotes():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
