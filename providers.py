@@ -35,11 +35,16 @@ RETRIES = 1
 TRANSCRIBE_MAX_BYTES = 8 * 1024 * 1024
 
 # Zero-cost API policy: explicit *_FREE_MODELS names are user configuration,
-# not proof that a provider's API is free. Gemini requires confirmation of an
-# unbilled Google AI Studio Free Tier project. Cloudflare is separately gated
-# to its Workers Free plan, one documented Free model, and an explicit account
-# ID. Other providers and dynamic agents remain blocked from paid dispatch.
-ZERO_COST_API_PROVIDER_KEYS = frozenset({"gemini", "cloudflare_workers_ai"})
+# not proof that a provider's API is free. Provider eligibility requires an
+# explicit, key-fingerprint-bound Free-tier owner attestation.
+ZERO_COST_API_PROVIDER_KEYS = frozenset({"gemini", "cloudflare_workers_ai", "groq_cloud"})
+GROQ_CLOUD_KEY = "groq_cloud"
+GROQ_CLOUD_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_CLOUD_MODEL_ALLOWLIST = frozenset({"openai/gpt-oss-20b"})
+GROQ_FREE_TIER_CONFIRMATION_SETTING = "GROQ_API_ZERO_COST_CONFIRMED"
+GROQ_CONFIRMED_KEY_SHA256_SETTING = "GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256"
+GROQ_CONFIRMED_BILLING_TIER_SETTING = "GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER"
+GROQ_NO_PAID_BILLING_SETTING = "GROQ_API_ZERO_COST_CONFIRMED_NO_PAID_BILLING"
 GEMINI_ZERO_COST_MODEL_ALLOWLIST = frozenset({
     # Standard interactive models with Free Tier input/output pricing.
     # Grounding, paid-only modes, and paid fallbacks are not enabled here.
@@ -140,9 +145,9 @@ class Seat:
 #   AI seats 1..5 = the original five agents
 #   user seat 6   = the human operator (not an API Seat)
 #   DeepSeek seat 7 = the first added official AI agent
-#   dynamic agents start at seat 8
+#   Groq Cloud optionally occupies seat 8 when its credential is configured
+#   configurable dynamic agents start at seat 8 or 9 accordingly
 # The human seat is intentionally NOT part of BUILTIN_SEATS/get_seats().
-# Therefore adding DeepSeek can never overwrite or renumber the user's seat.
 BUILTIN_SEATS = (
     Seat("openai", "ChatGPT", "🔑 ChatGPT", ("OPENAI_API_KEY",), ("OPENAI_FREE_MODELS",), "https://api.openai.com/v1/responses", "openai_responses", 1),
     Seat("gemini", "Gemini", "🔑 Gemini", ("GEMINI_API_KEY", "GOOGLE_API_KEY"), ("GEMINI_FREE_MODELS",), "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", "gemini", 2),
@@ -150,6 +155,11 @@ BUILTIN_SEATS = (
     Seat("grok", "Grok", "🔑 Grok", ("XAI_API_KEY", "GROK_API_KEY"), ("GROK_FREE_MODELS", "XAI_FREE_MODELS"), "https://api.x.ai/v1/responses", "xai_responses", 4),
     Seat("kimi", "Kimi", "🔑 Kimi", ("KIMI_API_KEY", "MOONSHOT_API_KEY"), ("KIMI_FREE_MODELS", "MOONSHOT_FREE_MODELS"), "https://api.moonshot.ai/v1/chat/completions", "chat_completions", 5),
     Seat("deepseek", "DeepSeek", "🔑 DeepSeek", ("DEEPSEEK_API_KEY",), ("DEEPSEEK_FREE_MODELS",), "https://api.deepseek.com/chat/completions", "deepseek_chat", 7),
+)
+GROQ_CLOUD_SEAT = Seat(
+    GROQ_CLOUD_KEY, "Groq Cloud", "🔑 Groq Cloud",
+    ("GROQ_API_KEY",), ("GROQ_FREE_MODELS",),
+    GROQ_CLOUD_ENDPOINT, "chat_completions", 8,
 )
 # Compatibility alias: the six original first-class agents remain the canonical built-ins.
 SEATS = BUILTIN_SEATS
@@ -164,17 +174,22 @@ def _load_extra_seats() -> Tuple[Seat, ...]:
     """
     import json
     raw = _setting((EXTRA_AGENTS_SETTING,))
-    if not raw:
-        return ()
     try:
-        data = json.loads(raw)
+        data = json.loads(raw) if raw else []
     except Exception:
-        return ()
+        data = []
     if not isinstance(data, list):
-        return ()
-    builtins = {s.key for s in BUILTIN_SEATS}
+        data = []
+    builtins = {s.key for s in BUILTIN_SEATS} | {GROQ_CLOUD_KEY}
     allowed_kinds = {"chat_completions", "openai_responses", "xai_responses", "deepseek_chat", "gemini", "anthropic", "cloudflare_workers_ai"}
-    result = []
+    # Preserve the original six-seat registry until a Groq credential exists.
+    # Once configured, Groq occupies reserved seat 8 before dynamic agents.
+    groq_key = str(_setting(("GROQ_API_KEY",)) or "").strip()
+    result = (
+        [GROQ_CLOUD_SEAT]
+        if re.fullmatch(r"gsk_[A-Za-z0-9_-]{20,}", groq_key)
+        else []
+    )
     for item in data:
         if not isinstance(item, dict):
             continue
@@ -213,8 +228,8 @@ def _load_extra_seats() -> Tuple[Seat, ...]:
         if not credential_names or not model_names:
             continue
         label = str(item.get("label") or f"🔑 {name}").strip()[:80]
-        # Reserve room slot 6 for the human operator. Dynamic agents therefore
-        # begin at room slot 8, after the DeepSeek seat 7.
+        # Reserve room slot 6 for the human operator. Dynamic agents begin
+        # at seat 8, or seat 9 when the optional Groq seat is configured.
         result.append(Seat(key, name[:80], label, credential_names[:5], model_names[:5], endpoint[:500], kind, 8 + len(result)))
     return tuple(result)
 
@@ -620,6 +635,35 @@ def cloudflare_account_id_is_configured() -> bool:
     return bool(re.fullmatch(r"[0-9a-fA-F]{32}", account_id))
 
 
+def groq_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
+    """Require a Free-tier attestation bound to the exact active Groq API key.
+
+    Groq does not expose a billing-tier proof through the inference endpoint.
+    These fields are owner attestations, not an independent billing API read.
+    """
+    enabled = str(_setting((GROQ_FREE_TIER_CONFIRMATION_SETTING,)) or "").strip().lower()
+    configured_key = str(_setting(("GROQ_API_KEY",)) or "").strip()
+    supplied_key = str(api_key or "").strip() if api_key is not None else configured_key
+    if (
+        not re.fullmatch(r"gsk_[A-Za-z0-9_-]{20,}", supplied_key)
+        or enabled not in {"1", "true", "yes", "on"}
+    ):
+        return False
+    if configured_key and not hmac.compare_digest(supplied_key, configured_key):
+        return False
+    expected_hash = str(_setting((GROQ_CONFIRMED_KEY_SHA256_SETTING,)) or "").strip().lower()
+    billing_tier = str(_setting((GROQ_CONFIRMED_BILLING_TIER_SETTING,)) or "").strip().upper()
+    no_paid_billing = str(_setting((GROQ_NO_PAID_BILLING_SETTING,)) or "").strip().lower()
+    if (
+        not re.fullmatch(r"[0-9a-f]{64}", expected_hash)
+        or billing_tier != "FREE"
+        or no_paid_billing not in {"1", "true", "yes", "on"}
+    ):
+        return False
+    actual_hash = hashlib.sha256(supplied_key.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(expected_hash, actual_hash)
+
+
 def provider_zero_cost_policy_block_reason(seat: Seat) -> str:
     """Return a user-safe reason when policy forbids dispatching this provider."""
     if seat.key not in ZERO_COST_API_PROVIDER_KEYS:
@@ -632,6 +676,14 @@ def provider_zero_cost_policy_block_reason(seat: Seat) -> str:
             "موقوف احترازيًا: يجب تأكيد أن مشروع Google AI Studio يعمل على Free Tier "
             "ولا يرتبط بميزة فوترة مدفوعة؛ لم يُرسل أي طلب."
         )
+    if seat.key == GROQ_CLOUD_KEY:
+        if getattr(seat, "kind", "") != "chat_completions" or seat.endpoint != GROQ_CLOUD_ENDPOINT:
+            return "Groq Cloud provider contract mismatch; no request was sent."
+        if not groq_free_tier_is_confirmed():
+            return (
+                "Groq Cloud is fail-closed: confirm the exact API key belongs to the Free tier, "
+                "bind its SHA-256, and attest that paid billing is not enabled; no request was sent."
+            )
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY:
         if getattr(seat, "kind", "") != "cloudflare_workers_ai":
             return "موقوف احترازيًا: تعريف Cloudflare AI غير مطابق للعقد الرسمي."
@@ -680,6 +732,13 @@ def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
             if len(candidates) >= MAX_MODELS_PER_SEAT:
                 break
         return tuple(candidates)
+    if seat.key == GROQ_CLOUD_KEY and seat.kind == "chat_completions":
+        # One explicitly Free-listed model only. Rate/quota exhaustion stops;
+        # no secondary model or provider fallback is configured.
+        return tuple(
+            model for model in configured_models
+            if model in GROQ_CLOUD_MODEL_ALLOWLIST
+        )[:1]
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY and seat.kind == "cloudflare_workers_ai":
         # One model only: no intra-provider model fallback when the daily Free
         # allocation or transient capacity limit is reached.
@@ -732,7 +791,7 @@ def _sanitize(text: str, secrets: Iterable[str] = ()) -> str:
         if len(token) >= 6:
             value = value.replace(token, "[REDACTED]")
     value = re.sub(r"(?i)(api[_ -]?key|authorization|bearer|x-api-key|x-goog-api-key)\s*[:=]\s*[^\s,;]+", r"\1=[REDACTED]", value)
-    value = re.sub(r"(?i)(sk-[A-Za-z0-9._-]{8,}|xai-[A-Za-z0-9._-]{8,}|AIza[A-Za-z0-9_-]{20,})", "[REDACTED]", value)
+    value = re.sub(r"(?i)(gsk_[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9._-]{8,}|xai-[A-Za-z0-9._-]{8,}|AIza[A-Za-z0-9_-]{20,})", "[REDACTED]", value)
     value = re.sub(r"(?i)(secret|token|password)\s*[:=]\s*[^\s,;]+", r"\1=[REDACTED]", value)
     return re.sub(r"\s+", " ", value).strip()[:MAX_ERROR_CHARS]
 
@@ -1564,7 +1623,10 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "messages": [{"role": "user", "content": content}], "max_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
-            raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
+            raise ProviderError(
+                f"{seat.name} provider model identity mismatch",
+                error_class="execution_identity_mismatch",
+            )
         text = _chat_text(data)
     else:
         raise ProviderError("unsupported provider contract", error_class="configuration")
@@ -1585,7 +1647,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         if attestation:
             result["__runtime_attestation"] = attestation
         return result
-    if seat.key == CLOUDFLARE_WORKERS_AI_KEY:
+    if seat.key in {CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}:
         return {"text": text, "provider_reported_model": provider_reported_model}
     return text
 
@@ -1813,15 +1875,19 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
     else:
         seat_deadline = min(float(deadline), seat_budget_deadline)
     supplied_candidates = _parse_models(",".join(model_candidates or ()))
-    if seat.key == CLOUDFLARE_WORKERS_AI_KEY:
-        # Never trust a caller-supplied model tuple for the Cloudflare seat:
-        # direct call_seat callers must pass through the same account, plan,
-        # credential, and exact-model allowlist gate as the main dispatcher.
+    if seat.key in {CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}:
+        # Never trust caller-supplied candidates for reserved zero-cost seats:
+        # direct callers must pass through the same credential, plan and
+        # exact-model allowlist gate as the main dispatcher.
         approved = set(get_model_candidates_for_dispatch(seat))
+        if seat.key == GROQ_CLOUD_KEY and not groq_free_tier_is_confirmed(api_key=credential):
+            # Bind the actual credential passed to this execution, not only
+            # the key currently present in the settings snapshot.
+            approved.clear()
         selected_candidates = (
             tuple(model for model in supplied_candidates if model in approved)
             if model_candidates is not None
-            else get_model_candidates_for_dispatch(seat)
+            else tuple(model for model in get_model_candidates_for_dispatch(seat) if model in approved)
         )
     else:
         selected_candidates = (
