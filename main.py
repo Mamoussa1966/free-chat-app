@@ -3646,8 +3646,20 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             round_row = next((x for x in reversed(chat.get("round_ledger", [])) if isinstance(x, dict) and x.get("round_id") == runtime_round_id), None)
             if round_row:
                 persist_identity(chat, st.session_state, round_row=round_row)
-            # Persist the terminal Round and all results gathered so far before
-            # beginning another Round. The Request itself remains RUNNING until
+            if chairman_result is not None and local_round_no == total_rounds:
+                # Include the optional synthesis in the same durable final-Round
+                # checkpoint. It remains nested under the existing RequestRecord.
+                checkpoint_record = _request_record(chat, request_id)
+                if isinstance(checkpoint_record, dict):
+                    checkpoint_record["synthesis"] = synthesize_council_results(all_results)
+                    checkpoint_record["synthesis"]["chairman"] = copy.deepcopy(chairman_result)
+                    checkpoint_record["council_chairman_checkpoint"] = {
+                        "status": str(chairman_result.get("status") or "UNKNOWN"),
+                        "invocation_count": int(chairman_result.get("invocation_count") or 0),
+                        "round": int(round_no),
+                    }
+            # Persist the terminal Round, results and optional Chairman result
+            # before beginning another Round. The Request remains RUNNING until
             # the entire request reaches its final commit.
             if not _durable_round_checkpoint(
                 chat,
