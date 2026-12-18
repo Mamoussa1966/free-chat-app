@@ -382,6 +382,236 @@ def _normalized_evidence_text(value: Any) -> str:
     return re.sub(r"\s+", " ", normalized).strip().casefold()
 
 
+def _chairman_validation_diagnostics(
+    data: dict,
+    source_ids: list[str],
+    source_texts: dict[str, str],
+) -> list[dict]:
+    """Return bounded, privacy-safe field diagnostics; never include provider text."""
+    allowed_ids = set(source_ids)
+    source_indexes = {source_id: index for index, source_id in enumerate(source_ids, start=1)}
+    diagnostics: list[dict] = []
+
+    def add(
+        field: str,
+        failure_code: str,
+        *,
+        item_index: int | None = None,
+        source_id: str | None = None,
+        source_index: int | None = None,
+    ) -> None:
+        if len(diagnostics) >= 80:
+            return
+        row = {"field": field, "failure_code": failure_code}
+        if isinstance(item_index, int) and 1 <= item_index <= MAX_LIST_ITEMS:
+            row["item_index"] = item_index
+        if source_id in allowed_ids:
+            row["source_id"] = source_id
+            row["source_index"] = source_indexes[source_id]
+        elif isinstance(source_index, int) and 1 <= source_index <= MAX_SOURCES:
+            row["source_index"] = source_index
+        diagnostics.append(row)
+
+    def quote_failure(value: Any, source_id: str, source_index: int | None = None) -> str | None:
+        excerpt = _clean_string(value, MAX_EVIDENCE_QUOTE_CHARS)
+        normalized_excerpt = _normalized_evidence_text(excerpt)
+        if not normalized_excerpt:
+            return "MISSING_QUOTE"
+        if source_id not in allowed_ids:
+            return "INVALID_SOURCE_ID"
+        source_text = _normalized_evidence_text(source_texts.get(source_id, ""))
+        if not source_text:
+            return "SOURCE_TEXT_UNAVAILABLE"
+        if len(normalized_excerpt) < MIN_EVIDENCE_QUOTE_CHARS:
+            return "QUOTE_TOO_SHORT"
+        if normalized_excerpt in source_text:
+            return None
+        for other_id, other_text in source_texts.items():
+            if other_id != source_id and normalized_excerpt in _normalized_evidence_text(other_text):
+                return "SOURCE_SLOT_MISMATCH"
+        return "NON_VERBATIM_QUOTE"
+
+    findings = data.get("key_findings")
+    if not isinstance(findings, list):
+        add("key_findings", "INVALID_FIELD_SHAPE")
+    else:
+        for finding_index, finding in enumerate(findings[:MAX_LIST_ITEMS], start=1):
+            if not isinstance(finding, dict):
+                add("key_findings", "INVALID_ITEM_SHAPE", item_index=finding_index)
+                continue
+            raw_source_ids = finding.get("source_ids")
+            if not isinstance(raw_source_ids, list) or not raw_source_ids:
+                add("key_findings.source_ids", "MISSING_SOURCE_IDS", item_index=finding_index)
+                normalized_source_ids: list[str] = []
+            else:
+                normalized_source_ids = [str(value or "").strip() for value in raw_source_ids]
+                for source_position, source_id in enumerate(normalized_source_ids, start=1):
+                    if source_id not in allowed_ids:
+                        add(
+                            "key_findings.source_ids",
+                            "INVALID_SOURCE_ID",
+                            item_index=finding_index,
+                            source_index=source_position,
+                        )
+                if len(set(normalized_source_ids)) != len(normalized_source_ids):
+                    add("key_findings.source_ids", "DUPLICATE_SOURCE_ID", item_index=finding_index)
+
+            if "evidence_quote_source_ids" in finding:
+                quote_source_ids = finding.get("evidence_quote_source_ids")
+                quotes = finding.get("evidence_quotes")
+                if not isinstance(quote_source_ids, list) or not isinstance(quotes, list):
+                    add("key_findings.evidence_quotes", "INVALID_FIELD_SHAPE", item_index=finding_index)
+                    continue
+                if not quotes:
+                    add("key_findings.evidence_quotes", "MISSING_QUOTE", item_index=finding_index)
+                if len(quote_source_ids) != len(quotes):
+                    add("key_findings.evidence_quotes", "SOURCE_QUOTE_COUNT_MISMATCH", item_index=finding_index)
+                if (
+                    isinstance(raw_source_ids, list)
+                    and (
+                        len(quote_source_ids) != len(normalized_source_ids)
+                        or set(str(value or "").strip() for value in quote_source_ids) != set(normalized_source_ids)
+                    )
+                ):
+                    add("key_findings.evidence_quotes", "SOURCE_ID_QUOTE_PARITY_MISMATCH", item_index=finding_index)
+                for quote_index, quote in enumerate(quotes[:MAX_LIST_ITEMS], start=1):
+                    source_id = (
+                        str(quote_source_ids[quote_index - 1] or "").strip()
+                        if quote_index <= len(quote_source_ids) else ""
+                    )
+                    source_index = source_indexes.get(source_id, quote_index)
+                    failure = quote_failure(quote, source_id, source_index)
+                    if failure:
+                        add(
+                            "key_findings.evidence_quotes",
+                            failure,
+                            item_index=finding_index,
+                            source_id=source_id if source_id in allowed_ids else None,
+                            source_index=source_index,
+                        )
+            else:
+                quote_entries = finding.get("evidence_quotes")
+                if not isinstance(quote_entries, list) or not quote_entries:
+                    add("key_findings.evidence_quotes", "MISSING_QUOTE", item_index=finding_index)
+                    continue
+                seen_quote_ids: set[str] = set()
+                for quote_index, entry in enumerate(quote_entries[:MAX_LIST_ITEMS], start=1):
+                    if not isinstance(entry, dict) or set(entry) != {"source_id", "excerpt"}:
+                        add("key_findings.evidence_quotes", "INVALID_QUOTE_ENTRY", item_index=finding_index, source_index=quote_index)
+                        continue
+                    source_id = str(entry.get("source_id") or "").strip()
+                    if source_id in seen_quote_ids:
+                        add("key_findings.evidence_quotes", "DUPLICATE_SOURCE_ID", item_index=finding_index, source_id=source_id)
+                    seen_quote_ids.add(source_id)
+                    failure = quote_failure(entry.get("excerpt"), source_id, source_indexes.get(source_id, quote_index))
+                    if failure:
+                        add(
+                            "key_findings.evidence_quotes",
+                            failure,
+                            item_index=finding_index,
+                            source_id=source_id if source_id in allowed_ids else None,
+                            source_index=source_indexes.get(source_id, quote_index),
+                        )
+                if set(seen_quote_ids) != set(normalized_source_ids):
+                    add("key_findings.evidence_quotes", "SOURCE_ID_QUOTE_PARITY_MISMATCH", item_index=finding_index)
+
+    comparisons = data.get("comparison_matrix")
+    if not isinstance(comparisons, list) or not comparisons:
+        add("comparison_matrix", "MISSING_COMPARISON_ROWS")
+    else:
+        for row_index, comparison in enumerate(comparisons[:MAX_COMPARISON_ROWS], start=1):
+            if not isinstance(comparison, dict):
+                add("comparison_matrix", "INVALID_ITEM_SHAPE", item_index=row_index)
+                continue
+            classification = str(comparison.get("classification") or "").strip().upper()
+            coverage_by_id: dict[str, str] = {}
+            if isinstance(comparison.get("participants"), list):
+                participants = comparison["participants"][:MAX_SOURCES]
+                for participant_index, participant in enumerate(participants, start=1):
+                    if not isinstance(participant, dict):
+                        add("comparison_matrix.source_coverage", "INVALID_PARTICIPANT_SHAPE", item_index=row_index, source_index=participant_index)
+                        continue
+                    source_id = str(participant.get("source_id") or "").strip()
+                    source_index = source_indexes.get(source_id, participant_index)
+                    if source_id not in allowed_ids:
+                        add("comparison_matrix.source_coverage", "INVALID_SOURCE_ID", item_index=row_index, source_index=source_index)
+                        continue
+                    if source_id in coverage_by_id:
+                        add("comparison_matrix.source_coverage", "DUPLICATE_SOURCE_SLOT", item_index=row_index, source_id=source_id)
+                        continue
+                    coverage = str(participant.get("coverage") or "").strip().upper()
+                    coverage_by_id[source_id] = coverage
+                    if coverage not in _VALID_COVERAGE_STATUSES:
+                        add("comparison_matrix.source_coverage", "INVALID_COVERAGE_STATUS", item_index=row_index, source_id=source_id)
+                    if not _clean_string(participant.get("note")):
+                        add("comparison_matrix.source_coverage", "MISSING_PARTICIPANT_NOTE", item_index=row_index, source_id=source_id)
+                    quotes = participant.get("evidence_quotes")
+                    if not isinstance(quotes, list):
+                        add("comparison_matrix.evidence_quotes", "INVALID_FIELD_SHAPE", item_index=row_index, source_id=source_id)
+                        quotes = []
+                    if coverage == "ADDRESSED" and not quotes:
+                        add("comparison_matrix.evidence_quotes", "ADDRESSED_WITHOUT_QUOTE", item_index=row_index, source_id=source_id)
+                    if coverage == "NOT_ADDRESSED" and quotes:
+                        add("comparison_matrix.evidence_quotes", "NOT_ADDRESSED_WITH_QUOTE", item_index=row_index, source_id=source_id)
+                    for quote in quotes[:MAX_LIST_ITEMS]:
+                        failure = quote_failure(quote, source_id, source_index)
+                        if failure:
+                            add("comparison_matrix.evidence_quotes", failure, item_index=row_index, source_id=source_id)
+            elif any(key.startswith("source_") and key.endswith("_coverage") for key in comparison):
+                for source_index, source_id in enumerate(source_ids, start=1):
+                    prefix = f"source_{source_index}"
+                    required = (
+                        (f"{prefix}_coverage", "MISSING_COVERAGE_FIELD"),
+                        (f"{prefix}_note", "MISSING_PARTICIPANT_NOTE"),
+                        (f"{prefix}_evidence_quote", "MISSING_QUOTE_FIELD"),
+                    )
+                    for key, code in required:
+                        if key not in comparison:
+                            field = "comparison_matrix.source_coverage" if key.endswith("_coverage") else "comparison_matrix.evidence_quotes"
+                            add(field, code, item_index=row_index, source_id=source_id)
+                    coverage = str(comparison.get(f"{prefix}_coverage") or "").strip().upper()
+                    coverage_by_id[source_id] = coverage
+                    quote = comparison.get(f"{prefix}_evidence_quote")
+                    has_quote = isinstance(quote, str) and bool(quote.strip())
+                    if coverage not in _VALID_COVERAGE_STATUSES:
+                        add("comparison_matrix.source_coverage", "INVALID_COVERAGE_STATUS", item_index=row_index, source_id=source_id)
+                    if not _clean_string(comparison.get(f"{prefix}_note")):
+                        add("comparison_matrix.source_coverage", "MISSING_PARTICIPANT_NOTE", item_index=row_index, source_id=source_id)
+                    if coverage == "ADDRESSED" and not has_quote:
+                        add("comparison_matrix.evidence_quotes", "ADDRESSED_WITHOUT_QUOTE", item_index=row_index, source_id=source_id)
+                    if coverage == "NOT_ADDRESSED" and has_quote:
+                        add("comparison_matrix.evidence_quotes", "NOT_ADDRESSED_WITH_QUOTE", item_index=row_index, source_id=source_id)
+                    if has_quote:
+                        failure = quote_failure(quote, source_id, source_index)
+                        if failure:
+                            add("comparison_matrix.evidence_quotes", failure, item_index=row_index, source_id=source_id)
+            else:
+                add("comparison_matrix.source_coverage", "MISSING_PARTICIPANT_SLOTS", item_index=row_index)
+
+            if set(coverage_by_id) != allowed_ids:
+                for source_index, source_id in enumerate(source_ids, start=1):
+                    if source_id not in coverage_by_id:
+                        add("comparison_matrix.source_coverage", "MISSING_SOURCE_SLOT", item_index=row_index, source_id=source_id, source_index=source_index)
+            counts = {
+                state: sum(1 for value in coverage_by_id.values() if value == state)
+                for state in _VALID_COVERAGE_STATUSES
+            }
+            total = len(allowed_ids)
+            mismatch = (
+                classification in {"AGREEMENT", "DISAGREEMENT"} and not (total >= 2 and counts["ADDRESSED"] == total)
+            ) or (
+                classification == "ONE_SIDED" and not (counts["ADDRESSED"] == 1 and counts["NOT_ADDRESSED"] == total - 1)
+            ) or (
+                classification == "NEITHER_ADDRESSED" and counts["NOT_ADDRESSED"] != total
+            ) or (
+                classification == "PARTIAL_OVERLAP" and counts["ADDRESSED"] < 2
+            )
+            if mismatch:
+                add("comparison_matrix.classification", "CLASSIFICATION_COVERAGE_MISMATCH", item_index=row_index)
+
+    return diagnostics
+
+
 def _verified_quote(value: Any, source_id: str, source_texts: dict[str, str]) -> tuple[str, bool]:
     excerpt = _clean_string(value, MAX_EVIDENCE_QUOTE_CHARS)
     normalized_excerpt = _normalized_evidence_text(excerpt)
@@ -725,6 +955,7 @@ def parse_council_chairman_output(
         result["classification"] = "JSON_ROOT_NOT_OBJECT"
         return result
     source_order = [item["source_id"] for item in safe_manifest]
+    result["validation_diagnostics"] = _chairman_validation_diagnostics(data, source_order, validation_texts)
     data = _normalize_flat_v3_payload(data, source_order)
 
     expected_fields = (
