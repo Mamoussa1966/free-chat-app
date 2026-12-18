@@ -602,13 +602,20 @@ def test_chairman_preserves_not_addressed_instead_of_inventing_agreement():
         ],
         request_id=REQUEST_ID,
     )
-    data = json.loads(_chairman_json())
+    data = json.loads(_chairman_flat_json())
     data["consensus_points"] = []
     data["disagreements"] = []
     comparison = data["comparison_matrix"][0]
     comparison["aspect"] = "Declared product goal"
     comparison["classification"] = "ONE_SIDED"
-    comparison["source_1_evidence_quote"] = "Declared product goal: reduce operating cost."
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, text)
+        for source_id, text in bundle["source_validation_texts"].items()
+    }
+    comparison["source_1_evidence_quote"] = next(
+        row["quote_id"] for row in catalogs["source-1"]
+        if "Declared product goal: reduce operating cost." in row["excerpt"]
+    )
     comparison["source_2_coverage"] = "NOT_ADDRESSED"
     comparison["source_2_note"] = "لم تتناول الإجابة هذا الجانب."
     comparison["source_2_evidence_quote"] = ""
@@ -1510,11 +1517,18 @@ def test_chairman_does_not_hide_an_incorrect_answer_as_not_addressed():
         ],
         request_id=REQUEST_ID,
     )
-    data = json.loads(_chairman_json())
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, text)
+        for source_id, text in bundle["source_validation_texts"].items()
+    }
+    data = json.loads(_chairman_flat_json())
     comparison = data["comparison_matrix"][0]
     comparison["aspect"] = "Final active-material mass"
     comparison["classification"] = "ONE_SIDED"
-    comparison["source_1_evidence_quote"] = source_1
+    comparison["source_1_evidence_quote"] = next(
+        row["quote_id"] for row in catalogs["source-1"]
+        if "Final active-material mass: 11.0 kg." in row["excerpt"]
+    )
     comparison["source_2_coverage"] = "NOT_ADDRESSED"
     comparison["source_2_note"] = "The source did not address final mass."
     comparison["source_2_evidence_quote"] = ""
@@ -1548,7 +1562,7 @@ def test_chairman_keeps_conflicting_wrong_and_right_answers_as_addressed():
         source_id: _build_source_quote_catalog(source_id, text)
         for source_id, text in bundle["source_validation_texts"].items()
     }
-    data = json.loads(_chairman_json())
+    data = json.loads(_chairman_flat_json())
     comparison = data["comparison_matrix"][0]
     comparison["aspect"] = "Final active-material mass"
     comparison["classification"] = "DISAGREEMENT"
@@ -1590,7 +1604,7 @@ def test_chairman_rejects_irrelevant_quote_in_a_consumer_product_comparison():
         source_id: _build_source_quote_catalog(source_id, text)
         for source_id, text in bundle["source_validation_texts"].items()
     }
-    data = json.loads(_chairman_json())
+    data = json.loads(_chairman_flat_json())
     comparison = data["comparison_matrix"][0]
     comparison["aspect"] = "Battery life"
     comparison["source_1_evidence_quote"] = next(
@@ -1640,7 +1654,7 @@ def test_chairman_domain_neutral_coverage_handles_software_and_arabic_topics():
             source_id: _build_source_quote_catalog(source_id, text)
             for source_id, text in bundle["source_validation_texts"].items()
         }
-        data = json.loads(_chairman_json())
+        data = json.loads(_chairman_flat_json())
         comparison = data["comparison_matrix"][0]
         comparison["aspect"] = aspect
         comparison["source_1_evidence_quote"] = catalogs["source-1"][0]["quote_id"]
