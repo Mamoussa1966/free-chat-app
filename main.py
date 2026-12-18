@@ -3740,6 +3740,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     "SOURCE_TEXT_UNAVAILABLE": "نص المصدر غير متاح للتحقق",
                     "QUOTE_TOO_SHORT": "الاقتباس أقصر من الحد الأدنى",
                     "QUOTE_NOT_VERBATIM": "الاقتباس لا يطابق نص المصدر حرفيًا",
+                    "QUOTE_NOT_RELEVANT_TO_ASPECT": "الاقتباس لا يثبت جانب المقارنة المحدد",
                     "QUOTE_SOURCE_PARITY_MISMATCH": "عدم تطابق تغطية معرّفات المصادر والاقتباسات",
                     "PARTICIPANTS_INVALID": "قائمة المشاركين غير صالحة",
                     "PARTICIPANT_INVALID": "سجل مشارك غير صالح",
