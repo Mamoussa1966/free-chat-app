@@ -5378,6 +5378,9 @@ def _safe_saved_attempt_telemetry(result: dict) -> list[dict]:
             "cascade_action": action,
             "retryable": retryable,
             "final_result": final_result,
+            # Keep the bounded, allowlisted failure/transport diagnostics through
+            # the second UI projection. This projection must remain idempotent.
+            **_safe_attempt_failure_fields(detail),
         })
     return safe_rows[:20]
 
