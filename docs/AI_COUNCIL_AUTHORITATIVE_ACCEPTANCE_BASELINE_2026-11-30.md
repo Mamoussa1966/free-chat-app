@@ -13554,3 +13554,16 @@ Only one new live Request is justified, using Gemini + Cloudflare as ordinary pa
 Standalone report: `evidence/continuation/20261218-chairman-v3-live-request-0b89edc9-review.md`; SHA-256: `530e6336a6e777844cf3217bab917a3c767c598fc2b168d014c79a6713d25b20`; sidecar: `evidence/continuation/20261218-chairman-v3-live-request-0b89edc9-review.md.sha256`.
 
 No Production source, secrets, provider/account settings, Cloudflare/Supabase, billing, permissions or Android change occurred. Strict $0 remains; G9 CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
+
+
+---
+
+## 2026-12-18 — PR #337 post-merge Runtime Identity checkpoint
+
+- PR #337 is already **MERGED** to Production `gitops-v0.4-final`; current direct branch HEAD is `86476c2aca552cbecb49a828e1ff558a4b49bfc2`.
+- Post-merge Production CI #50295144188: **SUCCESS**, 1,427 passed / 3 skipped / 0 failed. HOTFIX164.15/#50295144363, HOTFIX164.16/#50295144271, HOTFIX164.17/#50295144301, Mobile/#50295144349 and Voice/#50295144108 completed successfully with their documented conditional subjobs skipped. No successful suite was rerun.
+- Read-only Runtime Identity run #50295144250 on exact Production SHA `86476c2...` completed **FAIL** after 19 anonymous probe attempts with `TimeoutError`. `/health` returned HTTP 200 / ok, but runtime SHA/source, after-read Production HEAD, UI revision and source bundle are NOT PROVEN. Do not carry forward the older owner-attested runtime SHA `d8c9502...`; it is pre-PR #337. Do not retry the anonymous probe or change access policy/restart Production for a timestamp.
+- No new open Chairman-v3 implementation PR was found. PR #337 is the current production code correction; no other PR was merged in this checkpoint.
+- The previous v3 live request `0b89edc9f398465aa646f8ac6311875d` remains NOT ACCEPTED for missing complete matrix and source-quality evidence. After the owner supplies a fresh authenticated in-app Runtime Identity matching `86476c2...`, exactly one new live Request remains: Gemini + Cloudflare Workers AI as independent ordinary participants; Groq `openai/gpt-oss-20b` Chairman-only; one round; optional Bridge/context-transfer test OFF; complete four-axis, all-source matrix with excerpt-backed `ADDRESSED` / `NOT_ADDRESSED` / `UNCLEAR`, one source-quality row per source, and Gemini modelVersion validation. Retain only Request ID and safe diagnostics.
+- No provider request, additional Production code/config/secret/permission/billing/Cloudflare/Supabase mutation, or paid credit was used. Strict $0 preserved. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
+- Durable report: `evidence/continuation/20261218-chairman-v3-post-pr337-runtime-check.md`; SHA-256: `c7cc2048c459d237c52dbb56354a2de28716f472aa274695bb6abbd0f6f70015`; sidecar: `evidence/continuation/20261218-chairman-v3-post-pr337-runtime-check.md.sha256`.
