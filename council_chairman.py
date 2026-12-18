@@ -276,7 +276,7 @@ def build_council_chairman_prompt(
         "empty source_ids, evidence_quote_source_ids and evidence_quotes when no source "
         "supports a factual finding. PROVIDER_AGREEMENT_ONLY requires direct evidence from "
         "at least two sources; CONFLICTING_PROVIDER_INPUTS also requires at least two.\n\n"
-        "COMPARISON DISCIPLINE: Return one row per material aspect. The JSON schema has "
+        "COMPARISON DISCIPLINE: Return one row per material aspect. The JSON output contract has "
         "flat source slots rather than nested participant objects. Use source_slot_map to "
         "map each source_N field prefix to its application-issued source_id. Every row must "
         "populate source_N_coverage, source_N_note and source_N_evidence_quote for every "
