@@ -3318,7 +3318,17 @@ def _safe_chairman_provider_attempt_diagnostics(
             "execution_time_seconds": round(elapsed, 3),
             "retryable": bool(row.get("retryable", False)),
         }
+        # Prefer transport-projected identifiers. Parsing a sanitized error
+        # string is retained only for older stored attempts; its prose may have
+        # been truncated before the structured envelope could be decoded.
         safe.update(provider_error_fields)
+        for field in ("code", "type", "param"):
+            value = str(row.get(f"provider_error_{field}") or "").strip()
+            if (
+                re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", value)
+                and not re.search(r"(?i)(?:gsk_|sk-|xai-|AIza|bearer|api[_ -]?key|token|secret|password)", value)
+            ):
+                safe[f"provider_error_{field}"] = value
         safe_rows.append(safe)
     return safe_rows
 
