@@ -774,7 +774,7 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     }
 
     main._render_latest_council_chairman(chat)
-    display = "\n".join(rendered)
+    display = "\\n".join(rendered)
     assert "حالة التحقق المحلي لعقد Chairman v3: PARTIAL" in display
     assert "Comparison rows must classify every participant" in display
     assert "Key findings contain missing, mismatched" in display
