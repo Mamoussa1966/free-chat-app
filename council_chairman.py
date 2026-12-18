@@ -656,6 +656,143 @@ def _normalize_flat_v3_payload(data: dict, source_ids: list[str]) -> dict:
     return normalized
 
 
+def _chairman_validation_diagnostics(
+    data: dict,
+    allowed_ids: set[str],
+    source_texts: dict[str, str],
+) -> list[dict]:
+    """Return bounded, allowlisted field-level reasons without excerpts or provider text."""
+    diagnostics: list[dict] = []
+
+    def add(field: str, code: str, item_index: int | None = None,
+            source_slot: int | None = None, source_id: str | None = None) -> None:
+        if len(diagnostics) >= 100:
+            return
+        row = {"field": field, "code": code}
+        if item_index is not None:
+            row["item_index"] = item_index
+        if source_slot is not None:
+            row["source_slot"] = source_slot
+        if source_id in allowed_ids:
+            row["source_id"] = source_id
+        diagnostics.append(row)
+
+    def check_quote(field: str, item_index: int, source_slot: int,
+                    source_id: Any, excerpt: Any) -> bool:
+        sid = str(source_id or "").strip()
+        if not isinstance(excerpt, str) or not excerpt.strip():
+            add(field, "QUOTE_MISSING", item_index, source_slot, sid)
+            return False
+        if sid not in allowed_ids:
+            add(field, "SOURCE_ID_UNKNOWN", item_index, source_slot)
+            return False
+        source_text = str(source_texts.get(sid) or "")
+        if not source_text.strip():
+            add(field, "SOURCE_TEXT_UNAVAILABLE", item_index, source_slot, sid)
+            return False
+        normalized_excerpt = _normalized_evidence_text(_clean_string(excerpt, MAX_EVIDENCE_QUOTE_CHARS))
+        if len(normalized_excerpt) < MIN_EVIDENCE_QUOTE_CHARS:
+            add(field, "QUOTE_TOO_SHORT", item_index, source_slot, sid)
+            return False
+        if normalized_excerpt not in _normalized_evidence_text(source_text):
+            add(field, "QUOTE_NOT_VERBATIM", item_index, source_slot, sid)
+            return False
+        return True
+
+    findings = data.get("key_findings")
+    if not isinstance(findings, list):
+        add("key_findings", "COLLECTION_INVALID")
+    else:
+        for index, item in enumerate(findings[:MAX_LIST_ITEMS]):
+            if not isinstance(item, dict):
+                add("key_findings", "ITEM_INVALID", index)
+                continue
+            source_ids = item.get("source_ids")
+            quotes = item.get("evidence_quotes")
+            if not isinstance(source_ids, list):
+                add("key_findings", "SOURCE_IDS_INVALID", index)
+                source_ids = []
+            if not isinstance(quotes, list):
+                add("key_findings", "QUOTE_COLLECTION_INVALID", index)
+                quotes = []
+            quote_ids: list[str] = []
+            for slot, quote in enumerate(quotes[:MAX_LIST_ITEMS]):
+                if not isinstance(quote, dict):
+                    add("key_findings", "QUOTE_ENTRY_INVALID", index, slot)
+                    continue
+                sid = str(quote.get("source_id") or "").strip()
+                if sid:
+                    quote_ids.append(sid)
+                check_quote("key_findings", index, slot, sid, quote.get("excerpt"))
+            safe_ids = [str(sid).strip() for sid in source_ids if isinstance(sid, str)]
+            if set(quote_ids) != set(safe_ids) or len(quote_ids) != len(safe_ids):
+                add("key_findings", "QUOTE_SOURCE_PARITY_MISMATCH", index)
+
+    comparisons = data.get("comparison_matrix")
+    if not isinstance(comparisons, list) or not comparisons:
+        add("comparison_matrix", "COLLECTION_INVALID")
+    else:
+        for index, row in enumerate(comparisons[:MAX_COMPARISON_ROWS]):
+            if not isinstance(row, dict):
+                add("comparison_matrix", "ITEM_INVALID", index)
+                continue
+            participants = row.get("participants")
+            if not isinstance(participants, list):
+                add("comparison_matrix", "PARTICIPANTS_INVALID", index)
+                participants = []
+            seen: set[str] = set()
+            for slot, participant in enumerate(participants[:MAX_LIST_ITEMS]):
+                if not isinstance(participant, dict):
+                    add("comparison_matrix", "PARTICIPANT_INVALID", index, slot)
+                    continue
+                sid = str(participant.get("source_id") or "").strip()
+                if sid not in allowed_ids:
+                    add("comparison_matrix", "SOURCE_ID_UNKNOWN", index, slot)
+                elif sid in seen:
+                    add("comparison_matrix", "SOURCE_ID_DUPLICATE", index, slot, sid)
+                else:
+                    seen.add(sid)
+                coverage = str(participant.get("coverage") or "").strip().upper()
+                quotes = participant.get("evidence_quotes")
+                if not isinstance(quotes, list):
+                    add("comparison_matrix", "QUOTE_COLLECTION_INVALID", index, slot, sid)
+                    quotes = []
+                if coverage == "ADDRESSED" and not quotes:
+                    add("comparison_matrix", "QUOTE_REQUIRED_FOR_ADDRESSED", index, slot, sid)
+                if coverage == "NOT_ADDRESSED" and quotes:
+                    add("comparison_matrix", "QUOTE_FOR_NOT_ADDRESSED", index, slot, sid)
+                for quote_index, excerpt in enumerate(quotes[:MAX_LIST_ITEMS]):
+                    check_quote("comparison_matrix", index, slot * MAX_LIST_ITEMS + quote_index, sid, excerpt)
+            for sid in allowed_ids - seen:
+                add("comparison_matrix", "PARTICIPANT_SOURCE_MISSING", index, source_id=sid)
+
+    quality = data.get("source_quality")
+    if not isinstance(quality, list):
+        add("source_quality", "COLLECTION_INVALID")
+    else:
+        quality_ids: set[str] = set()
+        for index, item in enumerate(quality[:MAX_LIST_ITEMS]):
+            if not isinstance(item, dict):
+                add("source_quality", "ITEM_INVALID", index)
+                continue
+            sid = str(item.get("source_id") or "").strip()
+            if sid not in allowed_ids:
+                add("source_quality", "SOURCE_ID_UNKNOWN", index)
+            elif sid in quality_ids:
+                add("source_quality", "SOURCE_ID_DUPLICATE", index, source_id=sid)
+            quality_ids.add(sid)
+            quotes = item.get("evidence_quotes")
+            if not isinstance(quotes, list):
+                add("source_quality", "QUOTE_COLLECTION_INVALID", index, source_id=sid)
+                quotes = []
+            for slot, excerpt in enumerate(quotes[:MAX_LIST_ITEMS]):
+                check_quote("source_quality", index, slot, sid, excerpt)
+        for sid in allowed_ids - quality_ids:
+            add("source_quality", "SOURCE_QUALITY_ROW_MISSING", source_id=sid)
+
+    return diagnostics
+
+
 def parse_council_chairman_output(
     raw_output: Any,
     source_manifest: Any,
@@ -706,6 +843,7 @@ def parse_council_chairman_output(
         "source_manifest": safe_manifest,
         "referenced_source_ids": [],
         "unsupported_source_references": [],
+        "validation_diagnostics": [],
         "raw_text": safe_text,
         "limitations": [
             "This is a model-generated synthesis, not an independent fact check.",
@@ -726,6 +864,7 @@ def parse_council_chairman_output(
         return result
     source_order = [item["source_id"] for item in safe_manifest]
     data = _normalize_flat_v3_payload(data, source_order)
+    result["validation_diagnostics"] = _chairman_validation_diagnostics(data, allowed_ids, validation_texts)
 
     expected_fields = (
         set(_OUTPUT_STRING_FIELDS)

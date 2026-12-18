@@ -3729,6 +3729,57 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         message = str(item or "").strip()
                         if message in safe_validation_failures and message not in validation_failures:
                             validation_failures.append(message)
+                safe_diagnostic_codes = {
+                    "COLLECTION_INVALID": "مجموعة البيانات غير صالحة",
+                    "ITEM_INVALID": "عنصر غير صالح",
+                    "SOURCE_IDS_INVALID": "قائمة معرّفات المصادر غير صالحة",
+                    "QUOTE_COLLECTION_INVALID": "قائمة الاقتباسات غير صالحة",
+                    "QUOTE_ENTRY_INVALID": "بنية الاقتباس غير صالحة",
+                    "QUOTE_MISSING": "الاقتباس مفقود",
+                    "SOURCE_ID_UNKNOWN": "معرّف المصدر غير معتمد",
+                    "SOURCE_TEXT_UNAVAILABLE": "نص المصدر غير متاح للتحقق",
+                    "QUOTE_TOO_SHORT": "الاقتباس أقصر من الحد الأدنى",
+                    "QUOTE_NOT_VERBATIM": "الاقتباس لا يطابق نص المصدر حرفيًا",
+                    "QUOTE_SOURCE_PARITY_MISMATCH": "عدم تطابق تغطية معرّفات المصادر والاقتباسات",
+                    "PARTICIPANTS_INVALID": "قائمة المشاركين غير صالحة",
+                    "PARTICIPANT_INVALID": "سجل مشارك غير صالح",
+                    "SOURCE_ID_DUPLICATE": "معرّف مصدر مكرر",
+                    "QUOTE_REQUIRED_FOR_ADDRESSED": "المشارك مصنف ADDRESSED دون اقتباس مقبول",
+                    "QUOTE_FOR_NOT_ADDRESSED": "يوجد اقتباس لمشارك مصنف NOT_ADDRESSED",
+                    "PARTICIPANT_SOURCE_MISSING": "صف المشارك مفقود",
+                    "SOURCE_QUALITY_ROW_MISSING": "تقييم جودة المصدر مفقود",
+                }
+                safe_diagnostic_fields = {"key_findings", "comparison_matrix", "source_quality"}
+                raw_diagnostics = chairman.get("validation_diagnostics")
+                safe_diagnostics = []
+                if isinstance(raw_diagnostics, list):
+                    for item in raw_diagnostics[:100]:
+                        if not isinstance(item, dict):
+                            continue
+                        field = str(item.get("field") or "")
+                        code = str(item.get("code") or "")
+                        if field not in safe_diagnostic_fields or code not in safe_diagnostic_codes:
+                            continue
+                        detail = {"field": field, "code": code}
+                        for numeric_key in ("item_index", "source_slot"):
+                            number = item.get(numeric_key)
+                            if isinstance(number, int) and 0 <= number < 1000:
+                                detail[numeric_key] = number
+                        source_id = str(item.get("source_id") or "")
+                        if source_id in source_labels:
+                            detail["source_id"] = source_id
+                        safe_diagnostics.append(detail)
+                if safe_diagnostics:
+                    st.markdown("**تشخيص موضعي آمن — دون عرض نصوص الاقتباسات**")
+                    for item in safe_diagnostics:
+                        location = item["field"]
+                        if "item_index" in item:
+                            location += f" · العنصر {item['item_index'] + 1}"
+                        if "source_slot" in item:
+                            location += f" · موضع المصدر {item['source_slot'] + 1}"
+                        if item.get("source_id"):
+                            location += f" · {item['source_id']}"
+                        st.warning(f"{location}: {safe_diagnostic_codes[item['code']]}")
                 st.caption("حالة التحقق المحلي لعقد Chairman v3: PARTIAL")
                 if validation_failures:
                     st.markdown("**تفاصيل إخفاق التحقق المحلي**")
