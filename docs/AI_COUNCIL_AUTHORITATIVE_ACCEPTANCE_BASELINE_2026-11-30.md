@@ -13881,3 +13881,48 @@ The triggering Request `503ff2...` predates PR #350 and remains `PARTIAL`; it ca
 - Issue #79 continuation comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7851734700.
 
 **Acceptance disposition at this checkpoint: code correction MERGED; exact-head CI and post-merge release checks PASS; Chairman V3 live acceptance NOT YET ACCEPTED pending exact current Runtime Identity and a new final live Request returning parser READY.**
+
+
+---
+
+## 2026-12-18 — PR #351 structured Chairman consensus/disagreement source citations
+
+### Triggering owner live evidence
+- Request `97b6cd69bf46431e8df4463ee67735b1`, Round 1: Gemini SUCCESS on `gemini-3.5-flash-lite`; Cloudflare Workers AI SUCCESS on `@cf/zai-org/glm-4.7-flash`.
+- Both responses independently calculate initial active-material mass 5.0 kg, added mass 6.0 kg, final mass 11.0 kg and final concentration 11.0 g/L. The ordinary Groq participant `NOT_EXECUTED` is expected because Groq is Chairman-only.
+- Groq Chairman `openai/gpt-oss-20b` generation completed as `GROQ_JSON_OBJECT`, but the local V3 parser returned `PARTIAL`: `Every consensus/disagreement statement must cite at least two issued source IDs.`. This is a citation-serialization defect, not an arithmetic or participant-execution defect. The triggering Request remains PARTIAL and is not promoted by this correction.
+
+### Root cause
+- The live production `council_chairman.py` represented `consensus_points` and `disagreements` as free-text string lists while separately instructing the model to place at least two application-issued source IDs inside each string. The parser correctly rejected any statement without two distinct issued IDs. The contract failed to express citations as structured data.
+- This root cause is separate from PR #350, which solved exact-quote transcription with bounded source-scoped quote handles. PR #350 remains intact.
+
+### PR #351 correction and merge
+- PR #351: https://github.com/Mamoussa1966/free-chat-app/pull/351 — MERGED (squash) at `4182a187489e2e1caa235223d51c770a9d314187`, 2026-12-18 20:19:25Z.
+- Parent/base Production SHA: `38fb250e929cebb1c7d3a75adaa8d74bad4e90c9`; PR head: `0161441ffe9ae0aad083087993f2b35d44e04ebd`.
+- Protected production branch `gitops-v0.4-final` was read directly after merge and points to exact SHA `4182a187489e2e1caa235223d51c770a9d314187`. The merge commit signature is verified by GitHub.
+- `consensus_points` and `disagreements` now require objects containing exactly `statement` and `source_ids`. The application renders the authoritative array of application-issued IDs into the pre-existing display string only after structured normalization. Inline model-written IDs are stripped so they cannot override the structured source list. Insufficient/duplicate or unknown citations are rejected with bounded, allowlisted diagnostics.
+- The strict minimum of two distinct issued source IDs, supported-source rule, READY/PARTIAL gate, quote validation, complete comparison matrix and per-source quality coverage are unchanged. No ID is auto-invented. UI output remains backwards compatible with the current string-list renderer.
+- Scope is limited to `council_chairman.py` and `tests/test_council_chairman.py`. No schema/database, provider dispatch, model allowlist, credentials/secrets, billing, permissions, Cloudflare settings/traffic, Supabase Production or user account changes.
+
+### Exact PR-head validation
+- AI Council CI #50380010262: SUCCESS on exact PR head `0161441ffe9ae0aad083087993f2b35d44e04ebd`; **1,462 passed / 3 skipped / 0 failed**; HOTFIX164.30 frozen identity PASS; candidate ZIP integrity PASS; candidate SHA-256 `58732d1d944aa8ccc11f726b4b8a84f1e4415c7db6e7e1e84fca5be4ca5cd586`; artifact #17263881488.
+- PR #351 Runtime workflow #50380010368 returned SUCCESS, but its deployed-runtime SHA subjob was SKIPPED. It is not deployed-runtime proof.
+
+### Post-merge exact Production SHA checks
+All checks below target exact merge SHA `4182a187489e2e1caa235223d51c770a9d314187`:
+- AI Council CI #50380401052: SUCCESS. Candidate SHA-256 `3f315bff593619e29eafd55a764933abe4ef67dfdbbd1452ac9dab54c3e41dfe`; artifact #17262344430. Production Core gate PASS; HOTFIX164.30 identity PASS; release ZIP integrity PASS.
+- HOTFIX164.15 #50380400949: SUCCESS; **1,462 passed / 3 skipped**; Production Core PASS; frozen V22.1 identity PASS; release closure artifact #17264006278.
+- HOTFIX164.16 #50380400933: SUCCESS; **1,462 passed / 3 skipped**; scope guards PASS; closure artifact #17263808410.
+- HOTFIX164.17 #50380400865: SUCCESS; **1,462 passed / 3 skipped**; scope guards PASS; closure artifact #17264375384.
+- Supabase Preview #155431572577: SUCCESS; no Supabase Production mutation.
+- `Workers Builds: ai-council-cloudflare-canary` check #155431407101: SUCCESS. This is a build check only; it does not attest active Worker traffic/version, account settings, billing or usage.
+- Post-merge Runtime Identity workflow #50380400912 / job #155431249819 was still IN_PROGRESS at evidence capture, polling for deployed Streamlit Git HEAD and complete source bundle. Do not claim the new SHA is running in Streamlit until this exact job completes successfully or owner provides a fresh authenticated in-app Runtime Identity for `4182a187...`.
+- Read-only Production Status check #155431973290 was QUEUED/IN_PROGRESS at evidence capture; it is supplementary and cannot substitute for Runtime Identity.
+
+### Acceptance boundary and cost
+- The previous owner-authenticated Runtime Identity for `38fb250e...` remains valid historical evidence for PR #350 but is stale for the newly merged Production SHA. Do not ask the owner to resend that old proof. Require one new identity for `4182a187...` before the final live acceptance Request.
+- After the new exact runtime identity is verified, one fresh $0 Request should use the canonical participant-only prompt in `docs/AI_COUNCIL_CHAIRMAN_V3_LIVE_ACCEPTANCE_PROMPT.md`: Gemini + Cloudflare as ordinary participants; Groq `openai/gpt-oss-20b` Chairman-only; one round; final synthesis ON; Advanced Bridge OFF. Do not repeat Request `97b6...`.
+- Final acceptance requires both ordinary participant SUCCESS on same Request/Round, validated Gemini Google `modelVersion`, Chairman generation SUCCESS, local V3 parser READY, source-complete comparison rows with exact source-resolved excerpts, exactly one quality assessment per source, and conclusions that distinguish source-reported statements from externally verified truth/uncertainty. `council-synthesis/v23=READY` alone is insufficient.
+- Strict $0 preserved. CI performs no live provider inference. No paid API/fallback, Local Engine, paid service upgrade, new secret, billing change, permission change, Streamlit reboot, or Cloudflare/Supabase Production configuration/data mutation was performed.
+
+**Disposition: PR #351 MERGED; PR-head and all completed post-merge regression/release checks PASS. Final Chairman V3 live acceptance remains NOT ACCEPTED pending exact Runtime Identity for SHA `4182a187...` and one fresh owner-initiated live Request returning parser READY.**
