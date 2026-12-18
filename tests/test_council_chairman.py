@@ -586,6 +586,106 @@ def test_chairman_rejects_paraphrased_or_fabricated_evidence_quotes():
     assert any("verbatim source evidence" in item for item in parsed["limitations"])
 
 
+def _chairman_diagnostic_bundle():
+    sources = [
+        _source("gemini", "Gemini", "GEMINI_UNIQUE_MASS_BALANCE_EXCERPT_111111"),
+        _source("cloudflare_workers_ai", "Cloudflare", "CLOUDFLARE_UNIQUE_MASS_BALANCE_EXCERPT_222222"),
+    ]
+    bundle = build_council_chairman_prompt("قارن الإجابتين.", sources, request_id=REQUEST_ID)
+    return bundle, json.loads(_chairman_flat_json())
+
+
+def _diagnostic_codes(parsed, field=None):
+    return {
+        item["failure_code"]
+        for item in parsed.get("validation_diagnostics", [])
+        if field is None or item.get("field") == field
+    }
+
+
+def test_chairman_field_diagnostics_distinguish_missing_and_nonverbatim_key_quotes():
+    bundle, data = _chairman_diagnostic_bundle()
+    data["key_findings"][0]["evidence_quote_source_ids"] = []
+    data["key_findings"][0]["evidence_quotes"] = []
+    missing = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
+    assert missing["status"] == "PARTIAL"
+    assert "MISSING_QUOTE" in _diagnostic_codes(missing, "key_findings.evidence_quotes")
+    assert "SOURCE_ID_QUOTE_PARITY_MISMATCH" in _diagnostic_codes(missing, "key_findings.evidence_quotes")
+
+    bundle, data = _chairman_diagnostic_bundle()
+    data["key_findings"][0]["evidence_quotes"] = ["NOT_A_VERBATIM_EXCERPT_FROM_ANY_SOURCE_987654"]
+    nonverbatim = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
+    assert nonverbatim["status"] == "PARTIAL"
+    assert "NON_VERBATIM_QUOTE" in _diagnostic_codes(nonverbatim, "key_findings.evidence_quotes")
+
+
+def test_chairman_field_diagnostics_identify_wrong_key_finding_source_slot_without_echoing_quote():
+    bundle, data = _chairman_diagnostic_bundle()
+    data["key_findings"][0]["evidence_quote_source_ids"] = ["source-1"]
+    data["key_findings"][0]["evidence_quotes"] = ["CLOUDFLARE_UNIQUE_MASS_BALANCE_EXCERPT_222222"]
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
+    assert parsed["status"] == "PARTIAL"
+    assert any(
+        item.get("field") == "key_findings.evidence_quotes"
+        and item.get("failure_code") == "SOURCE_SLOT_MISMATCH"
+        and item.get("item_index") == 1
+        and item.get("source_id") == "source-1"
+        and item.get("source_index") == 1
+        for item in parsed["validation_diagnostics"]
+    )
+    diagnostic_json = json.dumps(parsed["validation_diagnostics"], ensure_ascii=False)
+    assert "CLOUDFLARE_UNIQUE_MASS_BALANCE_EXCERPT_222222" not in diagnostic_json
+
+
+def test_chairman_field_diagnostics_identify_invalid_key_finding_source_id():
+    bundle, data = _chairman_diagnostic_bundle()
+    data["key_findings"][0]["evidence_quote_source_ids"] = ["source-99"]
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
+    assert parsed["status"] == "PARTIAL"
+    assert "INVALID_SOURCE_ID" in _diagnostic_codes(parsed, "key_findings.evidence_quotes")
+    assert "SOURCE_ID_QUOTE_PARITY_MISMATCH" in _diagnostic_codes(parsed, "key_findings.evidence_quotes")
+    assert all(item.get("source_id") != "source-99" for item in parsed["validation_diagnostics"])
+
+
+def test_chairman_field_diagnostics_identify_comparison_quote_source_slot_and_missing_quote():
+    bundle, data = _chairman_diagnostic_bundle()
+    row = data["comparison_matrix"][0]
+    row["source_1_evidence_quote"] = ""
+    row["source_2_evidence_quote"] = "GEMINI_UNIQUE_MASS_BALANCE_EXCERPT_111111"
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
+    assert parsed["status"] == "PARTIAL"
+    diagnostics = parsed["validation_diagnostics"]
+    assert any(
+        item.get("field") == "comparison_matrix.evidence_quotes"
+        and item.get("failure_code") == "ADDRESSED_WITHOUT_QUOTE"
+        and item.get("source_id") == "source-1"
+        for item in diagnostics
+    )
+    assert any(
+        item.get("field") == "comparison_matrix.evidence_quotes"
+        and item.get("failure_code") == "SOURCE_SLOT_MISMATCH"
+        and item.get("source_id") == "source-2"
+        and item.get("source_index") == 2
+        for item in diagnostics
+    )
+    assert "GEMINI_UNIQUE_MASS_BALANCE_EXCERPT_111111" not in json.dumps(diagnostics, ensure_ascii=False)
+
+
+def test_chairman_field_diagnostics_reject_not_addressed_with_quote():
+    bundle, data = _chairman_diagnostic_bundle()
+    row = data["comparison_matrix"][0]
+    row["classification"] = "ONE_SIDED"
+    row["source_2_coverage"] = "NOT_ADDRESSED"
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
+    assert parsed["status"] == "PARTIAL"
+    assert any(
+        item.get("field") == "comparison_matrix.evidence_quotes"
+        and item.get("failure_code") == "NOT_ADDRESSED_WITH_QUOTE"
+        and item.get("source_id") == "source-2"
+        for item in parsed["validation_diagnostics"]
+    )
+
+
 def test_chairman_preserves_not_addressed_instead_of_inventing_agreement():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
@@ -698,7 +798,15 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
                     "confidence_rationale": "Provider agreement is not independent verification.",
                     "generation_termination_status": "COMPLETED",
                     "provider_output_mode": "GROQ_JSON_OBJECT",
-                    "source_manifest": [],
+                    "source_manifest": [
+                        {"source_id": "source-1", "provider": "Gemini"},
+                        {"source_id": "source-2", "provider": "Cloudflare"},
+                    ],
+                    "validation_diagnostics": [
+                        {"field": "key_findings.evidence_quotes", "failure_code": "SOURCE_SLOT_MISMATCH", "item_index": 1, "source_index": 1, "source_id": "source-1"},
+                        {"field": "comparison_matrix.evidence_quotes", "failure_code": "ADDRESSED_WITHOUT_QUOTE", "item_index": 2, "source_index": 2, "source_id": "source-2"},
+                        {"field": "unapproved.raw_text", "failure_code": "SECRET_LEAK", "excerpt": "DO_NOT_RENDER_THIS_TEXT"},
+                    ],
                     "limitations": [
                         "Comparison rows must classify every participant and use exact source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
                         "Key findings contain missing, mismatched or non-verbatim source evidence quotes.",
@@ -715,6 +823,11 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     assert "Comparison rows must classify every participant" in display
     assert "Key findings contain missing, mismatched" in display
     assert "NEVER_RENDER_RAW_PROVIDER_TEXT" not in display
+    assert "تشخيص آمن على مستوى الحقول" in display
+    assert "الاقتباس يعود إلى مصدر آخر غير المصدر المحدد" in display
+    assert "صُنّف المصدر ADDRESSED دون اقتباس مقبول" in display
+    assert "DO_NOT_RENDER_THIS_TEXT" not in display
+    assert "SECRET_LEAK" not in display
 
 
 def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(monkeypatch):
