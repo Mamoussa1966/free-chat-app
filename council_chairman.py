@@ -450,13 +450,11 @@ _COMPARISON_ARABIC_STOPWORDS = {
     "مصدر", "مشارك", "مقارنه", "جانب", "موضوع", "نقطه", "رئيسي", "عام",
     "اساسي", "عنها", "لهذا", "عليها", "اليها",
 }
+# Only discourse scaffolding is excluded. Topic nouns such as result, material,
+# cost, risk, policy, evidence and performance remain valid anchors in any domain.
 _COMPARISON_GENERIC_TERMS = {
-    "analysis", "analyses", "discussion", "discuss", "discusses", "discussed",
-    "description", "described", "statement", "stated", "claim", "claims",
-    "finding", "findings", "result", "results", "information", "details",
-    "detail", "content", "material", "materials", "item", "items",
-    "تحليل", "مناقشه", "وصف", "معلومه", "معلومات", "تفاصيل", "نتيجه",
-    "نتائج", "ماده", "مواد", "ادعاء", "ادعاءات",
+    "aspect", "topic", "issue", "point", "main", "key", "overall", "general", "specific",
+    "جانب", "موضوع", "نقطه", "رئيسي", "عام", "اساسي",
 }
 _COMPARISON_INITIAL_STAGE_ANCHORS = {
     "initial", "initially", "starting", "start", "beginning", "baseline",
