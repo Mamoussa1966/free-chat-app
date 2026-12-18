@@ -7509,7 +7509,7 @@
     "runtime_identity_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357",
     "runtime_identity_report_sha256": "c8c097f2c8ac8102fc33d3df2e9b47166bd1ef371efcb45a18dda706d9fcc5be"
   },
-  "latest_baseline_update_commit": "0cdb99b2ac90c64e09dc7142e8311fb4c5a2aea2",
+  "latest_baseline_update_commit": "a0cea55da5bb8f0ea79a239fb25390f19b7f3bf1",
   "last_evidence_verification": {
     "production_branch": "gitops-v0.4-final",
     "production_head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
@@ -8160,7 +8160,7 @@
   "production_data_mutation": false,
   "assistant_provider_api_calls": 0,
   "manual_workflow_dispatches_or_reruns": 0,
-  "latest_baseline_blob_sha": "4d139d11d2f81135e3d4a0c139a9147a0c856052",
+  "latest_baseline_blob_sha": "563f8ac34c219cbde71d7560677b46b07ffede6a",
   "evidence_branch_head_before_current_state_write": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
   "owner_runtime_attestation_after_pr326_20261217": {
     "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
@@ -10403,5 +10403,7 @@
   "report_sha256": "2cffe90f0869bebe4b59b4fcd16c866d625d1409eb2d3a2313a97b4ec0d80101",
   "latest_issue_comment_after_pr353": 7855010770,
   "baseline_pr353_issue_sync_commit": "a0cea55da5bb8f0ea79a239fb25390f19b7f3bf1",
-  "latest_baseline_blob_sha_after_pr353_issue_sync": "pending_readback"
+  "latest_baseline_blob_sha_after_pr353_issue_sync": "563f8ac34c219cbde71d7560677b46b07ffede6a",
+  "latest_protocol_update_commit": "1d0614f31c88b72eff4d61cf4dff309614472ac6",
+  "latest_current_state_sync_commit": "95104dff4a4cfaf0e6f1e488dd45ef8493e1ec3f"
 }
