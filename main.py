@@ -3569,7 +3569,7 @@ def _run_council_chairman(
         "call_contract": "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK",
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
         "provider_output_mode": str((response or {}).get("provider_output_mode") or "GROQ_JSON_OBJECT"),
-        "provider_schema_mode": "GROQ_STRICT_JSON_SCHEMA_V3_FLAT",
+        "provider_schema_mode": "GROQ_JSON_OBJECT_LOCAL_V3_VALIDATION",
         "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
         "max_output_tokens": CHAIRMAN_MAX_OUTPUT_TOKENS,
         "reasoning_effort": CHAIRMAN_REASONING_EFFORT,
