@@ -793,8 +793,8 @@ def test_groq_json_object_contract_is_source_count_specific_and_locally_validate
     assert '"source_quality"' in bundle["prompt"]
     assert "exact contiguous excerpt" in bundle["prompt"]
     assert "Never list two source IDs when you provide only one quote" in bundle["prompt"]
-    assert "do not reuse another participant's wording" in bundle["prompt"]
-    assert "Unicode NFKC and whitespace normalization" in bundle["prompt"]
+    assert "another participant's quote_id" in bundle["prompt"]
+    assert "Unicode NFKC/whitespace matching" in bundle["prompt"]
     assert "quote_candidates" in bundle["prompt"]
     assert "output the quote_id only" in bundle["prompt"]
 
@@ -1238,8 +1238,8 @@ def test_chairman_quote_handles_resolve_to_exact_source_excerpts_before_v3_valid
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
         [
-            _source("gemini", "Gemini", "إجابة أولى."),
-            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+            _source("gemini", "Gemini", "الإجابة الأولى تقدم تفاصيل مستقلة."),
+            _source("cloudflare_workers_ai", "Cloudflare", "الإجابة الثانية تقدم تفاصيل مختلفة."),
         ],
         request_id=REQUEST_ID,
     )
@@ -1281,8 +1281,8 @@ def test_chairman_quote_handle_cannot_be_reused_across_source_slots():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
         [
-            _source("gemini", "Gemini", "إجابة أولى."),
-            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+            _source("gemini", "Gemini", "الإجابة الأولى تقدم تفاصيل مستقلة."),
+            _source("cloudflare_workers_ai", "Cloudflare", "الإجابة الثانية تقدم تفاصيل مختلفة."),
         ],
         request_id=REQUEST_ID,
     )
