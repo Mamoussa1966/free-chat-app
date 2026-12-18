@@ -260,6 +260,9 @@ def test_latest_result_exposes_only_safe_saved_attempt_diagnostics():
         "cascade_action": "CASCADE_STOP",
         "retryable": False,
         "final_result": "FAILED",
+        "failure_code": "",
+        "transport_attempt_status": "NOT_PROVEN",
+        "transport_http_status_code": None,
     }]
     assert "error" not in latest
     assert "authorization" not in str(latest)
@@ -277,6 +280,9 @@ def test_seat_execution_status_carries_only_projected_attempt_telemetry():
         "cascade_action": "CASCADE_STOP",
         "retryable": False,
         "final_result": "FAILED",
+        "failure_code": "",
+        "transport_attempt_status": "NOT_PROVEN",
+        "transport_http_status_code": None,
     }]
     status = _seat_execution_status({
         "status": "PROVIDER_ERROR",
@@ -456,3 +462,55 @@ def test_provider_diagnostics_expander_opens_automatically_when_saved_telemetry_
     main._render_ai_room(chat, seat, {"cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",)})
     assert captured["label"] == "تفاصيل آخر تنفيذ"
     assert captured["expanded"] is True
+
+def test_latest_saved_telemetry_preserves_safe_transport_failure_fields(monkeypatch):
+    import main
+
+    chat = {
+        "request_records": [
+            _request("cloudflare-diagnostic-request", [
+                _result(
+                    "cloudflare_workers_ai",
+                    "cloudflare-diagnostic-request",
+                    1,
+                    "PROVIDER_ERROR",
+                    classification="API_ERROR",
+                    attempt_telemetry=[{
+                        "attempt": 1,
+                        "model": "@cf/zai-org/glm-4.7-flash",
+                        "status_code": 200,
+                        "classification": "API_ERROR",
+                        "execution_time": 55.65,
+                        "cascade_action": "CASCADE_STOP",
+                        "retryable": False,
+                        "final_result": "FAILED",
+                        "failure_code": "response_too_large",
+                        "transport_attempt_status": "HTTP_RESPONSE_RECEIVED",
+                        "transport_http_status_code": 200,
+                        "error": "PRIVATE_RAW_PROVIDER_ERROR",
+                        "cascade_reason": "PRIVATE_CASCADE_REASON",
+                    }],
+                ),
+            ]),
+        ]
+    }
+
+    latest = _latest_seat_execution_result(chat, "cloudflare_workers_ai")
+    assert latest is not None
+    status = _seat_execution_status(latest)
+    attempt = status["attempt_telemetry"][0]
+    assert attempt["failure_code"] == "response_too_large"
+    assert attempt["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
+    assert attempt["transport_http_status_code"] == 200
+    assert "PRIVATE_RAW_PROVIDER_ERROR" not in str(status)
+    assert "PRIVATE_CASCADE_REASON" not in str(status)
+
+    rendered = []
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+    main._render_saved_attempt_telemetry(status["attempt_telemetry"])
+    output = "\\n".join(rendered)
+    assert "Failure Code: response_too_large" in output
+    assert "Transport: HTTP_RESPONSE_RECEIVED" in output
+    assert "Transport HTTP: HTTP 200" in output
+    assert "PRIVATE_RAW_PROVIDER_ERROR" not in output
+

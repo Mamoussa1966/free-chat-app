@@ -1149,9 +1149,16 @@ def _mark_runtime_transport_attempt(
     _RUNTIME_ATTESTATION_LOCAL.value = record
 
 
-def _current_transport_http_status_code() -> Optional[int]:
-    """Return the HTTP status from this thread's current prepared request only."""
-    record = getattr(_RUNTIME_ATTESTATION_LOCAL, "value", {}) or {}
+def _current_transport_http_status_code(attestation: Optional[dict] = None) -> Optional[int]:
+    """Return the response status from a captured request attestation or this thread.
+
+    call_official() drains its thread-local attestation when it returns a normalized
+    response. Post-response validators (for example finish_reason=length) must read
+    the status from that returned attestation instead of the already-drained local.
+    """
+    record = attestation if isinstance(attestation, dict) else {}
+    if record.get("transport_response_received") is not True:
+        record = getattr(_RUNTIME_ATTESTATION_LOCAL, "value", {}) or {}
     if not isinstance(record, dict) or record.get("transport_response_received") is not True:
         return None
     status = record.get("transport_http_status_code")
@@ -2162,13 +2169,21 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
     def _should_continue_cascade(exc: ProviderError, classification: str, index: int) -> bool:
         return _cascade_decision(exc, classification, index)[0] == "CASCADE_CONTINUE"
 
-    def _failed_runtime_attestation(exc: ProviderError, attempted_model: str) -> dict:
-        # Drain the thread-local record on every failure to prevent cross-attempt
-        # reuse. Preserve transient exact-body evidence for Gemini's strict
-        # contract and Cloudflare/Groq normal shared-context delivery diagnostics.
-        # The body is removed before persistence; a failed request never counts as
-        # a provider response or a successful handoff.
-        captured = _take_runtime_payload_attestation()
+    def _failed_runtime_attestation(
+        exc: ProviderError,
+        attempted_model: str,
+        captured_attestation: Optional[dict] = None,
+    ) -> dict:
+        # call_official() returns and drains the thread-local attestation on a
+        # completed HTTP response. Reuse that exact response-bound record when
+        # later output validation rejects it; otherwise drain the
+        # thread-local record for failures raised inside the adapter.
+        # The body is removed before persistence; it is transient only.
+        captured = (
+            dict(captured_attestation)
+            if isinstance(captured_attestation, dict) and captured_attestation
+            else _take_runtime_payload_attestation()
+        )
         if (
             str(seat.key or "").lower() not in {"gemini", CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}
             or not isinstance(captured, dict)
@@ -2202,6 +2217,9 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             last_error = ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
             break
         attempted.append(model)
+        # Each attempt owns its response attestation. It may already be detached
+        # from thread-local storage when a post-response validator rejects it.
+        runtime_attestation: dict = {}
         try:
             executed_model = str(model or "").strip()
             attempt_started = time.perf_counter()
@@ -2302,13 +2320,13 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             if seat.key == "gemini" and normalized_finish_reason == "max_tokens":
                 raise ProviderError(
                     "Gemini response reached the configured output-token limit",
-                    _current_transport_http_status_code(),
+                    _current_transport_http_status_code(runtime_attestation),
                     "response_too_large",
                 )
             if seat.key == CLOUDFLARE_WORKERS_AI_KEY and normalized_finish_reason in {"length", "max_tokens"}:
                 raise ProviderError(
                     "Cloudflare response reached the configured output-token limit",
-                    _current_transport_http_status_code(),
+                    _current_transport_http_status_code(runtime_attestation),
                     "response_too_large",
                 )
             for trace in attempt_diagnostics:
@@ -2381,7 +2399,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             result["output_schema_valid"] = True
             return result
         except ProviderError as exc:
-            failed_runtime_attestation = _failed_runtime_attestation(exc, executed_model)
+            failed_runtime_attestation = _failed_runtime_attestation(exc, executed_model, runtime_attestation)
             transport_http_status_code = (failed_runtime_attestation or {}).get("transport_http_status_code")
             if not (isinstance(transport_http_status_code, int) and not isinstance(transport_http_status_code, bool) and 100 <= transport_http_status_code <= 599):
                 transport_http_status_code = None
@@ -2435,7 +2453,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             internal = _classify(status_code, text)
             normalized = _canonical_error_classification(internal)
             wrapped = ProviderError(text or exc.__class__.__name__, status_code, internal)
-            failed_runtime_attestation = _failed_runtime_attestation(wrapped, executed_model)
+            failed_runtime_attestation = _failed_runtime_attestation(wrapped, executed_model, runtime_attestation)
             transport_http_status_code = (failed_runtime_attestation or {}).get("transport_http_status_code")
             if not (isinstance(transport_http_status_code, int) and not isinstance(transport_http_status_code, bool) and 100 <= transport_http_status_code <= 599):
                 transport_http_status_code = None
