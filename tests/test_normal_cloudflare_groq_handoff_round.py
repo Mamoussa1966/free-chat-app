@@ -30,9 +30,10 @@ def _seats():
     )
 
 
-def _run_round(monkeypatch, *, include_groq_attestation=True):
+def _run_round(monkeypatch, *, include_groq_attestation=True, independent_provider_context=False):
     seats = _seats()
     calls = []
+    provider_contexts = []
     monkeypatch.setattr(main, "get_seats", lambda: seats)
     monkeypatch.setattr(main, "_dispatch_gate", lambda *args, **kwargs: (True, "READY_FREE_MODEL"))
     monkeypatch.setattr(main, "_render_live_cascade_telemetry", lambda result: None)
@@ -50,6 +51,7 @@ def _run_round(monkeypatch, *, include_groq_attestation=True):
         request_id="",
     ):
         calls.append(seat.key)
+        provider_contexts.append((seat.key, str(shared_context or "")))
         model = (model_candidates or ("test-model",))[0]
         actual_prompt = "\n\n".join(
             part for part in (str(user_prompt or ""), str(shared_context or "")) if part
@@ -131,8 +133,9 @@ def _run_round(monkeypatch, *, include_groq_attestation=True):
         None,
         REQUEST_ID,
         selected_seat_keys=("cloudflare_workers_ai", "groq_cloud"),
+        independent_provider_context=independent_provider_context,
     )
-    return calls, {row["seat"]: row for row in results}
+    return calls, {row["seat"]: row for row in results}, provider_contexts
 
 
 def _persisted_chat(by_seat):
@@ -148,7 +151,7 @@ def _persisted_chat(by_seat):
 
 
 def test_normal_cloudflare_to_groq_round_emits_and_persists_exact_body_receipt(monkeypatch):
-    calls, by_seat = _run_round(monkeypatch)
+    calls, by_seat, _ = _run_round(monkeypatch)
 
     assert calls == ["cloudflare_workers_ai", "groq_cloud"]
     groq = by_seat["groq_cloud"]
@@ -189,7 +192,7 @@ def test_normal_cloudflare_to_groq_round_emits_and_persists_exact_body_receipt(m
 
 
 def test_successful_pair_without_target_attestation_is_visible_as_not_proven(monkeypatch):
-    calls, by_seat = _run_round(monkeypatch, include_groq_attestation=False)
+    calls, by_seat, _ = _run_round(monkeypatch, include_groq_attestation=False)
 
     assert calls == ["cloudflare_workers_ai", "groq_cloud"]
     groq = by_seat["groq_cloud"]
@@ -240,3 +243,20 @@ def test_successful_cloudflare_groq_pair_with_no_saved_receipt_is_flagged_not_pr
     assert latest["context_handoff_receipt_missing"] is True
     status = main._seat_execution_status(latest)
     assert status["context_handoff_receipt_missing"] is True
+
+
+
+def test_chairman_mode_isolates_cloudflare_and_groq_participant_inputs(monkeypatch):
+    calls, by_seat, contexts = _run_round(
+        monkeypatch,
+        independent_provider_context=True,
+    )
+    assert calls == ["cloudflare_workers_ai", "groq_cloud"]
+    assert contexts == [
+        ("cloudflare_workers_ai", ""),
+        ("groq_cloud", ""),
+    ]
+    groq_receipt = by_seat["groq_cloud"]["context_handoff_receipts"][0]
+    assert groq_receipt["source_output_available"] is True
+    assert groq_receipt["source_output_in_target_payload"] == "NO"
+    assert groq_receipt["target_prepared_payload_verified"] is True
