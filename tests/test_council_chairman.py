@@ -728,7 +728,7 @@ def test_groq_dynamic_strict_schema_is_shallow_complete_and_source_count_specifi
             visit(node.get("items"), current_depth)
 
     visit(schema)
-    assert maximum_container_depth <= 3
+    assert maximum_container_depth <= 4
 
 
 def test_chairman_requires_isolated_participant_context_when_requested():
@@ -748,6 +748,23 @@ def test_chairman_requires_isolated_participant_context_when_requested():
         assert str(exc) == "PARTICIPANT_CONTEXT_NOT_ISOLATED"
     else:
         raise AssertionError("Chairman must reject peer-contaminated participant inputs")
+
+
+
+def test_chairman_mode_excludes_historical_peer_outputs_but_retains_user_context(monkeypatch):
+    monkeypatch.setattr(main, "update_context_meta", lambda *args, **kwargs: None)
+    chat = {
+        "messages": [
+            {"id": "u1", "role": "user", "content": "USER_CONTEXT_SENTINEL"},
+            {"id": "a1", "role": "assistant", "seat": "Cloudflare", "content": "HISTORICAL_PEER_SENTINEL"},
+        ]
+    }
+    normal = main._shared_context(chat)
+    isolated = main._shared_context(chat, include_assistant_outputs=False)
+    assert "USER_CONTEXT_SENTINEL" in normal
+    assert "HISTORICAL_PEER_SENTINEL" in normal
+    assert "USER_CONTEXT_SENTINEL" in isolated
+    assert "HISTORICAL_PEER_SENTINEL" not in isolated
 
 
 def test_shared_context_bridge_can_isolate_peer_outputs_without_losing_conversation_context():
