@@ -10,6 +10,7 @@ from council_chairman import (
     CHAIRMAN_RESPONSE_FORMAT,
     CHAIRMAN_MAX_OUTPUT_TOKENS,
     CHAIRMAN_REASONING_EFFORT,
+    build_council_chairman_response_format,
 )
 import providers
 
@@ -24,6 +25,7 @@ def _source(seat: str, provider: str, content: str, *, round_no: int = 1, status
         "seat": seat,
         "name": provider,
         "status": status,
+        "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
         "executed_model": "approved-model",
         "content": f"{content}\nعبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.",
     }
@@ -76,6 +78,27 @@ def _chairman_json(domain="engineering"):
         "confidence_level": "MODERATE",
         "confidence_rationale": "التقارب موجود لكن الدليل الخارجي لم يُتحقق منه.",
     }, ensure_ascii=False)
+
+
+def _chairman_flat_json(domain="engineering"):
+    data = json.loads(_chairman_json(domain))
+    for finding in data["key_findings"]:
+        quotes = finding.pop("evidence_quotes")
+        finding["evidence_quote_source_ids"] = [quote["source_id"] for quote in quotes]
+        finding["evidence_quotes"] = [quote["excerpt"] for quote in quotes]
+    for comparison in data["comparison_matrix"]:
+        participants = comparison.pop("participants")
+        for index, participant in enumerate(participants, start=1):
+            prefix = f"source_{index}"
+            comparison[f"{prefix}_coverage"] = participant["coverage"]
+            comparison[f"{prefix}_note"] = participant["note"]
+            quotes = participant["evidence_quotes"]
+            comparison[f"{prefix}_evidence_quote"] = quotes[0] if quotes else ""
+    for quality in data["source_quality"]:
+        quotes = quality.pop("evidence_quotes")
+        quality["evidence_quote"] = quotes[0] if quotes else ""
+    return json.dumps(data, ensure_ascii=False)
+
 
 
 def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_seals_sources():
@@ -235,6 +258,41 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert result["request_id"] == REQUEST_ID
     assert result["round"] == 1
     assert result["call_contract"] == "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+
+
+
+def test_chairman_blocks_before_groq_when_participant_context_is_not_isolated(monkeypatch):
+    groq = type("Seat", (), {
+        "key": "groq_cloud",
+        "name": "Groq Cloud",
+        "room_slot": 8,
+        "kind": "chat_completions",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [groq])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("openai/gpt-oss-20b",))
+    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: calls.append((args, kwargs)))
+    sources = [
+        _source("gemini", "Gemini", "إجابة أولى."),
+        _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+    ]
+    sources[1]["participant_context_mode"] = "SHARED_PROVIDER_CONTEXT"
+
+    result = main._run_council_chairman(
+        "حلل الإجابات.",
+        sources,
+        REQUEST_ID,
+        1,
+        ("gemini", "cloudflare_workers_ai"),
+        "groq_cloud",
+        {"groq_cloud": "test-credential"},
+        {"groq_cloud": ("openai/gpt-oss-20b",)},
+        None,
+    )
+    assert result["status"] == "BLOCKED_SOURCE_CONTEXT_NOT_ISOLATED"
+    assert result["invocation_count"] == 0
+    assert calls == []
 
 
 def test_chairman_zero_cost_gate_blocks_before_any_provider_call(monkeypatch):
@@ -615,6 +673,143 @@ def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(
     assert result["generation_termination_status"] == "TRUNCATED"
 
 
+
+def test_chairman_flat_wire_output_normalizes_to_stable_v3_and_reaches_ready():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("gemini", "Gemini", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_flat_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+    assert parsed["schema"] == "ai-council-chairman/v3"
+    assert len(parsed["comparison_matrix"][0]["participants"]) == 2
+    assert parsed["comparison_matrix"][0]["participants"][0]["coverage"] == "ADDRESSED"
+    assert len(parsed["key_findings"][0]["evidence_quotes"]) == 1
+    assert parsed["source_quality"][0]["evidence_quotes"] == []
+
+
+def test_groq_dynamic_strict_schema_is_shallow_complete_and_source_count_specific():
+    manifest = [
+        {"source_id": "source-1"},
+        {"source_id": "source-2"},
+        {"source_id": "source-3"},
+    ]
+    response_format = build_council_chairman_response_format(manifest)
+    schema = response_format["json_schema"]["schema"]
+    comparison_item = schema["properties"]["comparison_matrix"]["items"]
+    assert response_format["type"] == "json_schema"
+    assert response_format["json_schema"]["strict"] is True
+    assert "source_3_coverage" in comparison_item["properties"]
+    assert "source_3_evidence_quote" in comparison_item["properties"]
+    assert "source_4_coverage" not in comparison_item["properties"]
+
+    maximum_container_depth = 0
+
+    def visit(node, container_depth=0):
+        nonlocal maximum_container_depth
+        if not isinstance(node, dict):
+            return
+        current_depth = container_depth + (1 if node.get("type") in {"object", "array"} else 0)
+        maximum_container_depth = max(maximum_container_depth, current_depth)
+        if node.get("type") == "object":
+            assert node.get("additionalProperties") is False
+            assert set(node.get("required") or []) == set(node.get("properties") or {})
+            for child in (node.get("properties") or {}).values():
+                visit(child, current_depth)
+        elif node.get("type") == "array":
+            visit(node.get("items"), current_depth)
+
+    visit(schema)
+    assert maximum_container_depth <= 4
+
+
+def test_chairman_requires_isolated_participant_context_when_requested():
+    sources = [
+        _source("gemini", "Gemini", "إجابة أولى."),
+        _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+    ]
+    sources[1]["participant_context_mode"] = "SHARED_PROVIDER_CONTEXT"
+    try:
+        build_council_chairman_prompt(
+            "حلل النتائج.",
+            sources,
+            request_id=REQUEST_ID,
+            require_independent_context=True,
+        )
+    except ValueError as exc:
+        assert str(exc) == "PARTICIPANT_CONTEXT_NOT_ISOLATED"
+    else:
+        raise AssertionError("Chairman must reject peer-contaminated participant inputs")
+
+
+
+def test_chairman_mode_excludes_historical_peer_outputs_but_retains_user_context(monkeypatch):
+    monkeypatch.setattr(main, "update_context_meta", lambda *args, **kwargs: None)
+    chat = {
+        "messages": [
+            {"id": "u1", "role": "user", "content": "USER_CONTEXT_SENTINEL"},
+            {"id": "a1", "role": "assistant", "seat": "Cloudflare", "content": "HISTORICAL_PEER_SENTINEL"},
+        ]
+    }
+    normal = main._shared_context(chat)
+    isolated = main._shared_context(chat, include_assistant_outputs=False)
+    assert "USER_CONTEXT_SENTINEL" in normal
+    assert "HISTORICAL_PEER_SENTINEL" in normal
+    assert "USER_CONTEXT_SENTINEL" in isolated
+    assert "HISTORICAL_PEER_SENTINEL" not in isolated
+
+
+def test_shared_context_bridge_can_isolate_peer_outputs_without_losing_conversation_context():
+    bridge = main.SharedContextBridge(
+        "CONVERSATION_CONTEXT_SENTINEL",
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    cloudflare = type("Seat", (), {
+        "key": "cloudflare_workers_ai",
+        "name": "Cloudflare Workers AI",
+        "room_slot": 9,
+    })()
+    gemini = type("Seat", (), {
+        "key": "gemini",
+        "name": "Gemini",
+        "room_slot": 2,
+    })()
+    bridge.append_agent_output(cloudflare, {
+        "seat": "cloudflare_workers_ai",
+        "name": "Cloudflare Workers AI",
+        "status": "SUCCESS",
+        "model": "@cf/zai-org/glm-4.7-flash",
+        "executed_model": "@cf/zai-org/glm-4.7-flash",
+        "content": "PEER_PROVIDER_OUTPUT_SENTINEL",
+    })
+
+    shared = bridge.prompt_snapshot(gemini)
+    isolated = bridge.prompt_snapshot(gemini, include_provider_outputs=False)
+    assert "PEER_PROVIDER_OUTPUT_SENTINEL" in shared
+    assert "PEER_PROVIDER_OUTPUT_SENTINEL" not in isolated
+    assert "CONVERSATION_CONTEXT_SENTINEL" in isolated
+
+
+def test_chairman_orchestrator_wires_independent_context_into_round_and_source_gate():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    start = source.index("def _run_council(")
+    end = source.index("def _run_hotfix141_abc_harness", start)
+    orchestrator = source[start:end]
+    assert "independent_provider_context=True" in orchestrator
+    assert "if enable_council_chairman:" in orchestrator
+    assert 'public_result["participant_context_mode"] = "ISOLATED_PEER_OUTPUTS"' in orchestrator
+    assert "require_independent_context=True" in source
+
+
 def test_chairman_engine_is_independent_from_selected_participant_seats(monkeypatch):
     groq = type("Seat", (), {
         "key": "groq_cloud",
@@ -726,6 +921,8 @@ def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reas
     assert captured["payload"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert captured["payload"]["max_completion_tokens"] == 4096
     assert captured["payload"]["reasoning_effort"] == "low"
+    assert isinstance(captured["payload"]["messages"][0]["content"], str)
+    assert "Produce the council synthesis." in captured["payload"]["messages"][0]["content"]
     assert captured["retries"] == 0
     assert response["provider_finish_reason"] == "stop"
     assert response["provider_usage_metadata"] == {

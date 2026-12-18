@@ -32,7 +32,7 @@ from council_evidence_tools import (
     serialize_safe_decision_record,
 )
 from council_source_verification import verify_source_claim
-from council_chairman import (build_council_chairman_prompt, parse_council_chairman_output, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_REASONING_EFFORT)
+from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_REASONING_EFFORT)
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -521,19 +521,22 @@ class SharedContextBridge:
         initial = str(initial_snapshot or "").strip()
         if initial:
             self._entries.append(initial)
+        # Preserve conversation-only context separately from later provider outputs.
+        self._initial_entries = tuple(self._entries)
 
     def snapshot(self) -> str:
         """Return the internal Shared Context snapshot for diagnostics/tests."""
         return "\n\n".join(self._entries)[-self.max_chars:]
 
-    def prompt_snapshot(self, target_seat=None) -> str:
+    def prompt_snapshot(self, target_seat=None, *, include_provider_outputs: bool = True) -> str:
         """Return provider-safe context with every committed bridge value removed.
 
         Redaction is value-first and pattern-second: even if a provider output embeds
         the bridge value inside prose rather than on a BRIDGE_WRITE/Value line, the
         exact value can never cross the provider-prompt boundary.
         """
-        raw = "\n\n".join(self._entries)
+        entries = self._entries if include_provider_outputs else self._initial_entries
+        raw = "\n\n".join(entries)
         # HOTFIX164.11: control-plane identity is private to the application.
         # Do not forward the Bridge ID, Request ID, or canonical Round ID to any
         # provider, even if one was echoed into prior shared-context prose.
@@ -1943,7 +1946,13 @@ def _title_from_prompt(prompt: str) -> str:
     return clean[:48] + ("…" if len(clean) > 48 else "") or "محادثة جديدة"
 
 
-def _shared_context(chat: dict, exclude_message_id: str | None = None, max_chars: int = 30_000) -> str:
+def _shared_context(
+    chat: dict,
+    exclude_message_id: str | None = None,
+    max_chars: int = 30_000,
+    *,
+    include_assistant_outputs: bool = True,
+) -> str:
     lines: list[str] = []
     for item in chat.get("messages", [])[-MAX_CHAT_MESSAGES:]:
         if exclude_message_id and item.get("id") == exclude_message_id:
@@ -1956,7 +1965,7 @@ def _shared_context(chat: dict, exclude_message_id: str | None = None, max_chars
             attachment_context = str(item.get("attachment_context", "")).strip()
             if attachment_context:
                 lines.append(f"USER ATTACHMENT METADATA (UNTRUSTED DATA):\n{attachment_context}")
-        elif role == "assistant":
+        elif role == "assistant" and include_assistant_outputs:
             text = str(item.get("content", "")).strip()
             if text:
                 lines.append(f"{item.get('seat', 'AI')} [OFFICIAL API] HISTORICAL OUTPUT:\n{text}")
@@ -2486,7 +2495,7 @@ def hotfix1634_bridge_boundary_self_test() -> dict:
 
 
 
-def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False) -> list[dict]:
+def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False) -> list[dict]:
     # HOTFIX125.4: a continuation may never reach the round/provider layer.  The
     # orchestrator gate normally catches this earlier; this invariant is defense-in-depth.
     for msg in chat.get("messages", []):
@@ -2502,7 +2511,11 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
     # runtime closure must use only a proven live DeepSeek execution as its source.
     strict_live_bridge = _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
     bridge = SharedContextBridge(
-        _shared_context(chat, exclude_message_id=current_user_message_id),
+        _shared_context(
+            chat,
+            exclude_message_id=current_user_message_id,
+            include_assistant_outputs=not independent_provider_context,
+        ),
         max_chars=30_000,
         request_id=request_id,
         round_no=round_no,
@@ -2648,7 +2661,11 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             # The resolved value remains application-owned and is never injected
             # into the Gemini prompt or HTTP payload.
             execution_stage = "PROMPT_PREPARATION"
-            provider_prompt = bridge.prompt_snapshot(seat)
+            provider_prompt = (
+                bridge.prompt_snapshot(seat, include_provider_outputs=False)
+                if independent_provider_context
+                else bridge.prompt_snapshot(seat)
+            )
             if strict_live_bridge and seat.key == "deepseek":
                 provider_prompt = (provider_prompt + "\n\n" if provider_prompt else "") + (
                     "BRIDGE SOURCE HANDOFF: after a successful execution, return the source result. "
@@ -3329,6 +3346,18 @@ def _safe_chairman_provider_attempt_diagnostics(
                 and not re.search(r"(?i)(?:gsk_|sk-|xai-|AIza|bearer|api[_ -]?key|token|secret|password)", value)
             ):
                 safe[f"provider_error_{field}"] = value
+        request_id = str(row.get("provider_error_request_id") or "").strip()
+        if re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", request_id):
+            safe["provider_error_request_id"] = request_id
+        failed_present = str(row.get("provider_error_failed_generation_present") or "").lower()
+        if failed_present in {"true", "false"}:
+            safe["provider_error_failed_generation_present"] = failed_present
+        failed_chars = str(row.get("provider_error_failed_generation_chars") or "")
+        if re.fullmatch(r"[0-9]{1,7}", failed_chars):
+            safe["provider_error_failed_generation_chars"] = failed_chars
+        failed_hash = str(row.get("provider_error_failed_generation_sha256") or "").lower()
+        if re.fullmatch(r"[0-9a-f]{64}", failed_hash):
+            safe["provider_error_failed_generation_sha256"] = failed_hash
         safe_rows.append(safe)
     return safe_rows
 
@@ -3407,12 +3436,23 @@ def _run_council_chairman(
             user_prompt,
             all_results,
             request_id=request_id,
+            require_independent_context=True,
         )
     except ValueError as exc:
-        outcome["status"] = "BLOCKED_INSUFFICIENT_COUNCIL_SOURCES"
-        outcome["classification"] = str(exc)[:80]
+        if str(exc) == "PARTICIPANT_CONTEXT_NOT_ISOLATED":
+            outcome["status"] = "BLOCKED_SOURCE_CONTEXT_NOT_ISOLATED"
+            outcome["classification"] = "PARTICIPANT_CONTEXT_NOT_ISOLATED"
+        else:
+            outcome["status"] = "BLOCKED_INSUFFICIENT_COUNCIL_SOURCES"
+            outcome["classification"] = str(exc)[:80]
         return outcome
 
+    try:
+        response_format = build_council_chairman_response_format(prompt_bundle["source_manifest"])
+    except Exception:
+        outcome["status"] = "FAILED"
+        outcome["classification"] = "CHAIRMAN_SCHEMA_CONTRACT_INVALID"
+        return outcome
     outcome.update({
         "provider": str(seat.name or seat.key)[:100],
         "seat_key": chair_key,
@@ -3421,6 +3461,8 @@ def _run_council_chairman(
         "source_count": int(prompt_bundle["source_count"]),
         "distinct_seat_count": int(prompt_bundle["distinct_seat_count"]),
         "call_contract": "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK",
+        "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
+        "provider_schema_mode": "GROQ_STRICT_JSON_SCHEMA_V3_FLAT",
     })
     forbidden_values = tuple(
         str(value)
@@ -3443,7 +3485,7 @@ def _run_council_chairman(
             deadline=deadline,
             request_id=str(request_id),
             forbidden_bridge_values=forbidden_values,
-            response_format=CHAIRMAN_RESPONSE_FORMAT,
+            response_format=response_format,
             max_output_tokens=CHAIRMAN_MAX_OUTPUT_TOKENS,
             reasoning_effort=CHAIRMAN_REASONING_EFFORT,
             request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
@@ -3527,6 +3569,8 @@ def _run_council_chairman(
         "call_contract": "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK",
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
         "provider_output_mode": str((response or {}).get("provider_output_mode") or "GROQ_STRICT_JSON_SCHEMA"),
+        "provider_schema_mode": "GROQ_STRICT_JSON_SCHEMA_V3_FLAT",
+        "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
         "max_output_tokens": CHAIRMAN_MAX_OUTPUT_TOKENS,
         "reasoning_effort": CHAIRMAN_REASONING_EFFORT,
         "provider_usage_metadata": (
@@ -3692,7 +3736,11 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     ]
                     if attempt.get("failure_code"):
                         details.append(f"failure_code={attempt['failure_code']}")
-                    for key in ("provider_error_type", "provider_error_code", "provider_error_param"):
+                    for key in (
+                        "provider_error_type", "provider_error_code", "provider_error_param",
+                        "provider_error_request_id", "provider_error_failed_generation_present",
+                        "provider_error_failed_generation_chars", "provider_error_failed_generation_sha256",
+                    ):
                         if attempt.get(key):
                             details.append(f"{key}={attempt[key]}")
                     st.caption(" · ".join(details))
@@ -3760,6 +3808,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
         record["provider_selection_mode"] = "EXPLICIT_OPERATOR_SELECTION"
     record["council_chairman_requested"] = bool(enable_council_chairman)
     record["council_chairman_seat_key"] = str(chairman_seat_key or "") if enable_council_chairman else ""
+    record["council_chairman_source_context_mode"] = (
+        "ISOLATED_PEER_OUTPUTS" if enable_council_chairman else "NORMAL_SHARED_CONTEXT"
+    )
     canonical_upsert_request(chat, record, st.session_state)
     canonical_upsert_message(chat, {
         "message_id": current_user_message_id,
@@ -3828,8 +3879,15 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 raise RuntimeError("SUPABASE_ROUND_START_CHECKPOINT_NOT_CONFIRMED")
             lifecycle.record("PROVIDER_EXECUTION", round_id=round_no, status="STARTED")
             if normalized_selected_seat_keys is None:
-                # Preserve the legacy all-eligible behavior for internal callers/tests.
-                if enforce_zero_cost_model_policy:
+                # Preserve the exact legacy call seam when Chairman is disabled.
+                if enable_council_chairman:
+                    round_results = _run_round(
+                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+                        independent_provider_context=True,
+                    )
+                elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
                         user_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
@@ -3841,7 +3899,15 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                     )
             else:
-                if enforce_zero_cost_model_policy:
+                if enable_council_chairman:
+                    round_results = _run_round(
+                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        normalized_selected_seat_keys,
+                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+                        independent_provider_context=True,
+                    )
+                elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
                         user_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
@@ -3871,6 +3937,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 _assert_unique_history_identity(chat, request_id, round_no, seat_key)
                 seen_keys.add(identity_key)
                 public_result = _public_result(result)
+                if enable_council_chairman:
+                    public_result["participant_context_mode"] = "ISOLATED_PEER_OUTPUTS"
                 all_results.append(public_result)
                 if result.get("status") == "SUCCESS" and result.get("content"):
                     executed_model = str(result.get("executed_model") or "").strip()

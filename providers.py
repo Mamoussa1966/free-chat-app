@@ -260,7 +260,7 @@ ERROR_CLASSES = (
 
 
 def _safe_provider_error_fields(payload: Any) -> dict[str, str]:
-    """Extract only short identifier-like error metadata before body truncation."""
+    """Project identifiers and a digest of failed generation, never raw provider prose."""
     if not isinstance(payload, dict):
         return {}
     error = payload.get("error")
@@ -280,6 +280,37 @@ def _safe_provider_error_fields(payload: Any) -> dict[str, str]:
             if safe_value.fullmatch(candidate) and not secret_marker.search(candidate):
                 result[f"provider_error_{field}"] = candidate
                 break
+
+    # Groq may return a failed_generation sample for json_validate_failed.
+    # Never persist or display that text: retain only presence, bounded length and SHA-256.
+    for container in containers:
+        request_id = str(container.get("provider_error_request_id") or "").strip()
+        if not request_id:
+            request_id = str(container.get("x_request_id") or "").strip()
+        if re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", request_id):
+            result["provider_error_request_id"] = request_id
+        failed_generation = container.get("failed_generation")
+        if isinstance(failed_generation, str) and failed_generation:
+            result["provider_error_failed_generation_present"] = "true"
+            result["provider_error_failed_generation_chars"] = str(min(len(failed_generation), 1_000_000))
+            result["provider_error_failed_generation_sha256"] = hashlib.sha256(
+                failed_generation.encode("utf-8", errors="replace")
+            ).hexdigest()
+            break
+        if any(key in container for key in (
+            "provider_error_failed_generation_present",
+            "provider_error_failed_generation_chars",
+            "provider_error_failed_generation_sha256",
+        )):
+            present = str(container.get("provider_error_failed_generation_present") or "").lower()
+            chars = str(container.get("provider_error_failed_generation_chars") or "")
+            digest = str(container.get("provider_error_failed_generation_sha256") or "").lower()
+            if present in {"true", "false"}:
+                result["provider_error_failed_generation_present"] = present
+            if re.fullmatch(r"[0-9]{1,7}", chars):
+                result["provider_error_failed_generation_chars"] = chars
+            if re.fullmatch(r"[0-9a-f]{64}", digest):
+                result["provider_error_failed_generation_sha256"] = digest
     return result
 
 
@@ -1206,11 +1237,36 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
             except Exception:
                 error_payload = None
             safe_provider_error_fields = _safe_provider_error_fields(error_payload)
+            # Provider request IDs are useful for owner support correlation and
+            # are safe to project only after strict character/length validation.
+            groq_strict_request = bool(
+                str(url or "").lower().startswith("https://api.groq.com/")
+                and isinstance(payload, dict)
+                and isinstance(payload.get("response_format"), dict)
+                and payload["response_format"].get("type") == "json_schema"
+            )
+            if str(url or "").lower().startswith("https://api.groq.com/"):
+                response_headers = getattr(response, "headers", {}) or {}
+                request_id = str(
+                    response_headers.get("x-request-id")
+                    or response_headers.get("x-groq-request-id")
+                    or ""
+                ).strip()
+                if re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", request_id):
+                    safe_provider_error_fields["provider_error_request_id"] = request_id
             body = _sanitize(response.text[:1600])
+            error_class = _classify(response.status_code, body)
+            # Strict Chairman failures may include a raw failed_generation sample.
+            # Never retain that sample in ProviderError text or persisted telemetry.
+            diagnostic_body = (
+                "[Groq strict JSON Schema rejection; safe identifiers retained]"
+                if groq_strict_request
+                else (body or "empty error body")
+            )
             last = ProviderError(
-                f"HTTP {response.status_code}: {body or 'empty error body'}",
+                f"HTTP {response.status_code}: {diagnostic_body}",
                 response.status_code,
-                _classify(response.status_code, body),
+                error_class,
                 provider_error_fields=safe_provider_error_fields,
             )
             _mark_runtime_transport_attempt("HTTP_ERROR", True, response.status_code, last.error_class)
@@ -1730,9 +1786,17 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 raise ProviderError("invalid structured output token limit", error_class="configuration")
             if not 128 <= token_limit <= 4096:
                 raise ProviderError("structured output token limit is outside the safe bound", error_class="configuration")
+        message_content: Any = content
+        if seat.key == GROQ_CLOUD_KEY and response_format is not None:
+            if any(part.get("type") != "text" for part in content if isinstance(part, dict)):
+                raise ProviderError("Groq Chairman structured requests must be text-only", error_class="configuration")
+            message_content = "\n\n".join(
+                str(part.get("text") or "")
+                for part in content if isinstance(part, dict)
+            ).strip()
         payload = {
             "model": model,
-            "messages": [{"role": "user", "content": content}],
+            "messages": [{"role": "user", "content": message_content}],
         }
         if structured_mode:
             payload["max_completion_tokens"] = token_limit

@@ -48,6 +48,54 @@ def test_post_projects_groq_error_identifiers_before_diagnostic_truncation(monke
         raise AssertionError("HTTP 400 must remain a provider failure")
 
 
+
+def test_groq_failed_generation_is_reduced_to_safe_length_hash_and_request_id(monkeypatch):
+    import hashlib
+
+    generated = '{"not_the_expected_shape":"private text"}'
+    payload = {
+        "error": {
+            "message": "schema validation failed",
+            "type": "invalid_request_error",
+            "code": "json_validate_failed",
+            "param": "response_format",
+            "failed_generation": generated,
+        }
+    }
+    response = type("Response", (), {
+        "status_code": 400,
+        "text": json.dumps(payload),
+        "headers": {"x-request-id": "req_20261218_abcdef12"},
+        "json": lambda self: payload,
+    })()
+    monkeypatch.setattr(providers.requests, "post", lambda *args, **kwargs: response)
+
+    try:
+        providers._post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            {"Content-Type": "application/json"},
+            {
+                "model": "openai/gpt-oss-20b",
+                "response_format": {"type": "json_schema", "json_schema": {"strict": True, "schema": {"type": "object"}}},
+            },
+            timeout=5,
+            retries=0,
+        )
+    except providers.ProviderError as exc:
+        fields = exc.provider_error_fields
+        assert fields["provider_error_code"] == "json_validate_failed"
+        assert fields["provider_error_request_id"] == "req_20261218_abcdef12"
+        assert fields["provider_error_failed_generation_present"] == "true"
+        assert fields["provider_error_failed_generation_chars"] == str(len(generated))
+        assert fields["provider_error_failed_generation_sha256"] == hashlib.sha256(generated.encode()).hexdigest()
+        assert generated not in json.dumps(fields)
+        assert "schema validation failed" not in json.dumps(fields)
+        assert generated not in str(exc)
+        assert "failed_generation" not in str(exc)
+    else:
+        raise AssertionError("HTTP 400 must remain a provider failure")
+
+
 def test_call_seat_carries_only_safe_groq_error_identifiers_into_telemetry(monkeypatch):
     seat = providers.GROQ_CLOUD_SEAT
     monkeypatch.setattr(
@@ -120,6 +168,10 @@ def test_chairman_projection_prefers_transport_metadata_when_error_text_is_trunc
             "provider_error_code": "invalid_json_schema",
             "provider_error_type": "invalid_request_error",
             "provider_error_param": "response_format",
+            "provider_error_request_id": "req_20261218_abcdef12",
+            "provider_error_failed_generation_present": "true",
+            "provider_error_failed_generation_chars": "42",
+            "provider_error_failed_generation_sha256": "a" * 64,
         }],
     }
 
@@ -133,4 +185,8 @@ def test_chairman_projection_prefers_transport_metadata_when_error_text_is_trunc
     assert projected[0]["provider_error_code"] == "invalid_json_schema"
     assert projected[0]["provider_error_type"] == "invalid_request_error"
     assert projected[0]["provider_error_param"] == "response_format"
+    assert projected[0]["provider_error_request_id"] == "req_20261218_abcdef12"
+    assert projected[0]["provider_error_failed_generation_present"] == "true"
+    assert projected[0]["provider_error_failed_generation_chars"] == "42"
+    assert projected[0]["provider_error_failed_generation_sha256"] == "a" * 64
     assert "private provider detail" not in json.dumps(projected)
