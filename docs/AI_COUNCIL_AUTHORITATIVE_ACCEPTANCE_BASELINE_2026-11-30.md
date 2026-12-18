@@ -13599,3 +13599,64 @@ Only after this owner-supplied read-only identity matches current Production sho
 - SHA typo correction in the following comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824480666.
 - The correct historical PR #328 Runtime SHA is `7a158286221cf6c2bc8b4325519e6e9dffbdc359`; it is stale for current Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
 - Latest issue checkpoint is comment #7824480666.
+
+
+
+---
+
+## 2026-12-19 — PR #352 Chairman comparison evidence aspect validation — Production merge
+
+**Disposition at this record cutoff: MERGED / EXACT PRODUCTION HEAD VERIFIED / PR-HEAD AND POST-MERGE REGRESSION PASS / COMPANION CHECKS PASS / POST-MERGE STREAMLIT RUNTIME IDENTITY STILL IN PROGRESS / NEW LIVE V3 ACCEPTANCE NOT YET RUN.**
+
+### Triggering evidence and root cause
+
+- Owner-supplied Request `b485ebb81bbe4ae3ab4b0909f874269e`, Round 1, showed Gemini and Cloudflare Workers AI successful participant calculations with matching correct mass-balance values: initial mass 5.0 kg, added mass 6.0 kg, final mass 11.0 kg, final concentration 11.0 g/L. Groq Cloud `openai/gpt-oss-20b` generated the Chairman JSON and the local V3 parser returned READY.
+- Review of the saved `comparison_matrix` showed that exact-source quote containment did not guarantee aspect relevance. In the Cloudflare slot, the final-mass row quoted the initial mass (`m_initial = 5,000 g`) rather than the final mass, and the final-concentration row cited a heading without a reported numeric result. Those excerpts were source-attributed, but they did not substantiate the corresponding row claims.
+- This is an evidence-to-claim binding defect, not an arithmetic defect. Do not retroactively promote the historical Request or repeat it. PR #350 had already addressed exact quote-handle provenance; PR #351 had already made consensus/disagreement citations structured and application-ID-bound. PR #352 adds the missing, narrower comparison-aspect relevance guard. Prior Issue #79 checkpoints: #7851734700 (PR #350), #7852276079 and #7852311197 (PR #351).
+
+### PR #352 correction
+
+- PR #352: https://github.com/Mamoussa1966/free-chat-app/pull/352 — CLOSED / MERGED by Squash.
+- Feature branch: `fix/chairman-evidence-aspect-alignment-20261219`; exact PR head: `be5d366e0e8a667a2e0320141e5819f51feeaa51`.
+- Previous Production/base SHA: `4182a187489e2e1caa235223d51c770a9d314187`.
+- Squash merge SHA and directly verified `gitops-v0.4-final` HEAD: `788dd13789bfe13dacecdeccb24eb1777f001336`.
+- Exactly three source files changed: `council_chairman.py`, `main.py`, `tests/test_council_chairman.py`.
+- The Chairman prompt now instructs the model to select stage-aligned numeric excerpts for quantitative comparison aspects.
+- A deterministic local plausibility check rejects explicit initial/final stage mismatches and rejects a quantitative evidence excerpt that contains no numeric value (e.g. a heading or unevaluated symbolic formula). The parser emits only allowlisted `QUOTE_NOT_RELEVANT_TO_ASPECT`; this failure keeps the output PARTIAL. The READY/PARTIAL acceptance gate was not relaxed.
+- This guard is intentionally conservative and is not general semantic entailment or factual verification. It preserves exact source excerpt provenance, per-row participant coverage, application-issued source IDs, source-quality completeness and existing validation. It does not invent quotes and does not auto-promote PARTIAL to READY.
+- Regression tests cover: (1) a verbatim initial-mass quote improperly supplied for a final-mass comparison, including the correct final-mass quote restoring READY; (2) a heading-only quantitative quote returning PARTIAL; and (3) safe Arabic UI rendering of the new allowlisted diagnostic.
+
+### Exact PR-head verification
+
+- AI Council CI #6002 / run `50392013317`: SUCCESS; **1,464 passed / 3 skipped / 0 failed**; Production Core, frozen provider identity, HOTFIX164.30 identity, release ZIP and SHA-256 sidecar checks PASS.
+- Push AI Council CI #6001 / run `50392008277`: SUCCESS.
+- Mobile UI #464 / run `50392013407`: SUCCESS, both real Council phone viewport and Auth login/encrypted restore/account-switching jobs PASS.
+- Voice #567 / run `50392013471`: SUCCESS.
+- Isolated Supabase RLS #712 / run `50392013490`: SUCCESS. Versioned migrations and two-account RLS isolation passed on a local isolated stack; teardown passed. No Production database operation.
+- PR Runtime Identity #266 / run `50392013423`: public shell PASS; deployed-runtime SHA subjob SKIPPED on the PR event and therefore not deployment proof.
+- No independent PR review was submitted; merge was performed under the owner's explicit in-chat implementation/merge/deploy authorization after exact-head checks and diff review.
+
+### Exact post-merge Production verification
+
+- AI Council CI #6003 / run `50392501639` on exact Production SHA `788dd13789bfe13dacecdeccb24eb1777f001336`: SUCCESS; **1,464 passed / 3 skipped / 0 failed**; Production Core PASS; frozen provider and HOTFIX164.30 identity PASS; candidate archive SHA-256 `9e6338751d7833fa9276991d882544a23dcca1e541f899f8365da3c5e84627dc`; release ZIP sidecar and full round-trip PASS. Artifact #17268898368, outer artifact digest `sha256:f89ad7a212b2bbdc093800876f95b219f5a90146be072c7fa1269446a5d90c57`. The signed/structured CI attestation explicitly sets `live_deployment_closure_proven=false`.
+- HOTFIX164.15 #413 / run `50392501670`: SUCCESS for release validator, full test suite and ZIP round-trip. Its separate publish-after-final-closure job was SKIPPED by design; no public release publication is claimed.
+- HOTFIX164.16 #396 / run `50392501644`: SUCCESS; 1,464 passed / 3 skipped, Production Core, version contract and scope guards PASS; ZIP round-trip PASS.
+- HOTFIX164.17 #392 / run `50392501566`: SUCCESS; 1,464 passed / 3 skipped, Production Core, version contract and scope guards PASS; ZIP round-trip PASS.
+- Mobile UI #465 / run `50392501567`: SUCCESS, real Council phone viewport PASS; Auth browser subjob SKIPPED by workflow policy.
+- Voice #568 / run `50392501616`: SUCCESS.
+- Production branch ref was directly read after merge and matched exact merge SHA `788dd13789bfe13dacecdeccb24eb1777f001336`.
+
+### Hosted runtime and next functional acceptance boundary
+
+- Post-merge Runtime Identity #267 / run `50392501522`, job `155473882676`, was still IN_PROGRESS at the cutoff, waiting at `Wait for Streamlit deployment and verify live Git HEAD plus source bundle`. Its PR-triggered companion subjob was skipped and is not accepted as deployment proof. No live Runtime Match is claimed at this point.
+- The prior owner-authenticated Runtime Identity for `4182a187489e2e1caa235223d51c770a9d314187` remains historically valid only for that previous commit; it cannot attest the new SHA `788dd13789bfe13dacecdeccb24eb1777f001336`.
+- Do not submit a fresh functional/provider Request until exact Production Runtime Identity proves `git_rev_parse_HEAD=788dd13789bfe13dacecdeccb24eb1777f001336`, `source_bundle_complete=true`, and valid source-bundle and probe-module SHA-256 values. If the current read-only runtime job does not produce this proof, use the existing owner-authenticated sidebar diagnostic `🛠️ معلومات الإصدار والتشغيل (متقدم)` → `📋 نسخ التقرير`; request only Runtime checkout commit, Runtime commit source, and Runtime source identity JSON. Do not request secrets, environment data, or repeat the anonymous probe to force a PASS.
+- After runtime match only, the one new controlled live acceptance Request is Gemini + Cloudflare Workers AI ordinary participants, Groq `openai/gpt-oss-20b` Chairman-only, one round, final synthesis ON, Advanced Bridge OFF, and the existing Free-only gates. The prior Request `b485ebb81bbe4ae3ab4b0909f874269e` is pre-fix historical evidence and must not be replayed or retroactively accepted.
+- The new live acceptance must prove both participant SUCCESS statuses, Gemini Google `modelVersion`, Groq Chairman SUCCESS, local parser READY, each comparison excerpt directly substantiating its named aspect for every source, one quality assessment per source, and clear separation of evidence from uncertainty.
+
+### Governance and cost boundary
+
+- Strict `$0` preserved. No provider inference/API request from the assistant or CI; no paid API/fallback/Local Engine; no secret, credential, provider allowlist, billing, permission, Cloudflare account/Worker/traffic, Supabase Production DB/Auth/RLS/data, Android/APK, or Streamlit access-policy change.
+- No app reboot and no manual workflow dispatch/rerun. Production source changed only through the authorized app-code PR merge; post-merge workflows were push-triggered.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner `PUBLIC BETA — GO` remains unchanged.
+- Standalone report: `evidence/continuation/20261219-pr352-chairman-evidence-aspect-alignment.md`; SHA-256 `dcd98e863468b78178119f3fd24b70375617e93c049bf83fa1daad0ef9bee508`; sidecar accompanies the report.
