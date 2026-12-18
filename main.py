@@ -3879,35 +3879,46 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 raise RuntimeError("SUPABASE_ROUND_START_CHECKPOINT_NOT_CONFIRMED")
             lifecycle.record("PROVIDER_EXECUTION", round_id=round_no, status="STARTED")
             if normalized_selected_seat_keys is None:
-                # Preserve the legacy all-eligible behavior for internal callers/tests.
-                if enforce_zero_cost_model_policy:
+                # Preserve the exact legacy call seam when Chairman is disabled.
+                if enable_council_chairman:
+                    round_results = _run_round(
+                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+                        independent_provider_context=True,
+                    )
+                elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
                         user_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=True,
-                        independent_provider_context=enable_council_chairman,
                     )
                 else:
                     round_results = _run_round(
                         user_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
-                        independent_provider_context=enable_council_chairman,
                     )
             else:
-                if enforce_zero_cost_model_policy:
+                if enable_council_chairman:
+                    round_results = _run_round(
+                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        normalized_selected_seat_keys,
+                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+                        independent_provider_context=True,
+                    )
+                elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
                         user_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=True,
-                        independent_provider_context=enable_council_chairman,
                     )
                 else:
                     round_results = _run_round(
                         user_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
-                        independent_provider_context=enable_council_chairman,
                     )
             seen_keys = set()
             for result in round_results:
