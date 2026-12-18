@@ -3741,6 +3741,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     "QUOTE_TOO_SHORT": "الاقتباس أقصر من الحد الأدنى",
                     "QUOTE_NOT_VERBATIM": "الاقتباس لا يطابق نص المصدر حرفيًا",
                     "QUOTE_NOT_RELEVANT_TO_ASPECT": "الاقتباس لا يثبت جانب المقارنة المحدد",
+                    "NOT_ADDRESSED_BUT_ASPECT_PRESENT": "نص المصدر يتناول هذا الجانب؛ لا تصنّفه على أنه غير مُتناول",
                     "QUOTE_SOURCE_PARITY_MISMATCH": "عدم تطابق تغطية معرّفات المصادر والاقتباسات",
                     "PARTICIPANTS_INVALID": "قائمة المشاركين غير صالحة",
                     "PARTICIPANT_INVALID": "سجل مشارك غير صالح",
