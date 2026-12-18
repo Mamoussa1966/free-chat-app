@@ -1244,7 +1244,7 @@ def test_chairman_parser_emits_safe_field_level_diagnostics_without_weakening_re
     parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
     assert parsed["status"] == "PARTIAL"
     assert parsed["comparison_matrix"] == []
-    diagnostics = parsed["validation_diagnostics"
+    diagnostics = parsed["validation_diagnostics"]
     assert any(row["field"] == "key_findings" and row["code"] == "SOURCE_ID_UNKNOWN" for row in diagnostics)
     assert any(row["field"] == "key_findings" and row["code"] == "QUOTE_SOURCE_PARITY_MISMATCH" for row in diagnostics)
     assert any(row["field"] == "comparison_matrix" and row["code"] == "QUOTE_REQUIRED_FOR_ADDRESSED" for row in diagnostics)
