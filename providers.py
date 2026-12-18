@@ -1239,20 +1239,34 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
             safe_provider_error_fields = _safe_provider_error_fields(error_payload)
             # Provider request IDs are useful for owner support correlation and
             # are safe to project only after strict character/length validation.
+            groq_strict_request = bool(
+                str(url or "").lower().startswith("https://api.groq.com/")
+                and isinstance(payload, dict)
+                and isinstance(payload.get("response_format"), dict)
+                and payload["response_format"].get("type") == "json_schema"
+            )
             if str(url or "").lower().startswith("https://api.groq.com/"):
-                    response_headers = getattr(response, "headers", {}) or {}
-                    request_id = str(
-                        response_headers.get("x-request-id")
-                        or response_headers.get("x-groq-request-id")
-                        or ""
-                    ).strip()
-                    if re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", request_id):
-                        safe_provider_error_fields["provider_error_request_id"] = request_id
+                response_headers = getattr(response, "headers", {}) or {}
+                request_id = str(
+                    response_headers.get("x-request-id")
+                    or response_headers.get("x-groq-request-id")
+                    or ""
+                ).strip()
+                if re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", request_id):
+                    safe_provider_error_fields["provider_error_request_id"] = request_id
             body = _sanitize(response.text[:1600])
+            error_class = _classify(response.status_code, body)
+            # Strict Chairman failures may include a raw failed_generation sample.
+            # Never retain that sample in ProviderError text or persisted telemetry.
+            diagnostic_body = (
+                "[Groq strict JSON Schema rejection; safe identifiers retained]"
+                if groq_strict_request
+                else (body or "empty error body")
+            )
             last = ProviderError(
-                f"HTTP {response.status_code}: {body or 'empty error body'}",
+                f"HTTP {response.status_code}: {diagnostic_body}",
                 response.status_code,
-                _classify(response.status_code, body),
+                error_class,
                 provider_error_fields=safe_provider_error_fields,
             )
             _mark_runtime_transport_attempt("HTTP_ERROR", True, response.status_code, last.error_class)
