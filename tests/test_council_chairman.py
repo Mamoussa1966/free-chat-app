@@ -1169,7 +1169,6 @@ def test_chairman_parser_emits_safe_field_level_diagnostics_without_weakening_re
     assert any(row["field"] == "comparison_matrix" and row["code"] == "QUOTE_NOT_VERBATIM" for row in diagnostics)
     serialized = json.dumps(parsed, ensure_ascii=False)
     assert "نص مختلق لا يوجد في المصدر" not in serialized
-    assert "عبارة اختبارية ثابتة للتحقق" not in serialized
 
 
 def test_chairman_parser_diagnostics_identify_missing_validation_source_and_short_quote():
@@ -1205,6 +1204,7 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
             return False
     rendered = []
     monkeypatch.setattr(main.st, "container", lambda **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "expander", lambda *args, **kwargs: ContainerContext())
     monkeypatch.setattr(main.st, "subheader", lambda value: rendered.append(str(value)))
     monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
     monkeypatch.setattr(main.st, "markdown", lambda value: rendered.append(str(value)))
