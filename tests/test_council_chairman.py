@@ -57,7 +57,7 @@ def _chairman_json(domain="engineering"):
         ],
         "comparison_matrix": [
             {
-                "aspect": "الهدف المعلن",
+                "aspect": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس",
                 "classification": "AGREEMENT",
                 "participants": [
                     {"source_id": "source-1", "coverage": "ADDRESSED", "note": "تناول المشارك هذا الجانب.", "evidence_quotes": ["عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."]},
@@ -596,19 +596,22 @@ def test_chairman_rejects_paraphrased_or_fabricated_evidence_quotes():
 def test_chairman_preserves_not_addressed_instead_of_inventing_agreement():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
-        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        [
+            _source("gemini", "Gemini", "Declared product goal: reduce operating cost."),
+            _source("cloudflare_workers_ai", "Cloudflare", "Database query completed in 30 ms."),
+        ],
         request_id=REQUEST_ID,
     )
     data = json.loads(_chairman_json())
     data["consensus_points"] = []
     data["disagreements"] = []
-    data["comparison_matrix"][0]["classification"] = "ONE_SIDED"
-    data["comparison_matrix"][0]["participants"][1] = {
-        "source_id": "source-2",
-        "coverage": "NOT_ADDRESSED",
-        "note": "لم تتناول الإجابة هذا الجانب.",
-        "evidence_quotes": [],
-    }
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Declared product goal"
+    comparison["classification"] = "ONE_SIDED"
+    comparison["source_1_evidence_quote"] = "Declared product goal: reduce operating cost."
+    comparison["source_2_coverage"] = "NOT_ADDRESSED"
+    comparison["source_2_note"] = "لم تتناول الإجابة هذا الجانب."
+    comparison["source_2_evidence_quote"] = ""
     parsed = parse_council_chairman_output(
         json.dumps(data, ensure_ascii=False),
         bundle["source_manifest"],
@@ -1492,3 +1495,159 @@ def test_chairman_quote_handle_cannot_be_reused_across_source_slots():
         and row.get("source_slot") == 0
         for row in parsed["validation_diagnostics"]
     )
+
+
+def test_chairman_does_not_hide_an_incorrect_answer_as_not_addressed():
+    source_1 = "Final active-material mass: 11.0 kg."
+    source_2 = "Final active-material mass: 6.005 kg after converting the starting mass."
+    bundle = build_council_chairman_prompt(
+        "Compare the final active-material mass.",
+        [
+            _source("gemini", "Gemini", source_1),
+            _source("cloudflare_workers_ai", "Cloudflare", source_2),
+        ],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Final active-material mass"
+    comparison["classification"] = "ONE_SIDED"
+    comparison["source_1_evidence_quote"] = source_1
+    comparison["source_2_coverage"] = "NOT_ADDRESSED"
+    comparison["source_2_note"] = "The source did not address final mass."
+    comparison["source_2_evidence_quote"] = ""
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any(
+        row.get("field") == "comparison_matrix"
+        and row.get("code") == "NOT_ADDRESSED_BUT_ASPECT_PRESENT"
+        and row.get("source_id") == "source-2"
+        for row in parsed["validation_diagnostics"]
+    )
+
+
+def test_chairman_keeps_conflicting_wrong_and_right_answers_as_addressed():
+    source_1 = "Final active-material mass: 11.0 kg."
+    source_2 = "Final active-material mass: 6.005 kg after converting the starting mass."
+    bundle = build_council_chairman_prompt(
+        "Compare the final active-material mass.",
+        [
+            _source("gemini", "Gemini", source_1),
+            _source("cloudflare_workers_ai", "Cloudflare", source_2),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, text)
+        for source_id, text in bundle["source_validation_texts"].items()
+    }
+    data = json.loads(_chairman_json())
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Final active-material mass"
+    comparison["classification"] = "DISAGREEMENT"
+    comparison["source_1_evidence_quote"] = next(
+        row["quote_id"] for row in catalogs["source-1"]
+        if "Final active-material mass: 11.0 kg." in row["excerpt"]
+    )
+    comparison["source_2_evidence_quote"] = next(
+        row["quote_id"] for row in catalogs["source-2"]
+        if "Final active-material mass: 6.005 kg" in row["excerpt"]
+    )
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+    assert [row["coverage"] for row in parsed["comparison_matrix"][0]["participants"]] == [
+        "ADDRESSED", "ADDRESSED"
+    ]
+    assert "11.0 kg" in parsed["comparison_matrix"][0]["participants"][0]["evidence_quotes"][0]
+    assert "6.005 kg" in parsed["comparison_matrix"][0]["participants"][1]["evidence_quotes"][0]
+
+
+def test_chairman_rejects_irrelevant_quote_in_a_consumer_product_comparison():
+    source_text = (
+        "Battery life lasts 8 hours. Screen brightness reaches 500 nits."
+    )
+    bundle = build_council_chairman_prompt(
+        "Compare battery life.",
+        [
+            _source("gemini", "Gemini", source_text),
+            _source("cloudflare_workers_ai", "Cloudflare", source_text),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, text)
+        for source_id, text in bundle["source_validation_texts"].items()
+    }
+    data = json.loads(_chairman_json())
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Battery life"
+    comparison["source_1_evidence_quote"] = next(
+        row["quote_id"] for row in catalogs["source-1"]
+        if "Screen brightness reaches 500 nits." in row["excerpt"]
+    )
+    comparison["source_2_evidence_quote"] = next(
+        row["quote_id"] for row in catalogs["source-2"]
+        if "Battery life lasts 8 hours." in row["excerpt"]
+    )
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any(
+        row.get("field") == "comparison_matrix"
+        and row.get("code") == "QUOTE_NOT_RELEVANT_TO_ASPECT"
+        and row.get("source_id") == "source-1"
+        for row in parsed["validation_diagnostics"]
+    )
+
+
+def test_chairman_domain_neutral_coverage_handles_software_and_arabic_topics():
+    examples = [
+        (
+            "API rate limit",
+            "The API rate limit is 100 requests per minute.",
+        ),
+        (
+            "مخاطر تآكل الأنابيب",
+            "تتعرض خطوط الأنابيب للتآكل عند وجود رطوبة وأملاح.",
+        ),
+    ]
+    for aspect, source_text in examples:
+        bundle = build_council_chairman_prompt(
+            f"Compare evidence for {aspect}.",
+            [
+                _source("gemini", "Gemini", source_text),
+                _source("cloudflare_workers_ai", "Cloudflare", source_text),
+            ],
+            request_id=REQUEST_ID,
+        )
+        catalogs = {
+            source_id: _build_source_quote_catalog(source_id, text)
+            for source_id, text in bundle["source_validation_texts"].items()
+        }
+        data = json.loads(_chairman_json())
+        comparison = data["comparison_matrix"][0]
+        comparison["aspect"] = aspect
+        comparison["source_1_evidence_quote"] = catalogs["source-1"][0]["quote_id"]
+        comparison["source_2_evidence_quote"] = catalogs["source-2"][0]["quote_id"]
+        parsed = parse_council_chairman_output(
+            json.dumps(data, ensure_ascii=False),
+            bundle["source_manifest"],
+            bundle["source_validation_texts"],
+        )
+        assert parsed["status"] == "READY", (aspect, parsed["validation_diagnostics"])
+
+
