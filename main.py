@@ -5378,9 +5378,20 @@ def _safe_saved_attempt_telemetry(result: dict) -> list[dict]:
             "cascade_action": action,
             "retryable": retryable,
             "final_result": final_result,
-            # Preserve the bounded machine-readable fields added by PR #324.
-            # The second UI/history projection must not erase transport evidence.
-            **_safe_attempt_failure_fields(detail),
+            # Preserve PR #324 transport fields when they exist in this saved row.
+            # Older historical rows keep their original compact public shape.
+            **(
+                _safe_attempt_failure_fields(detail)
+                if any(
+                    key in detail
+                    for key in (
+                        "failure_code",
+                        "transport_attempt_status",
+                        "transport_http_status_code",
+                    )
+                )
+                else {}
+            ),
         })
     return safe_rows[:20]
 
