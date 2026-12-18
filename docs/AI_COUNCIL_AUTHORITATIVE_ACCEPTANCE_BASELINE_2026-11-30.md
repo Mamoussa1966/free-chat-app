@@ -13667,3 +13667,90 @@ Only after this owner-supplied read-only identity matches current Production sho
 
 - The PR #352 production merge, exact-SHA checks, remaining Runtime Identity boundary and owner next action are recorded in Issue #79 comment #7854021954: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7854021954.
 - This comment is the latest Issue #79 checkpoint at the time of synchronization. No new provider Request was submitted.
+
+
+---
+
+## 2026-12-19 — PR #353 domain-neutral Chairman comparison coverage — Production merge
+
+**Disposition: MERGED / EXACT PRODUCTION HEAD VERIFIED / PR-HEAD AND POST-MERGE REGRESSION PASS / COMPANION CHECKS PASS / POST-MERGE STREAMLIT RUNTIME IDENTITY NOT YET PROVEN.**
+
+### Defect and scope
+
+The owner highlighted that Chairman's comparison engine must work across general user conversations, not just the engineering mass-balance acceptance prompt. The detected defect was the conflation of response coverage with answer correctness: a participant could materially answer an aspect incorrectly but be labelled `NOT_ADDRESSED`, concealing the disagreement. Relevance matching also needed broader Arabic/English topic coverage.
+
+### PR #353 correction
+
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/353 — CLOSED / MERGED by squash.
+- Feature branch: `fix/chairman-domain-neutral-coverage-validation-20261219`; exact PR head: `879ffebf9fe3ee2e684d07b9ee7a9e76ecec7fe6`.
+- Previous Production/base SHA: `788dd13789bfe13dacecdeccb24eb1777f001336`.
+- Squash merge SHA and directly verified Production `gitops-v0.4-final` HEAD: `dd508d9a5486db7e245275494820d29f08dd0bf5`.
+- Exactly three source files changed: `council_chairman.py`, `main.py`, `tests/test_council_chairman.py`.
+
+The prompt and local parser now separate coverage from correctness:
+- A wrong, unsupported, internally inconsistent or conflicting answer remains `ADDRESSED` when it materially discusses the aspect. Correctness is represented by the comparison classification and evidence-based synthesis, not by hiding the answer as `NOT_ADDRESSED`.
+- `NOT_ADDRESSED` is rejected when conservative lexical evidence shows that the response contains even a partial topic mention. Indirect/ambiguous coverage should use `UNCLEAR`.
+- Aspect relevance uses domain-neutral English/Arabic normalization and conservative lexical anchors, with Arabic clitic/inflection handling and the existing initial/final-stage checks.
+- Quantitative aspects still require a numeric result. A heading or unevaluated symbolic formula is insufficient.
+- A value-only quote may inherit context only from an adjacent short heading, not an unrelated neighboring sentence.
+- Exact source provenance, application-issued source IDs, per-row participant coverage, per-source quality completeness, and existing READY/PARTIAL requirements remain enforced. The safe Arabic UI explains false `NOT_ADDRESSED` diagnostics.
+
+**Limitation:** the lexical validator is a conservative local relevance plausibility check, not general semantic entailment or factual-truth verification. It can still conservatively classify implicit/synonym-heavy cases as `UNCLEAR`; it does not claim to validate external truth.
+
+### General-domain regression tests
+
+Exact PR-head tests cover:
+1. An incorrect final-mass result cannot be hidden as `NOT_ADDRESSED`.
+2. Correct and incorrect numerical responses stay `ADDRESSED` and can be compared as `DISAGREEMENT` using each source's own quote.
+3. A battery-life row rejects a verbatim but unrelated screen-brightness quote.
+4. Software/API rate-limit and Arabic industrial corrosion topics accept relevant source excerpts.
+5. A partial product-performance mention cannot be erased as `NOT_ADDRESSED`.
+6. A value-only quote inherits context from a short heading but not from a neighboring full unrelated sentence.
+7. A genuine one-sided comparison remains valid when the other source has no material discussion.
+8. Safe diagnostics render without raw provider text.
+
+### Exact PR-head validation
+
+On `879ffebf9fe3ee2e684d07b9ee7a9e76ecec7fe6`:
+- AI Council CI PR run `50399799871`: SUCCESS — **1,470 passed / 3 skipped / 0 failed**.
+- Duplicate push CI `50399793886`: SUCCESS on the same head.
+- Mobile viewport `50399799895`: SUCCESS.
+- Auth UI / encrypted restore / account-switching inside `50399799895`: SUCCESS on pinned test identities.
+- Voice `50399799912`: SUCCESS.
+- Isolated local Supabase RLS/two-account test `50399799867`: SUCCESS; local stack and teardown completed; no Production DB operation.
+- Public Streamlit shell job in `50399799875`: SUCCESS; the PR-context deployed-runtime subjob was SKIPPED and is not Production runtime proof.
+- Supabase Preview was skipped by PR-context integration policy.
+
+### Exact post-merge Production validation
+
+On exact Production SHA `dd508d9a5486db7e245275494820d29f08dd0bf5`:
+- AI Council CI `50400228212`: SUCCESS — **1,470 passed / 3 skipped / 0 failed**; Production Core, frozen HOTFIX164.30 identity, release ZIP, detached SHA-256 and ZIP round-trip PASS. Artifact `17271817226`; outer artifact SHA-256 `2d9cc512c55cd505fdca7807fc12f790034b213efdf9e24667b5505907bf7b32`.
+- HOTFIX164.15 `50400228267`: SUCCESS; validator, full tests and ZIP round-trip PASS. Its publication-after-final-closure step was SKIPPED by the normal gate; no public release publication is claimed.
+- HOTFIX164.16 `50400228276`: SUCCESS.
+- HOTFIX164.17 `50400228335`: SUCCESS.
+- Mobile phone viewport `50400228315`: SUCCESS.
+- Voice virtual microphone `50400228302`: SUCCESS.
+- Supabase Preview `155500781550`: SUCCESS.
+- Workers Builds check `155500641395`: SUCCESS; build evidence only, not account plan/billing/usage/traffic proof.
+- Read-only Production status report `50400360062`: SUCCESS.
+- Post-merge Auth UI and public shell subjobs were skipped by push-workflow policy; equivalent Auth UI acceptance passed on the exact PR head.
+
+### Runtime identity and live functional boundary
+
+- Production branch direct ref equals `dd508d9a5486db7e245275494820d29f08dd0bf5`.
+- Post-merge Runtime Identity run `50400228283`, job `155500486718`, was **IN_PROGRESS at this evidence cutoff** at `Wait for Streamlit deployment and verify live Git HEAD plus source bundle`. No live Runtime Match is claimed yet.
+- The owner-supplied Runtime attestation for predecessor SHA `788dd13789bfe13dacecdeccb24eb1777f001336` is valid only for that prior Production commit and cannot prove the new merge SHA.
+- The Production Runtime workflow has a known owner-directed skip marker `[OWNER_SKIP_KNOWN_ANONYMOUS_RUNTIME_PROBE]`; the PR #353 squash commit message did not contain the marker, so the push-triggered anonymous probe started automatically. No manual workflow dispatch/rerun occurred. Do not repeat this anonymous probe or change sharing/access controls.
+- If the current run does not produce exact-SHA identity, use the existing owner-authenticated sidebar `🛠️ معلومات الإصدار والتشغيل (متقدم)` → `📋 نسخ التقرير`. Require Runtime checkout commit `dd508d9a5486db7e245275494820d29f08dd0bf5`, source `git_rev_parse_HEAD`, `source_bundle_complete=true`, valid 64-hex `source_bundle_sha256` and `public_runtime_probe_module_sha256`, and current `main_room_ui_revision`. No secrets or environment values are needed.
+- Do not submit a new live Chairman functional Request until exact current Runtime identity is proven. Do not replay the historical mass-balance Request or any earlier v2/v3 request.
+
+### Governance and cost
+
+- Strict `$0` preserved; no provider inference/API calls by assistant or CI, paid fallback, Local Engine or external credits.
+- No secrets, model allowlists, provider credentials/settings, billing, permissions, Cloudflare account/Worker settings/traffic, Supabase Production DB/Auth/RLS/data, Android/APK or Streamlit access configuration changed.
+- No manual workflow dispatch/rerun and no Streamlit reboot.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner release decision `PUBLIC BETA — GO` remains unchanged.
+
+Standalone report: `evidence/continuation/20261219-pr353-domain-neutral-chairman-coverage.md`; SHA-256 `2cffe90f0869bebe4b59b4fcd16c866d625d1409eb2d3a2313a97b4ec0d80101`; sidecar accompanies the report.
+
+**Acceptance boundary:** PR #353 implementation, merge, exact Production source and current code/companion tests are PASS. The new live Streamlit Runtime Identity and the next live functional Chairman request are not yet closed.
