@@ -249,7 +249,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 4096
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "low"
     assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 45.0
-    assert kwargs["response_format"]["json_schema"]["strict"] is True
+    assert kwargs["response_format"] == {"type": "json_object"}
     assert result["status"] == "READY"
     assert result["domain"] == "engineering"
     assert result["provider_output_mode"] == "GROQ_JSON_OBJECT"
