@@ -296,7 +296,7 @@ def build_council_chairman_prompt(
         "empty source_ids, evidence_quote_source_ids and evidence_quotes when no source "
         "supports a factual finding. PROVIDER_AGREEMENT_ONLY requires direct evidence from "
         "at least two sources; CONFLICTING_PROVIDER_INPUTS also requires at least two.\n\n"
-        "COMPARISON DISCIPLINE: Return one row per material aspect. The JSON output contract has "
+        "COMPARISON DISCIPLINE: Coverage is presence, not correctness. A wrong, unsupported, internally inconsistent or conflicting answer is still ADDRESSED when it materially discusses the aspect. Never hide an incorrect result as NOT_ADDRESSED; preserve its numeric or textual evidence and classify disagreement separately. Use NOT_ADDRESSED only when the response contains no material discussion, and UNCLEAR for indirect or ambiguous mention. Return one row per material aspect. The JSON output contract has "
         "flat source slots rather than nested participant objects. Use source_slot_map to "
         "map each source_N field prefix to its application-issued source_id. Every row must "
         "populate source_N_coverage, source_N_note and source_N_evidence_quote for every "
@@ -355,7 +355,7 @@ def build_council_chairman_prompt(
         "For a shared conclusion, keep source-specific findings separate; add a structured "
         "consensus_points item only when each listed source independently supports the same "
         "conclusion, and put those application-issued IDs in source_ids.\n\n"
-        "For every comparison row, emit every source_N slot exactly once. Select each "
+        "For every comparison row, emit every source_N slot exactly once. Coverage is independent of correctness: a response that gives a wrong value or contradicts another participant has still ADDRESSED the aspect. Use NOT_ADDRESSED only if the aspect is absent from that response; use UNCLEAR when relevance is indirect or ambiguous. Select each "
         "source_N_evidence_quote only from that source_N quote_candidates list; never reuse "
         "another participant's quote_id. ADDRESSED is permitted only when a candidate from "
         "that same source supports the aspect. If none does, use UNCLEAR and an empty quote "
@@ -426,37 +426,203 @@ _COMPARISON_FINAL_STAGE_TERMS = {
 }
 
 
-def _comparison_quote_supports_aspect(aspect: Any, excerpt: Any) -> bool:
-    """Reject obvious stage mismatches and non-result quotes for quantitative rows.
+_COMPARISON_ENGLISH_STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "been", "being", "by",
+    "for", "from", "he", "her", "hers", "him", "his", "how", "i", "if",
+    "in", "into", "is", "it", "its", "me", "more", "most", "my", "no",
+    "not", "of", "on", "or", "our", "ours", "she", "so", "some", "than",
+    "that", "the", "their", "theirs", "them", "then", "there", "these",
+    "they", "this", "those", "to", "too", "us", "very", "was", "we",
+    "were", "what", "when", "where", "which", "who", "whom", "why",
+    "will", "with", "you", "your", "yours", "does", "did", "do", "can",
+    "could", "should", "would", "may", "might", "must", "also", "each",
+    "every", "all", "any", "one", "two", "per", "via", "versus", "vs",
+    "according", "provided", "response", "answer", "source", "participant",
+    "comparison", "compare", "compared", "aspect", "topic", "issue", "point",
+    "main", "key", "overall", "general", "specific",
+}
+_COMPARISON_ARABIC_STOPWORDS = {
+    "في", "من", "على", "الي", "الى", "عن", "مع", "هذا", "هذه", "ذلك",
+    "تلك", "هو", "هي", "هم", "هن", "كما", "ما", "ماذا", "كيف", "الذي",
+    "التي", "الذين", "كان", "كانت", "يكون", "تكون", "تم", "قد", "لم",
+    "لن", "لا", "او", "ثم", "اي", "كل", "بعض", "عند", "بين", "ضمن",
+    "حول", "مثل", "فقط", "هناك", "هنا", "لدي", "لديها", "اجابه", "رد",
+    "مصدر", "مشارك", "مقارنه", "جانب", "موضوع", "نقطه", "رئيسي", "عام",
+    "اساسي", "عنها", "لهذا", "عليها", "اليها",
+}
+_COMPARISON_GENERIC_TERMS = {
+    "analysis", "analyses", "discussion", "discuss", "discusses", "discussed",
+    "description", "described", "statement", "stated", "claim", "claims",
+    "finding", "findings", "result", "results", "information", "details",
+    "detail", "content", "material", "materials", "item", "items",
+    "تحليل", "مناقشه", "وصف", "معلومه", "معلومات", "تفاصيل", "نتيجه",
+    "نتائج", "ماده", "مواد", "ادعاء", "ادعاءات",
+}
+_COMPARISON_INITIAL_STAGE_ANCHORS = {
+    "initial", "initially", "starting", "start", "beginning", "baseline",
+    "before", "ابتدائي", "اولي", "الاول", "اول", "بدايه", "بدء",
+}
+_COMPARISON_FINAL_STAGE_ANCHORS = {
+    "final", "finally", "ending", "end", "after", "resulting", "output",
+    "نهائي", "نهايه", "ختامي", "ناتج",
+}
 
-    This is a conservative local relevance screen, not semantic verification.
-    Exact source provenance remains enforced separately by _verified_quote().
+
+def _comparison_normalize_text(value: Any) -> str:
+    text = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    text = re.sub(r"[\u064b-\u065f\u0670\u0640]", "", text)
+    text = text.translate(str.maketrans({
+        "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا",
+        "ى": "ي", "ئ": "ي", "ؤ": "و", "ة": "ه",
+        "ک": "ك", "ی": "ي",
+    }))
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _comparison_token_forms(token: str) -> set[str]:
+    forms = {token}
+    if token.isascii():
+        if len(token) > 4 and token.endswith("ies"):
+            forms.add(token[:-3] + "y")
+        elif len(token) > 4 and token.endswith("s") and not token.endswith(("ss", "us", "is")):
+            forms.add(token[:-1])
+        return forms
+
+    # Arabic clitics and common inflectional endings are stripped conservatively.
+    stem = token
+    for prefix in ("وال", "بال", "كال", "فال", "لل", "ال"):
+        if stem.startswith(prefix) and len(stem) - len(prefix) >= 3:
+            stem = stem[len(prefix):]
+            break
+    forms.add(stem)
+    for suffix in ("يات", "ات", "ون", "ين", "ان", "هما", "ها", "هم", "هن", "كم", "كن", "نا", "ه"):
+        if stem.endswith(suffix) and len(stem) - len(suffix) >= 3:
+            forms.add(stem[:-len(suffix)])
+            break
+    return forms
+
+
+def _comparison_tokens(value: Any) -> set[str]:
+    normalized = _comparison_normalize_text(value)
+    raw_tokens = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
+    stopwords = _COMPARISON_ENGLISH_STOPWORDS | _COMPARISON_ARABIC_STOPWORDS
+    tokens: set[str] = set()
+    for raw_token in raw_tokens:
+        forms = _comparison_token_forms(raw_token)
+        if forms & stopwords:
+            continue
+        tokens.update(form for form in forms if len(form) > 1)
+    return tokens
+
+
+def _comparison_stage_markers(value: Any) -> set[str]:
+    tokens = _comparison_tokens(value)
+    markers: set[str] = set()
+    if tokens & _COMPARISON_INITIAL_STAGE_ANCHORS:
+        markers.add("initial")
+    if tokens & _COMPARISON_FINAL_STAGE_ANCHORS:
+        markers.add("final")
+    return markers
+
+
+def _comparison_aspect_anchors(aspect: Any) -> set[str]:
+    anchors = _comparison_tokens(aspect)
+    anchors -= _COMPARISON_GENERIC_TERMS
+    anchors -= _COMPARISON_INITIAL_STAGE_ANCHORS
+    anchors -= _COMPARISON_FINAL_STAGE_ANCHORS
+    return anchors
+
+
+def _comparison_required_anchor_matches(aspect_anchors: set[str]) -> int:
+    if not aspect_anchors:
+        return 0
+    if len(aspect_anchors) == 1:
+        return 1
+    return max(2, (len(aspect_anchors) + 2) // 3)
+
+
+def _comparison_segments(value: Any) -> list[str]:
+    return [
+        segment.strip()
+        for segment in re.split(r"(?<=[.!?؟؛;])\s+|[\r\n]+", str(value or ""))
+        if segment.strip()
+    ]
+
+
+def _comparison_segment_matches_aspect(aspect: Any, segment: Any) -> bool:
+    aspect_text = _comparison_normalize_text(aspect)
+    segment_text = _comparison_normalize_text(segment)
+    if not aspect_text or not segment_text:
+        return False
+
+    aspect_stages = _comparison_stage_markers(aspect)
+    segment_stages = _comparison_stage_markers(segment)
+    if "final" in aspect_stages and "initial" in segment_stages and "final" not in segment_stages:
+        return False
+    if "initial" in aspect_stages and "final" in segment_stages and "initial" not in segment_stages:
+        return False
+
+    # Exact phrase matches are a strong lexical signal across scripts/languages.
+    if aspect_text in segment_text:
+        return True
+
+    anchors = _comparison_aspect_anchors(aspect)
+    required = _comparison_required_anchor_matches(anchors)
+    if not required:
+        return False
+    matched = anchors & _comparison_tokens(segment)
+    return len(matched) >= required
+
+
+def _comparison_source_mentions_aspect(aspect: Any, source_text: Any) -> bool:
+    """Conservatively detect explicit aspect coverage in any source-response segment.
+
+    This is a domain-neutral lexical guard for NOT_ADDRESSED, not semantic
+    entailment. Ambiguous/synonym-only coverage should be classified UNCLEAR.
     """
-    aspect_text = _normalized_evidence_text(aspect)
-    excerpt_text = _normalized_evidence_text(excerpt)
+    return any(
+        _comparison_segment_matches_aspect(aspect, segment)
+        for segment in _comparison_segments(source_text)
+    )
+
+
+def _comparison_quote_supports_aspect(
+    aspect: Any, excerpt: Any, source_text: Any = None,
+) -> bool:
+    """Reject obvious topical/stage mismatches and unevaluated quantitative quotes.
+
+    Topic matching uses only conservative multilingual lexical anchors. It is
+    deliberately not represented as semantic truth verification.
+    """
+    aspect_text = _comparison_normalize_text(aspect)
+    excerpt_text = _comparison_normalize_text(excerpt)
     if not aspect_text or not excerpt_text:
         return False
 
-    aspect_tokens = set(re.findall(r"[a-z]+|[\u0600-\u06ff]+", aspect_text))
-    excerpt_tokens = set(re.findall(r"[a-z]+|[\u0600-\u06ff]+", excerpt_text))
-    aspect_is_initial = bool(aspect_tokens & _COMPARISON_INITIAL_STAGE_TERMS)
-    aspect_is_final = bool(aspect_tokens & _COMPARISON_FINAL_STAGE_TERMS)
-    quote_is_initial = bool(excerpt_tokens & _COMPARISON_INITIAL_STAGE_TERMS)
-    quote_is_final = bool(excerpt_tokens & _COMPARISON_FINAL_STAGE_TERMS)
-
-    # A source excerpt explicitly about the initial state cannot substantiate a
-    # final-state row (or vice versa), even though it is verbatim in that source.
-    if aspect_is_final and quote_is_initial and not quote_is_final:
+    aspect_stages = _comparison_stage_markers(aspect)
+    quote_stages = _comparison_stage_markers(excerpt)
+    if "final" in aspect_stages and "initial" in quote_stages and "final" not in quote_stages:
         return False
-    if aspect_is_initial and quote_is_final and not quote_is_initial:
+    if "initial" in aspect_stages and "final" in quote_stages and "initial" not in quote_stages:
         return False
 
-    # A heading or unevaluated symbolic formula is not enough evidence for a
-    # quantitative comparison: the cited excerpt must include a numeric value.
-    if aspect_tokens & _COMPARISON_QUANTITATIVE_ASPECT_TERMS:
+    quantitative_terms = _comparison_tokens(" ".join(_COMPARISON_QUANTITATIVE_ASPECT_TERMS))
+    if _comparison_tokens(aspect) & quantitative_terms:
         if not re.search(r"(?<![a-z])\d+(?:[.,]\d+)*(?:e[+-]?\d+)?", excerpt_text):
             return False
-    return True
+
+    contexts = [excerpt]
+    if source_text:
+        segments = _comparison_segments(source_text)
+        for index, segment in enumerate(segments):
+            normalized_segment = _comparison_normalize_text(segment)
+            if excerpt_text in normalized_segment:
+                contexts.append(" ".join(segments[max(0, index - 1):index + 2]))
+
+    return any(
+        _comparison_segment_matches_aspect(aspect, context)
+        for context in contexts
+    )
 
 
 def _build_source_quote_catalog(source_id: str, source_text: Any) -> list[dict]:
@@ -639,11 +805,17 @@ def _clean_comparison_matrix(
             if coverage == "ADDRESSED" and not quotes:
                 row_valid = False
             if coverage == "ADDRESSED" and any(
-                not _comparison_quote_supports_aspect(aspect, quote)
+                not _comparison_quote_supports_aspect(
+                    aspect, quote, source_texts.get(source_id, "")
+                )
                 for quote in quotes
             ):
                 row_valid = False
             if coverage == "NOT_ADDRESSED" and quotes:
+                row_valid = False
+            if coverage == "NOT_ADDRESSED" and _comparison_source_mentions_aspect(
+                aspect, source_texts.get(source_id, "")
+            ):
                 row_valid = False
             participant_rows.append({
                 "source_id": source_id,
@@ -903,7 +1075,9 @@ def _chairman_validation_diagnostics(
         if normalized_excerpt not in _normalized_evidence_text(source_text):
             add(field, "QUOTE_NOT_VERBATIM", item_index, source_slot, sid)
             return False
-        if field == "comparison_matrix" and not _comparison_quote_supports_aspect(aspect, excerpt):
+        if field == "comparison_matrix" and not _comparison_quote_supports_aspect(
+            aspect, excerpt, source_text
+        ):
             add(field, "QUOTE_NOT_RELEVANT_TO_ASPECT", item_index, source_slot, sid)
             return False
         return True
@@ -971,6 +1145,12 @@ def _chairman_validation_diagnostics(
                 if coverage == "NOT_ADDRESSED" and quotes:
                     add("comparison_matrix", "QUOTE_FOR_NOT_ADDRESSED", index, slot, sid)
                 aspect = str(row.get("aspect") or "")
+                if (
+                    coverage == "NOT_ADDRESSED"
+                    and sid in allowed_ids
+                    and _comparison_source_mentions_aspect(aspect, source_texts.get(sid, ""))
+                ):
+                    add("comparison_matrix", "NOT_ADDRESSED_BUT_ASPECT_PRESENT", index, slot, sid)
                 for quote_index, excerpt in enumerate(quotes[:MAX_LIST_ITEMS]):
                     check_quote(
                         "comparison_matrix", index,
