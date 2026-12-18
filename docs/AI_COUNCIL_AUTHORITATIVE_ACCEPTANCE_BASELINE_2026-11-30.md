@@ -13834,3 +13834,50 @@ No Production source, secrets, provider/account settings, Cloudflare/Supabase, b
 - The next diagnostic Request should use the same zero-cost configuration: Gemini + Cloudflare Workers AI participants only, Groq `openai/gpt-oss-20b` Chairman-only, Round 1, Bridge OFF, and the same participant-only mass-balance prompt. No additional retries or paid fallback are permitted beyond the providers' existing approved Free cascades.
 - That diagnostic Request is for locating the exact rejected field only; it is not final acceptance. Once the reason is known, make a narrow root-cause correction and regression test if needed. Then verify CI and deployed Runtime Identity again before one final live acceptance Request. Acceptance still requires Chairman parser `READY`.
 - Strict $0 preserved. No secrets, billing, permissions, Cloudflare/Supabase Production, or account settings changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
+
+---
+
+## 2026-12-18 — PR #350 source-scoped exact quote handles; post-merge verification
+
+### Triggering live evidence and disposition
+- Owner-supplied live Request `503ff2c78e614d76a9fc00acbcc1ae5e`, Round 1, used Gemini and Cloudflare Workers AI as ordinary participants and Groq Cloud as the Chairman engine.
+- Gemini cascade ended SUCCESS on `gemini-3.5-flash-lite` after earlier Free-cascade timeout / transient HTTP 503 / timeout attempts. Google response identity and usage metadata were present. Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash` ended SUCCESS / HTTP 200. The separate ordinary Groq seat was `NOT_EXECUTED`, which is expected when Groq is Chairman-only.
+- Both participant calculations agree and are independently arithmetically correct: initial active-material mass = 5.0 kg; added mass = 6.0 kg; final mass = 11.0 kg; final concentration = 11.0 g/L. The tank contents define the mass-balance system boundary.
+- Groq Chairman `openai/gpt-oss-20b` generated its JSON result, but the local Chairman V3 parser returned `PARTIAL`, not `READY`. Safe field-level diagnostics identify two `QUOTE_NOT_VERBATIM` failures in comparison matrix item 5, one mapped to Gemini and one to Cloudflare. This is a source-evidence serialization defect, not an arithmetic defect. The old Request remains NOT ACCEPTED and is not upgraded by later code.
+
+### Root cause correction
+- PR #348's prompt-only instruction to copy exact excerpts was insufficient because the generative Chairman could still retype or paraphrase text when forming quote fields.
+- PR #350: https://github.com/Mamoussa1966/free-chat-app/pull/350 — MERGED by squash at `38fb250e929cebb1c7d3a75adaa8d74bad4e90c9`; exact base `ebdc9884e9c03518f259b406038c5c5b78cfb9b3`; final PR head `c0c389ff983440740fdfdeb1fb77043328ce6d5d`.
+- Production `gitops-v0.4-final` was independently re-read at `38fb250e929cebb1c7d3a75adaa8d74bad4e90c9`.
+- `council_chairman.py` now creates a bounded per-source exact quote catalog (up to 48 candidates per source; candidates max 160 chars) from the source's original sanitized response and assigns source-local handles such as `source-1:q01`. The Chairman is instructed to select a handle from the matching source instead of retyping the quote. The local parser resolves each handle back to the exact original excerpt before the same V3 validator is applied.
+- Unknown or cross-source handles remain invalid. Minimum quote length, exact source matching, source-ID / quote parity, source-complete comparison coverage, source-quality coverage, and every existing READY/PARTIAL condition remain unchanged. The source catalog is ephemeral prompt data and does not become public diagnostics or source manifest text.
+- `tests/test_council_chairman.py` now covers successful source-local handle resolution and rejection of cross-source handle reuse. Prompt contract tests require handle-only quote fields. No raw quote excerpts or source response text are copied into diagnostics.
+
+### Exact-head CI and post-merge checks
+- PR-head AI Council CI #50375620668: SUCCESS — **1,459 passed / 3 skipped / 0 failed**; frozen HOTFIX164.30 identity PASS; release ZIP and SHA-256 sidecar verification PASS. Exact-head push CI #50375612037: SUCCESS.
+- Post-merge AI Council CI #50375920190 on exact Production SHA `38fb250e...`: SUCCESS — **1,459 passed / 3 skipped / 0 failed**; release candidate ZIP and SHA sidecar verification PASS.
+- Post-merge HOTFIX164.15 #50375920135: SUCCESS. HOTFIX164.16 #50375920049: SUCCESS. HOTFIX164.17 #50375920197: SUCCESS. Supabase Preview check: SUCCESS; no Supabase SQL/schema/data change was part of this PR.
+- The GitHub `Workers Builds: ai-council-cloudflare-canary` check for the new merge SHA completed SUCCESS. This is a successful build check only; no live Cloudflare account, active version, traffic allocation, billing or Workers AI usage read/change is inferred from it.
+- Read-only Production Status Report #50376112125 completed SUCCESS as a workflow, with report status WARN and `current_commit_ci_status=PASS`. The WARN is the rolling 30-day workflow-history signal (76 failed workflows among the 1,000 returned recent workflows; AI Council CI failures were 0 of 217). It records zero provider API calls and zero repository mutations. Do not confuse this historical summary warning with a failing exact-head AI Council CI.
+
+### Live Runtime Identity boundary
+- Post-merge anonymous Runtime Identity workflow #50375920016 is still IN_PROGRESS at this evidence cutoff. It checks the public health endpoint and polls the public runtime identity page for up to 540 seconds, attempting to prove exact live `git_rev_parse_HEAD=38fb250e929cebb1c7d3a75adaa8d74bad4e90c9`, UI revision `council-main-room-v4-20261216`, complete source bundle and valid SHA-256 digests.
+- The prior anonymous Runtime Identity job #50370515909 (on `ebdc9884...`) ended `RuntimeError / TimeoutError` after 19 attempts even though `healthz` returned HTTP 200 / `status=ok`. This is a known anonymous Streamlit Community Cloud access boundary; HTTP health and production HEAD do not independently prove the live app's code SHA.
+- No authenticated owner in-app Runtime Identity for the new merge SHA `38fb250e...` has been supplied in this checkpoint. Do not claim Runtime Match / deployed source bundle PASS until the current probe succeeds or the owner supplies the safe in-app report for this exact SHA. No Streamlit reboot, hosting access-policy change, sign-in, or browser automation was performed.
+- Read-only production status report does not substitute for Runtime Identity. Its relevant artifact is #17262427639, SHA-256 `9ebcccf0c6537e4b38e40ee6e9c48eb420f307f94bb19375190429de9a0c4abe`.
+
+### Required next live acceptance after runtime identity
+The triggering Request `503ff2...` predates PR #350 and remains `PARTIAL`; it cannot be promoted or replayed. After exact current runtime identity is confirmed, perform **one fresh $0 final acceptance Request** using the participant-only prompt in `docs/AI_COUNCIL_CHAIRMAN_V3_LIVE_ACCEPTANCE_PROMPT.md` and this exact room configuration:
+- Gemini and Cloudflare Workers AI as the only ordinary participants.
+- Groq Cloud `openai/gpt-oss-20b` as Chairman-only; the separate ordinary Groq participant seat being `NOT_EXECUTED` is expected.
+- One round; Chairman final synthesis ON; Advanced Bridge OFF.
+- Keep the existing Free model gates unchanged. No paid API, fallback, local engine, retry beyond existing approved Free cascades, or provider call from CI.
+- Acceptance requires both ordinary participant results SUCCESS on the same Request/final Round, validated Google Gemini `modelVersion`, one completed Groq Chairman call with both application-issued source IDs, Chairman parser `READY`, source-complete comparison rows with exact source-resolved excerpts, exactly one source-quality assessment per source, and a synthesis that distinguishes evidence from uncertainty. `council-synthesis/v23=READY` alone is not enough; read Chairman call status and local parser status separately.
+
+### Cost, privacy and production scope
+- Strict $0 maintained. No paid providers/API calls, provider inference during CI, local engine, paid fallback, new secrets, billing, permission, Cloudflare service/traffic/account setting, Supabase Production data/Auth/RLS, user account or Streamlit hosting change was performed.
+- No test was repeated merely because it had succeeded. No old Request was upgraded. Diagnostics continue to exclude raw source text, raw provider bodies, quotes, credentials and payloads.
+- Production code scope for PR #350 was limited to `council_chairman.py` and `tests/test_council_chairman.py`; production HEAD is the merge SHA above.
+- Issue #79 continuation comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7851734700.
+
+**Acceptance disposition at this checkpoint: code correction MERGED; exact-head CI and post-merge release checks PASS; Chairman V3 live acceptance NOT YET ACCEPTED pending exact current Runtime Identity and a new final live Request returning parser READY.**
