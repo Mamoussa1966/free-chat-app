@@ -791,6 +791,9 @@ def test_groq_json_object_contract_is_source_count_specific_and_locally_validate
     assert '"source_4_coverage"' not in bundle["prompt"]
     assert '"source_quality"' in bundle["prompt"]
     assert "exact contiguous excerpt" in bundle["prompt"]
+    assert "Never list two source IDs when you provide only one quote" in bundle["prompt"]
+    assert "do not reuse another participant's wording" in bundle["prompt"]
+    assert "Unicode NFKC and whitespace normalization" in bundle["prompt"]
 
 
 def test_chairman_requires_isolated_participant_context_when_requested():
