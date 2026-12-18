@@ -1339,8 +1339,14 @@ def test_chairman_quote_handles_resolve_to_exact_source_excerpts_before_v3_valid
             for source_id in finding["evidence_quote_source_ids"]
         ]
     comparison = data["comparison_matrix"][0]
-    comparison["source_1_evidence_quote"] = next(iter(catalogs["source-1"]))
-    comparison["source_2_evidence_quote"] = next(iter(catalogs["source-2"]))
+    comparison["source_1_evidence_quote"] = next(
+        handle for handle, excerpt in catalogs["source-1"].items()
+        if "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس" in excerpt
+    )
+    comparison["source_2_evidence_quote"] = next(
+        handle for handle, excerpt in catalogs["source-2"].items()
+        if "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس" in excerpt
+    )
 
     parsed = parse_council_chairman_output(
         json.dumps(data, ensure_ascii=False),
