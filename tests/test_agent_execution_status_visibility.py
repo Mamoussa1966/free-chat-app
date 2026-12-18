@@ -260,6 +260,9 @@ def test_latest_result_exposes_only_safe_saved_attempt_diagnostics():
         "cascade_action": "CASCADE_STOP",
         "retryable": False,
         "final_result": "FAILED",
+        "failure_code": "",
+        "transport_attempt_status": "NOT_PROVEN",
+        "transport_http_status_code": None,
     }]
     assert "error" not in latest
     assert "authorization" not in str(latest)
@@ -277,6 +280,9 @@ def test_seat_execution_status_carries_only_projected_attempt_telemetry():
         "cascade_action": "CASCADE_STOP",
         "retryable": False,
         "final_result": "FAILED",
+        "failure_code": "",
+        "transport_attempt_status": "NOT_PROVEN",
+        "transport_http_status_code": None,
     }]
     status = _seat_execution_status({
         "status": "PROVIDER_ERROR",
