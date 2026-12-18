@@ -3604,6 +3604,11 @@ def _render_latest_council_chairman(chat: dict) -> None:
             f"المقعد: {str(chairman.get('provider') or chairman.get('seat_key') or 'غير محدد')} · "
             f"النموذج: {str(chairman.get('model') or 'غير متاح')}"
         )
+        if status == "PARTIAL":
+            st.warning(
+                "هذه مسودة غير معتمدة: فشل التحقق المحلي من بعض الأدلة أو الإحالات. "
+                "المحتوى المعروض أدناه تشخيصي ولا يجوز التعامل معه كخلاصة مقبولة."
+            )
         if status in {"READY", "PARTIAL"}:
             st.caption(
                 f"المجال: {chairman.get('domain') or 'غير محدد'} · "
@@ -3771,6 +3776,11 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         if source_id in source_labels:
                             detail["source_id"] = source_id
                         safe_diagnostics.append(detail)
+                if any(item["field"] == "comparison_matrix" for item in safe_diagnostics):
+                    st.warning(
+                        "تم حجب مصفوفة المقارنة بالكامل لأن صفًا واحدًا أو أكثر لم يجتز "
+                        "فحص تغطية المصادر وملاءمة الاقتباسات؛ لا تعتمد تصنيفاتها."
+                    )
                 if safe_diagnostics:
                     st.markdown("**تشخيص موضعي آمن — دون عرض نصوص الاقتباسات**")
                     for item in safe_diagnostics:

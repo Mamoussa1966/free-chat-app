@@ -659,6 +659,7 @@ def test_chairman_rejects_consensus_point_without_two_distinct_source_ids():
         bundle["source_validation_texts"],
     )
     assert parsed["status"] == "PARTIAL"
+    assert parsed["consensus_points"] == []
     assert any(
         item.get("field") == "consensus_points" and item.get("code") == "SOURCE_CITATION_COUNT_INVALID"
         for item in parsed["validation_diagnostics"]
@@ -680,6 +681,7 @@ def test_chairman_rejects_unissued_disagreement_source_id():
     )
     assert parsed["status"] == "PARTIAL"
     assert parsed["unsupported_source_references"] == ["source-99"]
+    assert parsed["disagreements"] == []
     assert any(
         item.get("field") == "disagreements" and item.get("code") == "SOURCE_ID_UNKNOWN"
         for item in parsed["validation_diagnostics"]
@@ -1241,6 +1243,7 @@ def test_chairman_parser_emits_safe_field_level_diagnostics_without_weakening_re
     data["comparison_matrix"][0]["participants"][0]["evidence_quotes"] = ["نص مختلق لا يوجد في المصدر إطلاقًا."]
     parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
     assert parsed["status"] == "PARTIAL"
+    assert parsed["comparison_matrix"] == []
     diagnostics = parsed["validation_diagnostics"]
     assert any(row["field"] == "key_findings" and row["code"] == "SOURCE_ID_UNKNOWN" for row in diagnostics)
     assert any(row["field"] == "key_findings" and row["code"] == "QUOTE_SOURCE_PARITY_MISMATCH" for row in diagnostics)
@@ -1305,6 +1308,8 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     }]}
     main._render_latest_council_chairman(chat)
     display = "\n".join(rendered)
+    assert "هذه مسودة غير معتمدة" in display
+    assert "تم حجب مصفوفة المقارنة بالكامل" in display
     assert "الاقتباس لا يطابق نص المصدر حرفيًا" in display
     assert "الاقتباس لا يثبت جانب المقارنة المحدد" in display
     assert "نص المصدر يتناول هذا الجانب" in display
@@ -1546,6 +1551,7 @@ def test_chairman_does_not_hide_an_incorrect_answer_as_not_addressed():
         bundle["source_validation_texts"],
     )
     assert parsed["status"] == "PARTIAL"
+    assert parsed["comparison_matrix"] == []
     assert any(
         row.get("field") == "comparison_matrix"
         and row.get("code") == "NOT_ADDRESSED_BUT_ASPECT_PRESENT"
