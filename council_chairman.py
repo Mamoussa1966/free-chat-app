@@ -469,7 +469,10 @@ def _clean_comparison_matrix(
     allowed_ids: set[str],
     source_texts: dict[str, str],
 ) -> tuple[list[dict], bool]:
-    if not isinstance(value, list) or len(value) > MAX_COMPARISON_ROWS:
+    # A READY Chairman result must contain an actual comparison, not merely
+    # a structurally valid empty list. Each row is then checked against every
+    # source in the manifest below.
+    if not isinstance(value, list) or not value or len(value) > MAX_COMPARISON_ROWS:
         return [], False
     cleaned: list[dict] = []
     valid = True
