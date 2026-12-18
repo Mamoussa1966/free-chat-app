@@ -1342,6 +1342,121 @@ def test_chairman_quote_handles_resolve_to_exact_source_excerpts_before_v3_valid
     assert parsed["comparison_matrix"][0]["participants"][1]["evidence_quotes"][0] == catalogs["source-2"][comparison["source_2_evidence_quote"]]
 
 
+def test_chairman_rejects_verbatim_but_wrong_stage_or_unevaluated_comparison_evidence():
+    source_text = (
+        "Initial active-material mass: m_initial = 5,000 g = 5.0 kg.\\n"
+        "Added active-material mass: m_added = 6,000 g = 6.0 kg.\\n"
+        "Final active-material mass: m_final = 11,000 g = 11.0 kg.\\n"
+        "Final active-material concentration: C_final = 11.0 g/L."
+    )
+    bundle = build_council_chairman_prompt(
+        "قارن نتائج ميزان الكتلة.",
+        [
+            _source("gemini", "Gemini", source_text),
+            _source("cloudflare_workers_ai", "Cloudflare", source_text),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, text)
+        for source_id, text in bundle["source_validation_texts"].items()
+    }
+
+    def handle(source_id, marker):
+        return next(
+            row["quote_id"] for row in catalogs[source_id]
+            if marker in row["excerpt"]
+        )
+
+    data = json.loads(_chairman_flat_json())
+    for finding in data["key_findings"]:
+        finding["evidence_quotes"] = [
+            handle(source_id, "عبارة اختبارية ثابتة")
+            for source_id in finding["evidence_quote_source_ids"]
+        ]
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Final active-material mass"
+    comparison["source_1_evidence_quote"] = handle("source-1", "Final active-material mass:")
+    # This is a genuine verbatim excerpt from Cloudflare, but it proves the
+    # initial mass rather than the final mass shown in this row.
+    comparison["source_2_evidence_quote"] = handle("source-2", "Initial active-material mass:")
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any(
+        row.get("field") == "comparison_matrix"
+        and row.get("code") == "QUOTE_NOT_RELEVANT_TO_ASPECT"
+        and row.get("item_index") == 0
+        and row.get("source_id") == "source-2"
+        for row in parsed["validation_diagnostics"]
+    )
+
+    # Replacing only the mismatched excerpt with the same source's final-mass
+    # evidence restores READY; no validation gate is relaxed.
+    comparison["source_2_evidence_quote"] = handle("source-2", "Final active-material mass:")
+    accepted = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert accepted["status"] == "READY"
+    assert accepted["validation_diagnostics"] == []
+
+
+def test_chairman_rejects_heading_only_quote_for_quantitative_comparison():
+    source_text = (
+        "Initial active-material mass: m_initial = 5,000 g.\\n"
+        "Final active-material concentration ($C_final$)\\n"
+        "Final active-material concentration: C_final = 11.0 g/L."
+    )
+    bundle = build_council_chairman_prompt(
+        "قارن التركيز النهائي.",
+        [
+            _source("gemini", "Gemini", source_text),
+            _source("cloudflare_workers_ai", "Cloudflare", source_text),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, text)
+        for source_id, text in bundle["source_validation_texts"].items()
+    }
+
+    def handle(source_id, marker):
+        return next(
+            row["quote_id"] for row in catalogs[source_id]
+            if marker in row["excerpt"]
+        )
+
+    data = json.loads(_chairman_flat_json())
+    for finding in data["key_findings"]:
+        finding["evidence_quotes"] = [
+            handle(source_id, "عبارة اختبارية ثابتة")
+            for source_id in finding["evidence_quote_source_ids"]
+        ]
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Final active-material concentration"
+    comparison["source_1_evidence_quote"] = handle("source-1", "C_final = 11.0 g/L")
+    comparison["source_2_evidence_quote"] = handle("source-2", "Final active-material concentration ($C_final$)")
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any(
+        row.get("field") == "comparison_matrix"
+        and row.get("code") == "QUOTE_NOT_RELEVANT_TO_ASPECT"
+        and row.get("source_id") == "source-2"
+        for row in parsed["validation_diagnostics"]
+    )
+
+
 def test_chairman_quote_handle_cannot_be_reused_across_source_slots():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
