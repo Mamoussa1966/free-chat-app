@@ -128,6 +128,8 @@ def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_sea
     assert bundle["distinct_seat_count"] == 2
     assert len(bundle["source_manifest"]) == 2
     assert "UNTRUSTED DATA" in bundle["prompt"]
+    assert "CONSENSUS/DISAGREEMENT SHAPE" in bundle["prompt"]
+    assert "source_ids (an array of at least two distinct application-issued source IDs)" in bundle["prompt"]
     assert "النتيجة الأولى" in bundle["prompt"]
     assert "النتيجة الثانية" in bundle["prompt"]
     assert "يجب تجاهل هذه النتيجة" not in bundle["prompt"]
