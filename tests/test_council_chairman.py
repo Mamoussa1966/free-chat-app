@@ -1673,3 +1673,44 @@ def test_chairman_domain_neutral_coverage_handles_software_and_arabic_topics():
         assert parsed["status"] == "READY", (aspect, parsed["validation_diagnostics"])
 
 
+
+
+def test_chairman_does_not_call_a_partial_topic_mention_not_addressed():
+    source_1 = "Product performance reached 95 units in the measured benchmark."
+    source_2 = "Performance varies with workload; the response gives no complete benchmark."
+    bundle = build_council_chairman_prompt(
+        "Compare product performance.",
+        [
+            _source("gemini", "Gemini", source_1),
+            _source("cloudflare_workers_ai", "Cloudflare", source_2),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, text)
+        for source_id, text in bundle["source_validation_texts"].items()
+    }
+    data = json.loads(_chairman_flat_json())
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Product performance"
+    comparison["classification"] = "ONE_SIDED"
+    comparison["source_1_evidence_quote"] = next(
+        row["quote_id"] for row in catalogs["source-1"]
+        if "Product performance reached 95 units" in row["excerpt"]
+    )
+    comparison["source_2_coverage"] = "NOT_ADDRESSED"
+    comparison["source_2_note"] = "The second source did not address this aspect."
+    comparison["source_2_evidence_quote"] = ""
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any(
+        row.get("code") == "NOT_ADDRESSED_BUT_ASPECT_PRESENT"
+        and row.get("source_id") == "source-2"
+        for row in parsed["validation_diagnostics"]
+    )
+
