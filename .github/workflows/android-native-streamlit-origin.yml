@@ -6,6 +6,8 @@ on:
       - gitops-v0.4-final
     paths:
       - "main.py"
+      - "council_chairman.py"
+      - "providers.py"
       - "hotfix16430_deployment_attestation.py"
       - "public_runtime_identity.py"
       - "tests/test_hotfix16430_deployment_attestation.py"
@@ -20,6 +22,8 @@ on:
       - gitops-v0.4-final
     paths:
       - "main.py"
+      - "council_chairman.py"
+      - "providers.py"
       - "hotfix16430_deployment_attestation.py"
       - "public_runtime_identity.py"
       - ".github/scripts/verify_hosted_streamlit_runtime_sha.py"
