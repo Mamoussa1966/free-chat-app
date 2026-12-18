@@ -13793,3 +13793,16 @@ No Production source, secrets, provider/account settings, Cloudflare/Supabase, b
 - Context receipt on this Request reports Cloudflare `@cf/zai-org/glm-4.7-flash` → Gemini `gemini-3-flash-preview`, `source_output_available=YES`, `source_output_in_target_payload=NO`, `target_shared_context_in_prepared_payload=YES`, `target_prepared_payload_verified=YES`, and HTTP 200. Record these exact facts only; they establish that the Cloudflare response text was not included in Gemini's target payload, but do not independently prove the UI Bridge toggle state.
 - PR #348's prompt-only correction is therefore **not sufficient to close live acceptance**. Do not loosen quote verification, auto-fill evidence, infer agreement from `NOT_ADDRESSED`, or relabel `PARTIAL` as `READY`. Next engineering step is a narrow, privacy-safe, field-level parser diagnostic that distinguishes missing quote, invalid source ID/slot, duplicate quote, empty validation source, and non-verbatim quote for each key-finding/comparison field without exposing raw generated text or source excerpts. Add deterministic regressions before any further live inference.
 - No repeat of Request `d6bb38159cd744a0b232c8a878a56dfc` and no new provider request is authorized/needed for diagnosis. Strict $0 preserved; no paid inference, secrets, billing, permissions, Cloudflare settings, Production data or account configuration changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
+
+
+---
+
+## 2026-12-18 — PR #349 safe Chairman V3 field-level diagnostics (CI pending)
+
+- PR #349: https://github.com/Mamoussa1966/free-chat-app/pull/349, base Production SHA `e638ea8610b0fb585b56bfb3493930975afa6f33`, head `5f6fd1e05b334bf742b60587f3b75ae51d38a361`.
+- Root cause at code level: quote-validation helpers returned only aggregate booleans, so persisted parser limitations could not identify which key-finding/comparison/source-quality field and source slot failed.
+- Proposed change adds bounded `validation_diagnostics` with allowlisted field/code, item index, source slot and application-issued source ID only. It never stores or renders provider excerpts, raw output, credentials, or arbitrary model strings.
+- UI renders fixed Arabic labels from a strict field/code allowlist. Existing parser acceptance gates remain authoritative; diagnostics are observational only and do not change `READY` / `PARTIAL`.
+- Added deterministic regressions for unknown source IDs, source/quote parity, missing comparison excerpts, non-verbatim excerpts, unavailable validation text, short excerpts, clean READY output, and renderer privacy.
+- Exact-head AI Council CI run #50370141036 is queued/in progress at capture; job #155394926911. No pass is claimed until the complete regression/package and ZIP/SHA steps succeed.
+- No live provider inference or repeat of Request `d6bb38159cd744a0b232c8a878a56dfc`. No paid API/fallback, secrets, billing, permissions, Cloudflare/Supabase Production, or account changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Chairman V3 live acceptance remains NOT ACCEPTED pending a later owner live Request after deployment/runtime identity.
