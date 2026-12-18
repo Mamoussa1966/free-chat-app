@@ -58,3 +58,71 @@ def test_public_runtime_identity_uses_read_only_github_token_only_for_github_api
     )[1]
     assert "GITHUB_TOKEN: ${{ github.token }}" in live_step
     assert "permissions:\n  contents: read" in workflow
+
+def _runtime_identity_diagnostic_payload():
+    return main._build_runtime_diagnostics_payload(
+        runtime_commit="a" * 40,
+        runtime_commit_source="git_rev_parse_HEAD",
+        runtime_commit_proven=True,
+        process_diagnostic="process-start-time: test",
+        release_identity={
+            "gate": "PASS",
+            "observed": {"provider_core": "test-provider-core"},
+            "runtime_matches_frozen_identity": True,
+        },
+        runtime_attestation={
+            "observed_git_commit_sha": "a" * 40,
+            "observed_git_commit_source": "git_rev_parse_HEAD",
+            "source_bundle_complete": True,
+            "source_bundle_sha256": "d" * 64,
+            "app_script_execution_started_at_utc": "2026-12-19T00:00:00Z",
+        },
+    )
+
+
+def test_authenticated_runtime_copy_report_includes_probe_module_digest():
+    from unittest.mock import patch
+
+    probe_identity = {
+        "schema": "ai-council-public-runtime-identity/v1",
+        "observed_git_commit_sha": "a" * 40,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "source_bundle_complete": True,
+        "source_bundle_sha256": "b" * 64,
+        "public_runtime_probe_module_sha256": "c" * 64,
+        "result": "PASS",
+    }
+    with patch("main.build_public_runtime_identity", return_value=probe_identity):
+        payload = _runtime_identity_diagnostic_payload()
+
+    marker = "Runtime source identity JSON: "
+    assert marker in payload
+    identity = json.loads(payload.split(marker, 1)[1])
+    assert identity["source_bundle_complete"] is True
+    assert identity["public_runtime_probe_schema"] == "ai-council-public-runtime-identity/v1"
+    assert identity["public_runtime_probe_result"] == "PASS"
+    assert identity["public_runtime_probe_matches_runtime_attestation"] is True
+    assert identity["public_runtime_probe_module_sha256"] == "c" * 64
+    assert identity["public_runtime_probe_source_bundle_sha256"] == "b" * 64
+    # Preserve the legacy HOTFIX164.30 digest's existing meaning and value.
+    assert identity["source_bundle_sha256"] == "d" * 64
+
+
+def test_authenticated_runtime_copy_report_fails_closed_when_probe_digest_is_unavailable():
+    from unittest.mock import patch
+
+    with patch(
+        "main.build_public_runtime_identity",
+        side_effect=OSError("private filesystem detail must not be exported"),
+    ):
+        payload = _runtime_identity_diagnostic_payload()
+
+    marker = "Runtime source identity JSON: "
+    identity = json.loads(payload.split(marker, 1)[1])
+    assert identity["source_bundle_complete"] is True
+    assert identity["public_runtime_probe_result"] == "NOT_PROVEN"
+    assert identity["public_runtime_probe_matches_runtime_attestation"] is False
+    assert identity["public_runtime_probe_module_sha256"] == "NOT_PROVEN"
+    assert identity["public_runtime_probe_source_bundle_sha256"] == "NOT_PROVEN"
+    assert "private filesystem detail" not in payload
+
