@@ -114,7 +114,8 @@ REQUEST_TIMEOUT = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 # responsiveness guards only; they do not add retries or change model selection.
 CASCADE_MODEL_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 PROVIDER_SEAT_BUDGET_SECONDS = DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS
-MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", 1200, 128, 4096)
+DEFAULT_MAX_OUTPUT_TOKENS = 2400
+MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, 128, 4096)
 
 # DeepSeek V4 defaults to thinking mode when omitted. The council is a fast
 # conversational room, so the dedicated DeepSeek adapter explicitly disables
@@ -1544,6 +1545,9 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         if not isinstance(data, dict):
             raise ProviderError("Gemini response envelope is invalid", 200, "gemini_execution_identity_mismatch")
         text = _gemini_text(data)
+        candidate_items = data.get("candidates") or []
+        first_candidate = candidate_items[0] if candidate_items and isinstance(candidate_items[0], dict) else {}
+        provider_finish_reason = str(first_candidate.get("finishReason") or "").strip().upper()
         # Only Google output-only modelVersion is accepted as provider identity.
         # Never substitute the requested path model when the response omits it.
         provider_reported_model = str(data.get("modelVersion") or "").strip()
@@ -1651,6 +1655,9 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         if structured_error is not None:
             raise structured_error
         text = _chat_text(data)
+        choices = data.get("choices") if isinstance(data, dict) else None
+        first_choice = choices[0] if isinstance(choices, list) and choices and isinstance(choices[0], dict) else {}
+        provider_finish_reason = str(first_choice.get("finish_reason") or "").strip().upper()
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
             raise ProviderError(
@@ -1784,6 +1791,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             "provider_model_version": provider_model_version,
             "provider_response_id": response_id,
             "provider_usage_metadata": usage_metadata,
+            "provider_finish_reason": provider_finish_reason,
         }
         if attestation:
             result["__runtime_attestation"] = attestation
@@ -1795,8 +1803,9 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         # RequestRecord/UI projection; only hashes and booleans are persisted.
         attestation = _take_runtime_payload_attestation()
         result = {"text": text, "provider_reported_model": provider_reported_model}
-        if seat.key == GROQ_CLOUD_KEY and response_format is not None:
+        if provider_finish_reason:
             result["provider_finish_reason"] = provider_finish_reason
+        if seat.key == GROQ_CLOUD_KEY and response_format is not None:
             if provider_usage_metadata:
                 result["provider_usage_metadata"] = provider_usage_metadata
         if attestation:
@@ -2225,6 +2234,19 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     raise ProviderError("DeepSeek provider response identity is unavailable", error_class="execution_identity_mismatch")
                 provider_reported_model = executed_model
                 provider_model_version = executed_model if seat.key == "gemini" else ""
+            normalized_finish_reason = provider_finish_reason.lower()
+            if seat.key == "gemini" and normalized_finish_reason == "max_tokens":
+                raise ProviderError(
+                    "Gemini response reached the configured output-token limit",
+                    _current_transport_http_status_code(),
+                    "response_too_large",
+                )
+            if seat.key == CLOUDFLARE_WORKERS_AI_KEY and normalized_finish_reason in {"length", "max_tokens"}:
+                raise ProviderError(
+                    "Cloudflare response reached the configured output-token limit",
+                    _current_transport_http_status_code(),
+                    "response_too_large",
+                )
             for trace in attempt_diagnostics:
                 trace["final_result"] = "FAILED"
             result = _result(
