@@ -556,6 +556,14 @@ def _comparison_segments(value: Any) -> list[str]:
     ]
 
 
+def _comparison_is_heading_segment(value: Any) -> bool:
+    text = str(value or "").strip()
+    if not text or re.search(r"[.!?؟؛;]", text):
+        return False
+    tokens = re.findall(r"[^\W_]+", _comparison_normalize_text(text), flags=re.UNICODE)
+    return len(text) <= 100 and 1 <= len(tokens) <= 5
+
+
 def _comparison_segment_matches_aspect(aspect: Any, segment: Any) -> bool:
     aspect_text = _comparison_normalize_text(aspect)
     segment_text = _comparison_normalize_text(segment)
@@ -641,8 +649,16 @@ def _comparison_quote_supports_aspect(
         segments = _comparison_segments(source_text)
         for index, segment in enumerate(segments):
             normalized_segment = _comparison_normalize_text(segment)
-            if excerpt_text in normalized_segment:
-                contexts.append(" ".join(segments[max(0, index - 1):index + 2]))
+            if excerpt_text not in normalized_segment:
+                continue
+            # A bare numeric/unit quote may inherit meaning from an adjacent
+            # short heading, never from a neighboring full sentence.
+            for neighbor_index in (index - 1, index + 1):
+                if not 0 <= neighbor_index < len(segments):
+                    continue
+                neighbor = segments[neighbor_index]
+                if _comparison_is_heading_segment(neighbor):
+                    contexts.append(neighbor)
 
     return any(
         _comparison_segment_matches_aspect(aspect, context)
