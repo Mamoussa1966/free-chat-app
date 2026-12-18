@@ -3241,7 +3241,7 @@ def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
 def _safe_chairman_provider_error_fields(error: Any) -> dict:
     """Extract only stable machine fields from a sanitized OpenAI-compatible error envelope."""
     raw = str(error or "")
-    match = re.search(r"HTTP\\s+\\d{3}:\\s*(\\{.*\\})\\s*$", raw, flags=re.DOTALL)
+    match = re.search(r"HTTP\s+\d{3}:\s*(\{.*\})\s*$", raw, flags=re.DOTALL)
     if not match:
         return {}
     try:
