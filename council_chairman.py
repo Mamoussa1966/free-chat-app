@@ -250,8 +250,18 @@ def build_council_chairman_prompt(
             }
             for row in source_manifest
         ],
-        "consensus_points": [],
-        "disagreements": [],
+        "consensus_points": [
+            {
+                "statement": "State a shared conclusion only when the cited sources independently support it.",
+                "source_ids": ["source-1", "source-2"],
+            }
+        ],
+        "disagreements": [
+            {
+                "statement": "State a material disagreement only when the cited sources independently support it.",
+                "source_ids": ["source-1", "source-2"],
+            }
+        ],
         "evidence_assessment": [],
         "risks_and_limitations": [],
         "uncertainties": [],
@@ -296,7 +306,7 @@ def build_council_chairman_prompt(
         "agreement from silence. Use AGREEMENT or DISAGREEMENT only when all participants "
         "address the aspect and quoted material supports that relationship; use ONE_SIDED, "
         "NEITHER_ADDRESSED or NOT_COMPARABLE where appropriate. Consensus/disagreement "
-        "statements must cite at least two relevant source IDs in square brackets.\n\n"
+        "CONSENSUS/DISAGREEMENT SHAPE: Each item in consensus_points and disagreements MUST be an object with exactly two keys: statement (a non-empty string with no source IDs embedded) and source_ids (an array of at least two distinct application-issued source IDs). Include only IDs whose own response independently supports that specific statement; do not default to all participants. Never emit a bare string for either field. Use an empty array when no point is supported by at least two sources. The application renders cited IDs from source_ids.\n\n"
         "SOURCE QUALITY: Include exactly one source_quality entry per source_id. For "
         "COHERENT or INSUFFICIENT use an empty evidence_quote. For PARTLY_INCOHERENT or "
         "INCOHERENT include one quote_id from that source's quote_candidates in evidence_quote. Do not label "
@@ -342,8 +352,9 @@ def build_council_chairman_prompt(
         "Never list two source IDs when you provide only one quote_id. If a finding genuinely "
         "depends on multiple sources, provide one evidence_quote_source_ids entry and one "
         "source-local quote_id in evidence_quotes for every listed source_id, in identical order. "
-        "For a shared conclusion, keep source-specific findings separate and cite both IDs "
-        "in consensus_points only when both responses independently support it.\n\n"
+        "For a shared conclusion, keep source-specific findings separate; add a structured "
+        "consensus_points item only when each listed source independently supports the same "
+        "conclusion, and put those application-issued IDs in source_ids.\n\n"
         "For every comparison row, emit every source_N slot exactly once. Select each "
         "source_N_evidence_quote only from that source_N quote_candidates list; never reuse "
         "another participant's quote_id. ADDRESSED is permitted only when a candidate from "
@@ -758,6 +769,35 @@ def _normalize_flat_v3_payload(
                     ]
             normalized_quality.append(row)
         normalized["source_quality"] = normalized_quality
+    for field in ("consensus_points", "disagreements"):
+        raw_items = normalized.get(field)
+        if isinstance(raw_items, list):
+            structured_items = []
+            for item in raw_items:
+                if not isinstance(item, dict):
+                    structured_items.append(item)
+                    continue
+                if set(item) != {"statement", "source_ids"}:
+                    structured_items.append(item)
+                    continue
+                statement = item.get("statement")
+                source_refs = item.get("source_ids")
+                if not isinstance(statement, str) or not statement.strip():
+                    structured_items.append(item)
+                    continue
+                # The structured source_ids array is authoritative. Remove any
+                # model-written inline IDs so they cannot bypass that array.
+                clean_statement = re.sub(r"\bsource-\d+\b", "", statement)
+                clean_statement = re.sub(r"\s{2,}", " ", clean_statement).strip(" \t\r\n[]")
+                if not clean_statement:
+                    structured_items.append(item)
+                    continue
+                suffix = ""
+                if isinstance(source_refs, list) and all(isinstance(sid, str) for sid in source_refs):
+                    suffix = " ".join(f"[{sid.strip()}]" for sid in source_refs if sid.strip())
+                structured_items.append(f"{clean_statement} {suffix}".strip())
+            normalized[field] = structured_items
+
     return normalized
 
 
@@ -894,6 +934,22 @@ def _chairman_validation_diagnostics(
                 check_quote("source_quality", index, slot, sid, excerpt)
         for sid in allowed_ids - quality_ids:
             add("source_quality", "SOURCE_QUALITY_ROW_MISSING", source_id=sid)
+
+    for field in ("consensus_points", "disagreements"):
+        rows = data.get(field)
+        if not isinstance(rows, list):
+            add(field, "COLLECTION_INVALID")
+            continue
+        for index, statement in enumerate(rows[:MAX_LIST_ITEMS]):
+            if not isinstance(statement, str):
+                add(field, "ITEM_INVALID", index)
+                continue
+            cited_ids = set(re.findall(r"\bsource-\d+\b", statement))
+            if len(cited_ids) < 2:
+                add(field, "SOURCE_CITATION_COUNT_INVALID", index)
+            for source_id in cited_ids:
+                if source_id not in allowed_ids:
+                    add(field, "SOURCE_ID_UNKNOWN", index)
 
     return diagnostics
 
