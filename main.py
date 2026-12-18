@@ -6547,6 +6547,44 @@ def _build_runtime_diagnostics_payload(
     if not bundle_complete or not re.fullmatch(r"[0-9a-f]{64}", bundle_sha256):
         bundle_sha256 = "NOT_PROVEN"
 
+    # The authenticated copy report must expose the same probe-module digest
+    # as the public runtime identity contract. The helper is local/read-only; it
+    # reads Git/source files only and never touches provider APIs, secrets or state.
+    try:
+        public_probe_identity = build_public_runtime_identity()
+    except Exception:
+        # A diagnostics/reporting failure must remain non-fatal and fail closed.
+        public_probe_identity = {}
+    if not isinstance(public_probe_identity, dict):
+        public_probe_identity = {}
+
+    probe_commit = str(
+        public_probe_identity.get("observed_git_commit_sha") or ""
+    ).strip().lower()
+    probe_commit_source = str(
+        public_probe_identity.get("observed_git_commit_source") or ""
+    ).strip()
+    probe_module_sha256 = str(
+        public_probe_identity.get("public_runtime_probe_module_sha256") or ""
+    ).strip().lower()
+    probe_source_bundle_sha256 = str(
+        public_probe_identity.get("source_bundle_sha256") or ""
+    ).strip().lower()
+    probe_identity_verified = bool(
+        public_probe_identity.get("schema") == "ai-council-public-runtime-identity/v1"
+        and public_probe_identity.get("result") == "PASS"
+        and public_probe_identity.get("source_bundle_complete") is True
+        and probe_commit == observed_commit
+        and probe_commit_source == observed_commit_source == "git_rev_parse_HEAD"
+        and bundle_complete
+        and re.fullmatch(r"[0-9a-f]{64}", bundle_sha256)
+        and re.fullmatch(r"[0-9a-f]{64}", probe_module_sha256)
+        and re.fullmatch(r"[0-9a-f]{64}", probe_source_bundle_sha256)
+    )
+    if not probe_identity_verified:
+        probe_module_sha256 = "NOT_PROVEN"
+        probe_source_bundle_sha256 = "NOT_PROVEN"
+
     # Export only aggregate identity fields. Per-file hashes, file paths, process
     # identifiers, secrets, Auth/session state, and user data are intentionally omitted.
     source_identity = {
@@ -6563,6 +6601,18 @@ def _build_runtime_diagnostics_payload(
         "source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
         "source_bundle_sha256": bundle_sha256,
         "source_bundle_complete": bundle_complete,
+        "public_runtime_probe_schema": (
+            "ai-council-public-runtime-identity/v1"
+            if probe_identity_verified else "NOT_PROVEN"
+        ),
+        "public_runtime_probe_result": (
+            "PASS" if probe_identity_verified else "NOT_PROVEN"
+        ),
+        "public_runtime_probe_matches_runtime_attestation": probe_identity_verified,
+        "public_runtime_probe_module_sha256": probe_module_sha256,
+        # This is the probe's combined HOTFIX164.30 + probe-module fingerprint;
+        # source_bundle_sha256 above intentionally keeps its existing HOTFIX164.30 meaning.
+        "public_runtime_probe_source_bundle_sha256": probe_source_bundle_sha256,
         "app_script_execution_started_at_utc": (
             str(attestation.get("app_script_execution_started_at_utc") or "").strip()
             or "NOT_PROVEN"
