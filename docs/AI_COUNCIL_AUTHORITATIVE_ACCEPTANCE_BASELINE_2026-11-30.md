@@ -13530,3 +13530,27 @@ Standalone reconciliation report: `evidence/continuation/20261218-runtime-identi
 The only remaining live acceptance is one new Chairman v3 request: Gemini + Cloudflare Workers AI as ordinary participants, Groq Cloud `openai/gpt-oss-20b` as Chairman only; same Request/final Round must prove Gemini SUCCESS with validated Google `modelVersion`, Cloudflare SUCCESS, Groq strict-JSON-Schema Chairman COMPLETED using both participant responses, with source-complete comparison rows and evidence-backed `NOT_ADDRESSED` / quality classifications.
 
 G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO; strict $0 remains. No Production source, secrets, configuration, permissions, billing, provider or account settings were changed.
+
+
+---
+
+## 2026-12-18 — Chairman v3 live Request #0b89edc9 review (NOT ACCEPTED)
+
+Owner supplied a refreshed authenticated Runtime Identity at unchanged Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`: source `git_rev_parse_HEAD`, exact observed/display match, complete HOTFIX164.30 bundle SHA-256 `658c91129c914ac92be97d80795b9215688501cbe019ceb4401f7072677b5058`, HOTFIX123 Release Identity PASS, V22.1 frozen provider, V26.3/HOTFIX145 preserved. Process birth remains `2026-12-18 01:40:28 AST` / PID 248 / linux_procfs. New app script execution `2026-12-18T11:47:10.020Z` (`14:47:10.020 AST`) is a later Streamlit script run, `13:06:42.020` after process birth; this is expected and not a restart discrepancy.
+
+Owner-uploaded UI evidence `نص ملصق(9).txt` records Request `0b89edc9f398465aa646f8ac6311875d`, Round 1:
+- Gemini seat 2 SUCCESS, HTTP 200 on `gemini-3-flash-preview` after earlier Free cascade failures/timeouts; provider identity and responseId are displayed, and the current Production contract requires Google output-only `modelVersion` for a successful adapter response. Visible usage metadata lists 48 output tokens; the returned visible answer is only a short opening.
+- Cloudflare Workers AI seat 9 SUCCESS, HTTP 200, `@cf/zai-org/glm-4.7-flash`, 18.531 seconds. Its answer says it lacks participant response context, then emits assumed/generic participant labels and unsupported pseudo-quotes, includes a leaked `</think>` marker and ends mid-sentence.
+- Groq ordinary participant seat is `NOT_EXECUTED`, expected for Chairman-only configuration.
+- Groq Cloud Chairman `openai/gpt-oss-20b` generated on the same Request/Round; source manifest lists both participant responses; generation termination is `COMPLETED`, strict JSON Schema output mode. Its summary explicitly says evidence is insufficient and qualitative confidence is LOW.
+
+Chairman v3 functional acceptance is **NOT ACCEPTED**. The displayed result does not render the required participant comparison matrix or the one-per-source quality assessments with verbatim excerpts. Production code renders these sections when structured rows exist; the parser requires complete coverage and exactly one source-quality assessment per source. The captured UI does not expose the parser's internal READY/PARTIAL field, so do not claim READY; missing required source-quality rows would lead to PARTIAL. Generation termination COMPLETED is not the same as parser status READY.
+
+The Request also had the advanced Cloudflare→Gemini Bridge transfer enabled; this transfer is not required for the isolated Chairman v3 acceptance. Root-cause hypothesis is prompt/task-shape mismatch: ordinary seats were asked to compare other participants' answers before both same-round answers were available to all seats. Cloudflare, the Bridge source, explicitly stated it did not have the other participant's response. Gemini output was also too short to support the task. Chairman conservatively rejected the evidence rather than inventing a comparison.
+
+### Next controlled action
+Only one new live Request is justified, using Gemini + Cloudflare as ordinary participants and Groq `openai/gpt-oss-20b` as Chairman-only. Disable the optional advanced two-provider context-transfer test. Ask each participant for an independent, substantive analysis of the four coastal-erosion themes; tell participants not to claim access to or compare another seat's current response. Let Chairman v3 perform the comparison after receiving both complete responses. Require every comparison row to cover every source with ADDRESSED / NOT_ADDRESSED / UNCLEAR, exact excerpts for addressed statements and any incoherence label, and exactly one source-quality assessment per participant. Preserve the same Request/final Round and record only safe diagnostics. No broad CI rerun or settings change.
+
+Standalone report: `evidence/continuation/20261218-chairman-v3-live-request-0b89edc9-review.md`; SHA-256: `530e6336a6e777844cf3217bab917a3c767c598fc2b168d014c79a6713d25b20`; sidecar: `evidence/continuation/20261218-chairman-v3-live-request-0b89edc9-review.md.sha256`.
+
+No Production source, secrets, provider/account settings, Cloudflare/Supabase, billing, permissions or Android change occurred. Strict $0 remains; G9 CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
