@@ -48,6 +48,49 @@ def test_post_projects_groq_error_identifiers_before_diagnostic_truncation(monke
         raise AssertionError("HTTP 400 must remain a provider failure")
 
 
+
+def test_groq_failed_generation_is_reduced_to_safe_length_hash_and_request_id(monkeypatch):
+    import hashlib
+
+    generated = '{"not_the_expected_shape":"private text"}'
+    payload = {
+        "error": {
+            "message": "schema validation failed",
+            "type": "invalid_request_error",
+            "code": "json_validate_failed",
+            "param": "response_format",
+            "failed_generation": generated,
+        }
+    }
+    response = type("Response", (), {
+        "status_code": 400,
+        "text": json.dumps(payload),
+        "headers": {"x-request-id": "req_20261218_abcdef12"},
+        "json": lambda self: payload,
+    })()
+    monkeypatch.setattr(providers.requests, "post", lambda *args, **kwargs: response)
+
+    try:
+        providers._post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            {"Content-Type": "application/json"},
+            {"model": "openai/gpt-oss-20b"},
+            timeout=5,
+            retries=0,
+        )
+    except providers.ProviderError as exc:
+        fields = exc.provider_error_fields
+        assert fields["provider_error_code"] == "json_validate_failed"
+        assert fields["provider_error_request_id"] == "req_20261218_abcdef12"
+        assert fields["provider_error_failed_generation_present"] == "true"
+        assert fields["provider_error_failed_generation_chars"] == str(len(generated))
+        assert fields["provider_error_failed_generation_sha256"] == hashlib.sha256(generated.encode()).hexdigest()
+        assert generated not in json.dumps(fields)
+        assert "schema validation failed" not in json.dumps(fields)
+    else:
+        raise AssertionError("HTTP 400 must remain a provider failure")
+
+
 def test_call_seat_carries_only_safe_groq_error_identifiers_into_telemetry(monkeypatch):
     seat = providers.GROQ_CLOUD_SEAT
     monkeypatch.setattr(
