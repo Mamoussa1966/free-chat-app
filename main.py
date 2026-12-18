@@ -3734,6 +3734,82 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     st.markdown("**تفاصيل إخفاق التحقق المحلي**")
                     for message in validation_failures:
                         st.warning(message)
+                # Field diagnostics contain only fixed field names, allowlisted codes,
+                # bounded indexes and application-issued source IDs. Never render raw quotes.
+                diagnostic_field_labels = {
+                    "key_findings": "النتائج الرئيسية",
+                    "key_findings.source_ids": "معرّفات مصادر النتائج الرئيسية",
+                    "key_findings.evidence_quotes": "اقتباسات النتائج الرئيسية",
+                    "comparison_matrix": "مصفوفة المقارنة",
+                    "comparison_matrix.source_coverage": "تغطية مصادر صف المقارنة",
+                    "comparison_matrix.evidence_quotes": "اقتباسات صف المقارنة",
+                    "comparison_matrix.classification": "تصنيف صف المقارنة",
+                }
+                diagnostic_code_labels = {
+                    "INVALID_FIELD_SHAPE": "بنية الحقل غير صالحة.",
+                    "INVALID_ITEM_SHAPE": "بنية العنصر غير صالحة.",
+                    "MISSING_SOURCE_IDS": "معرّفات المصادر مفقودة.",
+                    "INVALID_SOURCE_ID": "معرّف المصدر غير صادر عن التطبيق.",
+                    "DUPLICATE_SOURCE_ID": "معرّف المصدر مكرر.",
+                    "MISSING_QUOTE": "الاقتباس مفقود.",
+                    "SOURCE_QUOTE_COUNT_MISMATCH": "عدد الاقتباسات لا يطابق عدد معرّفاتها.",
+                    "SOURCE_ID_QUOTE_PARITY_MISMATCH": "معرّفات المصادر لا تطابق معرّفات الاقتباسات.",
+                    "INVALID_QUOTE_ENTRY": "بنية سجل الاقتباس غير صالحة.",
+                    "SOURCE_TEXT_UNAVAILABLE": "نص المصدر الأصلي غير متاح للتحقق.",
+                    "QUOTE_TOO_SHORT": "الاقتباس أقصر من الحد الأدنى للتحقق.",
+                    "SOURCE_SLOT_MISMATCH": "الاقتباس يعود إلى مصدر آخر غير المصدر المحدد.",
+                    "NON_VERBATIM_QUOTE": "الاقتباس ليس مقتطفًا حرفيًا متصلًا من المصدر المحدد.",
+                    "MISSING_COMPARISON_ROWS": "صفوف المقارنة مفقودة.",
+                    "INVALID_PARTICIPANT_SHAPE": "بنية مشارك المقارنة غير صالحة.",
+                    "DUPLICATE_SOURCE_SLOT": "مصدر مكرر داخل صف المقارنة.",
+                    "INVALID_COVERAGE_STATUS": "حالة تغطية المصدر غير صالحة.",
+                    "MISSING_PARTICIPANT_NOTE": "ملاحظة تغطية المشارك مفقودة.",
+                    "INVALID_COVERAGE_FIELD": "حقل التغطية غير صالح.",
+                    "MISSING_COVERAGE_FIELD": "حقل التغطية مفقود.",
+                    "MISSING_QUOTE_FIELD": "حقل الاقتباس مفقود.",
+                    "ADDRESSED_WITHOUT_QUOTE": "صُنّف المصدر ADDRESSED دون اقتباس مقبول.",
+                    "NOT_ADDRESSED_WITH_QUOTE": "أُرفق اقتباس بمصدر صُنّف NOT_ADDRESSED.",
+                    "MISSING_PARTICIPANT_SLOTS": "حقول المشاركين في المقارنة مفقودة.",
+                    "MISSING_SOURCE_SLOT": "المصدر غير ممثل في صف المقارنة.",
+                    "CLASSIFICATION_COVERAGE_MISMATCH": "تصنيف المقارنة لا يتوافق مع تغطية المصادر.",
+                }
+                raw_diagnostics = chairman.get("validation_diagnostics")
+                safe_diagnostics = []
+                if isinstance(raw_diagnostics, list):
+                    for diagnostic in raw_diagnostics[:80]:
+                        if not isinstance(diagnostic, dict):
+                            continue
+                        field = diagnostic.get("field")
+                        code = diagnostic.get("failure_code")
+                        if field not in diagnostic_field_labels or code not in diagnostic_code_labels:
+                            continue
+                        item_index = diagnostic.get("item_index")
+                        source_index = diagnostic.get("source_index")
+                        source_id = diagnostic.get("source_id")
+                        if not isinstance(item_index, int) or not 1 <= item_index <= 12:
+                            item_index = None
+                        if not isinstance(source_index, int) or not 1 <= source_index <= 8:
+                            source_index = None
+                        if source_id not in source_labels:
+                            source_id = None
+                        safe_diagnostics.append({
+                            "field": field,
+                            "failure_code": code,
+                            "item_index": item_index,
+                            "source_index": source_index,
+                            "source_id": source_id,
+                        })
+                if safe_diagnostics:
+                    st.markdown("**تشخيص آمن على مستوى الحقول**")
+                    for diagnostic in safe_diagnostics:
+                        location = diagnostic_field_labels[diagnostic["field"]]
+                        if diagnostic["item_index"] is not None:
+                            location += f" · العنصر {diagnostic['item_index']}"
+                        if diagnostic["source_id"] is not None:
+                            location += f" · {source_labels[diagnostic['source_id']]}"
+                        elif diagnostic["source_index"] is not None:
+                            location += f" · المصدر #{diagnostic['source_index']}"
+                        st.caption(location + " — " + diagnostic_code_labels[diagnostic["failure_code"]])
                 st.warning("التوليف جزئي أو خالف عقد الإخراج؛ راجع التحفظات قبل الاعتماد.")
         elif status == "UNSTRUCTURED":
             st.warning("وصل رد رئيس المجلس، لكنه لم يطابق البنية المنظمة المطلوبة.")
