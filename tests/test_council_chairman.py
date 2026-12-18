@@ -797,6 +797,8 @@ def test_groq_json_object_contract_is_source_count_specific_and_locally_validate
     assert "Unicode NFKC/whitespace matching" in bundle["prompt"]
     assert "quote_candidates" in bundle["prompt"]
     assert "output the quote_id only" in bundle["prompt"]
+    assert "Never type excerpts or invent quote IDs" in bundle["prompt"]
+    assert "source-local quote_id in evidence_quotes" in bundle["prompt"]
 
 
 def test_chairman_requires_isolated_participant_context_when_requested():
