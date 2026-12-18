@@ -13629,3 +13629,15 @@ No Production source, secrets, provider/account settings, Cloudflare/Supabase, b
 - Push-triggered Runtime Identity workflow #50325832071 remains IN_PROGRESS at report cutoff, checking hosted Streamlit Git HEAD and complete source bundle. Do not infer runtime identity from Production HEAD alone, and do not repeat the probe, restart the app, alter access policy, or change secrets. If it resolves successfully, it must match the exact merge SHA and UI/source bundle contract.
 - One live functional gate remains: on the exact deployed Runtime, one new Request with isolated Gemini + Cloudflare participants and Groq `openai/gpt-oss-20b` Chairman-only, one round, strict $0, no Bridge peer transfer; require both participant SUCCESS, validated Gemini Google `modelVersion`, Groq Chairman SUCCESS, and parser READY with source-complete rows, verbatim excerpts and exactly one quality assessment per source. No new live inference was made by assistant/CI.
 - Strict $0 maintained. No paid provider/API/fallback, credentials, Secrets, Cloudflare account/Worker routes/traffic, billing, permissions, Supabase Production/Auth/RLS/data, Android or account configuration was changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
+
+
+---
+
+## 2026-12-18 — Addendum: post-merge Streamlit Runtime Identity probe outcome
+
+- Runtime Identity workflow #50325832071 on exact Production SHA `ac7f81e6df3159f67c8a8899fff0b5fa403f3d88` completed **FAIL** after 19 anonymous browser attempts / `TimeoutError`.
+- The same run independently recorded `/healthz` HTTP 200 / `ok`. This is **not evidence the app is down**; deployed runtime commit, UI revision, source-bundle completeness/hash and anonymous probe module hash remain NOT_PROVEN.
+- No probe retry, production restart, access-policy change, secret change, Cloudflare account/Worker/route/traffic mutation or manual deployment was performed. The failed anonymous probe is a known hosted-runtime access boundary; the old owner-authenticated Runtime Identity block is pre-merge SHA `ff86684...` and cannot attest the new merge SHA.
+- The sole outstanding runtime-identity evidence item is a fresh authenticated in-app Runtime Identity block from the currently deployed app, expected to identify Production `ac7f81e6df3159f67c8a8899fff0b5fa403f3d88`, `git_rev_parse_HEAD`, complete source bundle and current UI revision. Do not submit another model request until that identity is confirmed.
+- Live Chairman v3 acceptance remains NOT ACCEPTED. After runtime identity matches, one controlled same-Request/final-Round live acceptance is still required: isolated Gemini + Cloudflare SUCCESS, validated Google `modelVersion`, one Groq `openai/gpt-oss-20b` Chairman SUCCESS and parser READY with full source-complete rows, exact excerpts and exactly one quality assessment per source.
+- Run: https://github.com/Mamoussa1966/free-chat-app/actions/runs/50325832071. Health was HTTP 200; 19 anonymous attempts timed out. No paid inference or changes to secrets, billing, permissions or production configuration.
