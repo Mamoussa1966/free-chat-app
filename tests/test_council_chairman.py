@@ -1288,6 +1288,7 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
             "validation_diagnostics": [
                 {"field": "key_findings", "code": "QUOTE_NOT_VERBATIM", "item_index": 0, "source_slot": 0, "source_id": "source-1"},
                 {"field": "comparison_matrix", "code": "QUOTE_NOT_RELEVANT_TO_ASPECT", "item_index": 1, "source_slot": 1, "source_id": "source-1"},
+                {"field": "comparison_matrix", "code": "NOT_ADDRESSED_BUT_ASPECT_PRESENT", "item_index": 2, "source_slot": 1, "source_id": "source-1"},
                 {"field": "secret", "code": "QUOTE_NOT_VERBATIM", "raw": "NEVER_RENDER_THIS"},
                 {"field": "key_findings", "code": "UNTRUSTED_CODE", "raw": "NEVER_RENDER_THIS"},
             ],
@@ -1298,6 +1299,7 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     display = "\n".join(rendered)
     assert "الاقتباس لا يطابق نص المصدر حرفيًا" in display
     assert "الاقتباس لا يثبت جانب المقارنة المحدد" in display
+    assert "نص المصدر يتناول هذا الجانب" in display
     assert "source-1" in display
     assert "NEVER_RENDER_THIS" not in display
     assert "UNTRUSTED_CODE" not in display
