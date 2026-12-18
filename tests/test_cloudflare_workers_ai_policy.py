@@ -255,6 +255,56 @@ def test_explicit_shared_provider_timeout_remains_authoritative_for_cloudflare(m
     assert call.call_args.args[4] == 45.0
 
 
+def test_cloudflare_adapter_preserves_openai_finish_reason(monkeypatch):
+    values = _configured_values()
+    monkeypatch.setattr(providers, "_setting", _settings(values))
+    seat = _cloudflare_seat()
+    response = {
+        "model": MODEL,
+        "choices": [{
+            "message": {"content": "partial Cloudflare response"},
+            "finish_reason": "length",
+        }],
+    }
+
+    with patch("providers._post", return_value=response):
+        result = providers.call_official(seat, "hello", MODEL, TOKEN)
+
+    assert result["provider_finish_reason"] == "LENGTH"
+
+
+def test_cloudflare_length_finish_reason_is_not_a_success_or_paid_fallback(monkeypatch):
+    values = _configured_values()
+    monkeypatch.setattr(providers, "_setting", _settings(values))
+    seat = _cloudflare_seat()
+
+    with patch(
+        "providers.call_official",
+        return_value={
+            "text": "partial Cloudflare response",
+            "provider_reported_model": MODEL,
+            "provider_finish_reason": "LENGTH",
+        },
+    ) as call:
+        result = providers.call_seat(
+            seat,
+            "analyze four themes",
+            "",
+            1,
+            False,
+            TOKEN,
+            model_candidates=(MODEL,),
+            request_id="cloudflare-finish-reason-test",
+        )
+
+    assert result["status"] == "FAILED"
+    assert result["attempted_models"] == [MODEL]
+    assert result["attempt_diagnostics"][0]["failure_code"] == "response_too_large"
+    assert result["attempt_diagnostics"][0]["classification"] == "API_ERROR"
+    assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_STOP"
+    assert call.call_count == 1
+
+
 
 
 def test_cloudflare_empty_http_200_response_retains_transport_failure_evidence(monkeypatch):
