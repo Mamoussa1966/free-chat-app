@@ -1148,3 +1148,21 @@ Do not ask for credentials, keys, raw process environment or user data. Do not r
 - Only after exact current Runtime Identity PASS may one fresh owner-triggered functional acceptance Request run under the existing $0 gates: Gemini + Cloudflare ordinary participants; Groq `openai/gpt-oss-20b` Chairman-only; one Round; final synthesis ON; Advanced Bridge OFF. Require parser READY and aspect-relevant source quotes for every participant row. Do not reuse old Request IDs.
 - No provider inference/API calls by assistant or CI; no paid operation, secret, billing, permission, Cloudflare setting/account/traffic, Supabase Production data/Auth/RLS, or Android/APK change. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
 - Standalone report: `evidence/continuation/20261219-pr352-chairman-evidence-aspect-alignment.md`; SHA-256 `dcd98e863468b78178119f3fd24b70375617e93c049bf83fa1daad0ef9bee508`.
+
+
+---
+
+## 2026-12-19 — Chairman comparison coverage is domain-neutral (PR #353)
+
+For every user topic, keep these concepts separate:
+
+- **Coverage** asks whether the participant materially discussed the aspect.
+- **Correctness** asks whether the participant's answer is right, wrong, inconsistent or unsupported.
+
+A wrong or conflicting answer that discusses the aspect remains `ADDRESSED`; it must not be hidden as `NOT_ADDRESSED`. `NOT_ADDRESSED` is reserved for absence of material discussion. Partial, implicit, synonym-based or ambiguous mentions should be `UNCLEAR` unless the participant supplies a directly relevant excerpt.
+
+Comparison evidence must remain verbatim and attributable to the exact application-issued source ID, and it must substantiate the named row aspect rather than merely appear somewhere in the response. For quantitative aspects, a numeric result is required; a heading or unevaluated formula is not a reported result. The local English/Arabic lexical relevance screen is deliberately conservative and is not semantic entailment or truth verification. Do not claim all possible domain meanings are machine-understood; use `UNCLEAR` when lexical evidence is insufficient.
+
+Regression coverage must span different subject areas (for example engineering, software/API, consumer products and Arabic industrial topics), not merely repeat one sample problem. Preserve strict $0/provider allowlists, one-call Chairman constraints, source provenance and existing READY/PARTIAL gates.
+
+PR #353 merged at Production `dd508d9a5486db7e245275494820d29f08dd0bf5`. Exact PR-head and post-merge suites passed 1,470 tests / 3 skipped, with mobile, voice and isolated RLS companion checks passing. The exact post-merge Runtime Identity check was still in progress at the recorded checkpoint; the prior owner attestation for `788dd137...` cannot attest `dd508d...`. Do not run a live functional Chairman Request until the new exact-SHA Runtime identity is established.
