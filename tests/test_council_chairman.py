@@ -791,7 +791,7 @@ def test_groq_json_object_contract_is_source_count_specific_and_locally_validate
     assert '"source_3_evidence_quote"' in bundle["prompt"]
     assert '"source_4_coverage"' not in bundle["prompt"]
     assert '"source_quality"' in bundle["prompt"]
-    assert "exact contiguous excerpt" in bundle["prompt"]
+    assert "exact excerpt copied from that response" in bundle["prompt"]
     assert "Never list two source IDs when you provide only one quote" in bundle["prompt"]
     assert "another participant's quote_id" in bundle["prompt"]
     assert "Unicode NFKC/whitespace matching" in bundle["prompt"]
