@@ -466,6 +466,15 @@ _COMPARISON_FINAL_STAGE_ANCHORS = {
     "final", "finally", "ending", "end", "after", "resulting", "output",
     "نهائي", "نهايه", "ختامي", "ناتج",
 }
+_COMPARISON_MEASUREMENT_TOKENS = {
+    "g", "kg", "mg", "l", "ml", "m", "cm", "mm", "km", "s", "sec",
+    "second", "seconds", "min", "minute", "minutes", "h", "hr", "hrs",
+    "hour", "hours", "day", "days", "week", "weeks", "month", "months",
+    "year", "years", "w", "kw", "kwh", "wh", "v", "a", "ma", "ohm",
+    "bar", "pa", "kpa", "mpa", "psi", "c", "f", "degree", "degrees",
+    "celsius", "fahrenheit", "nit", "nits", "request", "requests",
+    "percent", "percentage", "per",
+}
 
 
 def _comparison_normalize_text(value: Any) -> str:
@@ -612,7 +621,12 @@ def _comparison_quote_supports_aspect(
             return False
 
     contexts = [excerpt]
-    if source_text:
+    quote_tokens = _comparison_tokens(excerpt)
+    value_only_quote = bool(quote_tokens) and all(
+        token.isnumeric() or token in _COMPARISON_MEASUREMENT_TOKENS
+        for token in quote_tokens
+    )
+    if source_text and value_only_quote:
         segments = _comparison_segments(source_text)
         for index, segment in enumerate(segments):
             normalized_segment = _comparison_normalize_text(segment)
