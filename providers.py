@@ -268,6 +268,8 @@ def _safe_provider_error_fields(payload: Any) -> dict[str, str]:
     for field in ("code", "type", "param"):
         for container in containers:
             value = container.get(field)
+            if value is None:
+                value = container.get(f"provider_error_{field}")
             if value is None or isinstance(value, (dict, list, bool)):
                 continue
             candidate = str(value).strip()
