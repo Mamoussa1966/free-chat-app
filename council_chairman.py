@@ -886,7 +886,10 @@ def _clean_comparison_matrix(
             "classification": classification if classification in _VALID_COMPARISON_CLASSIFICATIONS else "NOT_COMPARABLE",
             "participants": participant_rows,
         })
-    return cleaned, valid
+    # Fail closed: do not expose comparison rows if any row failed source
+    # coverage, quote relevance, or classification checks. Safe field diagnostics
+    # remain available for troubleshooting the rejected matrix.
+    return (cleaned, True) if valid else ([], False)
 
 
 def _clean_source_quality(
@@ -1393,14 +1396,19 @@ def parse_council_chairman_output(
         result["limitations"].append("The chairman output referenced source IDs that were not issued by the application.")
 
     for field in ("consensus_points", "disagreements"):
+        # Never surface a synthesis statement unless its structured source
+        # references satisfy the minimum two-distinct-issued-sources contract.
+        validated_statements = []
         for statement in result.get(field, []):
             cited_ids = set(re.findall(r"\bsource-\d+\b", statement))
             if len(cited_ids) < 2 or not cited_ids.issubset(allowed_ids):
                 values_valid = False
-                result["limitations"].append(
-                    "Every consensus/disagreement statement must cite at least two issued source IDs."
-                )
-                break
+                message = "Every consensus/disagreement statement must cite at least two issued source IDs."
+                if message not in result["limitations"]:
+                    result["limitations"].append(message)
+                continue
+            validated_statements.append(statement)
+        result[field] = validated_statements
 
     result["raw_text"] = ""
     result["status"] = "READY" if values_valid and not unsupported else "PARTIAL"
