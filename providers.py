@@ -255,11 +255,45 @@ ERROR_CLASSES = (
 )
 
 
+def _safe_provider_error_fields(payload: Any) -> dict[str, str]:
+    """Extract only short identifier-like error metadata before body truncation."""
+    if not isinstance(payload, dict):
+        return {}
+    error = payload.get("error")
+    containers = [error] if isinstance(error, dict) else []
+    containers.append(payload)
+    result: dict[str, str] = {}
+    safe_value = re.compile(r"^(?:[A-Za-z][A-Za-z0-9_.:-]{0,79}|[0-9]{1,8})$")
+    secret_marker = re.compile(r"(?i)(?:gsk_|sk-|xai-|AIza|bearer|api[_ -]?key|token|secret|password)")
+    for field in ("code", "type", "param"):
+        for container in containers:
+            value = container.get(field)
+            if value is None:
+                value = container.get(f"provider_error_{field}")
+            if value is None or isinstance(value, (dict, list, bool)):
+                continue
+            candidate = str(value).strip()
+            if safe_value.fullmatch(candidate) and not secret_marker.search(candidate):
+                result[f"provider_error_{field}"] = candidate
+                break
+    return result
+
+
 class ProviderError(RuntimeError):
-    def __init__(self, message: str, status_code: Optional[int] = None, error_class: str = "provider") -> None:
+    def __init__(
+        self,
+        message: str,
+        status_code: Optional[int] = None,
+        error_class: str = "provider",
+        provider_error_fields: Optional[dict[str, str]] = None,
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.error_class = error_class
+        # These fields are strictly projected identifiers, never provider prose.
+        self.provider_error_fields = _safe_provider_error_fields(
+            {"error": dict(provider_error_fields or {})}
+        )
 
 
 def _coerce_setting_value(value: Any) -> Optional[str]:
@@ -1160,8 +1194,21 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
             raise last from exc
 
         if response.status_code >= 400:
+            # Extract only allowlisted machine identifiers from the complete
+            # structured response BEFORE _sanitize() caps diagnostic prose at
+            # MAX_ERROR_CHARS. Long provider messages must not hide code/type/param.
+            try:
+                error_payload = response.json()
+            except Exception:
+                error_payload = None
+            safe_provider_error_fields = _safe_provider_error_fields(error_payload)
             body = _sanitize(response.text[:1600])
-            last = ProviderError(f"HTTP {response.status_code}: {body or 'empty error body'}", response.status_code, _classify(response.status_code, body))
+            last = ProviderError(
+                f"HTTP {response.status_code}: {body or 'empty error body'}",
+                response.status_code,
+                _classify(response.status_code, body),
+                provider_error_fields=safe_provider_error_fields,
+            )
             _mark_runtime_transport_attempt("HTTP_ERROR", True, response.status_code, last.error_class)
             if _retryable(response.status_code, body) and attempt < retry_budget and (_remaining(deadline) is None or (_remaining(deadline) or 0) > 0.2):
                 delay = _retry_delay(response, attempt)
@@ -1815,6 +1862,10 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
             "final_result": str(d.get("final_result") or "FAILED").upper(),
             "cascade_action": str(d.get("cascade_action") or ("CASCADE_CONTINUE" if d.get("retryable") else "CASCADE_STOP")).upper(),
             "execution_started": bool(d.get("execution_started") is True),
+            **_safe_provider_error_fields({"error": {
+                field: d.get(f"provider_error_{field}")
+                for field in ("code", "type", "param")
+            }}),
         }
         for d in (attempt_diagnostics or [])
     ]
@@ -2269,6 +2320,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 "latency": round(time.perf_counter() - attempt_started, 3),
                 "execution_time": round(time.perf_counter() - attempt_started, 3),
                 "timeout_seconds": effective_timeout,
+                **dict(exc.provider_error_fields or {}),
                 # UI-only timestamp; raw provider error remains runtime-only.
                 "_display_created_at": time.time(),
             })
