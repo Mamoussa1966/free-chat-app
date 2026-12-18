@@ -804,7 +804,8 @@ def test_chairman_orchestrator_wires_independent_context_into_round_and_source_g
     start = source.index("def _run_council(")
     end = source.index("def _run_hotfix141_abc_harness", start)
     orchestrator = source[start:end]
-    assert "independent_provider_context=enable_council_chairman" in orchestrator
+    assert "independent_provider_context=True" in orchestrator
+    assert "if enable_council_chairman:" in orchestrator
     assert 'public_result["participant_context_mode"] = "ISOLATED_PEER_OUTPUTS"' in orchestrator
     assert "require_independent_context=True" in source
 
