@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-19",
-  "snapshot_version": "2026-12-19.2",
-  "purpose": "PR #352 was merged to Production at 788dd13789bfe13dacecdeccb24eb1777f001336. The correction adds a conservative local check that comparison evidence is relevant to its stated aspect; it rejects initial/final stage mismatches and quantitative headings without numeric results. Exact PR-head and post-merge CI, HOTFIX164.15/.16/.17, Mobile, Voice and isolated local RLS checks passed (1,464 passed / 3 skipped). Post-merge hosted Streamlit Runtime Identity #50392501522 remained in progress at this snapshot; do not claim live Runtime Match or submit a new functional Request until exact SHA identity is proven. Strict $0, G9 CLOSED and PUBLIC BETA GO remain unchanged. Issue #79 was synchronized in latest comment #7854021954; authoritative Baseline and Current State now point to the PR #352 report and exact Production merge SHA.",
+  "snapshot_version": "2026-12-19.3",
+  "purpose": "PR #353 merged at Production SHA dd508d9a5486db7e245275494820d29f08dd0bf5. Chairman comparison coverage is now separated from correctness, with domain-neutral conservative English/Arabic relevance validation and broad cross-topic regression coverage. Exact PR-head and post-merge tests passed 1,470/3 skipped. The post-merge Streamlit Runtime Identity check was still in progress at this snapshot; do not claim Runtime Match or submit a new functional Chairman Request until the exact new SHA is verified. Strict $0, G9 CLOSED and PUBLIC BETA GO remain unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261218-pr336-chairman-v3-production",
@@ -115,14 +115,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "head": "dd508d9a5486db7e245275494820d29f08dd0bf5",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 352,
+    "latest_merged_pr": 353,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "788dd13789bfe13dacecdeccb24eb1777f001336",
-    "merged_at_utc": "2026-12-18T21:30:56Z",
-    "previous_head": "4182a187489e2e1caa235223d51c770a9d314187",
-    "summary": "PR #352 Chairman comparison evidence aspect relevance fix merged. Exact Production AI Council CI 1,464 passed / 3 skipped; HOTFIX164.15 validator, HOTFIX164.16/.17, Mobile and Voice checks SUCCESS. Post-merge hosted Runtime Identity workflow #50392501522 remained IN_PROGRESS waiting for live Git HEAD/source bundle; no live Runtime Match is claimed."
+    "merge_commit": "dd508d9a5486db7e245275494820d29f08dd0bf5",
+    "merged_at_utc": "2026-12-18T22:18:27Z",
+    "previous_head": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "summary": "PR #353 domain-neutral Chairman coverage fix merged. Exact Production HEAD verified. PR and post-merge CI passed 1,470 tests / 3 skipped; HOTFIX164.15/.16/.17, mobile, voice, Supabase Preview, Workers Builds and read-only Production status checks passed. The post-merge Streamlit Runtime Identity job is still IN_PROGRESS; do not claim live Runtime Match."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -6948,7 +6948,7 @@
       "no_repeat_needed": true
     }
   },
-  "latest_issue_79_comment_before_snapshot": 7807440269,
+  "latest_issue_79_comment_before_snapshot": 7854021954,
   "latest_evidence_sync_commit": "48940ef007e8b35c020e23b5db6af7a90b997cfe",
   "latest_governance_issue_comment_id": 7792486080,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
@@ -7258,7 +7258,7 @@
   "latest_groq_runtime_report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
   "latest_groq_runtime_report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
   "latest_runtime_identity_probe_status": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
-  "snapshot_updated_at_utc": "2026-12-17T18:52:00Z",
+  "snapshot_updated_at_utc": "2026-12-18T22:20:00Z",
   "latest_groq_runtime_issue_79_comment_id": 7794108659,
   "latest_groq_runtime_baseline_update_commit": "fe7e64167ca370638e3c948ba830e07bd1eec3d1",
   "latest_baseline_blob_sha_after_groq_runtime_sync": "a04da31b0f37ff8813e9ed438c48a072eee7530d",
@@ -10002,7 +10002,7 @@
       "limitations": "Request output does not itself include a runtime SHA; this is evidence for the earlier PR #335 / Chairman v2 request shape, not Chairman v3 functional acceptance."
     }
   },
-  "updated_by": "AI Council post-merge acceptance synchronization",
+  "updated_by": "AI Council PR #353 domain-neutral Chairman coverage acceptance sync",
   "pr336_chairman_v3_20261218": {
     "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/336",
     "state": "CLOSED_MERGED",
@@ -10271,5 +10271,134 @@
   "latest_baseline_blob_sha_after_pr352_sync": "6ffe6d0a9dab0ce07bc17ea7cea7469787b1becc",
   "latest_continuity_protocol_blob_sha_after_pr352_sync": "1f6ec17fcfc8dd708c9f3fd89d3383f52625b87c",
   "baseline_pr352_issue_sync_commit": "2b2c1df7b55bfb6449888694a8fa27ac568c1999",
-  "latest_report_blob_sha": "8306ce3c6cd2239ddbb163741856cc5beb5babdc"
+  "latest_report_blob_sha": "8306ce3c6cd2239ddbb163741856cc5beb5babdc",
+  "pr353_domain_neutral_chairman_coverage_20261219": {
+    "pr": 353,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/353",
+    "state": "CLOSED_MERGED",
+    "feature_branch": "fix/chairman-domain-neutral-coverage-validation-20261219",
+    "feature_head": "879ffebf9fe3ee2e684d07b9ee7a9e76ecec7fe6",
+    "base_sha": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "merge_sha": "dd508d9a5486db7e245275494820d29f08dd0bf5",
+    "files": [
+      "council_chairman.py",
+      "main.py",
+      "tests/test_council_chairman.py"
+    ],
+    "diagnosis": "The comparison matrix could mark an incorrect but materially responsive participant NOT_ADDRESSED, conflating coverage with correctness; narrow engineering-specific quote relevance also limited general topics.",
+    "implementation": [
+      "Coverage defined independently of correctness; wrong/conflicting answers remain ADDRESSED.",
+      "Reject NOT_ADDRESSED when conservative multilingual aspect anchors appear in the response; partial mention remains UNCLEAR/ADDRESSED rather than being hidden.",
+      "Domain-neutral English/Arabic aspect normalization and lexical anchor relevance.",
+      "Preserve initial/final stage mismatch and quantitative numeric-result checks.",
+      "Value-only quote context may inherit only from adjacent short heading, not unrelated neighboring full sentence.",
+      "Safe Arabic diagnostic for false NOT_ADDRESSED."
+    ],
+    "limitations": "Conservative lexical plausibility check only; not general semantic entailment or factual verification. Synonym/implicit cases should remain UNCLEAR.",
+    "regression_tests": [
+      "Wrong final-mass result cannot be hidden as NOT_ADDRESSED.",
+      "Correct and incorrect numeric answers remain ADDRESSED and can be represented as DISAGREEMENT with source-specific quotes.",
+      "Consumer-product battery-life row rejects unrelated screen-brightness quote.",
+      "Software/API and Arabic industrial corrosion examples pass topic-relevant evidence.",
+      "Partial product-performance mention cannot be labelled NOT_ADDRESSED.",
+      "Value-only quote gets context from short heading only, not unrelated adjacent sentence.",
+      "Genuine one-sided comparison remains valid.",
+      "Safe diagnostics do not expose raw provider text."
+    ],
+    "exact_pr_head_ci": {
+      "pr_run": 50399799871,
+      "push_run": 50399793886,
+      "status": "SUCCESS",
+      "tests_passed": 1470,
+      "tests_skipped": 3,
+      "tests_failed": 0
+    },
+    "exact_pr_companion_checks": {
+      "mobile_run": 50399799895,
+      "status_mobile": "SUCCESS",
+      "auth_ui_run": 50399799895,
+      "status_auth_ui": "SUCCESS",
+      "voice_run": 50399799912,
+      "status_voice": "SUCCESS",
+      "isolated_local_rls_run": 50399799867,
+      "status_rls": "SUCCESS",
+      "runtime_shell_run": 50399799875,
+      "status_shell": "SUCCESS",
+      "pr_runtime_subjob": "SKIPPED_NOT_DEPLOYMENT_EVIDENCE"
+    },
+    "report_path": "evidence/continuation/20261219-pr353-domain-neutral-chairman-coverage.md",
+    "report_sha256": "2cffe90f0869bebe4b59b4fcd16c866d625d1409eb2d3a2313a97b4ec0d80101"
+  },
+  "post_pr353_production_checks_20261219": {
+    "production_sha": "dd508d9a5486db7e245275494820d29f08dd0bf5",
+    "ai_council_ci": {
+      "run_id": 50400228212,
+      "status": "SUCCESS",
+      "tests_passed": 1470,
+      "tests_skipped": 3,
+      "tests_failed": 0,
+      "production_core": "PASS",
+      "frozen_provider_identity": "PASS",
+      "hotfix16430_identity": "PASS",
+      "release_zip_roundtrip": "PASS",
+      "sha256_sidecar": "PASS",
+      "artifact_id": 17271817226,
+      "artifact_sha256": "2d9cc512c55cd505fdca7807fc12f790034b213efdf9e24667b5505907bf7b32"
+    },
+    "hotfix16415": {
+      "run_id": 50400228267,
+      "status": "SUCCESS",
+      "release_validator": "PASS",
+      "full_tests": "PASS",
+      "zip_roundtrip": "PASS",
+      "publication_job": "SKIPPED_BY_NORMAL_FINAL_CLOSURE_GATE"
+    },
+    "hotfix16416": {
+      "run_id": 50400228276,
+      "status": "SUCCESS"
+    },
+    "hotfix16417": {
+      "run_id": 50400228335,
+      "status": "SUCCESS"
+    },
+    "mobile_ui": {
+      "run_id": 50400228315,
+      "status": "SUCCESS"
+    },
+    "voice": {
+      "run_id": 50400228302,
+      "status": "SUCCESS"
+    },
+    "supabase_preview": {
+      "run_id": 155500781550,
+      "status": "SUCCESS"
+    },
+    "workers_builds": {
+      "run_id": 155500641395,
+      "status": "SUCCESS",
+      "limitation": "Build evidence only; not proof of plan/billing/usage/traffic."
+    },
+    "production_status_read": {
+      "run_id": 50400360062,
+      "status": "SUCCESS"
+    },
+    "auth_ui_postmerge": "SKIPPED_BY_WORKFLOW_POLICY; exact PR-head Auth UI check passed.",
+    "public_shell_postmerge": "SKIPPED_BY_WORKFLOW_POLICY",
+    "all_code_and_companion_checks": "PASS"
+  },
+  "runtime_identity_after_pr353_20261219": {
+    "status": "IN_PROGRESS_NOT_PROVEN_AT_SNAPSHOT",
+    "workflow_run_id": 50400228283,
+    "job_id": 155500486718,
+    "target_sha": "dd508d9a5486db7e245275494820d29f08dd0bf5",
+    "required_source": "git_rev_parse_HEAD",
+    "prior_owner_attestation_sha": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "prior_owner_attestation_is_current": false,
+    "owner_supplied_prior_source_bundle_complete": true,
+    "owner_supplied_prior_source_bundle_sha256": "f2c9d84b41ce98d1c43a09977865893596004b964415eb56a50ccf5f62101163",
+    "current_sha_runtime_match": "NOT_PROVEN_AT_SNAPSHOT",
+    "action": "Do not repeat the anonymous probe. After its final status, use owner-authenticated sidebar report for exact new SHA if required; never reuse predecessor attestation."
+  },
+  "report_path": "evidence/continuation/20261219-pr353-domain-neutral-chairman-coverage.md",
+  "report_sha256": "2cffe90f0869bebe4b59b4fcd16c866d625d1409eb2d3a2313a97b4ec0d80101"
 }
