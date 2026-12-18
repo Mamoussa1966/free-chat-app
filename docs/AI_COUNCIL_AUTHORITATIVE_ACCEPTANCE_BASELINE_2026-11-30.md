@@ -13806,3 +13806,17 @@ No Production source, secrets, provider/account settings, Cloudflare/Supabase, b
 - Added deterministic regressions for unknown source IDs, source/quote parity, missing comparison excerpts, non-verbatim excerpts, unavailable validation text, short excerpts, clean READY output, and renderer privacy.
 - Exact-head AI Council CI run #50370141036 is queued/in progress at capture; job #155394926911. No pass is claimed until the complete regression/package and ZIP/SHA steps succeed.
 - No live provider inference or repeat of Request `d6bb38159cd744a0b232c8a878a56dfc`. No paid API/fallback, secrets, billing, permissions, Cloudflare/Supabase Production, or account changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Chairman V3 live acceptance remains NOT ACCEPTED pending a later owner live Request after deployment/runtime identity.
+
+
+---
+
+## 2026-12-18 — PR #349 merged; field-level diagnostics CI PASS
+
+- PR #349 merged: https://github.com/Mamoussa1966/free-chat-app/pull/349.
+- Production merge commit: `ebdc9884e9c03518f259b406038c5c5b78cfb9b3`, parent/base `e638ea8610b0fb585b56bfb3493930975afa6f33`.
+- Exact-head AI Council CI run #50370141036: SUCCESS. Full regression suite: 1,457 passed / 3 skipped; Production Core PASS; HOTFIX164.30 release identity PASS; release ZIP and SHA-256 sidecar verification PASS; candidate SHA-256 `3f17c7e0acb8ba1cf5900bac084b1eaf2793832bafbc3cb76f3cc3346648ebab`; artifact #17258294460.
+- Change scope: `council_chairman.py` adds bounded `validation_diagnostics`; `main.py` renders only fixed labels for allowlisted fields/codes and numeric positions; `tests/test_council_chairman.py` adds four deterministic regressions. Diagnostics contain no source excerpts or raw provider output and cannot modify parser status.
+- Existing acceptance criteria remain unchanged: exact quote-to-source validation, participant-complete comparison, per-source quality coverage, and READY/PARTIAL status rules are still enforced by the original validators.
+- The exact-head CI run passed on PR head `5f6fd1e05b334bf742b60587f3b75ae51d38a361`; it is a code/test/release proof, not a hosted deployment proof. No post-merge Runtime Identity run was returned at capture. Do not claim the deployed app is running merge commit `ebdc9884...` until authenticated owner Runtime Identity or a successful deployed-runtime attestation proves it.
+- No live provider inference was run. Do not repeat Request `d6bb38159cd744a0b232c8a878a56dfc`. Next: after the hosted app refreshes to the merged SHA, inspect the saved Request's new field-level diagnostics (no model call needed). Use that evidence to decide if another narrow prompt/schema correction is needed; only after deployment/runtime match and code changes (if any) should one fresh live acceptance Request be considered.
+- Strict $0 preserved; no paid APIs/fallbacks, secrets, billing, permissions, Cloudflare/Supabase Production, or account settings changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
