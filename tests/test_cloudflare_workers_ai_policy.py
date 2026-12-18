@@ -513,3 +513,50 @@ def test_cloudflare_rest_error_code_array_uses_only_its_code_field():
         }],
     }
     assert providers._classify(200, json.dumps(payload)) == "provider_error"
+
+def test_cloudflare_length_finish_reason_keeps_detached_http_attestation(monkeypatch):
+    """A post-response truncation gate must not lose the HTTP 200 receipt."""
+    values = _configured_values()
+    monkeypatch.setattr(providers, "_setting", _settings(values))
+    seat = _cloudflare_seat()
+
+    class LengthResponse:
+        status_code = 200
+        text = (
+            '{"model":"' + MODEL + '","choices":[{"message":{"content":"partial"},'
+            '"finish_reason":"length"}]}'
+        )
+
+        def json(self):
+            return {
+                "model": MODEL,
+                "choices": [{
+                    "message": {"content": "partial Cloudflare response"},
+                    "finish_reason": "length",
+                }],
+            }
+
+    # Exercise the real requests.post -> _post -> call_official -> call_seat
+    # path. call_official drains thread-local state when it returns, so the
+    # finish_reason validator must use its response-scoped attestation.
+    with patch("providers.requests.post", return_value=LengthResponse()):
+        result = providers.call_seat(
+            seat,
+            "analyze four themes",
+            "",
+            1,
+            False,
+            TOKEN,
+            model_candidates=(MODEL,),
+            request_id="cloudflare-length-attestation-test",
+        )
+
+    assert result["status"] == "FAILED"
+    attempt = result["attempt_diagnostics"][0]
+    assert attempt["failure_code"] == "response_too_large"
+    assert attempt["classification"] == "API_ERROR"
+    assert attempt["status_code"] == 200
+    assert attempt["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
+    assert attempt["transport_http_status_code"] == 200
+    assert result["attempt_telemetry"][0]["failure_code"] == "response_too_large"
+
