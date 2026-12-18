@@ -3237,6 +3237,92 @@ def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
     return tuple(model for model in approved if model in supported)
 
 
+
+def _safe_chairman_provider_error_fields(error: Any) -> dict:
+    """Extract only stable machine fields from a sanitized OpenAI-compatible error envelope."""
+    raw = str(error or "")
+    match = re.search(r"HTTP\s+\d{3}:\s*(\{.*\})\s*$", raw, flags=re.DOTALL)
+    if not match:
+        return {}
+    try:
+        payload = json.loads(match.group(1))
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    provider_error = payload.get("error")
+    if not isinstance(provider_error, dict):
+        return {}
+    safe: dict[str, str] = {}
+    for field in ("code", "type", "param"):
+        value = str(provider_error.get(field) or "").strip()
+        if re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", value):
+            safe[f"provider_error_{field}"] = value
+    return safe
+
+
+def _safe_chairman_provider_attempt_diagnostics(
+    response: Any,
+    expected_model: str,
+) -> list[dict]:
+    """Project one Chairman API attempt without raw provider text or credentials."""
+    if not isinstance(response, dict):
+        return []
+    telemetry = response.get("attempt_telemetry")
+    if not isinstance(telemetry, list):
+        return []
+    provider_error_fields = _safe_chairman_provider_error_fields(response.get("error"))
+    safe_rows: list[dict] = []
+    # Chairman is contractually one model / one invocation / zero retries.
+    for row in telemetry[:1]:
+        if not isinstance(row, dict):
+            continue
+        try:
+            attempt = int(row.get("attempt") or 1)
+        except (TypeError, ValueError):
+            attempt = 1
+        if attempt < 1 or attempt > 10:
+            attempt = 1
+        status_code = row.get("transport_http_status_code")
+        if not (isinstance(status_code, int) and not isinstance(status_code, bool) and 100 <= status_code <= 599):
+            status_code = row.get("status_code")
+        if not (isinstance(status_code, int) and not isinstance(status_code, bool) and 100 <= status_code <= 599):
+            status_code = None
+        transport = str(row.get("transport_attempt_status") or "NOT_PROVEN").strip().upper()
+        if transport not in {
+            "HTTP_RESPONSE_RECEIVED", "HTTP_ERROR", "NETWORK_TIMEOUT",
+            "NETWORK_ERROR", "TRANSPORT_FAILED", "NOT_PROVEN",
+        }:
+            transport = "NOT_PROVEN"
+        classification = _canonical_error_classification(
+            str(row.get("classification") or response.get("classification") or "UNKNOWN")
+        )
+        if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,63}", classification):
+            classification = "UNKNOWN"
+        failure_code = str(row.get("failure_code") or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9_:-]{1,64}", failure_code):
+            failure_code = ""
+        try:
+            elapsed = float(row.get("execution_time", row.get("latency", 0.0)) or 0.0)
+            if not 0.0 <= elapsed <= 120.0:
+                elapsed = 0.0
+        except (TypeError, ValueError, OverflowError):
+            elapsed = 0.0
+        safe = {
+            "attempt": attempt,
+            "model": str(expected_model or "")[:160],
+            "http_status_code": status_code,
+            "transport_attempt_status": transport,
+            "classification": classification,
+            "failure_code": failure_code,
+            "execution_time_seconds": round(elapsed, 3),
+            "retryable": bool(row.get("retryable", False)),
+        }
+        safe.update(provider_error_fields)
+        safe_rows.append(safe)
+    return safe_rows
+
+
 def _run_council_chairman(
     user_prompt: str,
     all_results: list[dict],
@@ -3372,6 +3458,15 @@ def _run_council_chairman(
     if response_status != "SUCCESS" or not str((response or {}).get("content") or "").strip():
         outcome["status"] = "FAILED"
         outcome["classification"] = str((response or {}).get("classification") or "CHAIRMAN_NO_RESPONSE")[:80]
+        outcome["provider_attempt_diagnostics"] = _safe_chairman_provider_attempt_diagnostics(
+            response,
+            selected_model,
+        )
+        try:
+            latency_ms = max(0, int(float((response or {}).get("latency") or 0.0) * 1000))
+            outcome["latency_ms"] = latency_ms if latency_ms <= 120_000 else None
+        except (TypeError, ValueError, OverflowError):
+            outcome["latency_ms"] = None
         return outcome
     if (
         executed_model != selected_model
@@ -3571,6 +3666,28 @@ def _render_latest_council_chairman(chat: dict) -> None:
                 + " · التصنيف: "
                 + str(chairman.get("classification") or "غير متاح")
             )
+            safe_attempts = chairman.get("provider_attempt_diagnostics")
+            if isinstance(safe_attempts, list) and safe_attempts:
+                st.markdown("**تشخيص آمن لاستدعاء رئيس المجلس**")
+                for attempt in safe_attempts:
+                    if not isinstance(attempt, dict):
+                        continue
+                    details = [
+                        f"المحاولة {attempt.get('attempt', 1)}",
+                        f"النموذج {attempt.get('model') or 'غير متاح'}",
+                        f"التصنيف {attempt.get('classification') or 'UNKNOWN'}",
+                        f"HTTP {attempt.get('http_status_code') if attempt.get('http_status_code') is not None else 'غير مسجل'}",
+                        f"النقل {attempt.get('transport_attempt_status') or 'NOT_PROVEN'}",
+                        f"الزمن {attempt.get('execution_time_seconds', 0)} ثانية",
+                    ]
+                    if attempt.get("failure_code"):
+                        details.append(f"failure_code={attempt['failure_code']}")
+                    for key in ("provider_error_type", "provider_error_code", "provider_error_param"):
+                        if attempt.get(key):
+                            details.append(f"{key}={attempt[key]}")
+                    st.caption(" · ".join(details))
+            elif status == "FAILED":
+                st.caption("لم يُحفظ تشخيص نقل آمن لهذه المحاولة في السجل.")
         st.caption(
             "هذه خلاصة نموذجية من إجابات المجلس، وليست تحققًا مستقلًا من الحقيقة. "
             "الاتفاق ليس برهانًا؛ استخدم المرحلة السادسة لفحص الادعاءات والمصادر صراحةً."

@@ -308,6 +308,82 @@ def test_chairman_does_not_retry_after_provider_exception(monkeypatch):
     assert "private raw provider details" not in json.dumps(result)
 
 
+def test_chairman_failed_call_preserves_only_safe_provider_rejection_diagnostics(monkeypatch):
+    seat = type("Seat", (), {
+        "key": "groq_cloud",
+        "name": "Groq Cloud",
+        "room_slot": 8,
+        "kind": "chat_completions",
+    })()
+    monkeypatch.setattr(main, "get_seats", lambda: [seat])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("openai/gpt-oss-20b",))
+
+    def fail_with_safe_telemetry(*args, **kwargs):
+        return {
+            "status": "FAILED",
+            "classification": "INVALID_REQUEST",
+            "attempted_models": ["openai/gpt-oss-20b"],
+            "latency": 0.247,
+            "error": (
+                'HTTP 400; class=invalid_request; HTTP 400: '
+                '{"error":{"message":"Never expose this provider message",'
+                '"type":"invalid_request_error","code":"invalid_json_schema",'
+                '"param":"response_format"}}'
+            ),
+            "attempt_telemetry": [{
+                "attempt": 1,
+                "model": "openai/gpt-oss-20b",
+                "status_code": 400,
+                "failure_code": "invalid_request",
+                "transport_attempt_status": "HTTP_ERROR",
+                "transport_http_status_code": 400,
+                "classification": "INVALID_REQUEST",
+                "retryable": False,
+                "execution_time": 0.247,
+                "error": "Never expose this provider message",
+            }],
+        }
+
+    monkeypatch.setattr(main, "call_seat", fail_with_safe_telemetry)
+    result = main._run_council_chairman(
+        "قارن إجابات المشاركين.",
+        [
+            _source("gemini", "Gemini", "تحليل أول مستقل."),
+            _source("cloudflare_workers_ai", "Cloudflare", "تحليل ثان مستقل."),
+        ],
+        REQUEST_ID,
+        1,
+        ("gemini", "cloudflare_workers_ai"),
+        "groq_cloud",
+        {"groq_cloud": "test-credential"},
+        {"groq_cloud": ("openai/gpt-oss-20b",)},
+        None,
+    )
+
+    assert result["status"] == "FAILED"
+    assert result["classification"] == "INVALID_REQUEST"
+    assert result["latency_ms"] == 247
+    diagnostics = result["provider_attempt_diagnostics"]
+    assert diagnostics == [{
+        "attempt": 1,
+        "model": "openai/gpt-oss-20b",
+        "http_status_code": 400,
+        "transport_attempt_status": "HTTP_ERROR",
+        "classification": "INVALID_REQUEST",
+        "failure_code": "invalid_request",
+        "execution_time_seconds": 0.247,
+        "retryable": False,
+        "provider_error_code": "invalid_json_schema",
+        "provider_error_type": "invalid_request_error",
+        "provider_error_param": "response_format",
+    }]
+    serialized = json.dumps(result, ensure_ascii=False)
+    assert "Never expose this provider message" not in serialized
+    assert "test-credential" not in serialized
+    assert '"error"' not in serialized
+
+
 def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     source = Path(main.__file__).read_text(encoding="utf-8")
     start = source.index("def _run_council(")
