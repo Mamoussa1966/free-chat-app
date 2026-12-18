@@ -190,3 +190,82 @@ def test_chairman_projection_prefers_transport_metadata_when_error_text_is_trunc
     assert projected[0]["provider_error_failed_generation_chars"] == "42"
     assert projected[0]["provider_error_failed_generation_sha256"] == "a" * 64
     assert "private provider detail" not in json.dumps(projected)
+
+
+def test_groq_chairman_json_object_mode_sets_hidden_reasoning_and_bounded_completion(monkeypatch):
+    captured = {}
+
+    def fake_post(url, headers, payload, timeout, deadline, retries=None):
+        captured["url"] = url
+        captured["payload"] = dict(payload)
+        captured["retries"] = retries
+        return {
+            "model": "openai/gpt-oss-20b",
+            "choices": [{
+                "message": {"content": "{}"},
+                "finish_reason": "stop",
+            }],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+        }
+
+    monkeypatch.setattr(providers, "_post", fake_post)
+    result = providers.call_official(
+        providers.GROQ_CLOUD_SEAT,
+        "Return exactly one valid JSON object.",
+        "openai/gpt-oss-20b",
+        "test-credential",
+        timeout=45,
+        response_format={"type": "json_object"},
+        max_output_tokens=4096,
+        reasoning_effort="low",
+    )
+
+    assert captured["payload"]["response_format"] == {"type": "json_object"}
+    assert captured["payload"]["reasoning_format"] == "hidden"
+    assert captured["payload"]["max_completion_tokens"] == 4096
+    assert captured["payload"]["reasoning_effort"] == "low"
+    assert "json_schema" not in captured["payload"]
+    assert captured["retries"] == 0
+    assert result["text"] == "{}"
+    assert result["provider_reported_model"] == "openai/gpt-oss-20b"
+    assert result["provider_finish_reason"] == "stop"
+
+
+def test_groq_json_object_http_error_keeps_safe_fields_and_never_persists_failed_generation(monkeypatch):
+    generated = '{"private":"must not be stored"}'
+    payload = {
+        "error": {
+            "message": "private rejection details",
+            "type": "invalid_request_error",
+            "code": "json_validate_failed",
+            "param": "response_format",
+            "failed_generation": generated,
+        }
+    }
+    response = type("Response", (), {
+        "status_code": 400,
+        "text": json.dumps(payload),
+        "headers": {"x-request-id": "req_20261218_abcdef12"},
+        "json": lambda self: payload,
+    })()
+    monkeypatch.setattr(providers.requests, "post", lambda *args, **kwargs: response)
+
+    try:
+        providers._post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            {"Content-Type": "application/json"},
+            {
+                "model": "openai/gpt-oss-20b",
+                "response_format": {"type": "json_object"},
+            },
+            timeout=5,
+            retries=0,
+        )
+    except providers.ProviderError as exc:
+        assert exc.provider_error_fields["provider_error_code"] == "json_validate_failed"
+        assert exc.provider_error_fields["provider_error_request_id"] == "req_20261218_abcdef12"
+        assert exc.provider_error_fields["provider_error_failed_generation_present"] == "true"
+        assert generated not in str(exc)
+        assert generated not in json.dumps(exc.provider_error_fields)
+    else:
+        raise AssertionError("HTTP 400 must remain a provider failure")

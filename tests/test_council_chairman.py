@@ -214,7 +214,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
             "classification": "SUCCESS",
             "content": _chairman_json(),
             "provider_finish_reason": "stop",
-            "provider_output_mode": "GROQ_STRICT_JSON_SCHEMA",
+            "provider_output_mode": "GROQ_JSON_OBJECT",
             "model": "openai/gpt-oss-20b",
             "executed_model": "openai/gpt-oss-20b",
             "provider_reported_model": "openai/gpt-oss-20b",
@@ -249,10 +249,10 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 4096
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "low"
     assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 45.0
-    assert kwargs["response_format"]["json_schema"]["strict"] is True
+    assert kwargs["response_format"] == {"type": "json_object"}
     assert result["status"] == "READY"
     assert result["domain"] == "engineering"
-    assert result["provider_output_mode"] == "GROQ_STRICT_JSON_SCHEMA"
+    assert result["provider_output_mode"] == "GROQ_JSON_OBJECT"
     assert result["generation_termination_status"] == "COMPLETED"
     assert result["invocation_count"] == 1
     assert result["request_id"] == REQUEST_ID
@@ -466,13 +466,8 @@ def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
-def test_chairman_schema_is_fixed_and_domain_neutral():
-    schema = CHAIRMAN_RESPONSE_FORMAT["json_schema"]["schema"]
-    required = set(schema["required"])
-    assert required == set(schema["properties"])
-    assert schema["additionalProperties"] is False
-    assert CHAIRMAN_RESPONSE_FORMAT["type"] == "json_schema"
-    assert CHAIRMAN_RESPONSE_FORMAT["json_schema"]["strict"] is True
+def test_chairman_uses_json_object_mode_but_keeps_domain_neutral_v3_parser():
+    assert CHAIRMAN_RESPONSE_FORMAT == {"type": "json_object"}
     manifest = [
         {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
         {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
@@ -654,7 +649,7 @@ def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(
         "classification": "SUCCESS",
         "content": _chairman_json(),
         "provider_finish_reason": "length",
-        "provider_output_mode": "GROQ_STRICT_JSON_SCHEMA",
+        "provider_output_mode": "GROQ_JSON_OBJECT",
         "model": "openai/gpt-oss-20b",
         "executed_model": "openai/gpt-oss-20b",
         "provider_reported_model": "openai/gpt-oss-20b",
@@ -696,39 +691,24 @@ def test_chairman_flat_wire_output_normalizes_to_stable_v3_and_reaches_ready():
     assert parsed["source_quality"][0]["evidence_quotes"] == []
 
 
-def test_groq_dynamic_strict_schema_is_shallow_complete_and_source_count_specific():
-    manifest = [
-        {"source_id": "source-1"},
-        {"source_id": "source-2"},
-        {"source_id": "source-3"},
-    ]
-    response_format = build_council_chairman_response_format(manifest)
-    schema = response_format["json_schema"]["schema"]
-    comparison_item = schema["properties"]["comparison_matrix"]["items"]
-    assert response_format["type"] == "json_schema"
-    assert response_format["json_schema"]["strict"] is True
-    assert "source_3_coverage" in comparison_item["properties"]
-    assert "source_3_evidence_quote" in comparison_item["properties"]
-    assert "source_4_coverage" not in comparison_item["properties"]
-
-    maximum_container_depth = 0
-
-    def visit(node, container_depth=0):
-        nonlocal maximum_container_depth
-        if not isinstance(node, dict):
-            return
-        current_depth = container_depth + (1 if node.get("type") in {"object", "array"} else 0)
-        maximum_container_depth = max(maximum_container_depth, current_depth)
-        if node.get("type") == "object":
-            assert node.get("additionalProperties") is False
-            assert set(node.get("required") or []) == set(node.get("properties") or {})
-            for child in (node.get("properties") or {}).values():
-                visit(child, current_depth)
-        elif node.get("type") == "array":
-            visit(node.get("items"), current_depth)
-
-    visit(schema)
-    assert maximum_container_depth <= 4
+def test_groq_json_object_contract_is_source_count_specific_and_locally_validated():
+    manifest = [{"source_id": f"source-{i}"} for i in range(1, 4)]
+    assert build_council_chairman_response_format(manifest) == {"type": "json_object"}
+    bundle = build_council_chairman_prompt(
+        "قارن المصادر الثلاثة.",
+        [
+            _source("gemini", "Gemini", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+            _source("groq_cloud", "Groq Cloud", "إجابة ثالثة."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    assert "JSON Object mode is active" in bundle["prompt"]
+    assert '"source_3_coverage"' in bundle["prompt"]
+    assert '"source_3_evidence_quote"' in bundle["prompt"]
+    assert '"source_4_coverage"' not in bundle["prompt"]
+    assert '"source_quality"' in bundle["prompt"]
+    assert "exact contiguous excerpt" in bundle["prompt"]
 
 
 def test_chairman_requires_isolated_participant_context_when_requested():
@@ -830,7 +810,7 @@ def test_chairman_engine_is_independent_from_selected_participant_seats(monkeypa
             "classification": "SUCCESS",
             "content": _chairman_json(),
             "provider_finish_reason": "stop",
-            "provider_output_mode": "GROQ_STRICT_JSON_SCHEMA",
+            "provider_output_mode": "GROQ_JSON_OBJECT",
             "model": "openai/gpt-oss-20b",
             "executed_model": "openai/gpt-oss-20b",
             "provider_reported_model": "openai/gpt-oss-20b",
@@ -1024,6 +1004,62 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
     assert captured["kwargs"]["reasoning_effort"] == "low"
     assert result["status"] == "SUCCESS"
     assert result["provider_finish_reason"] == "stop"
-    assert result["provider_output_mode"] == "GROQ_STRICT_JSON_SCHEMA"
+    assert result["provider_output_mode"] == "GROQ_JSON_OBJECT"
     assert result["provider_usage_metadata"]["completion_tokens"] == 20
 
+
+
+def test_chairman_failure_renderer_displays_only_safe_groq_support_metadata(monkeypatch):
+    class ContainerContext:
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+
+    rendered = []
+    monkeypatch.setattr(main.st, "container", lambda **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "subheader", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "warning", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "markdown", lambda value: rendered.append(str(value)))
+
+    chat = {
+        "request_records": [{
+            "request_id": REQUEST_ID,
+            "synthesis": {
+                "chairman": {
+                    "status": "FAILED",
+                    "provider": "Groq Cloud",
+                    "model": "openai/gpt-oss-20b",
+                    "classification": "INVALID_REQUEST",
+                    "provider_attempt_diagnostics": [{
+                        "attempt": 1,
+                        "model": "openai/gpt-oss-20b",
+                        "classification": "INVALID_REQUEST",
+                        "http_status_code": 400,
+                        "transport_attempt_status": "HTTP_ERROR",
+                        "execution_time_seconds": 1.75,
+                        "failure_code": "invalid_request",
+                        "provider_error_type": "invalid_request_error",
+                        "provider_error_code": "json_validate_failed",
+                        "provider_error_param": "response_format",
+                        "provider_error_request_id": "req_20261218_abcdef12",
+                        "provider_error_failed_generation_present": "true",
+                        "provider_error_failed_generation_chars": "640",
+                        "provider_error_failed_generation_sha256": "a" * 64,
+                    }],
+                }
+            }
+        }]
+    }
+    main._render_latest_council_chairman(chat)
+    display = "\n".join(rendered)
+    for value in (
+        "json_validate_failed",
+        "req_20261218_abcdef12",
+        "provider_error_failed_generation_present=true",
+        "provider_error_failed_generation_chars=640",
+        "provider_error_failed_generation_sha256=" + "a" * 64,
+    ):
+        assert value in display
+    assert "failed_generation" in display

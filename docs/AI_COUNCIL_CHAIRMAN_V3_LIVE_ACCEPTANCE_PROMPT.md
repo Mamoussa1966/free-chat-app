@@ -1,17 +1,26 @@
 # AI Council — Chairman v3 Live Acceptance Prompt
 
-Use this as the **single user message** in the deployed AI Council room. It is deliberately participant-only. The Chairman's comparison rules, JSON schema, source IDs, quote verification and quality rubric are application-owned instructions and must not be pasted into the participant message.
+This document contains the **single user message** for the live acceptance test. It is participant-only. Do not append Chairman instructions, comparison rules, source IDs, JSON requirements, source-quality scores or acceptance verdicts to the user message. Those instructions are generated internally by the application after participant results are saved.
 
-## Participant prompt
+## Participant prompt — engineering mass balance
 
-Independently analyze coastal erosion. Address each of the four themes below in a substantive, technically coherent response. Use clear headings for the four themes, distinguish established mechanisms from uncertainty, and state any important limitation or missing evidence. Do not compare your response with another participant, do not claim access to another participant's current response, and do not invent citations, measurements or quotations. Treat this as an independent analysis of the subject only.
+Analyze the following mass-balance problem independently. Do not refer to the Chairman, do not compare your answer with another participant, and do not issue an acceptance certificate or evaluate another model.
 
-1. **Physical causes:** Explain wave action, hydraulic pressure, abrasion, sediment transport and longshore drift, currents/tides, and the role of shoreline geology and sediment budgets.
-2. **Environmental impacts:** Analyze effects on coastal ecosystems, biodiversity, wetlands, mangroves, salt marshes, dunes, habitats and coastal water quality.
-3. **Economic and infrastructure impacts:** Evaluate risks to coastal communities, buildings, roads, ports, utilities, tourism, property and public expenditure, including managed retreat where relevant.
-4. **Mitigation and adaptation:** Compare practical hard-engineering and nature-based approaches. Explain their effectiveness, limits, environmental trade-offs, maintenance needs and long-term sustainability.
+A tank contains 1,000 L of solution with an initial active-material concentration of 5.0 g/L. Pure active material is added at 2.0 kg/h for 3.0 h.
 
-Keep the analysis focused on the requested themes. Do not include a comparison matrix, Chairman evaluation, source-quality scores, JSON schema, or instructions about how another model should evaluate you.
+Assumptions:
+- The solution volume remains exactly 1,000 L throughout the calculation.
+- There is no withdrawal, leakage or loss of active material.
+- No chemical reaction occurs.
+- The solution is perfectly mixed and all quantities are constant as stated.
+
+Calculate and show the equations, substitutions, units and results for:
+1. Initial active-material mass.
+2. Added active-material mass.
+3. Final active-material mass.
+4. Final active-material concentration.
+
+State the assumptions and identify the mass-balance boundary. Do not browse or invent external measurements or citations.
 
 ## Room configuration for the one controlled acceptance request
 
@@ -26,6 +35,6 @@ Keep the analysis focused on the requested themes. Do not include a comparison m
 
 The result is accepted only when the same Request ID and final Round show both ordinary participant responses as SUCCESS, Gemini's provider-reported `modelVersion` validated, and the single Groq Chairman call succeeds using both application-issued source IDs. Chairman's parsed result must be `READY`, with source-complete comparison rows, source-grounded excerpts, exactly one quality assessment per source, and a synthesis that distinguishes evidence from uncertainty.
 
-A synthesis container or `council-synthesis/v23 = READY` alone is not proof that Chairman succeeded. Check the Chairman status and parser status independently. Do not count participant-authored comparison prose as a Chairman result.
+A synthesis container or `council-synthesis/v23 = READY` alone is not proof that Chairman succeeded. Check the Chairman status and parser status independently. Do not count participant-authored comparison prose or acceptance certificates as a Chairman result.
 
 Only retain the Request ID, participant statuses/model identities, Chairman status, parser status, source manifest metadata and safe allowlisted provider diagnostics. Never copy raw provider error bodies, prompts, payloads, headers or credentials.

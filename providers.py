@@ -1246,11 +1246,11 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
             safe_provider_error_fields = _safe_provider_error_fields(error_payload)
             # Provider request IDs are useful for owner support correlation and
             # are safe to project only after strict character/length validation.
-            groq_strict_request = bool(
+            groq_structured_json_request = bool(
                 str(url or "").lower().startswith("https://api.groq.com/")
                 and isinstance(payload, dict)
                 and isinstance(payload.get("response_format"), dict)
-                and payload["response_format"].get("type") == "json_schema"
+                and payload["response_format"].get("type") in {"json_schema", "json_object"}
             )
             if str(url or "").lower().startswith("https://api.groq.com/"):
                 response_headers = getattr(response, "headers", {}) or {}
@@ -1263,11 +1263,11 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                     safe_provider_error_fields["provider_error_request_id"] = request_id
             body = _sanitize(response.text[:1600])
             error_class = _classify(response.status_code, body)
-            # Strict Chairman failures may include a raw failed_generation sample.
+            # Groq JSON-mode failures may include a raw failed_generation sample.
             # Never retain that sample in ProviderError text or persisted telemetry.
             diagnostic_body = (
-                "[Groq strict JSON Schema rejection; safe identifiers retained]"
-                if groq_strict_request
+                "[Groq structured JSON request rejected; safe identifiers retained]"
+                if groq_structured_json_request
                 else (body or "empty error body")
             )
             last = ProviderError(
@@ -1810,9 +1810,21 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         else:
             payload["max_tokens"] = token_limit
         if response_format is not None:
-            if not isinstance(response_format, dict) or response_format.get("type") != "json_schema":
-                raise ProviderError("Groq Chairman requires the strict JSON Schema response format", error_class="configuration")
-            payload["response_format"] = response_format
+            if not isinstance(response_format, dict):
+                raise ProviderError("Groq Chairman response format must be an object", error_class="configuration")
+            response_type = str(response_format.get("type") or "").strip()
+            if response_type == "json_object":
+                if seat.key != GROQ_CLOUD_KEY or set(response_format) != {"type"}:
+                    raise ProviderError("Groq JSON Object mode is restricted to the approved Chairman seat", error_class="configuration")
+                payload["response_format"] = {"type": "json_object"}
+                # Groq reasoning models reject raw reasoning when JSON mode is active.
+                payload["reasoning_format"] = "hidden"
+            elif response_type == "json_schema":
+                if seat.key != GROQ_CLOUD_KEY:
+                    raise ProviderError("Groq strict JSON Schema is restricted to the approved Chairman seat", error_class="configuration")
+                payload["response_format"] = response_format
+            else:
+                raise ProviderError("Unsupported Groq Chairman response format", error_class="configuration")
         if reasoning_effort is not None:
             effort = str(reasoning_effort).strip().lower()
             if effort not in {"low", "medium", "high"}:
@@ -2350,7 +2362,10 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             if provider_finish_reason:
                 result["provider_finish_reason"] = provider_finish_reason
             if response_format is not None:
-                result["provider_output_mode"] = "GROQ_STRICT_JSON_SCHEMA"
+                result["provider_output_mode"] = (
+                    "GROQ_JSON_OBJECT" if response_format.get("type") == "json_object"
+                    else "GROQ_STRICT_JSON_SCHEMA"
+                )
             if result.get("model") != result.get("executed_model") or result.get("executed_model") != executed_model:
                 raise ProviderError("model execution identity mismatch", error_class="execution_identity_mismatch")
             # Current release: when the official provider returns a model identity,
