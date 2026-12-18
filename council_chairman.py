@@ -413,6 +413,8 @@ _COMPARISON_QUANTITATIVE_ASPECT_TERMS = {
     "power", "voltage", "current", "resistance", "yield", "efficiency",
     "capacity", "cost", "price", "كتلة", "تركيز", "حجم", "معدل", "تدفق",
     "ضغط", "درجة", "حرارة", "كثافة", "كمية", "طاقة", "قدرة", "كفاءة",
+    "الكتلة", "التركيز", "الحجم", "المعدل", "التدفق", "الضغط", "الكثافة",
+    "الكمية", "الطاقة", "القدرة", "الكفاءة",
 }
 _COMPARISON_INITIAL_STAGE_TERMS = {
     "initial", "initially", "starting", "start", "beginning", "baseline",
