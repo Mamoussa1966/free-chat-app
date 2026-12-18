@@ -2651,9 +2651,10 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             # The resolved value remains application-owned and is never injected
             # into the Gemini prompt or HTTP payload.
             execution_stage = "PROMPT_PREPARATION"
-            provider_prompt = bridge.prompt_snapshot(
-                seat,
-                include_provider_outputs=not independent_provider_context,
+            provider_prompt = (
+                bridge.prompt_snapshot(seat, include_provider_outputs=False)
+                if independent_provider_context
+                else bridge.prompt_snapshot(seat)
             )
             if strict_live_bridge and seat.key == "deepseek":
                 provider_prompt = (provider_prompt + "\n\n" if provider_prompt else "") + (
