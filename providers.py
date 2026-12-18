@@ -1263,7 +1263,7 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                     safe_provider_error_fields["provider_error_request_id"] = request_id
             body = _sanitize(response.text[:1600])
             error_class = _classify(response.status_code, body)
-            # Strict Chairman failures may include a raw failed_generation sample.
+            # Groq JSON-mode failures may include a raw failed_generation sample.
             # Never retain that sample in ProviderError text or persisted telemetry.
             diagnostic_body = (
                 "[Groq structured JSON request rejected; safe identifiers retained]"
