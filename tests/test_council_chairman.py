@@ -1148,3 +1148,83 @@ def test_chairman_failure_renderer_displays_only_safe_groq_support_metadata(monk
     ):
         assert value in display
     assert "failed_generation" in display
+
+
+def test_chairman_parser_emits_safe_field_level_diagnostics_without_weakening_ready_gate():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["key_findings"][0]["evidence_quotes"][0]["source_id"] = "source-99"
+    data["comparison_matrix"][0]["participants"][1]["evidence_quotes"] = []
+    data["comparison_matrix"][0]["participants"][0]["evidence_quotes"] = ["نص مختلق لا يوجد في المصدر إطلاقًا."]
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), bundle["source_manifest"], bundle["source_validation_texts"])
+    assert parsed["status"] == "PARTIAL"
+    diagnostics = parsed["validation_diagnostics"]
+    assert any(row["field"] == "key_findings" and row["code"] == "SOURCE_ID_UNKNOWN" for row in diagnostics)
+    assert any(row["field"] == "key_findings" and row["code"] == "QUOTE_SOURCE_PARITY_MISMATCH" for row in diagnostics)
+    assert any(row["field"] == "comparison_matrix" and row["code"] == "QUOTE_REQUIRED_FOR_ADDRESSED" for row in diagnostics)
+    assert any(row["field"] == "comparison_matrix" and row["code"] == "QUOTE_NOT_VERBATIM" for row in diagnostics)
+    serialized = json.dumps(parsed, ensure_ascii=False)
+    assert "نص مختلق لا يوجد في المصدر" not in serialized
+    assert "عبارة اختبارية ثابتة للتحقق" not in serialized
+
+
+def test_chairman_parser_diagnostics_identify_missing_validation_source_and_short_quote():
+    manifest = [
+        {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1},
+        {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1},
+    ]
+    data = json.loads(_chairman_json())
+    data["key_findings"][0]["evidence_quotes"][0]["excerpt"] = "قصير"
+    data["key_findings"][1]["evidence_quotes"][1]["excerpt"] = "قصير"
+    parsed = parse_council_chairman_output(json.dumps(data, ensure_ascii=False), manifest, {"source-1": "", "source-2": "نص مصدر كافٍ للتحقق من الاقتباس."})
+    codes = {(row["field"], row["code"]) for row in parsed["validation_diagnostics"]}
+    assert ("key_findings", "SOURCE_TEXT_UNAVAILABLE") in codes
+    assert ("key_findings", "QUOTE_TOO_SHORT") in codes
+
+
+def test_chairman_valid_output_has_no_field_level_validation_diagnostics():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(_chairman_json(), bundle["source_manifest"], bundle["source_validation_texts"])
+    assert parsed["status"] == "READY"
+    assert parsed["validation_diagnostics"] == []
+
+
+def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metadata(monkeypatch):
+    class ContainerContext:
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+    rendered = []
+    monkeypatch.setattr(main.st, "container", lambda **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "subheader", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "markdown", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "warning", lambda value: rendered.append(str(value)))
+    chat = {"request_records": [{
+        "request_id": REQUEST_ID,
+        "synthesis": {"chairman": {
+            "status": "PARTIAL", "provider": "Groq Cloud", "model": "openai/gpt-oss-20b",
+            "source_manifest": [{"source_id": "source-1", "provider": "Gemini"}],
+            "validation_diagnostics": [
+                {"field": "key_findings", "code": "QUOTE_NOT_VERBATIM", "item_index": 0, "source_slot": 0, "source_id": "source-1"},
+                {"field": "secret", "code": "QUOTE_NOT_VERBATIM", "raw": "NEVER_RENDER_THIS"},
+                {"field": "key_findings", "code": "UNTRUSTED_CODE", "raw": "NEVER_RENDER_THIS"},
+            ],
+            "limitations": [],
+        }},
+    }]}
+    main._render_latest_council_chairman(chat)
+    display = "\n".join(rendered)
+    assert "الاقتباس لا يطابق نص المصدر حرفيًا" in display
+    assert "source-1" in display
+    assert "NEVER_RENDER_THIS" not in display
+    assert "UNTRUSTED_CODE" not in display
