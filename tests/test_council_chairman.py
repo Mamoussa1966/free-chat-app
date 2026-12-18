@@ -7,6 +7,7 @@ import main
 from council_chairman import (
     build_council_chairman_prompt,
     parse_council_chairman_output,
+    _build_source_quote_catalog,
     CHAIRMAN_RESPONSE_FORMAT,
     CHAIRMAN_MAX_OUTPUT_TOKENS,
     CHAIRMAN_REASONING_EFFORT,
@@ -794,6 +795,8 @@ def test_groq_json_object_contract_is_source_count_specific_and_locally_validate
     assert "Never list two source IDs when you provide only one quote" in bundle["prompt"]
     assert "do not reuse another participant's wording" in bundle["prompt"]
     assert "Unicode NFKC and whitespace normalization" in bundle["prompt"]
+    assert "quote_candidates" in bundle["prompt"]
+    assert "output the quote_id only" in bundle["prompt"]
 
 
 def test_chairman_requires_isolated_participant_context_when_requested():
@@ -1228,3 +1231,82 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     assert "source-1" in display
     assert "NEVER_RENDER_THIS" not in display
     assert "UNTRUSTED_CODE" not in display
+
+
+
+def test_chairman_quote_handles_resolve_to_exact_source_excerpts_before_v3_validation():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("gemini", "Gemini", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: {
+            item["quote_id"]: item["excerpt"]
+            for item in _build_source_quote_catalog(source_id, source_text)
+        }
+        for source_id, source_text in bundle["source_validation_texts"].items()
+    }
+    assert catalogs["source-1"]
+    assert catalogs["source-2"]
+
+    data = json.loads(_chairman_flat_json())
+    for finding in data["key_findings"]:
+        finding["evidence_quotes"] = [
+            next(iter(catalogs[source_id]))
+            for source_id in finding["evidence_quote_source_ids"]
+        ]
+    comparison = data["comparison_matrix"][0]
+    comparison["source_1_evidence_quote"] = next(iter(catalogs["source-1"]))
+    comparison["source_2_evidence_quote"] = next(iter(catalogs["source-2"]))
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+    assert parsed["validation_diagnostics"] == []
+    first_source_id = data["key_findings"][0]["evidence_quote_source_ids"][0]
+    first_handle = data["key_findings"][0]["evidence_quotes"][0]
+    assert parsed["key_findings"][0]["evidence_quotes"][0]["excerpt"] == catalogs[first_source_id][first_handle]
+    assert parsed["comparison_matrix"][0]["participants"][0]["evidence_quotes"][0] == catalogs["source-1"][comparison["source_1_evidence_quote"]]
+    assert parsed["comparison_matrix"][0]["participants"][1]["evidence_quotes"][0] == catalogs["source-2"][comparison["source_2_evidence_quote"]]
+
+
+def test_chairman_quote_handle_cannot_be_reused_across_source_slots():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("gemini", "Gemini", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: {
+            item["quote_id"]: item["excerpt"]
+            for item in _build_source_quote_catalog(source_id, source_text)
+        }
+        for source_id, source_text in bundle["source_validation_texts"].items()
+    }
+    data = json.loads(_chairman_flat_json())
+    comparison = data["comparison_matrix"][0]
+    comparison["source_1_evidence_quote"] = next(iter(catalogs["source-2"]))
+    comparison["source_2_evidence_quote"] = next(iter(catalogs["source-2"]))
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any(
+        row["field"] == "comparison_matrix"
+        and row["code"] == "QUOTE_NOT_VERBATIM"
+        and row.get("item_index") == 0
+        and row.get("source_slot") == 0
+        for row in parsed["validation_diagnostics"]
+    )
