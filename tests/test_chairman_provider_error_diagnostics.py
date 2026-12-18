@@ -90,7 +90,7 @@ def test_call_seat_carries_only_safe_groq_error_identifiers_into_telemetry(monke
     assert result["attempted_models"] == ["openai/gpt-oss-20b"]
     assert len(result["attempt_telemetry"]) == 1
     telemetry = result["attempt_telemetry"][0]
-    assert telemetry["http_status_code"] if "http_status_code" in telemetry else telemetry["status_code"] == 400
+    assert telemetry["status_code"] == 400
     assert telemetry["provider_error_code"] == "invalid_json_schema"
     assert telemetry["provider_error_type"] == "invalid_request_error"
     assert telemetry["provider_error_param"] == "response_format"
