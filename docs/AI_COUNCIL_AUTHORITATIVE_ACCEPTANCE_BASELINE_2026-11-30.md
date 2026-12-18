@@ -13554,3 +13554,25 @@ Only one new live Request is justified, using Gemini + Cloudflare as ordinary pa
 Standalone report: `evidence/continuation/20261218-chairman-v3-live-request-0b89edc9-review.md`; SHA-256: `530e6336a6e777844cf3217bab917a3c767c598fc2b168d014c79a6713d25b20`; sidecar: `evidence/continuation/20261218-chairman-v3-live-request-0b89edc9-review.md.sha256`.
 
 No Production source, secrets, provider/account settings, Cloudflare/Supabase, billing, permissions or Android change occurred. Strict $0 remains; G9 CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
+
+---
+
+## 2026-12-18 — Chairman / Groq root-cause review and PR #337
+
+Production before correction: `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
+PR #337: https://github.com/Mamoussa1966/free-chat-app/pull/337 — MERGED.
+Squash merge / Production `gitops-v0.4-final` HEAD: `86476c2aca552cbecb49a828e1ff558a4b49bfc2`.
+
+Historical PR review confirmed that prior Groq starvation was fixed by #333 and the independent Chairman 45-second budget by #330. Current Request `6c70cd70dd7940b6b48f7a5b103a9e03` is a different failure: Gemini and Cloudflare succeeded, Groq ordinary participant was NOT_EXECUTED as expected for Chairman-only configuration, and the Groq Chairman failed with `INVALID_REQUEST`.
+
+The proven cross-layer defect was that `providers.call_seat()` returned safe per-attempt telemetry but `_run_council_chairman()` discarded it on the failure path, leaving only the broad classification visible. PR #337 preserves one allowlisted Chairman-attempt projection (HTTP status, transport state, classification, failure code, elapsed time, retryability and safe machine error identifiers `code/type/param`) and renders it below the Chairman failure. Provider message/body, prompt, credentials, headers and raw payload remain excluded. One-call/no-retry/no-fallback/Free gate/45-second contract unchanged.
+
+The v3 schema was parsed and recursively checked for strict object requirements; no static schema-contract defect was identified. Groq documentation supports `openai/gpt-oss-20b` strict JSON Schema and the current Chairman generation options. A previous same-release request completed Chairman generation, so the present `INVALID_REQUEST` is not evidence of universal schema incompatibility. The exact old provider rejection subtype cannot be reconstructed because the safe metadata was discarded. PR #337 makes future such rejection diagnosable; no live provider API request was made.
+
+PR-head checks: AI Council CI 1,427 passed / 3 skipped; Mobile/Auth, isolated RLS and Voice SUCCESS. Post-merge Production runs: AI Council CI #50295144188, HOTFIX164.15 #50295144363, HOTFIX164.16 #50295144271, HOTFIX164.17 #50295144301, Mobile #50295144349 and Voice #50295144108 all SUCCESS; main CI reports 1,427 passed / 3 skipped and ZIP/SHA integrity PASS. HOTFIX164.15 publication subjob and Mobile Auth subjob were SKIPPED by existing conditions.
+
+Live Runtime Identity run #50295144250 was still in progress at this evidence cutoff; do not claim deployed Streamlit SHA/source-bundle PASS until its exact-SHA check finishes.
+
+Report: `${reportPath}`; SHA-256: `${digest}`; sidecar: `${sidecarPath}`.
+
+Only `main.py` and `tests/test_council_chairman.py` changed in Production. Strict $0 preserved. No provider/account setting, secret, credential, billing, permission, Cloudflare resource, Supabase Production data/Auth/RLS or Android configuration changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
