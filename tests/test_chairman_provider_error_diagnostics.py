@@ -74,7 +74,10 @@ def test_groq_failed_generation_is_reduced_to_safe_length_hash_and_request_id(mo
         providers._post(
             "https://api.groq.com/openai/v1/chat/completions",
             {"Content-Type": "application/json"},
-            {"model": "openai/gpt-oss-20b"},
+            {
+                "model": "openai/gpt-oss-20b",
+                "response_format": {"type": "json_schema", "json_schema": {"strict": True, "schema": {"type": "object"}}},
+            },
             timeout=5,
             retries=0,
         )
