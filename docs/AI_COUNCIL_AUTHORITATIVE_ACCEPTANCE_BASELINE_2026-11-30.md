@@ -13748,3 +13748,14 @@ No Production source, secrets, provider/account settings, Cloudflare/Supabase, b
 - At evidence capture, post-merge push runs for SHA `696597b272557345063344b8d02b3ff509183fb3` were still in progress: AI Council CI `50360143552`, Runtime Identity `50360143536`, Mobile `50360143374`, HOTFIX164.15 `50360143491`, Voice `50360143427`, HOTFIX164.16 `50360143475`, HOTFIX164.17 `50360143567`. Do not claim post-merge completion or new Runtime Identity until these resolve and the deployed runtime matches `696597b2...` with a complete bundle.
 - Next diagnostic step after deployment: reopen the same saved Request `01a7c36311094201a57d5444ef8ce6e9` and inspect the newly rendered fixed parser limitation(s). Do **not** repeat model inference. Only then decide whether a narrow Chairman prompt-generation correction is required; never loosen exact-quote checks or the READY criteria.
 - Strict $0 preserved; no paid API/fallback/credit, new provider calls, retries, secrets, billing, permission, Cloudflare, Production Supabase, Android or account configuration changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
+
+
+---
+
+## 2026-12-18 — PR #347 exact Production post-merge checks
+
+- Production branch `gitops-v0.4-final` verified at exact HEAD `696597b272557345063344b8d02b3ff509183fb3` (PR #347 squash merge).
+- Post-merge AI Council CI #50360143552: SUCCESS — 1,453 passed / 3 skipped; Production Core PASS; release ZIP and SHA sidecar verification completed.
+- Post-merge Mobile #50360143374: SUCCESS. Voice #50360143427: SUCCESS. HOTFIX164.15 #50360143491: SUCCESS (optional external publication subjob SKIPPED; no release publication claimed). HOTFIX164.16 #50360143475: SUCCESS. HOTFIX164.17 #50360143567: SUCCESS.
+- Post-merge Runtime Identity #50360143536 remains IN_PROGRESS at capture, waiting for hosted Streamlit deployment and live Git HEAD/source-bundle attestation on exact SHA `696597b272557345063344b8d02b3ff509183fb3`. No deployment match is claimed until it completes.
+- No new live model inference was performed. The same saved Request `01a7c36311094201a57d5444ef8ce6e9` remains `PARTIAL` / NOT ACCEPTED. After exact deployed Runtime Identity is confirmed, reopen this same saved Request to view PR #347's allowlisted parser limitations; use those messages to target the correction. Do not repeat provider calls or weaken source-quote / READY validation.
