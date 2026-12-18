@@ -305,7 +305,7 @@ def build_council_chairman_prompt(
         "NOT_ADDRESSED and UNCLEAR use an empty quote. Never infer "
         "agreement from silence. Use AGREEMENT or DISAGREEMENT only when all participants "
         "address the aspect and quoted material supports that relationship; use ONE_SIDED, "
-        "NEITHER_ADDRESSED or NOT_COMPARABLE where appropriate.\\n\\n"
+        "NEITHER_ADDRESSED or NOT_COMPARABLE where appropriate.\n\n"
         "CONSENSUS/DISAGREEMENT SHAPE: Each item in consensus_points and disagreements MUST be an object with exactly two keys: statement (a non-empty string with no source IDs embedded) and source_ids (an array of at least two distinct application-issued source IDs). Include only IDs whose own response independently supports that specific statement; do not default to all participants. Never emit a bare string for either field. Use an empty array when no point is supported by at least two sources. The application renders cited IDs from source_ids.\n\n"
         "SOURCE QUALITY: Include exactly one source_quality entry per source_id. For "
         "COHERENT or INSUFFICIENT use an empty evidence_quote. For PARTLY_INCOHERENT or "
