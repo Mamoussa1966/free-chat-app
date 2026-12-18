@@ -93,3 +93,14 @@ The push-triggered read-only live Runtime Identity workflow #50325832071 is stil
 The live Chairman functional gate also remains NOT ACCEPTED until one new owner-initiated Request on the exact deployed Runtime proves, within the same Request/final Round: isolated Gemini and Cloudflare participant SUCCESS; Google `modelVersion` validation; one Groq `openai/gpt-oss-20b` Chairman call; and parser `READY` with full source-complete comparisons, exact-source excerpts, and exactly one quality row per source. Generation `COMPLETED` or `council-synthesis/v23 = READY` alone does not establish Chairman parser READY. No assistant/CI live provider inference was made.
 
 Strict $0 remains. No paid API/fallback, secrets, Cloudflare account settings, Worker routes/traffic, billing, permissions, Supabase Production data/Auth/RLS, Android package, or account configuration was changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
+
+
+---
+
+## Addendum — post-merge anonymous Runtime Identity result
+
+The post-merge read-only Runtime Identity workflow #50325832071 has now completed **FAIL** after 19 anonymous browser attempts with `TimeoutError`. The same run recorded `/healthz` HTTP 200 and status `ok`. Production HEAD before the probe was exactly `ac7f81e6df3159f67c8a8899fff0b5fa403f3d88`, but runtime commit, UI revision, runtime source, complete source bundle, source-bundle SHA-256 and public probe-module SHA-256 all remained `NOT_PROVEN`.
+
+This result is **not evidence that Streamlit is down or that deployment failed**. It establishes only that the anonymous public probe could not obtain the attestation within its bounded wait. No retry, restart, access-policy change, secret change or manual deployment was made. The prior owner-authenticated Runtime Identity block is tied to the pre-merge SHA `ff86684c267a6ab8b287fc2090cc283b819f31dc`; it cannot attest the new Production SHA. A fresh authenticated in-app Runtime Identity block is the remaining proof source for this release.
+
+The failed run URL is https://github.com/Mamoussa1966/free-chat-app/actions/runs/50325832071. The live Chairman functional gate remains NOT ACCEPTED until the authenticated Runtime Identity matches Production and one new same-Request/final-Round provider result proves isolated participant success and Groq Chairman parser READY. The previous failed Request `c5993d1a11b04dcda30d9b0ba7d5c9f0` remains historical.
