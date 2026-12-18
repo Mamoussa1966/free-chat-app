@@ -13759,3 +13759,26 @@ Standalone report: `evidence/continuation/20261219-pr353-domain-neutral-chairman
 ### Issue #79 synchronization
 
 PR #353, exact Production SHA, domain-neutral coverage correction, post-merge check results and outstanding Runtime Identity boundary are synchronized in Issue #79 comment #7855010770: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855010770.
+
+
+---
+
+## 2026-12-19 addendum — PR #354 fail-closed Chairman V3 partial output
+
+Live Request `9cc8e61708d54364a31d9af29105ab89` completed Gemini and Cloudflare participant responses across four unrelated domains. Chairman Groq produced a `PARTIAL` result, but invalid comparison rows and statements without two valid distinct source IDs remained visible despite local validation diagnostics. Cloudflare's actual response discussed all four scenarios; all four `NOT_ADDRESSED` classifications were therefore inconsistent with source content. Scenario 4's pump arithmetic was correct in both participant responses.
+
+**PR #354 MERGED**: https://github.com/Mamoussa1966/free-chat-app/pull/354
+- Feature head: `86dbece4665b792e11783f2e5ac731b47e41ac33`.
+- Exact merge / Production `gitops-v0.4-final`: `399995286f8f990005f32fa78704623ea1727fc2`.
+- Invalid comparison matrices are suppressed as a whole if any row fails local coverage/relevance/classification validation. Invalid/uncited consensus and disagreement statements are filtered; the global result remains `PARTIAL`. The UI presents an unapproved-draft warning and explains matrix suppression.
+- No READY/PARTIAL gate was relaxed; lexical mention is not promoted to ADDRESSED, and local lexical validation is not semantic truth verification.
+
+Exact PR-head checks: AI Council CI `50404560419` = **1,470 passed / 3 skipped / 0 failed**; duplicate push `50404537113`, mobile/Auth UI `50404560388`, voice `50404560383`, isolated local Supabase RLS/two-account `50404560466`, and public shell job `155515276497` passed.
+
+Exact post-merge Production checks: AI Council CI `50404965590` = **1,470 passed / 3 skipped / 0 failed**; HOTFIX164.15 `50404965593` and HOTFIX164.16 `50404965549` passed; Supabase Preview passed; Workers Builds `ai-council-cloudflare-canary` passed as a build check only. Mobile `50404965631`, Voice `50404965725`, Live Runtime Identity `50404965562`, and read-only Production Status `50405144724` were pending at the recorded cutoff; do not claim their results until independently re-read. PR-context Runtime subjob is skipped and does not attest Production.
+
+**Current live acceptance boundary**: the owner attested pre-PR354 Runtime SHA `dd508d9a5486db7e245275494820d29f08dd0bf5`; that attestation cannot attest Production SHA `399995286f8f990005f32fa78704623ea1727fc2`. Do not submit another functional Chairman Request until the owner-authenticated in-app Runtime report proves exact current SHA, source `git_rev_parse_HEAD`, `source_bundle_complete=true`, valid 64-hex source bundle and public probe module digests, and current main-room UI revision. Do not reboot Streamlit, rerun anonymous probes, change access settings or request secrets.
+
+Report: `evidence/continuation/20261219-pr354-chairman-partial-fail-closed-and-domain-test.md`; SHA-256 `6816777a35e1fcac729ec164c9b387be91bcd07f558a5557c6bb71fcca752a9e`.
+
+Strict $0, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and owner PUBLIC BETA — GO remain unchanged. No provider inference by CI/assistant; no paid calls, credentials, billing, permission, Cloudflare account/Worker settings, Supabase Production DB/Auth/RLS/data, Android/APK, or Streamlit access/reboot changes.

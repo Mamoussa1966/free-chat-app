@@ -1166,3 +1166,16 @@ Comparison evidence must remain verbatim and attributable to the exact applicati
 Regression coverage must span different subject areas (for example engineering, software/API, consumer products and Arabic industrial topics), not merely repeat one sample problem. Preserve strict $0/provider allowlists, one-call Chairman constraints, source provenance and existing READY/PARTIAL gates.
 
 PR #353 merged at Production `dd508d9a5486db7e245275494820d29f08dd0bf5`. Exact PR-head and post-merge suites passed 1,470 tests / 3 skipped, with mobile, voice and isolated RLS companion checks passing. The exact post-merge Runtime Identity check was still in progress at the recorded checkpoint; the prior owner attestation for `788dd137...` cannot attest `dd508d...`. Do not run a live functional Chairman Request until the new exact-SHA Runtime identity is established.
+
+
+## Chairman V3 fail-closed rendering rule — 2026-12-19 (PR #354)
+
+A local validation result of `PARTIAL` is never an accepted synthesis. Diagnostics do not become a substitute for suppressing rejected claims in the rendered result.
+
+- If any comparison row fails exact source coverage, aspect relevance, quote provenance, or classification validation, suppress the entire comparison matrix from the returned/rendered payload. Keep safe, bounded field diagnostics and the overall `PARTIAL` status.
+- Filter consensus/disagreement statements whose source references do not include at least two distinct application-issued source IDs or include unissued IDs. Retain the fixed limitation and `PARTIAL` status; do not render the invalid statements.
+- Put the unapproved-draft warning at the top of all `PARTIAL` Chairman displays. When the matrix is suppressed, explicitly say that comparison classifications are unavailable and must not be relied on.
+- Do not weaken READY/PARTIAL criteria, infer ADDRESSED from a lexical hit alone, or present local lexical relevance as semantic entailment or factual verification.
+- Regression tests must prove that invalid matrix rows and invalid source-cited synthesis are suppressed, valid READY output remains intact, and UI warning is visible.
+
+PR #354 merged at Production `399995286f8f990005f32fa78704623ea1727fc2`; report `evidence/continuation/20261219-pr354-chairman-partial-fail-closed-and-domain-test.md`. The previous live Chairman Request was PARTIAL; do not repeat it. Require owner-authenticated exact Runtime identity for the new SHA before the next functional Request. Preserve zero-dollar limits and all existing closed gates.
