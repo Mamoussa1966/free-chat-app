@@ -582,15 +582,28 @@ def _comparison_segment_matches_aspect(aspect: Any, segment: Any) -> bool:
 
 
 def _comparison_source_mentions_aspect(aspect: Any, source_text: Any) -> bool:
-    """Conservatively detect explicit aspect coverage in any source-response segment.
+    """Detect even partial lexical mention before allowing a NOT_ADDRESSED label.
 
-    This is a domain-neutral lexical guard for NOT_ADDRESSED, not semantic
-    entailment. Ambiguous/synonym-only coverage should be classified UNCLEAR.
+    This intentionally uses a lower threshold than quote acceptance: one
+    aspect anchor is enough to force UNCLEAR/ADDRESSED rather than erase a
+    possibly relevant contribution. It is not semantic entailment.
     """
-    return any(
-        _comparison_segment_matches_aspect(aspect, segment)
-        for segment in _comparison_segments(source_text)
-    )
+    aspect_text = _comparison_normalize_text(aspect)
+    anchors = _comparison_aspect_anchors(aspect)
+    if not aspect_text or not anchors:
+        return False
+    aspect_stages = _comparison_stage_markers(aspect)
+    for segment in _comparison_segments(source_text):
+        segment_stages = _comparison_stage_markers(segment)
+        if "final" in aspect_stages and "initial" in segment_stages and "final" not in segment_stages:
+            continue
+        if "initial" in aspect_stages and "final" in segment_stages and "initial" not in segment_stages:
+            continue
+        if aspect_text in _comparison_normalize_text(segment):
+            return True
+        if anchors & _comparison_tokens(segment):
+            return True
+    return False
 
 
 def _comparison_quote_supports_aspect(
