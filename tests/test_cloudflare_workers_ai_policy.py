@@ -205,6 +205,57 @@ def test_cloudflare_adapter_uses_only_official_endpoint_and_rejects_busy_request
 
 
 
+def test_cloudflare_single_model_call_uses_dedicated_90_second_timeout_by_default(monkeypatch):
+    values = _configured_values()
+    monkeypatch.setattr(providers, "_setting", _settings(values))
+    seat = _cloudflare_seat()
+
+    with patch(
+        "providers.call_official",
+        return_value={"text": "Cloudflare response", "provider_reported_model": MODEL},
+    ) as call:
+        result = providers.call_seat(
+            seat,
+            "hello",
+            "",
+            1,
+            False,
+            TOKEN,
+            model_candidates=(MODEL,),
+            request_id="cloudflare-dedicated-timeout-test",
+        )
+
+    assert result["status"] == "SUCCESS"
+    assert call.call_count == 1
+    assert call.call_args.args[4] == providers.CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS == 90.0
+
+
+def test_explicit_shared_provider_timeout_remains_authoritative_for_cloudflare(monkeypatch):
+    values = _configured_values(COUNCIL_PROVIDER_TIMEOUT_SECONDS="45")
+    monkeypatch.setattr(providers, "_setting", _settings(values))
+    seat = _cloudflare_seat()
+
+    with patch(
+        "providers.call_official",
+        return_value={"text": "Cloudflare response", "provider_reported_model": MODEL},
+    ) as call:
+        result = providers.call_seat(
+            seat,
+            "hello",
+            "",
+            1,
+            False,
+            TOKEN,
+            model_candidates=(MODEL,),
+            request_id="cloudflare-explicit-timeout-test",
+        )
+
+    assert result["status"] == "SUCCESS"
+    assert call.call_count == 1
+    assert call.call_args.args[4] == 45.0
+
+
+
 
 def test_cloudflare_empty_http_200_response_retains_transport_failure_evidence(monkeypatch):
     values = _configured_values()
