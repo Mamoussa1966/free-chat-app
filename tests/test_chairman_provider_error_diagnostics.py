@@ -206,6 +206,10 @@ def test_chairman_projection_prefers_transport_metadata_when_error_text_is_trunc
             "provider_error_code": "invalid_json_schema",
             "provider_error_type": "invalid_request_error",
             "provider_error_param": "response_format",
+            "provider_error_request_id": "req_20261218_abcdef12",
+            "provider_error_failed_generation_present": "true",
+            "provider_error_failed_generation_chars": "42",
+            "provider_error_failed_generation_sha256": "a" * 64,
         }],
     }
 
@@ -219,4 +223,8 @@ def test_chairman_projection_prefers_transport_metadata_when_error_text_is_trunc
     assert projected[0]["provider_error_code"] == "invalid_json_schema"
     assert projected[0]["provider_error_type"] == "invalid_request_error"
     assert projected[0]["provider_error_param"] == "response_format"
+    assert projected[0]["provider_error_request_id"] == "req_20261218_abcdef12"
+    assert projected[0]["provider_error_failed_generation_present"] == "true"
+    assert projected[0]["provider_error_failed_generation_chars"] == "42"
+    assert projected[0]["provider_error_failed_generation_sha256"] == "a" * 64
     assert "private provider detail" not in json.dumps(projected)
