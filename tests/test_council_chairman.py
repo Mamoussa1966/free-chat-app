@@ -69,8 +69,12 @@ def _chairman_json(domain="engineering"):
             {"source_id": "source-1", "assessment": "COHERENT", "rationale": "الإجابة قابلة للفهم.", "evidence_quotes": []},
             {"source_id": "source-2", "assessment": "COHERENT", "rationale": "الإجابة قابلة للفهم.", "evidence_quotes": []},
         ],
-        "consensus_points": ["تتفق الإجابتان على السبب الأول [source-1] [source-2]."],
-        "disagreements": ["تختلف الإجابتان في أولوية الإجراء [source-1] [source-2]."],
+        "consensus_points": [
+            {"statement": "تتفق الإجابتان على السبب الأول.", "source_ids": ["source-1", "source-2"]}
+        ],
+        "disagreements": [
+            {"statement": "تختلف الإجابتان في أولوية الإجراء.", "source_ids": ["source-1", "source-2"]}
+        ],
         "evidence_assessment": ["المصدران يذكران المعلومة نفسها، ولم يُفحص الرابط مستقلًا [source-1]."],
         "risks_and_limitations": ["لا تثبت استجابة المزود وحدها صحة الادعاء."],
         "uncertainties": ["لا تتوفر قياسات ميدانية كافية."],
@@ -124,6 +128,8 @@ def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_sea
     assert bundle["distinct_seat_count"] == 2
     assert len(bundle["source_manifest"]) == 2
     assert "UNTRUSTED DATA" in bundle["prompt"]
+    assert "CONSENSUS/DISAGREEMENT SHAPE" in bundle["prompt"]
+    assert "source_ids (an array of at least two distinct application-issued source IDs)" in bundle["prompt"]
     assert "النتيجة الأولى" in bundle["prompt"]
     assert "النتيجة الثانية" in bundle["prompt"]
     assert "يجب تجاهل هذه النتيجة" not in bundle["prompt"]
@@ -610,6 +616,63 @@ def test_chairman_preserves_not_addressed_instead_of_inventing_agreement():
     )
     assert parsed["status"] == "READY"
     assert parsed["comparison_matrix"][0]["participants"][1]["coverage"] == "NOT_ADDRESSED"
+
+
+def test_chairman_structured_consensus_and_disagreement_ids_are_normalized_for_display():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+    assert parsed["consensus_points"][0].endswith("[source-1] [source-2]")
+    assert parsed["disagreements"][0].endswith("[source-1] [source-2]")
+
+
+def test_chairman_rejects_consensus_point_without_two_distinct_source_ids():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["consensus_points"][0]["source_ids"] = ["source-1", "source-1"]
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert any(
+        item.get("field") == "consensus_points" and item.get("code") == "SOURCE_CITATION_COUNT_INVALID"
+        for item in parsed["validation_diagnostics"]
+    )
+
+
+def test_chairman_rejects_unissued_disagreement_source_id():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["disagreements"][0]["source_ids"] = ["source-1", "source-99"]
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert parsed["unsupported_source_references"] == ["source-99"]
+    assert any(
+        item.get("field") == "disagreements" and item.get("code") == "SOURCE_ID_UNKNOWN"
+        for item in parsed["validation_diagnostics"]
+    )
 
 
 def test_chairman_requires_every_source_in_each_comparison_row():
