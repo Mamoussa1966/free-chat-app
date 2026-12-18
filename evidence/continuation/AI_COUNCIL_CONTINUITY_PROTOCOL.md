@@ -1132,3 +1132,19 @@ Accept only the non-secret report fields needed for identity:
 - Runtime source identity JSON must report `source_bundle_complete=true`, a valid 64-hex source-bundle SHA-256, valid probe-module SHA-256, and the current main-room UI revision.
 - A prior attestation for an earlier commit is historical and cannot bind a later Production SHA.
 Do not ask for credentials, keys, raw process environment or user data. Do not rerun the known public anonymous probe as a substitute. A fresh Chairman v3 provider Request is allowed only after the current Runtime Identity is established.
+
+
+
+---
+
+## 2026-12-19 — PR #352 Chairman comparison evidence aspect alignment
+
+- PR #352 is merged by squash at Production SHA `788dd13789bfe13dacecdeccb24eb1777f001336`; direct Production branch verification matched this exact SHA.
+- Root cause was narrower than quote provenance: the parser confirmed that an excerpt was verbatim from its participant source, but did not confirm that the excerpt supported the comparison row's aspect. In the owner Request `b485ebb81bbe4ae3ab4b0909f874269e`, Cloudflare's final-mass row cited the initial-mass excerpt and final-concentration cited a heading only. That historical Request is not retroactively accepted and must not be replayed.
+- The deterministic local Chairman V3 comparison guard now rejects explicit initial/final stage mismatches and requires a numeric value for quantitative aspects. It emits safe `QUOTE_NOT_RELEVANT_TO_ASPECT` diagnostics and holds such a result at PARTIAL. This is a conservative relevance screen, not general semantic entailment or factual truth verification. Existing READY/PARTIAL and evidence requirements were not weakened.
+- Exact PR-head CI: 1,464 passed / 3 skipped; mobile phone/auth browser checks PASS; Voice PASS; isolated local RLS/two-account isolation PASS. Exact Production post-merge AI Council CI #50392501639: 1,464 passed / 3 skipped, Production Core / frozen provider / HOTFIX164.30 identity / ZIP sidecar and round-trip PASS. HOTFIX164.15 validator SUCCESS (publication subjob intentionally skipped), HOTFIX164.16 and HOTFIX164.17 PASS, mobile phone viewport PASS, Voice PASS.
+- Production Runtime Identity #267 / run `50392501522` was still IN_PROGRESS at the evidence cutoff. Do not treat CI or a skipped PR-runtime subjob as proof of the deployed Streamlit process. The owner-authenticated runtime report for predecessor SHA `4182a187489e2e1caa235223d51c770a9d314187` is historical and cannot attest `788dd13789bfe13dacecdeccb24eb1777f001336`.
+- If runtime identity cannot be established by the current read-only workflow, use the existing owner-authenticated sidebar report and request only Runtime checkout commit, Runtime commit source, and Runtime source identity JSON. Do not repeat an anonymous browser probe, change access settings, reboot Streamlit, or ask for credentials/secrets.
+- Only after exact current Runtime Identity PASS may one fresh owner-triggered functional acceptance Request run under the existing $0 gates: Gemini + Cloudflare ordinary participants; Groq `openai/gpt-oss-20b` Chairman-only; one Round; final synthesis ON; Advanced Bridge OFF. Require parser READY and aspect-relevant source quotes for every participant row. Do not reuse old Request IDs.
+- No provider inference/API calls by assistant or CI; no paid operation, secret, billing, permission, Cloudflare setting/account/traffic, Supabase Production data/Auth/RLS, or Android/APK change. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
+- Standalone report: `evidence/continuation/20261219-pr352-chairman-evidence-aspect-alignment.md`; SHA-256 `dcd98e863468b78178119f3fd24b70375617e93c049bf83fa1daad0ef9bee508`.
