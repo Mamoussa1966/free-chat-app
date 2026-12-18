@@ -284,6 +284,11 @@ def _safe_provider_error_fields(payload: Any) -> dict[str, str]:
     # Groq may return a failed_generation sample for json_validate_failed.
     # Never persist or display that text: retain only presence, bounded length and SHA-256.
     for container in containers:
+        request_id = str(container.get("provider_error_request_id") or "").strip()
+        if not request_id:
+            request_id = str(container.get("x_request_id") or "").strip()
+        if re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", request_id):
+            result["provider_error_request_id"] = request_id
         failed_generation = container.get("failed_generation")
         if isinstance(failed_generation, str) and failed_generation:
             result["provider_error_failed_generation_present"] = "true"
@@ -1234,8 +1239,7 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
             safe_provider_error_fields = _safe_provider_error_fields(error_payload)
             # Provider request IDs are useful for owner support correlation and
             # are safe to project only after strict character/length validation.
-            if seat_host := str(urlsplit(url).hostname or "").lower():
-                if seat_host == "api.groq.com":
+            if str(url or "").lower().startswith("https://api.groq.com/"):
                     response_headers = getattr(response, "headers", {}) or {}
                     request_id = str(
                         response_headers.get("x-request-id")
