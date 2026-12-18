@@ -260,6 +260,41 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert result["call_contract"] == "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
 
 
+
+def test_chairman_blocks_before_groq_when_participant_context_is_not_isolated(monkeypatch):
+    groq = type("Seat", (), {
+        "key": "groq_cloud",
+        "name": "Groq Cloud",
+        "room_slot": 8,
+        "kind": "chat_completions",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [groq])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("openai/gpt-oss-20b",))
+    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: calls.append((args, kwargs)))
+    sources = [
+        _source("gemini", "Gemini", "إجابة أولى."),
+        _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+    ]
+    sources[1]["participant_context_mode"] = "SHARED_PROVIDER_CONTEXT"
+
+    result = main._run_council_chairman(
+        "حلل الإجابات.",
+        sources,
+        REQUEST_ID,
+        1,
+        ("gemini", "cloudflare_workers_ai"),
+        "groq_cloud",
+        {"groq_cloud": "test-credential"},
+        {"groq_cloud": ("openai/gpt-oss-20b",)},
+        None,
+    )
+    assert result["status"] == "BLOCKED_SOURCE_CONTEXT_NOT_ISOLATED"
+    assert result["invocation_count"] == 0
+    assert calls == []
+
+
 def test_chairman_zero_cost_gate_blocks_before_any_provider_call(monkeypatch):
     calls = []
     seat = type("Seat", (), {
