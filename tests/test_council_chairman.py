@@ -12,6 +12,7 @@ from council_chairman import (
     CHAIRMAN_MAX_OUTPUT_TOKENS,
     CHAIRMAN_REASONING_EFFORT,
     build_council_chairman_response_format,
+    _comparison_quote_supports_aspect,
 )
 import providers
 
@@ -1712,5 +1713,19 @@ def test_chairman_does_not_call_a_partial_topic_mention_not_addressed():
         row.get("code") == "NOT_ADDRESSED_BUT_ASPECT_PRESENT"
         and row.get("source_id") == "source-2"
         for row in parsed["validation_diagnostics"]
+    )
+
+
+
+def test_chairman_value_only_quote_uses_headings_not_neighboring_sentences():
+    assert _comparison_quote_supports_aspect(
+        "Final concentration",
+        "11.0 g/L = 11.0 g/L",
+        "Final concentration\n11.0 g/L = 11.0 g/L",
+    )
+    assert not _comparison_quote_supports_aspect(
+        "Battery life",
+        "500 nits = 500 nits",
+        "Battery life lasts 8 hours.\n500 nits = 500 nits",
     )
 
