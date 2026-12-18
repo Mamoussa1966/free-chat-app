@@ -13683,3 +13683,39 @@ No Production source, secrets, provider/account settings, Cloudflare/Supabase, b
 - Post-merge Runtime Identity workflow #50352197655 is still IN_PROGRESS waiting for authenticated hosted Streamlit Git HEAD and source-bundle attestation against exact Production SHA `fc8a8599ad54122b373d5f839bf82695770be916`. Do not infer hosted runtime identity from branch HEAD or from the previous owner-attested SHA `825cd09a...`. No restart, probe retry, access-policy change or secret change.
 - Live Chairman v3 acceptance remains NOT ACCEPTED. After exact current-SHA runtime identity is proven, the only required live test is one owner-initiated Request: isolated Gemini + Cloudflare participants; Groq `openai/gpt-oss-20b` Chairman-only; one round; Bridge OFF; no participant peer-output transfer; both participants SUCCESS; validated Gemini Google `modelVersion`; Chairman SUCCESS; parser READY with complete comparison rows, verbatim excerpts and exactly one quality row per source; same Request/final Round persistence.
 - Production branch direct HEAD verified at `fc8a8599ad54122b373d5f839bf82695770be916`. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged. Strict $0 preserved.
+
+
+---
+
+## 2026-12-18 — PR #345 V3 comparison completeness and PR #346 Runtime Identity trigger correction
+
+**Production branch:** `gitops-v0.4-final`  
+**Production HEAD:** `04e37249fb1261125b459bb1d9b4b3ef26b98496`  
+**PR #345:** MERGED `aabb2f98c98d746982baedd2f42259571a44eb7a`.  
+**PR #346:** MERGED `04e37249fb1261125b459bb1d9b4b3ef26b98496`.  
+**Live Chairman v3 acceptance:** NOT ACCEPTED pending authenticated Runtime Identity for the exact latest Production SHA and one owner-initiated same-Request/final-Round test.
+
+### PR #345 — close READY-with-empty-comparison gap
+- The local V3 parser previously accepted `comparison_matrix=[]` as structurally valid. That could permit a result with source-quality rows but no actual comparison to reach READY.
+- PR #345 adds a fail-closed requirement for at least one comparison row. Every row continues to require a participant record for every issued source and existing coverage/quote validation. Added regression: empty comparison matrix must return `PARTIAL`, never `READY`.
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/345; merge SHA `aabb2f98c98d746982baedd2f42259571a44eb7a`.
+- PR-head AI Council CI #50352843798: SUCCESS — 1,452 passed / 3 skipped; ZIP/SHA PASS. Post-merge AI Council CI #50353417466: SUCCESS — 1,452 passed / 3 skipped. Post-merge HOTFIX164.15 #50353222212, HOTFIX164.16 #50353222167, HOTFIX164.17 #50353222149 and Production status #50353412578: SUCCESS.
+
+### PR #346 — ensure current-source changes trigger live identity check
+- The previous workflow path filters omitted `council_chairman.py` and `providers.py`. PR #345 changed the imported Chairman parser without triggering a new hosted-runtime identity check.
+- PR #344 runtime job #50352197655 began while Production was `fc8a8599...`, then correctly failed closed with `PRODUCTION_HEAD_CHANGED_DURING_PROBE` after PR #345 moved Production to `aabb2f98...`. Its health probe returned HTTP 200; deployed commit/source bundle were NOT_PROVEN. This was a concurrent branch-head change, not evidence of an app outage.
+- PR #346 adds `council_chairman.py` and `providers.py` to both pull_request and push path filters of `.github/workflows/android-native-streamlit-origin.yml`, so those imported runtime-source changes trigger the existing identity workflow.
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/346; merge SHA `04e37249fb1261125b459bb1d9b4b3ef26b98496`.
+- PR-head AI Council CI #50353452646 SUCCESS; Runtime workflow PR shell #50353452557 SUCCESS; live-runtime subjob correctly SKIPPED in pull_request context.
+
+### Exact latest Production SHA verification
+- AI Council CI #50353810757 SUCCESS — 1,452 passed / 3 skipped; release ZIP/SHA verified.
+- HOTFIX164.15 #50353810837 SUCCESS.
+- HOTFIX164.16 #50353810808 SUCCESS.
+- HOTFIX164.17 #50353810801 FAILED on one unrelated flaky test: `tests/test_supabase_mfa.py::test_totp_enrollment_challenge_and_verify_use_fixed_user_auth_routes`; 1,451 passed / 3 skipped / 1 failed. Inspection shows the test's `_jwt()` embeds `int(time.time())` and the assertion regenerates `_jwt()` later instead of comparing to the token originally supplied to the client; crossing a one-second boundary can change the expected token. No application source in PR #345/#346 touches Supabase MFA. No retry was run; record as a test determinism residual, not an application regression.
+- Runtime Identity workflow #50353810834 is IN_PROGRESS on exact Production SHA `04e37249...`, waiting for the hosted Streamlit deployment and source-bundle attestation. Do not claim identity until the workflow finishes with exact commit match, `git_rev_parse_HEAD`, expected UI revision and complete bundle hash.
+
+### Acceptance and safety boundaries
+- After exact Runtime Identity is proven, one owner-initiated live Request only: participant-only prompt from `docs/AI_COUNCIL_CHAIRMAN_V3_LIVE_ACCEPTANCE_PROMPT.md`; Gemini + Cloudflare ordinary participants; Groq `openai/gpt-oss-20b` Chairman-only; one round; Bridge OFF; no peer-output transfer; require both participant SUCCESS, validated Google `modelVersion`, Chairman SUCCESS, parser READY with at least one complete comparison row, exact excerpts and exactly one quality row per source; same Request/final Round persistence.
+- Do not reuse the earlier flawed prompt containing Chairman instructions, do not repeat historical Requests, and do not manually rerun the runtime probe while the current workflow is active.
+- Strict $0 preserved. No provider inference in CI, paid API/fallback/credit, secrets, billing, permissions, Cloudflare/Supabase Production, Android or account configuration changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
