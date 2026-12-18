@@ -657,6 +657,66 @@ def test_chairman_ui_renders_verbatim_evidence_with_each_key_finding():
     assert 'st.markdown(f"> {quote.get(\'excerpt\', \'\')}")' in renderer
 
 
+def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(monkeypatch):
+    class ContainerContext:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+
+    rendered = []
+    monkeypatch.setattr(main.st, "container", lambda **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "subheader", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "markdown", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "warning", lambda value: rendered.append(str(value)))
+
+    chat = {
+        "request_records": [{
+            "request_id": REQUEST_ID,
+            "synthesis": {
+                "chairman": {
+                    "status": "PARTIAL",
+                    "provider": "Groq Cloud",
+                    "model": "openai/gpt-oss-20b",
+                    "domain": "engineering",
+                    "task_type": "comparative_analysis",
+                    "executive_summary": "Comparison is incomplete.",
+                    "assumptions_and_method": "Only source-backed excerpts are accepted.",
+                    "key_findings": [],
+                    "comparison_matrix": [],
+                    "source_quality": [],
+                    "consensus_points": [],
+                    "disagreements": [],
+                    "evidence_assessment": [],
+                    "risks_and_limitations": [],
+                    "uncertainties": [],
+                    "recommendations": [],
+                    "next_steps": [],
+                    "confidence_level": "MODERATE",
+                    "confidence_rationale": "Provider agreement is not independent verification.",
+                    "generation_termination_status": "COMPLETED",
+                    "provider_output_mode": "GROQ_JSON_OBJECT",
+                    "source_manifest": [],
+                    "limitations": [
+                        "Comparison rows must classify every participant and use exact source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
+                        "Key findings contain missing, mismatched or non-verbatim source evidence quotes.",
+                        "NEVER_RENDER_RAW_PROVIDER_TEXT",
+                    ],
+                }
+            },
+        }]
+    }
+
+    main._render_latest_council_chairman(chat)
+    display = "\\n".join(rendered)
+    assert "حالة التحقق المحلي لعقد Chairman v3: PARTIAL" in display
+    assert "Comparison rows must classify every participant" in display
+    assert "Key findings contain missing, mismatched" in display
+    assert "NEVER_RENDER_RAW_PROVIDER_TEXT" not in display
+
+
 def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(monkeypatch):
     seat = type("Seat", (), {
         "key": "groq_cloud", "name": "Groq Cloud", "room_slot": 8,

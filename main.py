@@ -3709,6 +3709,31 @@ def _render_latest_council_chairman(chat: dict) -> None:
             if unsupported:
                 st.warning("أحال رئيس المجلس إلى معرفات مصادر غير صادرة عن التطبيق: " + "، ".join(unsupported))
             if status == "PARTIAL":
+                # Parser limitations are application-owned fixed messages. Render only
+                # this allowlist so provider output or arbitrary persisted text cannot
+                # be surfaced as diagnostic prose.
+                safe_validation_failures = {
+                    "The JSON object is missing required fields or contains unapproved fields.",
+                    "Key findings contain missing, mismatched or non-verbatim source evidence quotes.",
+                    "Comparison rows must classify every participant and use exact source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
+                    "Source-quality assessment must cover every participant and quote incoherent text verbatim.",
+                    "No recognized qualitative confidence level was returned.",
+                    "The chairman output referenced source IDs that were not issued by the application.",
+                    "Every consensus/disagreement statement must cite at least two issued source IDs.",
+                    "Provider generation did not report a normal stop; the structured result is not eligible for READY.",
+                }
+                raw_limitations = chairman.get("limitations")
+                validation_failures = []
+                if isinstance(raw_limitations, list):
+                    for item in raw_limitations:
+                        message = str(item or "").strip()
+                        if message in safe_validation_failures and message not in validation_failures:
+                            validation_failures.append(message)
+                st.caption("حالة التحقق المحلي لعقد Chairman v3: PARTIAL")
+                if validation_failures:
+                    st.markdown("**تفاصيل إخفاق التحقق المحلي**")
+                    for message in validation_failures:
+                        st.warning(message)
                 st.warning("التوليف جزئي أو خالف عقد الإخراج؛ راجع التحفظات قبل الاعتماد.")
         elif status == "UNSTRUCTURED":
             st.warning("وصل رد رئيس المجلس، لكنه لم يطابق البنية المنظمة المطلوبة.")
