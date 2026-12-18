@@ -13513,3 +13513,20 @@ Standalone owner-attested live acceptance report: `evidence/continuation/2026121
 - Current State operational index was updated after this merge; it preserves earlier historical records and adds a scoped PR #335 post-merge acceptance item. It is subordinate to this Baseline and the latest Issue #79 comment.
 
 **Acceptance boundary:** code correction, merge, exact Production source, post-merge automation and public Runtime Identity are PASS. The one post-merge live Gemini + Cloudflare participants / Groq Chairman-only functional request remains NOT RUN / NOT PROVEN; do not report overall functional closure until that same-Request/final-Round result exists.
+
+
+---
+
+## 2026-12-18 — Owner Runtime Identity evidence reconciliation (Production d8c9502)
+
+The authenticated in-app Runtime Identity supplied by the owner is accepted as **PASS** for Production `d8c9502a829bbd3a95986b288db68e98cf9512d6`: source `git_rev_parse_HEAD`, exact observed/display SHA match, complete HOTFIX164.30 source bundle, bundle SHA-256 `658c91129c914ac92be97d80795b9215688501cbe019ceb4401f7072677b5058`, and UI revision `council-main-room-v4-20261216`. HOTFIX123 Release Identity Gate PASS; frozen V22.1 provider identity and V26.3/HOTFIX145 core preserved.
+
+Two prior evidence questions are reconciled:
+1. `public_runtime_probe_module_sha256` belongs to the separate anonymous `ai-council-public-runtime-identity/v1` endpoint, not the authenticated `ai-council-runtime-source-identity/v1` / HOTFIX164.30 attestation. The earlier handoff requirement to expect this field inside the authenticated JSON conflated schemas. Classify the field as NOT APPLICABLE to the owner-attested JSON. The independent anonymous-probe hash remains NOT PROVEN because #50180140653 timed out under the known Streamlit Community Cloud anonymous-access boundary; this is non-blocking for the authenticated owner Runtime Identity PASS. No probe retry or access-policy change.
+2. Process start `2026-12-18 01:40:28 AST` (Linux procfs / PID 248) and app script execution `2026-12-18T11:13:50.505Z` (`14:13:50.505 AST`) are deliberately different events, separated by `12:33:22.505`. The former is OS process birth from `/proc/self/stat` field 22; the latter is assigned at each `main.py::run_app()` script execution/rerun. Source comments and `test_runtime_report_distinguishes_script_execution_from_process_birth` assert the distinction. Classify timestamp evidence PASS / internally consistent; no restart or correction.
+
+Standalone reconciliation report: `evidence/continuation/20261218-runtime-identity-evidence-reconciliation.md`; SHA-256: `85877bd13285c9f9b4033c6b9dcafe812f5f54ca2bf27aab3761064654726976`; sidecar: `evidence/continuation/20261218-runtime-identity-evidence-reconciliation.md.sha256`.
+
+The only remaining live acceptance is one new Chairman v3 request: Gemini + Cloudflare Workers AI as ordinary participants, Groq Cloud `openai/gpt-oss-20b` as Chairman only; same Request/final Round must prove Gemini SUCCESS with validated Google `modelVersion`, Cloudflare SUCCESS, Groq strict-JSON-Schema Chairman COMPLETED using both participant responses, with source-complete comparison rows and evidence-backed `NOT_ADDRESSED` / quality classifications.
+
+G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO; strict $0 remains. No Production source, secrets, configuration, permissions, billing, provider or account settings were changed.
