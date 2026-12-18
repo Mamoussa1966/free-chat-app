@@ -774,7 +774,7 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     }
 
     main._render_latest_council_chairman(chat)
-    display = "\\n".join(rendered)
+    display = "\n".join(rendered)
     assert "حالة التحقق المحلي لعقد Chairman v3: PARTIAL" in display
     assert "Comparison rows must classify every participant" in display
     assert "Key findings contain missing, mismatched" in display
@@ -1284,6 +1284,7 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
             "source_manifest": [{"source_id": "source-1", "provider": "Gemini"}],
             "validation_diagnostics": [
                 {"field": "key_findings", "code": "QUOTE_NOT_VERBATIM", "item_index": 0, "source_slot": 0, "source_id": "source-1"},
+                {"field": "comparison_matrix", "code": "QUOTE_NOT_RELEVANT_TO_ASPECT", "item_index": 1, "source_slot": 1, "source_id": "source-1"},
                 {"field": "secret", "code": "QUOTE_NOT_VERBATIM", "raw": "NEVER_RENDER_THIS"},
                 {"field": "key_findings", "code": "UNTRUSTED_CODE", "raw": "NEVER_RENDER_THIS"},
             ],
@@ -1293,6 +1294,7 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     main._render_latest_council_chairman(chat)
     display = "\n".join(rendered)
     assert "الاقتباس لا يطابق نص المصدر حرفيًا" in display
+    assert "الاقتباس لا يثبت جانب المقارنة المحدد" in display
     assert "source-1" in display
     assert "NEVER_RENDER_THIS" not in display
     assert "UNTRUSTED_CODE" not in display
@@ -1344,9 +1346,9 @@ def test_chairman_quote_handles_resolve_to_exact_source_excerpts_before_v3_valid
 
 def test_chairman_rejects_verbatim_but_wrong_stage_or_unevaluated_comparison_evidence():
     source_text = (
-        "Initial active-material mass: m_initial = 5,000 g = 5.0 kg.\\n"
-        "Added active-material mass: m_added = 6,000 g = 6.0 kg.\\n"
-        "Final active-material mass: m_final = 11,000 g = 11.0 kg.\\n"
+        "Initial active-material mass: m_initial = 5,000 g = 5.0 kg.\n"
+        "Added active-material mass: m_added = 6,000 g = 6.0 kg.\n"
+        "Final active-material mass: m_final = 11,000 g = 11.0 kg.\n"
         "Final active-material concentration: C_final = 11.0 g/L."
     )
     bundle = build_council_chairman_prompt(
@@ -1409,8 +1411,8 @@ def test_chairman_rejects_verbatim_but_wrong_stage_or_unevaluated_comparison_evi
 
 def test_chairman_rejects_heading_only_quote_for_quantitative_comparison():
     source_text = (
-        "Initial active-material mass: m_initial = 5,000 g.\\n"
-        "Final active-material concentration ($C_final$)\\n"
+        "Initial active-material mass: m_initial = 5,000 g.\n"
+        "Final active-material concentration ($C_final$)\n"
         "Final active-material concentration: C_final = 11.0 g/L."
     )
     bundle = build_council_chairman_prompt(
