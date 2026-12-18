@@ -3447,7 +3447,12 @@ def _run_council_chairman(
             outcome["classification"] = str(exc)[:80]
         return outcome
 
-    response_format = build_council_chairman_response_format(prompt_bundle["source_manifest"])
+    try:
+        response_format = build_council_chairman_response_format(prompt_bundle["source_manifest"])
+    except Exception:
+        outcome["status"] = "FAILED"
+        outcome["classification"] = "CHAIRMAN_SCHEMA_CONTRACT_INVALID"
+        return outcome
     outcome.update({
         "provider": str(seat.name or seat.key)[:100],
         "seat_key": chair_key,
