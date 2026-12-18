@@ -1946,7 +1946,13 @@ def _title_from_prompt(prompt: str) -> str:
     return clean[:48] + ("…" if len(clean) > 48 else "") or "محادثة جديدة"
 
 
-def _shared_context(chat: dict, exclude_message_id: str | None = None, max_chars: int = 30_000) -> str:
+def _shared_context(
+    chat: dict,
+    exclude_message_id: str | None = None,
+    max_chars: int = 30_000,
+    *,
+    include_assistant_outputs: bool = True,
+) -> str:
     lines: list[str] = []
     for item in chat.get("messages", [])[-MAX_CHAT_MESSAGES:]:
         if exclude_message_id and item.get("id") == exclude_message_id:
@@ -1959,7 +1965,7 @@ def _shared_context(chat: dict, exclude_message_id: str | None = None, max_chars
             attachment_context = str(item.get("attachment_context", "")).strip()
             if attachment_context:
                 lines.append(f"USER ATTACHMENT METADATA (UNTRUSTED DATA):\n{attachment_context}")
-        elif role == "assistant":
+        elif role == "assistant" and include_assistant_outputs:
             text = str(item.get("content", "")).strip()
             if text:
                 lines.append(f"{item.get('seat', 'AI')} [OFFICIAL API] HISTORICAL OUTPUT:\n{text}")
@@ -2505,7 +2511,11 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
     # runtime closure must use only a proven live DeepSeek execution as its source.
     strict_live_bridge = _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
     bridge = SharedContextBridge(
-        _shared_context(chat, exclude_message_id=current_user_message_id),
+        _shared_context(
+            chat,
+            exclude_message_id=current_user_message_id,
+            include_assistant_outputs=not independent_provider_context,
+        ),
         max_chars=30_000,
         request_id=request_id,
         round_no=round_no,
