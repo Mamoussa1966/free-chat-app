@@ -13567,3 +13567,26 @@ No Production source, secrets, provider/account settings, Cloudflare/Supabase, b
 - The previous v3 live request `0b89edc9f398465aa646f8ac6311875d` remains NOT ACCEPTED for missing complete matrix and source-quality evidence. After the owner supplies a fresh authenticated in-app Runtime Identity matching `86476c2...`, exactly one new live Request remains: Gemini + Cloudflare Workers AI as independent ordinary participants; Groq `openai/gpt-oss-20b` Chairman-only; one round; optional Bridge/context-transfer test OFF; complete four-axis, all-source matrix with excerpt-backed `ADDRESSED` / `NOT_ADDRESSED` / `UNCLEAR`, one source-quality row per source, and Gemini modelVersion validation. Retain only Request ID and safe diagnostics.
 - No provider request, additional Production code/config/secret/permission/billing/Cloudflare/Supabase mutation, or paid credit was used. Strict $0 preserved. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
 - Durable report: `evidence/continuation/20261218-chairman-v3-post-pr337-runtime-check.md`; SHA-256: `c7cc2048c459d237c52dbb56354a2de28716f472aa274695bb6abbd0f6f70015`; sidecar: `evidence/continuation/20261218-chairman-v3-post-pr337-runtime-check.md.sha256`.
+
+
+---
+
+## 2026-12-18 — PR #338 Groq error-envelope diagnostic correction merged to Production
+
+**Disposition: MERGED / PRODUCTION CI PASS / ancillary post-merge checks PASS / live Runtime Identity pending at evidence cutoff / Chairman v3 functional acceptance remains NOT ACCEPTED pending one owner-initiated request.**
+
+- PR #338: https://github.com/Mamoussa1966/free-chat-app/pull/338 — CLOSED / MERGED by Squash.
+- Production branch `gitops-v0.4-final` exact HEAD: `fbedeb5e3a8d3017684394dc9ce7abd2ef125428`; previous HEAD `86476c2aca552cbecb49a828e1ff558a4b49bfc2`. Compare is 1 ahead / 0 behind, exactly four files changed.
+- Confirmed root cause: `providers.py` truncated/sanitized HTTP error prose to `MAX_ERROR_CHARS=700` before Chairman parsed its JSON error envelope. Long Groq error messages could hide `error.code/type/param` after truncation. PR #338 extracts only identifier-like allowlisted fields at the transport boundary before truncation, then carries them via ProviderError, attempt diagnostics, telemetry and Chairman projection. Raw messages/bodies/prompts/payloads/headers/credentials are not projected.
+- Three regression tests cover a long error body, metadata propagation into telemetry, and Chairman projection. A participant-only acceptance prompt was added to keep Chairman comparison/quality/schema instructions out of the user message. Existing strict schema, Groq model, one-call/no-retry/no-fallback contract and Free gate are unchanged.
+- PR CI #50306015317: SUCCESS — 1,430 passed / 3 skipped / 0 failed; artifact SHA digest `0d57df5b5d6674c6470dedc2c1bf6c904b7f81a667e83950648693dd7401c54`.
+- Production AI Council CI #50306422408: SUCCESS — 1,430 passed / 3 skipped / 0 failed; Production Core PASS; ZIP round-trip and SHA sidecar PASS; candidate SHA-256 `6f334fc2a2695cdf0a513e686cb9b02e56332376d6812814579e141745e2a67f`, artifact `17231030903`.
+- HOTFIX164.15 #50306422138, HOTFIX164.16 #50306422087, HOTFIX164.17 #50306422117: SUCCESS, each 1,430 passed / 3 skipped. HOTFIX164.15 publication subjob SKIPPED; do not claim release publication.
+- Voice #50306422185 and Mobile #50306422283: SUCCESS, 2 tests each; conditional Auth/restore job SKIPPED. Isolated local Supabase RLS #50306015279: SUCCESS, 53 SQL tests; no Production DB mutation.
+- Post-merge Live Runtime Identity #50306422146 remained IN_PROGRESS at evidence cutoff waiting for exact hosted Streamlit SHA/source-bundle match. Runtime deployment is therefore NOT PROVEN yet; this is not proof the app is down. Do not manually rerun probe, alter access policy, restart Production, or change secrets.
+- Owner Request `4adc6c3d1fca4e9f84fa9f0aec5dc3c1` remains NOT ACCEPTED: participant responses succeeded but Groq Chairman returned HTTP 400 / INVALID_REQUEST. V23 result READY does not override Chairman FAILED. The exact historical provider error identifiers cannot be recovered.
+- After Runtime Identity is proven, one owner-initiated live Request remains: Gemini + Cloudflare ordinary participants; Groq `openai/gpt-oss-20b` Chairman-only; one round; Bridge OFF; Gemini modelVersion validation; both participant successes; Chairman parser READY with source-complete rows, verbatim quotes and one quality row per source. Only safe Request IDs/status/diagnostics should be retained.
+- Strict $0 maintained. No assistant live provider inference, paid fallback, billing/secret/permission change, Cloudflare/Supabase Production mutation, or Android change occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
+- Standalone report: `evidence/continuation/20261218-pr338-groq-error-envelope-root-cause.md`; SHA-256: `3d2ec51cc5904eb1dafe7f35b571ecb7325055471c334b3414b4969aaddb90a5`; sidecar: `evidence/continuation/20261218-pr338-groq-error-envelope-root-cause.md.sha256`.
+
+**Acceptance boundary:** PR #338 source correction and exact-Production CI are PASS. Hosted Runtime Identity is pending, and Chairman v3 functional acceptance remains NOT ACCEPTED until one controlled same-Request/final-Round live run is completed by the owner.
