@@ -167,6 +167,28 @@ def test_chairman_parser_accepts_valid_structure_and_checks_application_source_i
     assert len(parsed["source_manifest"]) == 2
 
 
+def test_chairman_parser_rejects_empty_comparison_matrix():
+    data = json.loads(_chairman_json())
+    data["comparison_matrix"] = []
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("groq_cloud", "Groq Cloud", "الأولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "الثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["status"] == "PARTIAL"
+    assert any("Comparison rows must classify every participant" in item for item in parsed["limitations"])
+
+
 def test_chairman_parser_marks_unsupported_source_reference_partial():
     data = json.loads(_chairman_json())
     data["evidence_assessment"] = ["هذا غير مثبت [source-99]."]
