@@ -105,6 +105,9 @@ def _bounded_int_env(name: str, default: int, minimum: int, maximum: int) -> int
 
 
 DEFAULT_PROVIDER_TIMEOUT_SECONDS = 25.0
+# The approved single-model Cloudflare seat needs a longer bounded response window.
+# Keep it below the call_seat() hard maximum and do not add any retry/fallback.
+CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS = 90.0
 DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS = 300.0
 REQUEST_TIMEOUT = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 # Bound transport attempts and the full per-seat Free cascade. These are
@@ -2129,11 +2132,20 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         try:
             executed_model = str(model or "").strip()
             attempt_started = time.perf_counter()
-            configured_timeout = (
-                GEMINI_REQUEST_TIMEOUT
-                if seat.key == "gemini" and GEMINI_REQUEST_TIMEOUT is not None
-                else _configured_provider_timeout_seconds()
-            )
+            if seat.key == "gemini" and GEMINI_REQUEST_TIMEOUT is not None:
+                configured_timeout = GEMINI_REQUEST_TIMEOUT
+            elif (
+                seat.key == CLOUDFLARE_WORKERS_AI_KEY
+                and _setting(("COUNCIL_PROVIDER_TIMEOUT_SECONDS",)) is None
+            ):
+                # GLM-4.7-Flash is the only approved Cloudflare model and is
+                # dispatched once (no model cascade or transport retry). Give
+                # that single response a dedicated bounded window instead of
+                # the 25-second default used by the multi-model Gemini cascade.
+                # An explicit owner-wide timeout setting remains authoritative.
+                configured_timeout = CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS
+            else:
+                configured_timeout = _configured_provider_timeout_seconds()
             # Keep a safe initialized value available even when an invalid
             # override is rejected before the effective request timeout is set.
             effective_timeout = configured_timeout
