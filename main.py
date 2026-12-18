@@ -3335,6 +3335,18 @@ def _safe_chairman_provider_attempt_diagnostics(
                 and not re.search(r"(?i)(?:gsk_|sk-|xai-|AIza|bearer|api[_ -]?key|token|secret|password)", value)
             ):
                 safe[f"provider_error_{field}"] = value
+        request_id = str(row.get("provider_error_request_id") or "").strip()
+        if re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", request_id):
+            safe["provider_error_request_id"] = request_id
+        failed_present = str(row.get("provider_error_failed_generation_present") or "").lower()
+        if failed_present in {"true", "false"}:
+            safe["provider_error_failed_generation_present"] = failed_present
+        failed_chars = str(row.get("provider_error_failed_generation_chars") or "")
+        if re.fullmatch(r"[0-9]{1,7}", failed_chars):
+            safe["provider_error_failed_generation_chars"] = failed_chars
+        failed_hash = str(row.get("provider_error_failed_generation_sha256") or "").lower()
+        if re.fullmatch(r"[0-9a-f]{64}", failed_hash):
+            safe["provider_error_failed_generation_sha256"] = failed_hash
         safe_rows.append(safe)
     return safe_rows
 
@@ -3708,7 +3720,11 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     ]
                     if attempt.get("failure_code"):
                         details.append(f"failure_code={attempt['failure_code']}")
-                    for key in ("provider_error_type", "provider_error_code", "provider_error_param"):
+                    for key in (
+                        "provider_error_type", "provider_error_code", "provider_error_param",
+                        "provider_error_request_id", "provider_error_failed_generation_present",
+                        "provider_error_failed_generation_chars", "provider_error_failed_generation_sha256",
+                    ):
                         if attempt.get(key):
                             details.append(f"{key}={attempt[key]}")
                     st.caption(" · ".join(details))
