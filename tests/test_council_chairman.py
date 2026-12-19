@@ -487,7 +487,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     })()
     monkeypatch.setattr(main, "get_seats", lambda: [seat])
     monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
-    groq_candidates = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b")
+    groq_candidates = ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
     monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: groq_candidates)
     monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
 
@@ -519,7 +519,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
         ("gemini", "cloudflare_workers_ai"),
         "groq_cloud",
         {"groq_cloud": "test-credential"},
-        {"groq_cloud": ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b")},
+        {"groq_cloud": ("openai/gpt-oss-120b", "openai/gpt-oss-20b")},
         None,
     )
 
@@ -527,7 +527,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     args, kwargs = calls[0]
     assert args[0] is seat
     assert args[3] == 1
-    assert kwargs["model_candidates"] == ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b")
+    assert kwargs["model_candidates"] == ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
     assert kwargs["request_id"] == REQUEST_ID
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
@@ -552,7 +552,6 @@ def test_groq_chairman_allowlist_contains_only_free_strict_schema_models():
     assert set(main._chairman_engine_supported_models(providers.GROQ_CLOUD_SEAT)) == {
         "openai/gpt-oss-20b",
         "openai/gpt-oss-120b",
-        "qwen/qwen3.8-27b",
     }
 
 
@@ -758,7 +757,7 @@ def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
     assert 'if _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
-    assert '"qwen/qwen3.8-27b"' in source
+    assert '"qwen/qwen3.8-27b"' not in source
     assert "طلب واحد مع انتقال مجاني بين نماذج Gemini عند الفشل" in source
     assert "لا يستخدم بديلًا مدفوعًا أو Local Engine" in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
