@@ -1886,7 +1886,7 @@ def parse_council_chairman_output(
     values_valid = values_valid and source_quality_valid
     if not source_quality_valid:
         result["limitations"].append(
-            "Each supplied source-quality assessment must refer to an issued source and quote incoherent text verbatim; omitted assessments are not inferred."
+            "Source-quality assessment: each supplied row must refer to an issued source and quote incoherent text verbatim; omitted assessments are not inferred."
         )
 
     confidence = str(data.get("confidence_level") or "").strip().upper()
