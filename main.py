@@ -104,7 +104,8 @@ MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 300.0
 # Chairman runs after participant execution and owns a finite, separate budget.
-# The one-call contract remains unchanged; no retries or provider fallback are added.
+# Gemini may advance only through the verified Free model allowlist; no same-model
+# transport retry, paid fallback, or Local Engine fallback is permitted.
 CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 180.0
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
@@ -3394,7 +3395,7 @@ def _run_council_chairman(
     deadline: float | None,
     bridge_controls: list[tuple[str, str]] | None = None,
 ) -> dict:
-    """Run at most one zero-cost, single-model Chairman pass inside the same Request."""
+    """Run one Chairman dispatch; Gemini may cascade through verified Free models only."""
     outcome = {
         "schema": "ai-council-chairman/v3",
         "status": "NOT_RUN",
