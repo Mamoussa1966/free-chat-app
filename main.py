@@ -3907,6 +3907,10 @@ def _render_latest_council_chairman(chat: dict) -> None:
             .st-key-chairman-report li,
             .st-key-chairman-report span {{
                 color: {chairman_colors["text"]} !important;
+                opacity: 1 !important;
+            }}
+            .st-key-chairman-report * {{
+                opacity: 1 !important;
             }}
             .st-key-chairman-report h1,
             .st-key-chairman-report h2,
