@@ -1580,17 +1580,19 @@ def _cloudflare_structured_error(data: dict) -> ProviderError | None:
     return ProviderError(f"{message}{code_suffix}", 200, internal)
 
 
-def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str], timeout: Optional[float] = REQUEST_TIMEOUT, attachments: Optional[list[dict]] = None, deadline: Optional[float] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None) -> str:
+def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str], timeout: Optional[float] = REQUEST_TIMEOUT, attachments: Optional[list[dict]] = None, deadline: Optional[float] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, thinking_level: Optional[str] = None) -> str:
     _RUNTIME_ATTESTATION_LOCAL.value = {}
     key = (credential or "").strip()
     if not key:
         raise ProviderError("no official credential configured", error_class="not_configured")
     model = str(model or "").strip()
-    structured_mode = any(value is not None for value in (response_format, max_output_tokens, reasoning_effort))
+    structured_mode = any(value is not None for value in (response_format, max_output_tokens, reasoning_effort, thinking_level))
     if structured_mode:
         if seat.key == GROQ_CLOUD_KEY:
             if reasoning_effort is not None and str(reasoning_effort).strip().lower() not in {"low", "medium", "high"}:
                 raise ProviderError("invalid Groq reasoning effort", error_class="configuration")
+            if thinking_level is not None:
+                raise ProviderError("Gemini thinking level cannot be sent to Groq", error_class="configuration")
         elif seat.key == "gemini":
             if (
                 not isinstance(response_format, dict)
@@ -1599,8 +1601,12 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 or not isinstance(response_format.get("schema"), dict)
                 or str(response_format["schema"].get("type") or "").lower() != "object"
                 or reasoning_effort is not None
+                or (
+                    thinking_level is not None
+                    and str(thinking_level).strip().lower() not in {"low", "medium", "high"}
+                )
             ):
-                raise ProviderError("Gemini Chairman requires its approved JSON Schema contract", error_class="configuration")
+                raise ProviderError("Gemini Chairman requires its approved JSON Schema and supported thinking level", error_class="configuration")
             if model not in GEMINI_ZERO_COST_MODEL_ALLOWLIST or not gemini_free_tier_is_confirmed(api_key=key):
                 raise ProviderError("Gemini Chairman is blocked without the exact Free Tier model/key attestation", error_class="configuration")
         else:
@@ -1651,9 +1657,13 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 token_limit = int(max_output_tokens)
             except (TypeError, ValueError):
                 raise ProviderError("invalid Gemini structured output token limit", error_class="configuration")
-            if not 128 <= token_limit <= 8192:
-                raise ProviderError("Gemini structured output token limit is outside the safe bound", error_class="configuration")
+            if not 128 <= token_limit <= 65536:
+                raise ProviderError("Gemini structured output token limit is outside the documented 128..65536 bound", error_class="configuration")
         generation_config = {"maxOutputTokens": token_limit}
+        if thinking_level is not None:
+            generation_config["thinkingConfig"] = {
+                "thinkingLevel": str(thinking_level).strip().upper()
+            }
         if response_format is not None:
             schema = response_format.get("schema") if isinstance(response_format, dict) else None
             try:
@@ -2175,7 +2185,7 @@ def _validate_provider_output_schema(seat: Seat, result: dict, expected_model: s
         raise ProviderError("provider output attempted_models is invalid", error_class="invalid_response")
 
 
-def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, request_timeout_seconds: Optional[float] = None) -> dict:
+def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, request_timeout_seconds: Optional[float] = None, thinking_level: Optional[str] = None) -> dict:
     del local_fallback
     forbidden_bridge_values = tuple(str(v) for v in (forbidden_bridge_values or ()) if str(v))
     # HOTFIX160: Bridge values are never allowed to cross the provider boundary.
@@ -2348,7 +2358,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 )
             chairman_prompt = any(
                 value is not None
-                for value in (response_format, max_output_tokens, reasoning_effort)
+                for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
             )
             provider_prompt = _prompt(
                 user_prompt,
@@ -2365,11 +2375,12 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             structured_options = {}
             structured_requested = any(
                 value is not None
-                for value in (response_format, max_output_tokens, reasoning_effort)
+                for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
             )
             if structured_requested:
                 if seat.key == GROQ_CLOUD_KEY:
-                    pass
+                    if thinking_level is not None:
+                        raise ProviderError("Gemini thinking level cannot be sent to Groq", error_class="configuration")
                 elif seat.key == "gemini":
                     if (
                         not isinstance(response_format, dict)
@@ -2378,6 +2389,10 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                         or not isinstance(response_format.get("schema"), dict)
                         or max_output_tokens is None
                         or reasoning_effort is not None
+                        or (
+                            thinking_level is not None
+                            and str(thinking_level).strip().lower() not in {"low", "medium", "high"}
+                        )
                     ):
                         raise ProviderError(
                             "Gemini Chairman requires its approved JSON Schema contract",
@@ -2392,6 +2407,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     "response_format": response_format,
                     "max_output_tokens": max_output_tokens,
                     "reasoning_effort": reasoning_effort,
+                    "thinking_level": thinking_level,
                 }
             if deadline is None:
                 # Normal provider calls retain the historical adapter argument seam.
