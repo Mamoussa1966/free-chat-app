@@ -14805,3 +14805,47 @@ The owner supplied the in-app Runtime Identity report after PR #381 deployment.
 - No login, conversation access, prompt submission, Send action, or provider inference occurred. No deployment, Reboot, hosting configuration, Secret, account, billing, Cloudflare, or Supabase setting was changed by the workflow.
 - This anonymous check is complete; do not rerun the same 9-minute probe without a material technical change. The next acceptable identity proof is a fresh owner-authenticated in-app Runtime Identity report generated from the live app, and it must show exact commit `59debfa3530f016c91988db8cb82591bdd2d1823`, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`, `Runtime Match=True`, public probe PASS, complete source bundle, and valid source/probe SHA-256 values.
 - Until that proof exists, do not send a new provider inference request. After exact identity PASS, run at most one new Request using the recovered original `AI Council — Chairman v3 Live Acceptance Test` prompt, with Gemini and Cloudflare Workers AI as independent participants and Groq Cloud as Chairman, one Round, peer-to-peer sharing OFF. The old Request ID `4adc6c3d1fca4e9f84fa9f0aec5dc3c1` must never be reused.
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #386 Cloudflare Workers AI completion truncation fix (2026-12-20)
+
+### Live root cause evidence
+- Owner-supplied Request: `534ca82efcd74b8097923f42490ab4f3`, Round 1.
+- Cloudflare Workers AI model: `@cf/zai-org/glm-4.7-flash`.
+- Provider transport returned HTTP 200 after 17.351 seconds, but the saved attempt classification was `API_ERROR`, failure code `provider_output_truncated`, and cascade action STOP. The response was not accepted as a successful source and was not forwarded as valid participant output.
+- Current provider adapter had been sending the generic ordinary-participant output limit `MAX_OUTPUT_TOKENS=2400` through the correct Cloudflare `max_completion_tokens` request field.
+- The existing adapter preserved Cloudflare `choices[0].finish_reason`; the production rejection gate maps `length` / `max_tokens` to `provider_output_truncated`. The fail-closed gate was correct and remains unchanged. This is a completion-budget exhaustion, not a transport, authentication, endpoint, or account-plan error.
+- The same Request had Gemini's own successful participant response, but Cloudflare did not produce a usable source. Chairman was correctly BLOCKED because the required number of distinct successful participant seats was not met. No READY result is claimed.
+
+### PR #386 — implemented and merged
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/386
+- Base Production SHA before merge: `59debfa3530f016c91988db8cb82591bdd2d1823`.
+- Exact PR head: `869fe97917f8997636961041b1abba1b8e2cd6b0`.
+- Squash merge / new Production `gitops-v0.4-final` SHA: `4c92e68892e40606c433b47edc17827a1033a683`; GitHub latest commit search and PR merge metadata confirmed this exact SHA as the branch head.
+- Only `providers.py` and `tests/test_cloudflare_workers_ai_policy.py` were changed.
+- Added dedicated `CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS`, default 4096 and bounded 128–4096. Cloudflare now sends this cap in `max_completion_tokens`. The shared `MAX_OUTPUT_TOKENS` default remains 2400 for other ordinary providers.
+- Kept exact Cloudflare model allowlist, official endpoint, existing Workers Free/account-bound zero-cost gate, `enable_thinking=false`, `rejectIfBusy=true`, dedicated 90-second bounded timeout, one model attempt, and zero retries/fallbacks.
+- Kept the `finish_reason=length|max_tokens` rejection intact. A response that is still truncated at the new cap remains FAILED; no partial text is reclassified as SUCCESS.
+- Added regression assertions that Cloudflare uses its dedicated 4096-token budget while the shared provider budget remains 2400.
+
+### Exact PR-head CI
+- PR AI Council CI run [50554391294](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50554391294): SUCCESS; two complete regression executions, each `1536 passed, 3 skipped`; HOTFIX164.30 release identity PASS; release ZIP and SHA-256 sidecar/round-trip checks PASS; artifact ID `17336253787`, digest `84aea911c4d52b8bad82e5982764c08739c800f4c09aeb1b5e02ff7cb0fb7835`.
+- PR Runtime shell workflow [50554391292](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50554391292): SUCCESS for the public Streamlit app shell. The deployed-production-SHA comparison was correctly skipped on a PR head.
+- Push AI Council CI [50554375337](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50554375337): SUCCESS; this required status check completed before merge.
+- PR was squash-merged only after the required checks passed; GitHub's protected-branch rule initially rejected merge while the push CI was still in progress. No rule bypass was used.
+
+### Post-merge Production gates
+- Production AI Council CI [50554604961](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50554604961): SUCCESS on Production SHA `4c92e68892e40606c433b47edc17827a1033a683`; two full regression executions each `1536 passed, 3 skipped`; HOTFIX164.30 release identity PASS; candidate ZIP and checksum/round-trip PASS. Candidate SHA-256 `83abc5b72b27c8fe97c76a0b6214876bdb5e7d038f79b9e5a7f78365252aa403`; artifact ID `17335923523`; uploaded artifact ZIP digest `2f86ca29209e5d6a03be41b8b8691574c4e42d0149741ded15779547fc9ac345`.
+- HOTFIX164.15 [50554605043](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50554605043): SUCCESS; two full regression executions each `1536 passed, 3 skipped`; Production Core and version contract PASS. Its publish-only child job was intentionally SKIPPED by the existing final-closure condition.
+- HOTFIX164.16 [50554605050](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50554605050): SUCCESS; two full regression executions each `1536 passed, 3 skipped`; version contract, scope guards, release ZIP and SHA-256 round-trip PASS.
+- HOTFIX164.17 [50554605108](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50554605108): SUCCESS; two full regression executions each `1536 passed, 3 skipped`; Production Core, version contract, scope guards and ZIP round-trip PASS.
+- Post-merge Runtime Identity workflow [50554605017](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50554605017) was still IN_PROGRESS at the anonymous live Streamlit deployment / Git HEAD / source-bundle verification step at this update. Do not infer the new app runtime is deployed solely from merge or green CI.
+- Previously owner-supplied in-app Runtime Identity PASS proves only the pre-merge SHA `59debfa3530f016c91988db8cb82591bdd2d1823`. It must not be reused for `4c92e68892e40606c433b47edc17827a1033a683`. Require a fresh owner-authenticated in-app Runtime Identity report bound to the new exact Production SHA, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/matches attestation, and complete source bundle with valid SHA-256 values before the next provider inference.
+
+### Operational scope and safety
+- No provider inference request was made by PR CI or post-merge CI. The only live Request referenced above is the owner-supplied failed Request `534ca82...`.
+- No Streamlit manual Reboot was invoked.
+- No Cloudflare Worker source/configuration/build, Cloudflare account settings, credentials, API tokens, secrets, quotas, billing, provider permissions, Supabase Production, production data, or Android/APK was changed.
+- The fix changes only the Cloudflare Workers AI participant completion budget in the app's provider adapter. Strict `$0`, existing Free eligibility, no Local Engine, no Paid fallback, one model/attempt, and fail-closed truncation checks remain in force.
