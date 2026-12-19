@@ -3653,7 +3653,11 @@ def _run_council_chairman(
         "call_contract": (
             "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
             if chair_key == "gemini"
-            else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+            else (
+                "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GROQ_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+                if chair_key == "groq_cloud"
+                else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+            )
         ),
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
         "provider_output_mode": str(
