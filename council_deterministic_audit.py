@@ -565,24 +565,45 @@ def _audit_interest_case(number: int, heading: str, task: str, source_id: str, a
 
 def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str, answer: str) -> dict | None:
     normalized_task = _norm(task)
-    required_operations = (
-        "copy.copy(original)",
-        "copy.deepcopy(original)",
-        'shallow["items"].append(3)',
-        'shallow["meta"]["active"] = false',
+    compact_task = re.sub(r"\s+", "", normalized_task).replace("'", '"')
+    original_numbers_variant = all(
+        marker in compact_task
+        for marker in (
+            "copy.copy(original)",
+            "copy.deepcopy(original)",
+            'original["numbers"].append(4)',
+            'original["nested"]["b"].append(40)',
+        )
     )
-    if not all(_norm(item) in normalized_task for item in required_operations):
+    original_items_variant = all(
+        _norm(item) in normalized_task
+        for item in (
+            "copy.copy(original)",
+            "copy.deepcopy(original)",
+            'shallow["items"].append(3)',
+            'shallow["meta"]["active"] = false',
+        )
+    )
+    if not (original_numbers_variant or original_items_variant):
         return None
 
     raw_lines = str(answer or "").splitlines()
     lines = [_norm(_clean_answer_line(line)) for line in raw_lines]
     checks: dict[str, bool] = {}
     contradictions: list[str] = []
-    expected_states = {
-        "original": {"items": [1, 2, 3], "meta": {"active": False}},
-        "shallow": {"items": [1, 2, 3], "meta": {"active": False}},
-        "deep": {"items": [1, 2], "meta": {"active": True}},
-    }
+    expected_states = (
+        {
+            "original": {"numbers": [1, 2, 3, 4], "nested": {"a": 10, "b": [20, 30, 40]}},
+            "shallow": {"numbers": [1, 2, 3, 4], "nested": {"a": 10, "b": [20, 30, 40]}},
+            "deep": {"numbers": [1, 2, 3], "nested": {"a": 10, "b": [20, 30]}},
+        }
+        if original_numbers_variant else
+        {
+            "original": {"items": [1, 2, 3], "meta": {"active": False}},
+            "shallow": {"items": [1, 2, 3], "meta": {"active": False}},
+            "deep": {"items": [1, 2], "meta": {"active": True}},
+        }
+    )
 
     def _literal_after(line_index: int) -> dict | None:
         # Provider table rows may put a Python repr or JSON object after an Arabic
@@ -669,30 +690,45 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
 
     identity_values: dict[str, bool] = {}
     for line in lines:
-        if not line:
+        if not line or "shallow" not in line and "deep" not in line:
             continue
         shallow_original = (
-            "shallow" in line
-            and "original" in line
+            "shallow" in line and "original" in line
             and ("نفس" in line or re.search(r"\bshallow\s+is\s+original\b", line))
-            and "items" not in line
+            and not any(key in line for key in ("items", "numbers", "nested"))
         )
         shallow_items = (
-            "shallow" in line
-            and "original" in line
-            and "items" in line
+            "shallow" in line and "original" in line and "items" in line
             and ("نفس" in line or re.search(r"\bshallow\s*\[", line))
         )
         deep_items = (
-            "deep" in line
-            and "original" in line
-            and "items" in line
+            "deep" in line and "original" in line and "items" in line
+            and ("نفس" in line or re.search(r"\bdeep\s*\[", line))
+        )
+        shallow_numbers = (
+            "shallow" in line and "original" in line and "numbers" in line
+            and ("نفس" in line or re.search(r"\bshallow\s*\[", line))
+        )
+        deep_numbers = (
+            "deep" in line and "original" in line and "numbers" in line
+            and ("نفس" in line or re.search(r"\bdeep\s*\[", line))
+        )
+        shallow_nested_b = (
+            "shallow" in line and "original" in line and "nested" in line and "b" in line
+            and ("نفس" in line or re.search(r"\bshallow\s*\[", line))
+        )
+        deep_nested_b = (
+            "deep" in line and "original" in line and "nested" in line and "b" in line
             and ("نفس" in line or re.search(r"\bdeep\s*\[", line))
         )
         relation_key = (
             "shallow_is_original" if shallow_original else
             "shallow_items_shared" if shallow_items else
             "deep_items_not_shared" if deep_items else
+            "shallow_numbers_shared" if shallow_numbers else
+            "deep_numbers_not_shared" if deep_numbers else
+            "shallow_nested_b_shared" if shallow_nested_b else
+            "deep_nested_b_not_shared" if deep_nested_b else
             ""
         )
         if relation_key:
@@ -700,11 +736,21 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
             if value is not None:
                 identity_values[relation_key] = value
 
-    expected_identity = {
-        "shallow_is_original": False,
-        "shallow_items_shared": True,
-        "deep_items_not_shared": False,
-    }
+    expected_identity = (
+        {
+            "shallow_is_original": False,
+            "shallow_numbers_shared": True,
+            "shallow_nested_b_shared": True,
+            "deep_numbers_not_shared": False,
+            "deep_nested_b_not_shared": False,
+        }
+        if original_numbers_variant else
+        {
+            "shallow_is_original": False,
+            "shallow_items_shared": True,
+            "deep_items_not_shared": False,
+        }
+    )
     for key, expected in expected_identity.items():
         observed = identity_values.get(key)
         checks[key] = observed is expected
