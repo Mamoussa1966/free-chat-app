@@ -14604,3 +14604,55 @@ The owner supplied the in-app Runtime Identity report after PR #381 deployment.
 **Separate anonymous workflow result:** Runtime Identity workflow `50535042845` ended with `TimeoutError` after 19 attempts. Its anonymous browser health probe returned HTTP 200 but could not retrieve public runtime identity fields; it reported `runtime_commit=NOT_PROVEN`, `source_bundle_complete=false`, and `failure_code=TimeoutError`. This is an anonymous-observation limitation, not evidence of a commit mismatch. Do not override the owner-supplied in-app attestation with this timeout. Keep both evidence records distinct.
 
 **Next controlled live acceptance:** Run exactly one comparison Request with one round; select Groq Cloud and Cloudflare Workers AI as the two independent participant seats; enable final Chairman synthesis (Gemini Chairman); do not select Gemini as a normal participant; leave peer-to-peer advanced context sharing disabled. Reuse the exact prior coastal-corrosion prompt so the new HIGH-thinking Chairman can be compared to Request `24377c130e61483ab5b7e03b1db91f5a` without changing the task variable. Retain all source-local quote and READY/PARTIAL validation gates; do not treat provider agreement as proof. No request is sent by CI.
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #382 Chairman 15-minute / 32,000-token capacity (2026-12-19)
+
+**Production merge**
+- PR #382: https://github.com/Mamoussa1966/free-chat-app/pull/382
+- Final PR head: `e972ae36183a073845d44fe7c2a6aa455c13ed43`
+- Squash merge completed: 2026-12-19 20:52:02 UTC.
+- Production branch `gitops-v0.4-final` HEAD: `6c2ca5e029ecf00834c84a6b78df1bf10c423481`.
+- Four files changed: `main.py`, `providers.py`, `council_chairman.py`, `tests/test_council_chairman.py`.
+
+**Implemented Chairman-only capacity**
+- `CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 900` (15 minutes).
+- Gemini Chairman structured output budget is now `maxOutputTokens=32000`; Gemini Chairman continues to use `thinkingLevel=HIGH`.
+- Structured Chairman calls now receive a dedicated 900-second provider-seat budget; the generic 300-second participant-seat budget no longer silently clips Chairman to five minutes.
+- The 900-second limit is preserved by transport timeout validation, elapsed-time telemetry, failure latency diagnostics and the persisted Chairman outcome metadata.
+- Gemini Chairman's bounded provider-response cap and local parse cap are 200,000 characters; Chairman per-field sanitization cap is 12,000 characters.
+- Ordinary participant response cap remains 40,000 characters and ordinary provider seat budget remains 300 seconds. Groq Chairman remains at 8,192 output tokens and existing `reasoning_effort=medium`.
+- No change to the exact Free-tier key/model attestation, allowlist, Gemini verified-Free cascade, executed-model identity validation, no-retry/no-paid-fallback rules, isolated participant context, source-local quote validation or READY/PARTIAL gates.
+- No billing, credentials/secrets, quotas, Cloudflare, Supabase production settings/data, hosting settings, or account permissions changed. CI performed no model inference or provider API requests.
+
+**Exact PR-head validation**
+- Push AI Council CI run [50537938181](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50537938181): SUCCESS.
+- PR AI Council CI run [50537942056](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50537942056): SUCCESS; two full regression executions each recorded `1534 passed, 3 skipped`; Production Core and release ZIP/checksum round-trip validation PASS.
+- PR Supabase RLS run [50537942116](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50537942116): SUCCESS; isolated local database startup, migrations, PostgreSQL RLS tests and cleanup all completed.
+- PR Mobile UI [50537942053](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50537942053): SUCCESS.
+- PR Voice virtual microphone [50537942097](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50537942097): SUCCESS.
+- PR Live Runtime Acceptance [50537942034](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50537942034): SUCCESS; its production-SHA comparison was SKIPPED on the non-production PR head by workflow design.
+- Dependabot compatibility [50537942091](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50537942091): SKIPPED by configured condition, not a failure.
+- First CI attempt exposed only a brittle test requiring exact floating-point equality to 45.0 seconds; the assertion was corrected to a bounded interval. Final exact-head CI passed.
+
+**Post-merge checks on Production SHA `6c2ca5e029ecf00834c84a6b78df1bf10c423481`**
+- AI Council CI [50538307154](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50538307154): SUCCESS; release candidate SHA-256 `ee7b5f4756da4c0c6579d8a25d4f58de52d83a34255de484b00d29abbc55df47`; uploaded artifact ID `17329602832`, uploaded ZIP SHA-256 `1cb0057ac28494afa64274375b0681cbd3c7ae981969c31a6439cffee5ba61ed`.
+- HOTFIX164.17 [50538307159](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50538307159): SUCCESS; two regression runs each `1534 passed, 3 skipped`; Production Core, version contract, scope guards and ZIP round-trip PASS; artifact ID `17330127596`.
+- HOTFIX164.16 [50538307150](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50538307150): SUCCESS; two regression runs each `1534 passed, 3 skipped`; Production Core, version contract, scope guards and ZIP round-trip PASS; artifact ID `17330281287`.
+- HOTFIX164.15 [50538307153](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50538307153): SUCCESS; two regression runs each `1534 passed, 3 skipped`; Context + Transaction Guard, Secret Redaction, Production Core and frozen V22.1 provider version contract PASS. Publish-only child step was intentionally SKIPPED.
+- Mobile UI [50538307197](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50538307197): SUCCESS.
+- Voice virtual microphone [50538307128](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50538307128): SUCCESS.
+
+**Live hosted Runtime identity remains separate**
+- Production source HEAD is verified by GitHub as `6c2ca5e029ecf00834c84a6b78df1bf10c423481`; post-merge Runtime Identity workflow [50538307206](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50538307206) was still IN_PROGRESS at this checkpoint, in its wait for the hosted Streamlit app to expose live Git HEAD and complete source-bundle attestation.
+- The previous owner-provided in-app Runtime Identity report proves only the prior Production SHA `7c6836ee0ce72ac8337aa5d89c6b40415888bc4a`; it is historical evidence and must not be reused as proof for `6c2ca5e...`.
+- Do not infer live Streamlit deployment from merge or successful CI. Require the live report for exact SHA `6c2ca5e...`, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/matches attestation, and `source_bundle_complete=true`. If anonymous inspection times out, retain it as a separate visibility limitation, not a SHA mismatch; the owner in-app report remains the preferred evidence.
+- No Streamlit Reboot was invoked; user preference is to reboot manually only when explicitly chosen.
+
+**Next controlled live acceptance after exact Runtime identity proof**
+- Run one Request only, one Round, select Groq Cloud and Cloudflare Workers AI as the independent participants, enable Gemini Chairman synthesis, do not select Gemini as a normal participant, and leave advanced peer-to-peer sharing OFF.
+- Reuse the exact prior coastal-corrosion prompt and retain source-local quote validation, independent technical scrutiny and READY/PARTIAL requirements. Do not rerun after a partial/timeout before inspecting diagnostics and root cause.
+- No provider Request was dispatched by this code/CI workflow.
+
