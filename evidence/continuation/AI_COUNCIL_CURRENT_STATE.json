@@ -9,7 +9,7 @@
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "085b55c36047ec900aec6667c3a866f0de78e5e3",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": null,
+    "latest_issue_comment_before_this_snapshot": 7862500443,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -69,7 +69,7 @@
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
     "continuity_protocol_blob_sha": "25b1ea9d82d498d2ece279f16c28299558fbbcc8",
-    "latest_issue_79_comment_id": 7855635716,
+    "latest_issue_79_comment_id": 7862500443,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md",
     "report_sha256": "fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266",
@@ -1905,7 +1905,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7855010770,
+  "latest_issue_79_comment_id": 7862500443,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3519,7 +3519,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7854021954,
+  "latest_issue_comment_id": 7862500443,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4131,9 +4131,9 @@
     "reopen_only_if_owner_explicitly_requests": true
   },
   "latest_issue_79_checkpoint": {
-    "comment_id": 7814083931,
-    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7814083931",
-    "disposition": "PR #328 functional handoff AND authenticated Runtime Identity CLOSED/PASS"
+    "comment_id": 7862500443,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7862500443",
+    "scope": "PR #356 provider output truncation diagnostic correction; exact post-merge checks PASS; live Runtime Identity pending."
   },
   "runtime_owner_attestation_after_pr197": {
     "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5095,7 +5095,7 @@
     "runtime_workflow_run_id": 50180140653,
     "runtime_workflow_result": "FAILURE_TIMEOUT_19_ATTEMPTS_HEALTH_200_IDENTITY_NOT_PROVEN"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7854021954",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7862500443",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5214,7 +5214,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855010770",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7862500443",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -6977,7 +6977,7 @@
     }
   },
   "latest_issue_79_comment_before_snapshot": 7854021954,
-  "latest_evidence_sync_commit": "48940ef007e8b35c020e23b5db6af7a90b997cfe",
+  "latest_evidence_sync_commit": "6e41970da9e33b95ca32a9d9a7fa13af9aee18cc",
   "latest_governance_issue_comment_id": 7792486080,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
   "weekly_roadmap_report": {
@@ -7682,8 +7682,8 @@
     "assistant_provider_api_calls": 0,
     "paid_operations": 0
   },
-  "latest_synchronized_issue_79_comment_id": 7854021954,
-  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7854021954",
+  "latest_synchronized_issue_79_comment_id": 7862500443,
+  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7862500443",
   "safe_provider_attempt_diagnostics_pr319_20261217": {
     "status": "MERGED_PRODUCTION_CI_PASS",
     "pr": 319,
@@ -8189,7 +8189,7 @@
   "assistant_provider_api_calls": 0,
   "manual_workflow_dispatches_or_reruns": 0,
   "latest_baseline_blob_sha": "085b55c36047ec900aec6667c3a866f0de78e5e3",
-  "evidence_branch_head_before_current_state_write": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
+  "evidence_branch_head_before_current_state_write": "6e41970da9e33b95ca32a9d9a7fa13af9aee18cc",
   "owner_runtime_attestation_after_pr326_20261217": {
     "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
     "runtime_checkout_sha": "3f495e3edb309812a779637c0c1435e32c7d4a01",
@@ -10174,7 +10174,7 @@
   "latest_user_handoff_comment_id": 7824474124,
   "latest_sha_typo_correction_comment_id": 7824480666,
   "latest_baseline_blob_sha_after_final_issue_sync": "d83a22e6e4d423feb4bf6e1e955b06f36f9a95f3",
-  "baseline_final_issue_sync_commit": "56fb0fc7ebc21e61a94698dfe51b6d557e0fa8e3",
+  "baseline_final_issue_sync_commit": "c261086c3ad6ec65ea12c4e73d6dbcc13c680923",
   "pr350_chairman_quote_handles_20261218": {
     "issue_comment_id": 7851734700,
     "merge_sha": "38fb250e929cebb1c7d3a75adaa8d74bad4e90c9",
@@ -10667,5 +10667,6 @@
     "strict_zero_dollar": true,
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "owner_release_decision": "PUBLIC BETA — GO"
-  }
+  },
+  "continuity_protocol_final_issue_sync_commit": "3dba37647a9186b7956cdf5cab33901f8b858285"
 }
