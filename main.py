@@ -3235,7 +3235,11 @@ def _durable_round_checkpoint(
 # Google documents structured output for these Gemini 3 models; the runtime
 # Free-Tier gate remains mandatory for every attempted model.
 CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
-    "groq_cloud": frozenset({"openai/gpt-oss-20b"}),
+    "groq_cloud": frozenset({
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b",
+    }),
     "gemini": frozenset({
         "gemini-3.8-flash",
         "gemini-3.7-flash",
@@ -3512,7 +3516,7 @@ def _run_council_chairman(
         "provider_schema_mode": (
             "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
             if chair_key == "gemini"
-            else "GROQ_JSON_OBJECT_LOCAL_V3_VALIDATION"
+            else "GROQ_JSON_SCHEMA_LOCAL_V3_VALIDATION"
         ),
     })
     forbidden_values = tuple(
@@ -3651,12 +3655,12 @@ def _run_council_chairman(
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
         "provider_output_mode": str(
             (response or {}).get("provider_output_mode")
-            or ("GEMINI_JSON_SCHEMA" if chair_key == "gemini" else "GROQ_JSON_OBJECT")
+            or ("GEMINI_JSON_SCHEMA" if chair_key == "gemini" else "GROQ_JSON_SCHEMA")
         ),
         "provider_schema_mode": (
             "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
             if chair_key == "gemini"
-            else "GROQ_JSON_OBJECT_LOCAL_V3_VALIDATION"
+            else "GROQ_JSON_SCHEMA_LOCAL_V3_VALIDATION"
         ),
         "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
         "execution_timeout_seconds": CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
