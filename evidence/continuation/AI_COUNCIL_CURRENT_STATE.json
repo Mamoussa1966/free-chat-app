@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-19",
-  "snapshot_version": "2026-12-19.5",
-  "purpose": "PR #354 merged at Production SHA 399995286f8f990005f32fa78704623ea1727fc2. The live multi-domain Request 9cc8... exposed an internally contradictory PARTIAL Chairman V3 presentation. PR #354 now suppresses invalid comparison matrices and invalid two-source consensus/disagreement statements, keeps PARTIAL gates strict, and presents a prominent unapproved-draft warning. Exact-head and post-merge code/companion tests pass 1470/3 skipped. Current-SHA live Runtime Identity is still required before the next live Chairman Request. Strict $0, G9 CLOSED and PUBLIC BETA GO remain unchanged.",
+  "snapshot_version": "2026-12-19.6",
+  "purpose": "PR #356 merged at Production SHA 610044488739a1e6b228f98ea9ad8157f146dd83. Request 419e37f853c242598e9ab89bb1dafcba exposed ambiguous response_too_large diagnostics for Cloudflare HTTP 200; PR #356 separates provider finish-reason truncation from the independent 40,000-character safety cap without raising output limits or retrying. Exact PR and post-merge code checks passed 1,473/3 skipped. Current hosted Streamlit Runtime identity for the new SHA is still awaiting proof. No new provider Request until exact Runtime Match. Strict $0; G9 CLOSED; PUBLIC BETA GO unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261218-pr336-chairman-v3-production",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "d96ea486895492218288b54e1f5d8629578c3ea0",
+    "baseline_blob_sha_before_this_snapshot": "085b55c36047ec900aec6667c3a866f0de78e5e3",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7855635716,
+    "latest_issue_comment_before_this_snapshot": null,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -111,7 +111,31 @@
     "latest_production_head": "399995286f8f990005f32fa78704623ea1727fc2",
     "latest_pr_number": 354,
     "latest_pr_merge_sha": "399995286f8f990005f32fa78704623ea1727fc2",
-    "latest_continuity_protocol_blob_sha": "2ed347774056b5e721d5b9cb2a9cd738d2e3bf72"
+    "latest_continuity_protocol_blob_sha": "2ed347774056b5e721d5b9cb2a9cd738d2e3bf72",
+    "latest_runtime_verification": {
+      "evidence_branch": "evidence/acceptance/20261218-pr336-chairman-v3-production",
+      "production_branch": "gitops-v0.4-final",
+      "production_head": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "production_branch_verified_from_github_branch_ref": true,
+      "pr356_state": "CLOSED_MERGED",
+      "pr356_feature_head": "461a1e077f201826c1c4b631d981c9e10fc2802d",
+      "merge_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "exact_pr_ci_run": 50454961734,
+      "exact_pr_ci_status": "SUCCESS_1473_PASSED_3_SKIPPED",
+      "exact_pr_shell_run": 50454961709,
+      "exact_pr_shell_status": "SUCCESS",
+      "post_merge_ai_council_ci_run": 50455088921,
+      "post_merge_ai_council_ci_status": "SUCCESS_1473_PASSED_3_SKIPPED",
+      "post_merge_hotfix164_15_run": 50455088922,
+      "post_merge_hotfix164_15_status": "SUCCESS_1473_PASSED_3_SKIPPED",
+      "post_merge_hotfix164_16_run": 50455088965,
+      "post_merge_hotfix164_16_status": "SUCCESS_1473_PASSED_3_SKIPPED",
+      "post_merge_hotfix164_17_run": 50455088931,
+      "post_merge_hotfix164_17_status": "SUCCESS_1473_PASSED_3_SKIPPED",
+      "runtime_identity_run": 50455088887,
+      "runtime_identity_status": "IN_PROGRESS_WAITING_STREAMLIT_DEPLOYMENT",
+      "runtime_identity_sha": "NOT_YET_PROVEN"
+    }
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -119,14 +143,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "dd508d9a5486db7e245275494820d29f08dd0bf5",
+    "head": "610044488739a1e6b228f98ea9ad8157f146dd83",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 353,
+    "latest_merged_pr": 356,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "dd508d9a5486db7e245275494820d29f08dd0bf5",
-    "merged_at_utc": "2026-12-18T22:18:27Z",
-    "previous_head": "788dd13789bfe13dacecdeccb24eb1777f001336",
-    "summary": "PR #353 domain-neutral Chairman coverage fix merged. Exact Production HEAD verified. PR and post-merge CI passed 1,470 tests / 3 skipped; HOTFIX164.15/.16/.17, mobile, voice, Supabase Preview, Workers Builds and read-only Production status checks passed. The post-merge Streamlit Runtime Identity job is still IN_PROGRESS; do not claim live Runtime Match."
+    "merge_commit": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "merged_at_utc": "2026-12-19T06:34:47Z",
+    "previous_head": "dbf3ae5b5ae6c7a95206cdd416e3c7738c45224d",
+    "summary": "PR #356 provider-output truncation diagnostic correction merged. Exact Production branch ref matches merge SHA. PR-head CI/public shell and Production CI/HOTFIX164.15/.16/.17 all pass with 1,473 passed / 3 skipped. Runtime Identity workflow 50455088887 is still waiting for hosted Streamlit deployment and exact current Git HEAD/source bundle; no live Runtime Match is claimed."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1649,7 +1673,7 @@
     "preserve_history_without_promoting_it_to_work": true,
     "gemini_followup_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING"
   },
-  "current_user_visible_summary": "PR #336 Chairman v3 merged to Production d8c9502a829bbd3a95986b288db68e98cf9512d6; exact CI passed 1,426 / 3 skipped and all companion checks passed. Anonymous live Runtime Identity probe failed after 19 attempts with TimeoutError; /healthz HTTP 200/ok; exact runtime SHA/source bundle NOT_PROVEN. The known Streamlit anonymous-host boundary is documented. Safe next step: owner expands 🛠️ معلومات الإصدار والتشغيل (متقدم), clicks 📋 نسخ التقرير, and shares only Runtime checkout commit/source/source-identity JSON. Need exact SHA d8 plus source git_rev_parse_HEAD and complete bundle with digests. Prior PR328 SHA 7a158 is stale. Chairman v3 live Request remains on hold. Strict $0, G9 CLOSED, PUBLIC BETA GO unchanged.",
+  "current_user_visible_summary": "PR #356 merged at Production SHA 610044488739a1e6b228f98ea9ad8157f146dd83. It separates provider output-token truncation (provider_output_truncated) from the independent 40,000-character safety cap (response_too_large), retaining API_ERROR and fail-closed behavior. PR and exact post-merge CI/HOTFIX164.15/.16/.17 checks passed 1,473 / 3 skipped. The owner Request 419e37f853c242598e9ab89bb1dafcba remains NOT ACCEPTED; Groq Chairman was correctly blocked with only one successful source. Current hosted Streamlit Runtime Identity for the new SHA is still pending; do not send a new live provider Request until exact Runtime Match. Strict $0, G9 CLOSED, PUBLIC BETA GO unchanged.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -2732,8 +2756,8 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "ad419ba49dd480d9e7da4360e1dde82de197d602",
-  "continuity_protocol_update_commit": "bc446da91de3d0af81202907c25f619c29503e07",
+  "baseline_update_commit": "c261086c3ad6ec65ea12c4e73d6dbcc13c680923",
+  "continuity_protocol_update_commit": "3dba37647a9186b7956cdf5cab33901f8b858285",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
     "pr": 180,
@@ -5237,8 +5261,8 @@
     "scope": "AI Council owner directive: never reopen closed topics; Gemini CLOSED_BY_OWNER_DIRECTIVE; consult Continuity Protocol, Current State, Baseline and latest Issue #79 before recommending actions.",
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
-  "latest_report_path": "evidence/continuation/20261219-pr352-chairman-evidence-aspect-alignment.md",
-  "latest_report_sha256": "dcd98e863468b78178119f3fd24b70375617e93c049bf83fa1daad0ef9bee508",
+  "latest_report_path": "evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md",
+  "latest_report_sha256": "a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5602,16 +5626,16 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "4df1eafb12abe4a6ab9de7fbabce008ae387080e",
-  "latest_report_sidecar_commit": "d8356dbd12e6cb96e69a403c132eb04cbd528704",
+  "latest_report_commit": "cf180ac1c2f3ad7ae25c7ea07015b49a3666d726",
+  "latest_report_sidecar_commit": "ddeefed711bec12a01e42058f00d5ff250589005",
   "production_head_rechecked_after_records": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
   "documentation_only": false,
-  "production_mutation": "PR #336 source merge only; evidence records updated on a separate branch.",
+  "production_mutation": false,
   "workflows_dispatched_or_rerun": false,
   "provider_api_calls": 0,
   "paid_operations": 0,
-  "cloudflare_worker_or_account_mutations": false,
-  "secrets_permissions_billing_dns_tls_changes": false,
+  "cloudflare_worker_or_account_mutations": 0,
+  "secrets_permissions_billing_dns_tls_changes": 0,
   "supplemental_pr285_runtime_probe_diagnostic": {
     "key": "supplemental_pr285_runtime_probe_diagnostic_20261214",
     "status": "CLOSED_UNMERGED_ANONYMOUS_HOSTING_BOUNDARY_CONFIRMED_RUNTIME_SHA_NOT_PROVEN",
@@ -6345,7 +6369,7 @@
     "issue_79_final_status_comment_id": 7712387302,
     "issue_79_final_status_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7712387302"
   },
-  "production_auth_database_rls_mutations": false,
+  "production_auth_database_rls_mutations": 0,
   "android_apk_rebuild": false,
   "owner_runtime_after_pr297": {
     "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_LOG",
@@ -6889,7 +6913,7 @@
   },
   "physical_handset_confirmation_after_v1_0_37": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
   "evidence_sync_commit": "0cdb99b2ac90c64e09dc7142e8311fb4c5a2aea2",
-  "latest_report_sidecar_path": "evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md.sha256",
+  "latest_report_sidecar_path": "evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md.sha256",
   "owner_physical_device_after_v1_0_37": {
     "status": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
     "date": "2026-12-16",
@@ -8164,7 +8188,7 @@
   "production_data_mutation": false,
   "assistant_provider_api_calls": 0,
   "manual_workflow_dispatches_or_reruns": 0,
-  "latest_baseline_blob_sha": "563f8ac34c219cbde71d7560677b46b07ffede6a",
+  "latest_baseline_blob_sha": "085b55c36047ec900aec6667c3a866f0de78e5e3",
   "evidence_branch_head_before_current_state_write": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
   "owner_runtime_attestation_after_pr326_20261217": {
     "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
@@ -9814,7 +9838,7 @@
     "continuity_protocol_commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e"
   },
   "latest_continuity_protocol_update_commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
-  "latest_continuity_protocol_blob_sha": "25b1ea9d82d498d2ece279f16c28299558fbbcc8",
+  "latest_continuity_protocol_blob_sha": "d8858a47137ab86cb4c3eb3bb0e563127cdd1564",
   "runtime_identity_after_pr329_20261217": {
     "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
     "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
@@ -10131,10 +10155,10 @@
   "continuity_protocol_runtime_owner_attestation_commit": "0b51020f7b610be5cc907a8522f39ee28b793ae9",
   "continuity_protocol_runtime_owner_attestation_blob": "a821054e3dc8a2c6fdba98c4fa3573e33d3cb1fa",
   "owner_next_action": {
-    "status": "WAIT_FOR_EXACT_POST_PR352_RUNTIME_IDENTITY",
+    "status": "WAIT_FOR_EXACT_POST_PR356_RUNTIME_IDENTITY",
     "app_sidebar_expander": "🛠️ معلومات الإصدار والتشغيل (متقدم)",
     "copy_control": "📋 نسخ التقرير",
-    "expected_runtime_sha": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "expected_runtime_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
     "expected_runtime_source": "git_rev_parse_HEAD",
     "required_source_bundle_complete": true,
     "share_only": [
@@ -10144,7 +10168,8 @@
     ],
     "no_credentials_or_secrets": true,
     "no_new_provider_request_until_pass": true,
-    "current_readonly_workflow_run": 50392501522
+    "current_readonly_workflow_run": 50455088887,
+    "do_not_repeat_previous_request": "419e37f853c242598e9ab89bb1dafcba"
   },
   "latest_user_handoff_comment_id": 7824474124,
   "latest_sha_typo_correction_comment_id": 7824480666,
@@ -10509,5 +10534,138 @@
     "evidence_report_sha256": "6816777a35e1fcac729ec164c9b387be91bcd07f558a5557c6bb71fcca752a9e",
     "issue_79_comment_id": 7855635716,
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855635716"
+  },
+  "latest_merged_relevant_pr": 356,
+  "latest_production_head": "610044488739a1e6b228f98ea9ad8157f146dd83",
+  "latest_pr_number": 356,
+  "latest_pr_merge_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+  "pr356_provider_output_truncation_diagnostic_20261219": {
+    "pr": 356,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/356",
+    "state": "CLOSED_MERGED",
+    "feature_branch": "fix/provider-output-truncation-diagnostic-20261219",
+    "feature_head": "461a1e077f201826c1c4b631d981c9e10fc2802d",
+    "production_base_sha": "dbf3ae5b5ae6c7a95206cdd416e3c7738c45224d",
+    "merge_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "files": [
+      "providers.py",
+      "tests/test_cloudflare_workers_ai_policy.py",
+      "tests/test_gemini_latency_hardening.py"
+    ],
+    "root_cause": "Provider finish-reason token truncation and the independent MAX_RESPONSE_CHARS application safety cap were both projected as response_too_large, obscuring the exact Cloudflare HTTP-200 failure subtype in the safe diagnostic.",
+    "fix": [
+      "Gemini MAX_TOKENS and Cloudflare length/max_tokens now report provider_output_truncated.",
+      "MAX_RESPONSE_CHARS continues to report response_too_large.",
+      "Both remain API_ERROR and incomplete output remains fail-closed."
+    ],
+    "historical_request": {
+      "request_id": "419e37f853c242598e9ab89bb1dafcba",
+      "round": 1,
+      "gemini": "SUCCESS gemini-3.5-flash-lite after HTTP429, HTTP429, HTTP503, HTTP200 cascade",
+      "cloudflare": "API_ERROR response_too_large; HTTP200; HTTP_RESPONSE_RECEIVED; 26.458s",
+      "groq_chairman": "NOT_EXECUTED",
+      "chairman_final": "BLOCKED_INSUFFICIENT_COUNCIL_SOURCES",
+      "exact_finish_reason": "NOT_RETAINED_IN_HISTORICAL_SAFE_DIAGNOSTICS",
+      "acceptance": "NOT_ACCEPTED"
+    },
+    "exact_pr_checks": {
+      "ci_run": 50454961734,
+      "ci_status": "SUCCESS",
+      "tests_passed": 1473,
+      "tests_skipped": 3,
+      "tests_failed": 0,
+      "shell_run": 50454961709,
+      "shell_status": "SUCCESS"
+    },
+    "post_merge_checks": {
+      "production_ci": {
+        "run_id": 50455088921,
+        "status": "SUCCESS",
+        "tests_passed": 1473,
+        "tests_skipped": 3,
+        "tests_failed": 0,
+        "candidate_zip_sha256": "cb52a64090b850f9c9724d31cca6df721418b3aca15ede4a7dbd85c2ee54277e",
+        "artifact_id": 17296545999,
+        "artifact_digest": "cc22f02a668ce59bf09701a1f4948f9fff9c744eaa00db948a0fe6043072d98a"
+      },
+      "hotfix164_15": {
+        "run_id": 50455088922,
+        "status": "SUCCESS",
+        "tests_passed": 1473,
+        "tests_skipped": 3,
+        "publication_subjob": "SKIPPED_BY_NORMAL_FINAL_CLOSURE_GATE"
+      },
+      "hotfix164_16": {
+        "run_id": 50455088965,
+        "status": "SUCCESS",
+        "tests_passed": 1473,
+        "tests_skipped": 3,
+        "artifact_digest": "ff094c5d61a19e74eeb2cb3447ea0dd0dd2ddf4607c4cfedb3d60cd22ea5d1e1"
+      },
+      "hotfix164_17": {
+        "run_id": 50455088931,
+        "status": "SUCCESS",
+        "tests_passed": 1473,
+        "tests_skipped": 3,
+        "artifact_digest": "73bfdf9db9324d9cb2a8e0c5aea96997e331d19d0ce9e3f727995dc452f30eff"
+      },
+      "live_runtime_identity": {
+        "run_id": 50455088887,
+        "status": "IN_PROGRESS",
+        "current_sha_match": "NOT_PROVEN"
+      }
+    },
+    "report_path": "evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md",
+    "report_sha256": "a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637"
+  },
+  "post_pr356_production_checks_20261219": {
+    "production_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "ai_council_ci": {
+      "run_id": 50455088921,
+      "status": "SUCCESS",
+      "tests": "1473 passed / 3 skipped / 0 failed",
+      "candidate_zip_sha256": "cb52a64090b850f9c9724d31cca6df721418b3aca15ede4a7dbd85c2ee54277e",
+      "artifact_id": 17296545999,
+      "artifact_digest": "sha256:cc22f02a668ce59bf09701a1f4948f9fff9c744eaa00db948a0fe6043072d98a"
+    },
+    "hotfix164_15": {
+      "run_id": 50455088922,
+      "status": "SUCCESS",
+      "tests": "1473 passed / 3 skipped",
+      "publication_subjob": "SKIPPED_BY_NORMAL_FINAL_CLOSURE_GATE"
+    },
+    "hotfix164_16": {
+      "run_id": 50455088965,
+      "status": "SUCCESS",
+      "tests": "1473 passed / 3 skipped",
+      "artifact_digest": "sha256:ff094c5d61a19e74eeb2cb3447ea0dd0dd2ddf4607c4cfedb3d60cd22ea5d1e1"
+    },
+    "hotfix164_17": {
+      "run_id": 50455088931,
+      "status": "SUCCESS",
+      "tests": "1473 passed / 3 skipped",
+      "artifact_digest": "sha256:73bfdf9db9324d9cb2a8e0c5aea96997e331d19d0ce9e3f727995dc452f30eff"
+    },
+    "live_runtime_identity": {
+      "run_id": 50455088887,
+      "status": "IN_PROGRESS",
+      "target_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "active_step": "Wait for Streamlit deployment and verify live Git HEAD plus source bundle",
+      "current_sha_match": "NOT_PROVEN"
+    }
+  },
+  "latest_checkpoint_pr356_20261219": {
+    "date": "2026-12-19",
+    "previous_request_id": "419e37f853c242598e9ab89bb1dafcba",
+    "previous_request_outcome": "GEMINI_SUCCESS; CLOUDFLARE_API_ERROR_RESPONSE_TOO_LARGE_HTTP200; GROQ_CHAIRMAN_NOT_EXECUTED; BLOCKED_INSUFFICIENT_COUNCIL_SOURCES",
+    "previous_request_accepted": false,
+    "pr": 356,
+    "production_head": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "runtime_identity_status": "IN_PROGRESS_NOT_PROVEN",
+    "runtime_identity_workflow_run": 50455088887,
+    "next_gate": "Do not send new provider request until exact Runtime Identity for current Production SHA is established.",
+    "strict_zero_dollar": true,
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "owner_release_decision": "PUBLIC BETA — GO"
   }
 }
