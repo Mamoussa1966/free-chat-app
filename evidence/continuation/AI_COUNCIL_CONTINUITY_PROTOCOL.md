@@ -1179,3 +1179,19 @@ A local validation result of `PARTIAL` is never an accepted synthesis. Diagnosti
 - Regression tests must prove that invalid matrix rows and invalid source-cited synthesis are suppressed, valid READY output remains intact, and UI warning is visible.
 
 PR #354 merged at Production `399995286f8f990005f32fa78704623ea1727fc2`; report `evidence/continuation/20261219-pr354-chairman-partial-fail-closed-and-domain-test.md`. The previous live Chairman Request was PARTIAL; do not repeat it. Require owner-authenticated exact Runtime identity for the new SHA before the next functional Request. Preserve zero-dollar limits and all existing closed gates.
+
+
+---
+
+## 2026-12-19 continuation checkpoint — PR #356 provider truncation diagnostics
+
+- Current Production branch: `gitops-v0.4-final` at `610044488739a1e6b228f98ea9ad8157f146dd83`; PR #356 is CLOSED / MERGED.
+- PR #356 separates provider finish-reason token truncation (`provider_output_truncated`) from the independent application response character cap (`response_too_large`). Both remain safely classified `API_ERROR`; incomplete outputs remain failures. No output-token increase, provider retry, fallback, or model-selection change was made.
+- Exact PR-head CI run `50454961734` SUCCESS, 1,473 passed / 3 skipped; public app shell check SUCCESS.
+- Exact Production CI `50455088921`, HOTFIX164.15 `50455088922`, HOTFIX164.16 `50455088965`, and HOTFIX164.17 `50455088931` all SUCCESS; each suite 1,473 passed / 3 skipped.
+- Post-merge Runtime Identity workflow `50455088887` is still waiting for Streamlit deployment and current-SHA Git/source-bundle verification. The owner-attested Runtime identity for predecessor `dbf3ae5b5ae6c7a95206cdd416e3c7738c45224d` is historical and cannot attest the new merge SHA.
+- Owner Request `419e37f853c242598e9ab89bb1dafcba` remains functionally NOT ACCEPTED: Gemini SUCCESS, Cloudflare HTTP 200 but safe failure `response_too_large`, Groq Chairman correctly NOT_EXECUTED because fewer than two ordinary source seats succeeded. Its old safe diagnostics cannot distinguish the exact finish_reason, so do not retroactively claim a specific provider finish reason.
+- Do not replay Request `419e37f853c242598e9ab89bb1dafcba`. Do not submit a new provider Request until exact live Runtime Identity for `610044488739a1e6b228f98ea9ad8157f146dd83` is proven. If the automatic runtime workflow does not prove it, use the authenticated existing sidebar report once and supply only Runtime checkout SHA, source, and Runtime source identity JSON; PR #355 made the probe-module digest available there. No secrets or environment values.
+- After exact Runtime proof, run only one fresh bounded acceptance Request: Gemini + Cloudflare ordinary participants, Groq `openai/gpt-oss-20b` Chairman-only, one round, synthesis ON, Advanced Bridge OFF, unchanged Free-only gates. Explicitly bound participant answer length. Acceptance requires both participants SUCCESS, Groq Chairman SUCCESS, parser READY, valid source-specific evidence, and full source coverage.
+- Strict $0, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and PUBLIC BETA — GO remain unchanged. No provider API calls by assistant/CI, no paid operations, secrets, billing, permissions, Cloudflare account/Worker settings, Supabase Production DB/Auth/RLS/data, Android/APK, or Streamlit access/reboot changes.
+- Evidence report: `evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md`; SHA-256 `a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637`.
