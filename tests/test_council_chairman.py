@@ -3388,3 +3388,25 @@ deep['nested']['b'] is original['nested']['b']: True"""
     audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
     assert audit[0]["accuracy_assessment"] == "INCORRECT"
     assert "deep_nested_b_not_shared" in audit[0]["detail"]
+
+
+
+def test_v5_ipv4_audit_checks_only_the_outputs_requested_by_the_prompt():
+    prompt = """3. IPv4 Subnet — Français
+Réseau : 192.168.1.0/24
+Vérifiez le masque, l'adresse de diffusion, la première et la dernière adresse hôte utilisables, ainsi que le nombre d'hôtes utilisables."""
+    source = """3. IPv4 Subnet — Français
+Masque : 255.255.255.0
+Adresse de diffusion : 192.168.1.255
+Première adresse hôte utilisable : 192.168.1.1
+Dernière adresse hôte utilisable : 192.168.1.254
+Nombre d'hôtes utilisables : 254"""
+    audit = audit_task_sources(
+        prompt,
+        [{"source_id": "source-1"}],
+        {"source-1": source},
+    )
+    assert len(audit) == 1
+    assert audit[0]["validator"] == "PYTHON_IPADDRESS"
+    assert audit[0]["accuracy_assessment"] == "CORRECT"
+    assert "5/5" in audit[0]["detail"]
