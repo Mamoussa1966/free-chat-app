@@ -866,9 +866,10 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
 
     main._render_latest_council_chairman(chat)
     display = "\\n".join(rendered)
-    assert "تم حجب الخلاصة بالكامل" in display
-    assert "Comparison is incomplete." not in display
-    assert "Only source-backed excerpts are accepted." not in display
+    assert "تم حجب الخلاصة بالكامل" not in display
+    assert "مسودة الخلاصة التنفيذية — غير معتمدة" in display
+    assert "Comparison is incomplete." in display
+    assert "Only source-backed excerpts are accepted." in display
     assert "Provider agreement is not independent verification." not in display
     assert "حالة التحقق المحلي لعقد Chairman v3: PARTIAL" not in display
     assert "مصفوفة المقارنة لم تصنّف كل المشاركين" in display
