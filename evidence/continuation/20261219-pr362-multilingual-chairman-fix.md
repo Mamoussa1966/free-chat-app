@@ -38,3 +38,14 @@ Post-merge Production SHA 3680a188433dc9eb1fd5ebabd2c9769db8772d0a:
 Obtain one owner-authenticated in-app Runtime report for exact SHA 3680a188433dc9eb1fd5ebabd2c9769db8772d0a. Require observed Git SHA match, Runtime Match=True, complete source bundle, public probe PASS/match, valid SHA-256 digests and current UI revision. Do not run a new provider Request or reboot Streamlit before exact identity confirmation.
 
 Strict $0; G9 CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
+
+
+## Post-merge CI completion update
+All post-merge code/package checks have now completed successfully on exact Production SHA \`3680a188433dc9eb1fd5ebabd2c9769db8772d0a\`:
+- AI Council CI #50467088430: SUCCESS — 1,480 passed / 3 skipped / 0 failed.
+- HOTFIX164.15 #50467088402: SUCCESS — 1,480 passed / 3 skipped / 0 failed; guarded publish stage skipped.
+- HOTFIX164.16 #50467088395: SUCCESS — 1,480 passed / 3 skipped / 0 failed.
+- HOTFIX164.17 #50467088433: SUCCESS — 1,480 passed / 3 skipped / 0 failed.
+- Candidate ZIP SHA-256 remains \`be46c88ebd49fb4cb105a307d18d8619491c821a222605a2ce78d9e29b71d843\`; checksum sidecar and archive integrity passed.
+
+The deployed Runtime Identity workflow #50467088409 is still in progress at the hosted Streamlit deployment wait step. The exact Production checkout is confirmed, but a live Runtime Match is not yet established.
