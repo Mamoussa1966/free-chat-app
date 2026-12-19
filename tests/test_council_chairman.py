@@ -820,8 +820,8 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     assert "Only source-backed excerpts are accepted." not in display
     assert "Provider agreement is not independent verification." not in display
     assert "حالة التحقق المحلي لعقد Chairman v3: PARTIAL" not in display
-    assert "Comparison rows must classify every participant" not in display
-    assert "Key findings contain missing, mismatched" not in display
+    assert "مصفوفة المقارنة لم تصنّف كل المشاركين" in display
+    assert "لم تُقبل أدلة النتائج الرئيسية" in display
     assert "NEVER_RENDER_RAW_PROVIDER_TEXT" not in display
 
 

@@ -3586,24 +3586,25 @@ def _run_council_chairman(
 def _render_chairman_partial_diagnostics(chairman: dict) -> None:
     """Render only application-owned, allowlisted diagnostics for a withheld draft."""
     safe_validation_failures = {
-        "The JSON object is missing required fields or contains unapproved fields.",
-        "Key findings contain missing, mismatched or non-verbatim source evidence quotes.",
-        "Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
-        "Comparison rows must classify every participant and use exact source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
-        "Source-quality assessment must cover every participant and quote incoherent text verbatim.",
-        "No recognized qualitative confidence level was returned.",
-        "The chairman output referenced source IDs that were not issued by the application.",
-        "Every consensus/disagreement statement must cite at least two issued source IDs.",
-        "Provider generation did not report a normal stop; the structured result is not eligible for READY.",
-        "A participant response contradicts the recognized fixed-heat-rate mass-flow relation; mathematical correctness is not established.",
+        "The JSON object is missing required fields or contains unapproved fields.": "بنية المخرجات المنظمة ناقصة أو تحتوي حقولًا غير معتمدة.",
+        "Key findings contain missing, mismatched or non-verbatim source evidence quotes.": "لم تُقبل أدلة النتائج الرئيسية: يوجد اقتباس مفقود أو غير مطابق حرفيًا لمصدره.",
+        "Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement.": "مصفوفة المقارنة لم تصنّف كل المشاركين أو لم تستخدم اقتباسات حرفية تثبت جانب المقارنة.",
+        "Comparison rows must classify every participant and use exact source excerpts; NOT_ADDRESSED cannot be treated as agreement.": "مصفوفة المقارنة لم تصنّف كل المشاركين أو لم تستخدم اقتباسات حرفية تثبت جانب المقارنة.",
+        "Source-quality assessment must cover every participant and quote incoherent text verbatim.": "تقييم جودة المصادر غير مكتمل أو يفتقر إلى اقتباس حرفي عند وصف مصدر بأنه غير مترابط.",
+        "No recognized qualitative confidence level was returned.": "لم يُرجع Chairman مستوى ثقة نوعيًا معتمدًا.",
+        "The chairman output referenced source IDs that were not issued by the application.": "استخدم Chairman معرف مصدر لم يصدره التطبيق.",
+        "Every consensus/disagreement statement must cite at least two issued source IDs.": "نقاط الاتفاق أو الاختلاف لا تستند إلى مصدرين معتمدين على الأقل.",
+        "Provider generation did not report a normal stop; the structured result is not eligible for READY.": "لم يثبت انتهاء التوليد بصورة طبيعية؛ لذلك لا يجوز اعتماد النتيجة READY.",
+        "A participant response contradicts the recognized fixed-heat-rate mass-flow relation; mathematical correctness is not established.": "إجابة أحد المشاركين تناقض علاقة معدل انتقال الحرارة المعروفة في هذه المسألة؛ الصحة الحسابية غير مثبتة.",
     }
     raw_limitations = chairman.get("limitations")
     validation_failures = []
     if isinstance(raw_limitations, list):
         for item in raw_limitations:
             message = str(item or "").strip()
-            if message in safe_validation_failures and message not in validation_failures:
-                validation_failures.append(message)
+            safe_message = safe_validation_failures.get(message)
+            if safe_message and safe_message not in validation_failures:
+                validation_failures.append(safe_message)
 
     safe_diagnostic_codes = {
         "COLLECTION_INVALID": "مجموعة البيانات غير صالحة",
