@@ -299,7 +299,7 @@ def test_cloudflare_length_finish_reason_is_not_a_success_or_paid_fallback(monke
 
     assert result["status"] == "FAILED"
     assert result["attempted_models"] == [MODEL]
-    assert result["attempt_diagnostics"][0]["failure_code"] == "response_too_large"
+    assert result["attempt_diagnostics"][0]["failure_code"] == "provider_output_truncated"
     assert result["attempt_diagnostics"][0]["classification"] == "API_ERROR"
     assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_STOP"
     assert call.call_count == 1
@@ -553,7 +553,7 @@ def test_cloudflare_length_finish_reason_keeps_detached_http_attestation(monkeyp
 
     assert result["status"] == "FAILED"
     attempt = result["attempt_diagnostics"][0]
-    assert attempt["failure_code"] == "response_too_large"
+    assert attempt["failure_code"] == "provider_output_truncated"
     assert attempt["classification"] == "API_ERROR"
     assert attempt["status_code"] == 200
     assert attempt["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
