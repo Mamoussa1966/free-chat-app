@@ -16,6 +16,7 @@ from urllib.parse import urlsplit, urlunsplit
 from typing import Any
 
 from council_evidence_tools import redact_sensitive_text
+from council_deterministic_audit import audit_task_sources
 
 SCHEMA = "ai-council-chairman/v3"
 MAX_SOURCES = 8
@@ -37,6 +38,10 @@ _CHAIRMAN_ONLY_HEADINGS = {
     "chairman-only instructions",
     "تعليمات chairman",
     "تعليمات رئيس المجلس",
+    "instrucciones de evaluación del council",
+    "instrucciones de evaluacion del council",
+    "council evaluation instructions",
+    "تعليمات تقييم المجلس",
 }
 
 
@@ -1645,6 +1650,14 @@ def parse_council_chairman_output(
         source_id: str(raw_validation.get(source_id) or "")
         for source_id in allowed_ids
     }
+    deterministic_accuracy_audit = audit_task_sources(
+        user_prompt, safe_manifest, validation_texts
+    )
+    deterministic_audit_by_case_source = {
+        (item.get("case_number"), item.get("source_id")): item
+        for item in deterministic_accuracy_audit
+        if isinstance(item, dict)
+    }
     safe_text = _clean_string(str(raw_output or ""), MAX_OUTPUT_CHARS)
     result = {
         "schema": SCHEMA,
@@ -1669,6 +1682,7 @@ def parse_council_chairman_output(
         "referenced_source_ids": [],
         "unsupported_source_references": [],
         "validation_diagnostics": [],
+        "deterministic_accuracy_audit": deterministic_accuracy_audit,
         "raw_text": safe_text,
         "limitations": [
             "This is a model-generated synthesis, not an independent fact check.",
@@ -1696,6 +1710,28 @@ def parse_council_chairman_output(
         for source_id in source_order
     }
     data = _normalize_flat_v3_payload(data, source_order, source_quote_catalog)
+    for comparison_row in data.get("comparison_matrix", []):
+        if not isinstance(comparison_row, dict):
+            continue
+        case_number = _case_number_from_aspect(comparison_row.get("aspect", ""))
+        participants = comparison_row.get("participants")
+        if case_number is None or not isinstance(participants, list):
+            continue
+        for participant in participants:
+            if not isinstance(participant, dict):
+                continue
+            audit = deterministic_audit_by_case_source.get((case_number, str(participant.get("source_id") or "")))
+            if not isinstance(audit, dict):
+                continue
+            audit_status = str(audit.get("accuracy_assessment") or "UNVERIFIED").upper()
+            if audit_status not in _VALID_ACCURACY_ASSESSMENTS or audit_status == "UNVERIFIED":
+                continue
+            participant["accuracy_assessment"] = audit_status
+            participant["note"] = (
+                str(participant.get("note") or "").strip()
+                + " Independent local deterministic audit: "
+                + str(audit.get("detail") or "")
+            )[:MAX_ITEM_CHARS]
     data, downgraded_coverage_count = _normalize_ambiguous_comparison_coverage(
         data, allowed_ids, validation_texts, user_prompt=user_prompt
     )
@@ -1728,6 +1764,13 @@ def parse_council_chairman_output(
     if engineering_diagnostics:
         result["limitations"].append(
             "A participant response contradicts the recognized fixed-heat-rate mass-flow relation; mathematical correctness is not established."
+        )
+    if any(
+        isinstance(item, dict) and item.get("accuracy_assessment") in {"CORRECT", "PARTIALLY_CORRECT", "INCORRECT"}
+        for item in deterministic_accuracy_audit
+    ):
+        result["limitations"].append(
+            "Recognized arithmetic/networking outputs were independently checked by deterministic local rules; unsupported or incomplete tasks remain UNVERIFIED."
         )
 
     expected_fields = (
@@ -1769,6 +1812,12 @@ def parse_council_chairman_output(
     comparisons, comparisons_valid = _clean_comparison_matrix(
         raw_comparison_rows, allowed_ids, validation_texts
     )
+    for comparison_row in comparisons:
+        case_number = _case_number_from_aspect(comparison_row.get("aspect", ""))
+        for participant in comparison_row.get("participants", []):
+            audit = deterministic_audit_by_case_source.get((case_number, str(participant.get("source_id") or "")))
+            if isinstance(audit, dict) and str(audit.get("accuracy_assessment") or "UNVERIFIED").upper() != "UNVERIFIED":
+                participant["accuracy_assessment_basis"] = "LOCAL_DETERMINISTIC_AUDIT"
     result["comparison_matrix"] = comparisons
     result.setdefault("field_validation", {})["comparison_matrix"] = bool(comparisons_valid)
     # This marker is emitted only by the local parser after source ownership,
