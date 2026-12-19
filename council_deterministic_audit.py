@@ -69,19 +69,27 @@ def _case_sections(text: Any) -> dict[int, tuple[str, str]]:
         r"^(?:الحالة|case|cas|caso)\s*#?\s*(\d+)(?:\s*[-—–−:]\s*(.*?))?$",
         flags=re.IGNORECASE,
     )
+    # Support bare numbered title lines such as "1. Logistics — Arabic" without
+    # treating ordinary numbered answer bullets as a new case.
+    numbered_title_re = re.compile(r"^\s*(\d+)[.)]\s+(.{2,140}?[—–]\s*\S.*?)\s*$")
     for index, raw_line in enumerate(lines):
         line = unicodedata.normalize("NFKC", str(raw_line or ""))
         # Strip invisible direction/format controls (LRM/RLM, isolates, BOM, etc.).
         line = "".join(char for char in line if unicodedata.category(char) != "Cf")
         line = re.sub(r"^\s{0,3}#{1,6}\s*", "", line)
         line = re.sub(r"^\s{0,3}>\s?", "", line)
-        line = re.sub(r"^\s*(?:(?:[-*•])\s*|(?:\d+[.)])\s*)+", "", line)
         # Markdown wrappers can occur around the heading word, not only at edges.
         line = line.replace("**", "").replace("__", "").replace(chr(96), "")
         line = line.strip(" \t*_")
+        numbered_candidate = line
+        line = re.sub(r"^\s*(?:(?:[-*•])\s*|(?:\d+[.)]\s*)+)+", "", line)
         match = heading_re.match(line)
         if match:
             found.append((int(match.group(1)), index, line))
+        else:
+            numbered_match = numbered_title_re.match(numbered_candidate)
+            if numbered_match:
+                found.append((int(numbered_match.group(1)), index, numbered_match.group(2).strip()))
     sections: dict[int, tuple[str, str]] = {}
     for position, (number, start, heading) in enumerate(found):
         end = found[position + 1][1] if position + 1 < len(found) else len(lines)
@@ -256,6 +264,164 @@ def _evaluate_labeled_numbers(
         "validator": "LOCAL_DECIMAL_ARITHMETIC",
         "accuracy_assessment": status,
         "detail": detail[:700],
+    }
+
+
+def _audit_fleet_logistics_case(
+    number: int, heading: str, task: str, source_id: str, answer: str
+) -> dict | None:
+    """Validate a fleet table's per-truck overload, total cost and average load."""
+    normalized_task = _norm(str(heading or "") + "\n" + str(task or ""))
+    if not any(token in normalized_task for token in ("logistic", "لوجستي")):
+        return None
+    if not (
+        ("capacity" in normalized_task and "load" in normalized_task)
+        or ("السعه" in normalized_task and "الحموله" in normalized_task)
+    ):
+        return None
+
+    fleet_rows: dict[int, tuple[Decimal, Decimal, Decimal]] = {}
+    for raw_line in str(task or "").splitlines():
+        line = str(raw_line or "").strip()
+        if not line:
+            continue
+        if "|" in line:
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            values = [_number(cell) for cell in cells]
+        elif "\t" in line:
+            values = [_number(cell) for cell in line.split("\t")]
+        else:
+            tokens = re.findall(
+                r"(?<![\w])[-+]?\d+(?:[,.٬٫]\d{3})*(?:[,.٬٫]\d{1,2})?(?![\w])",
+                line,
+            )
+            values = [_number(token) for token in tokens]
+        values = [value for value in values if value is not None]
+        if len(values) < 4:
+            continue
+        truck_value, capacity, load, cost = values[:4]
+        if truck_value != truck_value.to_integral_value():
+            continue
+        truck_id = int(truck_value)
+        if not 1 <= truck_id <= 25 or capacity <= 0 or load < 0 or cost < 0:
+            continue
+        fleet_rows[truck_id] = (capacity, load, cost)
+    if len(fleet_rows) < 2:
+        return None
+
+    total_cost = sum((row[2] for row in fleet_rows.values()), Decimal("0"))
+    total_load = sum((row[1] for row in fleet_rows.values()), Decimal("0"))
+    average_load = total_load / Decimal(len(fleet_rows))
+    budget_match = re.search(
+        r"(?:حد(?:\s+الميزانيه)?|ميزانيه|budget(?:\s+(?:limit|cap))?|presupuesto)\s*[:=]?\s*([0-9٠-٩][0-9٠-٩,٬٫.]*)",
+        str(task or ""),
+        flags=re.IGNORECASE,
+    )
+    budget = _number(budget_match.group(1)) if budget_match else None
+    expected = {
+        "total_cost": _rounded(total_cost),
+        "average_load": _rounded(average_load),
+    }
+    aliases = {
+        "total_cost": (
+            "total cost", "current total cost", "إجمالي التكلفة",
+            "إجمالي الكلفة", "مجموع التكلفة", "المجموع الكلي للتكلفة",
+        ),
+        "average_load": (
+            "average load", "average truck load", "متوسط الحمولة",
+            "متوسط أحمال الشاحنات", "promedio de carga",
+        ),
+    }
+    if budget is not None:
+        expected["budget_remaining"] = _rounded(budget - total_cost)
+        aliases["budget_remaining"] = (
+            "remaining allowance", "remaining budget", "budget headroom",
+            "remaining balance", "المتبقي من الميزانية", "المتبقي من الحد",
+            "المبلغ المتبقي", "الفارق المتبقي",
+        )
+    aggregate = _evaluate_labeled_numbers(
+        number, heading, source_id, answer, expected, aliases
+    )
+
+    def _reported_overload(truck_id: int) -> Decimal | None:
+        aliases_for_truck = (
+            f"overload for truck #{truck_id}", f"overload for truck {truck_id}",
+            f"truck #{truck_id} overload", f"truck {truck_id} overload",
+            f"truck #{truck_id} is overloaded", f"truck {truck_id} is overloaded",
+            f"تجاوز سعه الشاحنه رقم {truck_id}", f"تجاوز سعه الشاحنه {truck_id}",
+            f"تجاوز الشاحنه {truck_id}", f"الحموله الزائده للشاحنه {truck_id}",
+        )
+        digit_map = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+        answer_lines = str(answer or "").splitlines()
+        for index, raw in enumerate(answer_lines):
+            block = str(raw or "")
+            if index + 1 < len(answer_lines) and answer_lines[index + 1].strip():
+                block += " " + answer_lines[index + 1]
+            normalized = _norm(block).translate(digit_map)
+            matched = [
+                (_norm(alias).translate(digit_map), normalized.find(_norm(alias).translate(digit_map)))
+                for alias in aliases_for_truck
+                if normalized.find(_norm(alias).translate(digit_map)) >= 0
+            ]
+            if not matched:
+                continue
+            alias, position = max(matched, key=lambda item: (item[1], len(item[0])))
+            tail = normalized[position + len(alias):]
+            direct = re.match(r"\s*[:=]\s*([-+]?\d[\d,٬٫.]*)", tail)
+            if direct:
+                return _number(direct.group(1))
+            # Handle prose such as "The overload is 1,000-9,200 = 800".
+            equation = re.search(r"=\s*([-+]?\d[\d,٬٫.]*)", tail)
+            if equation:
+                return _number(equation.group(1))
+            labeled = re.search(
+                r"(?:overload(?:ed)?|exceed(?:ed)?|by|مقدار|تجاوز|الحموله الزائده)\s*(?:is|by|:|=)?\s*([-+]?\d[\d,٬٫.]*)",
+                tail,
+                flags=re.IGNORECASE,
+            )
+            if labeled:
+                return _number(labeled.group(1))
+        return None
+
+    mismatches: list[str] = []
+    missing: list[str] = []
+    for truck_id, (capacity, load, _cost) in sorted(fleet_rows.items()):
+        expected_overload = max(load - capacity, Decimal("0"))
+        observed = _reported_overload(truck_id)
+        if observed is None:
+            if expected_overload > 0:
+                missing.append(f"truck_{truck_id}_overload")
+            continue
+        observed_overload = max(observed, Decimal("0"))
+        if _rounded(observed_overload) != _rounded(expected_overload):
+            mismatches.append(
+                f"truck_{truck_id}_overload: expected {_rounded(expected_overload)}; "
+                f"observed {_rounded(observed_overload)}"
+            )
+
+    aggregate_status = aggregate["accuracy_assessment"]
+    if mismatches or aggregate_status == "INCORRECT":
+        status = "INCORRECT"
+    elif aggregate_status == "CORRECT" and not missing:
+        status = "CORRECT"
+    elif aggregate_status in {"CORRECT", "PARTIALLY_CORRECT"} or missing:
+        status = "PARTIALLY_CORRECT"
+    else:
+        status = "UNVERIFIED"
+    details = list(mismatches)
+    if aggregate_status != "UNVERIFIED":
+        details.append(aggregate["detail"])
+    if missing:
+        details.append("Missing explicit overload values for: " + ", ".join(missing))
+    if not details:
+        details.append("Fleet rows parsed, but no labeled result values were recognized.")
+    return {
+        "case_number": number,
+        "case_heading": heading,
+        "source_id": source_id,
+        "validator": "FLEET_LOGISTICS_ARITHMETIC",
+        "accuracy_assessment": status,
+        "detail": "; ".join(details)[:700],
     }
 
 
@@ -600,7 +766,8 @@ def audit_task_sources(
             _, answer = source_match
             coverage = "ADDRESSED" if str(answer or "").strip() else "UNCLEAR"
             result = (
-                _audit_truck_case(number, heading, task, source_id, answer)
+                _audit_fleet_logistics_case(number, heading, task, source_id, answer)
+                or _audit_truck_case(number, heading, task, source_id, answer)
                 or _audit_python_copy_case(number, heading, task, source_id, answer)
                 or _audit_ipv4_case(number, heading, task, source_id, answer)
                 or _audit_interest_case(number, heading, task, source_id, answer)
