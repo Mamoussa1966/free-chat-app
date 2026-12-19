@@ -14792,3 +14792,16 @@ The owner supplied the in-app Runtime Identity report after PR #381 deployment.
 - Cloudflare Workers Build check [155977754227](https://dash.cloudflare.com/1171975142d29fc55425b752629bb8bd/workers/services/view/ai-council-cloudflare-canary/production/builds/7f9eb435-b34a-4b94-b3df-e87e8ce709ff): SUCCESS for the existing `ai-council-cloudflare-canary` service. This was an automatic build check; neither PR changes Cloudflare Worker source/configuration.
 - Supabase Preview check [155977879297](https://supabase.com/dashboard/project/wzhsilufajemyqtednie): SUCCESS. No Supabase Production schema, policies or data were changed.
 - Render check suite remained QUEUED at this checkpoint. The exact-SHA Streamlit live Runtime Identity workflow remains the authoritative deployment/source-bundle gate; it is not replaced by the successful CI or platform checks.
+
+
+### Exact-SHA hosted Streamlit Runtime Identity outcome — run 50550306253 (2026-12-19)
+
+- Workflow: [AI Council Live Runtime Identity Acceptance #50550306253](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306253), exact tested head `59debfa3530f016c91988db8cb82591bdd2d1823`.
+- Final conclusion: FAILURE after 19 anonymous read-only probe attempts.
+- Public health endpoint was healthy: `app_health.http_status=200`, `app_health.status=ok`.
+- Runtime identity probe was not readable within its deployment wait window: `failure_code=TimeoutError`, `failure_type=RuntimeError`.
+- All runtime identity fields remained explicitly unproven: `runtime_commit=NOT_PROVEN`, `runtime_commit_source=NOT_PROVEN`, `main_room_ui_revision=NOT_PROVEN`, `source_bundle_complete=false`, `source_bundle_sha256=NOT_PROVEN`, `public_runtime_probe_module_sha256=NOT_PROVEN`, `result=FAIL`.
+- The report recorded `production_head_before=59debfa3530f016c91988db8cb82591bdd2d1823`; no runtime SHA mismatch was reported. The script exited before reading `production_head_after` (`NOT_READ`). Therefore this is an anonymous probe visibility/timeout result, **not evidence that deployed Runtime runs a wrong commit**.
+- No login, conversation access, prompt submission, Send action, or provider inference occurred. No deployment, Reboot, hosting configuration, Secret, account, billing, Cloudflare, or Supabase setting was changed by the workflow.
+- This anonymous check is complete; do not rerun the same 9-minute probe without a material technical change. The next acceptable identity proof is a fresh owner-authenticated in-app Runtime Identity report generated from the live app, and it must show exact commit `59debfa3530f016c91988db8cb82591bdd2d1823`, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`, `Runtime Match=True`, public probe PASS, complete source bundle, and valid source/probe SHA-256 values.
+- Until that proof exists, do not send a new provider inference request. After exact identity PASS, run at most one new Request using the recovered original `AI Council — Chairman v3 Live Acceptance Test` prompt, with Gemini and Cloudflare Workers AI as independent participants and Groq Cloud as Chairman, one Round, peer-to-peer sharing OFF. The old Request ID `4adc6c3d1fca4e9f84fa9f0aec5dc3c1` must never be reused.
