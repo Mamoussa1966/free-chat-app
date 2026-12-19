@@ -1208,7 +1208,7 @@ def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reas
     assert captured["endpoint"] == providers.GROQ_CLOUD_ENDPOINT
     assert captured["payload"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert captured["payload"]["max_completion_tokens"] == 4096
-    assert captured["payload"]["reasoning_effort"] == "low"
+    assert captured["payload"]["reasoning_effort"] == "medium"
     assert isinstance(captured["payload"]["messages"][0]["content"], str)
     assert "Produce the council synthesis." in captured["payload"]["messages"][0]["content"]
     assert captured["retries"] == 0
@@ -1309,7 +1309,7 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
     assert captured["args"][4] == 45.0
     assert captured["kwargs"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert captured["kwargs"]["max_output_tokens"] == 4096
-    assert captured["kwargs"]["reasoning_effort"] == "low"
+    assert captured["kwargs"]["reasoning_effort"] == "medium"
     assert result["status"] == "SUCCESS"
     assert result["provider_finish_reason"] == "stop"
     assert result["provider_output_mode"] == "GROQ_JSON_OBJECT"
