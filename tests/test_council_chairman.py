@@ -2930,40 +2930,29 @@ def test_chairman_prompt_supplies_local_deterministic_audit_as_trusted_input():
     )
 
 
-def test_gemini_call_seat_rechecks_free_tier_binding_before_transport(monkeypatch):
+def test_gemini_chairman_official_adapter_blocks_without_free_key_attestation(monkeypatch):
     seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
     calls = []
-    monkeypatch.setattr(
-        providers,
-        "get_model_candidates_for_dispatch",
-        lambda current: ("gemini-3.8-flash",),
-    )
-    monkeypatch.setattr(
-        providers,
-        "gemini_free_tier_is_confirmed",
-        lambda api_key=None: False,
-    )
-    monkeypatch.setattr(
-        providers,
-        "call_official",
-        lambda *args, **kwargs: calls.append((args, kwargs)),
-    )
+    monkeypatch.setattr(providers, "gemini_free_tier_is_confirmed", lambda api_key=None: False)
+    monkeypatch.setattr(providers, "_post", lambda *args, **kwargs: calls.append((args, kwargs)))
+    response_format = {
+        "type": "gemini_json_schema",
+        "schema": {"type": "object", "properties": {"ok": {"type": "boolean"}}},
+    }
 
-    result = providers.call_seat(
-        seat,
-        "chairman prompt",
-        "",
-        1,
-        False,
-        "test-credential",
-        model_candidates=("gemini-3.8-flash",),
-        request_id=REQUEST_ID,
-        response_format={
-            "type": "gemini_json_schema",
-            "schema": {"type": "object", "properties": {"ok": {"type": "boolean"}}},
-        },
-        max_output_tokens=4096,
-    )
+    try:
+        providers.call_official(
+            seat,
+            "Return a valid object.",
+            "gemini-3.8-flash",
+            "test-credential",
+            response_format=response_format,
+            max_output_tokens=4096,
+            reasoning_effort=None,
+        )
+    except providers.ProviderError as exc:
+        assert exc.error_class == "configuration"
+    else:
+        raise AssertionError("Gemini Chairman must not call the API without a Free-tier key attestation")
 
-    assert result["status"] == "NO_FREE_MODEL_CONFIGURED"
     assert calls == []
