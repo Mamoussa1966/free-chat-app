@@ -1261,7 +1261,7 @@ def _audit_fixed_heat_rate_doubling(user_prompt: Any, source_texts: Any) -> list
     has_fixed_conditions = "ثابت" in task or "constant" in task or "fixed" in task
     has_doubling = any(token in task for token in ("تضاعف", "يتضاعف", "double", "doubles"))
     if not all((has_heat_rate, has_cp, has_mass_flow, has_delta_t, has_fixed_conditions, has_doubling)):
-        return []
+        return False, []
 
     rows = source_texts if isinstance(source_texts, dict) else {}
     failures: list[dict] = []
@@ -1282,7 +1282,7 @@ def _audit_fixed_heat_rate_doubling(user_prompt: Any, source_texts: Any) -> list
                 "code": "FIXED_HEAT_RATE_DOUBLING_CONTRADICTION",
                 "source_id": str(source_id),
             })
-    return failures
+    return True, failures
 
 
 def parse_council_chairman_output(
@@ -1366,7 +1366,7 @@ def parse_council_chairman_output(
     }
     data = _normalize_flat_v3_payload(data, source_order, source_quote_catalog)
     result["validation_diagnostics"] = _chairman_validation_diagnostics(data, allowed_ids, validation_texts)
-    engineering_diagnostics = _audit_fixed_heat_rate_doubling(user_prompt, validation_texts)
+    engineering_audit_applicable, engineering_diagnostics = _audit_fixed_heat_rate_doubling(user_prompt, validation_texts)
     result["validation_diagnostics"].extend(engineering_diagnostics)
     if engineering_diagnostics:
         result["limitations"].append(
@@ -1459,7 +1459,9 @@ def parse_council_chairman_output(
 
     result["raw_text"] = ""
     result["engineering_consistency_status"] = (
-        "CONTRADICTION_DETECTED" if engineering_diagnostics else "NOT_APPLICABLE_OR_NO_CONTRADICTION_DETECTED"
+        "CONTRADICTION_DETECTED" if engineering_diagnostics
+        else "CHECKED_NO_CONTRADICTION" if engineering_audit_applicable
+        else "NOT_APPLICABLE"
     )
     result["status"] = "READY" if values_valid and not unsupported and not engineering_diagnostics else "PARTIAL"
     return result
