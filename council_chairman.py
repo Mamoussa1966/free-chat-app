@@ -423,7 +423,7 @@ def build_council_chairman_prompt(
         "prose, or leave a structured comparison list empty when a table would add no value. Do not "
         "force consensus or symmetry between sources. Discuss every material issue even when only "
         "one participant addressed it. Prefer a clear, substantive narrative over filling template "
-        "fields mechanically.\\n\\n"
+        "fields mechanically.\n\n"
         "LOCAL CHECKS: application_deterministic_checks are trusted local checks derived from "
         "the task and exact source text. Reflect their results faithfully and explain observed "
         "versus expected values. Never contradict a local check. A local check is not external "
