@@ -32,7 +32,7 @@ from council_evidence_tools import (
     serialize_safe_decision_record,
 )
 from council_source_verification import verify_source_claim
-from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_REASONING_EFFORT)
+from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_THINKING_LEVEL, CHAIRMAN_REASONING_EFFORT)
 from council_deterministic_audit import audit_task_sources
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
@@ -3528,9 +3528,16 @@ def _run_council_chairman(
             request_id=str(request_id),
             forbidden_bridge_values=forbidden_values,
             response_format=response_format,
-            max_output_tokens=CHAIRMAN_MAX_OUTPUT_TOKENS,
+            max_output_tokens=(
+                CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
+                if chair_key == "gemini"
+                else CHAIRMAN_MAX_OUTPUT_TOKENS
+            ),
             reasoning_effort=(
                 CHAIRMAN_REASONING_EFFORT if chair_key == "groq_cloud" else None
+            ),
+            thinking_level=(
+                CHAIRMAN_GEMINI_THINKING_LEVEL if chair_key == "gemini" else None
             ),
             request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
         )
@@ -3641,9 +3648,16 @@ def _run_council_chairman(
             else "GROQ_JSON_OBJECT_LOCAL_V3_VALIDATION"
         ),
         "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
-        "max_output_tokens": CHAIRMAN_MAX_OUTPUT_TOKENS,
+        "max_output_tokens": (
+            CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
+            if chair_key == "gemini"
+            else CHAIRMAN_MAX_OUTPUT_TOKENS
+        ),
         "reasoning_effort": (
             CHAIRMAN_REASONING_EFFORT if chair_key == "groq_cloud" else None
+        ),
+        "thinking_level": (
+            CHAIRMAN_GEMINI_THINKING_LEVEL if chair_key == "gemini" else None
         ),
         "provider_usage_metadata": (
             dict((response or {}).get("provider_usage_metadata") or {})
