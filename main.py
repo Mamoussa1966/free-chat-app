@@ -3310,6 +3310,7 @@ def _safe_chairman_provider_attempt_diagnostics(
         else tuple(str(model).strip() for model in (expected_models or ()) if str(model).strip())
     )
     safe_rows: list[dict] = []
+    provider_error_fields = _safe_chairman_provider_error_fields(response.get("error"))
     for index, row in enumerate(telemetry[:10]):
         if not isinstance(row, dict):
             continue
@@ -3357,6 +3358,10 @@ def _safe_chairman_provider_attempt_diagnostics(
             "execution_time_seconds": round(elapsed, 3),
             "retryable": bool(row.get("retryable", False)),
         }
+        # The sanitized response-level error envelope belongs only to the final
+        # failed attempt; never project it onto earlier candidates or raw prose.
+        if index == len(telemetry) - 1 and str(response.get("status") or "").upper() != "SUCCESS":
+            safe.update(provider_error_fields)
         # Provider-specific identifiers are retained only when already projected
         # into the sanitized attempt record. Never copy raw error bodies.
         for field in ("code", "type", "param"):
