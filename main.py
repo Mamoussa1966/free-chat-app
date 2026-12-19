@@ -3994,6 +3994,69 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     st.markdown("**مسودة الافتراضات والمنهج — غير معتمدة**")
                     st.markdown(assumptions)
 
+                # Preserve Chairman's useful analysis even when an optional
+                # evidence table or exact-quote check is incomplete. These
+                # sections are explicitly labeled unverified; validated fields
+                # continue to use the stricter renderer below.
+                draft = chairman.get("chairman_draft")
+                draft = draft if isinstance(draft, dict) else {}
+                draft_titles = {
+                    "key_findings": "النتائج والتحليلات التي صاغها Chairman",
+                    "comparison_matrix": "المقارنة التي صاغها Chairman",
+                    "source_quality": "تقييم جودة إجابات المشاركين",
+                    "consensus_points": "نقاط الاتفاق المقترحة",
+                    "disagreements": "نقاط الاختلاف",
+                    "evidence_assessment": "تقييم الأدلة",
+                    "risks_and_limitations": "المخاطر والقيود",
+                    "uncertainties": "المعلومات غير المحسومة",
+                    "recommendations": "التوصيات",
+                    "next_steps": "الخطوات التالية",
+                }
+                rendered_draft = False
+                for field, heading in draft_titles.items():
+                    items = draft.get(field)
+                    if not isinstance(items, list) or not items:
+                        continue
+                    if not rendered_draft:
+                        st.markdown("**مساحة التحليل الموسّع — محتوى Chairman غير موثق محليًا**")
+                        st.caption(
+                            "يُعرض هذا المحتوى بدل حجبه بسبب فشل تنسيق أو اقتباس؛ "
+                            "اقرأه كتحليل مولّد، لا كحقيقة تم التحقق منها."
+                        )
+                        rendered_draft = True
+                    st.markdown(f"**{heading}**")
+                    for item in items:
+                        if isinstance(item, str):
+                            st.markdown(f"- {item}")
+                            continue
+                        if not isinstance(item, dict):
+                            continue
+                        summary = (
+                            item.get("finding") or item.get("statement")
+                            or item.get("rationale") or item.get("aspect") or ""
+                        )
+                        if summary:
+                            st.markdown(f"- {summary}")
+                        participants = item.get("participants")
+                        if isinstance(participants, list):
+                            for participant in participants:
+                                if not isinstance(participant, dict):
+                                    continue
+                                source_id = str(participant.get("source_id") or "")
+                                coverage = str(participant.get("coverage") or "UNCLEAR")
+                                note = str(participant.get("note") or "")
+                                if source_id or note:
+                                    st.caption(
+                                        f"{source_id} · {coverage} · "
+                                        f"{str(participant.get('accuracy_assessment') or 'UNVERIFIED')} · {note}"
+                                    )
+                        source_ids = item.get("source_ids")
+                        if isinstance(source_ids, list) and source_ids:
+                            st.caption("معرّفات مصادر الإجابات: " + "، ".join(str(x) for x in source_ids))
+                draft_confidence = str(draft.get("confidence_rationale") or "").strip()
+                if draft_confidence:
+                    st.caption("تفسير الثقة الذي أعاده Chairman — غير متحقق مستقلًا: " + draft_confidence)
+
                 field_validation = chairman.get("field_validation")
                 field_validation = field_validation if isinstance(field_validation, dict) else {}
                 validation_diagnostics = chairman.get("validation_diagnostics")
