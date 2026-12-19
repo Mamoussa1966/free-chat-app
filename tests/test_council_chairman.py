@@ -758,7 +758,7 @@ def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
     assert '"qwen/qwen3.8-27b"' not in source
-    assert "طلب واحد مع انتقال مجاني بين نماذج Gemini عند الفشل" in source
+    assert "طلب واحد مع انتقال مجاني بين نماذج Gemini وGroq المؤهلة عند الفشل" in source
     assert "لا يستخدم بديلًا مدفوعًا أو Local Engine" in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
