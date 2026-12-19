@@ -1577,6 +1577,8 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 or reasoning_effort is not None
             ):
                 raise ProviderError("Gemini Chairman requires its approved JSON Schema contract", error_class="configuration")
+            if model not in GEMINI_ZERO_COST_MODEL_ALLOWLIST or not gemini_free_tier_is_confirmed(api_key=key):
+                raise ProviderError("Gemini Chairman is blocked without the exact Free Tier model/key attestation", error_class="configuration")
         else:
             raise ProviderError("Structured output is restricted to the approved Chairman engines", error_class="configuration")
     # Some official response envelopes (notably Gemini generateContent) do not
@@ -2181,7 +2183,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
     else:
         seat_deadline = min(float(deadline), seat_budget_deadline)
     supplied_candidates = _parse_models(",".join(model_candidates or ()))
-    if seat.key in {CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}:
+    if seat.key in {CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY, "gemini"}:
         # Never trust caller-supplied candidates for reserved zero-cost seats:
         # direct callers must pass through the same credential, plan and
         # exact-model allowlist gate as the main dispatcher.
@@ -2189,6 +2191,10 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         if seat.key == GROQ_CLOUD_KEY and not groq_free_tier_is_confirmed(api_key=credential):
             # Bind the actual credential passed to this execution, not only
             # the key currently present in the settings snapshot.
+            approved.clear()
+        if seat.key == "gemini" and not gemini_free_tier_is_confirmed(api_key=credential):
+            # Chairman and participant dispatch both bind the exact credential
+            # to the explicitly attested Gemini Free project; never infer Free.
             approved.clear()
         selected_candidates = (
             tuple(model for model in supplied_candidates if model in approved)
