@@ -1312,8 +1312,9 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     }]}
     main._render_latest_council_chairman(chat)
     display = "\n".join(rendered)
-    assert "هذه مسودة غير معتمدة" in display
-    assert "تم حجب الخلاصة بالكامل" in display
+    assert "هذه مسودة غير معتمدة" not in display
+    assert "المحتوى المعروض أدناه تشخيصي" not in display
+    assert display.count("تم حجب الخلاصة بالكامل") == 1
     assert "الخلاصة التنفيذية" not in display
     assert "نقاط الاتفاق" not in display
     assert "الاقتباس لا يطابق نص المصدر حرفيًا" not in display
