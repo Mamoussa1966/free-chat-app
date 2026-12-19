@@ -1603,7 +1603,7 @@ def test_chairman_partial_renderer_supports_legacy_records_without_field_validat
         }},
     }]}
     main._render_latest_council_chairman(chat)
-    display = "\n".join(rendered)
+    display = "\\n".join(rendered)
     assert "مسودة محفوظة من طلب سابق." in display
     assert "الحساب" in display
     assert "هذه مسودة" in display or "غير معتمدة" in display
