@@ -320,7 +320,7 @@ def test_chairman_prompt_allows_narrative_first_analysis_without_weakening_sourc
     assert "not limited to a fixed audit-table style" in prompt
     assert "You decide how many sections and comparison dimensions are useful" in prompt
     assert "Never invent source content" in prompt
-    assert "Never transfer or rewrite" in prompt
+    assert "Never invent, rewrite or transfer quotes" in prompt
     assert "Fill every source slot" not in prompt
 
 
