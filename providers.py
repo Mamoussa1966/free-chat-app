@@ -1627,7 +1627,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 token_limit = int(max_output_tokens)
             except (TypeError, ValueError):
                 raise ProviderError("invalid Gemini structured output token limit", error_class="configuration")
-            if not 128 <= token_limit <= 4096:
+            if not 128 <= token_limit <= 8192:
                 raise ProviderError("Gemini structured output token limit is outside the safe bound", error_class="configuration")
         generation_config = {"maxOutputTokens": token_limit}
         if response_format is not None:
@@ -1841,7 +1841,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 token_limit = int(max_output_tokens)
             except (TypeError, ValueError):
                 raise ProviderError("invalid structured output token limit", error_class="configuration")
-            if not 128 <= token_limit <= 4096:
+            if not 128 <= token_limit <= 8192:
                 raise ProviderError("structured output token limit is outside the safe bound", error_class="configuration")
         message_content: Any = content
         if seat.key == GROQ_CLOUD_KEY and response_format is not None:
@@ -2310,8 +2310,8 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     timeout_override = float(request_timeout_seconds)
                 except (TypeError, ValueError):
                     raise ProviderError("invalid per-call request timeout", error_class="configuration")
-                if not 1.0 <= timeout_override <= 120.0:
-                    raise ProviderError("per-call request timeout is outside the safe 1..120 second bound", error_class="configuration")
+                if not 1.0 <= timeout_override <= 180.0:
+                    raise ProviderError("per-call request timeout is outside the safe 1..180 second bound", error_class="configuration")
                 configured_timeout = timeout_override
             effective_timeout = configured_timeout
             if seat_deadline is not None:
