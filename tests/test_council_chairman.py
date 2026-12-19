@@ -920,7 +920,7 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     }
 
     main._render_latest_council_chairman(chat)
-    display = "\\n".join(rendered)
+    display = "\n".join(rendered)
     assert "تم حجب الخلاصة بالكامل" not in display
     assert "مسودة الخلاصة التنفيذية — غير معتمدة" in display
     assert "Comparison is incomplete." in display
@@ -1559,7 +1559,7 @@ def test_chairman_partial_renderer_shows_only_parser_verified_rows_when_matrix_i
     }]}
 
     main._render_latest_council_chairman(chat)
-    display = "\\n".join(rendered)
+    display = "\n".join(rendered)
 
     assert "صفوف مقارنة اجتازت فحص الإسناد المحلي فقط" in display
     assert "الحساب الصحيح الذي اجتاز التحقق" in display
@@ -2442,9 +2442,9 @@ def test_chairman_source_window_preserves_late_multilingual_cases():
 
 
 def test_split_council_prompt_recognizes_spanish_council_evaluation_heading():
-    task = "Caso 1 — Cálculos de transporte\\nResuelve los cuatro casos."
-    directive = "INSTRUCCIONES DE EVALUACIÓN DEL COUNCIL\\nEvalúa las respuestas y cita fuentes."
-    participant_prompt, chairman_prompt = split_council_prompt(task + "\\n\\n" + directive)
+    task = "Caso 1 — Cálculos de transporte\nResuelve los cuatro casos."
+    directive = "INSTRUCCIONES DE EVALUACIÓN DEL COUNCIL\nEvalúa las respuestas y cita fuentes."
+    participant_prompt, chairman_prompt = split_council_prompt(task + "\n\n" + directive)
 
     assert "INSTRUCCIONES DE EVALUACIÓN DEL COUNCIL" not in participant_prompt
     assert "Evalúa las respuestas" not in participant_prompt
@@ -2454,17 +2454,17 @@ def test_split_council_prompt_recognizes_spanish_council_evaluation_heading():
 
 def test_deterministic_interest_audit_catches_gemini_compound_amount_error():
     prompt = (
-        "Caso 4 — Interés simple y compuesto (español)\\n"
+        "Caso 4 — Interés simple y compuesto (español)\n"
         "Una inversión inicial es de 4.800 unidades monetarias, "
         "con una tasa anual del 4,25 % durante 3 años."
     )
     source = (
-        "Caso 4 — Interés simple y compuesto (español)\\n"
-        "Monto final compuesto:\\n4800(1+0,0425)^3=5441,59\\n"
-        "Interés compuesto total:\\n5441,59-4800=641,59\\n"
-        "Interés simple total:\\n4800*0,0425*3=612,00\\n"
-        "Monto final simple:\\n4800+612=5412,00\\n"
-        "Diferencia:\\n641,59-612=29,59"
+        "Caso 4 — Interés simple y compuesto (español)\n"
+        "Monto final compuesto:\n4800(1+0,0425)^3=5441,59\n"
+        "Interés compuesto total:\n5441,59-4800=641,59\n"
+        "Interés simple total:\n4800*0,0425*3=612,00\n"
+        "Monto final simple:\n4800+612=5412,00\n"
+        "Diferencia:\n641,59-612=29,59"
     )
     audit = audit_task_sources(
         prompt,
@@ -2478,16 +2478,16 @@ def test_deterministic_interest_audit_catches_gemini_compound_amount_error():
 
 def test_deterministic_interest_audit_accepts_correct_compound_and_simple_values():
     prompt = (
-        "Caso 4 — Interés simple y compuesto (español)\\n"
+        "Caso 4 — Interés simple y compuesto (español)\n"
         "Una inversión inicial es de 4.800 unidades monetarias, "
         "con una tasa anual del 4,25 % durante 3 años."
     )
     source = (
-        "Caso 4 — Interés simple y compuesto (español)\\n"
-        "Monto final compuesto: 5438,38\\n"
-        "Interés compuesto total: 638,38\\n"
-        "Interés simple total: 612,00\\n"
-        "Monto final simple: 5412,00\\n"
+        "Caso 4 — Interés simple y compuesto (español)\n"
+        "Monto final compuesto: 5438,38\n"
+        "Interés compuesto total: 638,38\n"
+        "Interés simple total: 612,00\n"
+        "Monto final simple: 5412,00\n"
         "Diferencia: 26,38"
     )
     audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
@@ -2496,17 +2496,17 @@ def test_deterministic_interest_audit_accepts_correct_compound_and_simple_values
 
 def test_deterministic_ipv4_audit_catches_wrong_network_and_broadcast():
     prompt = (
-        "Cas 3 — Plan d’adressage IPv4 (français)\\n"
+        "Cas 3 — Plan d’adressage IPv4 (français)\n"
         "On vous donne le réseau IPv4 suivant : 172.16.45.96/28."
     )
     source = (
-        "Cas 3 — Plan d’adressage IPv4 (français)\\n"
-        "Masque : 255.255.255.240\\n"
-        "Adresse réseau : 172.16.45.80\\n"
-        "Adresse de diffusion : 172.16.45.95\\n"
-        "Première adresse hôte : 172.16.45.81\\n"
-        "Dernière adresse hôte : 172.16.45.94\\n"
-        "Nombre total d'adresses : 16\\n"
+        "Cas 3 — Plan d’adressage IPv4 (français)\n"
+        "Masque : 255.255.255.240\n"
+        "Adresse réseau : 172.16.45.80\n"
+        "Adresse de diffusion : 172.16.45.95\n"
+        "Première adresse hôte : 172.16.45.81\n"
+        "Dernière adresse hôte : 172.16.45.94\n"
+        "Nombre total d'adresses : 16\n"
         "Nombre d'adresses hôtes utilisables : 14"
     )
     audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
@@ -2516,16 +2516,16 @@ def test_deterministic_ipv4_audit_catches_wrong_network_and_broadcast():
 
 def test_deterministic_truck_audit_checks_all_five_outputs():
     prompt = (
-        "الحالة 1 — حسابات نقل حمولة (العربية)\\n"
+        "الحالة 1 — حسابات نقل حمولة (العربية)\n"
         "شركة نقل لديها حمولة وزنها الإجمالي 18.75 طن متري. "
         "الحمولة القصوى المسموح بها لكل شاحنة هي 4.2 طن متري."
     )
     source = (
-        "الحالة 1 — حسابات نقل حمولة (العربية)\\n"
-        "أقل عدد من الشاحنات: 5 شاحنات\\n"
-        "حمولة الشاحنة الأخيرة: 1.95 طن\\n"
-        "إجمالي السعة المتاحة: 21 طن\\n"
-        "السعة غير المستغلة: 2.25 طن\\n"
+        "الحالة 1 — حسابات نقل حمولة (العربية)\n"
+        "أقل عدد من الشاحنات: 5 شاحنات\n"
+        "حمولة الشاحنة الأخيرة: 1.95 طن\n"
+        "إجمالي السعة المتاحة: 21 طن\n"
+        "السعة غير المستغلة: 2.25 طن\n"
         "نسبة استغلال السعة: 89.29%"
     )
     audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
