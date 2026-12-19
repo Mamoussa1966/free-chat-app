@@ -377,12 +377,14 @@ def audit_task_sources(
                     "case_number": number,
                     "case_heading": heading,
                     "source_id": source_id,
+                    "coverage": "UNCLEAR",
                     "validator": "CASE_SECTION_NOT_FOUND",
                     "accuracy_assessment": "UNVERIFIED",
                     "detail": "The exact numbered case section was not found in this source.",
                 })
                 continue
-            source_heading, answer = source_match
+            _, answer = source_match
+            coverage = "ADDRESSED" if str(answer or "").strip() else "UNCLEAR"
             result = (
                 _audit_truck_case(number, heading, task, source_id, answer)
                 or _audit_python_copy_case(number, heading, task, source_id, answer)
@@ -398,5 +400,6 @@ def audit_task_sources(
                     "accuracy_assessment": "UNVERIFIED",
                     "detail": "No deterministic validator is registered for this task type.",
                 }
+            result["coverage"] = coverage
             results.append(result)
     return results
