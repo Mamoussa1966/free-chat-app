@@ -14219,3 +14219,44 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Frozen source_bundle_complete=true; source bundle SHA-256 584a8119e6dfa42f52d4c80413c14af16ff2428aa0212c2c3fe68ea36f2a2690.
 - Public probe PASS/match; module SHA-256 72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1; probe source bundle SHA-256 dbf249031bac7f96fcbe5d70bf45b2dc52ebf803f9a70c8ca2d48490bd114a44.
 - This owner report proves SHA 930c4afd... before the saved Request only. It does not prove the later PR #369 merge SHA c5b435...; the post-merge Runtime Identity workflow 50488526296 remains the active exact-SHA gate.
+
+
+---
+
+## 2026-12-19 — PR #370 merged: deterministic Chairman audit parsing regression
+
+### Root cause from the owner backup
+- Backup: `AI_Council_Backup.json`, 42 conversations.
+- Chairman degradation chronology:
+  - 2026-12-17 15:32 UTC: earliest captured Chairman invocation failure was Groq `TIMEOUT`; this was an operational availability failure, separate from answer-attribution defects.
+  - 2026-12-18 12:02 UTC: first clear evidence in the saved result of Chairman-only evaluation instructions reaching an ordinary participant: Cloudflare's response explicitly described producing an “Evaluation Matrix”.
+  - 2026-12-18 13:08 UTC: Gemini emitted a cross-participant Chairman-style matrix as a participant response. This predates PR #363's prompt-isolation correction.
+  - 2026-12-19 12:40 UTC: PR #369 introduced the local deterministic audit which then misparsed real Markdown-formatted source answers in saved Request `c1ac3eda27a64bd58f3e8d9d61a13087`.
+- PR #369 parser defects:
+  - Python Case 2 only recognized bare labels at the beginning of a line; numbered Markdown and inline code caused six correct semantics to be recorded as 0/6.
+  - IPv4 Case 3 could borrow the following network address as the subnet mask when the `Masque /28` line had no dotted mask.
+  - The usable-host answer `14 (16 - 2)` was parsed as 2 by selecting the last numeral.
+  - Truck count could be misread as intermediate quotient 4.46 instead of final conclusion 5.
+
+### PR #370 — merged
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/370.
+- Parent Production HEAD: `c5b435114e223a113daffed262774287ebfd38be`.
+- Squash merge / new Production HEAD: `29edcd5587a2d887b1f4cfe8ce4827a22471f871`.
+- Only two files changed: `council_deterministic_audit.py` and `tests/test_council_chairman.py`.
+- The parser now normalizes numbered Markdown and inline formatting, extracts IPv4 addresses only from their own labels, avoids cross-field values and parenthetical operands, and prefers explicit final conclusions such as `إذن نحتاج 5`.
+- PR-head CI run `50491706496`: SUCCESS — `1,506 passed / 3 skipped` in both full-suite executions; ZIP round-trip and detached SHA-256 validation passed.
+- Candidate ZIP SHA-256: `123333694cd86062e0fc22cd61c47798a5354245f3d18d002bb6de83ddccd110`; artifact ID `17310854112`; artifact digest `710bca175aeee5126a697f20d8f71b471b3518a0838fc03d44526b0fe0a239b7`.
+
+### Saved Request local re-audit expectations
+- Request `c1ac3eda27a64bd58f3e8d9d61a13087`:
+  - Gemini Case 1 truck arithmetic: CORRECT.
+  - Gemini Case 2 Python copy semantics: CORRECT (6/6).
+  - Gemini Case 3 IPv4: CORRECT (mask 255.255.255.240; network .96; broadcast .111; hosts .97–.110; 16 total / 14 usable).
+  - Gemini Case 4 interest: INCORRECT; saved compound amount 5,441.59 vs independently expected 5,438.38; simple interest and simple final amount remain correct.
+  - Cloudflare: UNCLEAR / UNVERIFIED because no substantive four-case response was saved.
+- This is a local/no-network audit. No provider API calls, no new Request/Round, and no replay of the saved Request were made.
+
+### Remaining deployment gate
+- Post-merge workflows `50491893774` (AI Council CI), `50491893720` (HOTFIX164.15), `50491893736` (HOTFIX164.16), and `50491893719` (HOTFIX164.17) were queued/in progress at the time of this update.
+- The user-supplied Runtime Identity report at SHA `c5b435...` does not attest the new merge SHA `29edcd...`. Do not claim the fixed parser is live until the hosted app proves exact SHA `29edcd...`, `git_rev_parse_HEAD`, Runtime Match, complete source bundle, and expanded public fingerprint containing the two loaded Council modules.
+- After exact runtime proof, inspect the existing saved Request locally; do not invoke any participant or Chairman model. Strict $0, no Paid fallback/Local Engine, and all production/security boundaries remain unchanged.
