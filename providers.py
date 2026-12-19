@@ -806,12 +806,13 @@ def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
                 break
         return tuple(candidates)
     if seat.key == GROQ_CLOUD_KEY and seat.kind == "chat_completions":
-        # One explicitly Free-listed model only. Rate/quota exhaustion stops;
-        # no secondary model or provider fallback is configured.
+        # Preserve the owner's explicit order across code-allowlisted Free models.
+        # The cascade advances only for eligible model-level failures; rate/quota
+        # exhaustion stops immediately. No same-model retry or Paid fallback.
         return tuple(
             model for model in configured_models
             if model in GROQ_CLOUD_MODEL_ALLOWLIST
-        )[:1]
+        )[:MAX_MODELS_PER_SEAT]
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY and seat.kind == "cloudflare_workers_ai":
         # One model only: no intra-provider model fallback when the daily Free
         # allocation or transient capacity limit is reached.
