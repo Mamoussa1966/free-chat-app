@@ -1868,7 +1868,7 @@ def test_chairman_ambiguous_not_addressed_coverage_is_downgraded_not_rejected():
             ),
             _source(
                 "cloudflare_workers_ai", "Cloudflare",
-                "The mutable default argument is mentioned, but this response gives no explanation.",
+                "The mutable default argument is mentioned; الوسيط الافتراضي حاضر لكن بلا شرح.",
             ),
         ],
         request_id=REQUEST_ID,
@@ -1889,7 +1889,7 @@ def test_chairman_ambiguous_not_addressed_coverage_is_downgraded_not_rejected():
         ]
 
     comparison = data["comparison_matrix"][0]
-    comparison["aspect"] = "Python mutable default argument behavior"
+    comparison["aspect"] = "الوسيط الافتراضي"
     comparison["classification"] = "ONE_SIDED"
     comparison["source_1_coverage"] = "ADDRESSED"
     comparison["source_1_note"] = "The response explains the reused default list."
