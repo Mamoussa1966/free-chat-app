@@ -14179,3 +14179,35 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - The release/CI gates for new Production are green; deployed Runtime Identity is the only remaining gate before another live provider test. Do not reboot Streamlit and do not repeat Request `e32d8a...`.
 - Detailed evidence: `evidence/continuation/20261219-pr368-live-multilingual-chairman-coverage.md`.
 
+
+
+---
+
+## 2026-12-19 — PR #369 merged: isolated evaluation prompt and deterministic saved-response audit
+
+### Owner-supplied live Request evidence
+- Request c1ac3eda27a64bd58f3e8d9d61a13087, Round 1, supplied from the saved Streamlit conversation.
+- Gemini answered the four numbered sections, but the Spanish compound-interest result was wrong: reported final compound amount 5,441.59, compound interest 641.59, and difference 29.59. Independent Decimal calculation from principal 4,800, annual rate 4.25%, and 3 years gives final compound amount 5,438.38, compound interest 638.38, simple interest 612.00, simple final amount 5,412.00, and difference 26.38. The first three supplied Gemini cases were substantively correct.
+- Cloudflare's saved user-visible content contained generic process/status text rather than case-specific answers. It did not provide exact numbered case sections, so local coverage is UNCLEAR and accuracy UNVERIFIED; no NOT_ADDRESSED conclusion is inferred from absent section text alone.
+- Groq Chairman's narrative contradicted the saved participant source coverage and did not detect Gemini's arithmetic error. Chairman prose remains non-authoritative for truth.
+
+### PR #369 — merged
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/369.
+- Squash merge / Production HEAD: c5b435114e223a113daffed262774287ebfd38be, merged at 2026-12-19T12:40:16Z.
+- Recognizes the Spanish heading INSTRUCCIONES DE EVALUACIÓN DEL COUNCIL and equivalent Arabic/English headings as Chairman-only boundaries. Participant providers no longer receive Chairman evaluation directives.
+- Adds a local, no-network deterministic audit for explicitly recognized truck-capacity arithmetic, Python shallow/deep copy semantics, IPv4 subnetting, and simple/compound interest. Unsupported or incomplete tasks remain UNVERIFIED.
+- Separates source-local case coverage from accuracy. Accuracy rows are overridden only when a deterministic rule has enough labeled evidence; language remains a separate assessment.
+- The latest saved Request can be re-audited locally from its canonical user message, RequestRecord results, and Chairman source manifest during rendering. This does not create a new Request or invoke any provider. The supplied Request c1ac3eda... is the target for this local re-audit after deployment.
+- Extends the public Runtime fingerprint to include the loaded council_chairman.py and council_deterministic_audit.py modules while preserving the frozen HOTFIX164.30 nine-file manifest. Public Runtime PASS now requires both modules to be loaded from the exact deployment checkout.
+
+### PR and post-merge validation
+- PR-head AI Council CI 50488270331: SUCCESS — 1,503 passed / 3 skipped in both full-suite executions.
+- PR-head Supabase RLS 50488270397, mobile acceptance 50488270391, voice acceptance 50488270326, and Runtime PR acceptance 50488270366: SUCCESS.
+- Exact Production SHA post-merge AI Council CI 50488526347: SUCCESS — 1,503 passed / 3 skipped in both full-suite executions. Candidate artifact ID 17310245940; uploaded artifact SHA-256 7ca503ad6094367c1940d67df39a0356f9a77ca7ffc1102f70051d27eb28ab61.
+- HOTFIX164.15 50488526344, HOTFIX164.16 50488526395, HOTFIX164.17 50488526354, mobile 50488526371, and voice 50488526330: SUCCESS.
+- Post-merge Live Runtime Identity workflow 50488526296: IN_PROGRESS at this update, waiting for hosted Streamlit to expose the exact Production SHA and the expanded loaded-Council-module fingerprint. No new Runtime Match is claimed until it completes or an owner-authenticated report proves the same exact SHA.
+
+### Scope and next gate
+- No provider API calls were made by CI or during local audit development. No new live Request was run.
+- Strict $0 remains unchanged; no paid API/fallback, Local Engine inference, billing/secrets/permissions changes, Cloudflare Worker/account, Supabase Production, Android/APK, or Streamlit host/reboot mutation.
+- Wait for exact Runtime proof for c5b435114e223a113daffed262774287ebfd38be. Then refresh the existing saved conversation and inspect its locally generated deterministic audit; do not repeat the previous provider test.
