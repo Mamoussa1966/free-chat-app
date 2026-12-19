@@ -2486,6 +2486,7 @@ def test_saved_request_is_reaudited_locally_without_provider_execution():
 
     audit = main._saved_request_deterministic_audit(chat, request_record, chairman)
     assert [row["accuracy_assessment"] for row in audit] == ["INCORRECT", "UNVERIFIED"]
+    assert [row["coverage"] for row in audit] == ["ADDRESSED", "UNCLEAR"]
     assert "expected 5438.38; observed 5441.59" in audit[0]["detail"]
     assert audit[1]["validator"] == "CASE_SECTION_NOT_FOUND"
 
