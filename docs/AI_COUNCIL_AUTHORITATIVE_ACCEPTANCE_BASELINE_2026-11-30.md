@@ -13930,3 +13930,58 @@ Strict $0 preserved. No provider inference/API calls by assistant or CI; no paid
 - This is a failure to obtain anonymous public identity evidence, not evidence of an application regression or proof that the hosted app still serves the previous SHA. The prior authenticated owner report is for `ddc2ed77...` and cannot attest the new merge SHA.
 - Next and only required deployment proof: one fresh owner-authenticated in-app Runtime Identity report for exact SHA `d02f1bcab3d38512608b8493d28b0f43196ee8e3`, copied through the existing Advanced sidebar report control. Require `git_rev_parse_HEAD`, matching observed Git SHA, `source_bundle_complete=true`, valid source-bundle/public-probe SHA-256 digests, probe PASS/match, and current `main_room_ui_revision`. No secrets or environment values are needed.
 - Do not reboot Streamlit, change hosting settings, or submit another provider Request before exact identity is proven.
+
+
+---
+
+## 2026-12-19 — PR #362 merged: Arabic / multilingual Chairman comparison correction
+
+### Accepted source observations
+- Owner-supplied live Request: e9725d0904904ca4b0b1b2fbdfaadcf6, Round 1, executed on the exact pre-merge Production Runtime SHA d02f1bcab3d38512608b8493d28b0f43196ee8e3.
+- Gemini gemini-3.5-flash-lite produced correct core results in all four subtasks: 3 trucks, 7.2 t capacity, 1.9 t unused, 73.61% utilization; Python mutable-default diagnosis and None sentinel correction; IPv4 /27 mask/range with 30 usable hosts; compound-interest total 1,102.50 and 2.50 difference from simple interest.
+- Cloudflare @cf/zai-org/glm-4.7-flash returned HTTP 200 / technical SUCCESS but failed content acceptance: it claimed 87.5% logistics utilization where the correct value is 73.61%, did not substantiate its asserted Python correction with a complete corrected implementation, and relied on self-assessment in place of demonstrating all requested results.
+- Groq Cloud NOT_EXECUTED in the ordinary seat was expected because Groq was selected as Chairman-only. A separate Chairman invocation ran with openai/gpt-oss-20b and returned PARTIAL.
+- Context receipt stated source_output_available=YES but source_output_in_target_payload=NO; actual source-output handoff is not established.
+- The PARTIAL diagnostics showed false negative quote-relevance rejections against Gemini and a contradicted NOT_ADDRESSED coverage label for Cloudflare. The synthesis remained safely withheld; no model-generated PARTIAL synthesis was accepted.
+
+### Root cause
+The comparison quote validator used literal lexical anchor overlap between the Chairman's Arabic comparison aspect and source excerpts in English, French or Spanish. It could reject a verbatim, source-local excerpt solely because the writing systems did not share tokens. A secondary coverage guard rejected the full matrix when a NOT_ADDRESSED label conflicted with a possible same-topic mention.
+
+### PR #362 — MERGED
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/362
+- Feature head: a037cf0287d803671bfada93aeda5ecda0574366.
+- Squash merge / exact Production gitops-v0.4-final HEAD: 3680a188433dc9eb1fd5ebabd2c9769db8772d0a.
+- The Production ref was read directly after merge and resolved to exactly 3680a188433dc9eb1fd5ebabd2c9769db8772d0a.
+- Changes are limited to council_chairman.py and tests/test_council_chairman.py.
+- Maintains application-issued source IDs, exact quote-handle resolution, and original-source ownership; no raw or cross-source excerpt substitution was introduced.
+- For an Arabic aspect label and a Latin-script excerpt, the local validator no longer rejects solely because there is no shared literal token. The Chairman model remains responsible for semantic relevance; the result explicitly states that cross-script semantic relevance is model-assessed and not independently proven by the lexical checker.
+- Numeric-value and initial-versus-final stage checks remain active. Arabic normalized variants for final-stage terms were added so forms such as النهائية are recognized.
+- A possible topic mention in a Latin/mixed-script response that was labeled NOT_ADDRESSED is downgraded to UNCLEAR only for Arabic-aspect / Latin-or-mixed-source cases; same-language NOT_ADDRESSED fail-closed validation remains strict. If that change invalidates the claimed row class, the row becomes NOT_COMPARABLE rather than fabricating agreement.
+- Three regression tests cover cross-script numeric quote support, stage/numeric guards, ambiguous coverage downgrade, and full parser flow.
+
+### Exact PR-head CI
+On feature SHA a037cf0287d803671bfada93aeda5ecda0574366:
+- AI Council CI run 50466866180: SUCCESS — 1,480 passed / 3 skipped / 0 failed, HOTFIX164.30 Release Identity PASS, Production Core Gate PASS, release ZIP and SHA-256 sidecar round-trip PASS.
+- AI Council CI run 50466941153: SUCCESS — same feature head.
+- Push CI runs 50466924680 and 50466862669: SUCCESS.
+- Public Streamlit shell check 50466941214: SUCCESS; deployed-runtime subjob was SKIPPED in PR context and is not Production runtime proof.
+- Dependabot Python Compatibility 50466941177: SKIPPED as expected.
+- No review submissions or review threads; G6 remains CLOSED — OWNER-REVIEW-ONLY / INDEPENDENT REVIEW WAIVED BY OWNER, and the owner explicitly delegated this merge in the current conversation.
+- PR #361 was closed unmerged after its first test iteration exposed regressions; PR #362 contains the narrowed final fix and is the sole merged PR for this correction.
+
+### Exact post-merge Production CI
+On exact Production SHA 3680a188433dc9eb1fd5ebabd2c9769db8772d0a:
+- AI Council CI 50467088430: SUCCESS — 1,480 passed / 3 skipped / 0 failed; HOTFIX164.30 identity and Production Core Gate PASS.
+- HOTFIX164.15 50467088402: SUCCESS — 1,480 passed / 3 skipped / 0 failed; release validator / ZIP sidecar and extracted-archive round-trip PASS. The separate publish job 155719850713 was SKIPPED because explicit final-closure evidence was not part of this change.
+- HOTFIX164.16 50467088395: SUCCESS — 1,480 passed / 3 skipped / 0 failed; fresh ZIP and extracted-archive round-trip PASS.
+- HOTFIX164.17 50467088433: SUCCESS — 1,480 passed / 3 skipped / 0 failed; Production Core Gate and ZIP round-trip PASS.
+- Main candidate artifact: HOTFIX164.30_AUTOMATION_FOUNDATION_CANDIDATE.zip; SHA-256 be46c88ebd49fb4cb105a307d18d8619491c821a222605a2ce78d9e29b71d843; sidecar verified and archive test returned OK. Uploaded artifact digest: 117dfaee2bdd979e561eeb324bac0459018097d283b2e0fd2f404be7129c791e.
+
+### Remaining deployment identity boundary at this record cutoff
+- Post-merge Runtime Identity workflow 50467088409 is still IN_PROGRESS at the time of this addendum; the exact Production SHA checkout is complete and the workflow is waiting for the hosted Streamlit deployment to expose its Git HEAD plus complete source bundle.
+- The owner-authenticated Runtime report for d02f1bcab3d38512608b8493d28b0f43196ee8e3 is valid only for that predecessor. It must not be reused to claim Runtime Match for 3680a188433dc9eb1fd5ebabd2c9769db8772d0a.
+- Next required proof is one fresh owner-authenticated in-app Runtime Identity report for exact SHA 3680a188433dc9eb1fd5ebabd2c9769db8772d0a: git_rev_parse_HEAD, observed Git SHA exact match, Runtime Match=True, source_bundle_complete=true, valid source-bundle and public-probe SHA-256 values, public probe PASS/match, and current main_room_ui_revision.
+- No new provider Request until that exact Runtime report is verified. No Streamlit reboot, hosting/account mutation or secret disclosure.
+
+### Governance
+Strict $0 preserved. No provider calls/retries/token increases by assistant or CI; no paid API/fallback, Local Engine, secrets, billing, permissions, Cloudflare Worker/account, Supabase Production data/Auth/RLS, Android/APK, or Streamlit hosting/account/reboot changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
