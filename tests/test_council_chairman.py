@@ -3333,3 +3333,58 @@ def test_chairman_preserves_participant_source_text_up_to_20000_characters():
     assert "TAIL_SENTINEL" in bounded_source
     assert bundle["source_manifest"][0]["content_chars"] == 20_000
     assert "TAIL_SENTINEL" in bundle["prompt"]
+
+
+def test_deterministic_python_copy_audit_supports_v5_original_mutation_code():
+    prompt = """2. Python Shallow Copy vs Deep Copy — English
+import copy
+
+original = {
+    'numbers': [1, 2, 3],
+    'nested': {'a': 10, 'b': [20, 30]}
+}
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+original['numbers'].append(4)
+original['nested']['b'].append(40)
+Explain the final values, object identity and shared mutable references."""
+    source = """2. Python Shallow Copy vs Deep Copy — English
+Original: {'numbers': [1, 2, 3, 4], 'nested': {'a': 10, 'b': [20, 30, 40]}}
+Shallow: {'numbers': [1, 2, 3, 4], 'nested': {'a': 10, 'b': [20, 30, 40]}}
+Deep: {'numbers': [1, 2, 3], 'nested': {'a': 10, 'b': [20, 30]}}
+shallow is original: False
+shallow['numbers'] is original['numbers']: True
+shallow['nested']['b'] is original['nested']['b']: True
+deep['numbers'] is original['numbers']: False
+deep['nested']['b'] is original['nested']['b']: False"""
+    audit = audit_task_sources(
+        prompt,
+        [{"source_id": "source-1"}],
+        {"source-1": source},
+    )
+    assert len(audit) == 1
+    assert audit[0]["validator"] == "PYTHON_COPY_SEMANTICS"
+    assert audit[0]["accuracy_assessment"] == "CORRECT"
+    assert "8/8" in audit[0]["detail"]
+
+
+def test_deterministic_python_copy_audit_flags_wrong_nested_b_identity():
+    prompt = """2. Python Shallow Copy vs Deep Copy — English
+import copy
+original = {'numbers': [1, 2, 3], 'nested': {'a': 10, 'b': [20, 30]}}
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+original['numbers'].append(4)
+original['nested']['b'].append(40)"""
+    source = """2. Python Shallow Copy vs Deep Copy — English
+Original: {'numbers': [1, 2, 3, 4], 'nested': {'a': 10, 'b': [20, 30, 40]}}
+Shallow: {'numbers': [1, 2, 3, 4], 'nested': {'a': 10, 'b': [20, 30, 40]}}
+Deep: {'numbers': [1, 2, 3], 'nested': {'a': 10, 'b': [20, 30]}}
+shallow is original: False
+shallow['numbers'] is original['numbers']: True
+shallow['nested']['b'] is original['nested']['b']: True
+deep['numbers'] is original['numbers']: False
+deep['nested']['b'] is original['nested']['b']: True"""
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["accuracy_assessment"] == "INCORRECT"
+    assert "deep_nested_b_not_shared" in audit[0]["detail"]
