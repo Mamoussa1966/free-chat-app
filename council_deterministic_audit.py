@@ -241,7 +241,7 @@ def _audit_ipv4_case(number: int, heading: str, task: str, source_id: str, answe
 
 def _audit_interest_case(number: int, heading: str, task: str, source_id: str, answer: str) -> dict | None:
     normalized_task = _norm(task)
-    if not any(token in normalized_task for token in ("interes compuesto", "compound interest", "interet compose")):
+    if not any(token in normalized_task for token in ("interes compuesto", "interes simple y compuesto", "compound interest", "simple and compound interest", "interet compose")):
         return None
     inputs = re.findall(r"(?<![\w])\d+(?:[.,]\d+)?", task)
     if len(inputs) < 3:
