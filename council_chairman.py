@@ -132,15 +132,15 @@ def build_council_chairman_response_format(
     comparison_properties = {
         "aspect": string_schema(),
         "classification": string_schema(),
+        "participants": array_schema(object_schema({
+            "source_id": string_schema(),
+            "coverage": string_schema(),
+            "accuracy_assessment": string_schema(),
+            "language_compliance": string_schema(),
+            "note": string_schema(),
+            "evidence_quotes": string_array(),
+        })),
     }
-    for index, _source_id in enumerate(source_ids, start=1):
-        comparison_properties.update({
-            f"source_{index}_coverage": string_schema(),
-            f"source_{index}_accuracy_assessment": string_schema(),
-            f"source_{index}_language_compliance": string_schema(),
-            f"source_{index}_note": string_schema(),
-            f"source_{index}_evidence_quote": string_schema(),
-        })
 
     properties = {
         "domain": string_schema(),
@@ -422,8 +422,10 @@ def build_council_chairman_prompt(
         "You may combine related points, separate materially different issues, explain a source in "
         "prose, or leave a structured comparison list empty when a table would add no value. Do not "
         "force consensus or symmetry between sources. Discuss every material issue even when only "
-        "one participant addressed it. Prefer a clear, substantive narrative over filling template "
-        "fields mechanically.\n\n"
+        "one participant addressed it. A comparison row may include only the participants who "
+        "substantively address that point; do not invent or fill slots for other sources. If the "
+        "comparison scope is incomplete, classify it as NOT_COMPARABLE and explain the limited scope. "
+        "Prefer a clear, substantive narrative over filling template fields mechanically.\n\n"
         "LOCAL CHECKS: application_deterministic_checks are trusted local checks derived from "
         "the task and exact source text. Reflect their results faithfully and explain observed "
         "versus expected values. Never contradict a local check. A local check is not external "
@@ -981,7 +983,7 @@ def _clean_comparison_matrix(
         aspect = _clean_string(row.get("aspect"))
         classification = str(row.get("classification") or "").strip().upper()
         participants = row.get("participants")
-        if not aspect or classification not in _VALID_COMPARISON_CLASSIFICATIONS or not isinstance(participants, list):
+        if not aspect or classification not in _VALID_COMPARISON_CLASSIFICATIONS or not isinstance(participants, list) or not participants:
             valid = False
             continue
         participant_rows: list[dict] = []
@@ -1034,14 +1036,17 @@ def _clean_comparison_matrix(
                 "note": note,
                 "evidence_quotes": quotes,
             })
-        if seen_ids != allowed_ids:
-            row_valid = False
+        participant_coverage_complete = seen_ids == allowed_ids
         counts = {
             state: sum(1 for participant in participant_rows if participant["coverage"] == state)
             for state in _VALID_COVERAGE_STATUSES
         }
         total = len(allowed_ids)
-        if classification in {"AGREEMENT", "DISAGREEMENT"}:
+        if not participant_coverage_complete:
+            # A partial source set is still useful analysis, but it cannot be
+            # called agreement/disagreement or imply anything about omitted seats.
+            classification = "NOT_COMPARABLE"
+        elif classification in {"AGREEMENT", "DISAGREEMENT"}:
             row_valid = row_valid and total >= 2 and counts["ADDRESSED"] == total
         elif classification == "ONE_SIDED":
             row_valid = row_valid and counts["ADDRESSED"] == 1 and counts["NOT_ADDRESSED"] == total - 1
@@ -1052,16 +1057,17 @@ def _clean_comparison_matrix(
         if not row_valid:
             valid = False
             # Isolate row failures: a rejected row must not erase other rows
-            # whose full participant coverage and source-owned quotes passed.
+            # whose represented participants and source-owned quotes passed.
             continue
         cleaned.append({
             "aspect": aspect,
             "classification": classification if classification in _VALID_COMPARISON_CLASSIFICATIONS else "NOT_COMPARABLE",
             "participants": participant_rows,
+            "participant_coverage_complete": participant_coverage_complete,
         })
-    # The boolean represents completeness of the whole matrix. The returned
-    # rows are individually validated; callers may show those rows in PARTIAL
-    # state while keeping invalid rows withheld and READY unavailable.
+    # The boolean represents structural/source-evidence validity, not whether
+    # every selected source addressed every aspect. Partial coverage is valid
+    # only when represented as NOT_COMPARABLE; invalid rows remain withheld.
     return cleaned, valid
 
 
@@ -1070,12 +1076,10 @@ def _clean_source_quality(
     allowed_ids: set[str],
     source_texts: dict[str, str],
 ) -> tuple[list[dict], bool]:
-    if not isinstance(value, list):
+    if not isinstance(value, list) or len(value) > MAX_LIST_ITEMS:
         return [], False
     if not value:
         return [], True
-    if len(value) != len(allowed_ids):
-        return [], False
     cleaned: list[dict] = []
     seen_ids: set[str] = set()
     valid = True
@@ -1102,8 +1106,8 @@ def _clean_source_quality(
             "rationale": rationale,
             "evidence_quotes": quotes,
         })
-    if seen_ids != allowed_ids:
-        valid = False
+    # Source-quality assessments may cover only the sources the Chairman
+    # considers materially relevant; omitted sources are not implicitly judged.
     return cleaned, valid
 
 
@@ -1576,8 +1580,8 @@ def _chairman_validation_diagnostics(
                         "comparison_matrix", index,
                         slot * MAX_LIST_ITEMS + quote_index, sid, excerpt, aspect,
                     )
-            for sid in allowed_ids - seen:
-                add("comparison_matrix", "PARTICIPANT_SOURCE_MISSING", index, source_id=sid)
+            # Unrepresented participants are not a parser error: partial-scope
+            # rows are normalized to NOT_COMPARABLE by the local cleaner.
 
     quality = data.get("source_quality")
     if not isinstance(quality, list):
@@ -1600,10 +1604,7 @@ def _chairman_validation_diagnostics(
                 quotes = []
             for slot, excerpt in enumerate(quotes[:MAX_LIST_ITEMS]):
                 check_quote("source_quality", index, slot, sid, excerpt)
-        if quality and quality_ids != allowed_ids:
-            for sid in allowed_ids - quality_ids:
-                add("source_quality", "SOURCE_QUALITY_ROW_MISSING", source_id=sid)
-
+        # Omitted source-quality rows are intentionally allowed; no judgment is inferred.\n
     for field in ("consensus_points", "disagreements"):
         rows = data.get(field)
         if not isinstance(rows, list):
@@ -1863,9 +1864,9 @@ def parse_council_chairman_output(
                 participant["accuracy_assessment_basis"] = "LOCAL_DETERMINISTIC_AUDIT"
     result["comparison_matrix"] = comparisons
     result.setdefault("field_validation", {})["comparison_matrix"] = bool(comparisons_valid)
-    # This marker is emitted only by the local parser after source ownership,
-    # exact-quote, participant-completeness and classification checks. It lets
-    # the PARTIAL UI render safe rows without trusting raw Chairman JSON.
+    # This marker is emitted only after represented-participant ownership,
+    # exact-quote, coverage classification and structural checks. It lets the
+    # UI render only locally verified rows without trusting raw Chairman JSON.
     result["comparison_rows_locally_verified"] = True
     result["comparison_rows_rejected"] = (
         max(0, len(raw_comparison_rows) - len(comparisons))
@@ -1874,7 +1875,7 @@ def parse_council_chairman_output(
     values_valid = values_valid and comparisons_valid
     if not comparisons_valid:
         result["limitations"].append(
-            "Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement."
+            "Comparison rows must classify each represented participant and use exact, aspect-relevant source excerpts; omitted participants are not inferred and NOT_ADDRESSED cannot be treated as agreement."
         )
 
     source_quality, source_quality_valid = _clean_source_quality(
@@ -1885,7 +1886,7 @@ def parse_council_chairman_output(
     values_valid = values_valid and source_quality_valid
     if not source_quality_valid:
         result["limitations"].append(
-            "Source-quality assessment must cover every participant and quote incoherent text verbatim."
+            "Source-quality assessment: each supplied row must refer to an issued source and quote incoherent text verbatim; omitted assessments are not inferred."
         )
 
     confidence = str(data.get("confidence_level") or "").strip().upper()

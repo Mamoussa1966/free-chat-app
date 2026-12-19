@@ -262,6 +262,32 @@ def test_chairman_parser_accepts_valid_structure_and_checks_application_source_i
     assert len(parsed["source_manifest"]) == 2
 
 
+def test_chairman_comparison_can_cover_only_relevant_participants():
+    data = json.loads(_chairman_json())
+    data["comparison_matrix"][0]["participants"] = [
+        data["comparison_matrix"][0]["participants"][0]
+    ]
+    data["comparison_matrix"][0]["classification"] = "AGREEMENT"
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("groq_cloud", "Groq Cloud", "الأولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "الثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participant_coverage_complete"] is False
+    assert [item["source_id"] for item in row["participants"]] == ["source-1"]
+
+
 def test_chairman_parser_accepts_narrative_without_forced_comparison_rows():
     data = json.loads(_chairman_json())
     data["comparison_matrix"] = []
@@ -320,6 +346,8 @@ def test_chairman_prompt_allows_narrative_first_analysis_without_weakening_sourc
     prompt = bundle["prompt"]
     assert "not limited to a fixed audit-table style" in prompt
     assert "You decide how many sections and comparison dimensions are useful" in prompt
+    assert "A comparison row may include only the participants who substantively address that point" in prompt
+    assert "do not invent or fill slots for other sources" in prompt
     assert "Never invent source content" in prompt
     assert "Never invent, rewrite or transfer quotes" in prompt
     assert "Fill every source slot" not in prompt
@@ -845,7 +873,7 @@ def test_chairman_rejects_unissued_disagreement_source_id():
     )
 
 
-def test_chairman_requires_every_source_in_each_comparison_row():
+def test_chairman_partial_comparison_is_ready_only_as_not_comparable():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
         [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
@@ -858,8 +886,18 @@ def test_chairman_requires_every_source_in_each_comparison_row():
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
-    assert any("Comparison rows" in item for item in parsed["limitations"])
+
+    # READY means all represented evidence and schema checks passed. It does
+    # not mean every selected source addressed this aspect: that row must be
+    # explicitly NOT_COMPARABLE and must not infer the omitted source's view.
+    assert parsed["status"] == "READY"
+    assert parsed["evidence_validation_status"] == "PASS"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participant_coverage_complete"] is False
+    assert [item["source_id"] for item in row["participants"]] == ["source-1"]
+    assert not any("Comparison rows" in item for item in parsed["limitations"])
 
 def test_chairman_quote_catalog_samples_evidence_across_the_entire_source():
     source_lines = [
@@ -2825,8 +2863,16 @@ def test_gemini_chairman_response_schema_matches_local_v3_contract():
         "next_steps", "confidence_level", "confidence_rationale",
     }
     row_properties = properties["comparison_matrix"]["items"]["properties"]
-    assert row_properties["source_1_accuracy_assessment"]["type"] == "string"
-    assert row_properties["source_2_language_compliance"]["type"] == "string"
+    assert set(row_properties) == {"aspect", "classification", "participants"}
+    participant_schema = row_properties["participants"]["items"]
+    assert participant_schema["type"] == "object"
+    participant_properties = participant_schema["properties"]
+    assert set(participant_properties) == {
+        "source_id", "coverage", "accuracy_assessment",
+        "language_compliance", "note", "evidence_quotes",
+    }
+    assert participant_properties["source_id"]["type"] == "string"
+    assert participant_properties["evidence_quotes"]["type"] == "array"
     assert set(properties["source_quality"]["items"]["required"]) == {
         "source_id", "assessment", "rationale", "evidence_quote"
     }

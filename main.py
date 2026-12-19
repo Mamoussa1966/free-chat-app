@@ -3913,6 +3913,8 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     if not isinstance(row, dict):
                         continue
                     st.markdown(f"- **{row.get('aspect', 'جانب المقارنة')}** — {row.get('classification', 'NOT_COMPARABLE')}")
+                    if row.get("participant_coverage_complete") is False:
+                        st.caption("نطاق جزئي: يعرض هذا الصف المشاركين المذكورين فقط؛ لا يستنتج موقف المصادر غير المدرجة.")
                     for participant in row.get("participants", []) if isinstance(row.get("participants"), list) else []:
                         if not isinstance(participant, dict):
                             continue
@@ -4123,6 +4125,8 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         if not isinstance(row, dict):
                             continue
                         st.markdown(f"- **{row.get('aspect', 'جانب المقارنة')}** — {row.get('classification', 'NOT_COMPARABLE')}")
+                        if row.get("participant_coverage_complete") is False:
+                            st.caption("نطاق جزئي: يعرض هذا الصف المشاركين المذكورين فقط؛ لا يستنتج موقف المصادر غير المدرجة.")
                         for participant in row.get("participants", []):
                             if not isinstance(participant, dict):
                                 continue
