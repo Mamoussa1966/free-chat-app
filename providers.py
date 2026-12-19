@@ -23,6 +23,10 @@ MAX_MODELS_PER_SEAT = 10
 MAX_AGENTS = 19  # API seats; room seat 6 is reserved for the human, so total room seats max at 20.
 EXTRA_AGENTS_SETTING = "AI_COUNCIL_EXTRA_AGENTS"
 MAX_USER_PROMPT_CHARS = 20_000
+# Chairman receives bounded, application-built participant records as one prompt.
+# This cap covers 8 sources × (20k response + up to 48 × 160-char quote candidates),
+# plus task and schema instructions; ordinary user prompts keep the smaller cap.
+MAX_CHAIRMAN_USER_PROMPT_CHARS = 260_000
 MAX_SHARED_CONTEXT_CHARS = 30_000
 MAX_PROVIDER_ATTACHMENT_BYTES = 12 * 1024 * 1024
 MAX_ERROR_CHARS = 700
@@ -1377,9 +1381,20 @@ def _runtime_identity(seat: Seat, model: str) -> str:
     )
 
 
-def _prompt(user_prompt: str, shared_context: str, round_no: int, seat: Optional[Seat] = None, model: str = "") -> str:
+def _prompt(
+    user_prompt: str,
+    shared_context: str,
+    round_no: int,
+    seat: Optional[Seat] = None,
+    model: str = "",
+    max_user_prompt_chars: int = MAX_USER_PROMPT_CHARS,
+) -> str:
     context = str(shared_context or "").strip()[:MAX_SHARED_CONTEXT_CHARS]
-    request = str(user_prompt or "").strip()[:MAX_USER_PROMPT_CHARS]
+    try:
+        prompt_limit = max(1, min(int(max_user_prompt_chars), MAX_CHAIRMAN_USER_PROMPT_CHARS))
+    except (TypeError, ValueError):
+        prompt_limit = MAX_USER_PROMPT_CHARS
+    request = str(user_prompt or "").strip()[:prompt_limit]
     identity = _runtime_identity(seat, model) if seat is not None else ""
 
     # Bridge protocol instructions are strictly opt-in. A historical regression
@@ -2331,7 +2346,22 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     remaining_seat if configured_timeout is None
                     else min(float(configured_timeout), remaining_seat)
                 )
-            provider_prompt = _prompt(user_prompt, shared_context, round_no, seat, executed_model)
+            chairman_prompt = any(
+                value is not None
+                for value in (response_format, max_output_tokens, reasoning_effort)
+            )
+            provider_prompt = _prompt(
+                user_prompt,
+                shared_context,
+                round_no,
+                seat,
+                executed_model,
+                max_user_prompt_chars=(
+                    MAX_CHAIRMAN_USER_PROMPT_CHARS
+                    if chairman_prompt
+                    else MAX_USER_PROMPT_CHARS
+                ),
+            )
             structured_options = {}
             structured_requested = any(
                 value is not None
