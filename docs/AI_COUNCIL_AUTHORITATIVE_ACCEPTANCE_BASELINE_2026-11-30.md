@@ -14474,3 +14474,17 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Detailed evidence: `evidence/continuation/20261219-pr376-chairman-autonomy.md`.
 - Next action: resolve exact live runtime identity for `0882103544cef6e92611995af6ab8e284cdd13dc`; only then run one new Chairman acceptance Request. Do not replay `f1c21ef83ae74b46ac08092676dc03eb`.
 
+
+## AUTHORITATIVE CONTINUATION — PR #379 Free Gemini Chairman Cascade (2026-12-19)
+
+- Live Request `e923e6375e1f4163991f892c4e86698a` confirms the Chairman-specific one-model defect: both participants succeeded; Gemini Chairman `gemini-3.8-flash` stopped at HTTP 503 after 80.762s because only one strict-schema Gemini model was allowed into its candidate list.
+- The earlier attached participant Request `c1ac3eda27a64bd58f3e8d9d61a13087` proves that the ordinary Free Gemini cascade could advance through the six configured models. The Chairman path had not been wired to that cascade.
+- PR #379 https://github.com/Mamoussa1966/free-chat-app/pull/379 merged at exact Production SHA `b6dfafcba4ecf3993402937465441bfe9cf83cef` (head `7adba6b8504f750b5b790cabf7317bd8557d9fdb`). It enables the six configured Free Gemini models for the Chairman only after allowlist and Free-attestation checks; one Chairman dispatch, zero same-model transport retries, no paid fallback, no Local Engine; executed/reported model identity must match.
+- Related merges: #376 narrative autonomy; #377 dynamic source-specific comparison participants; #378 V5 deterministic audit; detailed all-PR review and dispositions are in `evidence/continuation/20261219-pr379-gemini-chairman-free-cascade-root-cause.md`.
+- Reviewed all 50 PRs #330–#379 created in the 48-hour window. PR review-submission lists were empty for all 50. #331 and #361 were closed without merge (with #361 superseded by #362); #342 and #357 remain open and are unrelated to this Chairman fix; the remaining PRs, including #379, are merged.
+- PR #379 CI: runs `50522489079` and `50522493246` SUCCESS; RLS `50522493324`, Voice `50522493340`, phone/Auth browser checks `50522493250` SUCCESS. PR Runtime subcheck skipped as expected.
+- Post-merge exact SHA `b6dfafcba4ecf3993402937465441bfe9cf83cef`: AI Council CI `50523546565`, HOTFIX164.15 `50523546552`, HOTFIX164.16 `50523546599`, HOTFIX164.17 `50523546567`, mobile `50523546557`, Voice `50523546515`, Supabase Preview `155894160645`, and read-only Production Status `50523661790` all SUCCESS. Publish-only subjob in HOTFIX164.15 is intentionally SKIPPED pending final closure.
+- Latest exact-SHA Cloudflare Workers Build `155894031514` SUCCESS; Build ID `edb66155-5fe5-497b-9fca-8f8bf872cd7f`, Version ID `d6aad658-6505-4bdb-ae25-068578ffbefc`.
+- Live Runtime Identity workflow `50523546590` remained IN_PROGRESS at report time. Do not treat owner attestation for prior SHA `0882103544cef6e92611995af6ab8e284cdd13dc` as proof for current Production. Require current exact SHA, `git_rev_parse_HEAD`, Runtime Match, complete bundle, HOTFIX123 PASS and public probe PASS/match before any new live acceptance request.
+- No provider inference was made by review/CI; no credentials, secrets, billing, permissions, cost policy, production data, Cloudflare account/configuration or hosting settings were changed; no manual Streamlit reboot. Strict $0 remains mandatory.
+- Detailed report: `evidence/continuation/20261219-pr379-gemini-chairman-free-cascade-root-cause.md`.
