@@ -2767,6 +2767,7 @@ def test_gemini_chairman_adapter_sends_official_response_json_schema(monkeypatch
         }
 
     monkeypatch.setattr(providers, "_post", fake_post)
+    monkeypatch.setattr(providers, "gemini_free_tier_is_confirmed", lambda api_key=None: True)
     result = providers.call_official(
         seat,
         "Return a valid object.",
