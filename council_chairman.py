@@ -1076,12 +1076,10 @@ def _clean_source_quality(
     allowed_ids: set[str],
     source_texts: dict[str, str],
 ) -> tuple[list[dict], bool]:
-    if not isinstance(value, list):
+    if not isinstance(value, list) or len(value) > MAX_LIST_ITEMS:
         return [], False
     if not value:
         return [], True
-    if len(value) != len(allowed_ids):
-        return [], False
     cleaned: list[dict] = []
     seen_ids: set[str] = set()
     valid = True
@@ -1108,8 +1106,8 @@ def _clean_source_quality(
             "rationale": rationale,
             "evidence_quotes": quotes,
         })
-    if seen_ids != allowed_ids:
-        valid = False
+    # Source-quality assessments may cover only the sources the Chairman
+    # considers materially relevant; omitted sources are not implicitly judged.
     return cleaned, valid
 
 
@@ -1606,10 +1604,7 @@ def _chairman_validation_diagnostics(
                 quotes = []
             for slot, excerpt in enumerate(quotes[:MAX_LIST_ITEMS]):
                 check_quote("source_quality", index, slot, sid, excerpt)
-        if quality and quality_ids != allowed_ids:
-            for sid in allowed_ids - quality_ids:
-                add("source_quality", "SOURCE_QUALITY_ROW_MISSING", source_id=sid)
-
+        # Omitted source-quality rows are intentionally allowed; no judgment is inferred.\n
     for field in ("consensus_points", "disagreements"):
         rows = data.get(field)
         if not isinstance(rows, list):
