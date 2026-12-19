@@ -14414,3 +14414,20 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - No provider API calls, secrets, billing/account permissions, Cloudflare settings, production data, or hosting settings were changed. Strict $0 policy and single-call Gemini/no retry/no fallback remain in force.
 - Exact evidence report: `evidence/acceptance/20261219-pr373-live-audit-gemini-schema-remediation.md`.
 - Next gate: obtain owner in-app Runtime Identity PASS for exact `4ce3eeca7af5731afe57e884c04ab21da644f4fb`; then run one fresh four-case acceptance Request under the existing free-seat / separate Gemini Chairman configuration. Do not repeat earlier requests.
+
+
+## AUTHORITATIVE CONTINUATION — PR #374 Natural Gemini Chairman synthesis (2026-12-19)
+
+## AUTHORITATIVE CONTINUATION — PR #374 Natural Gemini Chairman synthesis (2026-12-19)
+
+- Root evidence: owner live Request `e0ebc634ccff410ea495e3bce57dc189` completed Groq Cloud and Cloudflare Workers AI participant calls, but Gemini Chairman `gemini-3.8-flash` timed out with `NETWORK_TIMEOUT` at 90.082 seconds. No synthesis; the failed Request was not replayed.
+- Root-cause correction: the orchestrator's split of Chairman-only instructions was correct for ordinary participants but still forwarded the expanded Chairman prompt to Gemini. PR #374 changes the Chairman call to receive the task-only participant prompt. The application-owned Chairman instructions are now concise and require one comparison row per numbered case/main question rather than separate rows for every requested sub-value.
+- Local V3 parser, structured JSON response, source-local quote handles, complete-response scanning, source isolation, language/coverage distinctions, deterministic local checks, Free-tier eligibility, single model, one call, no retry/fallback, and no Local Engine remain intact.
+- PR #374: https://github.com/Mamoussa1966/free-chat-app/pull/374. Head `7047d1f726d512c3cbe10fc643ed0b9e2f1d2711`; squash merge and exact Production HEAD `00a361c3413a447d9f34d7fbeecc887908fe1225`.
+- Exact PR-head AI Council CI `50508288807`: SUCCESS — 1,517 passed / 3 skipped; HOTFIX164.30 identity PASS; ZIP/SHA PASS; artifact `17317817626`. PR phone/Auth restore/account-switching `50508288735`, Voice `50508288753`, isolated Supabase RLS `50508288748`, and public Streamlit shell `50508288736`: SUCCESS. The deployed-runtime subjob was correctly SKIPPED in PR context.
+- Post-merge exact Production SHA `00a361c3413a447d9f34d7fbeecc887908fe1225`: AI Council CI `50508676104` SUCCESS, 1,517 passed / 3 skipped twice, HOTFIX164.30 release identity PASS, artifact `17318331047`; HOTFIX164.15 `50508676188` SUCCESS (1,517/3 twice; artifact `17317338836`; gated publish SKIPPED); HOTFIX164.16 `50508676075` SUCCESS (1,517/3 twice; artifact `17318266365`); HOTFIX164.17 `50508676100` SUCCESS (1,517/3 twice; artifact `17317378705`); Mobile `50508676180` and Voice `50508676109`: SUCCESS.
+- Live Runtime Identity workflow `50508676149` is IN_PROGRESS as of this update and waits for the deployed Streamlit Git HEAD plus complete source-bundle fingerprint. This is NOT a Runtime Match PASS yet. Prior owner attestation for `4ce3eeca...` does not attest the new `00a361c3...` SHA.
+- No provider API request/inference, credentials, billing, model allowlist, provider routing, retry/fallback, permission, production DB, Cloudflare Worker/account or hosting setting was changed. Strict $0 remains unchanged. No manual Streamlit reboot was performed.
+- Detailed evidence report: `evidence/continuation/20261219-pr374-natural-chairman-synthesis.md` (evidence branch).
+- Next gate: prove exact owner/runtime identity for `00a361c3413a447d9f34d7fbeecc887908fe1225` using `git_rev_parse_HEAD`, Runtime Match=true, complete source bundle, HOTFIX123 PASS and public probe PASS/match. Only then perform one fresh single-round acceptance Request with Groq Cloud + Cloudflare Workers AI as participants, Gemini `gemini-3.8-flash` as Chairman and Advanced Context Bridge OFF. Do not replay Request `e0ebc634ccff410ea495e3bce57dc189`.
+
