@@ -81,3 +81,15 @@ No provider API calls were made by CI or during local audit development. No paid
 ## Next gate
 
 Wait for Runtime Identity proof for exact SHA c5b435114e223a113daffed262774287ebfd38be. If the workflow succeeds with the expanded module fingerprint, no owner duplicate is needed. Then the user can refresh the existing saved conversation and inspect the local audit for Request c1ac3eda...; do not repeat the provider test.
+
+
+## Owner Runtime Identity immediately preceding Request c1ac3eda...
+
+The user supplied an in-app report before the saved Request:
+- Exact checkout SHA 930c4afd6e33431c6fac4a9125c829aaff7fd03a; source git_rev_parse_HEAD; observed Git SHA matched; Runtime Match=True.
+- HOTFIX123 Release Identity Gate PASS; V26.3 Message→Request→Round and HOTFIX145 preserved.
+- Streamlit process start 2026-12-19 14:58:19 AST / 11:58:19 UTC; PID 246.
+- App script execution started at 2026-12-19T12:00:03.665Z.
+- source_bundle_complete=true; frozen source bundle SHA-256 584a8119e6dfa42f52d4c80413c14af16ff2428aa0212c2c3fe68ea36f2a2690.
+- Public runtime probe PASS and matches runtime attestation; probe module SHA-256 72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1; public probe source bundle SHA-256 dbf249031bac7f96fcbe5d70bf45b2dc52ebf803f9a70c8ca2d48490bd114a44.
+- This proves SHA 930c4afd... at the time of Request c1ac3eda... only. It does not attest the later merge SHA c5b435...; the new public probe extension in PR #369 adds loaded Council module fingerprints for that subsequent deployment.
