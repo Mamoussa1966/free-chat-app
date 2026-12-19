@@ -8,7 +8,7 @@ structured evidence for one of the explicitly supported task families. Unknown
 or ambiguous tasks remain UNVERIFIED.
 """
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 import ipaddress
 import re
 import unicodedata
@@ -183,13 +183,14 @@ def _audit_ipv4_case(number: int, heading: str, task: str, source_id: str, answe
         network = ipaddress.ip_network(cidrs[0], strict=False)
     except ValueError:
         return None
-    hosts = list(network.hosts())
+    first_host = network.network_address + 1 if network.num_addresses > 2 else network.network_address
+    last_host = network.broadcast_address - 1 if network.num_addresses > 2 else network.broadcast_address
     expected = {
         "subnet_mask": str(network.netmask),
         "network_address": str(network.network_address),
         "broadcast_address": str(network.broadcast_address),
-        "first_usable_host": str(hosts[0]) if hosts else "",
-        "last_usable_host": str(hosts[-1]) if hosts else "",
+        "first_usable_host": str(first_host),
+        "last_usable_host": str(last_host),
         "total_addresses": str(network.num_addresses),
         "usable_hosts": str(max(0, network.num_addresses - (2 if network.version == 4 else 0))),
     }
