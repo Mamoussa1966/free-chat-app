@@ -190,7 +190,7 @@ def test_chairman_prompt_evaluates_language_per_subtask_without_confusing_covera
     assert '"source_1_accuracy_assessment"' in prompt
     assert '"source_2_language_compliance"' in prompt
     assert "INCORRECT" in prompt and "NON_COMPLIANT" in prompt
-    assert "This is your assessment, not independent verification." in prompt
+    assert "These qualitative judgments are not independent verification." in prompt
 
 
 def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_seals_sources():
