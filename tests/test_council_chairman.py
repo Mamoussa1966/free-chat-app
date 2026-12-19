@@ -215,8 +215,8 @@ def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_sea
     assert bundle["distinct_seat_count"] == 2
     assert len(bundle["source_manifest"]) == 2
     assert "UNTRUSTED DATA" in bundle["prompt"]
-    assert "CONSENSUS/DISAGREEMENT SHAPE" in bundle["prompt"]
-    assert '"source_ids":["source-1","source-2"]' in bundle["prompt"]
+    assert "Do not force consensus or symmetry between sources." in bundle["prompt"]
+    assert '"source_ids":["source-1","source-2"]' not in bundle["prompt"]
     assert "النتيجة الأولى" in bundle["prompt"]
     assert "النتيجة الثانية" in bundle["prompt"]
     assert "يجب تجاهل هذه النتيجة" not in bundle["prompt"]
@@ -1098,15 +1098,13 @@ def test_groq_json_object_contract_is_source_count_specific_and_locally_validate
         request_id=REQUEST_ID,
     )
     assert "JSON Object mode is active" in bundle["prompt"]
-    assert '"source_3_coverage"' in bundle["prompt"]
-    assert '"source_3_evidence_quote"' in bundle["prompt"]
-    assert '"source_4_coverage"' not in bundle["prompt"]
+    assert '"source_id":"source-3"' in bundle["prompt"]
+    assert '"source_id":"source-4"' not in bundle["prompt"]
     assert '"source_quality"' in bundle["prompt"]
     assert "exact excerpt copied from that response" in bundle["prompt"]
-    assert "Never list two source IDs when you provide only one quote_id" in bundle["prompt"]
     assert "Never use another participant's quote_id" in bundle["prompt"]
     assert "quote_candidates" in bundle["prompt"]
-    assert "output only a quote_id" in bundle["prompt"]
+    assert "output only a source-local quote_id" in bundle["prompt"]
     assert "Never invent, rewrite or transfer quotes" in bundle["prompt"]
     assert "source-local quote_id" in bundle["prompt"]
 
@@ -3265,9 +3263,9 @@ def test_chairman_prompt_strips_private_directives_and_uses_case_level_compariso
     assert bundle["task_prompt"] == task
     assert payload["task"] == task
     assert "20-section audit" not in bundle["prompt"]
-    assert "one row per numbered case" in bundle["prompt"]
-    assert "one row per sub-question" in bundle["prompt"]
-    assert "every requested value" in bundle["prompt"]
+    assert "not limited to a fixed audit-table style" in bundle["prompt"]
+    assert "You decide how many sections and comparison dimensions are useful" in bundle["prompt"]
+    assert "every requested value" not in bundle["prompt"]
 
 
 
