@@ -2545,7 +2545,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 result["provider_output_mode"] = provider_output_mode or (
                     "GEMINI_JSON_SCHEMA" if seat.key == "gemini"
                     else "GROQ_JSON_OBJECT" if response_format.get("type") == "json_object"
-                    else "GROQ_STRICT_JSON_SCHEMA"
+                    else "GROQ_JSON_SCHEMA"
                 )
             if result.get("model") != result.get("executed_model") or result.get("executed_model") != executed_model:
                 raise ProviderError("model execution identity mismatch", error_class="execution_identity_mismatch")
