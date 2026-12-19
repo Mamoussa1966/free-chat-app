@@ -1563,8 +1563,22 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         raise ProviderError("no official credential configured", error_class="not_configured")
     model = str(model or "").strip()
     structured_mode = any(value is not None for value in (response_format, max_output_tokens, reasoning_effort))
-    if structured_mode and seat.key != GROQ_CLOUD_KEY:
-        raise ProviderError("Chairman structured-output options are restricted to the approved Groq seat", error_class="configuration")
+    if structured_mode:
+        if seat.key == GROQ_CLOUD_KEY:
+            if reasoning_effort is not None and str(reasoning_effort).strip().lower() not in {"low", "medium", "high"}:
+                raise ProviderError("invalid Groq reasoning effort", error_class="configuration")
+        elif seat.key == "gemini":
+            if (
+                not isinstance(response_format, dict)
+                or set(response_format) != {"type", "schema"}
+                or response_format.get("type") != "gemini_json_schema"
+                or not isinstance(response_format.get("schema"), dict)
+                or str(response_format["schema"].get("type") or "").lower() != "object"
+                or reasoning_effort is not None
+            ):
+                raise ProviderError("Gemini Chairman requires its approved JSON Schema contract", error_class="configuration")
+        else:
+            raise ProviderError("Structured output is restricted to the approved Chairman engines", error_class="configuration")
     # Some official response envelopes (notably Gemini generateContent) do not
     # expose a top-level model field. Keep the attestation optional for those
     # providers; execution identity is still anchored to the requested cascade
@@ -1605,7 +1619,40 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                     parts.append({"text": f"Attached file: {att['name']}\n{extract_text(att)}"})
             else:
                 parts.append({"text": f"Attached binary file not extracted: {att['name']}"})
-        data = _post(seat.endpoint.format(model=model), {"x-goog-api-key": key, "Content-Type": "application/json"}, {"contents": [{"role": "user", "parts": parts}], "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS}}, timeout, deadline, 0)
+        token_limit = MAX_OUTPUT_TOKENS
+        if max_output_tokens is not None:
+            try:
+                token_limit = int(max_output_tokens)
+            except (TypeError, ValueError):
+                raise ProviderError("invalid Gemini structured output token limit", error_class="configuration")
+            if not 128 <= token_limit <= 4096:
+                raise ProviderError("Gemini structured output token limit is outside the safe bound", error_class="configuration")
+        generation_config = {"maxOutputTokens": token_limit}
+        if response_format is not None:
+            schema = response_format.get("schema") if isinstance(response_format, dict) else None
+            try:
+                schema_size = len(json.dumps(schema, ensure_ascii=False, separators=(",", ":")))
+            except (TypeError, ValueError):
+                schema_size = 0
+            if (
+                not isinstance(schema, dict)
+                or str(schema.get("type") or "").lower() != "object"
+                or not isinstance(schema.get("properties"), dict)
+                or not schema.get("properties")
+                or schema_size < 2
+                or schema_size > 32_000
+            ):
+                raise ProviderError("Gemini JSON Schema is invalid or exceeds the safe bound", error_class="configuration")
+            generation_config["responseMimeType"] = "application/json"
+            generation_config["responseJsonSchema"] = schema
+        data = _post(
+            seat.endpoint.format(model=model),
+            {"x-goog-api-key": key, "Content-Type": "application/json"},
+            {"contents": [{"role": "user", "parts": parts}], "generationConfig": generation_config},
+            timeout,
+            deadline,
+            0,
+        )
         if not isinstance(data, dict):
             raise ProviderError("Gemini response envelope is invalid", 200, "gemini_execution_identity_mismatch")
         text = _gemini_text(data)
@@ -1876,6 +1923,9 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             "provider_response_id": response_id,
             "provider_usage_metadata": usage_metadata,
             "provider_finish_reason": provider_finish_reason,
+            "provider_output_mode": (
+                "GEMINI_JSON_SCHEMA" if response_format is not None else "GEMINI_TEXT"
+            ),
         }
         if attestation:
             result["__runtime_attestation"] = attestation
