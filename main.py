@@ -3883,7 +3883,69 @@ def _render_latest_council_chairman(chat: dict) -> None:
         return
 
     status = str(chairman.get("status") or "UNKNOWN").upper()
-    with st.container(border=True):
+    chairman_is_dark = str(st.get_option("theme.base") or "light").strip().lower() == "dark"
+    chairman_colors = (
+        {
+            "text": "#F1F5F9",
+            "blue": "#93C5FD",
+            "green": "#86EFAC",
+            "green_bg": "rgba(22, 163, 74, 0.14)",
+        }
+        if chairman_is_dark
+        else {
+            "text": "#111827",
+            "blue": "#1D4ED8",
+            "green": "#166534",
+            "green_bg": "rgba(22, 163, 74, 0.08)",
+        }
+    )
+    with st.container(border=True, key="chairman-report"):
+        st.markdown(
+            f"""
+            <style>
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] p,
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] li,
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] span {{
+                color: {chairman_colors["text"]} !important;
+            }}
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] h1,
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] h2,
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] h3,
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] h4,
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] strong,
+            .st-key-chairman-report [data-testid="stSubheader"] h3 {{
+                color: {chairman_colors["blue"]} !important;
+            }}
+            .st-key-chairman-report [data-testid="stCaptionContainer"],
+            .st-key-chairman-report [data-testid="stCaptionContainer"] p {{
+                color: {chairman_colors["blue"]} !important;
+                opacity: 1 !important;
+            }}
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] blockquote {{
+                border-left: 4px solid {chairman_colors["green"]} !important;
+                background: {chairman_colors["green_bg"]} !important;
+                border-radius: 0.35rem;
+                padding: 0.45rem 0.85rem;
+            }}
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] blockquote p {{
+                color: {chairman_colors["green"]} !important;
+            }}
+            .st-key-chairman-report [data-testid="stAlert"] p {{
+                color: {chairman_colors["text"]} !important;
+                opacity: 1 !important;
+            }}
+            .st-key-chairman-report [data-testid="stExpander"] summary,
+            .st-key-chairman-report [data-testid="stExpander"] summary p {{
+                color: {chairman_colors["blue"]} !important;
+                opacity: 1 !important;
+            }}
+            .st-key-chairman-report [data-testid="stMarkdownContainer"] a {{
+                color: {chairman_colors["blue"]} !important;
+            }}
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
         st.subheader("🧠 الخلاصة النهائية لرئيس المجلس")
         st.caption(
             f"Request: {str(latest.get('request_id') or '')} · "
