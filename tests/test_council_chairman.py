@@ -1382,6 +1382,11 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
         "request_id": REQUEST_ID,
         "synthesis": {"chairman": {
             "status": "PARTIAL", "provider": "Groq Cloud", "model": "openai/gpt-oss-20b",
+            "executive_summary": "هذه مسودة غير معتمدة للاختبار.",
+            "assumptions_and_method": "منهج أولي غير موثق.",
+            "key_findings": [{"finding": "يجب حجب هذه النتيجة غير المتحققة."}],
+            "comparison_matrix": [{"aspect": "اختبار", "classification": "AGREEMENT", "participants": []}],
+            "field_validation": {"key_findings": False, "comparison_matrix": False, "source_quality": False, "consensus_points": False, "disagreements": False},
             "source_manifest": [{"source_id": "source-1", "provider": "Gemini"}],
             "validation_diagnostics": [
                 {"field": "key_findings", "code": "QUOTE_NOT_VERBATIM", "item_index": 0, "source_slot": 0, "source_id": "source-1"},
@@ -1395,10 +1400,13 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     }]}
     main._render_latest_council_chairman(chat)
     display = "\n".join(rendered)
-    assert "هذه مسودة غير معتمدة" not in display
-    assert "المحتوى المعروض أدناه تشخيصي" not in display
-    assert display.count("تم حجب الخلاصة بالكامل") == 1
-    assert "الخلاصة التنفيذية" not in display
+    assert "هذه مسودة غير معتمدة" in display
+    assert "مسودة الخلاصة التنفيذية — غير معتمدة" in display
+    assert "نص مولّد من Chairman للمعاينة فقط" in display
+    assert "منهج أولي غير موثق." in display
+    assert "يجب حجب هذه النتيجة غير المتحققة." not in display
+    assert "تم حجب الخلاصة بالكامل" not in display
+    assert "مصفوفة المقارنة لم تصنّف" in display
     assert "نقاط الاتفاق" not in display
     assert "الاقتباس لا يطابق نص المصدر حرفيًا" in display
     assert "لا يعرض نصوصًا أو اقتباسات من ردود المزوّدين" in display
@@ -1406,6 +1414,50 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     assert "source-1" not in display
     assert "NEVER_RENDER_THIS" not in display
     assert "UNTRUSTED_CODE" not in display
+
+
+
+
+def test_chairman_partial_renderer_shows_independently_validated_comparison_only(monkeypatch):
+    class ContainerContext:
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+    rendered = []
+    monkeypatch.setattr(main.st, "container", lambda **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "expander", lambda *args, **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "subheader", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "markdown", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "warning", lambda value: rendered.append(str(value)))
+    chat = {"request_records": [{
+        "request_id": REQUEST_ID,
+        "synthesis": {"chairman": {
+            "status": "PARTIAL", "provider": "Groq Cloud", "model": "openai/gpt-oss-20b",
+            "executive_summary": "مسودة يجب تمييزها بوضوح.",
+            "comparison_matrix": [{
+                "aspect": "حساب الشاحنات",
+                "classification": "DISAGREEMENT",
+                "participants": [
+                    {"source_id": "source-1", "coverage": "ADDRESSED", "note": "تناول المصدر المسألة.", "evidence_quotes": ["ثلاث شاحنات"]},
+                    {"source_id": "source-2", "coverage": "ADDRESSED", "note": "تناول المصدر المسألة.", "evidence_quotes": ["أربع شاحنات"]},
+                ],
+            }],
+            "key_findings": [{"finding": "هذه النتيجة غير المتحققة يجب ألا تظهر."}],
+            "field_validation": {"key_findings": False, "comparison_matrix": True, "source_quality": False, "consensus_points": False, "disagreements": False},
+            "validation_diagnostics": [{"field": "source_quality", "code": "SOURCE_QUALITY_ROW_MISSING", "source_id": "source-2"}],
+            "limitations": [],
+            "source_manifest": [],
+        }},
+    }]}
+    main._render_latest_council_chairman(chat)
+    display = "\n".join(rendered)
+    assert "مسودة يجب تمييزها بوضوح." in display
+    assert "مقارنات اجتازت فحص الاقتباس والإسناد" in display
+    assert "حساب الشاحنات" in display
+    assert "هذه النتيجة غير المتحققة يجب ألا تظهر." not in display
+    assert "تم حجب مصفوفة المقارنة بالكامل" not in display
 
 
 
