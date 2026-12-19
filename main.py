@@ -33,6 +33,7 @@ from council_evidence_tools import (
 )
 from council_source_verification import verify_source_claim
 from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_REASONING_EFFORT)
+from council_deterministic_audit import audit_task_sources
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -3733,6 +3734,62 @@ def _chairman_comparison_assessment_label(participant: dict) -> str:
     )
 
 
+
+
+def _saved_request_deterministic_audit(chat: dict, request_record: dict, chairman: dict) -> list[dict]:
+    """Re-audit already persisted participant text locally; never dispatches a provider."""
+    request_id = str(request_record.get("request_id") or "").strip()
+    message_id = str(request_record.get("message_id") or "").strip()
+    if not request_id:
+        return []
+    messages = chat.get("messages") if isinstance(chat, dict) else None
+    messages = messages if isinstance(messages, list) else []
+    user_prompt = ""
+    for message in messages:
+        if not isinstance(message, dict) or str(message.get("role") or "").lower() != "user":
+            continue
+        if str(message.get("request_id") or "").strip() != request_id:
+            continue
+        if message_id and str(message.get("id") or message.get("message_id") or "").strip() != message_id:
+            continue
+        user_prompt = str(message.get("content") or "")
+        if user_prompt:
+            break
+    if not user_prompt:
+        return []
+
+    results = request_record.get("results")
+    results = results if isinstance(results, list) else []
+    manifest = chairman.get("source_manifest")
+    manifest = manifest if isinstance(manifest, list) else []
+    if not results or not manifest:
+        return []
+
+    source_texts: dict[str, str] = {}
+    for source in manifest:
+        if not isinstance(source, dict):
+            continue
+        source_id = str(source.get("source_id") or "").strip()
+        seat_key = str(source.get("seat_key") or "").strip()
+        try:
+            round_no = int(source.get("round") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not source_id or not seat_key or round_no <= 0:
+            continue
+        result = next((
+            row for row in results
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "").strip() == request_id
+            and str(row.get("seat") or "").strip() == seat_key
+            and int(row.get("round") or 0) == round_no
+            and str(row.get("status") or "").strip().upper() == "SUCCESS"
+            and str(row.get("content") or "").strip()
+        ), None)
+        if isinstance(result, dict):
+            source_texts[source_id] = str(result.get("content") or "")
+    return audit_task_sources(user_prompt, manifest, source_texts)
+
 def _render_latest_council_chairman(chat: dict) -> None:
     """Render only the latest saved Request's chairman result; no provider or storage I/O."""
     records = chat.get("request_records") if isinstance(chat, dict) else None
@@ -3757,6 +3814,8 @@ def _render_latest_council_chairman(chat: dict) -> None:
         )
         deterministic_audit = chairman.get("deterministic_accuracy_audit")
         deterministic_audit = deterministic_audit if isinstance(deterministic_audit, list) else []
+        if not deterministic_audit:
+            deterministic_audit = _saved_request_deterministic_audit(chat, latest, chairman)
         if deterministic_audit:
             manifest_rows = chairman.get("source_manifest")
             manifest_rows = manifest_rows if isinstance(manifest_rows, list) else []
