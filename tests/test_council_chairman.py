@@ -2488,3 +2488,45 @@ def test_saved_request_is_reaudited_locally_without_provider_execution():
     assert [row["accuracy_assessment"] for row in audit] == ["INCORRECT", "UNVERIFIED"]
     assert "expected 5438.38; observed 5441.59" in audit[0]["detail"]
     assert audit[1]["validator"] == "CASE_SECTION_NOT_FOUND"
+
+
+def test_deterministic_python_copy_audit_validates_nested_mutation_and_identity():
+    prompt = """Case 2 — Python shallow copy vs deep copy (English)
+Analyze this Python code:
+import copy
+original = {"items": [1, 2], "meta": {"active": True}}
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+shallow["items"].append(3)
+shallow["meta"]["active"] = False
+Explain the final values and object identities."""
+    source = """Case 2 — Python shallow copy vs deep copy (English)
+original: {'items': [1, 2, 3], 'meta': {'active': False}}
+shallow: {'items': [1, 2, 3], 'meta': {'active': False}}
+deep: {'items': [1, 2], 'meta': {'active': True}}
+shallow is original: False
+shallow["items"] is original["items"]: True
+deep["items"] is original["items"]: False"""
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["validator"] == "PYTHON_COPY_SEMANTICS"
+    assert audit[0]["accuracy_assessment"] == "CORRECT"
+
+
+def test_deterministic_python_copy_audit_flags_wrong_shallow_identity():
+    prompt = """Case 2 — Python shallow copy vs deep copy (English)
+import copy
+original = {"items": [1, 2], "meta": {"active": True}}
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+shallow["items"].append(3)
+shallow["meta"]["active"] = False"""
+    source = """Case 2 — Python shallow copy vs deep copy (English)
+original: {'items': [1, 2, 3], 'meta': {'active': False}}
+shallow: {'items': [1, 2, 3], 'meta': {'active': False}}
+deep: {'items': [1, 2], 'meta': {'active': True}}
+shallow is original: True
+shallow["items"] is original["items"]: True
+deep["items"] is original["items"]: False"""
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["accuracy_assessment"] == "INCORRECT"
+    assert "shallow_is_original" in audit[0]["detail"]
