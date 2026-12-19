@@ -102,7 +102,7 @@ def build_council_chairman_response_format(source_manifest: Any) -> dict:
 CHAIRMAN_RESPONSE_FORMAT = {"type": "json_object"}
 
 CHAIRMAN_MAX_OUTPUT_TOKENS = 4096
-CHAIRMAN_REASONING_EFFORT = "low"
+CHAIRMAN_REASONING_EFFORT = "medium"
 _VALID_EVIDENCE_STATUSES = {
     "SOURCE_REFERENCED_NOT_VERIFIED",
     "PROVIDER_AGREEMENT_ONLY",
