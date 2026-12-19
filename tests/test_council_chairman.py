@@ -678,6 +678,8 @@ def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
     assert 'if _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"groq_cloud": frozenset({"openai/gpt-oss-20b"})' in source
+    assert "طلب واحد مع انتقال مجاني بين نماذج Gemini عند الفشل" in source
+    assert "لا يستخدم بديلًا مدفوعًا أو Local Engine" in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
@@ -2983,14 +2985,17 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
         ("cloudflare_workers_ai", "independent_agent"),
         "gemini",
         {"gemini": "test-credential"},
-        {"gemini": ("gemini-3.8-flash", "gemini-3.7-flash")},
+        {"gemini": ("gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.8-pro-paid")},
         None,
     )
 
-    assert main._chairman_engine_supported_models(seat) == ("gemini-3.8-flash",)
+    assert set(main._chairman_engine_supported_models(seat)) == {
+        "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash",
+        "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite",
+    }
     assert len(calls) == 1
     _args, kwargs = calls[0]
-    assert kwargs["model_candidates"] == ("gemini-3.8-flash",)
+    assert kwargs["model_candidates"] == ("gemini-3.8-flash", "gemini-3.7-flash")
     assert kwargs["response_format"]["type"] == "gemini_json_schema"
     assert kwargs["reasoning_effort"] is None
     assert kwargs["max_output_tokens"] == 8192
@@ -3001,7 +3006,10 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
     assert result["provider_output_mode"] == "GEMINI_JSON_SCHEMA"
     assert result["reasoning_effort"] is None
     assert result["invocation_count"] == 1
-    assert result["call_contract"] == "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+    assert result["call_contract"] == "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+    assert result["configured_model_candidates"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
+    assert result["attempted_models"] == ["gemini-3.8-flash"]
+    assert result["attempt_count"] == 1
 
 
 def test_gemini_chairman_free_attestation_blocks_before_provider_call(monkeypatch):
@@ -3410,3 +3418,73 @@ Nombre d'hôtes utilisables : 254"""
     assert audit[0]["validator"] == "PYTHON_IPADDRESS"
     assert audit[0]["accuracy_assessment"] == "CORRECT"
     assert "All recognized subnet parameters match" in audit[0]["detail"]
+
+
+def test_gemini_chairman_advances_to_next_verified_free_model_after_transient_503(monkeypatch):
+    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
+    schema = build_council_chairman_response_format(
+        [{"source_id": "source-1"}, {"source_id": "source-2"}],
+        provider_key="gemini",
+    )["schema"]
+    calls = []
+
+    def fake_call_official(current_seat, prompt, model, credential, timeout, attachments=None, deadline=None, **kwargs):
+        calls.append({"model": model, "timeout": timeout, "kwargs": kwargs})
+        if model == "gemini-3.8-flash":
+            raise providers.ProviderError("temporary provider 503", 503, "transient_provider_error")
+        return {
+            "text": _chairman_json(),
+            "provider_reported_model": model,
+            "provider_model_version": model,
+            "provider_finish_reason": "STOP",
+            "provider_output_mode": "GEMINI_JSON_SCHEMA",
+        }
+
+    monkeypatch.setattr(providers, "call_official", fake_call_official)
+    monkeypatch.setattr(providers, "gemini_free_tier_is_confirmed", lambda api_key=None: True)
+    result = providers.call_seat(
+        seat,
+        "Summarize the Council sources.",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("gemini-3.8-flash", "gemini-3.7-flash"),
+        request_id=REQUEST_ID,
+        response_format={"type": "gemini_json_schema", "schema": schema},
+        max_output_tokens=8192,
+        reasoning_effort=None,
+    )
+
+    assert [item["model"] for item in calls] == ["gemini-3.8-flash", "gemini-3.7-flash"]
+    assert result["status"] == "SUCCESS"
+    assert result["attempted_models"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
+    assert result["executed_model"] == "gemini-3.7-flash"
+    assert result["provider_reported_model"] == "gemini-3.7-flash"
+    assert result["cascade_position"] == 2
+    assert result["attempt_telemetry"][0]["status_code"] == 503
+    assert result["attempt_telemetry"][0]["classification"] == "TRANSIENT_PROVIDER_ERROR"
+    assert result["attempt_telemetry"][0]["retryable"] is True
+    assert result["attempt_telemetry"][-1]["classification"] == "SUCCESS"
+
+
+def test_gemini_chairman_diagnostics_preserve_each_free_cascade_model_safely():
+    safe = main._safe_chairman_provider_attempt_diagnostics(
+        {
+            "attempt_telemetry": [
+                {"attempt": 1, "model": "gemini-3.8-flash", "status_code": 503,
+                 "transport_attempt_status": "HTTP_ERROR", "classification": "TRANSIENT_PROVIDER_ERROR",
+                 "failure_code": "transient_provider_error", "execution_time": 70.0, "retryable": True},
+                {"attempt": 2, "model": "gemini-3.7-flash", "status_code": 200,
+                 "transport_attempt_status": "HTTP_RESPONSE_RECEIVED", "classification": "SUCCESS",
+                 "failure_code": "", "execution_time": 18.0},
+                {"attempt": 3, "model": "unapproved-paid-model", "status_code": 200,
+                 "classification": "SUCCESS", "execution_time": 1.0},
+            ]
+        },
+        ("gemini-3.8-flash", "gemini-3.7-flash"),
+    )
+    assert [row["model"] for row in safe] == ["gemini-3.8-flash", "gemini-3.7-flash"]
+    assert [row["http_status_code"] for row in safe] == [503, 200]
+    assert safe[0]["classification"] == "TRANSIENT_PROVIDER_ERROR"
+    assert safe[0]["retryable"] is True
