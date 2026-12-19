@@ -55,22 +55,36 @@ def _number(value: str) -> Decimal | None:
 
 
 def _case_sections(text: Any) -> dict[int, tuple[str, str]]:
+    """Split numbered cases after removing presentation-only Unicode/Markdown noise.
+
+    Provider responses may contain bidi controls, narrow no-break spaces, Markdown
+    emphasis, blockquote/list prefixes, or headings that switch between Arabic and
+    English. These are presentation differences, not missing case evidence.
+    """
     lines = str(text or "").splitlines()
     found: list[tuple[int, int, str]] = []
     heading_re = re.compile(
-        r"^\s{0,3}(?:#{1,6}\s*)?(?:الحالة|case|cas|caso)\s*#?\s*(\d+)\s*[—–:-]\s*(.+?)\s*$",
+        r"^(?:الحالة|case|cas|caso)\s*#?\s*(\d+)(?:\s*[-—–−:]\s*(.*?))?$",
         flags=re.IGNORECASE,
     )
-    for index, line in enumerate(lines):
+    for index, raw_line in enumerate(lines):
+        line = unicodedata.normalize("NFKC", str(raw_line or ""))
+        # Strip invisible direction/format controls (LRM/RLM, isolates, BOM, etc.).
+        line = "".join(char for char in line if unicodedata.category(char) != "Cf")
+        line = re.sub(r"^\s{0,3}#{1,6}\s*", "", line)
+        line = re.sub(r"^\s{0,3}>\s?", "", line)
+        line = re.sub(r"^\s*(?:(?:[-*•])\s*|(?:\d+[.)])\s*)+", "", line)
+        # Markdown wrappers can occur around the heading word, not only at edges.
+        line = line.replace("**", "").replace("__", "").replace(chr(96), "")
+        line = line.strip(" \t*_")
         match = heading_re.match(line)
         if match:
-            found.append((int(match.group(1)), index, line.strip()))
+            found.append((int(match.group(1)), index, line))
     sections: dict[int, tuple[str, str]] = {}
     for position, (number, start, heading) in enumerate(found):
         end = found[position + 1][1] if position + 1 < len(found) else len(lines)
         sections[number] = (heading, "\n".join(lines[start + 1:end]).strip())
     return sections
-
 
 def _clean_answer_line(value: Any) -> str:
     """Remove presentation-only Markdown and list prefixes before parsing evidence."""
