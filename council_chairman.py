@@ -51,7 +51,7 @@ def split_council_prompt(prompt: Any) -> tuple[str, str]:
     lines = raw.splitlines()
     heading_indexes = []
     for index, line in enumerate(lines):
-        heading = re.sub(r"^\\s{0,3}#{1,6}\\s*", "", line).strip().casefold()
+        heading = re.sub(r"^\s{0,3}#{1,6}\s*", "", line).strip().casefold()
         if heading in _CHAIRMAN_ONLY_HEADINGS:
             heading_indexes.append(index)
 
@@ -68,15 +68,17 @@ def split_council_prompt(prompt: Any) -> tuple[str, str]:
         if len(heading_indexes) != 1:
             raise ValueError("CHAIRMAN_ONLY_BOUNDARY_INVALID")
         split_at = heading_indexes[0]
-        participant = "\\n".join(lines[:split_at]).strip()
-        directive = "\\n".join(lines[split_at + 1:]).strip()
+        participant = "\n".join(lines[:split_at]).strip()
+        directive = "\n".join(lines[split_at + 1:]).strip()
     else:
         return raw, raw
 
     if not participant or not directive:
         raise ValueError("CHAIRMAN_ONLY_BOUNDARY_INVALID")
-    chairman = f"{participant}\\n\\n{directive}".strip()
+    chairman = f"{participant}\n\n{directive}".strip()
     return participant, chairman
+
+
 _VALID_CONFIDENCE = {"LOW", "MODERATE", "HIGH"}
 def build_council_chairman_response_format(source_manifest: Any) -> dict:
     """Return Groq JSON Object mode; the application parser remains the V3 authority.
