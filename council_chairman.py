@@ -1710,6 +1710,9 @@ def parse_council_chairman_output(
         for source_id in source_order
     }
     data = _normalize_flat_v3_payload(data, source_order, source_quote_catalog)
+    data, downgraded_coverage_count = _normalize_ambiguous_comparison_coverage(
+        data, allowed_ids, validation_texts, user_prompt=user_prompt
+    )
     for comparison_row in data.get("comparison_matrix", []):
         if not isinstance(comparison_row, dict):
             continue
@@ -1732,9 +1735,6 @@ def parse_council_chairman_output(
                 + " Independent local deterministic audit: "
                 + str(audit.get("detail") or "")
             )[:MAX_ITEM_CHARS]
-    data, downgraded_coverage_count = _normalize_ambiguous_comparison_coverage(
-        data, allowed_ids, validation_texts, user_prompt=user_prompt
-    )
     result["validation_diagnostics"] = _chairman_validation_diagnostics(data, allowed_ids, validation_texts)
     cross_script_semantic_reliance = any(
         {
