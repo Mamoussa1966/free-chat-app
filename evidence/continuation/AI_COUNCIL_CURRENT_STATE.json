@@ -75,8 +75,8 @@
     "report_sha256": "fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266",
     "latest_issue_comment_before_snapshot": 7694515323,
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7863200957",
-    "latest_baseline_blob_sha_after_sync": "d96ea486895492218288b54e1f5d8629578c3ea0",
-    "latest_continuity_protocol_blob_sha_after_sync": "25b1ea9d82d498d2ece279f16c28299558fbbcc8",
+    "latest_baseline_blob_sha_after_sync": "22c1bf6951c04d7ab8f1f2b684b37759da5eaedc",
+    "latest_continuity_protocol_blob_sha_after_sync": "bfab8d9dcac82341c04c8a0e51ed2b7a7217bf25",
     "evidence_branch_head_before_current_state_write": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7817089977",
     "latest_report_path": "evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md",
@@ -8237,8 +8237,8 @@
   "production_data_mutation": false,
   "assistant_provider_api_calls": 0,
   "manual_workflow_dispatches_or_reruns": 0,
-  "latest_baseline_blob_sha": "43574a0812146107116a6544e2ad82dd73c12f61",
-  "evidence_branch_head_before_current_state_write": "ebfa6d68353b5d1679d6b94a07e2740f97cc37bd",
+  "latest_baseline_blob_sha": "22c1bf6951c04d7ab8f1f2b684b37759da5eaedc",
+  "evidence_branch_head_before_current_state_write": "a4483d9f8af2b3a197f1a8062974d0cf2637d86d",
   "owner_runtime_attestation_after_pr326_20261217": {
     "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
     "runtime_checkout_sha": "3f495e3edb309812a779637c0c1435e32c7d4a01",
@@ -9887,7 +9887,7 @@
     "continuity_protocol_commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e"
   },
   "latest_continuity_protocol_update_commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
-  "latest_continuity_protocol_blob_sha": "bc70e07e9552880a1a89ec91d6692b406bc12f32",
+  "latest_continuity_protocol_blob_sha": "bfab8d9dcac82341c04c8a0e51ed2b7a7217bf25",
   "runtime_identity_after_pr329_20261217": {
     "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
     "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
@@ -10195,8 +10195,8 @@
   "latest_issue_comment_after_runtime_final": 7824382849,
   "latest_baseline_blob_sha_after_pr336_final": "d951d3538190a6b03a09b1ce5eb6ed55a06efcd8",
   "latest_continuity_protocol_blob_sha_after_pr336_final": "a821054e3dc8a2c6fdba98c4fa3573e33d3cb1fa",
-  "baseline_final_update_commit": "d51a845f3512a5f070e4c905c0c2d04dcacea4c5",
-  "continuity_protocol_final_update_commit": "9a82cabed9edffb7767d0a77e3f15803f1512814",
+  "baseline_final_update_commit": "3596d4bbeb1aba4e9363eb7591532005fcf87160",
+  "continuity_protocol_final_update_commit": "a4483d9f8af2b3a197f1a8062974d0cf2637d86d",
   "report_final_update_commit": "928a8c78a8297b8d4bc45ac1794c12e71a215829",
   "report_sidecar_final_update_commit": "0f19ac4308b8896f42bc13b8efbc574c54185972",
   "baseline_final_runtime_owner_attestation_commit": "1f1320c22d128d8b2ccb16b6b0e0b0f2d13bfb18",
@@ -10833,5 +10833,8 @@
     "strict_zero_dollar": true,
     "assistant_provider_api_calls": 0,
     "ci_provider_api_calls": 0
-  }
+  },
+  "current_state_snapshot_commit_before_write": "c721ba1c03234807c32b9f568e2176e2ed0042b2",
+  "latest_issue_79_comment_after_pr359": 7863200957,
+  "latest_issue_79_comment_url_after_pr359": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7863200957"
 }
