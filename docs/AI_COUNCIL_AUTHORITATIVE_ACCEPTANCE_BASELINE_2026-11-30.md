@@ -14211,3 +14211,11 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - No provider API calls were made by CI or during local audit development. No new live Request was run.
 - Strict $0 remains unchanged; no paid API/fallback, Local Engine inference, billing/secrets/permissions changes, Cloudflare Worker/account, Supabase Production, Android/APK, or Streamlit host/reboot mutation.
 - Wait for exact Runtime proof for c5b435114e223a113daffed262774287ebfd38be. Then refresh the existing saved conversation and inspect its locally generated deterministic audit; do not repeat the previous provider test.
+
+
+### Owner Runtime Identity bound to Request c1ac3eda... (before PR #369)
+- User supplied exact checkout SHA 930c4afd6e33431c6fac4a9125c829aaff7fd03a; source git_rev_parse_HEAD; observed Git SHA matched; Runtime Match=True; HOTFIX123 PASS; V26.3 and HOTFIX145 preserved.
+- Process start 2026-12-19 14:58:19 AST / 11:58:19 UTC; PID 246; app script execution 2026-12-19T12:00:03.665Z.
+- Frozen source_bundle_complete=true; source bundle SHA-256 584a8119e6dfa42f52d4c80413c14af16ff2428aa0212c2c3fe68ea36f2a2690.
+- Public probe PASS/match; module SHA-256 72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1; probe source bundle SHA-256 dbf249031bac7f96fcbe5d70bf45b2dc52ebf803f9a70c8ca2d48490bd114a44.
+- This owner report proves SHA 930c4afd... before the saved Request only. It does not prove the later PR #369 merge SHA c5b435...; the post-merge Runtime Identity workflow 50488526296 remains the active exact-SHA gate.
