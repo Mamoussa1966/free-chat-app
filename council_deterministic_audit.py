@@ -83,11 +83,31 @@ def _clean_answer_line(value: Any) -> str:
 
 def _numeric_value_after_label(value: str) -> str | None:
     """Read the labeled result, not an operand or a parenthetical explanation."""
-    markers = list(re.finditer(r"(?:≈|≃|→|->|=)", str(value or "")))
-    candidate = str(value or "")[markers[-1].end():] if markers else str(value or "")
-    match = re.search(r"(?<![\w])[-+]?\d[\d.,٬٫]*(?![\w])", candidate)
-    return match.group(0) if match else None
+    text = str(value or "")
+    normalized = _norm(text)
+    # A response may show a quotient/estimate and then state the rounded operational
+    # answer ("therefore 5 trucks"). Prefer the value after that explicit conclusion.
+    conclusion_markers = (
+        "por lo tanto", "por tanto", "therefore", "entonces", "finalmente",
+        "thus", "hence", "donc", "alors", "إذن", "وبالتالي", "لذلك",
+    )
+    for marker in conclusion_markers:
+        position = normalized.rfind(marker)
+        if position >= 0:
+            conclusion = text[position + len(marker):]
+            values = re.findall(r"(?<![\w])[-+]?\d[\d.,٬٫]*(?![\w])", conclusion)
+            if values:
+                return values[-1]
 
+    markers = list(re.finditer(r"(?:≈|≃|→|->|=)", text))
+    candidate = text[markers[-1].end():] if markers else text
+    # With a visible equation/approximation, the right-hand result is authoritative.
+    # Without one, take the first number after the label so a rationale such as
+    # "14 (16 - 2)" cannot replace the answer with its last operand.
+    values = re.findall(r"(?<![\w])[-+]?\d[\d.,٬٫]*(?![\w])", candidate)
+    if not values:
+        return None
+    return values[-1] if markers else values[0]
 
 def _label_value(section: str, aliases: tuple[str, ...], *, address: bool = False) -> str | None:
     """Extract a value only from its own labeled line (or a standalone label's value line).
