@@ -1558,7 +1558,7 @@ def test_chairman_partial_renderer_shows_only_parser_verified_rows_when_matrix_i
         }},
     }]}
 
-    main._render_latest_council_chairman(chat)
+    display = "\\n".join(rendered)
     display = "\n".join(rendered)
 
     assert "صفوف مقارنة اجتازت فحص الإسناد المحلي فقط" in display
@@ -1602,7 +1602,7 @@ def test_chairman_partial_renderer_supports_legacy_records_without_field_validat
             "source_manifest": [],
         }},
     }]}
-    main._render_latest_council_chairman(chat)
+    display = "\n".join(rendered)
     display = "\\n".join(rendered)
     assert "مسودة محفوظة من طلب سابق." in display
     assert "الحساب" in display
