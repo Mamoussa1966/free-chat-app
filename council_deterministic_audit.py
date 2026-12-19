@@ -291,7 +291,7 @@ def _audit_truck_case(number: int, heading: str, task: str, source_id: str, answ
 
 
 def _audit_ipv4_case(number: int, heading: str, task: str, source_id: str, answer: str) -> dict | None:
-    cidrs = re.findall(r"(?<![\\w])(?:\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2}(?!\\w)", task)
+    cidrs = re.findall(r"(?<![\w])(?:\d{1,3}\.){3}\d{1,3}/\d{1,2}(?!\w)", task)
     if not cidrs:
         return None
     try:
@@ -464,10 +464,17 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
         arabic_marker = "الحاله النهائيه للكائن"
         for index in range(len(raw_lines) - 1, -1, -1):
             normalized = lines[index]
-            english_label = bool(re.match(rf"^{re.escape(label)}\s*:", normalized))
-            arabic_label = bool(
-                re.search(rf"{re.escape(arabic_marker)}\s*[:：-]?\s*{re.escape(label)}\b", normalized)
-            )
+            english_label = normalized.startswith(label + ":")
+            marker_position = normalized.rfind(arabic_marker)
+            arabic_label = False
+            if marker_position >= 0:
+                after_marker = normalized[marker_position + len(arabic_marker):].lstrip(" :：-.")
+                arabic_label = (
+                    after_marker == label
+                    or after_marker.startswith(label + " ")
+                    or after_marker.startswith(label + ".")
+                    or after_marker.startswith(label + ":")
+                )
             if english_label or arabic_label:
                 return True, _literal_after(index)
         return False, None
