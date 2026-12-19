@@ -3858,16 +3858,21 @@ def _render_latest_council_chairman(chat: dict) -> None:
                 validation_limitations = chairman.get("limitations")
                 validation_limitations = validation_limitations if isinstance(validation_limitations, list) else []
                 field_failure_messages = {
-                    "key_findings": "Key findings contain missing, mismatched or non-verbatim source evidence quotes.",
-                    "comparison_matrix": "Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
-                    "source_quality": "Source-quality assessment must cover every participant and quote incoherent text verbatim.",
+                    "key_findings": ("Key findings contain missing, mismatched or non-verbatim source evidence quotes.",),
+                    "comparison_matrix": (
+                        "Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
+                        "Comparison rows must classify every participant and use exact source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
+                    ),
+                    "source_quality": ("Source-quality assessment must cover every participant and quote incoherent text verbatim.",),
                 }
                 def _partial_field_passed(field: str) -> bool:
                     if field in field_validation:
                         return field_validation.get(field) is True
                     if any(isinstance(item, dict) and item.get("field") == field for item in validation_diagnostics):
                         return False
-                    if field in field_failure_messages and field_failure_messages[field] in validation_limitations:
+                    if field in field_failure_messages and any(
+                        message in validation_limitations for message in field_failure_messages[field]
+                    ):
                         return False
                     if field in {"consensus_points", "disagreements"} and (
                         "Every consensus/disagreement statement must cite at least two issued source IDs."
