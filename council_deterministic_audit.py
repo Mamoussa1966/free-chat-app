@@ -461,7 +461,7 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
         return None
 
     def _state_after(label: str) -> tuple[bool, dict | None]:
-        arabic_marker = "الحاله النهائيه للكائن"
+        arabic_marker = _norm("الحالة النهائية للكائن")
         for index in range(len(raw_lines) - 1, -1, -1):
             normalized = lines[index]
             english_label = normalized.startswith(label + ":")
