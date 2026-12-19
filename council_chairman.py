@@ -361,17 +361,6 @@ def build_council_chairman_prompt(
         for index, row in enumerate(source_manifest, start=1)
     ]
 
-    comparison_template = {
-        "aspect": "Describe one material comparison aspect",
-        "classification": "PARTIAL_OVERLAP",
-    }
-    for index, row in enumerate(source_manifest, start=1):
-        prefix = f"source_{index}"
-        comparison_template[f"{prefix}_coverage"] = "ADDRESSED"
-        comparison_template[f"{prefix}_accuracy_assessment"] = "UNVERIFIED"
-        comparison_template[f"{prefix}_language_compliance"] = "NOT_SPECIFIED"
-        comparison_template[f"{prefix}_note"] = "Summarize the source's answer and explain any material accuracy/language issue"
-        comparison_template[f"{prefix}_evidence_quote"] = next(iter(source_quote_catalog.get(row["source_id"], {})), "")
     output_template = {
         "domain": "engineering",
         "task_type": "comparative_analysis",
@@ -962,9 +951,8 @@ def _clean_comparison_matrix(
     allowed_ids: set[str],
     source_texts: dict[str, str],
 ) -> tuple[list[dict], bool]:
-    # A READY Chairman result must contain an actual comparison, not merely
-    # a structurally valid empty list. Each row is then checked against every
-    # source in the manifest below.
+    # Comparison is optional: narrative synthesis may be more useful than
+    # a matrix. Non-empty rows still undergo full source/quote validation.
     if not isinstance(value, list) or len(value) > MAX_COMPARISON_ROWS:
         return [], False
     if not value:
