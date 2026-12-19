@@ -14260,3 +14260,14 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Post-merge workflows `50491893774` (AI Council CI), `50491893720` (HOTFIX164.15), `50491893736` (HOTFIX164.16), and `50491893719` (HOTFIX164.17) were queued/in progress at the time of this update.
 - The user-supplied Runtime Identity report at SHA `c5b435...` does not attest the new merge SHA `29edcd...`. Do not claim the fixed parser is live until the hosted app proves exact SHA `29edcd...`, `git_rev_parse_HEAD`, Runtime Match, complete source bundle, and expanded public fingerprint containing the two loaded Council modules.
 - After exact runtime proof, inspect the existing saved Request locally; do not invoke any participant or Chairman model. Strict $0, no Paid fallback/Local Engine, and all production/security boundaries remain unchanged.
+
+
+### PR #370 post-merge gates — completed
+- Exact Production merge SHA: `29edcd5587a2d887b1f4cfe8ce4827a22471f871`.
+- AI Council CI `50491893774`: SUCCESS — 1,506 passed / 3 skipped in both full-suite executions; detached ZIP checksum and archive integrity passed. Candidate ZIP SHA-256 `099e092e5952a47d45f904b19c81171ecbb7e1abec9a694c3632d75f2db0c1e9`; artifact ID `17310444903`.
+- HOTFIX164.15 `50491893720`: SUCCESS.
+- HOTFIX164.16 `50491893736`: SUCCESS.
+- HOTFIX164.17 `50491893719`: SUCCESS.
+- No regressions to the frozen provider identity, Message→Request→Round or Bridge evidence contracts were detected by these post-merge gates.
+- The exact owner/hosted Runtime Identity for `29edcd...` is still NOT_PROVEN. Previous user-supplied runtime report attested `c5b435...` only. Do not assert the patched local audit is already active in hosted Streamlit, do not reboot, and do not replay provider requests.
+- Next step after the host auto-deploys the merge: obtain one read-only in-app Runtime Identity report for exact `29edcd...`, then refresh the existing saved Request `c1ac3eda...` once to inspect the no-network local audit. This is not a new provider test.
