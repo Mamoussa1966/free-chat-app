@@ -31,6 +31,9 @@ MAX_SHARED_CONTEXT_CHARS = 30_000
 MAX_PROVIDER_ATTACHMENT_BYTES = 12 * 1024 * 1024
 MAX_ERROR_CHARS = 700
 MAX_RESPONSE_CHARS = 40_000
+# Gemini Chairman has a separate, bounded output allowance. Ordinary provider
+# responses and participant seats retain the 40k response limit.
+MAX_CHAIRMAN_RESPONSE_CHARS = 200_000
 MAX_RESPONSE_BODY_CHARS = 4_000_000
 RETRIES = 1
 # Provider adapters explicitly pass retries=0 below. RETRIES remains available
@@ -2152,7 +2155,13 @@ def _diagnostic(exc: Optional[ProviderError], credential: Optional[str] = None) 
     return f"{status}class={exc.error_class}; {safe_detail}"
 
 
-def _validate_provider_output_schema(seat: Seat, result: dict, expected_model: str) -> None:
+def _validate_provider_output_schema(
+    seat: Seat,
+    result: dict,
+    expected_model: str,
+    *,
+    max_content_chars: int = MAX_RESPONSE_CHARS,
+) -> None:
     """Deterministic handoff gate for every successful provider invocation.
 
     The bridge must never receive a partially formed result. This validates the
@@ -2171,7 +2180,7 @@ def _validate_provider_output_schema(seat: Seat, result: dict, expected_model: s
     content = result.get("content")
     if not isinstance(content, str) or not content.strip():
         raise ProviderError("provider output content is empty or invalid", error_class="invalid_response")
-    if len(content) > MAX_RESPONSE_CHARS:
+    if len(content) > int(max_content_chars):
         raise ProviderError("provider output exceeds safety limit", error_class="response_too_large")
     if str(result.get("model") or "").strip() != str(expected_model or "").strip():
         raise ProviderError("provider output model mismatch", error_class="execution_identity_mismatch")
@@ -2202,12 +2211,31 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             user_prompt = str(user_prompt or "").replace(forbidden, "[REDACTED_BRIDGE_VALUE]")
             safe_shared_context = safe_shared_context.replace(forbidden, "[REDACTED_BRIDGE_VALUE]")
     shared_context = safe_shared_context
+    chairman_prompt = any(
+        value is not None
+        for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
+    )
     started = time.perf_counter()
-    # Every seat gets a finite cascade budget. A caller-owned whole-request
-    # deadline, when present, can only shorten this per-seat budget.
+    # Chairman has a fresh, independent 15-minute deadline. Do not let the
+    # generic 300-second participant-seat budget silently shorten it. The
+    # normal provider cascade budget remains unchanged for non-Chairman calls.
+    chairman_timeout_override = None
+    if chairman_prompt and request_timeout_seconds is not None:
+        try:
+            candidate_timeout = float(request_timeout_seconds)
+            if 1.0 <= candidate_timeout <= 900.0:
+                chairman_timeout_override = candidate_timeout
+        except (TypeError, ValueError, OverflowError):
+            chairman_timeout_override = None
+    seat_budget_seconds = (
+        chairman_timeout_override
+        if chairman_timeout_override is not None
+        else PROVIDER_SEAT_BUDGET_SECONDS
+    )
+    # A caller-owned deadline can only shorten the selected finite seat budget.
     seat_budget_deadline = (
-        time.monotonic() + float(PROVIDER_SEAT_BUDGET_SECONDS)
-        if PROVIDER_SEAT_BUDGET_SECONDS is not None
+        time.monotonic() + float(seat_budget_seconds)
+        if seat_budget_seconds is not None
         else None
     )
     if deadline is None:
@@ -2344,8 +2372,12 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     timeout_override = float(request_timeout_seconds)
                 except (TypeError, ValueError):
                     raise ProviderError("invalid per-call request timeout", error_class="configuration")
-                if not 1.0 <= timeout_override <= 180.0:
-                    raise ProviderError("per-call request timeout is outside the safe 1..180 second bound", error_class="configuration")
+                maximum_timeout = 900.0 if chairman_prompt else 180.0
+                if not 1.0 <= timeout_override <= maximum_timeout:
+                    raise ProviderError(
+                        f"per-call request timeout is outside the safe 1..{int(maximum_timeout)} second bound",
+                        error_class="configuration",
+                    )
                 configured_timeout = timeout_override
             effective_timeout = configured_timeout
             if seat_deadline is not None:
@@ -2356,10 +2388,6 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     remaining_seat if configured_timeout is None
                     else min(float(configured_timeout), remaining_seat)
                 )
-            chairman_prompt = any(
-                value is not None
-                for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
-            )
             provider_prompt = _prompt(
                 user_prompt,
                 shared_context,
@@ -2528,7 +2556,16 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             if result.get("attempted_models") and result["attempted_models"][-1] != executed_model:
                 raise ProviderError("cascade execution identity mismatch", error_class="execution_identity_mismatch")
             # Provider Output -> Schema Validation is the mandatory handoff gate.
-            _validate_provider_output_schema(seat, result, executed_model)
+            _validate_provider_output_schema(
+                seat,
+                result,
+                executed_model,
+                max_content_chars=(
+                    MAX_CHAIRMAN_RESPONSE_CHARS
+                    if chairman_prompt and seat.key == "gemini"
+                    else MAX_RESPONSE_CHARS
+                ),
+            )
             # Current production contract: success is trusted only after the
             # provider-attested model and cascade identity are validated.
             ProviderExecutionContract.validate_success(

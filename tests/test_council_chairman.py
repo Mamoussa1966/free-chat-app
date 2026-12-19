@@ -531,7 +531,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "medium"
-    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
+    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
     assert kwargs["response_format"] == {"type": "json_object"}
     assert result["status"] == "READY"
     assert result["domain"] == "engineering"
@@ -1432,6 +1432,7 @@ def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_res
     assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
     chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
     assert "chairman_deadline" in chairman_call
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
     assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
 
 
@@ -1451,7 +1452,7 @@ def test_call_seat_rejects_unbounded_chairman_timeout_before_provider_transport(
         "test-credential",
         model_candidates=("openai/gpt-oss-20b",),
         request_id=REQUEST_ID,
-        request_timeout_seconds=180.1,
+        request_timeout_seconds=900.1,
     )
 
     assert result["status"] == "FAILED"
@@ -2960,6 +2961,86 @@ def test_gemini_chairman_response_schema_matches_local_v3_contract():
     assert_structural_only(schema)
 
 
+
+def test_chairman_gemini_gets_full_900_second_seat_deadline_not_generic_300(monkeypatch):
+    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
+    schema = build_council_chairman_response_format(
+        [{"source_id": "source-1"}, {"source_id": "source-2"}],
+        provider_key="gemini",
+    )["schema"]
+    captured = {}
+
+    def fake_call_official(current_seat, prompt, model, credential, timeout, attachments=None, deadline=None, **kwargs):
+        captured.update({
+            "model": model,
+            "timeout": timeout,
+            "deadline": deadline,
+            "max_output_tokens": kwargs.get("max_output_tokens"),
+            "thinking_level": kwargs.get("thinking_level"),
+        })
+        return {
+            "text": _chairman_json(),
+            "provider_reported_model": model,
+            "provider_model_version": model,
+            "provider_finish_reason": "STOP",
+            "provider_output_mode": "GEMINI_JSON_SCHEMA",
+        }
+
+    monkeypatch.setattr(providers, "call_official", fake_call_official)
+    monkeypatch.setattr(providers, "GEMINI_REQUEST_TIMEOUT", None)
+    monkeypatch.setattr(providers, "get_model_candidates_for_dispatch", lambda current: ("gemini-3.8-flash",))
+    deadline = main.time.monotonic() + 900.0
+    result = providers.call_seat(
+        seat,
+        "Synthesize the supplied sources.",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("gemini-3.8-flash",),
+        deadline=deadline,
+        request_id=REQUEST_ID,
+        response_format={"type": "gemini_json_schema", "schema": schema},
+        max_output_tokens=32_000,
+        thinking_level="HIGH",
+        request_timeout_seconds=900.0,
+    )
+
+    assert result["status"] == "SUCCESS"
+    assert captured["model"] == "gemini-3.8-flash"
+    assert captured["timeout"] > 800.0
+    assert captured["deadline"] is not None
+    assert captured["max_output_tokens"] == 32_000
+    assert captured["thinking_level"] == "HIGH"
+
+
+def test_gemini_chairman_response_limit_is_raised_without_widening_participant_limit():
+    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
+    model = "gemini-3.8-flash"
+    result = {
+        "seat": "gemini",
+        "status": "SUCCESS",
+        "model": model,
+        "executed_model": model,
+        "content": "x" * 50_000,
+        "request_id": REQUEST_ID,
+        "round": 1,
+        "attempted_models": [model],
+    }
+    try:
+        providers._validate_provider_output_schema(seat, result, model)
+    except providers.ProviderError:
+        pass
+    else:
+        raise AssertionError("generic provider response cap must remain 40,000 characters")
+    providers._validate_provider_output_schema(
+        seat,
+        result,
+        model,
+        max_content_chars=providers.MAX_CHAIRMAN_RESPONSE_CHARS,
+    )
+
+
 def test_gemini_chairman_adapter_sends_official_response_json_schema(monkeypatch):
     seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
     schema = build_council_chairman_response_format(
@@ -2993,14 +3074,16 @@ def test_gemini_chairman_adapter_sends_official_response_json_schema(monkeypatch
         "gemini-3.8-flash",
         "test-credential",
         response_format={"type": "gemini_json_schema", "schema": schema},
-        max_output_tokens=8192,
+        max_output_tokens=32_000,
         reasoning_effort=None,
+        thinking_level="HIGH",
     )
 
     assert captured["url"].endswith("/gemini-3.8-flash:generateContent")
     assert captured["retries"] == 0
     generation_config = captured["payload"]["generationConfig"]
-    assert generation_config["maxOutputTokens"] == 8192
+    assert generation_config["maxOutputTokens"] == 32_000
+    assert generation_config["thinkingConfig"] == {"thinkingLevel": "HIGH"}
     assert generation_config["responseMimeType"] == "application/json"
     assert generation_config["responseJsonSchema"] == schema
     assert result["provider_reported_model"] == "gemini-3.8-flash"
@@ -3529,7 +3612,7 @@ def test_gemini_chairman_advances_to_next_verified_free_model_after_transient_50
     )
 
     assert [item["model"] for item in calls] == ["gemini-3.8-flash", "gemini-3.7-flash"]
-    assert calls[-1]["kwargs"]["max_output_tokens"] == 16_384
+    assert calls[-1]["kwargs"]["max_output_tokens"] == 32_000
     assert calls[-1]["kwargs"]["thinking_level"] == "HIGH"
     assert result["status"] == "SUCCESS"
     assert result["attempted_models"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
@@ -3548,7 +3631,7 @@ def test_gemini_chairman_diagnostics_preserve_each_free_cascade_model_safely():
             "attempt_telemetry": [
                 {"attempt": 1, "model": "gemini-3.8-flash", "status_code": 503,
                  "transport_attempt_status": "HTTP_ERROR", "classification": "TRANSIENT_PROVIDER_ERROR",
-                 "failure_code": "transient_provider_error", "execution_time": 70.0, "retryable": True},
+                 "failure_code": "transient_provider_error", "execution_time": 450.0, "retryable": True},
                 {"attempt": 2, "model": "gemini-3.7-flash", "status_code": 200,
                  "transport_attempt_status": "HTTP_RESPONSE_RECEIVED", "classification": "SUCCESS",
                  "failure_code": "", "execution_time": 18.0},
@@ -3561,4 +3644,5 @@ def test_gemini_chairman_diagnostics_preserve_each_free_cascade_model_safely():
     assert [row["model"] for row in safe] == ["gemini-3.8-flash", "gemini-3.7-flash"]
     assert [row["http_status_code"] for row in safe] == [503, 200]
     assert safe[0]["classification"] == "TRANSIENT_PROVIDER_ERROR"
+    assert safe[0]["execution_time_seconds"] == 450.0
     assert safe[0]["retryable"] is True
