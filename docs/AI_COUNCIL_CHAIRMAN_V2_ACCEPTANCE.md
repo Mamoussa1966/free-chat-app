@@ -50,6 +50,7 @@ All top-level and nested keys are required by the strict JSON Schema. additional
 - READY additionally requires a normal provider finish_reason=stop. length, missing or other finish reasons prevent READY even if the body happens to parse.
 - Only application-issued source IDs are accepted in key findings and narrative references.
 - The UI displays the domain, task type, assumptions/method, every key finding, its evidence state/source IDs and all remaining sections.
+- A PARTIAL result is never rendered as READY: the executive summary and method may appear only under an explicit unverified-draft warning; key findings, comparisons, source-quality assessments and consensus/disagreement items appear only when their own local field-validation flag passes. Invalid fields, raw provider text and unsupported evidence remain withheld. Exact quote attribution does not establish factual correctness.
 - Tests use mocked adapters only; they make zero provider calls.
 
 ## Preserved controls

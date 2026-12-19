@@ -1598,6 +1598,7 @@ def parse_council_chairman_output(
 
     findings, findings_valid = _clean_key_findings(data.get("key_findings"), allowed_ids, validation_texts)
     result["key_findings"] = findings
+    result.setdefault("field_validation", {})["key_findings"] = bool(findings_valid)
     values_valid = values_valid and findings_valid
     if not findings_valid:
         result["limitations"].append("Key findings contain missing, mismatched or non-verbatim source evidence quotes.")
@@ -1606,6 +1607,7 @@ def parse_council_chairman_output(
         data.get("comparison_matrix"), allowed_ids, validation_texts
     )
     result["comparison_matrix"] = comparisons
+    result.setdefault("field_validation", {})["comparison_matrix"] = bool(comparisons_valid)
     values_valid = values_valid and comparisons_valid
     if not comparisons_valid:
         result["limitations"].append(
@@ -1616,6 +1618,7 @@ def parse_council_chairman_output(
         data.get("source_quality"), allowed_ids, validation_texts
     )
     result["source_quality"] = source_quality
+    result.setdefault("field_validation", {})["source_quality"] = bool(source_quality_valid)
     values_valid = values_valid and source_quality_valid
     if not source_quality_valid:
         result["limitations"].append(
@@ -1641,16 +1644,19 @@ def parse_council_chairman_output(
         # Never surface a synthesis statement unless its structured source
         # references satisfy the minimum two-distinct-issued-sources contract.
         validated_statements = []
+        field_valid = True
         for statement in result.get(field, []):
             cited_ids = set(re.findall(r"\bsource-\d+\b", statement))
             if len(cited_ids) < 2 or not cited_ids.issubset(allowed_ids):
                 values_valid = False
+                field_valid = False
                 message = "Every consensus/disagreement statement must cite at least two issued source IDs."
                 if message not in result["limitations"]:
                     result["limitations"].append(message)
                 continue
             validated_statements.append(statement)
         result[field] = validated_statements
+        result.setdefault("field_validation", {})[field] = field_valid
 
     result["raw_text"] = ""
     result["engineering_consistency_status"] = (
