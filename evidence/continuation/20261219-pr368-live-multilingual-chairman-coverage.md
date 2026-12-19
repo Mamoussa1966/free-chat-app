@@ -68,3 +68,17 @@ Wait for post-merge checks. Then obtain one owner-authenticated in-app Runtime I
 After exact runtime proof, the next live acceptance should be a new single-round test only if needed to validate PR #368 behavior. It must not replay Request `e32d8a...`. The two Cloudflare correctness errors should be checked independently; do not infer that the Chairman now verifies arbitrary arithmetic merely because coverage is fixed.
 
 Strict $0 remains unchanged: no paid provider calls, no Local Engine, no provider API calls from CI, no paid fallback, no secrets/billing/permissions changes, no Cloudflare Worker/account or Supabase Production mutation, no Android/APK change and no Streamlit reboot/hosting change. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
+
+
+## Post-merge production checks — 2026-12-19
+
+Exact Production `gitops-v0.4-final` HEAD: `930c4afd6e33431c6fac4a9125c829aaff7fd03a`; PR #368 closed/merged at 2026-12-19T11:53:42Z.
+
+- Post-merge AI Council CI `50484103213`: SUCCESS — 1,494 passed / 3 skipped in both full-suite executions; candidate SHA-256 `32c340c20b8f379ce9b6fe9c1fe4a8cc37711ec78e4354f3847bede272e2f997`; artifact ID `17308221720`; uploaded artifact digest `225a21b2d7216a855e2693db12bd804a92ce6daef54ff7bfed9af53620c97ae9`.
+- HOTFIX164.15 `50484103276`: SUCCESS; gated publish step SKIPPED as expected.
+- HOTFIX164.16 `50484103220`: SUCCESS.
+- HOTFIX164.17 `50484103223`: SUCCESS.
+- Live Runtime Identity `50484103232`: still IN_PROGRESS at the time of this update; hosted Streamlit check is waiting to read live Git HEAD and complete source-bundle attestation. Its public-shell subjob is SKIPPED. The owner Runtime report provided earlier attests `0fcbd8b7...`, not the new `930c4afd...`.
+- Read-only Production Status Report `50484202974`: in progress.
+
+The CI and release-core gates for the new Production SHA are green. The deployed Runtime Identity gate is not yet closed. Do not reboot Streamlit and do not run another provider Request until the exact `930c4afd...` Runtime Identity is proven by the workflow or one owner-authenticated in-app report.
