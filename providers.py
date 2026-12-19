@@ -2310,6 +2310,11 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         has_next = index < len(candidates) - 1
         if exc.error_class in {"execution_identity_mismatch", "gemini_execution_identity_mismatch"}:
             return ("CASCADE_STOP", "EXECUTION_IDENTITY_MISMATCH")
+        # Chairman is a single synthesis operation under the strict $0 policy.
+        # A Groq 429/quota response is an account/model capacity boundary, not
+        # permission to spend another provider request on a second model.
+        if chairman_prompt and seat.key == GROQ_CLOUD_KEY and classification in {"RATE_LIMITED", "QUOTA_EXCEEDED"}:
+            return ("CASCADE_STOP", "GROQ_CHAIRMAN_RATE_OR_QUOTA_LIMIT_TERMINAL")
         if exc.error_class in terminal:
             return ("CASCADE_STOP", str(exc.error_class).upper())
         return FreeCascadeController.cascade_decision(classification, has_next)

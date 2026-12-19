@@ -3594,6 +3594,49 @@ Nombre d'hôtes utilisables : 254"""
     assert "All recognized subnet parameters match" in audit[0]["detail"]
 
 
+
+def test_groq_chairman_stops_free_cascade_on_rate_limit_without_calling_second_model(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        providers, "get_model_candidates_for_dispatch",
+        lambda seat: ("openai/gpt-oss-120b", "openai/gpt-oss-20b"),
+    )
+    monkeypatch.setattr(providers, "groq_free_tier_is_confirmed", lambda api_key=None: True)
+
+    def fake_official(seat, prompt, model, credential, timeout, attachments=None, deadline=None, **kwargs):
+        calls.append(model)
+        raise providers.ProviderError(
+            "HTTP 429: rate limited",
+            429,
+            "http_429_rate_limit_or_quota",
+        )
+
+    monkeypatch.setattr(providers, "call_official", fake_official)
+    result = providers.call_seat(
+        providers.GROQ_CLOUD_SEAT,
+        "chairman prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("openai/gpt-oss-120b", "openai/gpt-oss-20b"),
+        request_id=REQUEST_ID,
+        response_format=CHAIRMAN_RESPONSE_FORMAT,
+        max_output_tokens=8192,
+        reasoning_effort="high",
+        request_timeout_seconds=900.0,
+    )
+
+    assert calls == ["openai/gpt-oss-120b"]
+    assert result["status"] == "FAILED"
+    assert result["attempted_models"] == ["openai/gpt-oss-120b"]
+    assert len(result["attempt_diagnostics"]) == 1
+    assert result["attempt_diagnostics"][0]["classification"] == "RATE_LIMITED"
+    assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_STOP"
+    assert result["attempt_diagnostics"][0]["cascade_reason"] == "GROQ_CHAIRMAN_RATE_OR_QUOTA_LIMIT_TERMINAL"
+
+
+
 def test_gemini_chairman_advances_to_next_verified_free_model_after_transient_503(monkeypatch):
     seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
     schema = build_council_chairman_response_format(
