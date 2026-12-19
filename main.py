@@ -3929,9 +3929,9 @@ def _render_latest_council_chairman(chat: dict) -> None:
                 comparison_matrix_complete = _partial_field_passed("comparison_matrix")
                 partial_rows_verified = chairman.get("comparison_rows_locally_verified") is True
                 if comparison_rows and (comparison_matrix_complete or partial_rows_verified):
+                    st.caption("تقييم الدقة واللغة أدناه صادر عن Chairman، وليس تحققًا مستقلًا من صحة الوقائع.")
                     if comparison_matrix_complete:
                         st.markdown("**مقارنات اجتازت فحص الاقتباس والإسناد — لا تثبت صحة الإجابات**")
-                        st.caption("تقييم الدقة واللغة أدناه صادر عن Chairman، وليس تحققًا مستقلًا من صحة الوقائع.")
                     else:
                         st.markdown(
                             "**صفوف مقارنة اجتازت فحص الإسناد المحلي فقط — الصفوف الأخرى محجوبة؛ "
