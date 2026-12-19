@@ -13902,3 +13902,62 @@ Next gate: obtain one fresh owner-authenticated in-app Runtime report for exact 
 ### Governance
 
 Strict $0 preserved. No provider inference/API calls by assistant or CI; no paid services, retries, token increases, fallback, Local Engine, secrets, billing, permissions, Cloudflare account/Worker settings, Supabase Production data/Auth/RLS, Android/APK or Streamlit access/reboot changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
+
+
+---
+
+## 2026-12-19 addendum — multilingual acceptance Request and PR #360
+
+### Owner-supplied live multilingual test — Request `bae053eec5f54b95a96364bdef4f9c54`
+
+This Request was executed on the previously owner-attested Runtime SHA `ddc2ed77b6e9da1b1a9bca0d362d70be53e7f8e0`, before PR #360 was merged. It is retained as a diagnostic sample and is not replayed.
+
+- Gemini completed successfully on fallback model `gemini-3.5-flash-lite` after two quota-exceeded responses (HTTP 429) and one transient provider error (HTTP 503). Its numerical results were correct in all four cases:
+  - NaCl mixing: 6 kg + 6 kg = 12 kg salt; total mass 150 kg; final concentration 8 wt%.
+  - A/B test: 48% vs 60%; 12 percentage-point difference; 25% relative lift; pooled two-proportion z approximately 1.70 and two-sided p approximately 0.089, not significant at 0.05.
+  - SQL: identified injection risk and recommended a prepared statement with a bound parameter. Its wording conflated parameterization with escaping in one sentence; parameter binding, not manual escaping, is the controlling protection.
+  - Series circuit: 6 ohm total; 2 A; voltage drops 4 V and 8 V; total power 24 W, matching the sum of individual powers.
+  - Statistical wording should be tightened: a p-value is conditional on the null hypothesis and test assumptions; it is not the probability that the null is true or proof that chance alone caused the result. The prompt's independent-groups assumption does not itself prove random assignment.
+- Cloudflare Workers AI returned HTTP 200 / transport SUCCESS but generated severely garbled, cross-language text, with no usable calculations or reliable answers to the four tasks. The result is a content-quality failure, not a successful answer.
+- The UI displayed Groq Cloud ordinary-seat `NOT_EXECUTED`. This is expected when Groq is selected as Chairman-only and not as an ordinary participant. A distinct Chairman invocation was present under the final Chairman section with model `openai/gpt-oss-20b`; its structured output was `PARTIAL` and the generated synthesis was withheld. These are separate execution roles and must not be conflated.
+- The context receipt recorded `source_output_available=YES` but `source_output_in_target_payload=NO`; it does not prove that Cloudflare's answer was actually delivered to Gemini.
+- The previous PARTIAL UI did not expose its safe local validation diagnostics, preventing precise diagnosis from the owner-visible screen.
+
+### PR #360 — merged
+
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/360
+- Feature head: `6a5e3ccc6bf78d5aee184ca727c20c0bea1f8391`.
+- Squash merge / exact Production `gitops-v0.4-final` HEAD: `d02f1bcab3d38512608b8493d28b0f43196ee8e3`.
+- Changed files: `main.py`, `council_chairman.py`, `tests/test_council_chairman.py`.
+- Safe PARTIAL diagnostics now render only application-allowlisted validation codes, fixed Arabic explanatory strings and app-owned source labels. Raw provider output, raw quotes, arbitrary diagnostic fields, and model-generated synthesis remain withheld for PARTIAL.
+- Chairman instructions now evaluate language requirements per case/subtask, separately from topical coverage and factual correctness. A relevant answer in the wrong language remains ADDRESSED with an explicit language mismatch; garbled or materially unrelated output should be marked incoherent only with a verbatim quote from that same source. Unintelligible text must not become a finding, consensus or recommendation.
+- The interface distinguishes a Chairman-only provider seat from an ordinary participant result, so ordinary-seat NOT_EXECUTED is not misread as proof that the separate Chairman pass did not run.
+- Provider SUCCESS is defined as technical response receipt only, not content correctness, completeness or language compliance.
+- No provider call/retry, output-token increase, paid model/fallback, Local Engine, secrets, billing, permissions, Cloudflare Worker/account settings, Supabase Production data/Auth/RLS, Android/APK or Streamlit hosting/account/reboot change was made.
+
+### Exact-head checks and deployment boundary
+
+On PR head `6a5e3ccc6bf78d5aee184ca727c20c0bea1f8391`:
+- AI Council CI runs `50463629521` and `50463625752`: SUCCESS.
+- Mobile UI browser acceptance `50463629537`: SUCCESS.
+- Voice virtual microphone `50463629552`: SUCCESS.
+- Isolated Supabase RLS/two-account isolation `50463629526`: SUCCESS.
+- Dependabot Python compatibility and the PR-context deployed-runtime subjob were SKIPPED; neither is counted as PASS evidence.
+
+On exact Production merge SHA `d02f1bcab3d38512608b8493d28b0f43196ee8e3`:
+- AI Council CI run `50464187779`: SUCCESS; regression/package step, frozen identity, release ZIP and SHA-256 sidecar verification succeeded.
+- Mobile UI `50463945370`: SUCCESS.
+- Voice `50463945435`: SUCCESS.
+- HOTFIX164.15 `50463945347`, HOTFIX164.16 `50463945334`, HOTFIX164.17 `50463945337`: SUCCESS.
+- Workers Builds check completed SUCCESS as a build check only; it is not evidence of Cloudflare production traffic, version activation, billing or account plan.
+- Publish jobs and the public-shell job were SKIPPED under workflow gates; no public release publication is claimed.
+- Live Runtime Identity run `50463945409`, job `155709622723`, was still IN_PROGRESS at the latest read. Its wait/probe step had not completed; no hosted Streamlit Runtime Match is claimed for `d02f1bcab3d38512608b8493d28b0f43196ee8e3`.
+
+### Next acceptance boundary
+
+- Do not reuse the prior owner Runtime Identity report for `ddc2ed77b6e9da1b1a9bca0d362d70be53e7f8e0`; it predates PR #360.
+- Obtain one fresh owner-authenticated in-app Runtime report for exact SHA `d02f1bcab3d38512608b8493d28b0f43196ee8e3`, source `git_rev_parse_HEAD`, matching observed Git SHA, `source_bundle_complete=true`, valid 64-hex source/probe SHA-256 values, public probe PASS/match and current `main_room_ui_revision`.
+- Until that proof exists, do not submit another live provider Request, do not replay `bae053eec5f54b95a96364bdef4f9c54`, do not reboot Streamlit or change hosting access. Once the exact Runtime is confirmed, run one new varied acceptance Request with Gemini and Cloudflare as ordinary participants and Groq Chairman-only, one round, no Bridge/context sharing and the unchanged Free-only gate. Inspect the newly visible PARTIAL reason codes before deciding whether another code change is needed.
+- Current open/unrelated PRs were left untouched; no additional Production merge was made.
+
+Strict $0 remains mandatory. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. The owner PUBLIC BETA decision is unchanged. This addendum records engineering implementation and exact-run checks only; it does not claim hosted deployment or functional Chairman acceptance.
