@@ -1309,11 +1309,11 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     main._render_latest_council_chairman(chat)
     display = "\n".join(rendered)
     assert "هذه مسودة غير معتمدة" in display
-    assert "تم حجب مصفوفة المقارنة بالكامل" in display
-    assert "الاقتباس لا يطابق نص المصدر حرفيًا" in display
-    assert "الاقتباس لا يثبت جانب المقارنة المحدد" in display
-    assert "نص المصدر يتناول هذا الجانب" in display
-    assert "source-1" in display
+    assert "تم حجب الخلاصة بالكامل" in display
+    assert "الخلاصة التنفيذية" not in display
+    assert "نقاط الاتفاق" not in display
+    assert "الاقتباس لا يطابق نص المصدر حرفيًا" not in display
+    assert "source-1" not in display
     assert "NEVER_RENDER_THIS" not in display
     assert "UNTRUSTED_CODE" not in display
 
