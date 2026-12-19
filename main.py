@@ -3900,7 +3900,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
         }
     )
     with st.container(border=True, key="chairman-report"):
-        st.markdown(
+        st.html(
             f"""
             <style>
             .st-key-chairman-report p,
