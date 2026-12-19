@@ -3535,6 +3535,7 @@ def _run_council_chairman(
         raw_content,
         prompt_bundle["source_manifest"],
         prompt_bundle.get("source_validation_texts"),
+        user_prompt=user_prompt,
     )
     finish_reason = str((response or {}).get("provider_finish_reason") or "").strip().lower()
     termination_status = "COMPLETED" if finish_reason == "stop" else (
