@@ -3016,7 +3016,7 @@ def test_gemini_structured_chairman_call_seat_reaches_official_transport_once(mo
         model_candidates=("gemini-3.8-flash",),
         request_id=REQUEST_ID,
         response_format={"type": "gemini_json_schema", "schema": schema},
-        max_output_tokens=4096,
+        max_output_tokens=8192,
         request_timeout_seconds=45.0,
     )
 
