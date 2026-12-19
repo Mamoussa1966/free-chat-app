@@ -1716,6 +1716,9 @@ def parse_council_chairman_output(
         result["limitations"].append(
             f"{downgraded_coverage_count} comparison entries were reconciled against exact user-requested case headings and source-local text; their correctness and language compliance remain UNVERIFIED/UNCLEAR."
         )
+        result["limitations"].append(
+            "Possible topic mentions labeled NOT_ADDRESSED that lack a matching numbered case heading are conservatively downgraded to UNCLEAR; no absence conclusion is accepted."
+        )
     if cross_script_semantic_reliance:
         result["limitations"].append(
             "Some exact source excerpts use a different writing system from the comparison aspect; semantic relevance is model-assessed, not independently established by local lexical screening."
