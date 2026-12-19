@@ -499,10 +499,10 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
             "content": _chairman_json(),
             "provider_finish_reason": "stop",
             "provider_output_mode": "GROQ_JSON_SCHEMA",
-            "model": "openai/gpt-oss-20b",
-            "executed_model": "openai/gpt-oss-20b",
-            "provider_reported_model": "openai/gpt-oss-20b",
-            "attempted_models": ["openai/gpt-oss-20b"],
+            "model": "openai/gpt-oss-120b",
+            "executed_model": "openai/gpt-oss-120b",
+            "provider_reported_model": "openai/gpt-oss-120b",
+            "attempted_models": ["openai/gpt-oss-120b"],
             "latency": 0.25,
         }
 
