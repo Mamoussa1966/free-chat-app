@@ -1832,3 +1832,140 @@ def test_fixed_heat_rate_audit_allows_inverse_temperature_response():
         item.get("field") == "engineering_consistency"
         for item in parsed["validation_diagnostics"]
     )
+
+
+
+def test_chairman_comparison_quote_accepts_cross_script_evidence_with_numeric_and_stage_guards():
+    assert _comparison_quote_supports_aspect(
+        "إجمالي سعة الشاحنات المتاحة",
+        "The total available truck capacity is 7.2 tons.",
+    )
+    assert _comparison_quote_supports_aspect(
+        "رأس المال النهائي بعد سنتين",
+        "El capital final al segundo año es 1.102,50 unidades monetarias.",
+    )
+    assert _comparison_quote_supports_aspect(
+        "قناع الشبكة وعدد عناوين الأجهزة",
+        "Le masque de sous-réseau est 255.255.255.224.",
+    )
+    assert not _comparison_quote_supports_aspect(
+        "الكتلة النهائية",
+        "Initial mass is 5.0 kg.",
+    )
+    assert not _comparison_quote_supports_aspect(
+        "التركيز النهائي 8%",
+        "The final concentration is not stated.",
+    )
+
+
+def test_chairman_ambiguous_not_addressed_coverage_is_downgraded_not_rejected():
+    bundle = build_council_chairman_prompt(
+        "Compare the Python mutable default argument behavior.",
+        [
+            _source(
+                "gemini", "Gemini",
+                "The mutable default argument defect occurs because the default list is reused.",
+            ),
+            _source(
+                "cloudflare_workers_ai", "Cloudflare",
+                "The mutable default argument is mentioned; الوسيط الافتراضي حاضر لكن بلا شرح.",
+            ),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, source_text)
+        for source_id, source_text in bundle["source_validation_texts"].items()
+    }
+
+    data = json.loads(_chairman_flat_json())
+    for finding in data["key_findings"]:
+        finding["evidence_quotes"] = [
+            next(
+                item["quote_id"] for item in catalogs[source_id]
+                if "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس" in item["excerpt"]
+            )
+            for source_id in finding["evidence_quote_source_ids"]
+        ]
+
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "الوسيط الافتراضي"
+    comparison["classification"] = "ONE_SIDED"
+    comparison["source_1_coverage"] = "ADDRESSED"
+    comparison["source_1_note"] = "The response explains the reused default list."
+    comparison["source_1_evidence_quote"] = next(
+        item["quote_id"] for item in catalogs["source-1"]
+        if "mutable default argument defect" in item["excerpt"]
+    )
+    comparison["source_2_coverage"] = "NOT_ADDRESSED"
+    comparison["source_2_note"] = "The source does not address the issue."
+    comparison["source_2_evidence_quote"] = ""
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["status"] == "READY"
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][0]["coverage"] == "ADDRESSED"
+    assert row["participants"][1]["coverage"] == "UNCLEAR"
+    assert row["participants"][1]["evidence_quotes"] == []
+    assert any("downgraded to UNCLEAR" in item for item in parsed["limitations"])
+
+
+
+def test_chairman_parser_accepts_exact_cross_script_numeric_quotes_and_discloses_limit():
+    bundle = build_council_chairman_prompt(
+        "قارن السعة النهائية المتاحة للشاحنات.",
+        [
+            _source(
+                "gemini", "Gemini",
+                "Final available truck capacity: 7.2 tons.",
+            ),
+            _source(
+                "cloudflare_workers_ai", "Cloudflare",
+                "Total available truck capacity: 7.2 tons.",
+            ),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, source_text)
+        for source_id, source_text in bundle["source_validation_texts"].items()
+    }
+    data = json.loads(_chairman_flat_json())
+    for finding in data["key_findings"]:
+        finding["evidence_quotes"] = [
+            next(
+                item["quote_id"] for item in catalogs[source_id]
+                if "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس" in item["excerpt"]
+            )
+            for source_id in finding["evidence_quote_source_ids"]
+        ]
+
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "السعة النهائية المتاحة للشاحنات"
+    comparison["classification"] = "AGREEMENT"
+    for source_id, prefix in (("source-1", "source_1"), ("source-2", "source_2")):
+        comparison[f"{prefix}_coverage"] = "ADDRESSED"
+        comparison[f"{prefix}_note"] = "The source gives a final available truck capacity."
+        comparison[f"{prefix}_evidence_quote"] = next(
+            item["quote_id"] for item in catalogs[source_id]
+            if "truck capacity" in item["excerpt"].lower()
+        )
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["status"] == "READY"
+    assert parsed["validation_diagnostics"] == []
+    assert any(
+        "semantic relevance is model-assessed" in item
+        for item in parsed["limitations"]
+    )

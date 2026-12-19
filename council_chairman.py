@@ -415,7 +415,10 @@ _COMPARISON_QUANTITATIVE_ASPECT_TERMS = {
     "capacity", "cost", "price", "كتلة", "تركيز", "حجم", "معدل", "تدفق",
     "ضغط", "درجة", "حرارة", "كثافة", "كمية", "طاقة", "قدرة", "كفاءة",
     "الكتلة", "التركيز", "الحجم", "المعدل", "التدفق", "الضغط", "الكثافة",
-    "الكمية", "الطاقة", "القدرة", "الكفاءة",
+    "الكمية", "الطاقة", "القدرة", "الكفاءة", "سعة", "السعة",
+    "قناع", "قناع الشبكة", "رأس", "راس", "مال", "رأس المال",
+    "الفائدة", "فائدة", "الفائدة المركبة", "العائد", "capital",
+    "principal", "interest", "compound", "subnet", "mask", "masque", "máscara",
 }
 _COMPARISON_INITIAL_STAGE_TERMS = {
     "initial", "initially", "starting", "start", "beginning", "baseline",
@@ -463,7 +466,7 @@ _COMPARISON_INITIAL_STAGE_ANCHORS = {
 }
 _COMPARISON_FINAL_STAGE_ANCHORS = {
     "final", "finally", "ending", "end", "after", "resulting", "output",
-    "نهائي", "نهايه", "ختامي", "ناتج",
+    "نهائي", "نهائيه", "نهاييه", "نهايه", "ختامي", "ناتج",
 }
 _COMPARISON_MEASUREMENT_TOKENS = {
     "g", "kg", "mg", "l", "ml", "m", "cm", "mm", "km", "s", "sec",
@@ -542,11 +545,23 @@ def _comparison_aspect_anchors(aspect: Any) -> set[str]:
 
 
 def _comparison_required_anchor_matches(aspect_anchors: set[str]) -> int:
-    if not aspect_anchors:
-        return 0
-    if len(aspect_anchors) == 1:
-        return 1
-    return max(2, (len(aspect_anchors) + 2) // 3)
+    # One shared content anchor is a weak topical signal, not a truth claim.
+    # Multi-token thresholds are brittle for concise multilingual paraphrases.
+    return 1 if aspect_anchors else 0
+
+
+def _comparison_script_family(value: Any) -> str:
+    """Identify writing systems for conservative multilingual evidence screening."""
+    text = str(value or "")
+    arabic_count = len(re.findall(r"[\u0600-\u06FF]", text))
+    latin_count = len(re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ]", text))
+    if arabic_count and latin_count:
+        return "mixed"
+    if arabic_count:
+        return "arabic"
+    if latin_count:
+        return "latin"
+    return "other"
 
 
 def _comparison_segments(value: Any) -> list[str]:
@@ -639,6 +654,17 @@ def _comparison_quote_supports_aspect(
     if _comparison_tokens(aspect) & quantitative_terms:
         if not re.search(r"(?<![a-z])\d+(?:[.,]\d+)*(?:e[+-]?\d+)?", excerpt_text):
             return False
+
+    # Chairman synthesis is normally Arabic while source answers may be in
+    # English, French or Spanish. After exact source-local resolution, a
+    # different writing system cannot be rejected only because it has no shared
+    # tokens. Numeric and initial/final stage safeguards above still apply.
+    # Semantic relevance is model-assessed, not independently proven here.
+    if {
+        _comparison_script_family(aspect),
+        _comparison_script_family(excerpt),
+    } == {"arabic", "latin"}:
+        return True
 
     contexts = [excerpt]
     quote_tokens = _comparison_tokens(excerpt)
@@ -1079,6 +1105,95 @@ def _normalize_flat_v3_payload(
     return normalized
 
 
+def _normalize_ambiguous_comparison_coverage(
+    data: dict,
+    allowed_ids: set[str],
+    source_texts: dict[str, str],
+) -> tuple[dict, int]:
+    """Downgrade disproven absence labels to UNCLEAR instead of rejecting a row."""
+    normalized = dict(data)
+    raw_rows = normalized.get("comparison_matrix")
+    if not isinstance(raw_rows, list):
+        return normalized, 0
+
+    changed_count = 0
+    normalized_rows = []
+    for raw_row in raw_rows:
+        if not isinstance(raw_row, dict):
+            normalized_rows.append(raw_row)
+            continue
+        row = dict(raw_row)
+        participants = row.get("participants")
+        if not isinstance(participants, list):
+            normalized_rows.append(row)
+            continue
+
+        normalized_participants = []
+        row_changed = False
+        for raw_participant in participants:
+            if not isinstance(raw_participant, dict):
+                normalized_participants.append(raw_participant)
+                continue
+            participant = dict(raw_participant)
+            source_id = str(participant.get("source_id") or "").strip()
+            coverage = str(participant.get("coverage") or "").strip().upper()
+            aspect_script = _comparison_script_family(row.get("aspect", ""))
+            source_script = _comparison_script_family(source_texts.get(source_id, ""))
+            arabic_source_language_uncertain = (
+                aspect_script == "arabic"
+                and source_script in {"latin", "mixed"}
+            )
+            if (
+                coverage == "NOT_ADDRESSED"
+                and source_id in allowed_ids
+                and arabic_source_language_uncertain
+                and _comparison_source_mentions_aspect(
+                    row.get("aspect", ""), source_texts.get(source_id, "")
+                )
+            ):
+                participant["coverage"] = "UNCLEAR"
+                participant["evidence_quotes"] = []
+                participant["note"] = (
+                    "تعذر إثبات غياب هذا الجانب محليًا؛ التغطية غير مؤكدة."
+                )
+                changed_count += 1
+                row_changed = True
+            normalized_participants.append(participant)
+
+        row["participants"] = normalized_participants
+        if row_changed:
+            counts = {
+                state: sum(
+                    1 for item in normalized_participants
+                    if isinstance(item, dict)
+                    and str(item.get("coverage") or "").strip().upper() == state
+                )
+                for state in _VALID_COVERAGE_STATUSES
+            }
+            total = len(allowed_ids)
+            classification = str(row.get("classification") or "").strip().upper()
+            classification_valid = (
+                classification in {"AGREEMENT", "DISAGREEMENT"}
+                and total >= 2 and counts["ADDRESSED"] == total
+            ) or (
+                classification == "ONE_SIDED"
+                and counts["ADDRESSED"] == 1
+                and counts["NOT_ADDRESSED"] == total - 1
+            ) or (
+                classification == "NEITHER_ADDRESSED"
+                and counts["NOT_ADDRESSED"] == total
+            ) or (
+                classification == "PARTIAL_OVERLAP"
+                and counts["ADDRESSED"] >= 2
+            ) or classification == "NOT_COMPARABLE"
+            if not classification_valid:
+                row["classification"] = "NOT_COMPARABLE"
+        normalized_rows.append(row)
+
+    normalized["comparison_matrix"] = normalized_rows
+    return normalized, changed_count
+
+
 def _chairman_validation_diagnostics(
     data: dict,
     allowed_ids: set[str],
@@ -1366,7 +1481,30 @@ def parse_council_chairman_output(
         for source_id in source_order
     }
     data = _normalize_flat_v3_payload(data, source_order, source_quote_catalog)
+    data, downgraded_coverage_count = _normalize_ambiguous_comparison_coverage(
+        data, allowed_ids, validation_texts
+    )
     result["validation_diagnostics"] = _chairman_validation_diagnostics(data, allowed_ids, validation_texts)
+    cross_script_semantic_reliance = any(
+        {
+            _comparison_script_family(row.get("aspect", "")),
+            _comparison_script_family(quote),
+        } == {"arabic", "latin"}
+        for row in data.get("comparison_matrix", [])
+        if isinstance(row, dict)
+        for participant in row.get("participants", [])
+        if isinstance(participant, dict)
+        for quote in participant.get("evidence_quotes", [])
+        if isinstance(quote, str) and quote.strip()
+    )
+    if downgraded_coverage_count:
+        result["limitations"].append(
+            "Possible topic mentions labeled NOT_ADDRESSED were conservatively downgraded to UNCLEAR; no absence conclusion is accepted."
+        )
+    if cross_script_semantic_reliance:
+        result["limitations"].append(
+            "Some exact source excerpts use a different writing system from the comparison aspect; semantic relevance is model-assessed, not independently established by local lexical screening."
+        )
     engineering_audit_applicable, engineering_diagnostics = _audit_fixed_heat_rate_doubling(user_prompt, validation_texts)
     result["validation_diagnostics"].extend(engineering_diagnostics)
     if engineering_diagnostics:
