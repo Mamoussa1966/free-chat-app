@@ -14716,3 +14716,68 @@ The owner supplied the in-app Runtime Identity report after PR #381 deployment.
 - Chairman will internally use only the strict structured-output subset `openai/gpt-oss-120b,openai/gpt-oss-20b`.
 - Do not change key, billing tier, account plan or any other Secret. The owner must make this single model-list update; until then, current runtime dispatch remains at the currently configured Groq model.
 
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #384 and PR #385 Groq Chairman hard-stop and diagnostics (2026-12-20)
+
+### Production state
+
+- PR #384: https://github.com/Mamoussa1966/free-chat-app/pull/384
+- PR #384 exact head: `48264631a66c5e870105cb5bc19e7af232d7e7ac`.
+- PR #384 squash merge / Production SHA: `e98409edb88d78564e39f5bd1e047caa149fb933`.
+- PR #385: https://github.com/Mamoussa1966/free-chat-app/pull/385
+- PR #385 final exact head: `e42c9fe80d32f5ca49bba4eeeb3f7f5a872a408c`.
+- PR #385 squash merge / current Production `gitops-v0.4-final` HEAD: `59debfa3530f016c91988db8cb82591bdd2d1823`. The branch ref was re-read and matched this SHA.
+- Production changes are limited to Groq Chairman cascade control and safe error-diagnostic propagation. No Secrets, provider credentials, billing, quota, permissions, Cloudflare configuration, hosting settings, or production data were changed.
+
+### PR #384 — rate and quota failures are terminal for Groq Chairman
+
+- In the Groq Chairman dispatch path only, classifications `RATE_LIMITED` and `QUOTA_EXCEEDED` now stop the Chairman cascade with reason `GROQ_CHAIRMAN_RATE_OR_QUOTA_LIMIT_TERMINAL`.
+- This prevents a 429 on GPT-OSS 120B from immediately triggering a second Groq Chairman API call to GPT-OSS 20B.
+- Ordinary participant cascade behavior and Gemini transient handling are unchanged. Same-model retries remain zero; no paid fallback, Local Engine, or provider fallback was added.
+- Exact-head AI Council CI run [50549064452](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50549064452): SUCCESS; complete regression/package job and ZIP/SHA-256 validation passed.
+- Post-merge AI Council CI run [50549864802](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50549864802): SUCCESS on Production SHA `e98409ed...`.
+
+### PR #385 — preserve safe evidence for Groq structured-output failures
+
+- Root cause in the diagnostics pipeline: the HTTP adapter already extracted Groq's validated request ID and safe `failed_generation` metadata (presence, bounded character count and SHA-256) while discarding the raw generated text; normalized attempt telemetry then dropped those fields before Chairman diagnostics.
+- The fix forwards only the existing allowlisted, validated metadata through telemetry. The raw `failed_generation` sample and raw provider message remain excluded from logs, persisted results and Chairman-visible diagnostics.
+- No response schema, strict-mode setting, model order, output-token budget, reasoning effort, retry policy, or semantic acceptance rule changed. A provider rejection is still a failure; no READY result is synthesized.
+- Regression test now checks the metadata from provider error projection through normalized attempt telemetry and Chairman-safe diagnostics, while asserting the credential and raw failed text are absent.
+- Exact-head PR AI Council CI run [50550122952](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550122952): SUCCESS; complete regression/package job, frozen HOTFIX164.30 identity contract, release ZIP, and checksum validation passed.
+- Exact-head push CI run [50550117397](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550117397): SUCCESS.
+- Exact-head public Streamlit shell acceptance run [50550122911](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550122911): SUCCESS. Its production-SHA comparison was SKIPPED because this was a PR head; this is not production runtime proof.
+- Dependabot compatibility run [50550122967](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550122967): SKIPPED by configured condition.
+
+### Post-merge gates on current Production SHA `59debfa3530f016c91988db8cb82591bdd2d1823`
+
+- AI Council CI [50550306297](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306297): SUCCESS; full regression, frozen identity contract, candidate ZIP and SHA-256 sidecar checks passed.
+- HOTFIX164.15 [50550306281](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306281): SUCCESS; complete release validator, full tests and ZIP round-trip passed. Its publish-only child job was intentionally SKIPPED under the existing final-closure rule.
+- HOTFIX164.16 [50550306322](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306322): SUCCESS; full regression, fresh ZIP round-trip and evidence-export scope checks passed.
+- HOTFIX164.17 [50550306344](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306344): SUCCESS; full regression, Production Core and ZIP round-trip passed.
+- The prior Production runtime workflow [50549864815](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50549864815) was CANCELLED when PR #385 advanced Production to a newer SHA. It is superseded, not a negative SHA result.
+- Current exact-SHA live runtime workflow [50550306253](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306253) is IN_PROGRESS at the wait/verification step for live Streamlit Git HEAD and complete source bundle. Do not treat merge or successful CI as proof of hosted runtime identity. No new provider request is authorized before exact-SHA live Runtime Identity PASS or fresh owner in-app attestation.
+
+### Owner-supplied live test disposition — Request `1d2d28734c2040b285bf303c70ede562`
+
+- The current runtime screen confirms the owner-updated Groq Free model list: `openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b`; no further Secret change is requested or required based on that evidence.
+- Gemini reached HTTP 200 / SUCCESS on `gemini-3.5-flash-lite` after earlier candidate timeouts.
+- Groq participant transport returned HTTP 200 / SUCCESS, but its answer was a refusal and is not accepted as useful task completion.
+- Cloudflare GLM-4.7 transport returned HTTP 200 / SUCCESS, but its output did not satisfy the source/evidence validation requirements and is not accepted as a valid participant result.
+- Groq Chairman attempt 1 on `openai/gpt-oss-120b` returned HTTP 429 / `rate_limit_exceeded`; attempt 2 on `openai/gpt-oss-20b` returned HTTP 400 / `json_validate_failed`. The prior cascade behavior was inconsistent with the Free quota hard-stop rule; PR #384 corrects that path. The underlying 20B structured-generation rejection remains unresolved pending the newly preserved safe diagnostics from a future provider response.
+- HTTP 200 alone, participant status SUCCESS alone, and a model-generated text claiming to be a Chairman simulation do not establish successful evidence-grounded Chairman completion.
+
+### Task recovery and next acceptance discipline
+
+- The exact earlier coastal-erosion acceptance prompt was recovered from the Library backup `AI_Council_Backup.json`, including the original Chairman v3 task and its four themes. Do not ask the owner to recreate the prompt.
+- Do not reuse a Request ID. After exact Production Runtime Identity PASS, perform at most one controlled live Request using the recovered original task and the intended participant/Chairman configuration, with peer-to-peer sharing OFF and all source-local quote, parser and READY/PARTIAL gates retained.
+- Groq 429/rate/quota exhaustion must stop immediately; do not force a fallback to another Groq model or repeat requests while quota is unavailable. If Groq 20B returns `json_validate_failed`, capture the new safe request ID/presence/length/hash diagnostics and decide the next targeted change from that evidence. Do not weaken strict JSON Schema or fabricate READY.
+- No provider inference request was made by PR CI or by the work recorded in this addendum.
+
+### Cost and safety
+
+- Strict `$0` policy remains unchanged: verified Free-tier models only; no Paid API fallback; no Local Engine.
+- No secret, key, billing tier, quota, account permission, Cloudflare setting, Streamlit hosting setting, or production data was edited.
+- No manual Streamlit Reboot was invoked.
