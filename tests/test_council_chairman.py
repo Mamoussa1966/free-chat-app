@@ -11,6 +11,8 @@ from council_chairman import (
     MAX_QUOTE_CANDIDATES,
     CHAIRMAN_RESPONSE_FORMAT,
     CHAIRMAN_MAX_OUTPUT_TOKENS,
+    CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS,
+    CHAIRMAN_GEMINI_THINKING_LEVEL,
     CHAIRMAN_REASONING_EFFORT,
     build_council_chairman_response_format,
     _comparison_quote_supports_aspect,
@@ -3518,11 +3520,14 @@ def test_gemini_chairman_advances_to_next_verified_free_model_after_transient_50
         model_candidates=("gemini-3.8-flash", "gemini-3.7-flash"),
         request_id=REQUEST_ID,
         response_format={"type": "gemini_json_schema", "schema": schema},
-        max_output_tokens=8192,
+        max_output_tokens=CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS,
         reasoning_effort=None,
+        thinking_level=CHAIRMAN_GEMINI_THINKING_LEVEL,
     )
 
     assert [item["model"] for item in calls] == ["gemini-3.8-flash", "gemini-3.7-flash"]
+    assert calls[-1]["kwargs"]["max_output_tokens"] == 16_384
+    assert calls[-1]["kwargs"]["thinking_level"] == "HIGH"
     assert result["status"] == "SUCCESS"
     assert result["attempted_models"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
     assert result["executed_model"] == "gemini-3.7-flash"
