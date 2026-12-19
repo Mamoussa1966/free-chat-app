@@ -25,7 +25,7 @@ Chairman v3 provides one stable, domain-neutral output contract for every Counci
 4. consensus_points and disagreements.
 5. evidence_assessment, risks_and_limitations and uncertainties.
 6. recommendations and next_steps.
-7. comparison_matrix: every comparison aspect records every participant as ADDRESSED, NOT_ADDRESSED or UNCLEAR, with exact excerpts for addressed positions.
+7. comparison_matrix: every comparison aspect records every participant as ADDRESSED, NOT_ADDRESSED or UNCLEAR, a structured accuracy_assessment (CORRECT, PARTIALLY_CORRECT, INCORRECT or UNVERIFIED), a structured language_compliance result (COMPLIANT, NON_COMPLIANT, NOT_SPECIFIED or UNCLEAR), a note and exact excerpts for addressed positions.
 8. source_quality: one quality assessment per participant; incoherence labels require an exact supporting excerpt.
 9. Qualitative confidence_level and confidence_rationale.
 
@@ -40,6 +40,7 @@ All top-level and nested keys are required by the strict JSON Schema. additional
 - Every comparison row covers all participating sources. NOT_ADDRESSED is distinct from agreement/disagreement and contains no excerpt.
 - Every consensus/disagreement narrative item cites at least two issued source IDs.
 - Source quality assesses response coherence, not factual correctness; PARTLY_INCOHERENT and INCOHERENT require exact excerpts.
+- Accuracy and requested-language statuses are explicit Chairman assessments per source and comparison aspect. They are model judgments, not external verification: exact quote attribution still proves only what the participant wrote. When coverage is NOT_ADDRESSED or UNCLEAR, accuracy must be UNVERIFIED.
 - The Chairman cannot browse, execute tools/code, access accounts or perform external actions.
 - Domain-aware instructions require assumptions, units, scope, jurisdiction/time, professional-review caveats or testable next steps when materially relevant; they do not change the required envelope.
 
@@ -52,6 +53,7 @@ All top-level and nested keys are required by the strict JSON Schema. additional
 - The UI displays the domain, task type, assumptions/method, every key finding, its evidence state/source IDs and all remaining sections.
 - A PARTIAL result is never rendered as READY: the executive summary and method may appear only under an explicit unverified-draft warning; key findings, comparisons, source-quality assessments and consensus/disagreement items appear only when their own local field-validation flag passes. Invalid fields, raw provider text and unsupported evidence remain withheld. Exact quote attribution does not establish factual correctness.
 - Comparison rows are validated independently. In a PARTIAL matrix, only rows whose complete participant coverage, source ownership, exact excerpts, aspect relevance and classification pass local checks may be rendered; rejected rows remain withheld and the matrix stays incomplete. This does not upgrade PARTIAL to READY or establish that a quoted answer is factually correct. Source quote handles are sampled across the full bounded response so a long preamble or early sections cannot monopolize the fixed candidate cap.
+- Missing or unrecognized accuracy/language assessments make that comparison row invalid. The UI labels these as Chairman's non-independent judgments; a quote does not substantiate the truth of an accuracy assessment.
 - Tests use mocked adapters only; they make zero provider calls.
 
 ## Preserved controls
