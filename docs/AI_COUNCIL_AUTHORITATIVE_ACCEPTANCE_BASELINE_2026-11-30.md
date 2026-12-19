@@ -14346,3 +14346,32 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Acceptance evidence must come from the newly saved Request/Round itself: Chairman `seat_key=gemini`; reported/executed model exactly `gemini-3.8-flash`; `provider_output_mode=GEMINI_JSON_SCHEMA`; `provider_schema_mode=GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION`; `invocation_count=1`; `call_contract=ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK`; finish reason `STOP` / termination `COMPLETED`; and final validation `READY` with complete source-owned evidence, or a precise fail-closed diagnostic. Any mismatch, blocked Free attestation, other model, retry or fallback is FAIL and no manual retry should be attempted.
 - Expected local deterministic checks (per participant source where their answer contains each requested case): case 1 expected 5 trucks, 1.95 t final truck load, 21 t total capacity, 2.25 t unused, 89.29% utilization; case 2 six Python copy-semantic checks; case 3 network 192.168.10.96/28, mask 255.255.255.240, broadcast .111, usable .97–.110, 16 total / 14 usable; case 4 principal 4,800, 4.25% annual rate, 3 years, compound amount 5,438.38, compound interest 638.38, simple interest 612.00, simple amount 5,412.00, difference 26.38.
 - User action required only to select those two participants, enable Chairman, choose Gemini, paste the exact four-case test prompt, and Send once. No further Runtime Identity test or successful participant regression is required. Strict $0 policy remains mandatory.
+
+### PR #372 merged — case-section normalization and bounded Gemini Chairman timeout
+
+- Owner live acceptance Request `7dd74d67020a45e6b01e5f1e7a99b21b`, Round 1:
+  - Groq Cloud `openai/gpt-oss-20b`: SUCCESS, HTTP 200, 2.878s.
+  - Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash`: SUCCESS, HTTP 200, 15.942s.
+  - Separate Gemini Chairman `gemini-3.8-flash`: FAILED / TIMEOUT, `NETWORK_TIMEOUT`, 45.067s; no final synthesis. No retry/fallback was observed.
+  - Deterministic local audit returned `CASE_SECTION_NOT_FOUND` for all four case numbers across both source slots even though the displayed provider answers used Arabic and English numbered case headings. The prior strict heading regex did not normalize invisible Unicode/Markdown presentation differences.
+- Source correctness remains distinct from HTTP completion:
+  - Cloudflare Case 1 `حمولة الشاحنة الأخيرة` was wrong (2.25 t; expected 1.95 t).
+  - Cloudflare Case 4 compound amount 5,447.08 and compound interest 647.08 were wrong; expected 5,438.38 and 638.38. Simple interest 600.00 and simple amount 5,400.00 were also wrong; expected 612.00 and 5,412.00.
+  - The deterministic audit must expose incorrect values per source; HTTP 200 alone is not correctness.
+- PR #372: https://github.com/Mamoussa1966/free-chat-app/pull/372
+  - Based exactly on Production `62510d267ab0b8956d1ab60fe644cf480bd06f84`; head `0944ea73676d26e04717ffaf7ce6802767130a88`.
+  - Merged by squash; exact new Production SHA `e0e3965f78017042d09f474083674c563c5c27ee`.
+  - Changes are constrained to `council_deterministic_audit.py` (normalizes Unicode format/bidi chars, Markdown wrappers, narrow no-break spaces, list/blockquote prefixes and Arabic/English numbered case headings), `main.py` (single finite Chairman timeout 45s → 90s), and `tests/test_council_chairman.py` (parser regression fixture and timeout assertion).
+  - Chairman contract unchanged: one invocation, one allowlisted model, no retry, no cascade/paid fallback, no Local Engine. Provider/model allowlists and Free-tier key/project attestation unchanged.
+- PR #372 verification:
+  - AI Council CI `50500672469`: SUCCESS; `1,514 passed / 3 skipped` in both full suite executions; release ZIP and SHA-256 sidecar verified. Candidate SHA-256 `7b762de1622e99a01806d849558c6db51e1061061cccb02d8a1c5c1f7696f084`; artifact `17315130918`.
+  - Push CI `50500651387`: SUCCESS.
+  - Phone viewport and Auth/login/encrypted restore/account switching: SUCCESS (run `50500672560`).
+  - Voice browser smoke: SUCCESS (run `50500672477`).
+  - Supabase RLS/two-account isolation: SUCCESS against an isolated local Supabase stack; migrations reset/applied and RLS tests passed (run `50500672459`).
+  - Existing public Streamlit shell: SUCCESS (run `50500672476`). Its PR-hosted runtime-SHA subcheck was skipped as expected because PR code is not Production; this is not post-merge deployment proof.
+  - PR reviews: none.
+- Post-merge workflows queued at this update: HOTFIX164.15 `50500969768`, HOTFIX164.16 `50500969700`, HOTFIX164.17 `50500969742`, Mobile `50500969743`, Voice `50500969818`, and Live Runtime Identity `50500969756`. Do not claim complete until fetched.
+- The earlier owner-supplied Runtime Identity PASS covers SHA `62510d...` only. It does not attest new Production SHA `e0e396...`. After post-merge gates and auto-deploy, require a fresh owner in-app Runtime Identity report for exactly `e0e3965f78017042d09f474083674c563c5c27ee`, with `git_rev_parse_HEAD`, Runtime Match, complete source bundle and matching public probe fingerprint. Do not restart hosting.
+- No provider API request was made by PR/CI; no credentials, secrets, billing, account permissions, Cloudflare configuration, production Supabase data or hosting settings were changed.
+- Next live acceptance remains one new Request after exact hosted runtime identity passes: two existing free participant seats (Groq Cloud + Cloudflare Workers AI), separate Gemini Chairman, one Round, exact Chairman model `gemini-3.8-flash`, JSON Schema mode, invocation_count=1, `STOP` / `COMPLETED`, and strict V3 `READY` with source-grounded evidence or precise fail-closed diagnostics. Do not repeat successful participant tests unnecessarily; do not replay Request `7dd74d...` as regenerated Chairman output. Strict $0 remains mandatory.
