@@ -497,7 +497,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
             "classification": "SUCCESS",
             "content": _chairman_json(),
             "provider_finish_reason": "stop",
-            "provider_output_mode": "GROQ_JSON_OBJECT",
+            "provider_output_mode": "GROQ_JSON_SCHEMA",
             "model": "openai/gpt-oss-20b",
             "executed_model": "openai/gpt-oss-20b",
             "provider_reported_model": "openai/gpt-oss-20b",
@@ -530,18 +530,28 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["request_id"] == REQUEST_ID
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
-    assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "medium"
+    assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "high"
     assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
-    assert kwargs["response_format"] == {"type": "json_object"}
+    assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
+    assert kwargs["response_format"]["type"] == "json_schema"
+    assert kwargs["response_format"]["json_schema"]["strict"] is True
     assert result["status"] == "READY"
     assert result["domain"] == "engineering"
-    assert result["provider_output_mode"] == "GROQ_JSON_OBJECT"
+    assert result["provider_output_mode"] == "GROQ_JSON_SCHEMA"
     assert result["generation_termination_status"] == "COMPLETED"
     assert result["invocation_count"] == 1
     assert result["request_id"] == REQUEST_ID
     assert result["round"] == 1
     assert result["call_contract"] == "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
 
+
+
+def test_groq_chairman_allowlist_contains_only_free_strict_schema_models():
+    assert set(main._chairman_engine_supported_models(providers.GROQ_CLOUD_SEAT)) == {
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b",
+    }
 
 
 def test_chairman_blocks_before_groq_when_participant_context_is_not_isolated(monkeypatch):
@@ -745,14 +755,19 @@ def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
     assert 'len(selected_provider_keys) < 2' in source
     assert 'if _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
-    assert '"groq_cloud": frozenset({"openai/gpt-oss-20b"})' in source
+    assert '"openai/gpt-oss-120b"' in source
+    assert '"qwen/qwen3.8-27b"' in source
     assert "طلب واحد مع انتقال مجاني بين نماذج Gemini عند الفشل" in source
     assert "لا يستخدم بديلًا مدفوعًا أو Local Engine" in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
-def test_chairman_uses_json_object_mode_but_keeps_domain_neutral_v3_parser():
-    assert CHAIRMAN_RESPONSE_FORMAT == {"type": "json_object"}
+def test_chairman_uses_groq_strict_json_schema_and_keeps_domain_neutral_v3_parser():
+    assert CHAIRMAN_RESPONSE_FORMAT["type"] == "json_schema"
+    assert CHAIRMAN_RESPONSE_FORMAT["json_schema"]["strict"] is True
+    schema = CHAIRMAN_RESPONSE_FORMAT["json_schema"]["schema"]
+    assert schema["additionalProperties"] is False
+    assert set(schema["required"]) == set(schema["properties"])
     manifest = [
         {"source_id": "source-1", "provider": "A", "seat_key": "a", "model": "m", "round": 1, "response_sha256": "a" * 64},
         {"source_id": "source-2", "provider": "B", "seat_key": "b", "model": "m", "round": 1, "response_sha256": "b" * 64},
@@ -1194,9 +1209,12 @@ def test_chairman_flat_wire_output_normalizes_to_stable_v3_and_reaches_ready():
     assert parsed["source_quality"][0]["evidence_quotes"] == []
 
 
-def test_groq_json_object_contract_is_source_count_specific_and_locally_validated():
+def test_groq_strict_json_schema_contract_is_source_count_specific_and_locally_validated():
     manifest = [{"source_id": f"source-{i}"} for i in range(1, 4)]
-    assert build_council_chairman_response_format(manifest) == {"type": "json_object"}
+    response_format = build_council_chairman_response_format(manifest, provider_key="groq_cloud")
+    assert response_format["type"] == "json_schema"
+    assert response_format["json_schema"]["strict"] is True
+    assert response_format["json_schema"]["schema"]["additionalProperties"] is False
     bundle = build_council_chairman_prompt(
         "قارن المصادر الثلاثة.",
         [
@@ -1206,7 +1224,7 @@ def test_groq_json_object_contract_is_source_count_specific_and_locally_validate
         ],
         request_id=REQUEST_ID,
     )
-    assert "JSON Object mode is active" in bundle["prompt"]
+    assert "Strict JSON Schema mode is active" in bundle["prompt"]
     assert '"source_id":"source-3"' in bundle["prompt"]
     assert '"source_id":"source-4"' not in bundle["prompt"]
     assert '"source_quality"' in bundle["prompt"]
@@ -1407,12 +1425,13 @@ def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reas
         "test-credential",
         response_format=CHAIRMAN_RESPONSE_FORMAT,
         max_output_tokens=4096,
-        reasoning_effort="medium",
+        reasoning_effort="high",
     )
     assert captured["endpoint"] == providers.GROQ_CLOUD_ENDPOINT
     assert captured["payload"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
+    assert captured["payload"]["reasoning_format"] == "hidden"
     assert captured["payload"]["max_completion_tokens"] == 4096
-    assert captured["payload"]["reasoning_effort"] == "medium"
+    assert captured["payload"]["reasoning_effort"] == "high"
     assert isinstance(captured["payload"]["messages"][0]["content"], str)
     assert "Produce the council synthesis." in captured["payload"]["messages"][0]["content"]
     assert captured["retries"] == 0
@@ -1508,16 +1527,16 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
         request_id=REQUEST_ID,
         response_format=CHAIRMAN_RESPONSE_FORMAT,
         max_output_tokens=4096,
-        reasoning_effort="medium",
+        reasoning_effort="high",
         request_timeout_seconds=45.0,
     )
     assert 44.0 < captured["args"][4] <= 45.0
     assert captured["kwargs"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert captured["kwargs"]["max_output_tokens"] == 4096
-    assert captured["kwargs"]["reasoning_effort"] == "medium"
+    assert captured["kwargs"]["reasoning_effort"] == "high"
     assert result["status"] == "SUCCESS"
     assert result["provider_finish_reason"] == "stop"
-    assert result["provider_output_mode"] == "GROQ_JSON_OBJECT"
+    assert result["provider_output_mode"] == "GROQ_JSON_SCHEMA"
     assert result["provider_usage_metadata"]["completion_tokens"] == 20
 
 
