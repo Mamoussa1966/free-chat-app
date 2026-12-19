@@ -3066,13 +3066,16 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
     assert kwargs["model_candidates"] == ("gemini-3.8-flash", "gemini-3.7-flash")
     assert kwargs["response_format"]["type"] == "gemini_json_schema"
     assert kwargs["reasoning_effort"] is None
-    assert kwargs["max_output_tokens"] == 8192
+    assert kwargs["max_output_tokens"] == CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
+    assert kwargs["thinking_level"] == CHAIRMAN_GEMINI_THINKING_LEVEL
     assert result["status"] == "READY"
     assert result["provider"] == "Gemini"
     assert result["model"] == "gemini-3.8-flash"
     assert result["provider_schema_mode"] == "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
     assert result["provider_output_mode"] == "GEMINI_JSON_SCHEMA"
     assert result["reasoning_effort"] is None
+    assert result["max_output_tokens"] == CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
+    assert result["thinking_level"] == CHAIRMAN_GEMINI_THINKING_LEVEL
     assert result["invocation_count"] == 1
     assert result["call_contract"] == "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
     assert result["configured_model_candidates"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
