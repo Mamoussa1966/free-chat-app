@@ -14444,3 +14444,15 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Live Streamlit Runtime Identity workflow `50512493946` was IN_PROGRESS when this baseline update was authored. No live Runtime Match PASS is claimed yet. It must attest exact SHA `cacfccec9e9805974f3fbca708956bd1c6f48c0d`, `git_rev_parse_HEAD`, complete source bundle, HOTFIX123 PASS and public probe PASS/match before a fresh owner Request.
 - No provider inference/API calls, credentials, secrets, billing, permissions, model allowlist/Free-tier gate, retry/fallback, production database, Cloudflare settings or manual Streamlit restart changed. Strict $0, one-call/no-retry/no-paid-fallback/no-Local-Engine rules remain unchanged.
 - Detailed evidence: `evidence/continuation/20261219-pr375-chairman-capacity-expansion.md`.
+
+
+## AUTHORITATIVE OWNER RUNTIME ATTESTATION — PR #375 Production SHA (2026-12-19)
+
+- Owner supplied current in-app Runtime source identity for Production SHA `cacfccec9e9805974f3fbca708956bd1c6f48c0d`, exact branch `gitops-v0.4-final`.
+- Runtime reports `git_rev_parse_HEAD`, `observed_git_commit_from_git=true`, `Runtime Match=True`, `source_bundle_complete=true`, `runtime_commit_display_matches_attestation=true`, `public_runtime_probe_matches_runtime_attestation=true`.
+- HOTFIX123 Release Identity Gate PASS; Frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; V26.3 authoritative conversation persistence / HOTFIX145 core preserved.
+- Public probe: schema `ai-council-public-runtime-identity/v1`, result PASS, module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`, probe source-bundle SHA-256 `1f54158c3e5dfa310346dae55eca02f7f8a4f5898486fd768bd84a8d05cba3be`.
+- Runtime source-bundle contract `hotfix164.30-deployment-source-attestation/v1`, source bundle SHA-256 `07a61e970ab1a6b8053c17230ed5f42db431f267ed2c5b0f3f24dbc62e344cee`. Probe executed at `2026-12-19T16:53:20.005Z`; app process start time `2026-12-19 19:52:28 AST`.
+- Automated post-merge Runtime workflow `50512493946` concluded FAILURE. This workflow result is not relabeled. The owner's separate live in-app attestation is recorded as direct owner runtime proof for exact Production HEAD and is sufficient to proceed to one new owner acceptance Request.
+- Next live check: one fresh single-round Request with Groq Cloud and Cloudflare Workers AI as participants; Gemini `gemini-3.8-flash` reserved as Chairman; Advanced Context Bridge OFF; no replay of previous Request IDs; no long user-supplied Chairman instruction block.
+- Full evidence addendum: `evidence/continuation/20261219-pr375-chairman-capacity-expansion.md`.
