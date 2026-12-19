@@ -116,3 +116,18 @@ One earlier CI run on superseded head `c5b54140c61156846b4dd7298b8618513f12223a`
 ## Governance
 
 Strict $0. No provider inference/API calls by assistant or CI; no paid services, retries, token increases, fallback, Local Engine, secrets, billing, permissions, Cloudflare Worker/account settings, Supabase Production data/Auth/RLS, Android/APK, or Streamlit hosting/account/reboot changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. No production configuration changed.
+
+---
+
+## Final hosted Runtime Identity attempt
+
+Workflow: `50463945409`; Production SHA: `d02f1bcab3d38512608b8493d28b0f43196ee8e3`.
+
+- Completed with FAILURE after its configured anonymous deployment wait.
+- `app_health`: HTTP 200, status `ok`.
+- Browser attempts: 19.
+- Last failure: `TimeoutError` while waiting for the public runtime probe payload; no page text or provider/user data was collected.
+- `runtime_commit=NOT_PROVEN`; `runtime_commit_source=NOT_PROVEN`; `main_room_ui_revision=NOT_PROVEN`; `source_bundle_complete=false`; `source_bundle_sha256=NOT_PROVEN`; `public_runtime_probe_module_sha256=NOT_PROVEN`.
+- Exact hosted Runtime Match is NOT PROVEN. This does not establish whether the app is running old or new code; it establishes only that the anonymous page probe could not read the public probe object despite healthy `/healthz`.
+- Required next evidence: owner-authenticated in-app Runtime Identity report for exact merge SHA `d02f1bcab3d38512608b8493d28b0f43196ee8e3`, obtained from the existing advanced sidebar copy-report control. Do not reuse the previous report for SHA `ddc2ed77...`.
+- No reboot, hosting-setting change, provider Request, or paid API call was made.
