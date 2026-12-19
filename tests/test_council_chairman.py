@@ -2959,3 +2959,67 @@ def test_gemini_chairman_official_adapter_blocks_without_free_key_attestation(mo
         raise AssertionError("Gemini Chairman must not call the API without a Free-tier key attestation")
 
     assert calls == []
+
+def test_gemini_structured_chairman_call_seat_reaches_official_transport_once(monkeypatch):
+    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
+    calls = []
+    schema = build_council_chairman_response_format(
+        [{"source_id": "source-1"}, {"source_id": "source-2"}],
+        provider_key="gemini",
+    )["schema"]
+
+    monkeypatch.setattr(
+        providers,
+        "get_model_candidates_for_dispatch",
+        lambda current: ("gemini-3.8-flash",),
+    )
+    monkeypatch.setattr(
+        providers,
+        "gemini_free_tier_is_confirmed",
+        lambda api_key=None: True,
+    )
+
+    def fake_official(current_seat, prompt, model, credential, timeout, attachments=None, deadline=None, **kwargs):
+        calls.append({
+            "seat": current_seat.key,
+            "model": model,
+            "response_format": kwargs.get("response_format"),
+            "max_output_tokens": kwargs.get("max_output_tokens"),
+            "reasoning_effort": kwargs.get("reasoning_effort"),
+            "deadline": deadline,
+        })
+        return {
+            "text": "{}",
+            "provider_reported_model": "gemini-3.8-flash",
+            "provider_model_version": "gemini-3.8-flash",
+            "provider_response_id": "chairman-call-seat-test",
+            "provider_finish_reason": "STOP",
+            "provider_output_mode": "GEMINI_JSON_SCHEMA",
+        }
+
+    monkeypatch.setattr(providers, "call_official", fake_official)
+    result = providers.call_seat(
+        seat,
+        "chairman prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("gemini-3.8-flash",),
+        request_id=REQUEST_ID,
+        response_format={"type": "gemini_json_schema", "schema": schema},
+        max_output_tokens=4096,
+        request_timeout_seconds=45.0,
+    )
+
+    assert result["status"] == "SUCCESS"
+    assert result["executed_model"] == "gemini-3.8-flash"
+    assert result["attempted_models"] == ["gemini-3.8-flash"]
+    assert calls == [{
+        "seat": "gemini",
+        "model": "gemini-3.8-flash",
+        "response_format": {"type": "gemini_json_schema", "schema": schema},
+        "max_output_tokens": 4096,
+        "reasoning_effort": None,
+        "deadline": None,
+    }]
