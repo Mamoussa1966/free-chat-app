@@ -466,7 +466,7 @@ _COMPARISON_INITIAL_STAGE_ANCHORS = {
 }
 _COMPARISON_FINAL_STAGE_ANCHORS = {
     "final", "finally", "ending", "end", "after", "resulting", "output",
-    "نهائي", "نهايه", "ختامي", "ناتج",
+    "نهائي", "نهائيه", "نهاييه", "نهايه", "ختامي", "ناتج",
 }
 _COMPARISON_MEASUREMENT_TOKENS = {
     "g", "kg", "mg", "l", "ml", "m", "cm", "mm", "km", "s", "sec",
@@ -1137,9 +1137,16 @@ def _normalize_ambiguous_comparison_coverage(
             participant = dict(raw_participant)
             source_id = str(participant.get("source_id") or "").strip()
             coverage = str(participant.get("coverage") or "").strip().upper()
+            aspect_script = _comparison_script_family(row.get("aspect", ""))
+            source_script = _comparison_script_family(source_texts.get(source_id, ""))
+            arabic_source_language_uncertain = (
+                aspect_script == "arabic"
+                and source_script in {"latin", "mixed"}
+            )
             if (
                 coverage == "NOT_ADDRESSED"
                 and source_id in allowed_ids
+                and arabic_source_language_uncertain
                 and _comparison_source_mentions_aspect(
                     row.get("aspect", ""), source_texts.get(source_id, "")
                 )
