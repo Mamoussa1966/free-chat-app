@@ -678,6 +678,8 @@ def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
     assert 'if _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"groq_cloud": frozenset({"openai/gpt-oss-20b"})' in source
+    assert "طلب واحد مع انتقال مجاني بين نماذج Gemini عند الفشل" in source
+    assert "لا يستخدم بديلًا مدفوعًا أو Local Engine" in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
