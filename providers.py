@@ -2324,9 +2324,31 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 )
             provider_prompt = _prompt(user_prompt, shared_context, round_no, seat, executed_model)
             structured_options = {}
-            if response_format is not None or max_output_tokens is not None or reasoning_effort is not None:
-                if seat.key != GROQ_CLOUD_KEY:
-                    raise ProviderError("structured output is restricted to Groq Chairman", error_class="configuration")
+            structured_requested = any(
+                value is not None
+                for value in (response_format, max_output_tokens, reasoning_effort)
+            )
+            if structured_requested:
+                if seat.key == GROQ_CLOUD_KEY:
+                    pass
+                elif seat.key == "gemini":
+                    if (
+                        not isinstance(response_format, dict)
+                        or set(response_format) != {"type", "schema"}
+                        or response_format.get("type") != "gemini_json_schema"
+                        or not isinstance(response_format.get("schema"), dict)
+                        or max_output_tokens is None
+                        or reasoning_effort is not None
+                    ):
+                        raise ProviderError(
+                            "Gemini Chairman requires its approved JSON Schema contract",
+                            error_class="configuration",
+                        )
+                else:
+                    raise ProviderError(
+                        "structured output is restricted to approved Chairman engines",
+                        error_class="configuration",
+                    )
                 structured_options = {
                     "response_format": response_format,
                     "max_output_tokens": max_output_tokens,
