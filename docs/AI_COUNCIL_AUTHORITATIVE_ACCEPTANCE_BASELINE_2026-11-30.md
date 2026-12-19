@@ -13995,3 +13995,28 @@ The previously in-progress post-merge checks have completed:
 - HOTFIX164.17 50467088433 — SUCCESS; 1,480 passed / 3 skipped / 0 failed.
 - HOTFIX164.30 candidate ZIP SHA-256 be46c88ebd49fb4cb105a307d18d8619491c821a222605a2ce78d9e29b71d843; sidecar and archive integrity PASS.
 - Runtime Identity 50467088409 remains IN_PROGRESS in its wait-for-hosted-Streamlit step at this update. Checkout is the exact merge SHA, but no current Runtime Match is claimed.
+
+
+---
+
+## 2026-12-19 — Owner-authenticated Runtime Identity PASS for PR #362 Production SHA
+
+The owner supplied the in-app Runtime Identity report for exact Production SHA \`3680a188433dc9eb1fd5ebabd2c9769db8772d0a\`:
+- Runtime checkout SHA equals Production \`gitops-v0.4-final\` HEAD.
+- Source: \`git_rev_parse_HEAD\`; \`observed_git_commit_from_git=true\`; \`observed_git_commit_sha=3680a188433dc9eb1fd5ebabd2c9769db8772d0a\`; \`Runtime Match=True\`.
+- \`source_bundle_complete=true\`; HOTFIX123 Release Identity Gate PASS; frozen provider identity unchanged.
+- Runtime identity schema \`ai-council-runtime-source-identity/v1\`; source bundle contract \`hotfix164.30-deployment-source-attestation/v1\`.
+- Source bundle SHA-256: \`7b15923a9ef2817f8598b0ed3442540465722b61373d7f41b82a92d96277e9a1\`.
+- Public probe schema \`ai-council-public-runtime-identity/v1\`; result PASS; \`public_runtime_probe_matches_runtime_attestation=true\`.
+- Public probe module SHA-256: \`72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1\`.
+- Public probe source bundle SHA-256: \`eb883a07fa4f2b1dde0bade2d7b6fb01826624fe637b4ac38f08125737bf45de\`.
+- \`runtime_commit_display_matches_attestation=true\`; UI revision \`council-main-room-v4-20261216\`.
+- Runtime report timestamp: 2026-12-19 11:55:21 AST / 08:55:21 UTC; Streamlit PID 243.
+
+This owner-authenticated in-app report closes the live Runtime Identity gate for exact Production SHA \`3680a188433dc9eb1fd5ebabd2c9769db8772d0a\`. The independent anonymous GitHub Actions probe \`50467088409\` later ended FAIL only because it timed out waiting for the public identity payload after 19 attempts; health was HTTP 200 / \`ok\`, but the anonymous probe could not prove the identity fields. This anonymous retrieval timeout does not override the owner's complete authenticated in-app attestation and is not evidence of a code regression. Retain both evidence layers distinctly.
+
+### Functional acceptance may now proceed
+- No new provider Request has yet been submitted after this Runtime proof.
+- The next authorized owner action is one new single-round functional acceptance Request comparing Gemini and Cloudflare Workers AI as ordinary participants, with Groq Cloud as the separate Chairman-only seat, Chairman synthesis enabled, Advanced Context Bridge OFF, no files, and only currently eligible Free agents.
+- Test coverage should use new values/domains (not replay Request \`e9725d0904904ca4b0b1b2fbdfaadcf6\`) and explicitly inspect: source-local exact quotes across Arabic/English/French/Spanish, mathematical/content correctness, completeness, per-case language compliance, wrong-result identification, and no forced consensus.
+- Strict $0 remains mandatory. No additional Runtime/CI replay, no paid endpoints/fallback, no secret/billing/permission changes, no Worker/Supabase Production mutation, and no Streamlit reboot.
