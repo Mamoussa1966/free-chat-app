@@ -2070,7 +2070,11 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
             "execution_started": bool(d.get("execution_started") is True),
             **_safe_provider_error_fields({"error": {
                 field: d.get(f"provider_error_{field}")
-                for field in ("code", "type", "param")
+                for field in (
+                    "code", "type", "param", "request_id",
+                    "failed_generation_present", "failed_generation_chars",
+                    "failed_generation_sha256",
+                )
             }}),
         }
         for d in (attempt_diagnostics or [])
