@@ -2688,3 +2688,23 @@ def test_ipv4_audit_never_uses_adjacent_network_address_as_subnet_mask():
     audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
     assert audit[0]["validator"] == "PYTHON_IPADDRESS"
     assert "subnet_mask: expected 255.255.255.240; observed 172.16.45.96" not in audit[0]["detail"]
+
+
+def test_deterministic_truck_audit_prefers_conclusion_after_quotient():
+    prompt = (
+        "الحالة 1 — حسابات نقل حمولة (العربية)\n"
+        "وزن الحمولة 18.75 طن، والحمولة القصوى للشاحنة 4.2 طن."
+    )
+    source = (
+        "الحالة 1 — حسابات نقل حمولة (العربية)\n"
+        "عدد الشاحنات (N) = السقف الرياضي لـ (W / C) = "
+        "18.75 / 4.2 ≈ 4.46، إذن نحتاج 5 شاحنات.\n"
+        "حمولة الشاحنة الأخيرة: 1.95 طن.\n"
+        "إجمالي السعة المتاحة: 21 طن.\n"
+        "السعة غير المستغلة: 2.25 طن.\n"
+        "نسبة استغلال السعة: (18.75 / 21) × 100 ≈ 89.29%."
+    )
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["validator"] == "LOCAL_DECIMAL_ARITHMETIC"
+    assert audit[0]["accuracy_assessment"] == "CORRECT"
+    assert "All recognized required values match" in audit[0]["detail"]
