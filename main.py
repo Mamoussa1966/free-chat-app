@@ -9511,11 +9511,11 @@ def run_app() -> None:
                 if _chairman_engine_model_candidates(seat)
             ]
             enable_council_chairman = bool(st.checkbox(
-                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (استدعاء مجاني إضافي واحد)",
+                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (طلب واحد مع انتقال مجاني عند الفشل)",
                 value=False,
                 key=f"council_chairman_enabled_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يحتاج إجابتين ناجحتين من مقعدين مشاركين مختلفين. يختار محرك توليف مستقلًا من المحركات المجانية المؤهلة ذات دعم JSON Schema الصارم؛ استدعاء واحد بلا إعادة محاولة أو مزود احتياطي.",
+                help="يحتاج إجابتين ناجحتين من مقعدين مشاركين مختلفين. يختار محرك توليف مستقلًا من المحركات المجانية المؤهلة ذات دعم JSON Schema الصارم. عند فشل نموذج Gemini مؤقتًا، ينتقل إلى النموذج المجاني المعتمد التالي ضمن الطلب نفسه؛ لا يعيد المحاولة على النموذج نفسه ولا يستخدم بديلًا مدفوعًا أو Local Engine.",
             ))
             if len(selected_provider_keys) < 2:
                 st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
