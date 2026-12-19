@@ -137,8 +137,8 @@ def test_split_council_prompt_keeps_chairman_directives_out_of_participant_paylo
 def test_split_council_prompt_recognizes_legacy_chairman_heading():
     # This is the exact heading format used in the earlier multilingual test prompt.
     prompt = (
-        "نفّذ الحالات الأربع المطلوبة.\\n\\n"
-        "## Instrucciones para Chairman\\n"
+        "نفّذ الحالات الأربع المطلوبة.\n\n"
+        "## Instrucciones para Chairman\n"
         "قارن إجابات Gemini وCloudflare، ولا تختلق اقتباسات."
     )
     participant_prompt, chairman_prompt = split_council_prompt(prompt)
@@ -154,11 +154,11 @@ def test_split_council_prompt_preserves_ordinary_prompts_and_fails_closed_on_bad
     assert split_council_prompt(ordinary) == (ordinary, ordinary)
 
     malformed = (
-        f"مهمة\\n{CHAIRMAN_ONLY_BEGIN}\\nتعليمات بلا نهاية",
-        f"مهمة\\n{CHAIRMAN_ONLY_END}\\nتعليمات بلا بداية",
-        "مهمة\\n## Instrucciones para Chairman\\nتعليمات\\n## Instrucciones para Chairman\\nتكرار",
-        f"{CHAIRMAN_ONLY_BEGIN}\\nتعليمات فقط{CHAIRMAN_ONLY_END}",
-        f"مهمة\\n{CHAIRMAN_ONLY_BEGIN}\\n{CHAIRMAN_ONLY_END}",
+        f"مهمة\n{CHAIRMAN_ONLY_BEGIN}\nتعليمات بلا نهاية",
+        f"مهمة\n{CHAIRMAN_ONLY_END}\nتعليمات بلا بداية",
+        "مهمة\n## Instrucciones para Chairman\nتعليمات\n## Instrucciones para Chairman\nتكرار",
+        f"{CHAIRMAN_ONLY_BEGIN}\nتعليمات فقط{CHAIRMAN_ONLY_END}",
+        f"مهمة\n{CHAIRMAN_ONLY_BEGIN}\n{CHAIRMAN_ONLY_END}",
     )
     for prompt in malformed:
         try:
@@ -865,7 +865,7 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     }
 
     main._render_latest_council_chairman(chat)
-    display = "\\n".join(rendered)
+    display = "\n".join(rendered)
     assert "تم حجب الخلاصة بالكامل" in display
     assert "Comparison is incomplete." not in display
     assert "Only source-backed excerpts are accepted." not in display
@@ -1037,8 +1037,8 @@ def test_chairman_orchestrator_wires_independent_context_into_round_and_source_g
     assert 'public_result["participant_context_mode"] = "ISOLATED_PEER_OUTPUTS"' in orchestrator
     assert "require_independent_context=True" in source
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
-    assert "_run_round(\\n                        participant_prompt, chat" in orchestrator
-    assert "_run_council_chairman(\\n                    chairman_prompt," in orchestrator
+    assert "_run_round(\n                        participant_prompt, chat" in orchestrator
+    assert "_run_council_chairman(\n                    chairman_prompt," in orchestrator
     assert "total_rounds = _round_count_for_request(rounds, participant_prompt" in orchestrator
     assert 'record["chairman_only_directive_present"] = bool(chairman_directive_present)' in orchestrator
 
