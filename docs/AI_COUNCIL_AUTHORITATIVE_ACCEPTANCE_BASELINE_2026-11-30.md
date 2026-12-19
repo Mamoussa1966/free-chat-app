@@ -14456,3 +14456,21 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Automated post-merge Runtime workflow `50512493946` concluded FAILURE. This workflow result is not relabeled. The owner's separate live in-app attestation is recorded as direct owner runtime proof for exact Production HEAD and is sufficient to proceed to one new owner acceptance Request.
 - Next live check: one fresh single-round Request with Groq Cloud and Cloudflare Workers AI as participants; Gemini `gemini-3.8-flash` reserved as Chairman; Advanced Context Bridge OFF; no replay of previous Request IDs; no long user-supplied Chairman instruction block.
 - Full evidence addendum: `evidence/continuation/20261219-pr375-chairman-capacity-expansion.md`.
+
+
+## AUTHORITATIVE CONTINUATION — PR #376 Chairman narrative-first autonomy (2026-12-19)
+
+- PR #376 https://github.com/Mamoussa1966/free-chat-app/pull/376 was squash-merged into `gitops-v0.4-final`.
+- Exact Production merge SHA: `0882103544cef6e92611995af6ab8e284cdd13dc`; PR head `7158296fe8093d75a13a84fdce1da689ae109927`.
+- Chairman now has narrative-first analytical/editorial autonomy: no mandatory one-row-per-case matrix, no requirement to fill every participant slot, and no placeholder findings/consensus/disagreement examples. He can select structure, depth, headings, comparisons and recommendations to fit the task.
+- Optional comparison/source-quality arrays may be empty. Per-item normalized text capacity is now 8,000 characters; overall normalized output remains bounded at 80,000 characters and provider output at 8,192 tokens.
+- Useful model-generated draft sections are preserved in a bounded/redacted `chairman_draft` and rendered as explicitly unverified when exact quote or structural validation fails. This avoids suppressing the entire useful analysis.
+- Source ownership, exact quote validation, deterministic checks, participant-output untrusted-data handling, model allowlist, Gemini Free-only gate, one call/no retry/no fallback/no Local Engine and strict $0 remain unchanged.
+- Exact PR-head AI Council CI `50516280277`: SUCCESS — 1,521 passed / 3 skipped; HOTFIX164.30 identity and ZIP/SHA round-trip PASS; artifact `17320779183`. PR RLS `50516280270`, Mobile/Auth `50516280229`, Voice `50516280222`, and public Runtime Acceptance `50516280201`: SUCCESS; deployed-runtime subjob correctly SKIPPED in PR context.
+- Post-merge exact Production AI Council CI `50516627869`: SUCCESS — 1,521 passed / 3 skipped; HOTFIX164.30 identity PASS; ZIP checksum and round-trip PASS; candidate SHA-256 `1c3bc1b36d7ccadeb435f6141cfc1664c160b18c95b25e3f5dca5ae19eb4696a`; artifact `17320954167`.
+- Post-merge HOTFIX164.15 `50516627789`, HOTFIX164.16 `50516627827`, HOTFIX164.17 `50516627792`, Mobile `50516627822`, and Voice `50516627989`: SUCCESS. HOTFIX164.15 publish-only subjob is SKIPPED pending final live closure, not a failure.
+- Live Streamlit Runtime Identity run `50516627913` is IN_PROGRESS at this checkpoint, waiting for exact deployed SHA and source-bundle proof. No Runtime Match PASS is claimed until this run or owner in-app evidence confirms SHA `0882103544cef6e92611995af6ab8e284cdd13dc`.
+- No provider inference, secrets, credentials, billing, permissions, Cloudflare configuration, production database or hosting setting was changed; no manual Streamlit reboot occurred.
+- Detailed evidence: `evidence/continuation/20261219-pr376-chairman-autonomy.md`.
+- Next action: resolve exact live runtime identity for `0882103544cef6e92611995af6ab8e284cdd13dc`; only then run one new Chairman acceptance Request. Do not replay `f1c21ef83ae74b46ac08092676dc03eb`.
+
