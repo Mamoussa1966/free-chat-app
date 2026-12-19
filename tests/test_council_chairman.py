@@ -487,7 +487,8 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     })()
     monkeypatch.setattr(main, "get_seats", lambda: [seat])
     monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
-    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("openai/gpt-oss-20b",))
+    groq_candidates = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: groq_candidates)
     monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
 
     def fake_call_seat(*args, **kwargs):
@@ -518,7 +519,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
         ("gemini", "cloudflare_workers_ai"),
         "groq_cloud",
         {"groq_cloud": "test-credential"},
-        {"groq_cloud": ("openai/gpt-oss-20b",)},
+        {"groq_cloud": ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b")},
         None,
     )
 
@@ -526,7 +527,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     args, kwargs = calls[0]
     assert args[0] is seat
     assert args[3] == 1
-    assert kwargs["model_candidates"] == ("openai/gpt-oss-20b",)
+    assert kwargs["model_candidates"] == ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b")
     assert kwargs["request_id"] == REQUEST_ID
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
@@ -542,7 +543,8 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert result["invocation_count"] == 1
     assert result["request_id"] == REQUEST_ID
     assert result["round"] == 1
-    assert result["call_contract"] == "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+    assert result["call_contract"] == "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GROQ_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+    assert result["configured_model_candidates"] == list(groq_candidates)
 
 
 
@@ -1167,7 +1169,7 @@ def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(
         "classification": "SUCCESS",
         "content": _chairman_json(),
         "provider_finish_reason": "length",
-        "provider_output_mode": "GROQ_JSON_OBJECT",
+        "provider_output_mode": "GROQ_JSON_SCHEMA",
         "model": "openai/gpt-oss-20b",
         "executed_model": "openai/gpt-oss-20b",
         "provider_reported_model": "openai/gpt-oss-20b",
@@ -1340,7 +1342,7 @@ def test_chairman_engine_is_independent_from_selected_participant_seats(monkeypa
             "classification": "SUCCESS",
             "content": _chairman_json(),
             "provider_finish_reason": "stop",
-            "provider_output_mode": "GROQ_JSON_OBJECT",
+            "provider_output_mode": "GROQ_JSON_SCHEMA",
             "model": "openai/gpt-oss-20b",
             "executed_model": "openai/gpt-oss-20b",
             "provider_reported_model": "openai/gpt-oss-20b",
