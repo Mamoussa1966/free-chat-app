@@ -114,6 +114,51 @@ def _chairman_flat_json(domain="engineering"):
 
 
 
+def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين وحدد مواضع الخطأ.",
+        [
+            _source("gemini", "Gemini", "الادعاء الأول يحتاج إلى تحقق مستقل."),
+            _source("cloudflare_workers_ai", "Cloudflare", "الادعاء الثاني يحتاج إلى تحقق مستقل."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    prompt = bundle["prompt"]
+    assert "SOURCE ATTRIBUTION AND EXACT QUOTE-HANDLE CONTRACT" in prompt
+    assert "evidence_quote_source_ids and evidence_quotes must be parallel arrays" in prompt
+    assert "source-1:q03" in prompt
+    assert "For source_quality, evidence_quote is one handle from that source" in prompt
+    assert "The application resolves handles to their original excerpts" in prompt
+
+
+def test_participant_prompt_grants_domain_analysis_mandate_without_privileged_access():
+    seat = next(item for item in providers.get_seats() if item.key == "gemini")
+    prompt = providers._prompt(
+        "حلل أسباب التآكل وقدم توصية هندسية.",
+        "",
+        1,
+        seat=seat,
+        model="gemini-3.8-flash",
+    )
+    assert "independent subject-matter analyst" in prompt
+    assert "Address every requested deliverable" in prompt
+    assert "Separate established facts, assumptions, your own deductions" in prompt
+    assert "Follow the user's requested language, format and explicit length limit" in prompt
+    assert "does not grant browsing, code execution, tool, account or secret access" in prompt
+
+
+def test_chairman_panel_uses_high_contrast_blue_black_green_palette():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    start = source.index("def _render_latest_council_chairman(")
+    end = source.index("\ndef _run_council(", start)
+    panel = source[start:end]
+    assert 'key="chairman-report"' in panel
+    for color in ("#1D4ED8", "#111827", "#166534", "#93C5FD", "#F1F5F9", "#86EFAC"):
+        assert color in panel
+    assert "opacity: 1 !important" in panel
+    assert "border-left: 4px solid" in panel
+
+
 def test_chairman_only_seat_not_executed_label_is_scoped_to_normal_participant_role():
     chat = {"request_records": [{
         "request_id": REQUEST_ID,
