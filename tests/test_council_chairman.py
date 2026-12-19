@@ -788,7 +788,7 @@ def test_chairman_quote_catalog_samples_evidence_across_the_entire_source():
         f"Section {index:02d} includes distinct technical evidence and a measured value {index}."
         for index in range(60)
     ]
-    catalog = _build_source_quote_catalog("source-1", "\\n".join(source_lines))
+    catalog = _build_source_quote_catalog("source-1", "\n".join(source_lines))
 
     assert len(catalog) == MAX_QUOTE_CANDIDATES
     assert catalog[0]["excerpt"] == source_lines[0]
