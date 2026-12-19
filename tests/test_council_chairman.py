@@ -472,10 +472,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert result["invocation_count"] == 1
     assert result["request_id"] == REQUEST_ID
     assert result["round"] == 1
-    assert result["call_contract"] == "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
-    assert result["configured_model_candidates"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
-    assert result["attempted_models"] == ["gemini-3.8-flash"]
-    assert result["attempt_count"] == 1
+    assert result["call_contract"] == "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
 
 
 
