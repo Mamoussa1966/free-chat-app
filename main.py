@@ -3933,7 +3933,6 @@ def _render_latest_council_chairman(chat: dict) -> None:
             }}
             </style>
             """,
-            unsafe_allow_html=True,
         )
         st.subheader("🧠 الخلاصة النهائية لرئيس المجلس")
         st.caption(
