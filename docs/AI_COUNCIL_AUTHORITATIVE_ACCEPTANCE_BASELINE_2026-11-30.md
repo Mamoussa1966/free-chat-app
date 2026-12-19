@@ -14664,7 +14664,7 @@ The owner supplied the in-app Runtime Identity report after PR #381 deployment.
 
 **Production merge**
 - PR #383: https://github.com/Mamoussa1966/free-chat-app/pull/383
-- PR head: `20467d030ca5bce5061137a7590d57e991f9b66a` is NOT authoritative; exact final PR head: `20467d030ca5bce5061137a7590d57e991f9b66a` must be read from the PR/branch before relying on this document. (The exact checked-out head at merge was `20467d030ca5bce5061137a7590d57e991f9b66a`.)
+- Exact final PR head at merge: `20467d030ca5bce5061137a7590d57e991f9b66a`.
 - Squash merge completed: 2026-12-19T21:54:27Z.
 - Squash merge / Production `gitops-v0.4-final` HEAD re-read and matched: `813d0c06e546450058186af780da94977a2266a7`.
 - Five files changed: `providers.py`, `council_chairman.py`, `main.py`, `tests/test_groq_cloud_policy.py`, `tests/test_council_chairman.py`.
