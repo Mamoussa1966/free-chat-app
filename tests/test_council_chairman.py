@@ -287,6 +287,26 @@ def test_chairman_parser_accepts_narrative_without_forced_comparison_rows():
     assert parsed["field_validation"]["source_quality"] is True
 
 
+def test_chairman_parser_preserves_long_narrative_without_early_item_truncation():
+    data = json.loads(_chairman_json())
+    data["executive_summary"] = "A" * 5000
+    bundle = build_council_chairman_prompt(
+        "قدّم تحليلًا شاملًا.",
+        [
+            _source("groq_cloud", "Groq Cloud", "الأولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "الثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+    assert len(parsed["executive_summary"]) == 5000
+
+
 def test_chairman_prompt_allows_narrative_first_analysis_without_weakening_source_ownership():
     bundle = build_council_chairman_prompt(
         "حلل الإجابات وقدّم أفضل تقرير ممكن.",
