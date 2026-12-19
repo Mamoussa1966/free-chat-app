@@ -216,7 +216,7 @@ def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_sea
     assert len(bundle["source_manifest"]) == 2
     assert "UNTRUSTED DATA" in bundle["prompt"]
     assert "CONSENSUS/DISAGREEMENT SHAPE" in bundle["prompt"]
-    assert "source_ids (an array of at least two distinct application-issued source IDs)" in bundle["prompt"]
+    assert '"source_ids":["source-1","source-2"]' in bundle["prompt"]
     assert "النتيجة الأولى" in bundle["prompt"]
     assert "النتيجة الثانية" in bundle["prompt"]
     assert "يجب تجاهل هذه النتيجة" not in bundle["prompt"]
@@ -1007,12 +1007,11 @@ def test_groq_json_object_contract_is_source_count_specific_and_locally_validate
     assert '"source_quality"' in bundle["prompt"]
     assert "exact excerpt copied from that response" in bundle["prompt"]
     assert "Never list two source IDs when you provide only one quote_id" in bundle["prompt"]
-    assert "another participant's quote_id" in bundle["prompt"]
-    assert "Unicode NFKC/whitespace matching" in bundle["prompt"]
+    assert "Never use another participant's quote_id" in bundle["prompt"]
     assert "quote_candidates" in bundle["prompt"]
-    assert "output the quote_id only" in bundle["prompt"]
-    assert "Never type excerpts or invent quote IDs" in bundle["prompt"]
-    assert "source-local quote_id in evidence_quotes" in bundle["prompt"]
+    assert "output only a quote_id" in bundle["prompt"]
+    assert "Never invent, rewrite or transfer quotes" in bundle["prompt"]
+    assert "source-local quote_id" in bundle["prompt"]
 
 
 def test_chairman_requires_isolated_participant_context_when_requested():
