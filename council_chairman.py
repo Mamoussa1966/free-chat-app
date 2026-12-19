@@ -1065,9 +1065,9 @@ def _clean_comparison_matrix(
             "participants": participant_rows,
             "participant_coverage_complete": participant_coverage_complete,
         })
-    # The boolean represents completeness of the whole matrix. The returned
-    # rows are individually validated; callers may show those rows in PARTIAL
-    # state while keeping invalid rows withheld and READY unavailable.
+    # The boolean represents structural/source-evidence validity, not whether
+    # every selected source addressed every aspect. Partial coverage is valid
+    # only when represented as NOT_COMPARABLE; invalid rows remain withheld.
     return cleaned, valid
 
 
@@ -1864,9 +1864,9 @@ def parse_council_chairman_output(
                 participant["accuracy_assessment_basis"] = "LOCAL_DETERMINISTIC_AUDIT"
     result["comparison_matrix"] = comparisons
     result.setdefault("field_validation", {})["comparison_matrix"] = bool(comparisons_valid)
-    # This marker is emitted only by the local parser after source ownership,
-    # exact-quote, participant-completeness and classification checks. It lets
-    # the PARTIAL UI render safe rows without trusting raw Chairman JSON.
+    # This marker is emitted only after represented-participant ownership,
+    # exact-quote, coverage classification and structural checks. It lets the
+    # UI render only locally verified rows without trusting raw Chairman JSON.
     result["comparison_rows_locally_verified"] = True
     result["comparison_rows_rejected"] = (
         max(0, len(raw_comparison_rows) - len(comparisons))
@@ -1875,7 +1875,7 @@ def parse_council_chairman_output(
     values_valid = values_valid and comparisons_valid
     if not comparisons_valid:
         result["limitations"].append(
-            "Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement."
+            "Comparison rows must classify each represented participant and use exact, aspect-relevant source excerpts; omitted participants are not inferred and NOT_ADDRESSED cannot be treated as agreement."
         )
 
     source_quality, source_quality_valid = _clean_source_quality(
@@ -1886,7 +1886,7 @@ def parse_council_chairman_output(
     values_valid = values_valid and source_quality_valid
     if not source_quality_valid:
         result["limitations"].append(
-            "Source-quality assessment must cover every participant and quote incoherent text verbatim."
+            "Each supplied source-quality assessment must refer to an issued source and quote incoherent text verbatim; omitted assessments are not inferred."
         )
 
     confidence = str(data.get("confidence_level") or "").strip().upper()
