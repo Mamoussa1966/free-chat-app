@@ -13810,3 +13810,27 @@ Exact Production SHA `610044488739a1e6b228f98ea9ad8157f146dd83`:
 Request `419e37f853c242598e9ab89bb1dafcba` remains PARTIAL/NOT ACCEPTED and is not promoted. Do not submit another provider Request until exact Runtime Identity for `610044488739a1e6b228f98ea9ad8157f146dd83` is proven. Then run one bounded live test with Gemini + Cloudflare ordinary participants, Groq Chairman-only, one round, final synthesis ON, Advanced Bridge OFF, and existing Free-only gates. Chairman acceptance requires two successful distinct sources, Groq Chairman SUCCESS, and parser READY.
 
 Strict $0, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and owner PUBLIC BETA — GO remain unchanged. Report: `evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md`; SHA-256: `a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637`.
+
+
+---
+
+## 2026-12-19 addendum — Owner-authenticated Runtime Identity PASS after PR #356
+
+Owner supplied the current authenticated in-app Runtime Identity report after the automated anonymous runtime probe timed out. Runtime process start: 2026-12-19 09:44:25 AST / 06:44:25 UTC, PID 247; embedded identity generated at 2026-12-19T06:45:23.554Z.
+
+- Exact runtime/Production SHA: `610044488739a1e6b228f98ea9ad8157f146dd83`; source `git_rev_parse_HEAD`; branch `gitops-v0.4-final`; observed Git SHA matches; Runtime Match=true; HOTFIX123 Release Identity PASS.
+- `source_bundle_complete=true`; HOTFIX164.30 source-bundle SHA-256 `ec4206d8c4021146c5e3a105921f3900c3b096194d69a93d402b0c2915f5af0d`.
+- Public probe schema `ai-council-public-runtime-identity/v1`, result PASS, probe/runtime attestation match=true; module SHA-256 `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`; combined probe source-bundle SHA-256 `7a6be79c976b0bfab47da85d0ef204d485130acb6e9b518dd8c4bf059bc5cc2c`.
+- Current `main_room_ui_revision=council-main-room-v4-20261216`.
+
+Automated anonymous Runtime Identity workflow `50455088887`, job `155681744253`, ended with TimeoutError after 19 anonymous browser attempts at 06:44:32Z. `/healthz` was HTTP 200; the anonymous browser did not obtain runtime identity. It did not log in, access user data, send prompts or call providers. The authenticated in-app identity timestamp is later (06:45:23.554Z) and directly proves exact current SHA/source-bundle match. Treat the automated anonymous timeout as a failed probe, not an application SHA mismatch; the later owner-authenticated Runtime Identity is PASS.
+
+### Next bounded live Chairman acceptance action
+
+One owner-executed Request only. Ordinary participants: Gemini seat 2 and Cloudflare Workers AI seat 9. Chairman final synthesis ON, Groq Cloud Chairman-only (not an ordinary participant), one round, Advanced context sharing/Bridge OFF, no attachments, unchanged Free-only gate. Exact Arabic prompt with four independent cases and a 300-word maximum per participant was supplied in the 2026-12-19 owner handoff. No external search; equations and units required; Chairman must use short verbatim source-local quotes for all four cases and must not promote PARTIAL to READY.
+
+Do not replay Request `419e37f853c242598e9ab89bb1dafcba`. Acceptance requires both ordinary participants SUCCESS, Groq Chairman SUCCESS using both participant outputs, two distinct issued source IDs, exact source-specific evidence covering all four cases, one source-quality assessment per participant, and local Chairman parser status READY. PARTIAL remains NOT ACCEPTED. Assistant and CI make zero provider inference/API calls.
+
+Report: `evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md`; SHA-256 `d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc`.
+
+Strict $0 preserved. PR #356 remains merged at exact Production SHA `610044488739a1e6b228f98ea9ad8157f146dd83`; exact PR and post-merge CI/HOTFIX164.15/.16/.17 checks passed 1,473 passed / 3 skipped. No output-token increase, retries, paid fallback, secrets, billing, permissions, Cloudflare Worker/account, Supabase Production DB/Auth/RLS, Android/APK or Streamlit access/reboot mutation. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO.

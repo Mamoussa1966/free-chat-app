@@ -1195,3 +1195,17 @@ PR #354 merged at Production `399995286f8f990005f32fa78704623ea1727fc2`; report 
 - After exact Runtime proof, run only one fresh bounded acceptance Request: Gemini + Cloudflare ordinary participants, Groq `openai/gpt-oss-20b` Chairman-only, one round, synthesis ON, Advanced Bridge OFF, unchanged Free-only gates. Explicitly bound participant answer length. Acceptance requires both participants SUCCESS, Groq Chairman SUCCESS, parser READY, valid source-specific evidence, and full source coverage.
 - Strict $0, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and PUBLIC BETA — GO remain unchanged. No provider API calls by assistant/CI, no paid operations, secrets, billing, permissions, Cloudflare account/Worker settings, Supabase Production DB/Auth/RLS/data, Android/APK, or Streamlit access/reboot changes.
 - Evidence report: `evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md`; SHA-256 `a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637`.
+
+
+---
+
+## 2026-12-19 checkpoint — PR #356 Runtime Identity owner attestation PASS
+
+- Production HEAD remains `610044488739a1e6b228f98ea9ad8157f146dd83`; PR #356 merged and exact post-merge AI Council CI/HOTFIX164.15/.16/.17 passed 1,473 passed / 3 skipped.
+- Owner-authenticated in-app Runtime Identity report generated at `2026-12-19T06:45:23.554Z` proves exact Production SHA, source `git_rev_parse_HEAD`, Runtime Match=true, `source_bundle_complete=true`, valid HOTFIX164.30 source-bundle SHA, valid public probe module SHA and combined probe bundle SHA, public probe PASS, and current UI revision `council-main-room-v4-20261216`.
+- The anonymous automated Runtime Identity workflow `50455088887` failed with TimeoutError after 19 browser attempts; `/healthz` HTTP 200. This was a failed anonymous probe, not evidence of an application SHA mismatch. The later owner-authenticated in-app report is authoritative and closes the current Runtime Identity gate.
+- Do not ask the owner to repeat Runtime Identity fields, screenshots, credentials, secrets or billing evidence. The exact identity evidence has been supplied.
+- Next step: exactly one bounded owner-executed live Chairman acceptance Request using Gemini + Cloudflare Workers AI as ordinary participants, Groq Cloud Chairman-only, one round, Chairman final synthesis ON, Advanced context sharing OFF, no attachments, unchanged Free-only eligibility gate. The four-case Arabic prompt is supplied in the 2026-12-19 handoff and limits each participant to 300 words.
+- Do not replay historical Request `419e37f853c242598e9ab89bb1dafcba`. No assistant/CI provider inference calls. Acceptance requires both participants SUCCESS, Groq Chairman SUCCESS using both outputs, two distinct source IDs, exact source-local evidence coverage for all four cases, one source-quality row per source, and parser READY. PARTIAL remains NOT ACCEPTED.
+- Evidence report: `evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md`; SHA-256 `d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc`.
+- Strict `$0`, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and PUBLIC BETA — GO remain unchanged.
