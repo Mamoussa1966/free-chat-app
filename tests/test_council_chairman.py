@@ -3151,8 +3151,12 @@ def test_chairman_prompt_strips_private_directives_and_uses_case_level_compariso
         },
     ]
 
+    participant_prompt, chairman_prompt = split_council_prompt(combined_prompt)
+    assert participant_prompt == task
+    assert chairman_prompt != participant_prompt
+
     bundle = build_council_chairman_prompt(
-        combined_prompt,
+        participant_prompt,
         results,
         request_id=REQUEST_ID,
     )
