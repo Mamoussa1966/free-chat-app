@@ -1914,3 +1914,58 @@ def test_chairman_ambiguous_not_addressed_coverage_is_downgraded_not_rejected():
     assert row["participants"][1]["coverage"] == "UNCLEAR"
     assert row["participants"][1]["evidence_quotes"] == []
     assert any("downgraded to UNCLEAR" in item for item in parsed["limitations"])
+
+
+
+def test_chairman_parser_accepts_exact_cross_script_numeric_quotes_and_discloses_limit():
+    bundle = build_council_chairman_prompt(
+        "قارن السعة النهائية المتاحة للشاحنات.",
+        [
+            _source(
+                "gemini", "Gemini",
+                "Final available truck capacity: 7.2 tons.",
+            ),
+            _source(
+                "cloudflare_workers_ai", "Cloudflare",
+                "Total available truck capacity: 7.2 tons.",
+            ),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, source_text)
+        for source_id, source_text in bundle["source_validation_texts"].items()
+    }
+    data = json.loads(_chairman_flat_json())
+    for finding in data["key_findings"]:
+        finding["evidence_quotes"] = [
+            next(
+                item["quote_id"] for item in catalogs[source_id]
+                if "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس" in item["excerpt"]
+            )
+            for source_id in finding["evidence_quote_source_ids"]
+        ]
+
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "السعة النهائية المتاحة للشاحنات"
+    comparison["classification"] = "AGREEMENT"
+    for source_id, prefix in (("source-1", "source_1"), ("source-2", "source_2")):
+        comparison[f"{prefix}_coverage"] = "ADDRESSED"
+        comparison[f"{prefix}_note"] = "The source gives a final available truck capacity."
+        comparison[f"{prefix}_evidence_quote"] = next(
+            item["quote_id"] for item in catalogs[source_id]
+            if "truck capacity" in item["excerpt"].lower()
+        )
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["status"] == "READY"
+    assert parsed["validation_diagnostics"] == []
+    assert any(
+        "semantic relevance is model-assessed" in item
+        for item in parsed["limitations"]
+    )
