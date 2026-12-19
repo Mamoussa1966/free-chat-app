@@ -1461,6 +1461,46 @@ def test_chairman_partial_renderer_shows_independently_validated_comparison_only
 
 
 
+
+def test_chairman_partial_renderer_supports_legacy_records_without_field_validation(monkeypatch):
+    class ContainerContext:
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+    rendered = []
+    monkeypatch.setattr(main.st, "container", lambda **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "expander", lambda *args, **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "subheader", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "markdown", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "warning", lambda value: rendered.append(str(value)))
+    chat = {"request_records": [{
+        "request_id": REQUEST_ID,
+        "synthesis": {"chairman": {
+            "status": "PARTIAL", "provider": "Groq Cloud", "model": "openai/gpt-oss-20b",
+            "executive_summary": "مسودة محفوظة من طلب سابق.",
+            "comparison_matrix": [{
+                "aspect": "الحساب",
+                "classification": "DISAGREEMENT",
+                "participants": [
+                    {"source_id": "source-1", "coverage": "ADDRESSED", "note": "موجود.", "evidence_quotes": ["النتيجة 1"]},
+                    {"source_id": "source-2", "coverage": "ADDRESSED", "note": "موجود.", "evidence_quotes": ["النتيجة 2"]},
+                ],
+            }],
+            "validation_diagnostics": [{"field": "source_quality", "code": "SOURCE_QUALITY_ROW_MISSING"}],
+            "limitations": [],
+            "source_manifest": [],
+        }},
+    }]}
+    main._render_latest_council_chairman(chat)
+    display = "\n".join(rendered)
+    assert "مسودة محفوظة من طلب سابق." in display
+    assert "الحساب" in display
+    assert "هذه مسودة" in display or "غير معتمدة" in display
+
+
+
 def test_chairman_quote_handles_resolve_to_exact_source_excerpts_before_v3_validation():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
