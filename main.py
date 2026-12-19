@@ -3586,7 +3586,10 @@ def _run_council_chairman(
         "output_sha256": output_digest,
         "call_contract": "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK",
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
-        "provider_output_mode": str((response or {}).get("provider_output_mode") or "GROQ_JSON_OBJECT"),
+        "provider_output_mode": str(
+            (response or {}).get("provider_output_mode")
+            or ("GEMINI_JSON_SCHEMA" if chair_key == "gemini" else "GROQ_JSON_OBJECT")
+        ),
         "provider_schema_mode": (
             "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
             if chair_key == "gemini"
@@ -3594,7 +3597,9 @@ def _run_council_chairman(
         ),
         "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
         "max_output_tokens": CHAIRMAN_MAX_OUTPUT_TOKENS,
-        "reasoning_effort": CHAIRMAN_REASONING_EFFORT,
+        "reasoning_effort": (
+            CHAIRMAN_REASONING_EFFORT if chair_key == "groq_cloud" else None
+        ),
         "provider_usage_metadata": (
             dict((response or {}).get("provider_usage_metadata") or {})
             if isinstance((response or {}).get("provider_usage_metadata"), dict)
