@@ -1256,7 +1256,7 @@ def _audit_fixed_heat_rate_doubling(user_prompt: Any, source_texts: Any) -> tupl
     task = unicodedata.normalize("NFKC", str(user_prompt or "")).casefold()
     has_heat_rate = any(token in task for token in ("q̇", "qdot", "معدل انتقال الحرارة", "معدل انتقال حراره"))
     has_cp = bool(re.search(r"\bcp\b", task))
-    has_mass_flow = any(token in task for token in ("ṁ", "m_dot", "mass flow", "معدل التدفق الكتلي"))
+    has_mass_flow = any(token in task for token in ("ṁ", "ṁ", "m_dot", "mass flow", "معدل التدفق الكتلي"))
     has_delta_t = any(token in task for token in ("δt", "Δt".casefold(), "delta t", "فرق درجة الحرارة"))
     has_fixed_conditions = "ثابت" in task or "constant" in task or "fixed" in task
     has_doubling = any(token in task for token in ("تضاعف", "يتضاعف", "double", "doubles"))
