@@ -3552,7 +3552,7 @@ def _run_council_chairman(
         raw_content,
         prompt_bundle["source_manifest"],
         prompt_bundle.get("source_validation_texts"),
-        user_prompt=user_prompt,
+        user_prompt=prompt_bundle.get("task_prompt", ""),
     )
     finish_reason = str((response or {}).get("provider_finish_reason") or "").strip().lower()
     termination_status = "COMPLETED" if finish_reason == "stop" else (
@@ -4137,9 +4137,10 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     request_id = str(request_id or "").strip()
     if not request_id:
         raise ValueError("request_id is required")
-    # Split Chairman-only directives before the first provider call. The original
-    # prompt remains the canonical user message; only the participant-facing payload
-    # is stripped. Chairman receives both the task and its private comparison rules.
+    # Split private Chairman-only directives before participant dispatch. The
+    # block is used to enforce Chairman enablement, but the app-owned synthesis
+    # instructions are authoritative; do not duplicate user meta-rules in Gemini's
+    # task payload. Both participants and Chairman receive the task text only.
     participant_prompt, chairman_prompt = split_council_prompt(user_prompt)
     chairman_directive_present = chairman_prompt != participant_prompt
     if chairman_directive_present and not enable_council_chairman:
@@ -4364,7 +4365,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # deadline cannot starve synthesis at the end of the Request.
                 chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
                 chairman_result = _run_council_chairman(
-                    chairman_prompt,
+                    participant_prompt,
                     all_results,
                     request_id,
                     round_no,
