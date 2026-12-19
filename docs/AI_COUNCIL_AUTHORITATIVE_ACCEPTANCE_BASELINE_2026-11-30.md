@@ -14291,3 +14291,24 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Expected Gemini audit: Case 1 CORRECT; Case 2 CORRECT (6/6); Case 3 CORRECT; Case 4 INCORRECT (compound amount 5,441.59 vs independent expected 5,438.38).
 - Expected Cloudflare audit: all 4 cases UNCLEAR / UNVERIFIED due to no substantive case sections in its saved response; the source contains only process/control text.
 - The historical Chairman result remains `PARTIAL`; the local audit is an independently calculated supplement, not a regenerated Chairman synthesis. A separate live Chairman-Gemini test is a later, distinct acceptance step after the owner confirms this local audit. Strict $0 and all no-paid/no-fallback/production boundaries remain unchanged.
+
+
+### PR #371 — zero-cost Gemini Chairman structured synthesis merged
+
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/371
+- PR head: `9e16cf107d6e7dbc9f8dfe5322e34b6d97e57a02`; merge method: squash (repository rejects merge commits).
+- Exact Production merge SHA: `62510d267ab0b8956d1ab60fe644cf480bd06f84`; parent: `29edcd5587a2d887b1f4cfe8ce4827a22471f871`.
+- Added one exact Gemini Chairman model `gemini-3.8-flash`, subject to the existing model eligibility and key/project-bound Free-tier attestation. The Gemini adapter uses `responseMimeType=application/json` and `responseJsonSchema`, with the existing strict local v3 parser remaining authoritative.
+- Chairman execution remains exactly one allowlisted model / one provider call / zero transport retries / no cascade fallback / no paid fallback / no Local Engine. Groq remains supported, and the normal Gemini participant path is preserved.
+- The application-generated deterministic audit is passed to Chairman as a separate trusted input, apart from untrusted participant text. The `call_seat → call_official` handoff is explicitly covered, including forwarding the schema and preserving `GEMINI_JSON_SCHEMA` output-mode telemetry.
+- PR checks on the exact head: AI Council CI SUCCESS; mobile viewport and auth/account-switch browser tests SUCCESS; voice browser smoke SUCCESS; isolated Supabase RLS/two-account isolation SUCCESS; live runtime-identity workflow job SUCCESS (the pre-merge deployed-SHA check is skipped as expected for a PR head different from Production).
+- PR AI Council CI run `50495185146`: `1,513 passed / 3 skipped` in both complete suite executions; HOTFIX164.30 contract, ZIP integrity and sidecar verification all passed.
+- Post-merge AI Council CI run `50495473307`: `1,513 passed / 3 skipped` twice; release candidate SHA-256 `d4438f98a8c1554ab708fc809074cfe85e19e1665524937cc4a6f649a677a287`; artifact ID `17312702316`.
+- Post-merge HOTFIX164.15 run `50495473292`: SUCCESS; production-core gate PASS; provider release version `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; `1,513 passed / 3 skipped` twice.
+- At this update, post-merge workflows HOTFIX164.16 `50495473275`, HOTFIX164.17 `50495473355`, Voice `50495473269`, and the independent Streamlit Runtime Identity check `50495473280` are still in progress. The Production branch already points to `62510d...`; do not claim hosted runtime identity or live Gemini Chairman invocation until the exact runtime/source-bundle result is confirmed.
+- No provider API request was made by the PR or CI. No secrets, credentials, provider settings, account permissions, billing, Cloudflare, Supabase production data, or hosting configuration were changed.
+
+### PR #371 remaining acceptance
+- Await post-merge HOTFIX164.16 / HOTFIX164.17 and exact hosted Runtime Identity for `62510d267ab0b8956d1ab60fe644cf480bd06f84`, including `git_rev_parse_HEAD`, Runtime Match, complete source bundle and module fingerprint.
+- After exact hosted identity passes, perform one real in-app Chairman-Gemini synthesis using two successful participant outputs, and verify the result records model `gemini-3.8-flash`, `GEMINI_JSON_SCHEMA`, one invocation, zero retries/fallback, strict structured result `READY` or a precise validation failure. Use the existing saved Request only for the no-provider local-audit refresh; do not misrepresent its historical Groq Chairman result as a Gemini result.
+- Preserve strict $0. No direct provider/API calls outside the application. No repeated participant test runs unless required by a specific failed acceptance check.
