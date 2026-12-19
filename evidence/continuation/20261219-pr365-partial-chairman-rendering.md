@@ -32,3 +32,18 @@ Post-merge Runtime Identity workflow `50475963854` is still waiting for the host
 After runtime confirmation, reload the existing conversation and inspect the already-saved Request `02a30547c3b74de5bff958b1875b8c89`. No new provider Request is required to render it.
 
 Strict $0 preserved. No provider calls from CI, no paid fallback, no Local Engine, no secrets/billing/permission changes, no Cloudflare Worker/account or Supabase Production mutation, no Android/APK or Streamlit hosting/reboot changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
+
+
+## Owner-authenticated live Runtime Identity PASS
+
+The owner supplied an in-app report for exact Production SHA `4390986bb693fad7876c783c3db9014bf05452f8`:
+- Source `git_rev_parse_HEAD`; observed Git SHA exact match; `Runtime Match=True`.
+- HOTFIX123 identity PASS; source bundle complete; V26.3 persistence chain and HOTFIX145 core preserved.
+- Streamlit process started 2026-12-19 13:30:29 AST / 10:30:29 UTC, PID 245.
+- Source bundle SHA-256: `bf3b74b1049aba337eef86a3a39af4e61a51441c06fe184bc452a57e8cfd2360`.
+- Public probe PASS/match; module SHA-256 `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`; probe bundle SHA-256 `8553786ee9a5c4b7b63e87e128b13e373f6761f4e898ade2b8d02825075798ca`.
+- UI revision `council-main-room-v4-20261216`.
+
+The exact Production Runtime Identity gate is now CLOSED / PASS based on the owner-authenticated live report. The previously in-progress anonymous probe is not needed to repeat this proof.
+
+Next: reload the existing conversation and inspect saved Request `02a30547c3b74de5bff958b1875b8c89` in the Chairman panel. No new provider Request is required. Strict $0 and no-mutation boundaries remain unchanged.
