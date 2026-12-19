@@ -3883,7 +3883,57 @@ def _render_latest_council_chairman(chat: dict) -> None:
         return
 
     status = str(chairman.get("status") or "UNKNOWN").upper()
-    with st.container(border=True):
+    chairman_is_dark = str(st.get_option("theme.base") or "light").strip().lower() == "dark"
+    chairman_colors = (
+        {
+            "text": "#F1F5F9",
+            "blue": "#93C5FD",
+            "green": "#86EFAC",
+            "green_bg": "rgba(22, 163, 74, 0.14)",
+        }
+        if chairman_is_dark
+        else {
+            "text": "#111827",
+            "blue": "#1D4ED8",
+            "green": "#166534",
+            "green_bg": "rgba(22, 163, 74, 0.08)",
+        }
+    )
+    with st.container(border=True, key="chairman-report"):
+        st.html(
+            f"""
+            <style>
+            .st-key-chairman-report p,
+            .st-key-chairman-report li,
+            .st-key-chairman-report span {{
+                color: {chairman_colors["text"]} !important;
+                opacity: 1 !important;
+            }}
+            .st-key-chairman-report * {{
+                opacity: 1 !important;
+            }}
+            .st-key-chairman-report h1,
+            .st-key-chairman-report h2,
+            .st-key-chairman-report h3,
+            .st-key-chairman-report h4,
+            .st-key-chairman-report strong {{
+                color: {chairman_colors["blue"]} !important;
+            }}
+            .st-key-chairman-report blockquote {{
+                border-left: 4px solid {chairman_colors["green"]} !important;
+                background: {chairman_colors["green_bg"]} !important;
+                border-radius: 0.35rem;
+                padding: 0.45rem 0.85rem;
+            }}
+            .st-key-chairman-report blockquote p {{
+                color: {chairman_colors["green"]} !important;
+            }}
+            .st-key-chairman-report a {{
+                color: {chairman_colors["blue"]} !important;
+            }}
+            </style>
+            """,
+        )
         st.subheader("🧠 الخلاصة النهائية لرئيس المجلس")
         st.caption(
             f"Request: {str(latest.get('request_id') or '')} · "
