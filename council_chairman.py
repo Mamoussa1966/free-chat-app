@@ -562,6 +562,8 @@ def _comparison_script_family(value: Any) -> str:
     if latin_count:
         return "latin"
     return "other"
+
+
 def _comparison_segments(value: Any) -> list[str]:
     return [
         segment.strip()
