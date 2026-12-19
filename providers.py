@@ -2069,7 +2069,7 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
             "cascade_action": str(d.get("cascade_action") or ("CASCADE_CONTINUE" if d.get("retryable") else "CASCADE_STOP")).upper(),
             "execution_started": bool(d.get("execution_started") is True),
             **_safe_provider_error_fields({"error": {
-                field: d.get(f"provider_error_{field}")
+                f"provider_error_{field}": d.get(f"provider_error_{field}")
                 for field in (
                     "code", "type", "param", "request_id",
                     "failed_generation_present", "failed_generation_chars",
