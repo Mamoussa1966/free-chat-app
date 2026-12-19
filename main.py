@@ -32,7 +32,7 @@ from council_evidence_tools import (
     serialize_safe_decision_record,
 )
 from council_source_verification import verify_source_claim
-from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_REASONING_EFFORT)
+from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_REASONING_EFFORT)
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -3888,6 +3888,13 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     request_id = str(request_id or "").strip()
     if not request_id:
         raise ValueError("request_id is required")
+    # Split Chairman-only directives before the first provider call. The original
+    # prompt remains the canonical user message; only the participant-facing payload
+    # is stripped. Chairman receives both the task and its private comparison rules.
+    participant_prompt, chairman_prompt = split_council_prompt(user_prompt)
+    chairman_directive_present = chairman_prompt != participant_prompt
+    if chairman_directive_present and not enable_council_chairman:
+        raise ValueError("CHAIRMAN_ONLY_DIRECTIVE_REQUIRES_CHAIRMAN")
     normalized_selected_seat_keys = (
         None
         if selected_seat_keys is None
@@ -3914,8 +3921,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             record["state"] = "RUNNING"
             record["execution_scope"] = request_id
             # HOTFIX125: immutable request-scoped Bridge mode.
-            record["bridge_test_requested"] = _is_bridge_test_prompt(user_prompt, bridge_controls)
-            record["bridge_runtime_contract"] = "STRICT_LIVE" if _is_strict_live_bridge_prompt(user_prompt, bridge_controls) else "LEGACY_COMPATIBILITY"
+            record["bridge_test_requested"] = _is_bridge_test_prompt(participant_prompt, bridge_controls)
+            record["bridge_runtime_contract"] = "STRICT_LIVE" if _is_strict_live_bridge_prompt(participant_prompt, bridge_controls) else "LEGACY_COMPATIBILITY"
     # V26.3.8: every real orchestrator entry point converges into the canonical
     # ConversationRecord before creating/dispatching its first provider round.
     if record is None:
@@ -3928,14 +3935,15 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             "session_id": chat.get("session_id"), "message_id": current_user_message_id,
             "created_at": _now(), "state": "RUNNING",
             "identity_authority": "RUNTIME_REQUEST_ID",
-            "bridge_test_requested": _is_bridge_test_prompt(user_prompt, bridge_controls),
-            "bridge_runtime_contract": "STRICT_LIVE" if _is_strict_live_bridge_prompt(user_prompt, bridge_controls) else "LEGACY_COMPATIBILITY",
+            "bridge_test_requested": _is_bridge_test_prompt(participant_prompt, bridge_controls),
+            "bridge_runtime_contract": "STRICT_LIVE" if _is_strict_live_bridge_prompt(participant_prompt, bridge_controls) else "LEGACY_COMPATIBILITY",
         }
         chat.setdefault("request_records", []).append(record)
     if normalized_selected_seat_keys is not None:
         record["selected_seat_keys"] = list(normalized_selected_seat_keys)
         record["provider_selection_mode"] = "EXPLICIT_OPERATOR_SELECTION"
     record["council_chairman_requested"] = bool(enable_council_chairman)
+    record["chairman_only_directive_present"] = bool(chairman_directive_present)
     record["council_chairman_seat_key"] = str(chairman_seat_key or "") if enable_council_chairman else ""
     record["council_chairman_source_context_mode"] = (
         "ISOLATED_PEER_OUTPUTS" if enable_council_chairman else "NORMAL_SHARED_CONTEXT"
@@ -3959,7 +3967,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     chat["audit_events"] = [e for e in chat.get("audit_events", []) if e.get("request_id") != request_id]
     all_results: list[dict] = []
     chairman_result = None
-    total_rounds = _round_count_for_request(rounds, user_prompt, bridge_controls)
+    total_rounds = _round_count_for_request(rounds, participant_prompt, bridge_controls)
     # HOTFIX126: round identity is conversation-scoped, not reset to r1 for every
     # new Request. The provider still executes exactly `total_rounds` rounds for
     # this Request, but the authoritative RoundRecord receives the next monotonic
@@ -4011,26 +4019,26 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # Preserve the exact legacy call seam when Chairman is disabled.
                 if enable_council_chairman:
                     round_results = _run_round(
-                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=True,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
-                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=True,
                     )
                 else:
                     round_results = _run_round(
-                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                     )
             else:
                 if enable_council_chairman:
                     round_results = _run_round(
-                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
@@ -4038,14 +4046,14 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
-                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=True,
                     )
                 else:
                     round_results = _run_round(
-                        user_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
                     )
@@ -4107,7 +4115,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # deadline cannot starve synthesis at the end of the Request.
                 chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
                 chairman_result = _run_council_chairman(
-                    user_prompt,
+                    chairman_prompt,
                     all_results,
                     request_id,
                     round_no,

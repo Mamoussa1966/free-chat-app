@@ -24,6 +24,61 @@ MAX_TASK_CHARS = 12_000
 MAX_OUTPUT_CHARS = 40_000
 MAX_LIST_ITEMS = 12
 MAX_ITEM_CHARS = 1_200
+
+# Explicitly separate user-facing participant work from private Chairman directives.
+# The legacy heading is recognized because earlier test prompts used it without a
+# transport boundary, causing participants to receive instructions about comparing
+# peer outputs they could not see.
+CHAIRMAN_ONLY_BEGIN = "[[AI_COUNCIL_CHAIRMAN_ONLY_BEGIN]]"
+CHAIRMAN_ONLY_END = "[[AI_COUNCIL_CHAIRMAN_ONLY_END]]"
+_CHAIRMAN_ONLY_HEADINGS = {
+    "instrucciones para chairman",
+    "chairman instructions",
+    "chairman-only instructions",
+    "تعليمات chairman",
+    "تعليمات رئيس المجلس",
+}
+
+
+def split_council_prompt(prompt: Any) -> tuple[str, str]:
+    """Return (participant_prompt, chairman_prompt) without leaking private directives.
+
+    No marker/recognized heading preserves legacy behavior exactly. A malformed or
+    ambiguous boundary fails closed before any participant provider is dispatched.
+    """
+    raw = str(prompt or "")
+    has_markers = CHAIRMAN_ONLY_BEGIN in raw or CHAIRMAN_ONLY_END in raw
+    lines = raw.splitlines()
+    heading_indexes = []
+    for index, line in enumerate(lines):
+        heading = re.sub(r"^\s{0,3}#{1,6}\s*", "", line).strip().casefold()
+        if heading in _CHAIRMAN_ONLY_HEADINGS:
+            heading_indexes.append(index)
+
+    if has_markers:
+        if heading_indexes or raw.count(CHAIRMAN_ONLY_BEGIN) != 1 or raw.count(CHAIRMAN_ONLY_END) != 1:
+            raise ValueError("CHAIRMAN_ONLY_BOUNDARY_INVALID")
+        start = raw.index(CHAIRMAN_ONLY_BEGIN)
+        end = raw.index(CHAIRMAN_ONLY_END)
+        if end <= start:
+            raise ValueError("CHAIRMAN_ONLY_BOUNDARY_INVALID")
+        participant = (raw[:start] + raw[end + len(CHAIRMAN_ONLY_END):]).strip()
+        directive = raw[start + len(CHAIRMAN_ONLY_BEGIN):end].strip()
+    elif heading_indexes:
+        if len(heading_indexes) != 1:
+            raise ValueError("CHAIRMAN_ONLY_BOUNDARY_INVALID")
+        split_at = heading_indexes[0]
+        participant = "\n".join(lines[:split_at]).strip()
+        directive = "\n".join(lines[split_at + 1:]).strip()
+    else:
+        return raw, raw
+
+    if not participant or not directive:
+        raise ValueError("CHAIRMAN_ONLY_BOUNDARY_INVALID")
+    chairman = f"{participant}\n\n{directive}".strip()
+    return participant, chairman
+
+
 _VALID_CONFIDENCE = {"LOW", "MODERATE", "HIGH"}
 def build_council_chairman_response_format(source_manifest: Any) -> dict:
     """Return Groq JSON Object mode; the application parser remains the V3 authority.
