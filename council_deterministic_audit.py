@@ -9,7 +9,9 @@ or ambiguous tasks remain UNVERIFIED.
 """
 
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
+import ast
 import ipaddress
+import json
 import re
 import unicodedata
 from typing import Any
@@ -124,53 +126,81 @@ def _numeric_value_after_label(value: str) -> str | None:
         return None
     return values[-1] if markers else values[0]
 
-def _label_value(section: str, aliases: tuple[str, ...], *, address: bool = False) -> str | None:
-    """Extract a value only from its own labeled line (or a standalone label's value line).
+def _label_value(
+    section: str,
+    aliases: tuple[str, ...],
+    *,
+    address: bool = False,
+    stop_aliases: tuple[str, ...] = (),
+) -> str | None:
+    """Extract one field's value without consuming the next field on a shared line.
 
-    Adjacent rows are not interchangeable: a subnet mask must never be inferred from
-    the next row's network address, and a parenthetical derivation must not replace
-    the labeled usable-host count.
+    Search from the end because many model answers repeat a rationale before a
+    compact final-results table. When several labels share one row, the current
+    field is bounded by the next recognized label from another field.
     """
     lines = str(section or "").splitlines()
-    normalized_aliases = tuple(sorted((_norm(alias) for alias in aliases if alias), key=len, reverse=True))
-    for index, raw_line in enumerate(lines):
-        line = _clean_answer_line(raw_line)
+    normalized_aliases = tuple(
+        sorted((_norm(alias) for alias in aliases if alias), key=len, reverse=True)
+    )
+    normalized_stops = tuple(
+        sorted(
+            {_norm(alias) for alias in stop_aliases if alias and _norm(alias) not in normalized_aliases},
+            key=len,
+            reverse=True,
+        )
+    )
+    for index in range(len(lines) - 1, -1, -1):
+        line = _clean_answer_line(lines[index])
         normalized_line = _norm(line)
-        matched_alias = next((alias for alias in normalized_aliases if alias in normalized_line), None)
-        if not matched_alias:
+        matches: list[tuple[int, int, str]] = []
+        for alias in normalized_aliases:
+            offset = 0
+            while True:
+                position = normalized_line.find(alias, offset)
+                if position < 0:
+                    break
+                matches.append((position, position + len(alias), alias))
+                offset = position + 1
+        if not matches:
             continue
+
+        # Prefer the last explicit occurrence on this line.
+        _start, end, _matched_alias = max(matches, key=lambda item: (item[0], len(item[2])))
+        tail = normalized_line[end:]
+        stop_positions = [
+            position
+            for alias in normalized_stops
+            if (position := tail.find(alias)) >= 0
+        ]
+        has_following_field = bool(stop_positions)
+        if stop_positions:
+            tail = tail[:min(stop_positions)]
 
         if address:
-            values = re.findall(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)", line)
+            values = re.findall(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)", tail)
             if values:
-                return values[0].translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
-
-            # Allow a separate value line only when the label is genuinely standalone.
-            alias_position = normalized_line.find(matched_alias)
-            tail = normalized_line[alias_position + len(matched_alias):]
-            if not tail.strip(" :=-—–") and index + 1 < len(lines):
+                return values[-1].translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+            if not tail.strip(" :=-—–") and not has_following_field and index + 1 < len(lines):
                 next_line = _clean_answer_line(lines[index + 1])
-                if re.fullmatch(r"(?:\x60)?(?:\d{1,3}\.){3}\d{1,3}(?:\x60)?", next_line):
+                if re.fullmatch(r"(?:`)?(?:\d{1,3}\.){3}\d{1,3}(?:`)?", next_line):
                     return next_line.strip(chr(96))
-            # Do not borrow the adjacent field's IPv4 address. Look for a later,
-            # explicit occurrence of this same label instead (e.g. "Masque : ...").
             continue
 
-        alias_position = normalized_line.find(matched_alias)
-        tail = normalized_line[alias_position + len(matched_alias):]
         raw_value = _numeric_value_after_label(tail)
         if raw_value is not None:
             return raw_value
 
-        # Some providers place a formula on the line after a standalone label.
-        if not tail.strip(" :=-—–") and index + 1 < len(lines):
+        # A label with no same-line value may be followed by one value line.
+        # Never borrow the next field when multiple labels occupy the same row.
+        if not tail.strip(" :=-—–") and not has_following_field and index + 1 < len(lines):
             next_line = _clean_answer_line(lines[index + 1])
-            # A following labeled field is not a continuation of this field.
             if next_line and not re.match(r"^.{1,80}:\s*\S", next_line):
                 raw_value = _numeric_value_after_label(_norm(next_line))
                 if raw_value is not None:
                     return raw_value
     return None
+
 
 def _rounded(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -187,8 +217,17 @@ def _evaluate_labeled_numbers(
     matched = 0
     mismatches: list[str] = []
     missing: list[str] = []
+    every_alias = tuple(alias for group in aliases.values() for alias in group)
     for key, target in expected.items():
-        raw = _label_value(source_section, aliases[key])
+        own_aliases = {_norm(alias) for alias in aliases[key]}
+        stop_aliases = tuple(
+            alias for alias in every_alias if _norm(alias) not in own_aliases
+        )
+        raw = _label_value(
+            source_section,
+            aliases[key],
+            stop_aliases=stop_aliases,
+        )
         observed = _number(raw) if raw is not None else None
         if observed is None:
             missing.append(key)
@@ -252,7 +291,7 @@ def _audit_truck_case(number: int, heading: str, task: str, source_id: str, answ
 
 
 def _audit_ipv4_case(number: int, heading: str, task: str, source_id: str, answer: str) -> dict | None:
-    cidrs = re.findall(r"(?<![\w])(?:\d{1,3}\.){3}\d{1,3}/\d{1,2}(?!\w)", task)
+    cidrs = re.findall(r"(?<![\\w])(?:\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2}(?!\\w)", task)
     if not cidrs:
         return None
     try:
@@ -282,8 +321,18 @@ def _audit_ipv4_case(number: int, heading: str, task: str, source_id: str, answe
     matched = 0
     mismatches: list[str] = []
     missing: list[str] = []
+    every_alias = tuple(alias for group in aliases.values() for alias in group)
     for key, target in expected.items():
-        raw = _label_value(answer, aliases[key], address=key not in {"total_addresses", "usable_hosts"})
+        own_aliases = {_norm(alias) for alias in aliases[key]}
+        stop_aliases = tuple(
+            alias for alias in every_alias if _norm(alias) not in own_aliases
+        )
+        raw = _label_value(
+            answer,
+            aliases[key],
+            address=key not in {"total_addresses", "usable_hosts"},
+            stop_aliases=stop_aliases,
+        )
         if raw is None:
             missing.append(key)
             continue
@@ -359,58 +408,134 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
     if not all(_norm(item) in normalized_task for item in required_operations):
         return None
 
-    # Real provider answers commonly number each requested value and wrap variable
-    # names or expressions in Markdown inline-code markers. Normalize presentation
-    # before checking the six semantic facts.
-    lines = [_norm(_clean_answer_line(line)) for line in str(answer or "").splitlines()]
+    raw_lines = str(answer or "").splitlines()
+    lines = [_norm(_clean_answer_line(line)) for line in raw_lines]
     checks: dict[str, bool] = {}
     contradictions: list[str] = []
+    expected_states = {
+        "original": {"items": [1, 2, 3], "meta": {"active": False}},
+        "shallow": {"items": [1, 2, 3], "meta": {"active": False}},
+        "deep": {"items": [1, 2], "meta": {"active": True}},
+    }
 
-    def labeled_line(prefix: str) -> str:
-        return next((line for line in lines if line.startswith(prefix + ":")), "")
+    def _literal_after(line_index: int) -> dict | None:
+        # Provider table rows may put a Python repr or JSON object after an Arabic
+        # question label. Extract one balanced object and parse it without eval().
+        candidate = "\\n".join(raw_lines[line_index:line_index + 8])
+        start = candidate.find("{")
+        if start < 0:
+            return None
+        depth = 0
+        quote = ""
+        escaped = False
+        end = -1
+        for position in range(start, len(candidate)):
+            char = candidate[position]
+            if quote:
+                if escaped:
+                    escaped = False
+                elif char == "\\\\":
+                    escaped = True
+                elif char == quote:
+                    quote = ""
+                continue
+            if char in {"'", '"'}:
+                quote = char
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    end = position + 1
+                    break
+        if end < 0:
+            return None
+        literal = candidate[start:end]
+        for parser in (ast.literal_eval, json.loads):
+            try:
+                parsed = parser(literal)
+            except (ValueError, SyntaxError, TypeError, json.JSONDecodeError):
+                continue
+            if isinstance(parsed, dict):
+                return parsed
+        return None
 
-    for label in ("original", "shallow"):
-        line = labeled_line(label)
-        correct = (
-            bool(line)
-            and "[1, 2, 3]" in line
-            and re.search(r"active\s*['\"]?\s*:\s*false", line) is not None
-        )
+    def _state_after(label: str) -> tuple[bool, dict | None]:
+        arabic_marker = "الحاله النهائيه للكائن"
+        for index in range(len(raw_lines) - 1, -1, -1):
+            normalized = lines[index]
+            english_label = bool(re.match(rf"^{re.escape(label)}\\s*:", normalized))
+            arabic_label = bool(
+                re.search(rf"{re.escape(arabic_marker)}\\s*[:：-]?\\s*{re.escape(label)}\\b", normalized)
+            )
+            if english_label or arabic_label:
+                return True, _literal_after(index)
+        return False, None
+
+    for label, expected in expected_states.items():
+        found, observed = _state_after(label)
+        correct = found and observed == expected
         checks[label + "_final_state"] = correct
-        if line and not correct:
+        if found and observed is not None and not correct:
             contradictions.append(label + "_final_state")
 
-    deep_line = labeled_line("deep")
-    deep_correct = (
-        bool(deep_line)
-        and "[1, 2]" in deep_line
-        and "[1, 2, 3]" not in deep_line
-        and re.search(r"active\s*['\"]?\s*:\s*true", deep_line) is not None
-    )
-    checks["deep_final_state"] = deep_correct
-    if deep_line and not deep_correct:
-        contradictions.append("deep_final_state")
+    def _trailing_boolean(line: str) -> bool | None:
+        match = re.search(
+            r"(true|false|yes|no|نعم|لا|صحيح|خطا)\\s*[.!؟?]*$",
+            line,
+            flags=re.IGNORECASE,
+        )
+        if not match:
+            return None
+        token = _norm(match.group(1))
+        if token in {"true", "yes", "نعم", "صحيح"}:
+            return True
+        if token in {"false", "no", "لا", "خطا"}:
+            return False
+        return None
 
-    identity_patterns = {
-        "shallow_is_original": (
-            r"\bshallow\s+is\s+original\s*:\s*false",
-            r"\bshallow\s+is\s+original\s*:\s*true",
-        ),
-        "shallow_items_shared": (
-            r"\bshallow\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*true",
-            r"\bshallow\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*false",
-        ),
-        "deep_items_not_shared": (
-            r"\bdeep\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*false",
-            r"\bdeep\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*true",
-        ),
+    identity_values: dict[str, bool] = {}
+    for line in lines:
+        if not line:
+            continue
+        shallow_original = (
+            "shallow" in line
+            and "original" in line
+            and ("نفس" in line or re.search(r"\\bshallow\\s+is\\s+original\\b", line))
+            and "items" not in line
+        )
+        shallow_items = (
+            "shallow" in line
+            and "original" in line
+            and "items" in line
+            and ("نفس" in line or re.search(r"\\bshallow\\s*\\[", line))
+        )
+        deep_items = (
+            "deep" in line
+            and "original" in line
+            and "items" in line
+            and ("نفس" in line or re.search(r"\\bdeep\\s*\\[", line))
+        )
+        relation_key = (
+            "shallow_is_original" if shallow_original else
+            "shallow_items_shared" if shallow_items else
+            "deep_items_not_shared" if deep_items else
+            ""
+        )
+        if relation_key:
+            value = _trailing_boolean(line)
+            if value is not None:
+                identity_values[relation_key] = value
+
+    expected_identity = {
+        "shallow_is_original": False,
+        "shallow_items_shared": True,
+        "deep_items_not_shared": False,
     }
-    answer_text = " ".join(lines)
-    for key, (correct_pattern, wrong_pattern) in identity_patterns.items():
-        correct = re.search(correct_pattern, answer_text) is not None
-        wrong = re.search(wrong_pattern, answer_text) is not None
-        checks[key] = correct
-        if wrong:
+    for key, expected in expected_identity.items():
+        observed = identity_values.get(key)
+        checks[key] = observed is expected
+        if observed is not None and observed is not expected:
             contradictions.append(key)
 
     matched = sum(checks.values())
@@ -435,6 +560,7 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
         "accuracy_assessment": status,
         "detail": detail[:700],
     }
+
 
 def audit_task_sources(
     user_prompt: Any,
