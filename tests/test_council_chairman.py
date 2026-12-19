@@ -13,6 +13,9 @@ from council_chairman import (
     CHAIRMAN_REASONING_EFFORT,
     build_council_chairman_response_format,
     _comparison_quote_supports_aspect,
+    split_council_prompt,
+    CHAIRMAN_ONLY_BEGIN,
+    CHAIRMAN_ONLY_END,
 )
 import providers
 
@@ -117,6 +120,54 @@ def test_chairman_only_seat_not_executed_label_is_scoped_to_normal_participant_r
     assert main._is_chairman_only_seat_for_request(chat, "groq_cloud", REQUEST_ID)
     assert not main._is_chairman_only_seat_for_request(chat, "gemini", REQUEST_ID)
     assert not main._is_chairman_only_seat_for_request(chat, "groq_cloud", "another-request")
+
+def test_split_council_prompt_keeps_chairman_directives_out_of_participant_payload():
+    task = "حل المسائل الأربع التالية كلٌّ على حدة."
+    directive = "قارن إجابات المشاركين باستخدام اقتباسات مصدرية حرفية."
+    prompt = f"{task}\n\n{CHAIRMAN_ONLY_BEGIN}\n{directive}\n{CHAIRMAN_ONLY_END}"
+    participant_prompt, chairman_prompt = split_council_prompt(prompt)
+
+    assert participant_prompt == task
+    assert directive not in participant_prompt
+    assert CHAIRMAN_ONLY_BEGIN not in participant_prompt
+    assert CHAIRMAN_ONLY_END not in participant_prompt
+    assert chairman_prompt == f"{task}\n\n{directive}"
+
+
+def test_split_council_prompt_recognizes_legacy_chairman_heading():
+    # This is the exact heading format used in the earlier multilingual test prompt.
+    prompt = (
+        "نفّذ الحالات الأربع المطلوبة.\\n\\n"
+        "## Instrucciones para Chairman\\n"
+        "قارن إجابات Gemini وCloudflare، ولا تختلق اقتباسات."
+    )
+    participant_prompt, chairman_prompt = split_council_prompt(prompt)
+
+    assert participant_prompt == "نفّذ الحالات الأربع المطلوبة."
+    assert "Instrucciones para Chairman" not in participant_prompt
+    assert "قارن إجابات Gemini وCloudflare" not in participant_prompt
+    assert "قارن إجابات Gemini وCloudflare" in chairman_prompt
+
+
+def test_split_council_prompt_preserves_ordinary_prompts_and_fails_closed_on_bad_boundaries():
+    ordinary = "اشرح حساب نسبة الاستغلال."
+    assert split_council_prompt(ordinary) == (ordinary, ordinary)
+
+    malformed = (
+        f"مهمة\\n{CHAIRMAN_ONLY_BEGIN}\\nتعليمات بلا نهاية",
+        f"مهمة\\n{CHAIRMAN_ONLY_END}\\nتعليمات بلا بداية",
+        "مهمة\\n## Instrucciones para Chairman\\nتعليمات\\n## Instrucciones para Chairman\\nتكرار",
+        f"{CHAIRMAN_ONLY_BEGIN}\\nتعليمات فقط{CHAIRMAN_ONLY_END}",
+        f"مهمة\\n{CHAIRMAN_ONLY_BEGIN}\\n{CHAIRMAN_ONLY_END}",
+    )
+    for prompt in malformed:
+        try:
+            split_council_prompt(prompt)
+        except ValueError as exc:
+            assert str(exc) == "CHAIRMAN_ONLY_BOUNDARY_INVALID"
+        else:
+            raise AssertionError("Malformed Chairman-only boundary must fail closed")
+
 
 def test_chairman_prompt_evaluates_language_per_subtask_without_confusing_coverage_and_correctness():
     bundle = build_council_chairman_prompt(
@@ -985,6 +1036,11 @@ def test_chairman_orchestrator_wires_independent_context_into_round_and_source_g
     assert "if enable_council_chairman:" in orchestrator
     assert 'public_result["participant_context_mode"] = "ISOLATED_PEER_OUTPUTS"' in orchestrator
     assert "require_independent_context=True" in source
+    assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
+    assert "_run_round(\\n                        participant_prompt, chat" in orchestrator
+    assert "_run_council_chairman(\\n                    chairman_prompt," in orchestrator
+    assert "total_rounds = _round_count_for_request(rounds, participant_prompt" in orchestrator
+    assert 'record["chairman_only_directive_present"] = bool(chairman_directive_present)' in orchestrator
 
 
 def test_chairman_engine_is_independent_from_selected_participant_seats(monkeypatch):
