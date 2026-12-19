@@ -1246,7 +1246,7 @@ def _chairman_validation_diagnostics(
     return diagnostics
 
 
-def _audit_fixed_heat_rate_doubling(user_prompt: Any, source_texts: Any) -> list[dict]:
+def _audit_fixed_heat_rate_doubling(user_prompt: Any, source_texts: Any) -> tuple[bool, list[dict]]:
     """Conservatively reject a known false heat-balance conclusion for a recognized task.
 
     This is a narrow deterministic invariant, not a general physics or truth engine.
