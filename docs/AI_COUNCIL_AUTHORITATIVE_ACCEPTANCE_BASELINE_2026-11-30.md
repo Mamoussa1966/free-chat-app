@@ -14565,3 +14565,20 @@ Detailed acceptance is recorded in Issue #79 comment after this merge; the Issue
 - Runtime workflow's anonymous shell/identity probe remains independent of owner attestation. Require owner in-app evidence for exact SHA `7c6836ee0ce72ac8337aa5d89c6b40415888bc4a`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/match and `source_bundle_complete=true` before the next live Chairman Request.
 - Chairman mode continues to isolate participant outputs from peer-to-peer context. Chairman receives the successful participant responses separately after the participant phase. Do not relax this isolation; the Cloudflare-to-Groq receipt `source_output_in_target_payload=NO` in Request `24377c130e61483ab5b7e03b1db91f5a` is expected under this mode.
 
+
+## Post-merge exact Production acceptance update — PR #381 (2026-12-19)
+
+Production remains `7c6836ee0ce72ac8337aa5d89c6b40415888bc4a`.
+
+Completed post-merge checks on that exact Production commit:
+- AI Council CI `50535042881`: SUCCESS; two complete regression executions each `1532 passed / 3 skipped`; HOTFIX164.30 release identity PASS; release ZIP SHA sidecar and archive round-trip PASS.
+- Mobile UI acceptance `50535042843`: SUCCESS.
+- Voice virtual-microphone acceptance `50535042884`: SUCCESS.
+- HOTFIX164.17 per-Request Bridge proof `50535042830`: SUCCESS.
+- HOTFIX164.16 Bridge evidence closure `50535042851`: SUCCESS.
+- HOTFIX164.15 final closure `50535042852`: SUCCESS; publish-only subjob remains intentionally SKIPPED pending separate final-closure evidence.
+- Production release artifact from AI Council CI: `17328697123`, digest `sha256:d0b5a9cbfa2354a79c7ecde6385bc5c0d1c84677ad3ccd393215814b3a5187f7`.
+
+Still pending:
+- Runtime Identity workflow `50535042845` remains IN_PROGRESS at the Streamlit deployment wait / live Git HEAD and source-bundle verification step. Do not infer deployed Streamlit identity from successful CI or merge.
+- Require owner in-app Runtime Identity evidence for exact SHA `7c6836ee0ce72ac8337aa5d89c6b40415888bc4a`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/match and `source_bundle_complete=true` before sending the next live Chairman Request.
