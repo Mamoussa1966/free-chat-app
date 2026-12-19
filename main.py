@@ -3228,14 +3228,21 @@ def _durable_round_checkpoint(
 
 
 
-# Only provider/model pairs with an explicitly implemented and tested strict
-# JSON Schema transport may be used as a Chairman engine. This registry is
-# intentionally independent from the seats selected to answer the user prompt.
+# Only provider/model pairs with an implemented strict JSON Schema
+# transport may be used as a Chairman engine. Gemini candidates are intersected
+# with providers.GEMINI_ZERO_COST_MODEL_ALLOWLIST and re-attested at dispatch.
+# Google documents structured output for these Gemini 3 models; the runtime
+# Free-Tier gate remains mandatory for every attempted model.
 CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
     "groq_cloud": frozenset({"openai/gpt-oss-20b"}),
-    # One exact Gemini Standard Free Tier model is eligible for Chairman.
-    # Runtime cost gates still verify the owner Free attestation before dispatch.
-    "gemini": frozenset({"gemini-3.8-flash"}),
+    "gemini": frozenset({
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3-flash-preview",
+        "gemini-3.1-flash-lite",
+    }),
 }
 
 
@@ -3288,26 +3295,32 @@ def _safe_chairman_provider_error_fields(error: Any) -> dict:
 
 def _safe_chairman_provider_attempt_diagnostics(
     response: Any,
-    expected_model: str,
+    expected_models: str | tuple[str, ...] | list[str],
 ) -> list[dict]:
-    """Project one Chairman API attempt without raw provider text or credentials."""
+    """Project only allowlisted Gemini cascade attempts; never expose raw errors."""
     if not isinstance(response, dict):
         return []
     telemetry = response.get("attempt_telemetry")
     if not isinstance(telemetry, list):
         return []
-    provider_error_fields = _safe_chairman_provider_error_fields(response.get("error"))
+    candidates = (
+        (str(expected_models).strip(),)
+        if isinstance(expected_models, str)
+        else tuple(str(model).strip() for model in (expected_models or ()) if str(model).strip())
+    )
     safe_rows: list[dict] = []
-    # Chairman is contractually one model / one invocation / zero retries.
-    for row in telemetry[:1]:
+    for index, row in enumerate(telemetry[:10]):
         if not isinstance(row, dict):
             continue
+        model = str(row.get("model") or "").strip()
+        if model not in candidates:
+            continue
         try:
-            attempt = int(row.get("attempt") or 1)
+            attempt = int(row.get("attempt") or index + 1)
         except (TypeError, ValueError):
-            attempt = 1
+            attempt = index + 1
         if attempt < 1 or attempt > 10:
-            attempt = 1
+            continue
         status_code = row.get("transport_http_status_code")
         if not (isinstance(status_code, int) and not isinstance(status_code, bool) and 100 <= status_code <= 599):
             status_code = row.get("status_code")
@@ -3329,13 +3342,13 @@ def _safe_chairman_provider_attempt_diagnostics(
             failure_code = ""
         try:
             elapsed = float(row.get("execution_time", row.get("latency", 0.0)) or 0.0)
-            if not 0.0 <= elapsed <= 120.0:
+            if not 0.0 <= elapsed <= 180.0:
                 elapsed = 0.0
         except (TypeError, ValueError, OverflowError):
             elapsed = 0.0
         safe = {
             "attempt": attempt,
-            "model": str(expected_model or "")[:160],
+            "model": model,
             "http_status_code": status_code,
             "transport_attempt_status": transport,
             "classification": classification,
@@ -3343,10 +3356,8 @@ def _safe_chairman_provider_attempt_diagnostics(
             "execution_time_seconds": round(elapsed, 3),
             "retryable": bool(row.get("retryable", False)),
         }
-        # Prefer transport-projected identifiers. Parsing a sanitized error
-        # string is retained only for older stored attempts; its prose may have
-        # been truncated before the structured envelope could be decoded.
-        safe.update(provider_error_fields)
+        # Provider-specific identifiers are retained only when already projected
+        # into the sanitized attempt record. Never copy raw error bodies.
         for field in ("code", "type", "param"):
             value = str(row.get(f"provider_error_{field}") or "").strip()
             if (
@@ -3368,6 +3379,7 @@ def _safe_chairman_provider_attempt_diagnostics(
             safe["provider_error_failed_generation_sha256"] = failed_hash
         safe_rows.append(safe)
     return safe_rows
+
 
 
 def _run_council_chairman(
@@ -3425,14 +3437,16 @@ def _run_council_chairman(
         outcome["classification"] = "FREE_MODEL_NOT_APPROVED"
         return outcome
     configured_models = tuple(model_candidates.get(chair_key) or ())
-    selected_model = next(
-        (model for model in configured_models if model and model in approved_models),
-        "",
-    )
-    if not selected_model:
+    selected_models = tuple(dict.fromkeys(
+        model for model in configured_models if model and model in approved_models
+    ))
+    if chair_key != "gemini":
+        selected_models = selected_models[:1]
+    if not selected_models:
         outcome["status"] = "BLOCKED_NO_CURRENTLY_APPROVED_MODEL"
         outcome["classification"] = "FREE_MODEL_NOT_APPROVED"
         return outcome
+    selected_model = selected_models[0]
     credential = str(credentials.get(chair_key) or "").strip()
     if not credential:
         outcome["status"] = "BLOCKED_CREDENTIAL_MISSING"
@@ -3471,7 +3485,12 @@ def _run_council_chairman(
         "source_manifest": prompt_bundle["source_manifest"],
         "source_count": int(prompt_bundle["source_count"]),
         "distinct_seat_count": int(prompt_bundle["distinct_seat_count"]),
-        "call_contract": "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK",
+        "call_contract": (
+            "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+            if chair_key == "gemini"
+            else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+        ),
+        "configured_model_candidates": list(selected_models),
         "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
         "provider_schema_mode": (
             "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
@@ -3484,8 +3503,9 @@ def _run_council_chairman(
         for _, value in (bridge_controls or [])
         if str(value or "").strip()
     )
-    # Exactly one allowlisted candidate is passed to call_seat. The provider
-    # adapter itself is pinned to zero transport retries and cannot add a paid fallback.
+    # One Chairman dispatch is made. Gemini may advance only through the
+    # request-configured, verified-Free, strict-schema allowlist; call_seat has
+    # zero same-model transport retries and stops at quota/deadline gates.
     outcome["invocation_count"] = 1
     try:
         response = call_seat(
@@ -3496,7 +3516,7 @@ def _run_council_chairman(
             False,
             credential,
             attachments=[],
-            model_candidates=(selected_model,),
+            model_candidates=selected_models,
             deadline=deadline,
             request_id=str(request_id),
             forbidden_bridge_values=forbidden_values,
@@ -3527,9 +3547,11 @@ def _run_council_chairman(
     if response_status != "SUCCESS" or not str((response or {}).get("content") or "").strip():
         outcome["status"] = "FAILED"
         outcome["classification"] = str((response or {}).get("classification") or "CHAIRMAN_NO_RESPONSE")[:80]
+        outcome["attempted_models"] = attempted_models
+        outcome["attempt_count"] = len(attempted_models)
         outcome["provider_attempt_diagnostics"] = _safe_chairman_provider_attempt_diagnostics(
             response,
-            selected_model,
+            selected_models,
         )
         try:
             latency_ms = max(0, int(float((response or {}).get("latency") or 0.0) * 1000))
@@ -3537,11 +3559,14 @@ def _run_council_chairman(
         except (TypeError, ValueError, OverflowError):
             outcome["latency_ms"] = None
         return outcome
+    expected_attempt_prefix = list(selected_models[:len(attempted_models)])
     if (
-        executed_model != selected_model
-        or reported_model != selected_model
-        or (attempted_models and attempted_models != [selected_model])
-        or not _provider_identity_matches(chair_key, selected_model, reported_model)
+        not attempted_models
+        or attempted_models != expected_attempt_prefix
+        or attempted_models[-1] != executed_model
+        or executed_model not in selected_models
+        or reported_model != executed_model
+        or not _provider_identity_matches(chair_key, executed_model, reported_model)
     ):
         outcome["status"] = "IDENTITY_MISMATCH"
         outcome["classification"] = "CHAIRMAN_MODEL_IDENTITY_MISMATCH"
@@ -3580,11 +3605,24 @@ def _run_council_chairman(
         "invocation_count": 1,
         "provider": str(seat.name or seat.key)[:100],
         "seat_key": chair_key,
-        "model": selected_model,
+        "model": executed_model,
+        "configured_model": selected_model,
+        "configured_model_candidates": list(selected_models),
+        "attempted_models": attempted_models,
+        "attempt_count": len(attempted_models),
+        "cascade_position": selected_models.index(executed_model) + 1,
+        "provider_attempt_diagnostics": _safe_chairman_provider_attempt_diagnostics(
+            response,
+            selected_models,
+        ),
         "classification": str((response or {}).get("classification") or "SUCCESS")[:80],
         "latency_ms": latency_ms,
         "output_sha256": output_digest,
-        "call_contract": "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK",
+        "call_contract": (
+            "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+            if chair_key == "gemini"
+            else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+        ),
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
         "provider_output_mode": str(
             (response or {}).get("provider_output_mode")
