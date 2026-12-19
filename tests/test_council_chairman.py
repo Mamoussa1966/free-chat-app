@@ -3409,4 +3409,4 @@ Nombre d'hôtes utilisables : 254"""
     assert len(audit) == 1
     assert audit[0]["validator"] == "PYTHON_IPADDRESS"
     assert audit[0]["accuracy_assessment"] == "CORRECT"
-    assert "5/5" in audit[0]["detail"]
+    assert "All recognized subnet parameters match" in audit[0]["detail"]
