@@ -3238,7 +3238,6 @@ CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
     "groq_cloud": frozenset({
         "openai/gpt-oss-20b",
         "openai/gpt-oss-120b",
-        "qwen/qwen3.8-27b",
     }),
     "gemini": frozenset({
         "gemini-3.8-flash",
