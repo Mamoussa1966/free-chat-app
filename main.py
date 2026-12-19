@@ -3777,15 +3777,23 @@ def _saved_request_deterministic_audit(chat: dict, request_record: dict, chairma
             continue
         if not source_id or not seat_key or round_no <= 0:
             continue
-        result = next((
-            row for row in results
-            if isinstance(row, dict)
-            and str(row.get("request_id") or "").strip() == request_id
-            and str(row.get("seat") or "").strip() == seat_key
-            and int(row.get("round") or 0) == round_no
-            and str(row.get("status") or "").strip().upper() == "SUCCESS"
-            and str(row.get("content") or "").strip()
-        ), None)
+        result = None
+        for row in results:
+            if not isinstance(row, dict):
+                continue
+            try:
+                result_round = int(row.get("round") or 0)
+            except (TypeError, ValueError):
+                continue
+            if (
+                str(row.get("request_id") or "").strip() == request_id
+                and str(row.get("seat") or "").strip() == seat_key
+                and result_round == round_no
+                and str(row.get("status") or "").strip().upper() == "SUCCESS"
+                and str(row.get("content") or "").strip()
+            ):
+                result = row
+                break
         if isinstance(result, dict):
             source_texts[source_id] = str(result.get("content") or "")
     return audit_task_sources(user_prompt, manifest, source_texts)
