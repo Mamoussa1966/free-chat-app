@@ -3007,7 +3007,10 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
     assert result["provider_output_mode"] == "GEMINI_JSON_SCHEMA"
     assert result["reasoning_effort"] is None
     assert result["invocation_count"] == 1
-    assert result["call_contract"] == "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+    assert result["call_contract"] == "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+    assert result["configured_model_candidates"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
+    assert result["attempted_models"] == ["gemini-3.8-flash"]
+    assert result["attempt_count"] == 1
 
 
 def test_gemini_chairman_free_attestation_blocks_before_provider_call(monkeypatch):
@@ -3472,7 +3475,7 @@ def test_gemini_chairman_diagnostics_preserve_each_free_cascade_model_safely():
             "attempt_telemetry": [
                 {"attempt": 1, "model": "gemini-3.8-flash", "status_code": 503,
                  "transport_attempt_status": "HTTP_ERROR", "classification": "TRANSIENT_PROVIDER_ERROR",
-                 "failure_code": "transient_provider_error", "execution_time": 70.0},
+                 "failure_code": "transient_provider_error", "execution_time": 70.0, "retryable": True},
                 {"attempt": 2, "model": "gemini-3.7-flash", "status_code": 200,
                  "transport_attempt_status": "HTTP_RESPONSE_RECEIVED", "classification": "SUCCESS",
                  "failure_code": "", "execution_time": 18.0},
