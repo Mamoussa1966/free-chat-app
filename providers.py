@@ -128,6 +128,12 @@ CASCADE_MODEL_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 PROVIDER_SEAT_BUDGET_SECONDS = DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS
 DEFAULT_MAX_OUTPUT_TOKENS = 2400
 MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, 128, 4096)
+# The dedicated Cloudflare Free seat serves long-form participant analyses.
+# Keep its independent completion cap bounded by the application-wide validated maximum;
+# other providers retain the existing shared MAX_OUTPUT_TOKENS setting.
+CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS = _bounded_int_env(
+    "CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS", 4096, 128, 4096
+)
 
 # DeepSeek V4 defaults to thinking mode when omitted. The council is a fast
 # conversational room, so the dedicated DeepSeek adapter explicitly disables
@@ -1791,7 +1797,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": content}],
-            "max_completion_tokens": MAX_OUTPUT_TOKENS,
+            "max_completion_tokens": CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS,
             # GLM-4.7-Flash enables reasoning by default. This council seat
             # expects a user-facing answer in the bounded completion budget;
             # disable hidden reasoning so short answers are not starved of output.
