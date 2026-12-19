@@ -3853,7 +3853,30 @@ def _render_latest_council_chairman(chat: dict) -> None:
 
                 field_validation = chairman.get("field_validation")
                 field_validation = field_validation if isinstance(field_validation, dict) else {}
-                if field_validation.get("key_findings") is True:
+                validation_diagnostics = chairman.get("validation_diagnostics")
+                validation_diagnostics = validation_diagnostics if isinstance(validation_diagnostics, list) else []
+                validation_limitations = chairman.get("limitations")
+                validation_limitations = validation_limitations if isinstance(validation_limitations, list) else []
+                field_failure_messages = {
+                    "key_findings": "Key findings contain missing, mismatched or non-verbatim source evidence quotes.",
+                    "comparison_matrix": "Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
+                    "source_quality": "Source-quality assessment must cover every participant and quote incoherent text verbatim.",
+                }
+                def _partial_field_passed(field: str) -> bool:
+                    if field in field_validation:
+                        return field_validation.get(field) is True
+                    if any(isinstance(item, dict) and item.get("field") == field for item in validation_diagnostics):
+                        return False
+                    if field in field_failure_messages and field_failure_messages[field] in validation_limitations:
+                        return False
+                    if field in {"consensus_points", "disagreements"} and (
+                        "Every consensus/disagreement statement must cite at least two issued source IDs."
+                        in validation_limitations
+                    ):
+                        return False
+                    return True
+
+                if _partial_field_passed("key_findings"):
                     findings = chairman.get("key_findings") if isinstance(chairman.get("key_findings"), list) else []
                     if findings:
                         st.markdown("**نتائج اجتازت فحص الإسناد الحرفي — لا يثبت ذلك صحتها الواقعية**")
@@ -3870,7 +3893,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                                     st.caption(str(quote.get("source_id") or ""))
                                     st.markdown(f"> {quote.get('excerpt', '')}")
 
-                if field_validation.get("comparison_matrix") is True:
+                if _partial_field_passed("comparison_matrix"):
                     comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
                     if comparison_rows:
                         st.markdown("**مقارنات اجتازت فحص الاقتباس والإسناد — لا تثبت صحة الإجابات**")
@@ -3888,7 +3911,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                                 for excerpt in participant.get("evidence_quotes", []):
                                     st.markdown(f"> {excerpt}")
 
-                if field_validation.get("source_quality") is True:
+                if _partial_field_passed("source_quality"):
                     quality_rows = chairman.get("source_quality") if isinstance(chairman.get("source_quality"), list) else []
                     if quality_rows:
                         st.markdown("**تقييمات اتساق اجتازت فحص الإسناد — لا تقيس الصحة الواقعية**")
@@ -3901,7 +3924,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                                 st.markdown(f"> {excerpt}")
 
                 for key, title in (("consensus_points", "نقاط اتفاق اجتازت فحص الإسناد"), ("disagreements", "نقاط اختلاف اجتازت فحص الإسناد")):
-                    if field_validation.get(key) is True:
+                    if _partial_field_passed(key):
                         values = chairman.get(key) if isinstance(chairman.get(key), list) else []
                         if values:
                             st.markdown(f"**{title} — لا تثبت الصحة الواقعية**")
