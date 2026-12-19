@@ -105,7 +105,7 @@ MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 300.0
 # Chairman runs after participant execution and owns a finite, separate budget.
 # The one-call contract remains unchanged; no retries or provider fallback are added.
-CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 90.0
+CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 180.0
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
