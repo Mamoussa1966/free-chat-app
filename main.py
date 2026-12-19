@@ -9512,7 +9512,7 @@ def run_app() -> None:
                 if _chairman_engine_model_candidates(seat)
             ]
             enable_council_chairman = bool(st.checkbox(
-                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (طلب واحد مع انتقال مجاني عند الفشل)",
+                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (طلب واحد مع انتقال مجاني بين نماذج Gemini عند الفشل)",
                 value=False,
                 key=f"council_chairman_enabled_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
