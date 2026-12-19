@@ -3903,43 +3903,28 @@ def _render_latest_council_chairman(chat: dict) -> None:
         st.markdown(
             f"""
             <style>
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] p,
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] li,
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] span {{
+            .st-key-chairman-report p,
+            .st-key-chairman-report li,
+            .st-key-chairman-report span {{
                 color: {chairman_colors["text"]} !important;
             }}
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] h1,
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] h2,
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] h3,
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] h4,
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] strong,
-            .st-key-chairman-report [data-testid="stSubheader"] h3 {{
+            .st-key-chairman-report h1,
+            .st-key-chairman-report h2,
+            .st-key-chairman-report h3,
+            .st-key-chairman-report h4,
+            .st-key-chairman-report strong {{
                 color: {chairman_colors["blue"]} !important;
             }}
-            .st-key-chairman-report [data-testid="stCaptionContainer"],
-            .st-key-chairman-report [data-testid="stCaptionContainer"] p {{
-                color: {chairman_colors["blue"]} !important;
-                opacity: 1 !important;
-            }}
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] blockquote {{
+            .st-key-chairman-report blockquote {{
                 border-left: 4px solid {chairman_colors["green"]} !important;
                 background: {chairman_colors["green_bg"]} !important;
                 border-radius: 0.35rem;
                 padding: 0.45rem 0.85rem;
             }}
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] blockquote p {{
+            .st-key-chairman-report blockquote p {{
                 color: {chairman_colors["green"]} !important;
             }}
-            .st-key-chairman-report [data-testid="stAlert"] p {{
-                color: {chairman_colors["text"]} !important;
-                opacity: 1 !important;
-            }}
-            .st-key-chairman-report [data-testid="stExpander"] summary,
-            .st-key-chairman-report [data-testid="stExpander"] summary p {{
-                color: {chairman_colors["blue"]} !important;
-                opacity: 1 !important;
-            }}
-            .st-key-chairman-report [data-testid="stMarkdownContainer"] a {{
+            .st-key-chairman-report a {{
                 color: {chairman_colors["blue"]} !important;
             }}
             </style>
