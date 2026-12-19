@@ -147,6 +147,25 @@ def test_participant_prompt_grants_domain_analysis_mandate_without_privileged_ac
     assert "does not grant browsing, code execution, tool, account or secret access" in prompt
 
 
+def test_chairman_prompt_limit_preserves_bounded_sources_beyond_normal_user_limit():
+    seat = next(item for item in providers.get_seats() if item.key == "gemini")
+    long_payload = ("محتوى مصدر مشارك " * 1800) + "CHAIRMAN_FINAL_SOURCE_TAIL"
+    normal_prompt = providers._prompt(
+        long_payload, "", 1, seat=seat, model="gemini-3.8-flash"
+    )
+    chairman_prompt = providers._prompt(
+        long_payload,
+        "",
+        1,
+        seat=seat,
+        model="gemini-3.8-flash",
+        max_user_prompt_chars=providers.MAX_CHAIRMAN_USER_PROMPT_CHARS,
+    )
+    assert "CHAIRMAN_FINAL_SOURCE_TAIL" not in normal_prompt
+    assert "CHAIRMAN_FINAL_SOURCE_TAIL" in chairman_prompt
+    assert len(chairman_prompt) > len(normal_prompt)
+
+
 def test_chairman_panel_uses_high_contrast_blue_black_green_palette():
     source = Path(main.__file__).read_text(encoding="utf-8")
     start = source.index("def _render_latest_council_chairman(")
@@ -155,7 +174,9 @@ def test_chairman_panel_uses_high_contrast_blue_black_green_palette():
     assert 'key="chairman-report"' in panel
     for color in ("#1D4ED8", "#111827", "#166534", "#93C5FD", "#F1F5F9", "#86EFAC"):
         assert color in panel
-    assert "opacity: 1 !important" in panel
+    assert ".st-key-chairman-report p" in panel
+    assert ".st-key-chairman-report blockquote" in panel
+    assert "opacity: 1 !important" not in panel
     assert "border-left: 4px solid" in panel
 
 
