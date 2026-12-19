@@ -105,7 +105,7 @@ MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 300.0
 # Chairman runs after participant execution and must not inherit an already
 # exhausted request deadline. Its single Groq call remains strictly bounded.
-CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 45.0
+CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 90.0
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
