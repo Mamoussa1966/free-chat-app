@@ -14781,3 +14781,14 @@ The owner supplied the in-app Runtime Identity report after PR #381 deployment.
 - Strict `$0` policy remains unchanged: verified Free-tier models only; no Paid API fallback; no Local Engine.
 - No secret, key, billing tier, quota, account permission, Cloudflare setting, Streamlit hosting setting, or production data was edited.
 - No manual Streamlit Reboot was invoked.
+
+
+### Detailed post-merge regression and platform evidence — current Production SHA `59debfa...`
+
+- AI Council CI [50550306297](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306297): two full regression executions each recorded `1536 passed, 3 skipped`; `HOTFIX164.30_RELEASE_IDENTITY=PASS`; release ZIP sidecar verification and archive integrity passed. Candidate archive SHA-256: `8aa8e5f48250c8b4dfd6658bcde41ea9335688a5735558295c72281f2a4f67e3`; uploaded artifact ID `17334572897`; uploaded artifact digest `c88f5e39da2b92896af563eb707906f10ca96ae28e98b0b58458690a49f8ece4`.
+- HOTFIX164.15 [50550306281](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306281): two full regression executions each recorded `1536 passed, 3 skipped`; uploaded artifact ID `17334218756`, uploaded artifact ZIP digest `e370057fc38da17943b8665ca43e63ac2651614c5240418fd2773fc4c3796169`. Publish-only child job intentionally SKIPPED.
+- HOTFIX164.16 [50550306322](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306322): two full regression executions each recorded `1536 passed, 3 skipped`; release candidate SHA-256 `7ee12a3f6ab2ae9df84e22fbcc501715e2e161a3e144321ec031c6fb2dba4022`; artifact ID `17334304440`; uploaded ZIP digest `8a07a7a817bd4ad463d09df9f05cd056d40b1643aa3ea219a7173ecf15350f4b`.
+- HOTFIX164.17 [50550306344](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50550306344): two full regression executions each recorded `1536 passed, 3 skipped`; uploaded artifact ID `17334338366`; uploaded ZIP digest `0a17a1c9f04c8e4b8ee28a62980bd6f296a952bfe0e9d85efe9db27424491bda`.
+- Cloudflare Workers Build check [155977754227](https://dash.cloudflare.com/1171975142d29fc55425b752629bb8bd/workers/services/view/ai-council-cloudflare-canary/production/builds/7f9eb435-b34a-4b94-b3df-e87e8ce709ff): SUCCESS for the existing `ai-council-cloudflare-canary` service. This was an automatic build check; neither PR changes Cloudflare Worker source/configuration.
+- Supabase Preview check [155977879297](https://supabase.com/dashboard/project/wzhsilufajemyqtednie): SUCCESS. No Supabase Production schema, policies or data were changed.
+- Render check suite remained QUEUED at this checkpoint. The exact-SHA Streamlit live Runtime Identity workflow remains the authoritative deployment/source-bundle gate; it is not replaced by the successful CI or platform checks.
