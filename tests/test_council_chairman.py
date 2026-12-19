@@ -3016,6 +3016,7 @@ def test_gemini_structured_chairman_call_seat_reaches_official_transport_once(mo
     assert result["status"] == "SUCCESS"
     assert result["executed_model"] == "gemini-3.8-flash"
     assert result["attempted_models"] == ["gemini-3.8-flash"]
+    assert result["provider_output_mode"] == "GEMINI_JSON_SCHEMA"
     assert calls == [{
         "seat": "gemini",
         "model": "gemini-3.8-flash",
