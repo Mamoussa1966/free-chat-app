@@ -14078,3 +14078,30 @@ On exact PR head `2e390074907c1a19a2fd2eec16b7d3bc050c4f81`:
 - Read the newly visible PARTIAL draft and field-level diagnostics. Only then decide whether a further narrow parser/prompt correction is necessary.
 
 Strict $0 remains unchanged. No provider calls by CI, no paid fallback or Local Engine, no secrets/billing/permissions changes, no Cloudflare Worker/account or Supabase Production mutation, no Android/APK or Streamlit hosting/reboot changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
+
+
+---
+
+## 2026-12-19 — Owner-authenticated Runtime Identity PASS for PR #365 Production
+
+The owner supplied the current in-app Runtime Identity report after PR #365 merge:
+- Exact runtime checkout SHA and observed Git SHA: `4390986bb693fad7876c783c3db9014bf05452f8`.
+- Production branch: `gitops-v0.4-final`; source `git_rev_parse_HEAD`; `observed_git_commit_from_git=true`; `Runtime Match=True`.
+- HOTFIX123 Release Identity Gate: PASS; frozen provider identity remains `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- Streamlit process start: 2026-12-19 13:30:29 AST / 10:30:29 UTC; PID 245; source `linux_procfs`.
+- Runtime schema `ai-council-runtime-source-identity/v1`; source bundle contract `hotfix164.30-deployment-source-attestation/v1`; `source_bundle_complete=true`.
+- Runtime source bundle SHA-256: `bf3b74b1049aba337eef86a3a39af4e61a51441c06fe184bc452a57e8cfd2360`.
+- Public probe schema `ai-council-public-runtime-identity/v1`; result PASS; `public_runtime_probe_matches_runtime_attestation=true`.
+- Public probe module SHA-256: `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`; source bundle SHA-256: `8553786ee9a5c4b7b63e87e128b13e373f6761f4e898ade2b8d02825075798ca`.
+- `runtime_commit_display_matches_attestation=true`; UI revision `council-main-room-v4-20261216`.
+- V26.3 authoritative conversation persistence and Message→Request→Round chain remain reported as preserved; HOTFIX145 Core preserved.
+
+This owner-authenticated report closes the deployed Runtime Identity gate for exact Production SHA `4390986bb693fad7876c783c3db9014bf05452f8`. It supersedes the earlier cutoff note that the anonymous Runtime workflow was waiting; the in-app owner attestation is the controlling evidence. Any anonymous workflow retrieval delay remains a retrieval limitation only and is not evidence of runtime mismatch.
+
+### Next action — inspect existing saved Request, do not execute a new one
+- Reload the existing conversation containing Request `02a30547c3b74de5bff958b1875b8c89`.
+- Inspect the newly rendered `الخلاصة النهائية لرئيس المجلس` panel, including the explicitly marked PARTIAL draft and field-level diagnostics.
+- Preserve exact source excerpts, source IDs, diagnostics and any status. Do not create a new Request or invoke Gemini, Cloudflare or Groq merely to render the saved result.
+- If the saved record still does not display a Chairman section after a page refresh, capture the visible result and safe Chairman status/diagnostics; do not repeat provider execution.
+
+No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflare Worker/account or Supabase Production mutation, Android/APK or Streamlit reboot occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
