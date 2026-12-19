@@ -54,3 +54,21 @@ No provider inference/API call was made by CI. No credentials, secrets, billing,
 ## Next gate
 
 Await workflow `50512493946` to prove exact deployed Streamlit Runtime Identity for `cacfccec9e9805974f3fbca708956bd1c6f48c0d`. Then the owner can run one fresh, single-round acceptance Request with Groq Cloud and Cloudflare Workers AI as participants and Gemini `gemini-3.8-flash` as Chairman; Advanced Context Bridge OFF. Do not replay prior Request IDs.
+
+
+## Owner-supplied live Production Runtime Identity — PASS (2026-12-19 16:53 UTC)
+
+The owner supplied a fresh in-app Runtime source identity report after PR #375 was merged. It exactly attests the new Production SHA:
+- Runtime checkout / `git_rev_parse_HEAD`: `cacfccec9e9805974f3fbca708956bd1c6f48c0d`.
+- Production branch target: `gitops-v0.4-final`; current Production HEAD matches.
+- `observed_git_commit_from_git=true`; `runtime_commit_display_matches_attestation=true`; `public_runtime_probe_matches_runtime_attestation=true`.
+- `Runtime Match=True`; `source_bundle_complete=true`.
+- `HOTFIX123 Release Identity Gate: PASS`; Frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- V26.3 authoritative Conversation Persistence and HOTFIX145 Core were reported preserved.
+- Public probe schema `ai-council-public-runtime-identity/v1`, result `PASS`; module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; source-bundle SHA-256 `1f54158c3e5dfa310346dae55eca02f7f8a4f5898486fd768bd84a8d05cba3be`.
+- Runtime source bundle contract `hotfix164.30-deployment-source-attestation/v1`; bundle SHA-256 `07a61e970ab1a6b8053c17230ed5f42db431f267ed2c5b0f3f24dbc62e344cee`.
+- Runtime process started `2026-12-19 19:52:28 AST`; source-identity probe execution `2026-12-19T16:53:20.005Z`.
+
+**Evidence distinction:** automated push Runtime Identity workflow `50512493946` ended FAILURE. The owner-supplied in-app report above is a separate direct runtime attestation and is accepted as the current live owner evidence because it records the exact expected Production SHA, `git_rev_parse_HEAD`, complete source bundle, HOTFIX123 PASS and public probe/attestation match. Do not misstate the GitHub workflow as successful.
+
+**Next:** one fresh single-round Chairman acceptance Request is now authorized by the live identity evidence: Groq Cloud + Cloudflare Workers AI participants; Gemini `gemini-3.8-flash` Chairman only; Advanced Context Bridge OFF; no extra Chairman-only user prompt block; no replay of earlier Request IDs.
