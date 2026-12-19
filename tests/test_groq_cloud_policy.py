@@ -169,7 +169,7 @@ def test_groq_rate_limit_stops_without_retry_or_model_fallback(monkeypatch):
     ) as call:
         result = providers.call_seat(
             seat, "safe local test", "", 1, False, API_KEY,
-            model_candidates=(MODEL,),
+            model_candidates=(MODEL, "openai/gpt-oss-120b", "qwen/qwen3.8-27b"),
         )
     assert call.call_count == 1
     assert result["status"] == "FAILED"
