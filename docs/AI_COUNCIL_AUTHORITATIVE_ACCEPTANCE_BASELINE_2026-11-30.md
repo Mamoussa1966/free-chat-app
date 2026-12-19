@@ -13918,3 +13918,15 @@ Strict $0 preserved. No provider inference/API calls by assistant or CI; no paid
 - Hosted Streamlit Runtime Identity `50463945409` remains IN PROGRESS at this addendum cutoff. The prior owner report for `ddc2ed77b6e9da1b1a9bca0d362d70be53e7f8e0` does not attest the new SHA. No new provider Request or Streamlit reboot is permitted/required before exact identity is proven.
 - Strict $0 and G9 CLOSED — PASS WITH RECORDED RESIDUALS remain unchanged. No secrets, billing, permission, Cloudflare Worker/account, Supabase Production DB/Auth/RLS/data, Android/APK, or Streamlit hosting/account mutation.
 - Detailed report: `evidence/continuation/20261219-pr360-multilingual-chairman-correction.md`.
+
+---
+
+### Runtime Identity follow-up — 2026-12-19
+
+- Post-merge workflow `50463945409` on exact Production SHA `d02f1bcab3d38512608b8493d28b0f43196ee8e3` completed FAILURE at 2026-12-19 08:22:55Z.
+- Public health check returned HTTP 200 / `ok`.
+- The anonymous Playwright probe made 19 attempts but could not read the public `ai-council-public-runtime-identity/v1` payload; the last failure type was `TimeoutError`.
+- Reported `runtime_commit=NOT_PROVEN`, `main_room_ui_revision=NOT_PROVEN`, `source_bundle_complete=false`, probe module digest `NOT_PROVEN`; no runtime match is claimed.
+- This is a failure to obtain anonymous public identity evidence, not evidence of an application regression or proof that the hosted app still serves the previous SHA. The prior authenticated owner report is for `ddc2ed77...` and cannot attest the new merge SHA.
+- Next and only required deployment proof: one fresh owner-authenticated in-app Runtime Identity report for exact SHA `d02f1bcab3d38512608b8493d28b0f43196ee8e3`, copied through the existing Advanced sidebar report control. Require `git_rev_parse_HEAD`, matching observed Git SHA, `source_bundle_complete=true`, valid source-bundle/public-probe SHA-256 digests, probe PASS/match, and current `main_room_ui_revision`. No secrets or environment values are needed.
+- Do not reboot Streamlit, change hosting settings, or submit another provider Request before exact identity is proven.
