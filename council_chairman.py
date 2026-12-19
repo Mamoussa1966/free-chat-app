@@ -1750,7 +1750,7 @@ def parse_council_chairman_output(
     )
     if downgraded_coverage_count:
         result["limitations"].append(
-            f"{downgraded_coverage_count} comparison entries were reconciled against exact user-requested case headings and source-local text; their correctness and language compliance remain UNVERIFIED/UNCLEAR."
+            f"{downgraded_coverage_count} comparison entries were reconciled against exact user-requested case headings and source-local text; heading presence alone does not establish correctness or language compliance."
         )
         result["limitations"].append(
             "Possible topic mentions labeled NOT_ADDRESSED that lack a matching numbered case heading are conservatively downgraded to UNCLEAR; no absence conclusion is accepted."
