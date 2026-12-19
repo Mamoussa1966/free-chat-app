@@ -19,6 +19,7 @@ from council_chairman import (
     CHAIRMAN_ONLY_END,
 )
 import providers
+from council_deterministic_audit import audit_task_sources
 
 
 REQUEST_ID = "chairman-request-123456"
@@ -2438,3 +2439,181 @@ def test_chairman_source_window_preserves_late_multilingual_cases():
     assert bundle["source_manifest"][0]["content_chars"] > 4_000
     assert "TAIL_SENTINEL" in bundle["source_validation_texts"]["source-1"]
     assert "TAIL_SENTINEL" in bundle["prompt"]
+
+
+def test_saved_request_is_reaudited_locally_without_provider_execution():
+    prompt = (
+        "Caso 4 — Interés simple y compuesto (español)\n"
+        "Una inversión inicial es de 4.800 unidades monetarias, "
+        "con una tasa anual del 4,25 % durante 3 años.\n"
+        "INSTRUCCIONES DE EVALUACIÓN DEL COUNCIL\n"
+        "Compara los resultados de cada fuente."
+    )
+    gemini_answer = (
+        "Caso 4 — Interés simple y compuesto (español)\n"
+        "Monto final compuesto: 5441,59\n"
+        "Interés compuesto total: 641,59\n"
+        "Interés simple total: 612,00\n"
+        "Monto final simple: 5412,00\n"
+        "Diferencia: 29,59"
+    )
+    chat = {
+        "messages": [{
+            "id": "message-1", "role": "user", "request_id": "request-1",
+            "content": prompt,
+        }],
+    }
+    request_record = {
+        "request_id": "request-1",
+        "message_id": "message-1",
+        "results": [
+            {
+                "request_id": "request-1", "seat": "gemini", "round": 1,
+                "status": "SUCCESS", "content": gemini_answer,
+            },
+            {
+                "request_id": "request-1", "seat": "cloudflare_workers_ai", "round": 1,
+                "status": "SUCCESS", "content": "No substantive case response was produced.",
+            },
+        ],
+    }
+    chairman = {
+        "source_manifest": [
+            {"source_id": "source-1", "seat_key": "gemini", "round": 1, "provider": "Gemini"},
+            {"source_id": "source-2", "seat_key": "cloudflare_workers_ai", "round": 1, "provider": "Cloudflare Workers AI"},
+        ],
+    }
+
+    audit = main._saved_request_deterministic_audit(chat, request_record, chairman)
+    assert [row["accuracy_assessment"] for row in audit] == ["INCORRECT", "UNVERIFIED"]
+    assert [row["coverage"] for row in audit] == ["ADDRESSED", "UNCLEAR"]
+    assert "expected 5438.38; observed 5441.59" in audit[0]["detail"]
+    assert audit[1]["validator"] == "CASE_SECTION_NOT_FOUND"
+
+
+def test_deterministic_python_copy_audit_validates_nested_mutation_and_identity():
+    prompt = """Case 2 — Python shallow copy vs deep copy (English)
+Analyze this Python code:
+import copy
+original = {"items": [1, 2], "meta": {"active": True}}
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+shallow["items"].append(3)
+shallow["meta"]["active"] = False
+Explain the final values and object identities."""
+    source = """Case 2 — Python shallow copy vs deep copy (English)
+original: {'items': [1, 2, 3], 'meta': {'active': False}}
+shallow: {'items': [1, 2, 3], 'meta': {'active': False}}
+deep: {'items': [1, 2], 'meta': {'active': True}}
+shallow is original: False
+shallow["items"] is original["items"]: True
+deep["items"] is original["items"]: False"""
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["validator"] == "PYTHON_COPY_SEMANTICS"
+    assert audit[0]["accuracy_assessment"] == "CORRECT"
+
+
+def test_deterministic_python_copy_audit_flags_wrong_shallow_identity():
+    prompt = """Case 2 — Python shallow copy vs deep copy (English)
+import copy
+original = {"items": [1, 2], "meta": {"active": True}}
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+shallow["items"].append(3)
+shallow["meta"]["active"] = False"""
+    source = """Case 2 — Python shallow copy vs deep copy (English)
+original: {'items': [1, 2, 3], 'meta': {'active': False}}
+shallow: {'items': [1, 2, 3], 'meta': {'active': False}}
+deep: {'items': [1, 2], 'meta': {'active': True}}
+shallow is original: True
+shallow["items"] is original["items"]: True
+deep["items"] is original["items"]: False"""
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["accuracy_assessment"] == "INCORRECT"
+    assert "shallow_is_original" in audit[0]["detail"]
+
+
+def test_split_council_prompt_recognizes_spanish_council_evaluation_heading():
+    task = "Caso 1 — Cálculos de transporte\nResuelve los cuatro casos."
+    directive = "INSTRUCCIONES DE EVALUACIÓN DEL COUNCIL\nEvalúa las respuestas y cita fuentes."
+    participant_prompt, chairman_prompt = split_council_prompt(task + "\n\n" + directive)
+
+    assert "INSTRUCCIONES DE EVALUACIÓN DEL COUNCIL" not in participant_prompt
+    assert "Evalúa las respuestas" not in participant_prompt
+    assert "Evalúa las respuestas" in chairman_prompt
+    assert participant_prompt == task
+
+
+def test_deterministic_interest_audit_catches_gemini_compound_amount_error():
+    prompt = (
+        "Caso 4 — Interés simple y compuesto (español)\n"
+        "Una inversión inicial es de 4.800 unidades monetarias, "
+        "con una tasa anual del 4,25 % durante 3 años."
+    )
+    source = (
+        "Caso 4 — Interés simple y compuesto (español)\n"
+        "Monto final compuesto:\n4800(1+0,0425)^3=5441,59\n"
+        "Interés compuesto total:\n5441,59-4800=641,59\n"
+        "Interés simple total:\n4800*0,0425*3=612,00\n"
+        "Monto final simple:\n4800+612=5412,00\n"
+        "Diferencia:\n641,59-612=29,59"
+    )
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["accuracy_assessment"] == "INCORRECT"
+    assert "expected 5438.38; observed 5441.59" in audit[0]["detail"]
+
+
+def test_deterministic_interest_audit_accepts_correct_compound_and_simple_values():
+    prompt = (
+        "Caso 4 — Interés simple y compuesto (español)\n"
+        "Una inversión inicial es de 4.800 unidades monetarias, "
+        "con una tasa anual del 4,25 % durante 3 años."
+    )
+    source = (
+        "Caso 4 — Interés simple y compuesto (español)\n"
+        "Monto final compuesto: 5438,38\n"
+        "Interés compuesto total: 638,38\n"
+        "Interés simple total: 612,00\n"
+        "Monto final simple: 5412,00\n"
+        "Diferencia: 26,38"
+    )
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["accuracy_assessment"] == "CORRECT"
+
+
+def test_deterministic_ipv4_audit_catches_wrong_network_and_broadcast():
+    prompt = (
+        "Cas 3 — Plan d’adressage IPv4 (français)\n"
+        "On vous donne le réseau IPv4 suivant : 172.16.45.96/28."
+    )
+    source = (
+        "Cas 3 — Plan d’adressage IPv4 (français)\n"
+        "Masque : 255.255.255.240\n"
+        "Adresse réseau : 172.16.45.80\n"
+        "Adresse de diffusion : 172.16.45.95\n"
+        "Première adresse hôte : 172.16.45.81\n"
+        "Dernière adresse hôte : 172.16.45.94\n"
+        "Nombre total d'adresses : 16\n"
+        "Nombre d'adresses hôtes utilisables : 14"
+    )
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["accuracy_assessment"] == "INCORRECT"
+    assert "network_address: expected 172.16.45.96; observed 172.16.45.80" in audit[0]["detail"]
+
+
+def test_deterministic_truck_audit_checks_all_five_outputs():
+    prompt = (
+        "الحالة 1 — حسابات نقل حمولة (العربية)\n"
+        "شركة نقل لديها حمولة وزنها الإجمالي 18.75 طن متري. "
+        "الحمولة القصوى المسموح بها لكل شاحنة هي 4.2 طن متري."
+    )
+    source = (
+        "الحالة 1 — حسابات نقل حمولة (العربية)\n"
+        "أقل عدد من الشاحنات: 5 شاحنات\n"
+        "حمولة الشاحنة الأخيرة: 1.95 طن\n"
+        "إجمالي السعة المتاحة: 21 طن\n"
+        "السعة غير المستغلة: 2.25 طن\n"
+        "نسبة استغلال السعة: 89.29%"
+    )
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["accuracy_assessment"] == "CORRECT"

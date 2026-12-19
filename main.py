@@ -33,6 +33,7 @@ from council_evidence_tools import (
 )
 from council_source_verification import verify_source_claim
 from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_REASONING_EFFORT)
+from council_deterministic_audit import audit_task_sources
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -3711,10 +3712,12 @@ def _render_chairman_partial_diagnostics(chairman: dict) -> None:
 
 def _chairman_comparison_assessment_label(participant: dict) -> str:
     """Render Chairman's non-independent accuracy and requested-language assessments."""
+    local_audit = participant.get("accuracy_assessment_basis") == "LOCAL_DETERMINISTIC_AUDIT"
+    accuracy_source = "تحقق برمجي مستقل" if local_audit else "تقييم Chairman"
     accuracy_labels = {
-        "CORRECT": "متوافق مع المعطيات (تقييم Chairman)",
-        "PARTIALLY_CORRECT": "صحيح جزئيًا (تقييم Chairman)",
-        "INCORRECT": "يتعارض مع المعطيات (تقييم Chairman)",
+        "CORRECT": f"متوافق مع المعطيات ({accuracy_source})",
+        "PARTIALLY_CORRECT": f"صحيح جزئيًا ({accuracy_source})",
+        "INCORRECT": f"يتعارض مع المعطيات ({accuracy_source})",
         "UNVERIFIED": "الدقة غير محسومة",
     }
     language_labels = {
@@ -3730,6 +3733,70 @@ def _chairman_comparison_assessment_label(participant: dict) -> str:
         f"اللغة: {language_labels.get(language, 'غير مسجلة في السجل السابق')}"
     )
 
+
+
+
+def _saved_request_deterministic_audit(chat: dict, request_record: dict, chairman: dict) -> list[dict]:
+    """Re-audit already persisted participant text locally; never dispatches a provider."""
+    request_id = str(request_record.get("request_id") or "").strip()
+    message_id = str(request_record.get("message_id") or "").strip()
+    if not request_id:
+        return []
+    messages = chat.get("messages") if isinstance(chat, dict) else None
+    messages = messages if isinstance(messages, list) else []
+    user_prompt = ""
+    for message in messages:
+        if not isinstance(message, dict) or str(message.get("role") or "").lower() != "user":
+            continue
+        if str(message.get("request_id") or "").strip() != request_id:
+            continue
+        if message_id and str(message.get("id") or message.get("message_id") or "").strip() != message_id:
+            continue
+        user_prompt = str(message.get("content") or "")
+        if user_prompt:
+            break
+    if not user_prompt:
+        return []
+
+    results = request_record.get("results")
+    results = results if isinstance(results, list) else []
+    manifest = chairman.get("source_manifest")
+    manifest = manifest if isinstance(manifest, list) else []
+    if not results or not manifest:
+        return []
+
+    source_texts: dict[str, str] = {}
+    for source in manifest:
+        if not isinstance(source, dict):
+            continue
+        source_id = str(source.get("source_id") or "").strip()
+        seat_key = str(source.get("seat_key") or "").strip()
+        try:
+            round_no = int(source.get("round") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not source_id or not seat_key or round_no <= 0:
+            continue
+        result = None
+        for row in results:
+            if not isinstance(row, dict):
+                continue
+            try:
+                result_round = int(row.get("round") or 0)
+            except (TypeError, ValueError):
+                continue
+            if (
+                str(row.get("request_id") or "").strip() == request_id
+                and str(row.get("seat") or "").strip() == seat_key
+                and result_round == round_no
+                and str(row.get("status") or "").strip().upper() == "SUCCESS"
+                and str(row.get("content") or "").strip()
+            ):
+                result = row
+                break
+        if isinstance(result, dict):
+            source_texts[source_id] = str(result.get("content") or "")
+    return audit_task_sources(user_prompt, manifest, source_texts)
 
 def _render_latest_council_chairman(chat: dict) -> None:
     """Render only the latest saved Request's chairman result; no provider or storage I/O."""
@@ -3753,6 +3820,30 @@ def _render_latest_council_chairman(chat: dict) -> None:
             f"المقعد: {str(chairman.get('provider') or chairman.get('seat_key') or 'غير محدد')} · "
             f"النموذج: {str(chairman.get('model') or 'غير متاح')}"
         )
+        deterministic_audit = chairman.get("deterministic_accuracy_audit")
+        deterministic_audit = deterministic_audit if isinstance(deterministic_audit, list) else []
+        if not deterministic_audit:
+            deterministic_audit = _saved_request_deterministic_audit(chat, latest, chairman)
+        if deterministic_audit:
+            manifest_rows = chairman.get("source_manifest")
+            manifest_rows = manifest_rows if isinstance(manifest_rows, list) else []
+            audit_source_labels = {
+                str(item.get("source_id") or ""): str(item.get("provider") or item.get("seat_key") or "")
+                for item in manifest_rows if isinstance(item, dict)
+            }
+            st.markdown("**التحقق البرمجي المستقل للحالات المدعومة**")
+            for item in deterministic_audit:
+                if not isinstance(item, dict):
+                    continue
+                source_id = str(item.get("source_id") or "")
+                source_label = audit_source_labels.get(source_id, source_id)
+                audit_status = str(item.get("accuracy_assessment") or "UNVERIFIED")
+                st.caption(
+                    f"الحالة {item.get('case_number', '?')} · {source_label} · "
+                    f"التغطية: {item.get('coverage', 'UNCLEAR')} · الدقة: {audit_status} · "
+                    f"{item.get('validator', 'غير محدد')}"
+                )
+                st.write(str(item.get("detail") or "لا يوجد تفصيل إضافي."))
         if status == "READY":
             st.caption(
                 f"المجال: {chairman.get('domain') or 'غير محدد'} · "
@@ -3792,7 +3883,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
             comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
             if comparison_rows:
                 st.markdown("**المقارنة المسندة بين المشاركين**")
-                st.caption("تقييم الدقة واللغة أدناه صادر عن Chairman، وليس تحققًا مستقلًا من صحة الوقائع.")
+                st.caption("تقييم اللغة وتقييم Chairman يظلان أحكامًا نموذجية؛ أي دقة موسومة «تحقق برمجي مستقل» مصدرها قواعد محلية محددة فقط.")
                 for row in comparison_rows:
                     if not isinstance(row, dict):
                         continue
@@ -6822,8 +6913,8 @@ def _build_runtime_diagnostics_payload(
         ),
         "public_runtime_probe_matches_runtime_attestation": probe_identity_verified,
         "public_runtime_probe_module_sha256": probe_module_sha256,
-        # This is the probe's combined HOTFIX164.30 + probe-module fingerprint;
-        # source_bundle_sha256 above intentionally keeps its existing HOTFIX164.30 meaning.
+        # This is the probe's combined HOTFIX164.30 + probe-module + loaded
+        # Council-logic fingerprint; the legacy source_bundle_sha256 retains its original meaning.
         "public_runtime_probe_source_bundle_sha256": probe_source_bundle_sha256,
         "app_script_execution_started_at_utc": (
             str(attestation.get("app_script_execution_started_at_utc") or "").strip()
