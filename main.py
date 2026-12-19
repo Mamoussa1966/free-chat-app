@@ -3511,7 +3511,8 @@ def _run_council_chairman(
     )
     # One Chairman dispatch is made. Gemini may advance only through the
     # request-configured, verified-Free, strict-schema allowlist; call_seat has
-    # zero same-model transport retries and stops at quota/deadline gates.
+    # zero same-model transport retries and applies the existing cascade and
+    # overall-deadline policy to every candidate attempt.
     outcome["invocation_count"] = 1
     try:
         response = call_seat(
