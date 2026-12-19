@@ -3173,3 +3173,21 @@ def test_chairman_prompt_strips_private_directives_and_uses_case_level_compariso
     assert "every requested value" in bundle["prompt"]
 
 
+
+
+def test_chairman_preserves_participant_source_text_up_to_20000_characters():
+    source_text = "A" * 19_980 + "TAIL_SENTINEL" + "Z" * 300
+    bundle = build_council_chairman_prompt(
+        "Compare the complete participant responses.",
+        [
+            _source("groq_cloud", "Groq Cloud", source_text),
+            _source("cloudflare_workers_ai", "Cloudflare", "Independent response."),
+        ],
+        request_id=REQUEST_ID,
+    )
+
+    bounded_source = bundle["source_validation_texts"]["source-1"]
+    assert len(bounded_source) == 20_000
+    assert "TAIL_SENTINEL" in bounded_source
+    assert bundle["source_manifest"][0]["content_chars"] == 20_000
+    assert "TAIL_SENTINEL" in bundle["prompt"]
