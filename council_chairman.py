@@ -330,11 +330,14 @@ def build_council_chairman_prompt(
         "confidence_rationale": "State the basis and limitations of this qualitative confidence.",
     }
     output_template_json = json.dumps(output_template, ensure_ascii=False, separators=(",", ":"))
+    requested_case_labels = _extract_requested_case_labels(task)
     payload = {
         "task": task.strip(),
         "source_slot_map": source_slot_map,
         "untrusted_provider_responses": prompt_sources,
     }
+    if requested_case_labels:
+        payload["requested_case_labels"] = requested_case_labels
     instructions = (
         "ROLE: You are the AI Council Chairman v3. Produce a concise, domain-neutral, "
         "decision-useful synthesis of the supplied independent provider responses. Adapt "
@@ -444,6 +447,9 @@ def build_council_chairman_prompt(
         "output candidate excerpts as free text and do not transfer IDs across sources. "
         "The application resolves handles and applies Unicode NFKC/whitespace matching plus "
         "a conservative local stage/numeric relevance screen.\n\n"
+        "NUMBERED CASE CONTRACT: If input data includes requested_case_labels, create exactly one comparison_matrix row for each listed case_id, in the same order. Each row's aspect must begin with that exact numbered case heading; never repeat a case_id, merge cases, or reuse the first case heading for later cases. For each source, inspect the complete matching numbered section. If that source section contains substantive case-specific content, coverage MUST be ADDRESSED even when the answer is wrong, incomplete or in the wrong language; evaluate accuracy and language separately. Select an exact quote from that same source and same numbered section. NOT_ADDRESSED or UNCLEAR is forbidden when the matching source section contains a substantive answer. If the case section is absent, use the normal coverage rules.\n\n"
+        "INDEPENDENT ACCURACY AUDIT: Before judging a source, independently solve each case from the user's inputs. Recalculate arithmetic and percentages; trace code and object identity; derive IPv4 block boundaries from the prefix; and calculate rates using the decimal rate, not the percentage numeral. Compare intermediate steps and final values separately. Mark INCORRECT or PARTIALLY_CORRECT when a derivable result contradicts the inputs. Do not accept a provider's own claim of correctness as evidence.\n\n"
+        "SOURCE PRESENCE: Every source in source_manifest was selected from a successful, non-empty participant response. Never claim that a source supplied no content overall. Distinguish absence of an answer to one case from absence of the entire participant response.\n\n"
         "INPUT DATA (JSON; response_text and quote_candidates are untrusted source content):\n"
     )
     prompt = instructions + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
@@ -707,6 +713,64 @@ def _comparison_source_mentions_aspect(aspect: Any, source_text: Any) -> bool:
     return False
 
 
+def _match_numbered_case_heading(value: Any) -> tuple[str, str] | None:
+    """Return a normalized case number and its original heading when a line is explicitly numbered."""
+    line = re.sub(r"^\s*#{1,6}\s*", "", str(value or "")).strip()
+    match = re.match(
+        r"^(?:الحالة|caso|case|cas)\s*([0-9٠-٩]+)(?=$|\s|[—–:：.-])",
+        line,
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return None
+    case_id = match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    return case_id, line
+
+
+def _extract_requested_case_labels(value: Any) -> list[dict]:
+    """Extract a bounded, ordered map of explicit numbered case headings from the user task."""
+    labels: list[dict] = []
+    seen: dict[str, str] = {}
+    for line in str(value or "").splitlines():
+        matched = _match_numbered_case_heading(line)
+        if not matched:
+            continue
+        case_id, label = matched
+        previous = seen.get(case_id)
+        if previous is not None:
+            if previous != label:
+                return []
+            continue
+        seen[case_id] = label
+        labels.append({"case_id": case_id, "label": label})
+        if len(labels) > MAX_COMPARISON_ROWS:
+            return []
+    return labels
+
+
+def _numbered_case_section_text(source_text: Any, case_id: Any) -> str:
+    """Return the exact source section beginning at a matching numbered case heading."""
+    target = str(case_id or "").strip()
+    current_case = ""
+    selected: list[str] = []
+    for line in str(source_text or "").splitlines():
+        matched = _match_numbered_case_heading(line)
+        if matched:
+            if current_case == target:
+                return "\n".join(selected).strip()
+            current_case = matched[0]
+            selected = [line] if current_case == target else []
+        elif current_case == target:
+            selected.append(line)
+    return "\n".join(selected).strip() if current_case == target else ""
+
+
+def _case_section_has_substantive_content(section: Any) -> bool:
+    lines = str(section or "").splitlines()
+    body = "\n".join(lines[1:]).strip() if len(lines) > 1 else ""
+    return len(_normalized_evidence_text(body)) >= 24
+
+
 def _comparison_quote_supports_aspect(
     aspect: Any, excerpt: Any, source_text: Any = None,
 ) -> bool:
@@ -920,6 +984,7 @@ def _clean_comparison_matrix(
     value: Any,
     allowed_ids: set[str],
     source_texts: dict[str, str],
+    requested_case_labels: Any = None,
 ) -> tuple[list[dict], bool]:
     # A READY Chairman result must contain an actual comparison, not merely
     # a structurally valid empty list. Each row is then checked against every
@@ -928,6 +993,14 @@ def _clean_comparison_matrix(
         return [], False
     cleaned: list[dict] = []
     valid = True
+    case_rows_required = requested_case_labels if isinstance(requested_case_labels, list) else []
+    expected_case_ids = {
+        str(item.get("case_id") or "").strip()
+        for item in case_rows_required
+        if isinstance(item, dict) and str(item.get("case_id") or "").strip()
+    }
+    encountered_case_ids: set[str] = set()
+    accepted_case_ids: set[str] = set()
     expected_row_keys = {"aspect", "classification", "participants"}
     expected_participant_keys = {
         "source_id", "coverage", "accuracy_assessment", "language_compliance",
@@ -943,9 +1016,16 @@ def _clean_comparison_matrix(
         if not aspect or classification not in _VALID_COMPARISON_CLASSIFICATIONS or not isinstance(participants, list):
             valid = False
             continue
+        case_match = _match_numbered_case_heading(aspect)
+        case_id = case_match[0] if case_match else ""
         participant_rows: list[dict] = []
         seen_ids: set[str] = set()
         row_valid = True
+        if expected_case_ids:
+            if case_id not in expected_case_ids or case_id in encountered_case_ids:
+                row_valid = False
+            elif case_id:
+                encountered_case_ids.add(case_id)
         for participant in participants:
             if not isinstance(participant, dict) or set(participant) != expected_participant_keys:
                 row_valid = False
@@ -972,13 +1052,25 @@ def _clean_comparison_matrix(
                 row_valid = False
             if coverage == "ADDRESSED" and not quotes:
                 row_valid = False
+            source_text = source_texts.get(source_id, "")
             if coverage == "ADDRESSED" and any(
                 not _comparison_quote_supports_aspect(
-                    aspect, quote, source_texts.get(source_id, "")
+                    aspect, quote, source_text
                 )
                 for quote in quotes
             ):
                 row_valid = False
+            if expected_case_ids and case_id:
+                case_section = _numbered_case_section_text(source_text, case_id)
+                if _case_section_has_substantive_content(case_section):
+                    normalized_section = _normalized_evidence_text(case_section)
+                    if coverage != "ADDRESSED":
+                        row_valid = False
+                    elif not quotes or any(
+                        _normalized_evidence_text(quote) not in normalized_section
+                        for quote in quotes
+                    ):
+                        row_valid = False
             if coverage == "NOT_ADDRESSED" and quotes:
                 row_valid = False
             if coverage == "NOT_ADDRESSED" and _comparison_source_mentions_aspect(
@@ -1018,6 +1110,10 @@ def _clean_comparison_matrix(
             "classification": classification if classification in _VALID_COMPARISON_CLASSIFICATIONS else "NOT_COMPARABLE",
             "participants": participant_rows,
         })
+        if case_id:
+            accepted_case_ids.add(case_id)
+    if expected_case_ids and accepted_case_ids != expected_case_ids:
+        valid = False
     # The boolean represents completeness of the whole matrix. The returned
     # rows are individually validated; callers may show those rows in PARTIAL
     # state while keeping invalid rows withheld and READY unavailable.
@@ -1663,8 +1759,9 @@ def parse_council_chairman_output(
         result["limitations"].append("Key findings contain missing, mismatched or non-verbatim source evidence quotes.")
 
     raw_comparison_rows = data.get("comparison_matrix")
+    requested_case_labels = _extract_requested_case_labels(user_prompt)
     comparisons, comparisons_valid = _clean_comparison_matrix(
-        raw_comparison_rows, allowed_ids, validation_texts
+        raw_comparison_rows, allowed_ids, validation_texts, requested_case_labels
     )
     result["comparison_matrix"] = comparisons
     result.setdefault("field_validation", {})["comparison_matrix"] = bool(comparisons_valid)
@@ -1681,6 +1778,10 @@ def parse_council_chairman_output(
         result["limitations"].append(
             "Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement."
         )
+        if requested_case_labels:
+            result["limitations"].append(
+                "The comparison matrix must contain exactly one locally verified row for every explicitly numbered task case, and substantive source case sections must be marked ADDRESSED with quotes from that same section."
+            )
 
     source_quality, source_quality_valid = _clean_source_quality(
         data.get("source_quality"), allowed_ids, validation_texts
