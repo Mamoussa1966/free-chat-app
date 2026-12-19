@@ -2361,3 +2361,80 @@ def test_chairman_parser_accepts_exact_cross_script_numeric_quotes_and_discloses
         "semantic relevance is model-assessed" in item
         for item in parsed["limitations"]
     )
+
+
+def test_chairman_case_heading_reconciles_false_absence_across_languages():
+    prompt = (
+        "الحالة 1 — حسابات لوجستية (العربية)\n"
+        "احسب أقل عدد من الشاحنات.\n"
+    )
+    source_texts = [
+        "الحالة 1 — حسابات لوجستية (العربية)\n"
+        "أقل عدد صحيح من الشاحنات اللازمة هو 5 شاحنات بعد قسمة 14.6 على 3.2.",
+        "الحالة 1 — حسابات لوجستية (العربية)\n"
+        "El número de camiones necesario es 5, con una capacidad total de 16 toneladas.",
+    ]
+    bundle = build_council_chairman_prompt(
+        prompt,
+        [
+            _source("gemini", "Gemini", source_texts[0]),
+            _source("cloudflare_workers_ai", "Cloudflare", source_texts[1]),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, source_text)
+        for source_id, source_text in bundle["source_validation_texts"].items()
+    }
+    data = json.loads(_chairman_flat_json())
+    for finding in data["key_findings"]:
+        finding["evidence_quotes"] = [
+            next(item["quote_id"] for item in catalogs[source_id])
+            for source_id in finding["evidence_quote_source_ids"]
+        ]
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Case 1 — Logistics calculations (Arabic)"
+    comparison["classification"] = "ONE_SIDED"
+    comparison["source_1_coverage"] = "ADDRESSED"
+    comparison["source_1_note"] = "The source provides the truck calculation."
+    comparison["source_1_evidence_quote"] = next(
+        item["quote_id"] for item in catalogs["source-1"]
+    )
+    comparison["source_2_coverage"] = "NOT_ADDRESSED"
+    comparison["source_2_accuracy_assessment"] = "UNVERIFIED"
+    comparison["source_2_language_compliance"] = "NOT_SPECIFIED"
+    comparison["source_2_note"] = "The source does not address the case."
+    comparison["source_2_evidence_quote"] = ""
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+        user_prompt=prompt,
+    )
+
+    row = parsed["comparison_matrix"][0]
+    assert row["aspect"] == "الحالة 1 — حسابات لوجستية (العربية)"
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][1]["coverage"] == "ADDRESSED"
+    assert row["participants"][1]["accuracy_assessment"] == "UNVERIFIED"
+    assert row["participants"][1]["language_compliance"] == "UNCLEAR"
+    assert "الحالة 1 — حسابات لوجستية" in row["participants"][1]["evidence_quotes"][0]
+    assert "El número de camiones" in row["participants"][1]["evidence_quotes"][0]
+    assert parsed["status"] == "PARTIAL"
+
+
+def test_chairman_source_window_preserves_late_multilingual_cases():
+    long_source = ("Respuesta técnica con explicación y cálculo verificable.\n" * 110)
+    long_source += "TAIL_SENTINEL — الحالة 4 — Interés compuesto: 3.427,92"
+    bundle = build_council_chairman_prompt(
+        "Compare las cuatro respuestas.",
+        [
+            _source("gemini", "Gemini", long_source),
+            _source("cloudflare_workers_ai", "Cloudflare", long_source),
+        ],
+        request_id=REQUEST_ID,
+    )
+    assert bundle["source_manifest"][0]["content_chars"] > 4_000
+    assert "TAIL_SENTINEL" in bundle["source_validation_texts"]["source-1"]
+    assert "TAIL_SENTINEL" in bundle["prompt"]
