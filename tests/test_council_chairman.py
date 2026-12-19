@@ -920,7 +920,7 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     }
 
     main._render_latest_council_chairman(chat)
-    display = "\n".join(rendered)
+    display = "\\n".join(rendered)
     assert "تم حجب الخلاصة بالكامل" not in display
     assert "مسودة الخلاصة التنفيذية — غير معتمدة" in display
     assert "Comparison is incomplete." in display
