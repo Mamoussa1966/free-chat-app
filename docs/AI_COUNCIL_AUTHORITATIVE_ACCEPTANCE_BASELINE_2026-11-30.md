@@ -14312,3 +14312,15 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Await post-merge HOTFIX164.16 / HOTFIX164.17 and exact hosted Runtime Identity for `62510d267ab0b8956d1ab60fe644cf480bd06f84`, including `git_rev_parse_HEAD`, Runtime Match, complete source bundle and module fingerprint.
 - After exact hosted identity passes, perform one real in-app Chairman-Gemini synthesis using two successful participant outputs, and verify the result records model `gemini-3.8-flash`, `GEMINI_JSON_SCHEMA`, one invocation, zero retries/fallback, strict structured result `READY` or a precise validation failure. Use the existing saved Request only for the no-provider local-audit refresh; do not misrepresent its historical Groq Chairman result as a Gemini result.
 - Preserve strict $0. No direct provider/API calls outside the application. No repeated participant test runs unless required by a specific failed acceptance check.
+
+
+### Post-merge live Streamlit probe — outcome: FAIL / deployment identity NOT PROVEN
+
+- Post-merge run: `50495473280`; job `155807168173`; Production commit checked: `62510d267ab0b8956d1ab60fe644cf480bd06f84`.
+- Read-only runtime probe ran from `2026-12-19T13:53:42Z` through `2026-12-19T14:02:53Z` (19 anonymous-browser attempts).
+- App health endpoint was reachable: HTTP 200, `status=ok`.
+- The public query route `/?runtime_probe=1` did not expose the expected `ai-council-public-runtime-identity/v1` marker to the browser before the 540-second deployment window expired. Failure was Playwright `TimeoutError`; runtime commit, source-bundle digest, probe-module digest and `source_bundle_complete` all remained `NOT_PROVEN`.
+- This result does **not** prove that the live runtime is on an old SHA; it proves only that the anonymous public probe could not be read. Do not mark hosted Runtime Match PASS, and do not run provider acceptance against an unverified hosted revision.
+- No login, saved conversation access, prompt submission, Send action or provider call was attempted; no hosting restart or infrastructure/secret/billing change was made.
+- One owner-side read-only diagnostic is now the exact next step: open `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1` in the normal browser and capture the JSON payload (or the visible error/screen if no JSON appears). This route returns before Auth and is designed not to read conversations/secrets or call providers. The payload will distinguish a stale deployment/source mismatch from a public-probe rendering/automation-locator failure.
+- Once the exact public JSON is available, compare its `observed_git_commit_sha`, `observed_git_commit_source`, `source_bundle_complete`, `source_bundle_sha256`, `public_runtime_probe_module_sha256`, and `result` against Production SHA `62510d...`. Only after those fields PASS may the one live Gemini Chairman test proceed.
