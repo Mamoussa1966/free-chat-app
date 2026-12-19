@@ -107,6 +107,33 @@ def _chairman_flat_json(domain="engineering"):
 
 
 
+def test_chairman_only_seat_not_executed_label_is_scoped_to_normal_participant_role():
+    chat = {"request_records": [{
+        "request_id": REQUEST_ID,
+        "council_chairman_requested": True,
+        "council_chairman_seat_key": "groq_cloud",
+        "selected_seat_keys": ["gemini", "cloudflare_workers_ai"],
+    }]}
+    assert main._is_chairman_only_seat_for_request(chat, "groq_cloud", REQUEST_ID)
+    assert not main._is_chairman_only_seat_for_request(chat, "gemini", REQUEST_ID)
+    assert not main._is_chairman_only_seat_for_request(chat, "groq_cloud", "another-request")
+
+def test_chairman_prompt_evaluates_language_per_subtask_without_confusing_coverage_and_correctness():
+    bundle = build_council_chairman_prompt(
+        "الحالة الأولى بالعربية؛ case two in English; cas trois en français; caso cuatro en español.",
+        [
+            _source("gemini", "Gemini", "إجابة عربية. English answer. Réponse française. Respuesta española."),
+            _source("cloudflare_workers_ai", "Cloudflare", "Respuesta unrelated."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    prompt = bundle["prompt"]
+    assert "MULTILINGUAL AND PER-SECTION COMPLIANCE" in prompt
+    assert "a relevant answer in the wrong language remains ADDRESSED" in prompt
+    assert "Never turn unintelligible text into a finding, consensus or recommendation" in prompt
+    assert "attach an exact quote from that same source" in prompt
+
+
 def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_seals_sources():
     rows = [
         _source("groq_cloud", "Groq Cloud", "النتيجة الأولى. https://example.com/report?token=secret-value https://127.0.0.1/private https://localhost/admin https://example.org:8443/private"),
@@ -793,8 +820,8 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     assert "Only source-backed excerpts are accepted." not in display
     assert "Provider agreement is not independent verification." not in display
     assert "حالة التحقق المحلي لعقد Chairman v3: PARTIAL" not in display
-    assert "Comparison rows must classify every participant" not in display
-    assert "Key findings contain missing, mismatched" not in display
+    assert "مصفوفة المقارنة لم تصنّف كل المشاركين" in display
+    assert "لم تُقبل أدلة النتائج الرئيسية" in display
     assert "NEVER_RENDER_RAW_PROVIDER_TEXT" not in display
 
 
@@ -1317,7 +1344,9 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     assert display.count("تم حجب الخلاصة بالكامل") == 1
     assert "الخلاصة التنفيذية" not in display
     assert "نقاط الاتفاق" not in display
-    assert "الاقتباس لا يطابق نص المصدر حرفيًا" not in display
+    assert "الاقتباس لا يطابق نص المصدر حرفيًا" in display
+    assert "لا يعرض نصوصًا أو اقتباسات من ردود المزوّدين" in display
+    assert "Gemini" in display
     assert "source-1" not in display
     assert "NEVER_RENDER_THIS" not in display
     assert "UNTRUSTED_CODE" not in display
