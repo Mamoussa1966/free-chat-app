@@ -788,9 +788,13 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
 
     main._render_latest_council_chairman(chat)
     display = "\\n".join(rendered)
-    assert "حالة التحقق المحلي لعقد Chairman v3: PARTIAL" in display
-    assert "Comparison rows must classify every participant" in display
-    assert "Key findings contain missing, mismatched" in display
+    assert "تم حجب الخلاصة بالكامل" in display
+    assert "Comparison is incomplete." not in display
+    assert "Only source-backed excerpts are accepted." not in display
+    assert "Provider agreement is not independent verification." not in display
+    assert "حالة التحقق المحلي لعقد Chairman v3: PARTIAL" not in display
+    assert "Comparison rows must classify every participant" not in display
+    assert "Key findings contain missing, mismatched" not in display
     assert "NEVER_RENDER_RAW_PROVIDER_TEXT" not in display
 
 
