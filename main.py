@@ -6912,8 +6912,8 @@ def _build_runtime_diagnostics_payload(
         ),
         "public_runtime_probe_matches_runtime_attestation": probe_identity_verified,
         "public_runtime_probe_module_sha256": probe_module_sha256,
-        # This is the probe's combined HOTFIX164.30 + probe-module fingerprint;
-        # source_bundle_sha256 above intentionally keeps its existing HOTFIX164.30 meaning.
+        # This is the probe's combined HOTFIX164.30 + probe-module + loaded
+        # Council-logic fingerprint; the legacy source_bundle_sha256 retains its original meaning.
         "public_runtime_probe_source_bundle_sha256": probe_source_bundle_sha256,
         "app_script_execution_started_at_utc": (
             str(attestation.get("app_script_execution_started_at_utc") or "").strip()
