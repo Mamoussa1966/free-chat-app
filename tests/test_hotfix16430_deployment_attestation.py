@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from datetime import datetime, timezone
 
 import hotfix16430_deployment_attestation as deployment_attestation
@@ -16,7 +17,7 @@ from hotfix16430_deployment_attestation import (
     build_runtime_deployment_attestation,
     runtime_attestation_matches_current_checkout,
 )
-from public_runtime_identity import build_public_runtime_identity
+from public_runtime_identity import COUNCIL_RUNTIME_FILES, build_public_runtime_identity
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -252,6 +253,11 @@ def test_public_runtime_identity_exposes_only_allowlisted_source_metadata(tmp_pa
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("public-probe:" + rel, encoding="utf-8")
     (tmp_path / "public_runtime_identity.py").write_text("probe module", encoding="utf-8")
+    loaded_modules = {}
+    for module_name, relative_path in COUNCIL_RUNTIME_FILES.items():
+        target = tmp_path / relative_path
+        target.write_text("loaded module:" + relative_path, encoding="utf-8")
+        loaded_modules[module_name] = SimpleNamespace(__file__=str(target))
 
     production_sha = "d" * 40
     monkeypatch.setattr(
@@ -260,7 +266,7 @@ def test_public_runtime_identity_exposes_only_allowlisted_source_metadata(tmp_pa
         lambda root: (production_sha, "git_rev_parse_HEAD"),
     )
 
-    report = build_public_runtime_identity(tmp_path)
+    report = build_public_runtime_identity(tmp_path, loaded_modules=loaded_modules)
     assert report["schema"] == "ai-council-public-runtime-identity/v1"
     assert report["repository"] == "Mamoussa1966/free-chat-app"
     assert report["main_room_ui_revision"] == "council-main-room-v4-20261216"
@@ -270,12 +276,17 @@ def test_public_runtime_identity_exposes_only_allowlisted_source_metadata(tmp_pa
     assert report["source_bundle_complete"] is True
     assert len(report["source_bundle_sha256"]) == 64
     assert len(report["public_runtime_probe_module_sha256"]) == 64
+    assert report["council_runtime_modules_complete"] is True
+    assert set(report["council_runtime_module_sha256"]) == set(COUNCIL_RUNTIME_FILES)
+    assert all(len(value) == 64 for value in report["council_runtime_module_sha256"].values())
+    assert len(report["council_runtime_bundle_sha256"]) == 64
     assert report["result"] == "PASS"
     assert set(report) == {
         "schema", "main_room_ui_revision", "repository", "expected_deployment_branch", "generated_at_utc",
         "observed_git_commit_sha", "observed_git_commit_source",
         "source_bundle_sha256", "source_bundle_complete",
-        "public_runtime_probe_module_sha256", "result",
+        "public_runtime_probe_module_sha256", "council_runtime_modules_complete",
+        "council_runtime_module_sha256", "council_runtime_bundle_sha256", "result",
     }
     serialized = json.dumps(report, sort_keys=True)
     for forbidden in ("process_id", "process_started_at", "SUPABASE", "API_KEY", "secret"):
@@ -315,3 +326,28 @@ def test_public_runtime_probe_runs_before_auth_and_stops_without_session_access(
     assert "st.stop()" in probe_source
     assert "st.session_state" not in probe_source
     assert "ensure_supabase_auth" not in probe_source
+
+
+def test_public_runtime_identity_fails_closed_when_council_module_is_not_loaded(tmp_path, monkeypatch):
+    for rel in SOURCE_FILES:
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("public-probe:" + rel, encoding="utf-8")
+    (tmp_path / "public_runtime_identity.py").write_text("probe module", encoding="utf-8")
+    loaded_modules = {}
+    for module_name, relative_path in COUNCIL_RUNTIME_FILES.items():
+        target = tmp_path / relative_path
+        target.write_text("loaded module:" + relative_path, encoding="utf-8")
+        loaded_modules[module_name] = SimpleNamespace(__file__=str(target))
+    loaded_modules.pop("council_deterministic_audit")
+
+    monkeypatch.setattr(
+        deployment_attestation,
+        "_commit_from_git",
+        lambda root: ("f" * 40, "git_rev_parse_HEAD"),
+    )
+    report = build_public_runtime_identity(tmp_path, loaded_modules=loaded_modules)
+    assert report["council_runtime_modules_complete"] is False
+    assert report["source_bundle_complete"] is False
+    assert report["source_bundle_sha256"] == "NOT_PROVEN"
+    assert report["result"] == "NOT_PROVEN"
