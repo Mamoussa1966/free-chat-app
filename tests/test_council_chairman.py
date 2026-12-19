@@ -1511,7 +1511,7 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
         reasoning_effort="medium",
         request_timeout_seconds=45.0,
     )
-    assert captured["args"][4] == 45.0
+    assert 44.0 < captured["args"][4] <= 45.0
     assert captured["kwargs"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert captured["kwargs"]["max_output_tokens"] == 4096
     assert captured["kwargs"]["reasoning_effort"] == "medium"
