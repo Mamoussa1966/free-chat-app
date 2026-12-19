@@ -555,15 +555,13 @@ def _comparison_script_family(value: Any) -> str:
     text = str(value or "")
     arabic_count = len(re.findall(r"[\u0600-\u06FF]", text))
     latin_count = len(re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ]", text))
-    if arabic_count >= 2 and arabic_count > latin_count * 1.2:
-        return "arabic"
-    if latin_count >= 2 and latin_count > arabic_count * 1.2:
-        return "latin"
     if arabic_count and latin_count:
         return "mixed"
+    if arabic_count:
+        return "arabic"
+    if latin_count:
+        return "latin"
     return "other"
-
-
 def _comparison_segments(value: Any) -> list[str]:
     return [
         segment.strip()
