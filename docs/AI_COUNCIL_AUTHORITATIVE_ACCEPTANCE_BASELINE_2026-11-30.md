@@ -14136,3 +14136,35 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Post-merge Runtime Identity workflow `50480385388` was still waiting for the hosted Streamlit process to expose live Git HEAD and the complete source bundle at the time of this note. The supplied owner report proves the previous Production SHA `ee34a231...`, not the new SHA `0fcbd8b7...`. No Runtime Match for `0fcbd8b7...` is claimed until owner-authenticated in-app evidence or the post-merge Runtime workflow proves exact SHA, source `git_rev_parse_HEAD`, observed SHA match, source_bundle_complete=true, and public probe PASS/match.
 - Next action: do not reboot Streamlit and do not invoke Gemini, Cloudflare or Groq yet. Confirm the deployed Runtime Identity for `0fcbd8b7c05fdab4d6a9d650dd2713c7956e6f36`; then run one new single-round owner acceptance Request with Gemini + Cloudflare as ordinary participants and Groq as Chairman-only. Reuse neither an old Request nor an unverified result. Inspect each case separately for coverage, correctness, language compliance and exact source-owned excerpts. Record the observed provider/model outcomes; do not presume Cloudflare/Groq are lower quality based only on HTTP success or model identity.
 - Strict $0 remains unchanged. No paid provider, fallback, Local Engine, provider API call from CI, secrets/billing/permissions changes, Cloudflare Worker/account or Supabase Production mutation, Android/APK change or Streamlit host/reboot action occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
+
+
+---
+
+## 2026-12-19 — Live multilingual Request e32d8a...; PR #368 merged
+
+### Owner Runtime Identity before live test
+- Exact owner-attested Production SHA: `0fcbd8b7c05fdab4d6a9d650dd2713c7956e6f36`; source `git_rev_parse_HEAD`; observed Git SHA matched; Runtime Match=True.
+- HOTFIX123 PASS; V26.3 Message→Request→Round and HOTFIX145 preserved.
+- `source_bundle_complete=true`; runtime source bundle SHA-256 `584a8119e6dfa42f52d4c80413c14af16ff2428aa0212c2c3fe68ea36f2a2690`.
+- Public probe PASS/match; module SHA-256 `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`; probe source bundle SHA-256 `dbf249031bac7f96fcbe5d70bf45b2dc52ebf803f9a70c8ca2d48490bd114a44`.
+- Process start 2026-12-19 14:20:59 AST / 11:20:59 UTC; PID 249.
+
+### Live Request `e32d8a693bc0420abd9281b47d1ed9cd`, Round 1
+- Gemini fallback #4 `gemini-3.5-flash-lite` succeeded HTTP 200 after first three cascade models each timed out around 25 seconds. All four Gemini answers were correct in the supplied result.
+- Cloudflare `@cf/zai-org/glm-4.7-flash` succeeded HTTP 200 and answered all four cases, but made two material errors: /27 subnet reported as network .128/broadcast .159 instead of network .160/broadcast .191; simple interest reported 2,240.00 instead of 224.00. Its other supplied calculations were correct. This is a content-accuracy failure, not a transport failure.
+- Groq Chairman `openai/gpt-oss-20b` incorrectly said Cloudflare had no content / was NOT_ADDRESSED despite the saved Cloudflare answer containing all four cases; it failed to expose the two errors. Groq NOT_EXECUTED as a normal participant remains expected because it was Chairman-only.
+- Detailed exact case evidence and calculations: `evidence/continuation/20261219-pr368-live-multilingual-chairman-coverage.md`.
+
+### PR #368 — merged source-aware multilingual case coverage
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/368.
+- Head `b2a00955927ad2965eff2ef4031ebf18c5902546`; squash merge / Production HEAD `930c4afd6e33431c6fac4a9125c829aaff7fd03a`.
+- Root causes addressed: 4,000-character per-source bound could truncate late multilingual sections; model-generated English aspect labels were not reliably matched to Arabic/French/Spanish case headings by the parser's lexical fallback.
+- Implementation: bounded source window raised to 10,000 characters; explicit numbered case headings parsed from the original task; if exact requested heading plus following text is present in a source, false NOT_ADDRESSED/UNCLEAR is reconciled to ADDRESSED with exact source-local excerpt, accuracy UNVERIFIED, language UNCLEAR, and classification NOT_COMPARABLE. An ADDRESSED quote from another case section is replaced with matching section evidence and assessments are conservatively reset. Heading presence alone never proves correctness or language compliance.
+- PR-head CI pull_request `50483961691`: SUCCESS, 1,494 passed / 3 skipped in both full-suite executions. Push CI `50483957751`: SUCCESS. Runtime PR acceptance `50483961707`: SUCCESS (public app shell passed; deployed runtime subjob skipped in PR context).
+- Candidate SHA-256 `d5c63131660ff38d64db8e9b60c6bcb18fc3e957ee559de22aa3aa215d86b39d`; artifact ID `17307878404`; uploaded artifact digest `96fc482ff8a009f9f8a06b48da30608825635d79888f45c936c523821852a04c`.
+- Post-merge checks for exact Production SHA `930c4afd6e33431c6fac4a9125c829aaff7fd03a` were queued/in progress at this update: AI Council CI `50484103213`, HOTFIX164.15 `50484103276`, HOTFIX164.16 `50484103220`, HOTFIX164.17 `50484103223`, Live Runtime Identity `50484103232`. No post-merge PASS is claimed yet.
+
+### Next gate
+- Wait for all post-merge checks. Then obtain one owner-authenticated in-app Runtime Identity report for exact SHA `930c4afd6e33431c6fac4a9125c829aaff7fd03a`: source `git_rev_parse_HEAD`, observed SHA match, Runtime Match=True, `source_bundle_complete=true`, valid hashes, public probe PASS/match. No reboot or host-setting change.
+- Do not replay Request `e32d8a...`. Once exact runtime is proven, run a new live acceptance only if needed to validate PR #368 behavior. Mathematical correctness of arbitrary participant responses remains a separate verification problem; the known Cloudflare /27 and simple-interest errors must not be considered fixed by coverage reconciliation alone.
+- Strict $0 unchanged; no paid calls, Local Engine, paid fallback, provider API calls from CI, secrets/billing/permissions changes, Worker/account, Supabase Production, Android/APK or Streamlit host/reboot changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
