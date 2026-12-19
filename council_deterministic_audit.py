@@ -466,7 +466,7 @@ def _audit_ipv4_case(number: int, heading: str, task: str, source_id: str, answe
         return None
     first_host = network.network_address + 1 if network.num_addresses > 2 else network.network_address
     last_host = network.broadcast_address - 1 if network.num_addresses > 2 else network.broadcast_address
-    expected = {
+    all_expected = {
         "subnet_mask": str(network.netmask),
         "network_address": str(network.network_address),
         "broadcast_address": str(network.broadcast_address),
@@ -482,8 +482,48 @@ def _audit_ipv4_case(number: int, heading: str, task: str, source_id: str, answe
         "first_usable_host": ("première adresse hôte", "premiere adresse hote", "first usable host", "first host"),
         "last_usable_host": ("dernière adresse hôte", "derniere adresse hote", "last usable host", "last host"),
         "total_addresses": ("nombre total d'adresses", "nombre total d adresses", "total addresses"),
-        "usable_hosts": ("nombre d'adresses hôtes utilisables", "nombre d adresses hotes utilisables", "usable host addresses", "usable hosts"),
+        "usable_hosts": (
+            "nombre d'adresses hôtes utilisables", "nombre d adresses hotes utilisables",
+            "nombre d'hôtes utilisables", "nombre d hotes utilisables",
+            "number of usable hosts", "usable host addresses", "usable hosts",
+        ),
     }
+    normalized_task = _norm(task)
+    explicitly_requested: set[str] = set()
+    if any(token in normalized_task for token in ("masque", "subnet mask", "network mask")):
+        explicitly_requested.add("subnet_mask")
+    if any(token in normalized_task for token in ("adresse reseau", "network address")):
+        explicitly_requested.add("network_address")
+    if any(token in normalized_task for token in ("adresse de diffusion", "broadcast address", "adresse broadcast")):
+        explicitly_requested.add("broadcast_address")
+    if any(token in normalized_task for token in ("premiere adresse hote", "first usable host", "first host")):
+        explicitly_requested.add("first_usable_host")
+    if any(token in normalized_task for token in ("derniere adresse hote", "last usable host", "last host")):
+        explicitly_requested.add("last_usable_host")
+    if ("premiere" in normalized_task and "derniere" in normalized_task
+            and "adresse hote" in normalized_task):
+        explicitly_requested.update(("first_usable_host", "last_usable_host"))
+    if any(token in normalized_task for token in (
+        "nombre total d adresses", "nombre total d'adresses", "total addresses",
+        "nombres d adresses",
+    )):
+        explicitly_requested.add("total_addresses")
+    if any(token in normalized_task for token in (
+        "nombre d hotes utilisables", "nombre d'hotes utilisables",
+        "nombre d adresses hotes utilisables", "number of usable hosts",
+        "usable host addresses", "usable hosts",
+    )):
+        explicitly_requested.add("usable_hosts")
+    if not explicitly_requested:
+        # Retain complete-parameter checking for legacy prompts that only name
+        # a CIDR and do not declare a narrower set of requested outputs.
+        explicitly_requested = set(all_expected)
+    expected = {
+        key: value for key, value in all_expected.items()
+        if key in explicitly_requested
+    }
+    aliases = {key: value for key, value in aliases.items() if key in expected}
+
     matched = 0
     mismatches: list[str] = []
     missing: list[str] = []
