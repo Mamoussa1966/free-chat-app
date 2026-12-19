@@ -750,7 +750,7 @@ def _comparison_quote_supports_aspect(
 
 
 def _build_source_quote_catalog(source_id: str, source_text: Any) -> list[dict]:
-    """Create bounded handles for exact contiguous excerpts from one source."""
+    """Build exact source-local quote handles distributed across the full response."""
     text = str(source_text or "")
     if not text.strip():
         return []
@@ -763,11 +763,11 @@ def _build_source_quote_catalog(source_id: str, source_text: Any) -> list[dict]:
         if not normalized or len(normalized) < MIN_EVIDENCE_QUOTE_CHARS or normalized in seen:
             return
         seen.add(normalized)
-        candidates.append({
-            "quote_id": f"{source_id}:q{len(candidates) + 1:02d}",
-            "excerpt": excerpt,
-        })
+        candidates.append({"excerpt": excerpt})
 
+    # Collect candidates across the complete bounded source before applying the
+    # cap. Early-return truncation biased the catalog toward opening paragraphs
+    # and could leave later cases without any selectable evidence handle.
     for paragraph in text.splitlines():
         if not paragraph.strip():
             continue
@@ -779,11 +779,21 @@ def _build_source_quote_catalog(source_id: str, source_text: Any) -> list[dict]:
                     cut = MAX_QUOTE_CANDIDATE_CHARS
                 add_candidate(remainder[:cut])
                 remainder = remainder[cut:].strip()
-                if len(candidates) >= MAX_QUOTE_CANDIDATES:
-                    return candidates
             add_candidate(remainder)
-            if len(candidates) >= MAX_QUOTE_CANDIDATES:
-                return candidates
+
+    # Keep the catalog bounded without discarding the tail of a long response.
+    # Even sampling preserves chronological order and gives later case sections
+    # an equal opportunity to supply source-owned evidence.
+    if len(candidates) > MAX_QUOTE_CANDIDATES:
+        last_index = len(candidates) - 1
+        selected_indices = {
+            round(index * last_index / (MAX_QUOTE_CANDIDATES - 1))
+            for index in range(MAX_QUOTE_CANDIDATES)
+        }
+        candidates = [candidates[index] for index in sorted(selected_indices)]
+
+    for index, candidate in enumerate(candidates, start=1):
+        candidate["quote_id"] = f"{source_id}:q{index:02d}"
     return candidates
 
 
@@ -964,15 +974,18 @@ def _clean_comparison_matrix(
             row_valid = row_valid and counts["ADDRESSED"] >= 2
         if not row_valid:
             valid = False
+            # Isolate row failures: a rejected row must not erase other rows
+            # whose full participant coverage and source-owned quotes passed.
+            continue
         cleaned.append({
             "aspect": aspect,
             "classification": classification if classification in _VALID_COMPARISON_CLASSIFICATIONS else "NOT_COMPARABLE",
             "participants": participant_rows,
         })
-    # Fail closed: do not expose comparison rows if any row failed source
-    # coverage, quote relevance, or classification checks. Safe field diagnostics
-    # remain available for troubleshooting the rejected matrix.
-    return (cleaned, True) if valid else ([], False)
+    # The boolean represents completeness of the whole matrix. The returned
+    # rows are individually validated; callers may show those rows in PARTIAL
+    # state while keeping invalid rows withheld and READY unavailable.
+    return cleaned, valid
 
 
 def _clean_source_quality(
@@ -1603,11 +1616,20 @@ def parse_council_chairman_output(
     if not findings_valid:
         result["limitations"].append("Key findings contain missing, mismatched or non-verbatim source evidence quotes.")
 
+    raw_comparison_rows = data.get("comparison_matrix")
     comparisons, comparisons_valid = _clean_comparison_matrix(
-        data.get("comparison_matrix"), allowed_ids, validation_texts
+        raw_comparison_rows, allowed_ids, validation_texts
     )
     result["comparison_matrix"] = comparisons
     result.setdefault("field_validation", {})["comparison_matrix"] = bool(comparisons_valid)
+    # This marker is emitted only by the local parser after source ownership,
+    # exact-quote, participant-completeness and classification checks. It lets
+    # the PARTIAL UI render safe rows without trusting raw Chairman JSON.
+    result["comparison_rows_locally_verified"] = True
+    result["comparison_rows_rejected"] = (
+        max(0, len(raw_comparison_rows) - len(comparisons))
+        if isinstance(raw_comparison_rows, list) else 0
+    )
     values_valid = values_valid and comparisons_valid
     if not comparisons_valid:
         result["limitations"].append(
