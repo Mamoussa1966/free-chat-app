@@ -14168,3 +14168,14 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Wait for all post-merge checks. Then obtain one owner-authenticated in-app Runtime Identity report for exact SHA `930c4afd6e33431c6fac4a9125c829aaff7fd03a`: source `git_rev_parse_HEAD`, observed SHA match, Runtime Match=True, `source_bundle_complete=true`, valid hashes, public probe PASS/match. No reboot or host-setting change.
 - Do not replay Request `e32d8a...`. Once exact runtime is proven, run a new live acceptance only if needed to validate PR #368 behavior. Mathematical correctness of arbitrary participant responses remains a separate verification problem; the known Cloudflare /27 and simple-interest errors must not be considered fixed by coverage reconciliation alone.
 - Strict $0 unchanged; no paid calls, Local Engine, paid fallback, provider API calls from CI, secrets/billing/permissions changes, Worker/account, Supabase Production, Android/APK or Streamlit host/reboot changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
+
+
+### PR #368 post-merge checks — exact Production SHA `930c4afd6e33431c6fac4a9125c829aaff7fd03a`
+- Direct `gitops-v0.4-final` branch HEAD equals `930c4afd6e33431c6fac4a9125c829aaff7fd03a`; PR #368 merged at 2026-12-19T11:53:42Z.
+- AI Council CI `50484103213`: SUCCESS — 1,494 passed / 3 skipped in both full-suite executions; candidate SHA-256 `32c340c20b8f379ce9b6fe9c1fe4a8cc37711ec78e4354f3847bede272e2f997`; artifact ID `17308221720`; uploaded artifact digest `225a21b2d7216a855e2693db12bd804a92ce6daef54ff7bfed9af53620c97ae9`.
+- HOTFIX164.15 `50484103276`: SUCCESS (gated publish SKIPPED as expected); HOTFIX164.16 `50484103220`: SUCCESS; HOTFIX164.17 `50484103223`: SUCCESS.
+- Live Runtime Identity workflow `50484103232` remains IN_PROGRESS at this update, waiting to read hosted Streamlit live Git HEAD and complete source-bundle attestation. Public-shell subjob is SKIPPED. The owner Runtime report supplied before this merge proves `0fcbd8b7...`, not `930c4afd...`.
+- Read-only Production Status Report `50484202974` remains in progress.
+- The release/CI gates for new Production are green; deployed Runtime Identity is the only remaining gate before another live provider test. Do not reboot Streamlit and do not repeat Request `e32d8a...`.
+- Detailed evidence: `evidence/continuation/20261219-pr368-live-multilingual-chairman-coverage.md`.
+
