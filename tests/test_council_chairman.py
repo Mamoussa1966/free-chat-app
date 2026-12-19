@@ -1312,8 +1312,9 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
     }]}
     main._render_latest_council_chairman(chat)
     display = "\n".join(rendered)
-    assert "هذه مسودة غير معتمدة" in display
-    assert "تم حجب الخلاصة بالكامل" in display
+    assert "هذه مسودة غير معتمدة" not in display
+    assert "المحتوى المعروض أدناه تشخيصي" not in display
+    assert display.count("تم حجب الخلاصة بالكامل") == 1
     assert "الخلاصة التنفيذية" not in display
     assert "نقاط الاتفاق" not in display
     assert "الاقتباس لا يطابق نص المصدر حرفيًا" not in display
@@ -1739,3 +1740,66 @@ def test_chairman_value_only_quote_uses_headings_not_neighboring_sentences():
         "Battery life lasts 8 hours.\n500 nits = 500 nits",
     )
 
+
+
+def test_fixed_heat_rate_audit_blocks_ready_when_source_claims_delta_t_increases():
+    prompt = (
+        "في نظام حراري بمعدل انتقال حرارة ثابت Q̇، وسعة حرارية نوعية Cp ثابتة، "
+        "إذا تضاعف معدل التدفق الكتلي ṁ، فما الذي يحدث لفرق درجة الحرارة ΔT؟"
+    )
+    bundle = build_council_chairman_prompt(
+        prompt,
+        [
+            _source("gemini", "Gemini", "عند ثبات Q̇ وCp ومضاعفة ṁ، تنخفض ΔT إلى النصف."),
+            _source(
+                "cloudflare_workers_ai",
+                "Cloudflare",
+                "ΔT تتناسب طرديًا مع معدل التدفق الكتلي، ولذلك تتضاعف ΔT عند مضاعفة ṁ.",
+            ),
+        ],
+        request_id=REQUEST_ID,
+        require_independent_context=True,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+        user_prompt=prompt,
+    )
+
+    assert parsed["status"] == "PARTIAL"
+    assert parsed["engineering_consistency_status"] == "CONTRADICTION_DETECTED"
+    assert {
+        "field": "engineering_consistency",
+        "code": "FIXED_HEAT_RATE_DOUBLING_CONTRADICTION",
+        "source_id": "source-2",
+    } in parsed["validation_diagnostics"]
+
+
+def test_fixed_heat_rate_audit_allows_inverse_temperature_response():
+    prompt = (
+        "في نظام حراري بمعدل انتقال حرارة ثابت Q̇، وسعة حرارية نوعية Cp ثابتة، "
+        "إذا تضاعف معدل التدفق الكتلي ṁ، فما الذي يحدث لفرق درجة الحرارة ΔT؟"
+    )
+    bundle = build_council_chairman_prompt(
+        prompt,
+        [
+            _source("gemini", "Gemini", "عند ثبات Q̇ وCp ومضاعفة ṁ، تنخفض ΔT إلى النصف."),
+            _source("cloudflare_workers_ai", "Cloudflare", "ΔT تتناسب عكسيًا مع ṁ وتنخفض إلى النصف."),
+        ],
+        request_id=REQUEST_ID,
+        require_independent_context=True,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+        user_prompt=prompt,
+    )
+
+    assert parsed["status"] == "READY"
+    assert parsed["engineering_consistency_status"] == "CHECKED_NO_CONTRADICTION"
+    assert not any(
+        item.get("field") == "engineering_consistency"
+        for item in parsed["validation_diagnostics"]
+    )

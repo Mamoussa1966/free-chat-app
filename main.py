@@ -3535,6 +3535,7 @@ def _run_council_chairman(
         raw_content,
         prompt_bundle["source_manifest"],
         prompt_bundle.get("source_validation_texts"),
+        user_prompt=user_prompt,
     )
     finish_reason = str((response or {}).get("provider_finish_reason") or "").strip().lower()
     termination_status = "COMPLETED" if finish_reason == "stop" else (
@@ -3604,11 +3605,6 @@ def _render_latest_council_chairman(chat: dict) -> None:
             f"المقعد: {str(chairman.get('provider') or chairman.get('seat_key') or 'غير محدد')} · "
             f"النموذج: {str(chairman.get('model') or 'غير متاح')}"
         )
-        if status == "PARTIAL":
-            st.warning(
-                "هذه مسودة غير معتمدة: فشل التحقق المحلي من بعض الأدلة أو الإحالات. "
-                "المحتوى المعروض أدناه تشخيصي ولا يجوز التعامل معه كخلاصة مقبولة."
-            )
         if status == "READY":
             st.caption(
                 f"المجال: {chairman.get('domain') or 'غير محدد'} · "
