@@ -14582,3 +14582,25 @@ Completed post-merge checks on that exact Production commit:
 Still pending:
 - Runtime Identity workflow `50535042845` remains IN_PROGRESS at the Streamlit deployment wait / live Git HEAD and source-bundle verification step. Do not infer deployed Streamlit identity from successful CI or merge.
 - Require owner in-app Runtime Identity evidence for exact SHA `7c6836ee0ce72ac8337aa5d89c6b40415888bc4a`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/match and `source_bundle_complete=true` before sending the next live Chairman Request.
+
+## OWNER-PROVIDED LIVE RUNTIME IDENTITY — PASS (2026-12-19)
+
+The owner supplied the in-app Runtime Identity report after PR #381 deployment.
+
+- Runtime checkout / Production HEAD: `7c6836ee0ce72ac8337aa5d89c6b40415888bc4a`.
+- Branch: `gitops-v0.4-final`.
+- Identity source: `git_rev_parse_HEAD`; `observed_git_commit_from_git=true`.
+- Runtime Match=True.
+- HOTFIX123 Release Identity Gate: PASS; Frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- V26.3 Authoritative Conversation Persistence and HOTFIX145 Core preserved.
+- App script start: `2026-12-19T20:29:59.966Z`.
+- Runtime source schema: `ai-council-runtime-source-identity/v1`.
+- Public probe schema: `ai-council-public-runtime-identity/v1`; result PASS; matches runtime attestation.
+- Public probe module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Public probe source bundle SHA-256: `2f96bfb93a1964a2f788e2dff180c20d39091f8522fc1ce46df49e284b29a6e0`.
+- Runtime source bundle contract: `hotfix164.30-deployment-source-attestation/v1`; complete=True.
+- Runtime source bundle SHA-256: `ee9584c455627250f540c0a69ad939ac6943de11f2280fcfaadbff9efcbf15b8`.
+
+**Separate anonymous workflow result:** Runtime Identity workflow `50535042845` ended with `TimeoutError` after 19 attempts. Its anonymous browser health probe returned HTTP 200 but could not retrieve public runtime identity fields; it reported `runtime_commit=NOT_PROVEN`, `source_bundle_complete=false`, and `failure_code=TimeoutError`. This is an anonymous-observation limitation, not evidence of a commit mismatch. Do not override the owner-supplied in-app attestation with this timeout. Keep both evidence records distinct.
+
+**Next controlled live acceptance:** Run exactly one comparison Request with one round; select Groq Cloud and Cloudflare Workers AI as the two independent participant seats; enable final Chairman synthesis (Gemini Chairman); do not select Gemini as a normal participant; leave peer-to-peer advanced context sharing disabled. Reuse the exact prior coastal-corrosion prompt so the new HIGH-thinking Chairman can be compared to Request `24377c130e61483ab5b7e03b1db91f5a` without changing the task variable. Retain all source-local quote and READY/PARTIAL validation gates; do not treat provider agreement as proof. No request is sent by CI.
