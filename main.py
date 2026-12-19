@@ -3583,6 +3583,128 @@ def _run_council_chairman(
     return outcome
 
 
+def _render_chairman_partial_diagnostics(chairman: dict) -> None:
+    """Render only application-owned, allowlisted diagnostics for a withheld draft."""
+    safe_validation_failures = {
+        "The JSON object is missing required fields or contains unapproved fields.",
+        "Key findings contain missing, mismatched or non-verbatim source evidence quotes.",
+        "Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
+        "Comparison rows must classify every participant and use exact source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
+        "Source-quality assessment must cover every participant and quote incoherent text verbatim.",
+        "No recognized qualitative confidence level was returned.",
+        "The chairman output referenced source IDs that were not issued by the application.",
+        "Every consensus/disagreement statement must cite at least two issued source IDs.",
+        "Provider generation did not report a normal stop; the structured result is not eligible for READY.",
+        "A participant response contradicts the recognized fixed-heat-rate mass-flow relation; mathematical correctness is not established.",
+    }
+    raw_limitations = chairman.get("limitations")
+    validation_failures = []
+    if isinstance(raw_limitations, list):
+        for item in raw_limitations:
+            message = str(item or "").strip()
+            if message in safe_validation_failures and message not in validation_failures:
+                validation_failures.append(message)
+
+    safe_diagnostic_codes = {
+        "COLLECTION_INVALID": "مجموعة البيانات غير صالحة",
+        "ITEM_INVALID": "عنصر غير صالح",
+        "SOURCE_IDS_INVALID": "قائمة معرّفات المصادر غير صالحة",
+        "QUOTE_COLLECTION_INVALID": "قائمة الاقتباسات غير صالحة",
+        "QUOTE_ENTRY_INVALID": "بنية الاقتباس غير صالحة",
+        "QUOTE_MISSING": "الاقتباس مفقود",
+        "SOURCE_ID_UNKNOWN": "معرّف المصدر غير معتمد",
+        "SOURCE_TEXT_UNAVAILABLE": "نص المصدر غير متاح للتحقق",
+        "QUOTE_TOO_SHORT": "الاقتباس أقصر من الحد الأدنى",
+        "QUOTE_NOT_VERBATIM": "الاقتباس لا يطابق نص المصدر حرفيًا",
+        "QUOTE_NOT_RELEVANT_TO_ASPECT": "الاقتباس لا يثبت جانب المقارنة المحدد",
+        "NOT_ADDRESSED_BUT_ASPECT_PRESENT": "نص المصدر يتناول هذا الجانب؛ لا تصنّفه على أنه غير مُتناول",
+        "QUOTE_SOURCE_PARITY_MISMATCH": "عدم تطابق تغطية معرّفات المصادر والاقتباسات",
+        "PARTICIPANTS_INVALID": "قائمة المشاركين غير صالحة",
+        "PARTICIPANT_INVALID": "سجل مشارك غير صالح",
+        "SOURCE_ID_DUPLICATE": "معرّف مصدر مكرر",
+        "QUOTE_REQUIRED_FOR_ADDRESSED": "المشارك مصنف ADDRESSED دون اقتباس مقبول",
+        "QUOTE_FOR_NOT_ADDRESSED": "يوجد اقتباس لمشارك مصنف NOT_ADDRESSED",
+        "PARTICIPANT_SOURCE_MISSING": "صف المشارك مفقود",
+        "SOURCE_QUALITY_ROW_MISSING": "تقييم جودة المصدر مفقود",
+        "SOURCE_CITATION_COUNT_INVALID": "إسناد الاتفاق أو الاختلاف لا يتضمن مصدرين مستقلين على الأقل",
+        "FIXED_HEAT_RATE_DOUBLING_CONTRADICTION": "رُصد تناقض مع علاقة معدل انتقال الحرارة والتدفق الكتلي المحددة",
+    }
+    safe_diagnostic_fields = {
+        "key_findings", "comparison_matrix", "source_quality",
+        "consensus_points", "disagreements", "engineering_consistency",
+    }
+    source_labels = {}
+    manifest = chairman.get("source_manifest")
+    if isinstance(manifest, list):
+        for row in manifest:
+            if not isinstance(row, dict):
+                continue
+            source_id = str(row.get("source_id") or "").strip()
+            provider = str(row.get("provider") or "").strip()
+            if re.fullmatch(r"source-[1-8]", source_id) and provider in {
+                "Gemini", "Cloudflare Workers AI", "Groq Cloud",
+            }:
+                source_labels[source_id] = provider
+
+    raw_diagnostics = chairman.get("validation_diagnostics")
+    safe_diagnostics = []
+    if isinstance(raw_diagnostics, list):
+        for item in raw_diagnostics[:100]:
+            if not isinstance(item, dict):
+                continue
+            field = str(item.get("field") or "")
+            code = str(item.get("code") or "")
+            if field not in safe_diagnostic_fields or code not in safe_diagnostic_codes:
+                continue
+            detail = {"field": field, "code": code}
+            for numeric_key in ("item_index", "source_slot"):
+                number = item.get(numeric_key)
+                if isinstance(number, int) and 0 <= number < 1000:
+                    detail[numeric_key] = number
+            source_id = str(item.get("source_id") or "")
+            if source_id in source_labels:
+                detail["source_label"] = source_labels[source_id]
+            safe_diagnostics.append(detail)
+
+    if any(item["field"] == "comparison_matrix" for item in safe_diagnostics):
+        st.warning(
+            "تم حجب مصفوفة المقارنة بالكامل لأن صفًا واحدًا أو أكثر لم يجتز "
+            "فحص تغطية المصادر وملاءمة الاقتباسات؛ لا تعتمد تصنيفاتها."
+        )
+    if safe_diagnostics:
+        st.markdown("**تشخيص موضعي آمن — لا يعرض نصوصًا أو اقتباسات من ردود المزوّدين**")
+        field_labels = {
+            "key_findings": "النتائج الرئيسية",
+            "comparison_matrix": "مصفوفة المقارنة",
+            "source_quality": "تقييم جودة المصادر",
+            "consensus_points": "نقاط الاتفاق",
+            "disagreements": "نقاط الاختلاف",
+            "engineering_consistency": "الاتساق الهندسي",
+        }
+        for item in safe_diagnostics:
+            location = field_labels[item["field"]]
+            if "item_index" in item:
+                location += f" · العنصر {item['item_index'] + 1}"
+            if "source_slot" in item:
+                location += f" · موضع المصدر {item['source_slot'] + 1}"
+            if item.get("source_label"):
+                location += f" · {item['source_label']}"
+            st.warning(f"{location}: {safe_diagnostic_codes[item['code']]}")
+    if validation_failures:
+        st.markdown("**تفاصيل إخفاق التحقق المحلي**")
+        for message in validation_failures:
+            st.warning(message)
+
+    termination = str(chairman.get("generation_termination_status") or "").upper()
+    if termination in {"TRUNCATED", "UNCONFIRMED"}:
+        st.caption(
+            "اكتمال توليد Chairman غير مثبت؛ "
+            + ("المزوّد أنهى التوليد بسبب حد الإخراج." if termination == "TRUNCATED" else "سبب الإنهاء غير مؤكد.")
+        )
+    if not safe_diagnostics and not validation_failures and termination not in {"TRUNCATED", "UNCONFIRMED"}:
+        st.caption("لم يُسجّل رمز تحقق موضعي آمن لهذا الرفض؛ لم تُعرض أي مادة مولّدة من Chairman.")
+
+
 def _render_latest_council_chairman(chat: dict) -> None:
     """Render only the latest saved Request's chairman result; no provider or storage I/O."""
     records = chat.get("request_records") if isinstance(chat, dict) else None
@@ -3709,91 +3831,6 @@ def _render_latest_council_chairman(chat: dict) -> None:
             unsupported = chairman.get("unsupported_source_references") or []
             if unsupported:
                 st.warning("أحال رئيس المجلس إلى معرفات مصادر غير صادرة عن التطبيق: " + "، ".join(unsupported))
-            if status == "PARTIAL":
-                # Parser limitations are application-owned fixed messages. Render only
-                # this allowlist so provider output or arbitrary persisted text cannot
-                # be surfaced as diagnostic prose.
-                safe_validation_failures = {
-                    "The JSON object is missing required fields or contains unapproved fields.",
-                    "Key findings contain missing, mismatched or non-verbatim source evidence quotes.",
-                    "Comparison rows must classify every participant and use exact source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
-                    "Source-quality assessment must cover every participant and quote incoherent text verbatim.",
-                    "No recognized qualitative confidence level was returned.",
-                    "The chairman output referenced source IDs that were not issued by the application.",
-                    "Every consensus/disagreement statement must cite at least two issued source IDs.",
-                    "Provider generation did not report a normal stop; the structured result is not eligible for READY.",
-                }
-                raw_limitations = chairman.get("limitations")
-                validation_failures = []
-                if isinstance(raw_limitations, list):
-                    for item in raw_limitations:
-                        message = str(item or "").strip()
-                        if message in safe_validation_failures and message not in validation_failures:
-                            validation_failures.append(message)
-                safe_diagnostic_codes = {
-                    "COLLECTION_INVALID": "مجموعة البيانات غير صالحة",
-                    "ITEM_INVALID": "عنصر غير صالح",
-                    "SOURCE_IDS_INVALID": "قائمة معرّفات المصادر غير صالحة",
-                    "QUOTE_COLLECTION_INVALID": "قائمة الاقتباسات غير صالحة",
-                    "QUOTE_ENTRY_INVALID": "بنية الاقتباس غير صالحة",
-                    "QUOTE_MISSING": "الاقتباس مفقود",
-                    "SOURCE_ID_UNKNOWN": "معرّف المصدر غير معتمد",
-                    "SOURCE_TEXT_UNAVAILABLE": "نص المصدر غير متاح للتحقق",
-                    "QUOTE_TOO_SHORT": "الاقتباس أقصر من الحد الأدنى",
-                    "QUOTE_NOT_VERBATIM": "الاقتباس لا يطابق نص المصدر حرفيًا",
-                    "QUOTE_NOT_RELEVANT_TO_ASPECT": "الاقتباس لا يثبت جانب المقارنة المحدد",
-                    "NOT_ADDRESSED_BUT_ASPECT_PRESENT": "نص المصدر يتناول هذا الجانب؛ لا تصنّفه على أنه غير مُتناول",
-                    "QUOTE_SOURCE_PARITY_MISMATCH": "عدم تطابق تغطية معرّفات المصادر والاقتباسات",
-                    "PARTICIPANTS_INVALID": "قائمة المشاركين غير صالحة",
-                    "PARTICIPANT_INVALID": "سجل مشارك غير صالح",
-                    "SOURCE_ID_DUPLICATE": "معرّف مصدر مكرر",
-                    "QUOTE_REQUIRED_FOR_ADDRESSED": "المشارك مصنف ADDRESSED دون اقتباس مقبول",
-                    "QUOTE_FOR_NOT_ADDRESSED": "يوجد اقتباس لمشارك مصنف NOT_ADDRESSED",
-                    "PARTICIPANT_SOURCE_MISSING": "صف المشارك مفقود",
-                    "SOURCE_QUALITY_ROW_MISSING": "تقييم جودة المصدر مفقود",
-                }
-                safe_diagnostic_fields = {"key_findings", "comparison_matrix", "source_quality"}
-                raw_diagnostics = chairman.get("validation_diagnostics")
-                safe_diagnostics = []
-                if isinstance(raw_diagnostics, list):
-                    for item in raw_diagnostics[:100]:
-                        if not isinstance(item, dict):
-                            continue
-                        field = str(item.get("field") or "")
-                        code = str(item.get("code") or "")
-                        if field not in safe_diagnostic_fields or code not in safe_diagnostic_codes:
-                            continue
-                        detail = {"field": field, "code": code}
-                        for numeric_key in ("item_index", "source_slot"):
-                            number = item.get(numeric_key)
-                            if isinstance(number, int) and 0 <= number < 1000:
-                                detail[numeric_key] = number
-                        source_id = str(item.get("source_id") or "")
-                        if source_id in source_labels:
-                            detail["source_id"] = source_id
-                        safe_diagnostics.append(detail)
-                if any(item["field"] == "comparison_matrix" for item in safe_diagnostics):
-                    st.warning(
-                        "تم حجب مصفوفة المقارنة بالكامل لأن صفًا واحدًا أو أكثر لم يجتز "
-                        "فحص تغطية المصادر وملاءمة الاقتباسات؛ لا تعتمد تصنيفاتها."
-                    )
-                if safe_diagnostics:
-                    st.markdown("**تشخيص موضعي آمن — دون عرض نصوص الاقتباسات**")
-                    for item in safe_diagnostics:
-                        location = item["field"]
-                        if "item_index" in item:
-                            location += f" · العنصر {item['item_index'] + 1}"
-                        if "source_slot" in item:
-                            location += f" · موضع المصدر {item['source_slot'] + 1}"
-                        if item.get("source_id"):
-                            location += f" · {item['source_id']}"
-                        st.warning(f"{location}: {safe_diagnostic_codes[item['code']]}")
-                st.caption("حالة التحقق المحلي لعقد Chairman v3: PARTIAL")
-                if validation_failures:
-                    st.markdown("**تفاصيل إخفاق التحقق المحلي**")
-                    for message in validation_failures:
-                        st.warning(message)
-                st.warning("التوليف جزئي أو خالف عقد الإخراج؛ راجع التحفظات قبل الاعتماد.")
         elif status == "UNSTRUCTURED":
             st.warning("وصل رد رئيس المجلس، لكنه لم يطابق البنية المنظمة المطلوبة.")
             st.markdown(str(chairman.get("raw_text") or "لا يوجد نص قابل للعرض."))
@@ -3803,6 +3840,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     "تم حجب الخلاصة بالكامل لأن التحقق المحلي لم يجتز جميع الشروط. "
                     "لن يظهر أي نص أو استنتاج مولّد من النموذج قبل اجتياز جميع شروط التحقق."
                 )
+                _render_chairman_partial_diagnostics(chairman)
             else:
                 st.warning(
                     "لم تُنتج خلاصة نهائية. حالة التنفيذ: "
@@ -6037,6 +6075,7 @@ def _render_result_line(result: dict, diagnostic_only: bool = False) -> None:
         attempt_latency = result.get("successful_attempt_latency")
         attempt_text = f" · attempt {attempt_latency}s" if attempt_latency is not None else ""
         st.success(f"{'🟢' if diagnostic_only else '✅'} {result['label']} — Official API — `{display_model}` — total {result.get('latency', 0)}s{attempt_text}")
+        st.caption("نجاح التنفيذ يعني استلام رد تقنيًا فقط؛ لا يثبت صحة المحتوى أو اكتماله أو التزامه باللغة المطلوبة.")
         if summaries:
             with st.expander("🧪 LIVE Cascade attempt telemetry", expanded=True):
                 render_attempts()
