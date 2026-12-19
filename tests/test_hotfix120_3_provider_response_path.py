@@ -180,3 +180,54 @@ def test_gemini_provider_identity_requires_google_model_version():
     assert not main._provider_identity_matches(
         "gemini", "gemini-3.1-flash-lite", "gemini-3.6-flash"
     )
+
+
+
+def test_gemini_structured_chairman_request_sends_high_thinking_and_expanded_output_budget(monkeypatch):
+    seat = next(s for s in providers.get_seats() if s.key == "gemini")
+    schema = {
+        "type": "object",
+        "properties": {"executive_summary": {"type": "string"}},
+        "required": ["executive_summary"],
+    }
+    captured = {}
+
+    def fake_post(url, headers, payload, timeout, deadline, retries):
+        captured["url"] = url
+        captured["payload"] = payload
+        return {
+            "candidates": [{
+                "content": {"parts": [{"text": '{"executive_summary":"OK"}'}]},
+                "finishReason": "STOP",
+            }],
+            "modelVersion": "gemini-3.8-flash",
+            "responseId": "gemini-chairman-high-reasoning",
+            "usageMetadata": {
+                "promptTokenCount": 100,
+                "candidatesTokenCount": 500,
+                "totalTokenCount": 600,
+            },
+        }
+
+    monkeypatch.setattr(providers, "_post", fake_post)
+    monkeypatch.setattr(providers, "gemini_free_tier_is_confirmed", lambda api_key=None: True)
+
+    result = providers.call_official(
+        seat,
+        "Synthesize the independent Council responses.",
+        "gemini-3.8-flash",
+        "test-key",
+        response_format={"type": "gemini_json_schema", "schema": schema},
+        max_output_tokens=16_384,
+        thinking_level="HIGH",
+    )
+
+    assert result["provider_reported_model"] == "gemini-3.8-flash"
+    assert result["provider_finish_reason"] == "STOP"
+    assert captured["payload"]["generationConfig"] == {
+        "maxOutputTokens": 16_384,
+        "thinkingConfig": {"thinkingLevel": "HIGH"},
+        "responseMimeType": "application/json",
+        "responseJsonSchema": schema,
+    }
+    assert "tools" not in captured["payload"]
