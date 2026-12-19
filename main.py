@@ -3711,10 +3711,12 @@ def _render_chairman_partial_diagnostics(chairman: dict) -> None:
 
 def _chairman_comparison_assessment_label(participant: dict) -> str:
     """Render Chairman's non-independent accuracy and requested-language assessments."""
+    local_audit = participant.get("accuracy_assessment_basis") == "LOCAL_DETERMINISTIC_AUDIT"
+    accuracy_source = "تحقق برمجي مستقل" if local_audit else "تقييم Chairman"
     accuracy_labels = {
-        "CORRECT": "متوافق مع المعطيات (تقييم Chairman)",
-        "PARTIALLY_CORRECT": "صحيح جزئيًا (تقييم Chairman)",
-        "INCORRECT": "يتعارض مع المعطيات (تقييم Chairman)",
+        "CORRECT": f"متوافق مع المعطيات ({accuracy_source})",
+        "PARTIALLY_CORRECT": f"صحيح جزئيًا ({accuracy_source})",
+        "INCORRECT": f"يتعارض مع المعطيات ({accuracy_source})",
         "UNVERIFIED": "الدقة غير محسومة",
     }
     language_labels = {
@@ -3753,6 +3755,27 @@ def _render_latest_council_chairman(chat: dict) -> None:
             f"المقعد: {str(chairman.get('provider') or chairman.get('seat_key') or 'غير محدد')} · "
             f"النموذج: {str(chairman.get('model') or 'غير متاح')}"
         )
+        deterministic_audit = chairman.get("deterministic_accuracy_audit")
+        deterministic_audit = deterministic_audit if isinstance(deterministic_audit, list) else []
+        if deterministic_audit:
+            manifest_rows = chairman.get("source_manifest")
+            manifest_rows = manifest_rows if isinstance(manifest_rows, list) else []
+            audit_source_labels = {
+                str(item.get("source_id") or ""): str(item.get("provider") or item.get("seat_key") or "")
+                for item in manifest_rows if isinstance(item, dict)
+            }
+            st.markdown("**التحقق البرمجي المستقل للحالات المدعومة**")
+            for item in deterministic_audit:
+                if not isinstance(item, dict):
+                    continue
+                source_id = str(item.get("source_id") or "")
+                source_label = audit_source_labels.get(source_id, source_id)
+                audit_status = str(item.get("accuracy_assessment") or "UNVERIFIED")
+                st.caption(
+                    f"الحالة {item.get('case_number', '?')} · {source_label} · "
+                    f"{audit_status} · {item.get('validator', 'غير محدد')}"
+                )
+                st.write(str(item.get("detail") or "لا يوجد تفصيل إضافي."))
         if status == "READY":
             st.caption(
                 f"المجال: {chairman.get('domain') or 'غير محدد'} · "
@@ -3792,7 +3815,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
             comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
             if comparison_rows:
                 st.markdown("**المقارنة المسندة بين المشاركين**")
-                st.caption("تقييم الدقة واللغة أدناه صادر عن Chairman، وليس تحققًا مستقلًا من صحة الوقائع.")
+                st.caption("تقييم اللغة وتقييم Chairman يظلان أحكامًا نموذجية؛ أي دقة موسومة «تحقق برمجي مستقل» مصدرها قواعد محلية محددة فقط.")
                 for row in comparison_rows:
                     if not isinstance(row, dict):
                         continue
