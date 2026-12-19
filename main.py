@@ -3235,7 +3235,10 @@ def _durable_round_checkpoint(
 # Google documents structured output for these Gemini 3 models; the runtime
 # Free-Tier gate remains mandatory for every attempted model.
 CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
-    "groq_cloud": frozenset({"openai/gpt-oss-20b"}),
+    "groq_cloud": frozenset({
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b",
+    }),
     "gemini": frozenset({
         "gemini-3.8-flash",
         "gemini-3.7-flash",
@@ -3457,7 +3460,7 @@ def _run_council_chairman(
     selected_models = tuple(dict.fromkeys(
         model for model in configured_models if model and model in approved_models
     ))
-    if chair_key != "gemini":
+    if chair_key not in {"gemini", "groq_cloud"}:
         selected_models = selected_models[:1]
     if not selected_models:
         outcome["status"] = "BLOCKED_NO_CURRENTLY_APPROVED_MODEL"
@@ -3505,14 +3508,18 @@ def _run_council_chairman(
         "call_contract": (
             "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
             if chair_key == "gemini"
-            else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+            else (
+                "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GROQ_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+                if chair_key == "groq_cloud"
+                else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+            )
         ),
         "configured_model_candidates": list(selected_models),
         "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
         "provider_schema_mode": (
             "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
             if chair_key == "gemini"
-            else "GROQ_JSON_OBJECT_LOCAL_V3_VALIDATION"
+            else "GROQ_JSON_SCHEMA_LOCAL_V3_VALIDATION"
         ),
     })
     forbidden_values = tuple(
@@ -3520,10 +3527,10 @@ def _run_council_chairman(
         for _, value in (bridge_controls or [])
         if str(value or "").strip()
     )
-    # One Chairman dispatch is made. Gemini may advance only through the
-    # request-configured, verified-Free, strict-schema allowlist; call_seat has
-    # zero same-model transport retries and applies the existing cascade and
-    # overall-deadline policy to every candidate attempt.
+    # One Chairman dispatch is made. Gemini and Groq may advance only through
+    # the request-configured, verified-Free, strict-schema model allowlists.
+    # There are zero same-model transport retries, no Paid fallback, and the
+    # existing per-seat deadline applies across candidate attempts.
     outcome["invocation_count"] = 1
     try:
         response = call_seat(
@@ -3646,17 +3653,21 @@ def _run_council_chairman(
         "call_contract": (
             "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
             if chair_key == "gemini"
-            else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+            else (
+                "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GROQ_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+                if chair_key == "groq_cloud"
+                else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+            )
         ),
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
         "provider_output_mode": str(
             (response or {}).get("provider_output_mode")
-            or ("GEMINI_JSON_SCHEMA" if chair_key == "gemini" else "GROQ_JSON_OBJECT")
+            or ("GEMINI_JSON_SCHEMA" if chair_key == "gemini" else "GROQ_JSON_SCHEMA")
         ),
         "provider_schema_mode": (
             "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
             if chair_key == "gemini"
-            else "GROQ_JSON_OBJECT_LOCAL_V3_VALIDATION"
+            else "GROQ_JSON_SCHEMA_LOCAL_V3_VALIDATION"
         ),
         "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
         "execution_timeout_seconds": CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
@@ -9588,7 +9599,7 @@ def run_app() -> None:
                 if _chairman_engine_model_candidates(seat)
             ]
             enable_council_chairman = bool(st.checkbox(
-                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (طلب واحد مع انتقال مجاني بين نماذج Gemini عند الفشل)",
+                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (طلب واحد مع انتقال مجاني بين نماذج Gemini وGroq المؤهلة عند الفشل)",
                 value=False,
                 key=f"council_chairman_enabled_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,

@@ -108,10 +108,9 @@ def build_council_chairman_response_format(
         raise ValueError("CHAIRMAN_SOURCE_SLOT_ORDER_INVALID")
 
     provider = str(provider_key or "").strip().lower()
-    if provider in {"", "groq_cloud"}:
-        return {"type": "json_object"}
-    if provider != "gemini":
+    if provider not in {"", "groq_cloud", "gemini"}:
         raise ValueError("CHAIRMAN_STRUCTURED_PROVIDER_NOT_ALLOWLISTED")
+    groq_strict_schema = provider in {"", "groq_cloud"}
 
     def string_schema() -> dict:
         return {"type": "string"}
@@ -123,11 +122,14 @@ def build_council_chairman_response_format(
         return {"type": "array", "items": item_schema}
 
     def object_schema(properties: dict) -> dict:
-        return {
+        schema = {
             "type": "object",
             "properties": properties,
             "required": list(properties.keys()),
         }
+        if groq_strict_schema:
+            schema["additionalProperties"] = False
+        return schema
 
     comparison_properties = {
         "aspect": string_schema(),
@@ -177,15 +179,28 @@ def build_council_chairman_response_format(
         "confidence_level": string_schema(),
         "confidence_rationale": string_schema(),
     }
-    return {"type": "gemini_json_schema", "schema": object_schema(properties)}
+    schema = object_schema(properties)
+    if provider == "gemini":
+        return {"type": "gemini_json_schema", "schema": schema}
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "ai_council_chairman_v3",
+            "strict": True,
+            "schema": schema,
+        },
+    }
 
 
-CHAIRMAN_RESPONSE_FORMAT = {"type": "json_object"}
+CHAIRMAN_RESPONSE_FORMAT = build_council_chairman_response_format(
+    [{"source_id": "source-1"}, {"source_id": "source-2"}],
+    provider_key="groq_cloud",
+)
 
 CHAIRMAN_MAX_OUTPUT_TOKENS = 8192  # Retained for Groq Chairman.
 CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS = 32_000
 CHAIRMAN_GEMINI_THINKING_LEVEL = "HIGH"
-CHAIRMAN_REASONING_EFFORT = "medium"
+CHAIRMAN_REASONING_EFFORT = "high"
 _VALID_EVIDENCE_STATUSES = {
     "SOURCE_REFERENCED_NOT_VERIFIED",
     "PROVIDER_AGREEMENT_ONLY",
@@ -473,7 +488,7 @@ def build_council_chairman_prompt(
         "or use UNVERIFIED, and explain the limitation. A quote proves only what a participant wrote, "
         "not that the statement is true. These qualitative judgments are not independent verification. "
         "Provider agreement is not proof.\n\n"
-        "OUTPUT: JSON Object mode is active for Groq; Gemini uses JSON Schema mode. Return one valid JSON object matching the supplied field names and types, with "
+        "OUTPUT: Strict JSON Schema mode is active for Groq and Gemini. Return one schema-conforming JSON object matching every required field and type, with "
         "no Markdown wrapper. The JSON is a transport envelope, not a restriction on your "
         "reasoning or report quality. Use executive_summary for a substantive, well-developed "
         "overall synthesis; use assumptions_and_method to explain your approach. Populate "

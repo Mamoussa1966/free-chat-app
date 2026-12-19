@@ -101,12 +101,14 @@ def test_groq_key_attestation_is_bound_to_the_exact_active_key(monkeypatch):
     assert providers.groq_free_tier_is_confirmed("gsk_different_key") is False
 
 
-def test_groq_dispatch_allows_only_the_explicit_free_model(monkeypatch):
+def test_groq_dispatch_allows_only_explicit_free_models(monkeypatch):
+    extra_models = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b")
     values = _confirmed_values(
-        GROQ_FREE_MODELS=MODEL + ",openai/gpt-oss-120b,unknown/paid-model"
+        GROQ_FREE_MODELS=",".join((MODEL, *extra_models, "unknown/paid-model"))
     )
     monkeypatch.setattr(providers, "_setting", _settings(values))
-    assert providers.get_model_candidates_for_dispatch(_seat()) == (MODEL,)
+    assert providers.get_model_candidates_for_dispatch(_seat()) == (MODEL, *extra_models)
+    assert providers.GROQ_CLOUD_MODEL_ALLOWLIST == frozenset((MODEL, *extra_models))
 
 
 def test_groq_direct_call_cannot_bypass_model_allowlist(monkeypatch):
@@ -167,7 +169,7 @@ def test_groq_rate_limit_stops_without_retry_or_model_fallback(monkeypatch):
     ) as call:
         result = providers.call_seat(
             seat, "safe local test", "", 1, False, API_KEY,
-            model_candidates=(MODEL,),
+            model_candidates=(MODEL, "openai/gpt-oss-120b", "qwen/qwen3.8-27b"),
         )
     assert call.call_count == 1
     assert result["status"] == "FAILED"

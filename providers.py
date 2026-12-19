@@ -47,7 +47,12 @@ TRANSCRIBE_MAX_BYTES = 8 * 1024 * 1024
 ZERO_COST_API_PROVIDER_KEYS = frozenset({"gemini", "cloudflare_workers_ai", "groq_cloud"})
 GROQ_CLOUD_KEY = "groq_cloud"
 GROQ_CLOUD_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_CLOUD_MODEL_ALLOWLIST = frozenset({"openai/gpt-oss-20b"})
+GROQ_CLOUD_MODEL_ALLOWLIST = frozenset({
+    # Groq Free Plan models; each candidate is re-attested at dispatch.
+    "openai/gpt-oss-20b",
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+})
 GROQ_FREE_TIER_CONFIRMATION_SETTING = "GROQ_API_ZERO_COST_CONFIRMED"
 GROQ_CONFIRMED_KEY_SHA256_SETTING = "GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256"
 GROQ_CONFIRMED_BILLING_TIER_SETTING = "GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER"
@@ -801,12 +806,13 @@ def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
                 break
         return tuple(candidates)
     if seat.key == GROQ_CLOUD_KEY and seat.kind == "chat_completions":
-        # One explicitly Free-listed model only. Rate/quota exhaustion stops;
-        # no secondary model or provider fallback is configured.
+        # Preserve the owner's explicit order across code-allowlisted Free models.
+        # The cascade advances only for eligible model-level failures; rate/quota
+        # exhaustion stops immediately. No same-model retry or Paid fallback.
         return tuple(
             model for model in configured_models
             if model in GROQ_CLOUD_MODEL_ALLOWLIST
-        )[:1]
+        )[:MAX_MODELS_PER_SEAT]
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY and seat.kind == "cloudflare_workers_ai":
         # One model only: no intra-provider model fallback when the daily Free
         # allocation or transient capacity limit is reached.
@@ -1907,9 +1913,19 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 # Groq reasoning models reject raw reasoning when JSON mode is active.
                 payload["reasoning_format"] = "hidden"
             elif response_type == "json_schema":
-                if seat.key != GROQ_CLOUD_KEY:
-                    raise ProviderError("Groq strict JSON Schema is restricted to the approved Chairman seat", error_class="configuration")
+                schema_config = response_format.get("json_schema")
+                if (
+                    seat.key != GROQ_CLOUD_KEY
+                    or set(response_format) != {"type", "json_schema"}
+                    or not isinstance(schema_config, dict)
+                    or schema_config.get("name") != "ai_council_chairman_v3"
+                    or schema_config.get("strict") is not True
+                    or not isinstance(schema_config.get("schema"), dict)
+                ):
+                    raise ProviderError("Groq strict JSON Schema is restricted to the approved Chairman contract", error_class="configuration")
                 payload["response_format"] = response_format
+                # Reasoning models use hidden/parsed reasoning with constrained JSON output.
+                payload["reasoning_format"] = "hidden"
             else:
                 raise ProviderError("Unsupported Groq Chairman response format", error_class="configuration")
         if reasoning_effort is not None:
@@ -1979,6 +1995,11 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         if provider_finish_reason:
             result["provider_finish_reason"] = provider_finish_reason
         if seat.key == GROQ_CLOUD_KEY and response_format is not None:
+            result["provider_output_mode"] = (
+                "GROQ_JSON_SCHEMA"
+                if isinstance(response_format, dict) and response_format.get("type") == "json_schema"
+                else "GROQ_JSON_OBJECT"
+            )
             if provider_usage_metadata:
                 result["provider_usage_metadata"] = provider_usage_metadata
         if attestation:
@@ -2525,7 +2546,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 result["provider_output_mode"] = provider_output_mode or (
                     "GEMINI_JSON_SCHEMA" if seat.key == "gemini"
                     else "GROQ_JSON_OBJECT" if response_format.get("type") == "json_object"
-                    else "GROQ_STRICT_JSON_SCHEMA"
+                    else "GROQ_JSON_SCHEMA"
                 )
             if result.get("model") != result.get("executed_model") or result.get("executed_model") != executed_model:
                 raise ProviderError("model execution identity mismatch", error_class="execution_identity_mismatch")
