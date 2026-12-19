@@ -8,6 +8,7 @@ from council_chairman import (
     build_council_chairman_prompt,
     parse_council_chairman_output,
     _build_source_quote_catalog,
+    MAX_QUOTE_CANDIDATES,
     CHAIRMAN_RESPONSE_FORMAT,
     CHAIRMAN_MAX_OUTPUT_TOKENS,
     CHAIRMAN_REASONING_EFFORT,
@@ -782,6 +783,53 @@ def test_chairman_requires_every_source_in_each_comparison_row():
     assert parsed["status"] == "PARTIAL"
     assert any("Comparison rows" in item for item in parsed["limitations"])
 
+def test_chairman_quote_catalog_samples_evidence_across_the_entire_source():
+    source_lines = [
+        f"Section {index:02d} includes distinct technical evidence and a measured value {index}."
+        for index in range(60)
+    ]
+    catalog = _build_source_quote_catalog("source-1", "\n".join(source_lines))
+
+    assert len(catalog) == MAX_QUOTE_CANDIDATES
+    assert catalog[0]["excerpt"] == source_lines[0]
+    assert catalog[-1]["excerpt"] == source_lines[-1]
+    assert any("Section 30" in item["excerpt"] for item in catalog)
+    assert [item["quote_id"] for item in catalog] == [
+        f"source-1:q{index:02d}" for index in range(1, MAX_QUOTE_CANDIDATES + 1)
+    ]
+
+
+def test_chairman_keeps_valid_comparison_rows_when_a_sibling_row_fails():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين في جانبين.",
+        [
+            _source("gemini", "Gemini", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    valid_aspect = data["comparison_matrix"][0]["aspect"]
+    rejected_row = json.loads(json.dumps(data["comparison_matrix"][0], ensure_ascii=False))
+    rejected_row["participants"][0]["evidence_quotes"] = ["اقتباس غير موجود في نص المصدر إطلاقًا."]
+    data["comparison_matrix"].append(rejected_row)
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["status"] == "PARTIAL"
+    assert parsed["field_validation"]["comparison_matrix"] is False
+    assert parsed["comparison_rows_locally_verified"] is True
+    assert parsed["comparison_rows_rejected"] == 1
+    assert len(parsed["comparison_matrix"]) == 1
+    assert parsed["comparison_matrix"][0]["aspect"] == valid_aspect
+    assert parsed["comparison_matrix"][0]["participants"][0]["evidence_quotes"] == [
+        "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."
+    ]
+
 
 def test_chairman_requires_verbatim_excerpt_for_incoherent_source_quality_flag():
     bundle = build_council_chairman_prompt(
@@ -1461,6 +1509,56 @@ def test_chairman_partial_renderer_shows_independently_validated_comparison_only
     assert "تم حجب مصفوفة المقارنة بالكامل" not in display
 
 
+
+
+def test_chairman_partial_renderer_shows_only_parser_verified_rows_when_matrix_is_partial(monkeypatch):
+    class ContainerContext:
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+    rendered = []
+    monkeypatch.setattr(main.st, "container", lambda **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "expander", lambda *args, **kwargs: ContainerContext())
+    monkeypatch.setattr(main.st, "subheader", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "caption", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "markdown", lambda value: rendered.append(str(value)))
+    monkeypatch.setattr(main.st, "warning", lambda value: rendered.append(str(value)))
+    chat = {"request_records": [{
+        "request_id": REQUEST_ID,
+        "synthesis": {"chairman": {
+            "status": "PARTIAL", "provider": "Groq Cloud", "model": "openai/gpt-oss-20b",
+            "executive_summary": "مسودة غير معتمدة.",
+            "comparison_matrix": [{
+                "aspect": "الحساب الصحيح الذي اجتاز التحقق",
+                "classification": "DISAGREEMENT",
+                "participants": [
+                    {"source_id": "source-1", "coverage": "ADDRESSED", "note": "نتيجة المصدر الأول.", "evidence_quotes": ["اقتباس المصدر الأول"]},
+                    {"source_id": "source-2", "coverage": "ADDRESSED", "note": "نتيجة المصدر الثاني.", "evidence_quotes": ["اقتباس المصدر الثاني"]},
+                ],
+            }],
+            "field_validation": {"key_findings": False, "comparison_matrix": False, "source_quality": False, "consensus_points": False, "disagreements": False},
+            "comparison_rows_locally_verified": True,
+            "comparison_rows_rejected": 1,
+            "validation_diagnostics": [
+                {"field": "comparison_matrix", "code": "QUOTE_NOT_VERBATIM", "item_index": 1, "source_slot": 0, "source_id": "source-1"}
+            ],
+            "limitations": ["Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement."],
+            "source_manifest": [
+                {"source_id": "source-1", "provider": "Gemini"},
+                {"source_id": "source-2", "provider": "Cloudflare Workers AI"},
+            ],
+        }},
+    }]}
+
+    main._render_latest_council_chairman(chat)
+    display = "\\n".join(rendered)
+
+    assert "صفوف مقارنة اجتازت فحص الإسناد المحلي فقط" in display
+    assert "الحساب الصحيح الذي اجتاز التحقق" in display
+    assert "حُجب 1 صف/صفوف مقارنة" in display
+    assert "مصفوفة المقارنة بالكامل" not in display
+    assert "صف مقارنة فاشل لا يجب أن يظهر" not in display
 
 
 def test_chairman_partial_renderer_supports_legacy_records_without_field_validation(monkeypatch):

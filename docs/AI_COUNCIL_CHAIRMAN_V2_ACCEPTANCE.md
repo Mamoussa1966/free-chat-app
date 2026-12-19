@@ -51,6 +51,7 @@ All top-level and nested keys are required by the strict JSON Schema. additional
 - Only application-issued source IDs are accepted in key findings and narrative references.
 - The UI displays the domain, task type, assumptions/method, every key finding, its evidence state/source IDs and all remaining sections.
 - A PARTIAL result is never rendered as READY: the executive summary and method may appear only under an explicit unverified-draft warning; key findings, comparisons, source-quality assessments and consensus/disagreement items appear only when their own local field-validation flag passes. Invalid fields, raw provider text and unsupported evidence remain withheld. Exact quote attribution does not establish factual correctness.
+- Comparison rows are validated independently. In a PARTIAL matrix, only rows whose complete participant coverage, source ownership, exact excerpts, aspect relevance and classification pass local checks may be rendered; rejected rows remain withheld and the matrix stays incomplete. This does not upgrade PARTIAL to READY or establish that a quoted answer is factually correct. Source quote handles are sampled across the full bounded response so a long preamble or early sections cannot monopolize the fixed candidate cap.
 - Tests use mocked adapters only; they make zero provider calls.
 
 ## Preserved controls
