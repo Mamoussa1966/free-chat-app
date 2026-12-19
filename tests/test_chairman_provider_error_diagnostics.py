@@ -115,9 +115,13 @@ def test_call_seat_carries_only_safe_groq_error_identifiers_into_telemetry(monke
             400,
             "invalid_request",
             provider_error_fields={
-                "provider_error_code": "invalid_json_schema",
+                "provider_error_code": "json_validate_failed",
                 "provider_error_type": "invalid_request_error",
                 "provider_error_param": "response_format",
+                "provider_error_request_id": "req_20261220_abcdef12",
+                "provider_error_failed_generation_present": "true",
+                "provider_error_failed_generation_chars": "42",
+                "provider_error_failed_generation_sha256": "a" * 64,
             },
         )
 
@@ -142,7 +146,18 @@ def test_call_seat_carries_only_safe_groq_error_identifiers_into_telemetry(monke
     assert telemetry["provider_error_code"] == "invalid_json_schema"
     assert telemetry["provider_error_type"] == "invalid_request_error"
     assert telemetry["provider_error_param"] == "response_format"
+    assert telemetry["provider_error_request_id"] == "req_20261220_abcdef12"
+    assert telemetry["provider_error_failed_generation_present"] == "true"
+    assert telemetry["provider_error_failed_generation_chars"] == "42"
+    assert telemetry["provider_error_failed_generation_sha256"] == "a" * 64
+    projected = main._safe_chairman_provider_attempt_diagnostics(result, "openai/gpt-oss-20b")
+    assert len(projected) == 1
+    assert projected[0]["provider_error_request_id"] == "req_20261220_abcdef12"
+    assert projected[0]["provider_error_failed_generation_present"] == "true"
+    assert projected[0]["provider_error_failed_generation_chars"] == "42"
+    assert projected[0]["provider_error_failed_generation_sha256"] == "a" * 64
     assert "test-credential" not in json.dumps(telemetry)
+    assert "test-credential" not in json.dumps(projected)
 
 
 def test_chairman_projection_prefers_transport_metadata_when_error_text_is_truncated():
