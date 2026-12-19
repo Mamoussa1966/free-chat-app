@@ -1558,8 +1558,8 @@ def test_chairman_partial_renderer_shows_only_parser_verified_rows_when_matrix_i
         }},
     }]}
 
+    main._render_latest_council_chairman(chat)
     display = "\\n".join(rendered)
-    display = "\n".join(rendered)
 
     assert "صفوف مقارنة اجتازت فحص الإسناد المحلي فقط" in display
     assert "الحساب الصحيح الذي اجتاز التحقق" in display
@@ -1602,8 +1602,8 @@ def test_chairman_partial_renderer_supports_legacy_records_without_field_validat
             "source_manifest": [],
         }},
     }]}
+    main._render_latest_council_chairman(chat)
     display = "\n".join(rendered)
-    display = "\\n".join(rendered)
     assert "مسودة محفوظة من طلب سابق." in display
     assert "الحساب" in display
     assert "هذه مسودة" in display or "غير معتمدة" in display
@@ -2439,7 +2439,6 @@ def test_chairman_source_window_preserves_late_multilingual_cases():
     assert bundle["source_manifest"][0]["content_chars"] > 4_000
     assert "TAIL_SENTINEL" in bundle["source_validation_texts"]["source-1"]
     assert "TAIL_SENTINEL" in bundle["prompt"]
-
 
 def test_split_council_prompt_recognizes_spanish_council_evaluation_heading():
     task = "Caso 1 — Cálculos de transporte\nResuelve los cuatro casos."
