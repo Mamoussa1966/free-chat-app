@@ -445,6 +445,7 @@ def build_council_chairman_prompt(
         "When describing incoherence, attach an exact quote from that same source. "
         "The quote_id is a machine-resolved handle, "
         "not the quoted prose. Whenever an output field requests evidence_quotes or evidence_quote, "
+        "output only a source-local quote_id string from that source, not the quoted prose itself. "
         "emit the exact quote_id string from that SAME source's quote_candidates; do not write a "
         "paraphrase or the full excerpt in the handle field. Never reuse a handle across sources. "
         "For key_findings, evidence_quote_source_ids and evidence_quotes must be parallel arrays: "
