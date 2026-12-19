@@ -13787,3 +13787,26 @@ Strict $0, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and owner PUBLIC BETA —
 ### Issue #79 synchronization — PR #354
 
 The live Request `9cc8e61708d54364a31d9af29105ab89`, PR #354 merge at Production `399995286f8f990005f32fa78704623ea1727fc2`, exact-head and post-merge check results, and outstanding current-SHA Runtime identity boundary are synchronized in Issue #79 comment #7855635716: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855635716.
+
+
+---
+
+## 2026-12-19 addendum — PR #356 provider output truncation diagnostic
+
+**PR #356 MERGED** into `gitops-v0.4-final` at Production SHA `610044488739a1e6b228f98ea9ad8157f146dd83`.
+
+Owner Request `419e37f853c242598e9ab89bb1dafcba` had Gemini SUCCESS after expected quota/transient cascade attempts; Cloudflare returned HTTP 200 but was recorded as `API_ERROR / response_too_large`; Groq Chairman correctly remained NOT_EXECUTED because only one ordinary participant succeeded. The old row did not retain provider `finish_reason`, so its exact failure subtype cannot be retroactively proven.
+
+At base SHA `dbf3ae5b5ae6c7a95206cdd416e3c7738c45224d`, both provider finish-reason truncation and the independent 40,000-character application safety cap were mapped to `response_too_large`. PR #356 now reports provider finish-reason termination as `provider_output_truncated`, while the character cap retains `response_too_large`. Both remain `API_ERROR`; fail-closed behavior is unchanged. No output-token increase, retry, fallback, paid call, secret, billing, permission, Worker, database, or access change.
+
+Exact PR head `461a1e077f201826c1c4b631d981c9e10fc2802d`: CI run `50454961734` SUCCESS, 1,473 passed / 3 skipped; public Streamlit shell SUCCESS. PR #356: https://github.com/Mamoussa1966/free-chat-app/pull/356.
+
+Exact Production SHA `610044488739a1e6b228f98ea9ad8157f146dd83`:
+- AI Council CI `50455088921`: SUCCESS, 1,473 passed / 3 skipped / 0 failed; HOTFIX164.30 identity PASS; candidate ZIP SHA-256 `cb52a64090b850f9c9724d31cca6df721418b3aca15ede4a7dbd85c2ee54277e`; artifact `17296545999`, artifact digest `cc22f02a668ce59bf09701a1f4948f9fff9c744eaa00db948a0fe6043072d98a`.
+- HOTFIX164.15 `50455088922`, HOTFIX164.16 `50455088965`, HOTFIX164.17 `50455088931`: SUCCESS, each 1,473 passed / 3 skipped; release-publication subjob skipped by normal final-closure condition.
+- Production branch direct ref matches merge SHA.
+- Runtime Identity workflow `50455088887` remains IN_PROGRESS at this checkpoint, waiting for the hosted Streamlit deployment and exact live HEAD/source-bundle proof. Do not claim Runtime Match before that exact SHA is owner-attested or independently proven.
+
+Request `419e37f853c242598e9ab89bb1dafcba` remains PARTIAL/NOT ACCEPTED and is not promoted. Do not submit another provider Request until exact Runtime Identity for `610044488739a1e6b228f98ea9ad8157f146dd83` is proven. Then run one bounded live test with Gemini + Cloudflare ordinary participants, Groq Chairman-only, one round, final synthesis ON, Advanced Bridge OFF, and existing Free-only gates. Chairman acceptance requires two successful distinct sources, Groq Chairman SUCCESS, and parser READY.
+
+Strict $0, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and owner PUBLIC BETA — GO remain unchanged. Report: `evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md`; SHA-256: `a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637`.
