@@ -69,19 +69,27 @@ def _case_sections(text: Any) -> dict[int, tuple[str, str]]:
         r"^(?:الحالة|case|cas|caso)\s*#?\s*(\d+)(?:\s*[-—–−:]\s*(.*?))?$",
         flags=re.IGNORECASE,
     )
+    # Support bare numbered title lines such as "1. Logistics — Arabic" without
+    # treating ordinary numbered answer bullets as a new case.
+    numbered_title_re = re.compile(r"^\s*(\d+)[.)]\s+(.{2,140}?[—–]\s*\S.*?)\s*$")
     for index, raw_line in enumerate(lines):
         line = unicodedata.normalize("NFKC", str(raw_line or ""))
         # Strip invisible direction/format controls (LRM/RLM, isolates, BOM, etc.).
         line = "".join(char for char in line if unicodedata.category(char) != "Cf")
         line = re.sub(r"^\s{0,3}#{1,6}\s*", "", line)
         line = re.sub(r"^\s{0,3}>\s?", "", line)
-        line = re.sub(r"^\s*(?:(?:[-*•])\s*|(?:\d+[.)])\s*)+", "", line)
         # Markdown wrappers can occur around the heading word, not only at edges.
         line = line.replace("**", "").replace("__", "").replace(chr(96), "")
         line = line.strip(" \t*_")
+        numbered_candidate = line
+        line = re.sub(r"^\s*(?:(?:[-*•])\s*|(?:\d+[.)]\s*)+)+", "", line)
         match = heading_re.match(line)
         if match:
             found.append((int(match.group(1)), index, line))
+        else:
+            numbered_match = numbered_title_re.match(numbered_candidate)
+            if numbered_match:
+                found.append((int(numbered_match.group(1)), index, numbered_match.group(2).strip()))
     sections: dict[int, tuple[str, str]] = {}
     for position, (number, start, heading) in enumerate(found):
         end = found[position + 1][1] if position + 1 < len(found) else len(lines)
@@ -259,6 +267,164 @@ def _evaluate_labeled_numbers(
     }
 
 
+def _audit_fleet_logistics_case(
+    number: int, heading: str, task: str, source_id: str, answer: str
+) -> dict | None:
+    """Validate a fleet table's per-truck overload, total cost and average load."""
+    normalized_task = _norm(str(heading or "") + "\n" + str(task or ""))
+    if not any(token in normalized_task for token in ("logistic", "لوجستي")):
+        return None
+    if not (
+        ("capacity" in normalized_task and "load" in normalized_task)
+        or ("السعه" in normalized_task and "الحموله" in normalized_task)
+    ):
+        return None
+
+    fleet_rows: dict[int, tuple[Decimal, Decimal, Decimal]] = {}
+    for raw_line in str(task or "").splitlines():
+        line = str(raw_line or "").strip()
+        if not line:
+            continue
+        if "|" in line:
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            values = [_number(cell) for cell in cells]
+        elif "\t" in line:
+            values = [_number(cell) for cell in line.split("\t")]
+        else:
+            tokens = re.findall(
+                r"(?<![\w])[-+]?\d+(?:[,.٬٫]\d{3})*(?:[,.٬٫]\d{1,2})?(?![\w])",
+                line,
+            )
+            values = [_number(token) for token in tokens]
+        values = [value for value in values if value is not None]
+        if len(values) < 4:
+            continue
+        truck_value, capacity, load, cost = values[:4]
+        if truck_value != truck_value.to_integral_value():
+            continue
+        truck_id = int(truck_value)
+        if not 1 <= truck_id <= 25 or capacity <= 0 or load < 0 or cost < 0:
+            continue
+        fleet_rows[truck_id] = (capacity, load, cost)
+    if len(fleet_rows) < 2:
+        return None
+
+    total_cost = sum((row[2] for row in fleet_rows.values()), Decimal("0"))
+    total_load = sum((row[1] for row in fleet_rows.values()), Decimal("0"))
+    average_load = total_load / Decimal(len(fleet_rows))
+    budget_match = re.search(
+        r"(?:حد(?:\s+الميزانيه)?|ميزانيه|budget(?:\s+(?:limit|cap))?|presupuesto)\s*[:=]?\s*([0-9٠-٩][0-9٠-٩,٬٫.]*)",
+        str(task or ""),
+        flags=re.IGNORECASE,
+    )
+    budget = _number(budget_match.group(1)) if budget_match else None
+    expected = {
+        "total_cost": _rounded(total_cost),
+        "average_load": _rounded(average_load),
+    }
+    aliases = {
+        "total_cost": (
+            "total cost", "current total cost", "إجمالي التكلفة",
+            "إجمالي الكلفة", "مجموع التكلفة", "المجموع الكلي للتكلفة",
+        ),
+        "average_load": (
+            "average load", "average truck load", "متوسط الحمولة",
+            "متوسط أحمال الشاحنات", "promedio de carga",
+        ),
+    }
+    if budget is not None:
+        expected["budget_remaining"] = _rounded(budget - total_cost)
+        aliases["budget_remaining"] = (
+            "remaining allowance", "remaining budget", "budget headroom",
+            "remaining balance", "المتبقي من الميزانية", "المتبقي من الحد",
+            "المبلغ المتبقي", "الفارق المتبقي",
+        )
+    aggregate = _evaluate_labeled_numbers(
+        number, heading, source_id, answer, expected, aliases
+    )
+
+    def _reported_overload(truck_id: int) -> Decimal | None:
+        aliases_for_truck = (
+            f"overload for truck #{truck_id}", f"overload for truck {truck_id}",
+            f"truck #{truck_id} overload", f"truck {truck_id} overload",
+            f"truck #{truck_id} is overloaded", f"truck {truck_id} is overloaded",
+            f"تجاوز سعه الشاحنه رقم {truck_id}", f"تجاوز سعه الشاحنه {truck_id}",
+            f"تجاوز الشاحنه {truck_id}", f"الحموله الزائده للشاحنه {truck_id}",
+        )
+        digit_map = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+        answer_lines = str(answer or "").splitlines()
+        for index, raw in enumerate(answer_lines):
+            block = str(raw or "")
+            if index + 1 < len(answer_lines) and answer_lines[index + 1].strip():
+                block += " " + answer_lines[index + 1]
+            normalized = _norm(block).translate(digit_map)
+            matched = [
+                (_norm(alias).translate(digit_map), normalized.find(_norm(alias).translate(digit_map)))
+                for alias in aliases_for_truck
+                if normalized.find(_norm(alias).translate(digit_map)) >= 0
+            ]
+            if not matched:
+                continue
+            alias, position = max(matched, key=lambda item: (item[1], len(item[0])))
+            tail = normalized[position + len(alias):]
+            direct = re.match(r"\s*[:=]\s*([-+]?\d[\d,٬٫.]*)", tail)
+            if direct:
+                return _number(direct.group(1))
+            # Handle prose such as "The overload is 1,000-9,200 = 800".
+            equation = re.search(r"=\s*([-+]?\d[\d,٬٫.]*)", tail)
+            if equation:
+                return _number(equation.group(1))
+            labeled = re.search(
+                r"(?:overload(?:ed)?|exceed(?:ed)?|by|مقدار|تجاوز|الحموله الزائده)\s*(?:is|by|:|=)?\s*([-+]?\d[\d,٬٫.]*)",
+                tail,
+                flags=re.IGNORECASE,
+            )
+            if labeled:
+                return _number(labeled.group(1))
+        return None
+
+    mismatches: list[str] = []
+    missing: list[str] = []
+    for truck_id, (capacity, load, _cost) in sorted(fleet_rows.items()):
+        expected_overload = max(load - capacity, Decimal("0"))
+        observed = _reported_overload(truck_id)
+        if observed is None:
+            if expected_overload > 0:
+                missing.append(f"truck_{truck_id}_overload")
+            continue
+        observed_overload = max(observed, Decimal("0"))
+        if _rounded(observed_overload) != _rounded(expected_overload):
+            mismatches.append(
+                f"truck_{truck_id}_overload: expected {_rounded(expected_overload)}; "
+                f"observed {_rounded(observed_overload)}"
+            )
+
+    aggregate_status = aggregate["accuracy_assessment"]
+    if mismatches or aggregate_status == "INCORRECT":
+        status = "INCORRECT"
+    elif aggregate_status == "CORRECT" and not missing:
+        status = "CORRECT"
+    elif aggregate_status in {"CORRECT", "PARTIALLY_CORRECT"} or missing:
+        status = "PARTIALLY_CORRECT"
+    else:
+        status = "UNVERIFIED"
+    details = list(mismatches)
+    if aggregate_status != "UNVERIFIED":
+        details.append(aggregate["detail"])
+    if missing:
+        details.append("Missing explicit overload values for: " + ", ".join(missing))
+    if not details:
+        details.append("Fleet rows parsed, but no labeled result values were recognized.")
+    return {
+        "case_number": number,
+        "case_heading": heading,
+        "source_id": source_id,
+        "validator": "FLEET_LOGISTICS_ARITHMETIC",
+        "accuracy_assessment": status,
+        "detail": "; ".join(details)[:700],
+    }
+
+
 def _audit_truck_case(number: int, heading: str, task: str, source_id: str, answer: str) -> dict | None:
     if not any(token in _norm(task) for token in ("طن", "ton", "tonne")):
         return None
@@ -300,7 +466,7 @@ def _audit_ipv4_case(number: int, heading: str, task: str, source_id: str, answe
         return None
     first_host = network.network_address + 1 if network.num_addresses > 2 else network.network_address
     last_host = network.broadcast_address - 1 if network.num_addresses > 2 else network.broadcast_address
-    expected = {
+    all_expected = {
         "subnet_mask": str(network.netmask),
         "network_address": str(network.network_address),
         "broadcast_address": str(network.broadcast_address),
@@ -316,8 +482,48 @@ def _audit_ipv4_case(number: int, heading: str, task: str, source_id: str, answe
         "first_usable_host": ("première adresse hôte", "premiere adresse hote", "first usable host", "first host"),
         "last_usable_host": ("dernière adresse hôte", "derniere adresse hote", "last usable host", "last host"),
         "total_addresses": ("nombre total d'adresses", "nombre total d adresses", "total addresses"),
-        "usable_hosts": ("nombre d'adresses hôtes utilisables", "nombre d adresses hotes utilisables", "usable host addresses", "usable hosts"),
+        "usable_hosts": (
+            "nombre d'adresses hôtes utilisables", "nombre d adresses hotes utilisables",
+            "nombre d'hôtes utilisables", "nombre d hotes utilisables",
+            "number of usable hosts", "usable host addresses", "usable hosts",
+        ),
     }
+    normalized_task = _norm(task)
+    explicitly_requested: set[str] = set()
+    if any(token in normalized_task for token in ("masque", "subnet mask", "network mask")):
+        explicitly_requested.add("subnet_mask")
+    if any(token in normalized_task for token in ("adresse reseau", "network address")):
+        explicitly_requested.add("network_address")
+    if any(token in normalized_task for token in ("adresse de diffusion", "broadcast address", "adresse broadcast")):
+        explicitly_requested.add("broadcast_address")
+    if any(token in normalized_task for token in ("premiere adresse hote", "first usable host", "first host")):
+        explicitly_requested.add("first_usable_host")
+    if any(token in normalized_task for token in ("derniere adresse hote", "last usable host", "last host")):
+        explicitly_requested.add("last_usable_host")
+    if ("premiere" in normalized_task and "derniere" in normalized_task
+            and "adresse hote" in normalized_task):
+        explicitly_requested.update(("first_usable_host", "last_usable_host"))
+    if any(token in normalized_task for token in (
+        "nombre total d adresses", "nombre total d'adresses", "total addresses",
+        "nombres d adresses",
+    )):
+        explicitly_requested.add("total_addresses")
+    if any(token in normalized_task for token in (
+        "nombre d hotes utilisables", "nombre d'hotes utilisables",
+        "nombre d adresses hotes utilisables", "number of usable hosts",
+        "usable host addresses", "usable hosts",
+    )):
+        explicitly_requested.add("usable_hosts")
+    if not explicitly_requested:
+        # Retain complete-parameter checking for legacy prompts that only name
+        # a CIDR and do not declare a narrower set of requested outputs.
+        explicitly_requested = set(all_expected)
+    expected = {
+        key: value for key, value in all_expected.items()
+        if key in explicitly_requested
+    }
+    aliases = {key: value for key, value in aliases.items() if key in expected}
+
     matched = 0
     mismatches: list[str] = []
     missing: list[str] = []
@@ -399,24 +605,45 @@ def _audit_interest_case(number: int, heading: str, task: str, source_id: str, a
 
 def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str, answer: str) -> dict | None:
     normalized_task = _norm(task)
-    required_operations = (
-        "copy.copy(original)",
-        "copy.deepcopy(original)",
-        'shallow["items"].append(3)',
-        'shallow["meta"]["active"] = false',
+    compact_task = re.sub(r"\s+", "", normalized_task).replace("'", '"')
+    original_numbers_variant = all(
+        marker in compact_task
+        for marker in (
+            "copy.copy(original)",
+            "copy.deepcopy(original)",
+            'original["numbers"].append(4)',
+            'original["nested"]["b"].append(40)',
+        )
     )
-    if not all(_norm(item) in normalized_task for item in required_operations):
+    original_items_variant = all(
+        _norm(item) in normalized_task
+        for item in (
+            "copy.copy(original)",
+            "copy.deepcopy(original)",
+            'shallow["items"].append(3)',
+            'shallow["meta"]["active"] = false',
+        )
+    )
+    if not (original_numbers_variant or original_items_variant):
         return None
 
     raw_lines = str(answer or "").splitlines()
     lines = [_norm(_clean_answer_line(line)) for line in raw_lines]
     checks: dict[str, bool] = {}
     contradictions: list[str] = []
-    expected_states = {
-        "original": {"items": [1, 2, 3], "meta": {"active": False}},
-        "shallow": {"items": [1, 2, 3], "meta": {"active": False}},
-        "deep": {"items": [1, 2], "meta": {"active": True}},
-    }
+    expected_states = (
+        {
+            "original": {"numbers": [1, 2, 3, 4], "nested": {"a": 10, "b": [20, 30, 40]}},
+            "shallow": {"numbers": [1, 2, 3, 4], "nested": {"a": 10, "b": [20, 30, 40]}},
+            "deep": {"numbers": [1, 2, 3], "nested": {"a": 10, "b": [20, 30]}},
+        }
+        if original_numbers_variant else
+        {
+            "original": {"items": [1, 2, 3], "meta": {"active": False}},
+            "shallow": {"items": [1, 2, 3], "meta": {"active": False}},
+            "deep": {"items": [1, 2], "meta": {"active": True}},
+        }
+    )
 
     def _literal_after(line_index: int) -> dict | None:
         # Provider table rows may put a Python repr or JSON object after an Arabic
@@ -503,30 +730,45 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
 
     identity_values: dict[str, bool] = {}
     for line in lines:
-        if not line:
+        if not line or "shallow" not in line and "deep" not in line:
             continue
         shallow_original = (
-            "shallow" in line
-            and "original" in line
+            "shallow" in line and "original" in line
             and ("نفس" in line or re.search(r"\bshallow\s+is\s+original\b", line))
-            and "items" not in line
+            and not any(key in line for key in ("items", "numbers", "nested"))
         )
         shallow_items = (
-            "shallow" in line
-            and "original" in line
-            and "items" in line
+            "shallow" in line and "original" in line and "items" in line
             and ("نفس" in line or re.search(r"\bshallow\s*\[", line))
         )
         deep_items = (
-            "deep" in line
-            and "original" in line
-            and "items" in line
+            "deep" in line and "original" in line and "items" in line
+            and ("نفس" in line or re.search(r"\bdeep\s*\[", line))
+        )
+        shallow_numbers = (
+            "shallow" in line and "original" in line and "numbers" in line
+            and ("نفس" in line or re.search(r"\bshallow\s*\[", line))
+        )
+        deep_numbers = (
+            "deep" in line and "original" in line and "numbers" in line
+            and ("نفس" in line or re.search(r"\bdeep\s*\[", line))
+        )
+        shallow_nested_b = (
+            "shallow" in line and "original" in line and "nested" in line and "b" in line
+            and ("نفس" in line or re.search(r"\bshallow\s*\[", line))
+        )
+        deep_nested_b = (
+            "deep" in line and "original" in line and "nested" in line and "b" in line
             and ("نفس" in line or re.search(r"\bdeep\s*\[", line))
         )
         relation_key = (
             "shallow_is_original" if shallow_original else
             "shallow_items_shared" if shallow_items else
             "deep_items_not_shared" if deep_items else
+            "shallow_numbers_shared" if shallow_numbers else
+            "deep_numbers_not_shared" if deep_numbers else
+            "shallow_nested_b_shared" if shallow_nested_b else
+            "deep_nested_b_not_shared" if deep_nested_b else
             ""
         )
         if relation_key:
@@ -534,11 +776,21 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
             if value is not None:
                 identity_values[relation_key] = value
 
-    expected_identity = {
-        "shallow_is_original": False,
-        "shallow_items_shared": True,
-        "deep_items_not_shared": False,
-    }
+    expected_identity = (
+        {
+            "shallow_is_original": False,
+            "shallow_numbers_shared": True,
+            "shallow_nested_b_shared": True,
+            "deep_numbers_not_shared": False,
+            "deep_nested_b_not_shared": False,
+        }
+        if original_numbers_variant else
+        {
+            "shallow_is_original": False,
+            "shallow_items_shared": True,
+            "deep_items_not_shared": False,
+        }
+    )
     for key, expected in expected_identity.items():
         observed = identity_values.get(key)
         checks[key] = observed is expected
@@ -600,7 +852,8 @@ def audit_task_sources(
             _, answer = source_match
             coverage = "ADDRESSED" if str(answer or "").strip() else "UNCLEAR"
             result = (
-                _audit_truck_case(number, heading, task, source_id, answer)
+                _audit_fleet_logistics_case(number, heading, task, source_id, answer)
+                or _audit_truck_case(number, heading, task, source_id, answer)
                 or _audit_python_copy_case(number, heading, task, source_id, answer)
                 or _audit_ipv4_case(number, heading, task, source_id, answer)
                 or _audit_interest_case(number, heading, task, source_id, answer)
