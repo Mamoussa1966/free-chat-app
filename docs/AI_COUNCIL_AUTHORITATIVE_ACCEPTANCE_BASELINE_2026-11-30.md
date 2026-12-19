@@ -14488,3 +14488,11 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - Live Runtime Identity workflow `50523546590` remained IN_PROGRESS at report time. Do not treat owner attestation for prior SHA `0882103544cef6e92611995af6ab8e284cdd13dc` as proof for current Production. Require current exact SHA, `git_rev_parse_HEAD`, Runtime Match, complete bundle, HOTFIX123 PASS and public probe PASS/match before any new live acceptance request.
 - No provider inference was made by review/CI; no credentials, secrets, billing, permissions, cost policy, production data, Cloudflare account/configuration or hosting settings were changed; no manual Streamlit reboot. Strict $0 remains mandatory.
 - Detailed report: `evidence/continuation/20261219-pr379-gemini-chairman-free-cascade-root-cause.md`.
+
+## Runtime Identity result — PR #379 Production SHA (2026-12-19)
+
+- Exact Production SHA remained `b6dfafcba4ecf3993402937465441bfe9cf83cef`.
+- Runtime Identity workflow `50523546590` completed with FAILURE only in its anonymous browser probe step. The Streamlit `/healthz` check returned HTTP 200 and `status=ok`; the public identity page was not readable by the anonymous browser after 19 attempts / 540 seconds. Sanitized result: `failure_code=TimeoutError`, runtime commit / UI revision / public module digest = `NOT_PROVEN`, `source_bundle_complete=false`. This is NOT evidence that the runtime SHA is stale; it means the anonymous probe could not establish it.
+- The exact Production runtime therefore remains UNVERIFIED. The earlier owner in-app proof for `0882103544cef6e92611995af6ab8e284cdd13dc` does not cover `b6dfafcba4ecf3993402937465441bfe9cf83cef`.
+- Next required proof is the owner in-app Runtime Identity report for exactly `b6dfafcba4ecf3993402937465441bfe9cf83cef`: `git_rev_parse_HEAD`, `Runtime Match=True`, complete source bundle, HOTFIX123 PASS, and public probe PASS/matches attestation. No AI test should be repeated or submitted before this proof.
+- The anonymous probe used no login, no conversation access, no provider request and no Send action. No manual Streamlit reboot or host-setting change was made.
