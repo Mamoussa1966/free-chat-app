@@ -272,6 +272,89 @@ def _audit_interest_case(number: int, heading: str, task: str, source_id: str, a
     return _evaluate_labeled_numbers(number, heading, source_id, answer, expected, aliases)
 
 
+def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str, answer: str) -> dict | None:
+    normalized_task = _norm(task)
+    required_operations = (
+        "copy.copy(original)",
+        "copy.deepcopy(original)",
+        'shallow["items"].append(3)',
+        'shallow["meta"]["active"] = false',
+    )
+    if not all(_norm(item) in normalized_task for item in required_operations):
+        return None
+
+    lines = [_norm(line) for line in str(answer or "").splitlines()]
+    checks: dict[str, bool] = {}
+    contradictions: list[str] = []
+
+    def labeled_line(prefix: str) -> str:
+        return next((line for line in lines if line.startswith(prefix)), "")
+
+    for label, should_be_shared in (("original", True), ("shallow", True)):
+        line = labeled_line(label + ":")
+        correct = (
+            bool(line)
+            and "[1, 2, 3]" in line
+            and re.search(r"active['\"]?\s*:\s*false", line) is not None
+        )
+        checks[label + "_final_state"] = correct
+        if line and not correct:
+            contradictions.append(label + "_final_state")
+
+    deep_line = labeled_line("deep:")
+    deep_correct = (
+        bool(deep_line)
+        and "[1, 2]" in deep_line
+        and "[1, 2, 3]" not in deep_line
+        and re.search(r"active['\"]?\s*:\s*true", deep_line) is not None
+    )
+    checks["deep_final_state"] = deep_correct
+    if deep_line and not deep_correct:
+        contradictions.append("deep_final_state")
+
+    identity_patterns = {
+        "shallow_is_original": (r"shallow\s+is\s+original\s*:\s*false", r"shallow\s+is\s+original\s*:\s*true"),
+        "shallow_items_shared": (
+            r"shallow\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*true",
+            r"shallow\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*false",
+        ),
+        "deep_items_not_shared": (
+            r"deep\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*false",
+            r"deep\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*true",
+        ),
+    }
+    answer_text = " ".join(lines)
+    for key, (correct_pattern, wrong_pattern) in identity_patterns.items():
+        correct = re.search(correct_pattern, answer_text) is not None
+        wrong = re.search(wrong_pattern, answer_text) is not None
+        checks[key] = correct
+        if wrong:
+            contradictions.append(key)
+
+    matched = sum(checks.values())
+    if contradictions:
+        status = "INCORRECT"
+    elif matched == len(checks):
+        status = "CORRECT"
+    elif matched:
+        status = "PARTIALLY_CORRECT"
+    else:
+        status = "UNVERIFIED"
+    detail = (
+        "Contradictory Python copy semantics: " + ", ".join(contradictions)
+        if contradictions
+        else f"Recognized semantic checks passed: {matched}/{len(checks)}."
+    )
+    return {
+        "case_number": number,
+        "case_heading": heading,
+        "source_id": source_id,
+        "validator": "PYTHON_COPY_SEMANTICS",
+        "accuracy_assessment": status,
+        "detail": detail[:700],
+    }
+
+
 def audit_task_sources(
     user_prompt: Any,
     source_manifest: Any,
@@ -302,6 +385,7 @@ def audit_task_sources(
             source_heading, answer = source_match
             result = (
                 _audit_truck_case(number, heading, task, source_id, answer)
+                or _audit_python_copy_case(number, heading, task, source_id, answer)
                 or _audit_ipv4_case(number, heading, task, source_id, answer)
                 or _audit_interest_case(number, heading, task, source_id, answer)
             )
