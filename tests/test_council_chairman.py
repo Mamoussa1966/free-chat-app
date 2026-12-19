@@ -362,7 +362,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["request_id"] == REQUEST_ID
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 4096
-    assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "low"
+    assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "medium"
     assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 45.0
     assert kwargs["response_format"] == {"type": "json_object"}
     assert result["status"] == "READY"
@@ -1203,7 +1203,7 @@ def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reas
         "test-credential",
         response_format=CHAIRMAN_RESPONSE_FORMAT,
         max_output_tokens=4096,
-        reasoning_effort="low",
+        reasoning_effort="medium",
     )
     assert captured["endpoint"] == providers.GROQ_CLOUD_ENDPOINT
     assert captured["payload"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
@@ -1303,7 +1303,7 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
         request_id=REQUEST_ID,
         response_format=CHAIRMAN_RESPONSE_FORMAT,
         max_output_tokens=4096,
-        reasoning_effort="low",
+        reasoning_effort="medium",
         request_timeout_seconds=45.0,
     )
     assert captured["args"][4] == 45.0
