@@ -1216,7 +1216,7 @@ PR #354 merged at Production `399995286f8f990005f32fa78704623ea1727fc2`; report 
 ## 2026-12-19 checkpoint — PR #359 merged; heat-balance invariant and runtime boundary
 
 - Current Production branch `gitops-v0.4-final` is `ddc2ed77b6e9da1b1a9bca0d362d70be53e7f8e0` after PR #359.
-- PR #359 is merged. It adds a narrow deterministic check for the recognized fixed-`Q_dot`, fixed-`Cp`, doubled-`m_dot` heat-balance task and forces `PARTIAL` when participant text contains the observed contradictory `ΔT) claims. It is not a general physics/fact verifier; unsupported tasks remain `NOT_APPLICABLE`.
+- PR #359 is merged. It adds a narrow deterministic check for the recognized fixed-`Q_dot`, fixed-`Cp`, doubled-`m_dot` heat-balance task and forces `PARTIAL` when participant text contains the observed contradictory `ΔT claims. It is not a general physics/fact verifier; unsupported tasks remain `NOT_APPLICABLE`.
 - The PARTIAL UI now shows one fixed application-owned withholding warning. No model-generated Chairman fields are rendered under PARTIAL.
 - Exact PR-head and post-merge AI Council CI each passed 1,475 tests / 3 skipped / 0 failed. Mobile, Voice, isolated local RLS, HOTFIX164.15/.16/.17 and ZIP/SHA round-trips passed on the recorded exact SHAs.
 - The owner-supplied Runtime Identity report for predecessor `3986b3d940f21b2ef479ef70abf19e6d83b5dbb2` does not attest the new merge SHA. The post-merge anonymous Runtime job was intentionally skipped using the existing owner marker; do not repeat it or reboot Streamlit.
