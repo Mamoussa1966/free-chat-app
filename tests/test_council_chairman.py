@@ -2680,7 +2680,7 @@ def test_ipv4_audit_never_uses_adjacent_network_address_as_subnet_mask():
         "On vous donne le réseau IPv4 suivant : 172.16.45.96/28."
     )
     source = (
-        "Cas 3 — Plan d’adressage IPv4 (français)\\n"
+        "Cas 3 — Plan d’adressage IPv4 (français)\n"
         "Masque /28 : 28 bits à 1, 4 bits à 0.\n"
         "Adresse réseau : 172.16.45.96.\n"
         "Adresse de diffusion : 172.16.45.111."
