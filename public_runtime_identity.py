@@ -22,9 +22,9 @@ COUNCIL_RUNTIME_FILES = {
 def build_public_runtime_identity(root: Path | str | None = None, *, loaded_modules=None) -> dict:
     """Report current public source identity without touching secrets or user state.
 
-    The probe module hashes itself in addition to the frozen HOTFIX164.30 source
-    bundle. This makes the published probe implementation part of the evidence
-    without changing the existing HOTFIX164.30 manifest or release contract.
+    The probe hashes itself and verifies the two loaded Council logic modules in
+    addition to the frozen HOTFIX164.30 source bundle. The legacy nine-file
+    manifest remains unchanged; the combined public fingerprint binds all three.
     """
     base = Path(root).resolve() if root is not None else Path(__file__).resolve().parent
     commit, commit_source = attestation._commit_from_git(base)
