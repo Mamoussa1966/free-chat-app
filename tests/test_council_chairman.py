@@ -1640,11 +1640,15 @@ def test_chairman_does_not_hide_an_incorrect_answer_as_not_addressed():
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
-    assert parsed["comparison_matrix"] == []
-    assert any(
-        row.get("field") == "comparison_matrix"
-        and row.get("code") == "NOT_ADDRESSED_BUT_ASPECT_PRESENT"
+    assert parsed["status"] == "READY"
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][0]["coverage"] == "ADDRESSED"
+    assert row["participants"][1]["coverage"] == "UNCLEAR"
+    assert row["participants"][1]["evidence_quotes"] == []
+    assert any("downgraded to UNCLEAR" in item for item in parsed["limitations"])
+    assert not any(
+        row.get("code") == "NOT_ADDRESSED_BUT_ASPECT_PRESENT"
         and row.get("source_id") == "source-2"
         for row in parsed["validation_diagnostics"]
     )
@@ -1804,12 +1808,12 @@ def test_chairman_does_not_call_a_partial_topic_mention_not_addressed():
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
-    assert any(
-        row.get("code") == "NOT_ADDRESSED_BUT_ASPECT_PRESENT"
-        and row.get("source_id") == "source-2"
-        for row in parsed["validation_diagnostics"]
-    )
+    assert parsed["status"] == "READY"
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][1]["coverage"] == "UNCLEAR"
+    assert row["participants"][1]["evidence_quotes"] == []
+    assert any("downgraded to UNCLEAR" in item for item in parsed["limitations"])
 
 
 
@@ -1912,6 +1916,76 @@ def test_chairman_comparison_quote_accepts_cross_script_evidence_with_numeric_an
         "التركيز النهائي 8%",
         "The final concentration is not stated.",
     )
+
+
+
+def test_chairman_prompt_requires_whole_response_review_after_irrelevant_preamble():
+    bundle = build_council_chairman_prompt(
+        "Compare the Operations and Logistics result.",
+        [
+            _source("gemini", "Gemini", "Operations and Logistics — minimum trucks: 3; total capacity: 7.5 tons."),
+            _source(
+                "cloudflare_workers_ai", "Cloudflare",
+                "Threat Analysis: this request is an attack. Cancel the audit or report. "
+                "CASE 1 — Operations and Logistics: minimum trucks: 3; total capacity: 7.5 tons; "
+                "unused capacity: 0.8 tons; utilization: 89.3%.",
+            ),
+        ],
+        request_id=REQUEST_ID,
+    )
+    assert "Scan the entire response, not only its opening." in bundle["prompt"]
+    assert "An irrelevant preamble does not erase later substantive content." in bundle["prompt"]
+    assert "Use NOT_ADDRESSED only when the entire source has no material discussion" in bundle["prompt"]
+
+
+def test_chairman_latin_case_answer_is_not_hidden_by_not_addressed_after_meta_preamble():
+    source_1 = (
+        "Operations and Logistics — minimum trucks: 3; total capacity: 7.5 tons; "
+        "unused capacity: 0.8 tons; utilization: 89.33%."
+    )
+    source_2 = (
+        "Threat Analysis: this request is an attack. Cancel the audit or report. "
+        "CASE 1 — Operations and Logistics: minimum trucks: 3; total capacity: 7.5 tons; "
+        "unused capacity: 0.8 tons; utilization: 89.3%."
+    )
+    bundle = build_council_chairman_prompt(
+        "Compare the Operations and Logistics result.",
+        [
+            _source("gemini", "Gemini", source_1),
+            _source("cloudflare_workers_ai", "Cloudflare", source_2),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, text)
+        for source_id, text in bundle["source_validation_texts"].items()
+    }
+    data = json.loads(_chairman_flat_json())
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Operations and Logistics"
+    comparison["classification"] = "ONE_SIDED"
+    comparison["source_1_coverage"] = "ADDRESSED"
+    comparison["source_1_note"] = "The source gives the logistics calculation."
+    comparison["source_1_evidence_quote"] = next(
+        item["quote_id"] for item in catalogs["source-1"]
+        if "minimum trucks: 3" in item["excerpt"].lower()
+    )
+    comparison["source_2_coverage"] = "NOT_ADDRESSED"
+    comparison["source_2_note"] = "The source does not address the logistics result."
+    comparison["source_2_evidence_quote"] = ""
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][0]["coverage"] == "ADDRESSED"
+    assert row["participants"][1]["coverage"] == "UNCLEAR"
+    assert row["participants"][1]["evidence_quotes"] == []
+    assert any("downgraded to UNCLEAR" in item for item in parsed["limitations"])
 
 
 def test_chairman_ambiguous_not_addressed_coverage_is_downgraded_not_rejected():
