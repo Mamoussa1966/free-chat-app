@@ -14849,3 +14849,38 @@ The owner supplied the in-app Runtime Identity report after PR #381 deployment.
 - No Streamlit manual Reboot was invoked.
 - No Cloudflare Worker source/configuration/build, Cloudflare account settings, credentials, API tokens, secrets, quotas, billing, provider permissions, Supabase Production, production data, or Android/APK was changed.
 - The fix changes only the Cloudflare Workers AI participant completion budget in the app's provider adapter. Strict `$0`, existing Free eligibility, no Local Engine, no Paid fallback, one model/attempt, and fail-closed truncation checks remain in force.
+
+
+---
+
+## Owner-authenticated in-app Runtime Identity PASS — PR #386 production SHA (2026-12-20)
+
+The owner supplied a fresh in-app Runtime Identity report matching the exact current Production SHA after PR #386.
+
+**Runtime identity**
+- Runtime checkout commit: `4c92e68892e40606c433b47edc17827a1033a683`.
+- Branch: `gitops-v0.4-final`; source: `git_rev_parse_HEAD`.
+- Runtime Match=True; HOTFIX123 Release Identity Gate=PASS.
+- Frozen provider contract: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- V26.3 authoritative conversation persistence, Message→Request→Round chain and HOTFIX145 Core preserved.
+- App script execution started: `2026-12-19T23:46:14.728Z` (owner report: 2026-12-20 02:45:52 AST).
+- Main room UI revision: `council-main-room-v4-20261216`.
+- `observed_git_commit_from_git=true`; `runtime_commit_display_matches_attestation=true`.
+- Public probe schema: `ai-council-public-runtime-identity/v1`; result PASS; public probe matches runtime attestation.
+- Public probe module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Public probe source bundle SHA-256: `2f6dedeb3c276d0d13e2b20928793f0f58015b25e8fbb4c00c79d76c7d1459e2`.
+- Full runtime source bundle SHA-256: `ca822d0084cc0443bf9c8f939477d4be55012261b79fbe4ffc1a2ff36bf4ed2a`.
+- `source_bundle_complete=true`; contract: `hotfix164.30-deployment-source-attestation/v1`.
+
+### Separate anonymous GitHub workflow result
+- Exact-SHA workflow [50554605017](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50554605017) ended FAILURE after 19 anonymous probe attempts.
+- Public health remained HTTP 200 / OK. Anonymous runtime identity page timed out (`TimeoutError`); runtime SHA and bundle fields remained NOT_PROVEN, and `production_head_before` equalled the exact Production SHA. The workflow did not report a mismatch.
+- This is an anonymous visibility timeout, not a contradictory deployed SHA result. The owner's authenticated in-app report above is the positive proof for the exact current Production SHA.
+- The prior prohibition on a new provider inference is now lifted for one controlled live acceptance Request only.
+
+### Next controlled Cloudflare acceptance
+- One new Request, Round 1 only; select Gemini and Cloudflare Workers AI as independent participants, Groq Cloud as Chairman, and keep advanced peer-to-peer sharing OFF.
+- Use the new Cloudflare-specific completion-budget acceptance prompt supplied after this checkpoint; do not reuse Request `534ca82efcd74b8097923f42490ab4f3` or any earlier Request ID.
+- Cloudflare must produce a complete non-truncated response on `@cf/zai-org/glm-4.7-flash`; expected attempt count remains one. A `finish_reason=length|max_tokens` remains a failure even at the new 4096-token cap.
+- Groq Chairman rate/quota failure is terminal under PR #384; no second model attempt is allowed after 429. No follow-up Request or provider retry until the returned diagnostics are inspected.
+- No Secrets, billing, account settings, Cloudflare configuration, or hosting settings are to be changed for this acceptance.
