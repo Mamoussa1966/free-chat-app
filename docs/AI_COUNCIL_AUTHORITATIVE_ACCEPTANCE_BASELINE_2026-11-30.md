@@ -14496,3 +14496,43 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - The exact Production runtime therefore remains UNVERIFIED. The earlier owner in-app proof for `0882103544cef6e92611995af6ab8e284cdd13dc` does not cover `b6dfafcba4ecf3993402937465441bfe9cf83cef`.
 - Next required proof is the owner in-app Runtime Identity report for exactly `b6dfafcba4ecf3993402937465441bfe9cf83cef`: `git_rev_parse_HEAD`, `Runtime Match=True`, complete source bundle, HOTFIX123 PASS, and public probe PASS/matches attestation. No AI test should be repeated or submitted before this proof.
 - The anonymous probe used no login, no conversation access, no provider request and no Send action. No manual Streamlit reboot or host-setting change was made.
+
+
+---
+
+## PR #380 — Chairman readability, stronger analytical instructions, and complete synthesis context (2026-12-19)
+
+**Production merge**
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/380
+- PR head: `3ef3386bd742f40a0ba478e214f04c32cbe3452c`
+- Squash merge / Production `gitops-v0.4-final` HEAD: `bd055454d082274526f7dba33afff563c4f2a3e7`
+- Changed files: `main.py`, `providers.py`, `council_chairman.py`, `tests/test_council_chairman.py`.
+
+**Implemented**
+- Chairman report palette is scoped to the keyed Chairman container: blue headings/emphasis; black/dark body text in light theme; high-contrast light body text in dark theme; green evidence quotations and border; full text opacity. Static CSS is rendered through Streamlit `st.html`; no JavaScript is enabled.
+- Participant prompts now require independent domain analysis, coverage of every requested deliverable, useful calculations/mechanisms/units, and explicit separation of established facts, assumptions, deductions and uncertainty. They prohibit fabricated measurements, standards, citations or results.
+- Chairman is instructed to independently synthesize and reason, not average provider views. The exact quote-handle contract now specifies source-local quote IDs and output shapes for findings, comparison participants and source-quality assessments. The local parser still resolves handles and validates exact source excerpt, source ownership and relevance. No READY/PARTIAL gate or source validation was relaxed.
+- Ordinary user prompts remain capped at 20,000 characters. Only application-built structured Chairman prompts use a bounded 260,000-character input cap, so multiple successful participant source texts and quote catalogs are not cut by the ordinary user-message cap. Eight-source and 20,000-character-per-source limits remain unchanged.
+
+**Exact PR-head acceptance**
+- AI Council CI run `50531159658`: SUCCESS; 1,531 passed / 3 skipped in each of two complete regression executions; HOTFIX164.30 identity PASS; release ZIP/sidecar SHA and ZIP integrity PASS.
+- Candidate ZIP SHA-256: `a9a124f34854704af2c3ec8ad1dc5a19431cef7a18767cb748d9fcdd20d8da06`.
+- Artifact ID `17326674455`; artifact digest `sha256:ba8d9638dd45d9ef3de4e689a0de68a602ebf8ef0b2cdf9bb69032a4e4e3ec58`.
+- PR-head Mobile `50531159645`, Voice `50531159631`, public Runtime shell `50531159703`, and isolated Supabase RLS/two-account test `50531159717`: SUCCESS.
+
+**Post-merge Production acceptance on exact SHA `bd055454d082274526f7dba33afff563c4f2a3e7`**
+- AI Council CI run `50531457451`: SUCCESS; 1,531 passed / 3 skipped (two complete regression executions); HOTFIX164.30 identity PASS; ZIP SHA sidecar and archive integrity PASS.
+- Candidate ZIP SHA-256: `abb182fe90f1e2d9241520c830fcd4b6d1b94be2a9e925d4666d68d5309ed51c`.
+- Artifact ID `17326724898`; artifact digest `sha256:2b5619a2915cdf5890eae13542c16451f49c1d7bf36df9230a8616316d8e28e3`.
+- Mobile UI `50531457307`: SUCCESS.
+- Voice virtual-microphone `50531457402`: SUCCESS.
+- HOTFIX164.17 per-request bridge runtime proof `50531457337`: SUCCESS.
+- HOTFIX164.15 final closure `50531457404`: SUCCESS; publish-only subjob is intentionally SKIPPED pending explicit final-closure evidence.
+- Exact deployed Runtime Identity workflow `50531457432` remains IN_PROGRESS as of this checkpoint, waiting to prove live Streamlit Git HEAD and complete source bundle. Do not claim the deployed runtime matches Production until this run or a fresh owner in-app report proves exact SHA `bd055454d082274526f7dba33afff563c4f2a3e7`, source `git_rev_parse_HEAD`, Runtime Match, HOTFIX123 PASS, complete source bundle and public probe PASS/match.
+- No provider Request was sent by CI or this assistant. Do not send a fresh provider Request until exact live Runtime Identity for the current Production SHA is proven.
+
+**Cost/security boundaries**
+- No model allowlist, model identity, Free-tier attestation, secret, credential, quota, output-token budget, retry/fallback behavior, account permission, paid service, Local Engine, Cloudflare Worker/account setting, Supabase Production data or Auth/RLS setting, or hosting configuration was changed.
+- No manual Streamlit reboot occurred. Strict `$0`, no Paid fallback and no Local Engine remain unchanged.
+
+Detailed acceptance is recorded in Issue #79 comment after this merge; the Issue #79 checkpoint remains the current execution pointer.
