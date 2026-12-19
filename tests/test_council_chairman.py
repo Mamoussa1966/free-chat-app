@@ -1797,7 +1797,7 @@ def test_fixed_heat_rate_audit_allows_inverse_temperature_response():
     )
 
     assert parsed["status"] == "READY"
-    assert parsed["engineering_consistency_status"] == "NOT_APPLICABLE_OR_NO_CONTRADICTION_DETECTED"
+    assert parsed["engineering_consistency_status"] == "CHECKED_NO_CONTRADICTION"
     assert not any(
         item.get("field") == "engineering_consistency"
         for item in parsed["validation_diagnostics"]
