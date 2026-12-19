@@ -14036,3 +14036,45 @@ This owner-authenticated in-app report closes the live Runtime Identity gate for
 - Do not replay historical flawed Request `7929170d05df46b2bbf0c60c5258ac89`. After exact runtime identity is proven, run one new single-round test: Gemini + Cloudflare ordinary seats; Groq Cloud separate Chairman-only; Chairman synthesis ON; Advanced Context Bridge OFF; no files; only eligible Free models. The legacy Chairman heading is now automatically withheld from participants.
 - Strict $0, no paid fallback/Local Engine/provider calls in CI, no secrets/billing/permissions, no Cloudflare Worker/account or Supabase Production mutation, no Android/APK or Streamlit hosting/reboot change. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
 - Detailed evidence report: `evidence/continuation/20261219-pr363-chairman-instruction-isolation.md`.
+
+
+---
+
+## 2026-12-19 — PR #365 merged: prevent total Chairman PARTIAL blackout
+
+### Owner Request and confirmed UI root cause
+- Owner live Request: `02a30547c3b74de5bff958b1875b8c89`, Round 1. Gemini and Cloudflare both returned provider SUCCESS. Gemini's visible response contains complete answers to all four cases. Cloudflare's visible response contains substantive content but also material explanatory errors in its logistics case; the owner-pasted excerpt ends partway through the Python case, so the remaining Cloudflare cases and Chairman diagnostics are not independently assessable from that excerpt.
+- The application code confirmed the direct cause of the total blackout: `_render_latest_council_chairman()` rendered content only for `READY`; for `PARTIAL` it explicitly hid the executive summary, assumptions, and every report section, displaying diagnostics only. This was an all-or-nothing UI policy, not evidence that both participant outputs were absent.
+- The exact underlying validation reason(s) that made Request `02a305...` PARTIAL remain to be read from the Chairman diagnostics after the updated UI is live. No claim is made that the new UI turns a PARTIAL result into READY.
+
+### Production fix
+- PR #365: https://github.com/Mamoussa1966/free-chat-app/pull/365
+- Feature head: `2e390074907c1a19a2fd2eec16b7d3bc050c4f81`.
+- Squash merge / exact Production `gitops-v0.4-final` HEAD: `4390986bb693fad7876c783c3db9014bf05452f8`.
+- The parser now records local per-field validation outcomes for key findings, comparison matrix, source quality, consensus points and disagreements. Existing exact quote, source ownership, completeness and READY gates remain unchanged.
+- PARTIAL UI now displays executive summary and assumptions only as an explicitly unverified draft. Other sections appear only if their own field passed validation. Invalid fields, raw provider text and unsupported evidence remain withheld.
+- Legacy saved PARTIAL records without the new field metadata are supported by conservative fallback checks against their existing validation diagnostics and limitations, so the saved Request can be inspected without another provider call.
+- Acceptance documentation updated in `docs/AI_COUNCIL_CHAIRMAN_V2_ACCEPTANCE.md`.
+
+### PR-head validation
+On exact PR head `2e390074907c1a19a2fd2eec16b7d3bc050c4f81`:
+- AI Council CI `50475615002`: SUCCESS — `1,487 passed / 3 skipped / 0 failed` in both full-suite executions; HOTFIX164.30 Production Core Gate PASS; ZIP/SHA sidecar and archive round-trip PASS.
+- Supabase RLS `50475615086`: SUCCESS.
+- Mobile UI `50475614978`: SUCCESS.
+- Voice `50475614990`: SUCCESS.
+- PR Runtime Identity workflow `50475615001`: SUCCESS; its deployed-runtime subjob was SKIPPED in PR context.
+- No review submissions; existing owner-only review waiver and explicit owner merge delegation apply.
+
+### Exact post-merge Production validation
+- Direct Production branch read equals merge SHA `4390986bb693fad7876c783c3db9014bf05452f8`.
+- AI Council CI `50475963911`: SUCCESS — `1,487 passed / 3 skipped / 0 failed` in both full-suite executions; HOTFIX164.30 Production Core Gate PASS.
+- Production candidate ZIP SHA-256: `d57a05add43dd2511e26398dadb6957ba78ad639be6ead8e21fc58631a4ca205`; sidecar, archive integrity and artifact upload PASS. Artifact ID `17305121522`; uploaded artifact digest `934e212a4183fcef04eb2f76320e6c753552ae4e673968a5d1e242ce00da6695`.
+- HOTFIX164.15 `50475963861`, HOTFIX164.16 `50475963857`, HOTFIX164.17 `50475963847`, Mobile `50475963851`, and Voice `50475963869`: SUCCESS.
+- Post-merge Runtime Identity workflow `50475963854` is still waiting for the hosted Streamlit runtime to expose its live Git SHA and complete source bundle. No Runtime Match for `4390986...` is claimed until an owner-authenticated in-app report proves exact SHA, `git_rev_parse_HEAD`, observed SHA match, `source_bundle_complete=true`, public probe PASS/match and valid digests.
+
+### Next gate — no repeated provider Request
+- Obtain one owner-authenticated Runtime Identity report for exact Production SHA `4390986bb693fad7876c783c3db9014bf05452f8`; no Streamlit reboot or hosting/account change.
+- Once that runtime is confirmed, reload the existing conversation and inspect saved Request `02a30547c3b74de5bff958b1875b8c89`. Do not send another message or invoke Gemini, Cloudflare or Groq merely to display the already-saved Chairman result.
+- Read the newly visible PARTIAL draft and field-level diagnostics. Only then decide whether a further narrow parser/prompt correction is necessary.
+
+Strict $0 remains unchanged. No provider calls by CI, no paid fallback or Local Engine, no secrets/billing/permissions changes, no Cloudflare Worker/account or Supabase Production mutation, no Android/APK or Streamlit hosting/reboot changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
