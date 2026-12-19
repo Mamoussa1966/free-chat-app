@@ -133,3 +133,7 @@ After exact Runtime identity passes, run one fresh request with Groq Cloud + Clo
 - The arithmetic baseline for V5 remains: truck 2 +800 kg only; cost 6,000 JD, 500 JD remaining; average 9,800 kg; Python deep copy unchanged; IPv4 /24 254 usable hosts; compound final 1,157.625 EUR (1,157.63 rounded); compound/simple final difference 7.625 EUR (7.63 rounded).
 
 No provider request was made by this code review or by CI. No secrets, credentials, billing, permissions, provider cost policy, paid API, production database, Cloudflare account/configuration, or hosting settings were changed. No manual Streamlit reboot was performed.
+
+## Final Runtime Identity finding
+
+The post-merge runtime workflow `50523546590` completed at 18:37:06Z with FAILURE in the live probe only. Its sanitized report says Streamlit health was HTTP 200 / `ok`, but reading the public identity page timed out after 19 attempts across the configured 540-second deployment window. Runtime SHA, UI revision, module digest and source-bundle fingerprint stayed `NOT_PROVEN`; source bundle completeness was false. The workflow did not prove a stale deployment; it failed to read the public probe. The exact owner in-app identity for Production SHA `b6dfafcba4ecf3993402937465441bfe9cf83cef` is still required. Do not replay the failed AI Request or send a new Request before that exact identity is confirmed.
