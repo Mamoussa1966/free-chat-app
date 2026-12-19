@@ -3619,6 +3619,9 @@ def _render_chairman_partial_diagnostics(chairman: dict) -> None:
         "QUOTE_NOT_VERBATIM": "الاقتباس لا يطابق نص المصدر حرفيًا",
         "QUOTE_NOT_RELEVANT_TO_ASPECT": "الاقتباس لا يثبت جانب المقارنة المحدد",
         "NOT_ADDRESSED_BUT_ASPECT_PRESENT": "نص المصدر يتناول هذا الجانب؛ لا تصنّفه على أنه غير مُتناول",
+        "ACCURACY_ASSESSMENT_INVALID": "تقييم صحة الإجابة غير معتمد",
+        "LANGUAGE_COMPLIANCE_INVALID": "تقييم الالتزام باللغة غير معتمد",
+        "ACCURACY_WITHOUT_SUBSTANTIVE_COVERAGE": "لا يجوز تقييم صحة إجابة لا تتناول الجانب",
         "QUOTE_SOURCE_PARITY_MISMATCH": "عدم تطابق تغطية معرّفات المصادر والاقتباسات",
         "PARTICIPANTS_INVALID": "قائمة المشاركين غير صالحة",
         "PARTICIPANT_INVALID": "سجل مشارك غير صالح",
@@ -3706,6 +3709,28 @@ def _render_chairman_partial_diagnostics(chairman: dict) -> None:
         st.caption("لم يُسجّل رمز تحقق موضعي آمن لهذا الرفض؛ لم تُعرض أي مادة مولّدة من Chairman.")
 
 
+def _chairman_comparison_assessment_label(participant: dict) -> str:
+    """Render Chairman's non-independent accuracy and requested-language assessments."""
+    accuracy_labels = {
+        "CORRECT": "متوافق مع المعطيات (تقييم Chairman)",
+        "PARTIALLY_CORRECT": "صحيح جزئيًا (تقييم Chairman)",
+        "INCORRECT": "يتعارض مع المعطيات (تقييم Chairman)",
+        "UNVERIFIED": "الدقة غير محسومة",
+    }
+    language_labels = {
+        "COMPLIANT": "مطابق للغة المطلوبة",
+        "NON_COMPLIANT": "غير مطابق للغة المطلوبة",
+        "NOT_SPECIFIED": "لم تُحدد لغة مطلوبة",
+        "UNCLEAR": "الالتزام اللغوي غير محسوم",
+    }
+    accuracy = str(participant.get("accuracy_assessment") or "UNASSESSED").strip().upper()
+    language = str(participant.get("language_compliance") or "UNASSESSED").strip().upper()
+    return (
+        f"الدقة: {accuracy_labels.get(accuracy, 'غير مسجلة في السجل السابق')} · "
+        f"اللغة: {language_labels.get(language, 'غير مسجلة في السجل السابق')}"
+    )
+
+
 def _render_latest_council_chairman(chat: dict) -> None:
     """Render only the latest saved Request's chairman result; no provider or storage I/O."""
     records = chat.get("request_records") if isinstance(chat, dict) else None
@@ -3767,6 +3792,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
             comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
             if comparison_rows:
                 st.markdown("**المقارنة المسندة بين المشاركين**")
+                st.caption("تقييم الدقة واللغة أدناه صادر عن Chairman، وليس تحققًا مستقلًا من صحة الوقائع.")
                 for row in comparison_rows:
                     if not isinstance(row, dict):
                         continue
@@ -3778,6 +3804,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         provider_label = source_labels.get(source_id, source_id)
                         st.caption(
                             f"{source_id} · {provider_label} · {participant.get('coverage', 'UNCLEAR')} · "
+                            f"{_chairman_comparison_assessment_label(participant)} · "
                             f"{participant.get('note', '')}"
                         )
                         for excerpt in participant.get("evidence_quotes", []) if isinstance(participant.get("evidence_quotes"), list) else []:
@@ -3902,6 +3929,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                 comparison_matrix_complete = _partial_field_passed("comparison_matrix")
                 partial_rows_verified = chairman.get("comparison_rows_locally_verified") is True
                 if comparison_rows and (comparison_matrix_complete or partial_rows_verified):
+                    st.caption("تقييم الدقة واللغة أدناه صادر عن Chairman، وليس تحققًا مستقلًا من صحة الوقائع.")
                     if comparison_matrix_complete:
                         st.markdown("**مقارنات اجتازت فحص الاقتباس والإسناد — لا تثبت صحة الإجابات**")
                     else:
@@ -3921,6 +3949,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                                 continue
                             st.caption(
                                 f"{participant.get('source_id', '')} · {participant.get('coverage', 'UNCLEAR')} · "
+                                f"{_chairman_comparison_assessment_label(participant)} · "
                                 f"{participant.get('note', '')}"
                             )
                             for excerpt in participant.get("evidence_quotes", []):

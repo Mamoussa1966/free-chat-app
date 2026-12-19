@@ -65,8 +65,8 @@ def _chairman_json(domain="engineering"):
                 "aspect": "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس",
                 "classification": "AGREEMENT",
                 "participants": [
-                    {"source_id": "source-1", "coverage": "ADDRESSED", "note": "تناول المشارك هذا الجانب.", "evidence_quotes": ["عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."]},
-                    {"source_id": "source-2", "coverage": "ADDRESSED", "note": "تناول المشارك هذا الجانب.", "evidence_quotes": ["عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."]},
+                    {"source_id": "source-1", "coverage": "ADDRESSED", "accuracy_assessment": "UNVERIFIED", "language_compliance": "NOT_SPECIFIED", "note": "تناول المشارك هذا الجانب.", "evidence_quotes": ["عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."]},
+                    {"source_id": "source-2", "coverage": "ADDRESSED", "accuracy_assessment": "UNVERIFIED", "language_compliance": "NOT_SPECIFIED", "note": "تناول المشارك هذا الجانب.", "evidence_quotes": ["عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."]},
                 ],
             }
         ],
@@ -101,6 +101,8 @@ def _chairman_flat_json(domain="engineering"):
         for index, participant in enumerate(participants, start=1):
             prefix = f"source_{index}"
             comparison[f"{prefix}_coverage"] = participant["coverage"]
+            comparison[f"{prefix}_accuracy_assessment"] = participant["accuracy_assessment"]
+            comparison[f"{prefix}_language_compliance"] = participant["language_compliance"]
             comparison[f"{prefix}_note"] = participant["note"]
             quotes = participant["evidence_quotes"]
             comparison[f"{prefix}_evidence_quote"] = quotes[0] if quotes else ""
@@ -184,6 +186,10 @@ def test_chairman_prompt_evaluates_language_per_subtask_without_confusing_covera
     assert "a relevant answer in the wrong language remains ADDRESSED" in prompt
     assert "Never turn unintelligible text into a finding, consensus or recommendation" in prompt
     assert "attach an exact quote from that same source" in prompt
+    assert "source_N_accuracy_assessment" in prompt
+    assert "source_N_language_compliance" in prompt
+    assert "INCORRECT" in prompt and "NON_COMPLIANT" in prompt
+    assert "This is your assessment, not independent verification." in prompt
 
 
 def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_seals_sources():
@@ -356,7 +362,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["request_id"] == REQUEST_ID
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 4096
-    assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "low"
+    assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "medium"
     assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 45.0
     assert kwargs["response_format"] == {"type": "json_object"}
     assert result["status"] == "READY"
@@ -1197,12 +1203,12 @@ def test_groq_official_adapter_sends_strict_json_schema_and_captures_finish_reas
         "test-credential",
         response_format=CHAIRMAN_RESPONSE_FORMAT,
         max_output_tokens=4096,
-        reasoning_effort="low",
+        reasoning_effort="medium",
     )
     assert captured["endpoint"] == providers.GROQ_CLOUD_ENDPOINT
     assert captured["payload"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert captured["payload"]["max_completion_tokens"] == 4096
-    assert captured["payload"]["reasoning_effort"] == "low"
+    assert captured["payload"]["reasoning_effort"] == "medium"
     assert isinstance(captured["payload"]["messages"][0]["content"], str)
     assert "Produce the council synthesis." in captured["payload"]["messages"][0]["content"]
     assert captured["retries"] == 0
@@ -1297,13 +1303,13 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
         request_id=REQUEST_ID,
         response_format=CHAIRMAN_RESPONSE_FORMAT,
         max_output_tokens=4096,
-        reasoning_effort="low",
+        reasoning_effort="medium",
         request_timeout_seconds=45.0,
     )
     assert captured["args"][4] == 45.0
     assert captured["kwargs"]["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert captured["kwargs"]["max_output_tokens"] == 4096
-    assert captured["kwargs"]["reasoning_effort"] == "low"
+    assert captured["kwargs"]["reasoning_effort"] == "medium"
     assert result["status"] == "SUCCESS"
     assert result["provider_finish_reason"] == "stop"
     assert result["provider_output_mode"] == "GROQ_JSON_OBJECT"
@@ -1533,8 +1539,8 @@ def test_chairman_partial_renderer_shows_only_parser_verified_rows_when_matrix_i
                 "aspect": "الحساب الصحيح الذي اجتاز التحقق",
                 "classification": "DISAGREEMENT",
                 "participants": [
-                    {"source_id": "source-1", "coverage": "ADDRESSED", "note": "نتيجة المصدر الأول.", "evidence_quotes": ["اقتباس المصدر الأول"]},
-                    {"source_id": "source-2", "coverage": "ADDRESSED", "note": "نتيجة المصدر الثاني.", "evidence_quotes": ["اقتباس المصدر الثاني"]},
+                    {"source_id": "source-1", "coverage": "ADDRESSED", "accuracy_assessment": "INCORRECT", "language_compliance": "NON_COMPLIANT", "note": "نتيجة المصدر الأول.", "evidence_quotes": ["اقتباس المصدر الأول"]},
+                    {"source_id": "source-2", "coverage": "ADDRESSED", "accuracy_assessment": "CORRECT", "language_compliance": "COMPLIANT", "note": "نتيجة المصدر الثاني.", "evidence_quotes": ["اقتباس المصدر الثاني"]},
                 ],
             }],
             "field_validation": {"key_findings": False, "comparison_matrix": False, "source_quality": False, "consensus_points": False, "disagreements": False},
@@ -1557,6 +1563,9 @@ def test_chairman_partial_renderer_shows_only_parser_verified_rows_when_matrix_i
     assert "صفوف مقارنة اجتازت فحص الإسناد المحلي فقط" in display
     assert "الحساب الصحيح الذي اجتاز التحقق" in display
     assert "حُجب 1 صف/صفوف مقارنة" in display
+    assert "يتعارض مع المعطيات (تقييم Chairman)" in display
+    assert "غير مطابق للغة المطلوبة" in display
+    assert "ليس تحققًا مستقلًا" in display
     assert "مصفوفة المقارنة بالكامل" not in display
     assert "صف مقارنة فاشل لا يجب أن يظهر" not in display
 
@@ -1598,6 +1607,68 @@ def test_chairman_partial_renderer_supports_legacy_records_without_field_validat
     assert "الحساب" in display
     assert "هذه مسودة" in display or "غير معتمدة" in display
 
+
+
+def test_chairman_parser_preserves_structured_accuracy_and_language_assessments():
+    bundle = build_council_chairman_prompt(
+        "الحالة الأولى بالعربية؛ case two in English.",
+        [
+            _source("gemini", "Gemini", "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس. الإجابة الصحيحة 2."),
+            _source("cloudflare_workers_ai", "Cloudflare", "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس. The answer is 9."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_flat_json())
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس"
+    comparison["source_1_accuracy_assessment"] = "CORRECT"
+    comparison["source_1_language_compliance"] = "NON_COMPLIANT"
+    comparison["source_1_note"] = "الإجابة متوافقة حسابيًا لكنها لم تستخدم العربية المطلوبة."
+    comparison["source_2_accuracy_assessment"] = "INCORRECT"
+    comparison["source_2_language_compliance"] = "NON_COMPLIANT"
+    comparison["source_2_note"] = "The answer contradicts the supplied calculation and uses the wrong requested language."
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["status"] == "READY"
+    first, second = parsed["comparison_matrix"][0]["participants"]
+    assert first["accuracy_assessment"] == "CORRECT"
+    assert first["language_compliance"] == "NON_COMPLIANT"
+    assert second["accuracy_assessment"] == "INCORRECT"
+    assert second["language_compliance"] == "NON_COMPLIANT"
+
+
+def test_chairman_parser_rejects_missing_or_unknown_comparison_assessment_statuses():
+    bundle = build_council_chairman_prompt(
+        "Compare the two source answers.",
+        [
+            _source("gemini", "Gemini", "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."),
+            _source("cloudflare_workers_ai", "Cloudflare", "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    for field, value in (
+        ("source_1_accuracy_assessment", None),
+        ("source_1_accuracy_assessment", "MAYBE_CORRECT"),
+        ("source_1_language_compliance", "MOSTLY_ENGLISH"),
+    ):
+        data = json.loads(_chairman_flat_json())
+        if value is None:
+            data["comparison_matrix"][0].pop(field)
+        else:
+            data["comparison_matrix"][0][field] = value
+        parsed = parse_council_chairman_output(
+            json.dumps(data, ensure_ascii=False),
+            bundle["source_manifest"],
+            bundle["source_validation_texts"],
+        )
+        assert parsed["status"] == "PARTIAL"
+        assert parsed["field_validation"]["comparison_matrix"] is False
+        assert parsed["comparison_matrix"] == []
 
 
 def test_chairman_quote_handles_resolve_to_exact_source_excerpts_before_v3_validation():

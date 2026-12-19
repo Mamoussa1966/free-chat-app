@@ -217,13 +217,13 @@ def test_groq_chairman_json_object_mode_sets_hidden_reasoning_and_bounded_comple
         timeout=45,
         response_format={"type": "json_object"},
         max_output_tokens=4096,
-        reasoning_effort="low",
+        reasoning_effort="medium",
     )
 
     assert captured["payload"]["response_format"] == {"type": "json_object"}
     assert captured["payload"]["reasoning_format"] == "hidden"
     assert captured["payload"]["max_completion_tokens"] == 4096
-    assert captured["payload"]["reasoning_effort"] == "low"
+    assert captured["payload"]["reasoning_effort"] == "medium"
     assert "json_schema" not in captured["payload"]
     assert captured["retries"] == 0
     assert result["text"] == "{}"
