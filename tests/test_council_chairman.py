@@ -2850,6 +2850,7 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
     assert result["model"] == "gemini-3.8-flash"
     assert result["provider_schema_mode"] == "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
     assert result["provider_output_mode"] == "GEMINI_JSON_SCHEMA"
+    assert result["reasoning_effort"] is None
     assert result["invocation_count"] == 1
     assert result["call_contract"] == "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
 
