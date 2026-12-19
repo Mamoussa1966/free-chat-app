@@ -3669,8 +3669,8 @@ def _render_chairman_partial_diagnostics(chairman: dict) -> None:
 
     if any(item["field"] == "comparison_matrix" for item in safe_diagnostics):
         st.warning(
-            "تم حجب مصفوفة المقارنة بالكامل لأن صفًا واحدًا أو أكثر لم يجتز "
-            "فحص تغطية المصادر وملاءمة الاقتباسات؛ لا تعتمد تصنيفاتها."
+            "حُجبت صفوف المقارنة التي لم تجتز فحص تغطية المصادر وملاءمة الاقتباسات؛ "
+            "لا تُعرض إلا الصفوف التي اجتازت التحقق المحلي، وتظل المصفوفة غير مكتملة."
         )
     if safe_diagnostics:
         st.markdown("**تشخيص موضعي آمن — لا يعرض نصوصًا أو اقتباسات من ردود المزوّدين**")
@@ -3898,23 +3898,33 @@ def _render_latest_council_chairman(chat: dict) -> None:
                                     st.caption(str(quote.get("source_id") or ""))
                                     st.markdown(f"> {quote.get('excerpt', '')}")
 
-                if _partial_field_passed("comparison_matrix"):
-                    comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
-                    if comparison_rows:
+                comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
+                comparison_matrix_complete = _partial_field_passed("comparison_matrix")
+                partial_rows_verified = chairman.get("comparison_rows_locally_verified") is True
+                if comparison_rows and (comparison_matrix_complete or partial_rows_verified):
+                    if comparison_matrix_complete:
                         st.markdown("**مقارنات اجتازت فحص الاقتباس والإسناد — لا تثبت صحة الإجابات**")
-                        for row in comparison_rows:
-                            if not isinstance(row, dict):
+                    else:
+                        st.markdown(
+                            "**صفوف مقارنة اجتازت فحص الإسناد المحلي فقط — الصفوف الأخرى محجوبة؛ "
+                            "ولا يثبت الاقتباس صحة الإجابة**"
+                        )
+                        rejected_rows = chairman.get("comparison_rows_rejected")
+                        if isinstance(rejected_rows, int) and not isinstance(rejected_rows, bool) and rejected_rows > 0:
+                            st.caption(f"حُجب {rejected_rows} صف/صفوف مقارنة لعدم اجتياز تحقق المصدر والاقتباس.")
+                    for row in comparison_rows:
+                        if not isinstance(row, dict):
+                            continue
+                        st.markdown(f"- **{row.get('aspect', 'جانب المقارنة')}** — {row.get('classification', 'NOT_COMPARABLE')}")
+                        for participant in row.get("participants", []):
+                            if not isinstance(participant, dict):
                                 continue
-                            st.markdown(f"- **{row.get('aspect', 'جانب المقارنة')}** — {row.get('classification', 'NOT_COMPARABLE')}")
-                            for participant in row.get("participants", []):
-                                if not isinstance(participant, dict):
-                                    continue
-                                st.caption(
-                                    f"{participant.get('source_id', '')} · {participant.get('coverage', 'UNCLEAR')} · "
-                                    f"{participant.get('note', '')}"
-                                )
-                                for excerpt in participant.get("evidence_quotes", []):
-                                    st.markdown(f"> {excerpt}")
+                            st.caption(
+                                f"{participant.get('source_id', '')} · {participant.get('coverage', 'UNCLEAR')} · "
+                                f"{participant.get('note', '')}"
+                            )
+                            for excerpt in participant.get("evidence_quotes", []):
+                                st.markdown(f"> {excerpt}")
 
                 if _partial_field_passed("source_quality"):
                     quality_rows = chairman.get("source_quality") if isinstance(chairman.get("source_quality"), list) else []
