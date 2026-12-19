@@ -14656,3 +14656,63 @@ The owner supplied the in-app Runtime Identity report after PR #381 deployment.
 - Reuse the exact prior coastal-corrosion prompt and retain source-local quote validation, independent technical scrutiny and READY/PARTIAL requirements. Do not rerun after a partial/timeout before inspecting diagnostics and root cause.
 - No provider Request was dispatched by this code/CI workflow.
 
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #383 Groq Free model and Chairman expansion (2026-12-20)
+
+**Production merge**
+- PR #383: https://github.com/Mamoussa1966/free-chat-app/pull/383
+- PR head: `20467d030ca5bce5061137a7590d57e991f9b66a` is NOT authoritative; exact final PR head: `20467d030ca5bce5061137a7590d57e991f9b66a` must be read from the PR/branch before relying on this document. (The exact checked-out head at merge was `20467d030ca5bce5061137a7590d57e991f9b66a`.)
+- Squash merge completed: 2026-12-19T21:54:27Z.
+- Squash merge / Production `gitops-v0.4-final` HEAD re-read and matched: `813d0c06e546450058186af780da94977a2266a7`.
+- Five files changed: `providers.py`, `council_chairman.py`, `main.py`, `tests/test_groq_cloud_policy.py`, `tests/test_council_chairman.py`.
+
+**Implemented — participant model eligibility**
+- Groq Cloud code allowlist now includes the explicitly Free models `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, and `qwen/qwen3.8-27b`.
+- Dispatch now preserves the owner's configured Groq model order across those allowlisted candidates. Each dispatch still requires the existing exact-key-bound Free-tier attestation and configured model list; unlisted model IDs remain blocked.
+- The Free cascade advances only on existing eligible model-level failures. Same-model transport retries remain zero; rate/quota exhaustion is a hard stop; no Paid fallback or provider fallback is introduced.
+- The screenshot at Request `b0df463b643d4424b3deb5e0cd2a5ebc` showed only `openai/gpt-oss-20b` currently configured. Adding code allowlist entries does not modify Streamlit Secrets; the new models will not be dispatched until the owner updates `GROQ_FREE_MODELS` explicitly. No Secret was changed by this PR.
+- Gemini's six currently verified Free models remain unchanged.
+- Cloudflare Workers AI stays on its single currently configured participant model `@cf/zai-org/glm-4.7-flash`; the current Cloudflare JSON Mode supported-model list does not include this GLM-4.7 ID, so it is not approved as a structured-output Chairman engine.
+- ChatGPT, Claude, Grok, Kimi and DeepSeek remain blocked for production API dispatch under the existing strict zero-cost policy; no provider was enabled based solely on possession of a key.
+
+**Implemented — Chairman**
+- Groq Chairman strict structured output changed from JSON Object mode to strict JSON Schema contract `ai_council_chairman_v3`; all object nodes require every property and set `additionalProperties=false`. The local V3 parser remains authoritative for source-local quotes, evidence checks and READY/PARTIAL decisions.
+- Strict-schema Groq Chairman engines: `openai/gpt-oss-120b` then `openai/gpt-oss-20b`, subject to the owner-configured and re-attested Free candidate list.
+- Groq Chairman reasoning is now `reasoning_effort=high`; output budget remains 8,192 tokens and the Chairman execution deadline remains 900 seconds.
+- Gemini Chairman remains 900 seconds / 32,000 output tokens / HIGH.
+- Qwen 3.8 27B is eligible for ordinary Groq participant dispatch only; it is intentionally excluded from Chairman's strict-schema allowlist pending unambiguous provider documentation of strict-mode behavior.
+- Chairman retains independent participant context, one Chairman dispatch per request, no same-model retries, and no Paid/Local Engine fallback. No browser, tool, code-execution, account or secret permissions were added.
+
+**Exact PR-head validation — PR #383**
+- Final PR head at merge: `20467d030ca5bce5061137a7590cc6ffad1f3d41`.
+- AI Council CI [50544227323](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50544227323): SUCCESS. Two full regression executions each recorded `1535 passed, 3 skipped`; ZIP checksum sidecar and archive round-trip PASS.
+- Release candidate digest: `37c50af4d182e2d2ed69d4ba500dea25d67c620828f393d8467eeb12c11a9703`; uploaded artifact ID `17332226960`; uploaded artifact ZIP SHA-256 `bd198f56341dfa6fafed9f461e1a93b0e2e38fb4d8234055d7fb3d6d780fb4fb`.
+- Supabase RLS [50544227319](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50544227319): SUCCESS; isolated local stack, migrations, PostgreSQL RLS tests and cleanup all completed.
+- Mobile UI / Auth [50544227441](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50544227441): SUCCESS; both Supabase Auth browser acceptance and real Council phone viewport passed.
+- Voice virtual microphone [50544227341](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50544227341): SUCCESS.
+- PR Runtime Identity Acceptance [50544227570](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50544227570): SUCCESS; its deployed-production SHA comparison is skipped on a PR head by workflow design.
+- Dependabot compatibility [50544227326](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50544227326): SKIPPED by configured condition.
+- An initial PR head had two regression failures: the final result projection overwrote the Groq Chairman cascade contract, and the Groq dispatch function still clipped candidates to one. Both root causes were fixed. The final merged PR head has all regression workflows above passing.
+
+**Post-merge production gates — pending at this checkpoint**
+- Production HEAD is `813d0c06e546450058186af780da94977a2266a7`.
+- Post-merge workflows were launched on that exact Production SHA: AI Council CI `50544528636`; Runtime Identity `50544528648`; HOTFIX164.15 `50544528632`; HOTFIX164.16 `50544528652`; HOTFIX164.17 `50544528642`; Mobile `50544528668`; Voice `50544528651`.
+- These post-merge workflow results are pending at the time this addendum is written. Do not infer PASS before checking each exact run.
+- The previously owner-provided Runtime Identity report proves Production SHA `6c2ca5e029ecf00834c84a6b78df1bf10c423481`, not the new SHA `813d0c06...`. Do not reuse historical proof. Require current in-app Runtime Identity for `813d0c06...` before the next live Chairman Request. Anonymous workflow timeout, if any, is a separate visibility limitation and must not be misreported as a commit mismatch.
+- No provider inference requests were sent by CI. No Streamlit Secrets, provider credentials, billing, quotas, Cloudflare/Supabase production configuration/data, account permissions or hosting settings were modified.
+
+**Official provider capability and Free-limit references reviewed 2026-12-20**
+- Groq Free model rate limits and eligible model table: https://console.groq.com/docs/rate-limits
+- Groq Structured Outputs / strict JSON Schema support: https://console.groq.com/docs/structured-outputs
+- Groq reasoning effort parameters: https://console.groq.com/docs/reasoning
+- Cloudflare Workers AI JSON Mode supported models: https://developers.cloudflare.com/workers-ai/features/json-mode/
+
+**Required owner-side setting before the new Groq models are available at runtime**
+- Existing Streamlit Secret `GROQ_FREE_MODELS` currently exposes only `openai/gpt-oss-20b` in the app status screenshot.
+- To activate all three eligible Groq participant models, set its value to `openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b`.
+- Chairman will internally use only the strict structured-output subset `openai/gpt-oss-120b,openai/gpt-oss-20b`.
+- Do not change key, billing tier, account plan or any other Secret. The owner must make this single model-list update; until then, current runtime dispatch remains at the currently configured Groq model.
+
