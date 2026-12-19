@@ -14536,3 +14536,32 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - No manual Streamlit reboot occurred. Strict `$0`, no Paid fallback and no Local Engine remain unchanged.
 
 Detailed acceptance is recorded in Issue #79 comment after this merge; the Issue #79 checkpoint remains the current execution pointer.
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #381 Gemini Chairman High Reasoning (2026-12-19)
+
+**Production merge**
+- PR #381: https://github.com/Mamoussa1966/free-chat-app/pull/381
+- PR head: `3ff1f54e395719da8517040132b036f184058773`
+- Squash merge / Production `gitops-v0.4-final` HEAD: `7c6836ee0ce72ac8337aa5d89c6b40415888bc4a`
+- Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7874065188
+
+**Implemented Chairman capability**
+- Gemini Chairman now uses GenerateContent `generationConfig.thinkingConfig.thinkingLevel=HIGH`.
+- Gemini Chairman structured output cap is 16,384 tokens; the provider adapter validates against the documented Gemini maximum of 65,536 tokens. Groq Chairman remains unchanged at 8,192 tokens and its existing `medium` reasoning effort.
+- Chairman mandate strengthened for independent critical review: challenge majority/confidence; audit scientific mechanisms, standard designation and scope, units, equations, test methods and unsupported thresholds; identify invented terminology; distinguish participant claims, established domain knowledge, calculations and assumptions; give reasoned recommendations and list data still needed.
+- No browsing/search grounding, code execution, external tools, account/secret access, paid service, quota, retry/fallback, model allowlist, Free attestation, Cloudflare, Supabase Production, billing or hosting setting was expanded or changed. Exact Free-tier key/model gate, Gemini cascade and model identity enforcement remain in force. No API request was sent by CI.
+
+**Exact-head acceptance**
+- Final PR-head SHA `3ff1f54e395719da8517040132b036f184058773`.
+- Push CI `50534887076`: SUCCESS; two complete regression runs each `1532 passed / 3 skipped`; HOTFIX164.30 identity PASS; release ZIP checksum and archive round-trip PASS.
+- PR AI Council CI `50534894360`: SUCCESS. Protected-branch merge was attempted only after the required PR CI status passed; no bypass used.
+- Artifact `17328706734`, digest `sha256:450d9475bb280b1d09c137b1f9868a1cd7dbcb506490504027b4db0a7e4e8b3d`.
+
+**Post-merge gates — pending at this checkpoint**
+- AI Council CI `50535042881`; Runtime Identity `50535042845`; Mobile `50535042843`; Voice `50535042884`; HOTFIX164.16 `50535042851`; HOTFIX164.15 `50535042852`; HOTFIX164.17 `50535042830`. Do not infer PASS until exact-run results are retrieved.
+- Runtime workflow's anonymous shell/identity probe remains independent of owner attestation. Require owner in-app evidence for exact SHA `7c6836ee0ce72ac8337aa5d89c6b40415888bc4a`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/match and `source_bundle_complete=true` before the next live Chairman Request.
+- Chairman mode continues to isolate participant outputs from peer-to-peer context. Chairman receives the successful participant responses separately after the participant phase. Do not relax this isolation; the Cloudflare-to-Groq receipt `source_output_in_target_payload=NO` in Request `24377c130e61483ab5b7e03b1db91f5a` is expected under this mode.
+
