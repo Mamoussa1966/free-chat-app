@@ -3609,7 +3609,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                 "هذه مسودة غير معتمدة: فشل التحقق المحلي من بعض الأدلة أو الإحالات. "
                 "المحتوى المعروض أدناه تشخيصي ولا يجوز التعامل معه كخلاصة مقبولة."
             )
-        if status in {"READY", "PARTIAL"}:
+        if status == "READY":
             st.caption(
                 f"المجال: {chairman.get('domain') or 'غير محدد'} · "
                 f"نوع المهمة: {chairman.get('task_type') or 'غير محدد'}"
@@ -3802,12 +3802,19 @@ def _render_latest_council_chairman(chat: dict) -> None:
             st.warning("وصل رد رئيس المجلس، لكنه لم يطابق البنية المنظمة المطلوبة.")
             st.markdown(str(chairman.get("raw_text") or "لا يوجد نص قابل للعرض."))
         else:
-            st.warning(
-                "لم تُنتج خلاصة نهائية. حالة التنفيذ: "
-                + status
-                + " · التصنيف: "
-                + str(chairman.get("classification") or "غير متاح")
-            )
+            if status == "PARTIAL":
+                st.warning(
+                    "تم حجب الخلاصة بالكامل لأن التحقق المحلي لم يجتز جميع الشروط. "
+                    "لن تُعرض الخلاصة التنفيذية أو نقاط الاتفاق أو الاقتباسات أو التوصيات "
+                    "حتى لا تظهر مسودة غير معتمدة كأنها نتيجة صحيحة."
+                )
+            else:
+                st.warning(
+                    "لم تُنتج خلاصة نهائية. حالة التنفيذ: "
+                    + status
+                    + " · التصنيف: "
+                    + str(chairman.get("classification") or "غير متاح")
+                )
             safe_attempts = chairman.get("provider_attempt_diagnostics")
             if isinstance(safe_attempts, list) and safe_attempts:
                 st.markdown("**تشخيص آمن لاستدعاء رئيس المجلس**")
