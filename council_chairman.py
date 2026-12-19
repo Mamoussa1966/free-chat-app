@@ -24,7 +24,7 @@ MAX_SOURCE_CHARS = 20_000
 MAX_TASK_CHARS = 12_000
 MAX_OUTPUT_CHARS = 80_000
 MAX_LIST_ITEMS = 12
-MAX_ITEM_CHARS = 2_400
+MAX_ITEM_CHARS = 8_000
 
 # Explicitly separate user-facing participant work from private Chairman directives.
 # The legacy heading is recognized because earlier test prompts used it without a
