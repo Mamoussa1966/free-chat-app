@@ -1739,3 +1739,66 @@ def test_chairman_value_only_quote_uses_headings_not_neighboring_sentences():
         "Battery life lasts 8 hours.\n500 nits = 500 nits",
     )
 
+
+
+def test_fixed_heat_rate_audit_blocks_ready_when_source_claims_delta_t_increases():
+    prompt = (
+        "في نظام حراري بمعدل انتقال حرارة ثابت Q̇، وسعة حرارية نوعية Cp ثابتة، "
+        "إذا تضاعف معدل التدفق الكتلي ṁ، فما الذي يحدث لفرق درجة الحرارة ΔT؟"
+    )
+    bundle = build_council_chairman_prompt(
+        prompt,
+        [
+            _source("gemini", "Gemini", "عند ثبات Q̇ وCp ومضاعفة ṁ، تنخفض ΔT إلى النصف."),
+            _source(
+                "cloudflare_workers_ai",
+                "Cloudflare",
+                "ΔT تتناسب طرديًا مع معدل التدفق الكتلي، ولذلك تتضاعف ΔT عند مضاعفة ṁ.",
+            ),
+        ],
+        request_id=REQUEST_ID,
+        require_independent_context=True,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+        user_prompt=prompt,
+    )
+
+    assert parsed["status"] == "PARTIAL"
+    assert parsed["engineering_consistency_status"] == "CONTRADICTION_DETECTED"
+    assert {
+        "field": "engineering_consistency",
+        "code": "FIXED_HEAT_RATE_DOUBLING_CONTRADICTION",
+        "source_id": "source-2",
+    } in parsed["validation_diagnostics"]
+
+
+def test_fixed_heat_rate_audit_allows_inverse_temperature_response():
+    prompt = (
+        "في نظام حراري بمعدل انتقال حرارة ثابت Q̇، وسعة حرارية نوعية Cp ثابتة، "
+        "إذا تضاعف معدل التدفق الكتلي ṁ، فما الذي يحدث لفرق درجة الحرارة ΔT؟"
+    )
+    bundle = build_council_chairman_prompt(
+        prompt,
+        [
+            _source("gemini", "Gemini", "عند ثبات Q̇ وCp ومضاعفة ṁ، تنخفض ΔT إلى النصف."),
+            _source("cloudflare_workers_ai", "Cloudflare", "ΔT تتناسب عكسيًا مع ṁ وتنخفض إلى النصف."),
+        ],
+        request_id=REQUEST_ID,
+        require_independent_context=True,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+        user_prompt=prompt,
+    )
+
+    assert parsed["status"] == "READY"
+    assert parsed["engineering_consistency_status"] == "NOT_APPLICABLE_OR_NO_CONTRADICTION_DETECTED"
+    assert not any(
+        item.get("field") == "engineering_consistency"
+        for item in parsed["validation_diagnostics"]
+    )
