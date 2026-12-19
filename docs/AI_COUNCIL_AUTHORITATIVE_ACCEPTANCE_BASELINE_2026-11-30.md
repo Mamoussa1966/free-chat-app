@@ -14271,3 +14271,23 @@ No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflar
 - No regressions to the frozen provider identity, Message→Request→Round or Bridge evidence contracts were detected by these post-merge gates.
 - The exact owner/hosted Runtime Identity for `29edcd...` is still NOT_PROVEN. Previous user-supplied runtime report attested `c5b435...` only. Do not assert the patched local audit is already active in hosted Streamlit, do not reboot, and do not replay provider requests.
 - Next step after the host auto-deploys the merge: obtain one read-only in-app Runtime Identity report for exact `29edcd...`, then refresh the existing saved Request `c1ac3eda...` once to inspect the no-network local audit. This is not a new provider test.
+
+
+### Owner Runtime Identity PASS — PR #370 deployment confirmed
+- Owner-supplied report at 2026-12-19 16:22:47 AST / 13:22:47 UTC; PID 243.
+- Exact checkout / observed Git SHA: `29edcd5587a2d887b1f4cfe8ce4827a22471f871`; source `git_rev_parse_HEAD`; Runtime Match=true; display matches attestation=true.
+- HOTFIX123 PASS; frozen provider V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE.
+- V26.3 authoritative Message→Request→Round and HOTFIX145 preserved.
+- Script start UTC `2026-12-19T13:23:22.916Z`.
+- `source_bundle_complete=true`; contract `hotfix164.30-deployment-source-attestation/v1`; source bundle SHA-256 `cb56edbc540ba42c1f8c120ce2e9906cda52c1d4cf47a04f0497048f2dc9dce0`.
+- Public runtime probe PASS; matches attestation; module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; probe source-bundle SHA-256 `f2a67427cdf9e8c74700de96cc95f07bb76a739bee8cf23b34f9539e2ffcd320`.
+- This closes the hosted Runtime Identity gate for PR #370.
+
+### Next acceptance action — inspect saved Request using local deterministic re-audit
+- Target conversation `95b53ee2989b4ba9835f86addea78427`, Request `c1ac3eda27a64bd58f3e8d9d61a13087`, source user message `921591387f4a4f84bbef93ebeda19deb`, created 2026-12-19 12:09 UTC / 15:09 AST.
+- Current `main.py` render path `_render_latest_council_chairman` calls `_saved_request_deterministic_audit` locally when the saved Chairman record lacks a persisted `deterministic_accuracy_audit`. The target saved record has no such field; it has the original request-linked user message, two successful source results, and a valid source manifest, so local re-audit can be calculated on view without provider I/O.
+- User action: open the existing saved conversation and refresh/re-render once; do not type into the message box or Send, do not create a new Request/Round, and do not change Chairman/provider selection during this check.
+- Inspect `التحقق البرمجي المستقل للحالات المدعومة` under the saved Chairman card.
+- Expected Gemini audit: Case 1 CORRECT; Case 2 CORRECT (6/6); Case 3 CORRECT; Case 4 INCORRECT (compound amount 5,441.59 vs independent expected 5,438.38).
+- Expected Cloudflare audit: all 4 cases UNCLEAR / UNVERIFIED due to no substantive case sections in its saved response; the source contains only process/control text.
+- The historical Chairman result remains `PARTIAL`; the local audit is an independently calculated supplement, not a regenerated Chairman synthesis. A separate live Chairman-Gemini test is a later, distinct acceptance step after the owner confirms this local audit. Strict $0 and all no-paid/no-fallback/production boundaries remain unchanged.
