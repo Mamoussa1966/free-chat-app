@@ -13985,3 +13985,13 @@ On exact Production SHA 3680a188433dc9eb1fd5ebabd2c9769db8772d0a:
 
 ### Governance
 Strict $0 preserved. No provider calls/retries/token increases by assistant or CI; no paid API/fallback, Local Engine, secrets, billing, permissions, Cloudflare Worker/account, Supabase Production data/Auth/RLS, Android/APK, or Streamlit hosting/account/reboot changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
+
+
+### Post-merge CI completion update — 2026-12-19
+The previously in-progress post-merge checks have completed:
+- AI Council CI 50467088430 — SUCCESS; 1,480 passed / 3 skipped / 0 failed.
+- HOTFIX164.15 50467088402 — SUCCESS; 1,480 passed / 3 skipped / 0 failed; its gated publish step remains SKIPPED.
+- HOTFIX164.16 50467088395 — SUCCESS; 1,480 passed / 3 skipped / 0 failed.
+- HOTFIX164.17 50467088433 — SUCCESS; 1,480 passed / 3 skipped / 0 failed.
+- HOTFIX164.30 candidate ZIP SHA-256 be46c88ebd49fb4cb105a307d18d8619491c821a222605a2ce78d9e29b71d843; sidecar and archive integrity PASS.
+- Runtime Identity 50467088409 remains IN_PROGRESS in its wait-for-hosted-Streamlit step at this update. Checkout is the exact merge SHA, but no current Runtime Match is claimed.
