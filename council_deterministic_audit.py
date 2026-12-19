@@ -72,29 +72,91 @@ def _case_sections(text: Any) -> dict[int, tuple[str, str]]:
     return sections
 
 
-def _label_value(section: str, aliases: tuple[str, ...], *, address: bool = False) -> str | None:
-    lines = str(section or "").splitlines()
-    normalized_aliases = tuple(_norm(alias) for alias in aliases)
-    for index, line in enumerate(lines):
-        normalized_line = _norm(line)
-        if not any(alias and alias in normalized_line for alias in normalized_aliases):
-            continue
-        candidates = [line]
-        if index + 1 < len(lines):
-            candidates.append(lines[index + 1])
-        if index + 2 < len(lines):
-            candidates.append(lines[index + 2])
-        for candidate in candidates:
-            if address:
-                values = re.findall(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)", candidate)
-                if values:
-                    return values[-1].translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
-            else:
-                values = re.findall(r"(?<![\w])[-+]?\d[\d.,٬٫]*(?![\w])", candidate)
-                if values:
-                    return values[-1]
-    return None
+def _clean_answer_line(value: Any) -> str:
+    """Remove presentation-only Markdown and list prefixes before parsing evidence."""
+    text = unicodedata.normalize("NFKC", str(value or ""))
+    text = text.replace(chr(96), "").replace("**", "").replace("__", "")
+    text = re.sub(r"^\s*(?:(?:[-*•])\s*|(?:\d+[.)])\s*)+", "", text)
+    text = re.sub(r"^\s*#{1,6}\s*", "", text)
+    return re.sub(r"\s+", " ", text).strip()
 
+
+def _numeric_value_after_label(value: str) -> str | None:
+    """Read the labeled result, not an operand or a parenthetical explanation."""
+    text = str(value or "")
+    normalized = _norm(text)
+    # A response may show a quotient/estimate and then state the rounded operational
+    # answer ("therefore 5 trucks"). Prefer the value after that explicit conclusion.
+    conclusion_markers = (
+        "por lo tanto", "por tanto", "therefore", "entonces", "finalmente",
+        "thus", "hence", "donc", "alors", "إذن", "وبالتالي", "لذلك",
+    )
+    for marker in conclusion_markers:
+        position = normalized.rfind(marker)
+        if position >= 0:
+            # Slice the normalized string too: Unicode normalization may shift raw offsets.
+            conclusion = normalized[position + len(marker):]
+            values = re.findall(r"(?<![\w])[-+]?\d[\d.,٬٫]*(?![\w])", conclusion)
+            if values:
+                return values[-1]
+
+    markers = list(re.finditer(r"(?:≈|≃|→|->|=)", text))
+    candidate = text[markers[-1].end():] if markers else text
+    # With a visible equation/approximation, the right-hand result is authoritative.
+    # Without one, take the first number after the label so a rationale such as
+    # "14 (16 - 2)" cannot replace the answer with its last operand.
+    values = re.findall(r"(?<![\w])[-+]?\d[\d.,٬٫]*(?![\w])", candidate)
+    if not values:
+        return None
+    return values[-1] if markers else values[0]
+
+def _label_value(section: str, aliases: tuple[str, ...], *, address: bool = False) -> str | None:
+    """Extract a value only from its own labeled line (or a standalone label's value line).
+
+    Adjacent rows are not interchangeable: a subnet mask must never be inferred from
+    the next row's network address, and a parenthetical derivation must not replace
+    the labeled usable-host count.
+    """
+    lines = str(section or "").splitlines()
+    normalized_aliases = tuple(sorted((_norm(alias) for alias in aliases if alias), key=len, reverse=True))
+    for index, raw_line in enumerate(lines):
+        line = _clean_answer_line(raw_line)
+        normalized_line = _norm(line)
+        matched_alias = next((alias for alias in normalized_aliases if alias in normalized_line), None)
+        if not matched_alias:
+            continue
+
+        if address:
+            values = re.findall(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)", line)
+            if values:
+                return values[0].translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+
+            # Allow a separate value line only when the label is genuinely standalone.
+            alias_position = normalized_line.find(matched_alias)
+            tail = normalized_line[alias_position + len(matched_alias):]
+            if not tail.strip(" :=-—–") and index + 1 < len(lines):
+                next_line = _clean_answer_line(lines[index + 1])
+                if re.fullmatch(r"(?:\x60)?(?:\d{1,3}\.){3}\d{1,3}(?:\x60)?", next_line):
+                    return next_line.strip(chr(96))
+            # Do not borrow the adjacent field's IPv4 address. Look for a later,
+            # explicit occurrence of this same label instead (e.g. "Masque : ...").
+            continue
+
+        alias_position = normalized_line.find(matched_alias)
+        tail = normalized_line[alias_position + len(matched_alias):]
+        raw_value = _numeric_value_after_label(tail)
+        if raw_value is not None:
+            return raw_value
+
+        # Some providers place a formula on the line after a standalone label.
+        if not tail.strip(" :=-—–") and index + 1 < len(lines):
+            next_line = _clean_answer_line(lines[index + 1])
+            # A following labeled field is not a continuation of this field.
+            if next_line and not re.match(r"^.{1,80}:\s*\S", next_line):
+                raw_value = _numeric_value_after_label(_norm(next_line))
+                if raw_value is not None:
+                    return raw_value
+    return None
 
 def _rounded(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -283,44 +345,50 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
     if not all(_norm(item) in normalized_task for item in required_operations):
         return None
 
-    lines = [_norm(line) for line in str(answer or "").splitlines()]
+    # Real provider answers commonly number each requested value and wrap variable
+    # names or expressions in Markdown inline-code markers. Normalize presentation
+    # before checking the six semantic facts.
+    lines = [_norm(_clean_answer_line(line)) for line in str(answer or "").splitlines()]
     checks: dict[str, bool] = {}
     contradictions: list[str] = []
 
     def labeled_line(prefix: str) -> str:
-        return next((line for line in lines if line.startswith(prefix)), "")
+        return next((line for line in lines if line.startswith(prefix + ":")), "")
 
     for label in ("original", "shallow"):
-        line = labeled_line(label + ":")
+        line = labeled_line(label)
         correct = (
             bool(line)
             and "[1, 2, 3]" in line
-            and re.search(r"active['\"]?\s*:\s*false", line) is not None
+            and re.search(r"active\s*['\"]?\s*:\s*false", line) is not None
         )
         checks[label + "_final_state"] = correct
         if line and not correct:
             contradictions.append(label + "_final_state")
 
-    deep_line = labeled_line("deep:")
+    deep_line = labeled_line("deep")
     deep_correct = (
         bool(deep_line)
         and "[1, 2]" in deep_line
         and "[1, 2, 3]" not in deep_line
-        and re.search(r"active['\"]?\s*:\s*true", deep_line) is not None
+        and re.search(r"active\s*['\"]?\s*:\s*true", deep_line) is not None
     )
     checks["deep_final_state"] = deep_correct
     if deep_line and not deep_correct:
         contradictions.append("deep_final_state")
 
     identity_patterns = {
-        "shallow_is_original": (r"shallow\s+is\s+original\s*:\s*false", r"shallow\s+is\s+original\s*:\s*true"),
+        "shallow_is_original": (
+            r"\bshallow\s+is\s+original\s*:\s*false",
+            r"\bshallow\s+is\s+original\s*:\s*true",
+        ),
         "shallow_items_shared": (
-            r"shallow\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*true",
-            r"shallow\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*false",
+            r"\bshallow\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*true",
+            r"\bshallow\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*false",
         ),
         "deep_items_not_shared": (
-            r"deep\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*false",
-            r"deep\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*true",
+            r"\bdeep\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*false",
+            r"\bdeep\s*\[\s*['\"]items['\"]\s*\]\s+is\s+original\s*\[\s*['\"]items['\"]\s*\]\s*:\s*true",
         ),
     }
     answer_text = " ".join(lines)
@@ -353,7 +421,6 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
         "accuracy_assessment": status,
         "detail": detail[:700],
     }
-
 
 def audit_task_sources(
     user_prompt: Any,
