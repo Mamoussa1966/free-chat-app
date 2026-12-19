@@ -88,7 +88,7 @@ def _label_value(section: str, aliases: tuple[str, ...], *, address: bool = Fals
             if address:
                 values = re.findall(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)", candidate)
                 if values:
-                    return values[-1]
+                    return values[-1].translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
             else:
                 values = re.findall(r"(?<![\w])[-+]?\d[\d.,٬٫]*(?![\w])", candidate)
                 if values:
@@ -290,7 +290,7 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
     def labeled_line(prefix: str) -> str:
         return next((line for line in lines if line.startswith(prefix)), "")
 
-    for label, should_be_shared in (("original", True), ("shallow", True)):
+    for label in ("original", "shallow"):
         line = labeled_line(label + ":")
         correct = (
             bool(line)
