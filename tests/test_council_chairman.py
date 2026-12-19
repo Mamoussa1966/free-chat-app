@@ -362,9 +362,9 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["model_candidates"] == ("openai/gpt-oss-20b",)
     assert kwargs["request_id"] == REQUEST_ID
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
-    assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 4096
+    assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "medium"
-    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 90.0
+    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
     assert kwargs["response_format"] == {"type": "json_object"}
     assert result["status"] == "READY"
     assert result["domain"] == "engineering"
@@ -1247,7 +1247,7 @@ def test_call_seat_rejects_unbounded_chairman_timeout_before_provider_transport(
         "test-credential",
         model_candidates=("openai/gpt-oss-20b",),
         request_id=REQUEST_ID,
-        request_timeout_seconds=120.1,
+        request_timeout_seconds=180.1,
     )
 
     assert result["status"] == "FAILED"
@@ -2781,14 +2781,14 @@ def test_gemini_chairman_adapter_sends_official_response_json_schema(monkeypatch
         "gemini-3.8-flash",
         "test-credential",
         response_format={"type": "gemini_json_schema", "schema": schema},
-        max_output_tokens=4096,
+        max_output_tokens=8192,
         reasoning_effort=None,
     )
 
     assert captured["url"].endswith("/gemini-3.8-flash:generateContent")
     assert captured["retries"] == 0
     generation_config = captured["payload"]["generationConfig"]
-    assert generation_config["maxOutputTokens"] == 4096
+    assert generation_config["maxOutputTokens"] == 8192
     assert generation_config["responseMimeType"] == "application/json"
     assert generation_config["responseJsonSchema"] == schema
     assert result["provider_reported_model"] == "gemini-3.8-flash"
@@ -2851,7 +2851,7 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
     assert kwargs["model_candidates"] == ("gemini-3.8-flash",)
     assert kwargs["response_format"]["type"] == "gemini_json_schema"
     assert kwargs["reasoning_effort"] is None
-    assert kwargs["max_output_tokens"] == 4096
+    assert kwargs["max_output_tokens"] == 8192
     assert result["status"] == "READY"
     assert result["provider"] == "Gemini"
     assert result["model"] == "gemini-3.8-flash"
@@ -3028,7 +3028,7 @@ def test_gemini_structured_chairman_call_seat_reaches_official_transport_once(mo
         "seat": "gemini",
         "model": "gemini-3.8-flash",
         "response_format": {"type": "gemini_json_schema", "schema": schema},
-        "max_output_tokens": 4096,
+        "max_output_tokens": 8192,
         "reasoning_effort": None,
         "deadline": None,
     }]
