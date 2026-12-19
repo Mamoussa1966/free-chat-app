@@ -106,7 +106,7 @@ DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 300.0
 # Chairman runs after participant execution and owns a finite, separate budget.
 # Gemini may advance only through the verified Free model allowlist; no same-model
 # transport retry, paid fallback, or Local Engine fallback is permitted.
-CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 180.0
+CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 900.0
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
@@ -3344,7 +3344,7 @@ def _safe_chairman_provider_attempt_diagnostics(
             failure_code = ""
         try:
             elapsed = float(row.get("execution_time", row.get("latency", 0.0)) or 0.0)
-            if not 0.0 <= elapsed <= 180.0:
+            if not 0.0 <= elapsed <= 900.0:
                 elapsed = 0.0
         except (TypeError, ValueError, OverflowError):
             elapsed = 0.0
@@ -3414,6 +3414,17 @@ def _run_council_chairman(
         "source_manifest": [],
         "classification": "",
         "latency_ms": None,
+        "execution_timeout_seconds": CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
+        "max_output_tokens": (
+            CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
+            if str(chairman_seat_key or "").strip() == "gemini"
+            else CHAIRMAN_MAX_OUTPUT_TOKENS
+        ),
+        "thinking_level": (
+            CHAIRMAN_GEMINI_THINKING_LEVEL
+            if str(chairman_seat_key or "").strip() == "gemini"
+            else None
+        ),
     }
     # Chairman engine selection is independent of participant-seat selection.
     # It synthesizes only successful participant responses already bound to this
@@ -3569,7 +3580,7 @@ def _run_council_chairman(
         )
         try:
             latency_ms = max(0, int(float((response or {}).get("latency") or 0.0) * 1000))
-            outcome["latency_ms"] = latency_ms if latency_ms <= 120_000 else None
+            outcome["latency_ms"] = latency_ms if latency_ms <= 900_000 else None
         except (TypeError, ValueError, OverflowError):
             outcome["latency_ms"] = None
         return outcome
@@ -3648,6 +3659,7 @@ def _run_council_chairman(
             else "GROQ_JSON_OBJECT_LOCAL_V3_VALIDATION"
         ),
         "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
+        "execution_timeout_seconds": CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
         "max_output_tokens": (
             CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
             if chair_key == "gemini"
