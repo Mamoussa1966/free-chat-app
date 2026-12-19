@@ -14105,3 +14105,34 @@ This owner-authenticated report closes the deployed Runtime Identity gate for ex
 - If the saved record still does not display a Chairman section after a page refresh, capture the visible result and safe Chairman status/diagnostics; do not repeat provider execution.
 
 No paid calls, $0 policy changes, secrets/billing/permissions changes, Cloudflare Worker/account or Supabase Production mutation, Android/APK or Streamlit reboot occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
+
+
+---
+
+## 2026-12-19 — PR #366 merged; source-quote distribution and partial comparison-row retention
+
+- PR #366: https://github.com/Mamoussa1966/free-chat-app/pull/366.
+- Squash merge / exact Production `gitops-v0.4-final` HEAD: `ee34a2310bdc36ef867b1a75da4c58f9568c69c1`.
+- Root fixes: quote candidates are now selected across the full bounded participant response rather than stopping after early paragraphs; comparison rows are validated independently so one invalid row cannot erase other valid rows. Valid rows may appear in a clearly marked PARTIAL report; rejected rows remain withheld and matrix completeness remains false.
+- PR-head AI Council CI `50480112208` belongs to the later PR #367 head, not PR #366; do not conflate these runs. PR #366 pre-merge CI `50478572099` succeeded with 1,490 passed / 3 skipped. Its required RLS, Mobile, Voice and Runtime PR checks succeeded.
+- Owner-authenticated Runtime Identity report supplied after PR #366:
+  - Checkout and observed Git SHA: `ee34a2310bdc36ef867b1a75da4c58f9568c69c1`; branch `gitops-v0.4-final`; source `git_rev_parse_HEAD`; Runtime Match=True.
+  - Streamlit process start 2026-12-19 14:06:30 AST / 11:06:30 UTC; PID 245; report execution timestamp `2026-12-19T11:07:48.617Z`.
+  - HOTFIX123 PASS; frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; source bundle complete; V26.3 authoritative persistence and Message→Request→Round; HOTFIX145 preserved.
+  - Public Runtime Probe PASS and matches runtime attestation; source bundle SHA-256 `118ea5d3bdce8483360295f101071829ffd9a665e7cfe3a089b08d137d5f2bad`; public probe source-bundle SHA-256 `da22c7545c9cdd17a46eb316e49972298c3bd6f053ca3c3c261f0d729271dcce`; probe module SHA-256 `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`.
+- Existing live Request `02a30547c3b74de5bff958b1875b8c89` remains the saved source sample; no new provider Request was executed during code or CI work.
+
+## 2026-12-19 — PR #367 merged; explicit Chairman accuracy/language assessments
+
+- PR #367: https://github.com/Mamoussa1966/free-chat-app/pull/367.
+- Feature head: `90dfb65f6d20cf35c88a7edc5d1d8c6464d899bb`; squash merge / exact Production `gitops-v0.4-final` HEAD: `0fcbd8b7c05fdab4d6a9d650dd2713c7956e6f36`.
+- Chairman comparison contract now requires per-participant/per-aspect structured `accuracy_assessment` (`CORRECT`, `PARTIALLY_CORRECT`, `INCORRECT`, `UNVERIFIED`) and `language_compliance` (`COMPLIANT`, `NON_COMPLIANT`, `NOT_SPECIFIED`, `UNCLEAR`). Coverage remains distinct from correctness. Invalid/missing values fail local validation; non-ADDRESSED/UNCLEAR rows cannot carry a positive correctness verdict.
+- The UI displays these statuses for validated READY/PARTIAL comparison rows and explicitly labels them as Chairman judgments, not independent factual verification. Exact source quotes still prove attribution only, not truth.
+- Groq Chairman remains the same single-call, no-retry, zero-cost-eligible `openai/gpt-oss-20b`; reasoning effort is now `medium` (previously `low`). This model supports low/medium/high reasoning modes; no model/provider switch, paid fallback, Local Engine, API retry, credential, billing or token-ceiling change was made.
+- Root cause of first PR #367 CI failure: three regression assertions still expected `low` after the deliberate reasoning-effort setting moved to `medium`. Those expectations were corrected. Exact final PR-head `90dfb65f6d20cf35c88a7edc5d1d8c6464d899bb`: AI Council CI `50480112208` SUCCESS — 1,492 passed / 3 skipped in both full-suite executions; candidate artifact ID `17307140784`, uploaded artifact digest `7fd573e6b199bce55f4ac70e73dec1efd8e30001cf2bae5241a6d07b92f99f54`. RLS `50480113949`, Mobile `50480113932`, Voice `50480113891`, Runtime PR acceptance `50480113903`: SUCCESS.
+- Exact post-merge Production SHA `0fcbd8b7c05fdab4d6a9d650dd2713c7956e6f36` directly matches `gitops-v0.4-final`.
+- Post-merge AI Council CI `50480385321`: SUCCESS — 1,492 passed / 3 skipped in both full-suite executions; artifact ID `17307116374`, uploaded artifact digest `7fd573e6b199bce55f4ac70e73dec1efd8e30001cf2bae5241a6d07b92f99f54`.
+- Post-merge HOTFIX164.15 `50480385347`, HOTFIX164.16 `50480385420`, HOTFIX164.17 `50480385414`, Mobile `50480385373`, Voice `50480385364`: SUCCESS. HOTFIX164.15 gated publish remains SKIPPED per its explicit evidence gate.
+- Post-merge Runtime Identity workflow `50480385388` was still waiting for the hosted Streamlit process to expose live Git HEAD and the complete source bundle at the time of this note. The supplied owner report proves the previous Production SHA `ee34a231...`, not the new SHA `0fcbd8b7...`. No Runtime Match for `0fcbd8b7...` is claimed until owner-authenticated in-app evidence or the post-merge Runtime workflow proves exact SHA, source `git_rev_parse_HEAD`, observed SHA match, source_bundle_complete=true, and public probe PASS/match.
+- Next action: do not reboot Streamlit and do not invoke Gemini, Cloudflare or Groq yet. Confirm the deployed Runtime Identity for `0fcbd8b7c05fdab4d6a9d650dd2713c7956e6f36`; then run one new single-round owner acceptance Request with Gemini + Cloudflare as ordinary participants and Groq as Chairman-only. Reuse neither an old Request nor an unverified result. Inspect each case separately for coverage, correctness, language compliance and exact source-owned excerpts. Record the observed provider/model outcomes; do not presume Cloudflare/Groq are lower quality based only on HTTP success or model identity.
+- Strict $0 remains unchanged. No paid provider, fallback, Local Engine, provider API call from CI, secrets/billing/permissions changes, Cloudflare Worker/account or Supabase Production mutation, Android/APK change or Streamlit host/reboot action occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO.
