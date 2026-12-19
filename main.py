@@ -3840,7 +3840,8 @@ def _render_latest_council_chairman(chat: dict) -> None:
                 audit_status = str(item.get("accuracy_assessment") or "UNVERIFIED")
                 st.caption(
                     f"الحالة {item.get('case_number', '?')} · {source_label} · "
-                    f"{audit_status} · {item.get('validator', 'غير محدد')}"
+                    f"التغطية: {item.get('coverage', 'UNCLEAR')} · الدقة: {audit_status} · "
+                    f"{item.get('validator', 'غير محدد')}"
                 )
                 st.write(str(item.get("detail") or "لا يوجد تفصيل إضافي."))
         if status == "READY":
