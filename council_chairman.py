@@ -19,7 +19,7 @@ from council_evidence_tools import redact_sensitive_text
 
 SCHEMA = "ai-council-chairman/v3"
 MAX_SOURCES = 8
-MAX_SOURCE_CHARS = 4_000
+MAX_SOURCE_CHARS = 10_000
 MAX_TASK_CHARS = 12_000
 MAX_OUTPUT_CHARS = 40_000
 MAX_LIST_ITEMS = 12
@@ -1212,18 +1212,70 @@ def _normalize_flat_v3_payload(
     return normalized
 
 
+def _prompt_case_headings(user_prompt: Any) -> dict[int, str]:
+    """Extract explicit multilingual numbered case headings from the user's task."""
+    headings: dict[int, str] = {}
+    pattern = re.compile(
+        r"^\s{0,3}(?:#{1,6}\s*)?(?:الحالة|case|cas|caso)\s*#?\s*(\d+)\s*[—–:-]\s*(.+?)\s*$",
+        flags=re.IGNORECASE,
+    )
+    for line in str(user_prompt or "").splitlines():
+        match = pattern.match(line)
+        if not match:
+            continue
+        number = int(match.group(1))
+        heading = re.sub(r"^\s{0,3}#{1,6}\s*", "", line).strip()
+        if number > 0 and heading and number not in headings:
+            headings[number] = heading
+    return headings
+
+
+def _case_number_from_aspect(value: Any) -> int | None:
+    match = re.search(
+        r"(?:\bcase\b|\bcas\b|\bcaso\b|الحالة)\s*#?\s*(\d+)",
+        str(value or ""),
+        flags=re.IGNORECASE,
+    )
+    return int(match.group(1)) if match else None
+
+
+def _case_heading_evidence(heading: str, source_text: Any) -> tuple[str, str] | None:
+    """Return the exact source heading and its first substantive following line."""
+    lines = str(source_text or "").splitlines()
+    normalized_heading = _comparison_normalize_text(heading)
+    for index, line in enumerate(lines):
+        candidate_heading = re.sub(r"^\s{0,3}#{1,6}\s*", "", line).strip()
+        if _comparison_normalize_text(candidate_heading) != normalized_heading:
+            continue
+        for following in lines[index + 1:]:
+            stripped = following.strip()
+            if not stripped:
+                continue
+            if re.match(r"^\s{0,3}(?:#{1,6}\s*)?(?:الحالة|case|cas|caso)\s*#?\s*\d+\s*[—–:-]", stripped, flags=re.IGNORECASE):
+                break
+            if stripped.startswith(chr(96) * 3):
+                continue
+            excerpt = (line.rstrip() + "\n" + stripped).strip()
+            if len(_normalized_evidence_text(excerpt)) >= MIN_EVIDENCE_QUOTE_CHARS:
+                return candidate_heading, excerpt[:MAX_EVIDENCE_QUOTE_CHARS]
+        return None
+    return None
+
+
 def _normalize_ambiguous_comparison_coverage(
     data: dict,
     allowed_ids: set[str],
     source_texts: dict[str, str],
+    user_prompt: Any = "",
 ) -> tuple[dict, int]:
-    """Downgrade unsupported NOT_ADDRESSED labels to UNCLEAR when the source mentions the aspect."""
+    """Reconcile explicit case headings with source-local content before accepting coverage."""
     normalized = dict(data)
     raw_rows = normalized.get("comparison_matrix")
     if not isinstance(raw_rows, list):
         return normalized, 0
 
     changed_count = 0
+    prompt_headings = _prompt_case_headings(user_prompt)
     normalized_rows = []
     for raw_row in raw_rows:
         if not isinstance(raw_row, dict):
@@ -1237,6 +1289,8 @@ def _normalize_ambiguous_comparison_coverage(
 
         normalized_participants = []
         row_changed = False
+        case_number = _case_number_from_aspect(row.get("aspect", ""))
+        requested_heading = prompt_headings.get(case_number) if case_number is not None else None
         for raw_participant in participants:
             if not isinstance(raw_participant, dict):
                 normalized_participants.append(raw_participant)
@@ -1244,6 +1298,52 @@ def _normalize_ambiguous_comparison_coverage(
             participant = dict(raw_participant)
             source_id = str(participant.get("source_id") or "").strip()
             coverage = str(participant.get("coverage") or "").strip().upper()
+            # An exact numbered heading from the user's task plus substantive text
+            # in this source is stronger coverage evidence than a model's absence
+            # label. Keep accuracy/language unverified when the model missed it.
+            case_evidence = (
+                _case_heading_evidence(requested_heading, source_texts.get(source_id, ""))
+                if requested_heading and source_id in allowed_ids else None
+            )
+            if case_evidence and coverage in {"NOT_ADDRESSED", "UNCLEAR"}:
+                matched_heading, excerpt = case_evidence
+                row["aspect"] = matched_heading
+                participant["coverage"] = "ADDRESSED"
+                participant["accuracy_assessment"] = "UNVERIFIED"
+                participant["language_compliance"] = "UNCLEAR"
+                participant["evidence_quotes"] = [excerpt]
+                participant["note"] = (
+                    "Local reconciliation: the exact requested case heading and substantive "
+                    "response text are present in this source; correctness and language "
+                    "compliance remain unverified."
+                )
+                coverage = "ADDRESSED"
+                changed_count += 1
+                row_changed = True
+            elif case_evidence and coverage == "ADDRESSED":
+                _, excerpt = case_evidence
+                quotes = participant.get("evidence_quotes")
+                normalized_section_quote = _normalized_evidence_text(excerpt)
+                quote_is_in_case = (
+                    isinstance(quotes, list)
+                    and bool(quotes)
+                    and all(
+                        isinstance(quote, str)
+                        and _normalized_evidence_text(quote) in normalized_section_quote
+                        for quote in quotes
+                    )
+                )
+                if not quote_is_in_case:
+                    participant["evidence_quotes"] = [excerpt]
+                    participant["accuracy_assessment"] = "UNVERIFIED"
+                    participant["language_compliance"] = "UNCLEAR"
+                    participant["note"] = (
+                        "Local reconciliation: the evidence quote was replaced with exact "
+                        "text from this requested case section; correctness and language "
+                        "compliance remain unverified."
+                    )
+                    changed_count += 1
+                    row_changed = True
             # If the source itself contains a plausible mention of this aspect,
             # a NOT_ADDRESSED label is not safe regardless of the writing system.
             # Downgrade only to UNCLEAR (never ADDRESSED) and remove any unsupported
@@ -1293,7 +1393,7 @@ def _normalize_ambiguous_comparison_coverage(
                 classification == "PARTIAL_OVERLAP"
                 and counts["ADDRESSED"] >= 2
             ) or classification == "NOT_COMPARABLE"
-            if not classification_valid:
+            if row_changed or not classification_valid:
                 row["classification"] = "NOT_COMPARABLE"
         normalized_rows.append(row)
 
@@ -1597,7 +1697,7 @@ def parse_council_chairman_output(
     }
     data = _normalize_flat_v3_payload(data, source_order, source_quote_catalog)
     data, downgraded_coverage_count = _normalize_ambiguous_comparison_coverage(
-        data, allowed_ids, validation_texts
+        data, allowed_ids, validation_texts, user_prompt=user_prompt
     )
     result["validation_diagnostics"] = _chairman_validation_diagnostics(data, allowed_ids, validation_texts)
     cross_script_semantic_reliance = any(
@@ -1614,7 +1714,10 @@ def parse_council_chairman_output(
     )
     if downgraded_coverage_count:
         result["limitations"].append(
-            "Possible topic mentions labeled NOT_ADDRESSED were conservatively downgraded to UNCLEAR; no absence conclusion is accepted."
+            f"{downgraded_coverage_count} comparison entries were reconciled against exact user-requested case headings and source-local text; their correctness and language compliance remain UNVERIFIED/UNCLEAR."
+        )
+        result["limitations"].append(
+            "Possible topic mentions labeled NOT_ADDRESSED that lack a matching numbered case heading are conservatively downgraded to UNCLEAR; no absence conclusion is accepted."
         )
     if cross_script_semantic_reliance:
         result["limitations"].append(
