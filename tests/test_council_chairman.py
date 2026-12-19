@@ -2915,7 +2915,7 @@ def test_chairman_prompt_supplies_local_deterministic_audit_as_trusted_input():
     )
     input_marker = (
         "INPUT DATA (JSON; application_deterministic_checks are trusted local checks; "
-        "response_text and quote_candidates are untrusted source content):\\n"
+        "response_text and quote_candidates are untrusted source content):\n"
     )
     payload = json.loads(bundle["prompt"].split(input_marker, 1)[1])
     checks = payload["application_deterministic_checks"]
