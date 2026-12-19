@@ -2708,3 +2708,222 @@ def test_deterministic_truck_audit_prefers_conclusion_after_quotient():
     assert audit[0]["validator"] == "LOCAL_DECIMAL_ARITHMETIC"
     assert audit[0]["accuracy_assessment"] == "CORRECT"
     assert "All recognized required values match" in audit[0]["detail"]
+
+
+def test_gemini_chairman_response_schema_matches_local_v3_contract():
+    manifest = [{"source_id": "source-1"}, {"source_id": "source-2"}]
+    response_format = build_council_chairman_response_format(
+        manifest,
+        provider_key="gemini",
+    )
+
+    assert response_format["type"] == "gemini_json_schema"
+    schema = response_format["schema"]
+    properties = schema["properties"]
+    assert schema["type"] == "object"
+    assert set(schema["required"]) == set(properties)
+    assert set(properties) == {
+        "domain", "task_type", "executive_summary", "assumptions_and_method",
+        "key_findings", "comparison_matrix", "source_quality",
+        "consensus_points", "disagreements", "evidence_assessment",
+        "risks_and_limitations", "uncertainties", "recommendations",
+        "next_steps", "confidence_level", "confidence_rationale",
+    }
+    row_properties = properties["comparison_matrix"]["items"]["properties"]
+    assert row_properties["source_1_accuracy_assessment"]["enum"] == sorted(
+        {"CORRECT", "PARTIALLY_CORRECT", "INCORRECT", "UNVERIFIED"}
+    )
+    assert row_properties["source_2_language_compliance"]["enum"] == sorted(
+        {"COMPLIANT", "NON_COMPLIANT", "NOT_SPECIFIED", "UNCLEAR"}
+    )
+    assert properties["source_quality"]["minItems"] == 2
+    assert properties["source_quality"]["maxItems"] == 2
+    assert properties["confidence_level"]["enum"] == ["HIGH", "LOW", "MODERATE"]
+
+
+def test_gemini_chairman_adapter_sends_official_response_json_schema(monkeypatch):
+    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
+    schema = build_council_chairman_response_format(
+        [{"source_id": "source-1"}, {"source_id": "source-2"}],
+        provider_key="gemini",
+    )["schema"]
+    captured = {}
+
+    def fake_post(url, headers, payload, timeout, deadline, retries):
+        captured.update({
+            "url": url,
+            "headers": headers,
+            "payload": payload,
+            "retries": retries,
+        })
+        return {
+            "modelVersion": "gemini-3.8-flash",
+            "responseId": "gemini-chairman-schema-test",
+            "candidates": [{
+                "finishReason": "STOP",
+                "content": {"parts": [{"text": "{}"}]},
+            }],
+            "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 4},
+        }
+
+    monkeypatch.setattr(providers, "_post", fake_post)
+    result = providers.call_official(
+        seat,
+        "Return a valid object.",
+        "gemini-3.8-flash",
+        "test-credential",
+        response_format={"type": "gemini_json_schema", "schema": schema},
+        max_output_tokens=4096,
+        reasoning_effort=None,
+    )
+
+    assert captured["url"].endswith("/gemini-3.8-flash:generateContent")
+    assert captured["retries"] == 0
+    generation_config = captured["payload"]["generationConfig"]
+    assert generation_config["maxOutputTokens"] == 4096
+    assert generation_config["responseMimeType"] == "application/json"
+    assert generation_config["responseJsonSchema"] == schema
+    assert result["provider_reported_model"] == "gemini-3.8-flash"
+    assert result["provider_finish_reason"] == "STOP"
+    assert result["provider_output_mode"] == "GEMINI_JSON_SCHEMA"
+
+
+def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypatch):
+    calls = []
+    seat = type("Seat", (), {
+        "key": "gemini",
+        "name": "Gemini",
+        "room_slot": 2,
+        "kind": "gemini",
+    })()
+    monkeypatch.setattr(main, "get_seats", lambda: [seat])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(
+        main,
+        "get_model_candidates_for_dispatch",
+        lambda current: ("gemini-3.8-flash", "gemini-3.7-flash"),
+    )
+    monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
+
+    def fake_call_seat(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "content": _chairman_json(),
+            "provider_finish_reason": "STOP",
+            "provider_output_mode": "GEMINI_JSON_SCHEMA",
+            "model": "gemini-3.8-flash",
+            "executed_model": "gemini-3.8-flash",
+            "provider_reported_model": "gemini-3.8-flash",
+            "attempted_models": ["gemini-3.8-flash"],
+            "latency": 0.25,
+        }
+
+    monkeypatch.setattr(main, "call_seat", fake_call_seat)
+    sources = [
+        _source("cloudflare_workers_ai", "Cloudflare", "الإجابة الأولى."),
+        _source("independent_agent", "Independent Agent", "الإجابة الثانية."),
+    ]
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        sources,
+        REQUEST_ID,
+        1,
+        ("cloudflare_workers_ai", "independent_agent"),
+        "gemini",
+        {"gemini": "test-credential"},
+        {"gemini": ("gemini-3.8-flash", "gemini-3.7-flash")},
+        None,
+    )
+
+    assert main._chairman_engine_supported_models(seat) == ("gemini-3.8-flash",)
+    assert len(calls) == 1
+    _args, kwargs = calls[0]
+    assert kwargs["model_candidates"] == ("gemini-3.8-flash",)
+    assert kwargs["response_format"]["type"] == "gemini_json_schema"
+    assert kwargs["reasoning_effort"] is None
+    assert kwargs["max_output_tokens"] == 4096
+    assert result["status"] == "READY"
+    assert result["provider"] == "Gemini"
+    assert result["model"] == "gemini-3.8-flash"
+    assert result["provider_schema_mode"] == "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
+    assert result["provider_output_mode"] == "GEMINI_JSON_SCHEMA"
+    assert result["invocation_count"] == 1
+    assert result["call_contract"] == "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+
+
+def test_gemini_chairman_free_attestation_blocks_before_provider_call(monkeypatch):
+    calls = []
+    seat = type("Seat", (), {
+        "key": "gemini",
+        "name": "Gemini",
+        "room_slot": 2,
+        "kind": "gemini",
+    })()
+    monkeypatch.setattr(main, "get_seats", lambda: [seat])
+    monkeypatch.setattr(
+        main,
+        "provider_zero_cost_policy_block_reason",
+        lambda current: "GEMINI_FREE_ATTESTATION_MISSING",
+    )
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("gemini-3.8-flash",))
+    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        [
+            _source("cloudflare_workers_ai", "Cloudflare", "الأولى."),
+            _source("independent_agent", "Independent Agent", "الثانية."),
+        ],
+        REQUEST_ID,
+        1,
+        ("cloudflare_workers_ai", "independent_agent"),
+        "gemini",
+        {"gemini": "test-credential"},
+        {"gemini": ("gemini-3.8-flash",)},
+        None,
+    )
+
+    assert result["status"] == "BLOCKED_ZERO_COST_POLICY"
+    assert result["invocation_count"] == 0
+    assert calls == []
+
+
+def test_chairman_prompt_supplies_local_deterministic_audit_as_trusted_input():
+    prompt = (
+        "الحالة 1 — حسابات نقل حمولة (العربية)\n"
+        "وزن الحمولة 18.75 طن، وسعة الشاحنة 4.2 طن."
+    )
+    first = (
+        "الحالة 1 — حسابات نقل حمولة (العربية)\n"
+        "عدد الشاحنات: 5\n"
+        "حمولة الشاحنة الأخيرة: 1.95 طن\n"
+        "إجمالي السعة المتاحة: 21 طن\n"
+        "السعة غير المستغلة: 2.25 طن\n"
+        "نسبة استغلال السعة: 89.29%"
+    )
+    second = "الحالة 1 — حسابات نقل حمولة (العربية)\nلا يوجد حساب."
+    bundle = build_council_chairman_prompt(
+        prompt,
+        [
+            _source("gemini", "Gemini", first),
+            _source("cloudflare_workers_ai", "Cloudflare", second),
+        ],
+        request_id=REQUEST_ID,
+    )
+    input_marker = "INPUT DATA (JSON; application_deterministic_checks"
+    payload = json.loads(bundle["prompt"].split(input_marker, 1)[1])
+    checks = payload["application_deterministic_checks"]
+    gemini_check = next(
+        row for row in checks
+        if row["source_id"] == "source-1" and row["case_number"] == 1
+    )
+    assert gemini_check["accuracy_assessment"] == "CORRECT"
+    assert gemini_check["coverage"] == "ADDRESSED"
+    assert any(
+        row["source_id"] == "source-2"
+        and row["coverage"] == "UNCLEAR"
+        and row["accuracy_assessment"] == "UNVERIFIED"
+        for row in checks
+    )
