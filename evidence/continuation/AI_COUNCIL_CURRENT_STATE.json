@@ -1594,6 +1594,29 @@
       "strict_zero_dollar": true,
       "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
       "owner_release_decision": "PUBLIC BETA — GO"
+    },
+    {
+      "key": "provider_output_truncation_diagnostic_pr356_20261219",
+      "status": "PR356_MERGED_POSTMERGE_CHECKS_PASS_WAITING_EXACT_RUNTIME_IDENTITY",
+      "requested_once": true,
+      "completed_on": "2026-12-19",
+      "owner_supplied_trigger_request": "419e37f853c242598e9ab89bb1dafcba",
+      "pr": 356,
+      "production_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "fix": "Separate provider_output_truncated from response_too_large while preserving API_ERROR and fail-closed behavior.",
+      "premerge_ci": "SUCCESS_1473_PASSED_3_SKIPPED",
+      "postmerge_checks": "AI Council CI and HOTFIX164.15/.16/.17 SUCCESS; each 1473 passed / 3 skipped",
+      "runtime_identity": "IN_PROGRESS_NOT_PROVEN",
+      "current_runtime_workflow_run": 50455088887,
+      "do_not_replay_request": "419e37f853c242598e9ab89bb1dafcba",
+      "do_not_submit_new_provider_request_until_exact_runtime_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "only_required_owner_delta_if_automation_does_not_prove": "Authenticated runtime report fields: Runtime checkout commit, Runtime commit source, Runtime source identity JSON.",
+      "no_credentials_or_secrets": true,
+      "strict_zero_dollar": true,
+      "no_provider_api_calls_by_assistant_or_ci": true,
+      "no_production_data_or_account_configuration_mutation": true,
+      "report_path": "evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md",
+      "report_sha256": "a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637"
     }
   ],
   "zero_cost_and_safety": {
