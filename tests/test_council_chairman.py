@@ -261,9 +261,10 @@ def test_chairman_parser_accepts_valid_structure_and_checks_application_source_i
     assert len(parsed["source_manifest"]) == 2
 
 
-def test_chairman_parser_rejects_empty_comparison_matrix():
+def test_chairman_parser_accepts_narrative_without_forced_comparison_rows():
     data = json.loads(_chairman_json())
     data["comparison_matrix"] = []
+    data["source_quality"] = []
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
         [
@@ -279,8 +280,57 @@ def test_chairman_parser_rejects_empty_comparison_matrix():
         bundle["source_validation_texts"],
     )
 
+    assert parsed["status"] == "READY"
+    assert parsed["comparison_matrix"] == []
+    assert parsed["source_quality"] == []
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["field_validation"]["source_quality"] is True
+
+
+def test_chairman_prompt_allows_narrative_first_analysis_without_weakening_source_ownership():
+    bundle = build_council_chairman_prompt(
+        "حلل الإجابات وقدّم أفضل تقرير ممكن.",
+        [
+            _source("groq_cloud", "Groq Cloud", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    prompt = bundle["prompt"]
+    assert "not limited to a fixed audit-table style" in prompt
+    assert "You decide how many sections and comparison dimensions are useful" in prompt
+    assert "Never invent source content" in prompt
+    assert "Never transfer or rewrite" in prompt
+    assert "Fill every source slot" not in prompt
+
+
+def test_chairman_parser_preserves_unverified_draft_when_comparison_quote_fails():
+    data = json.loads(_chairman_json())
+    data["comparison_matrix"][0]["participants"][0]["note"] = (
+        "Chairman explains the calculation discrepancy and its operational consequence."
+    )
+    data["comparison_matrix"][0]["participants"][0]["evidence_quotes"] = [
+        "THIS IS NOT A VERBATIM SOURCE QUOTE"
+    ]
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("groq_cloud", "Groq Cloud", "الأولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "الثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
     assert parsed["status"] == "PARTIAL"
-    assert any("Comparison rows must classify every participant" in item for item in parsed["limitations"])
+    assert parsed["comparison_matrix"] == []
+    draft_rows = parsed["chairman_draft"]["comparison_matrix"]
+    assert draft_rows[0]["participants"][0]["note"] == (
+        "Chairman explains the calculation discrepancy and its operational consequence."
+    )
 
 
 def test_chairman_parser_marks_unsupported_source_reference_partial():
@@ -909,6 +959,29 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
                     "generation_termination_status": "COMPLETED",
                     "provider_output_mode": "GROQ_JSON_OBJECT",
                     "source_manifest": [],
+                    "chairman_draft": {
+                        "key_findings": [
+                            {
+                                "finding": "Chairman identified a substantive calculation discrepancy.",
+                                "source_ids": ["source-1"],
+                            }
+                        ],
+                        "comparison_matrix": [
+                            {
+                                "aspect": "Case 4 — compound interest",
+                                "classification": "NOT_COMPARABLE",
+                                "participants": [
+                                    {
+                                        "source_id": "source-1",
+                                        "coverage": "ADDRESSED",
+                                        "accuracy_assessment": "INCORRECT",
+                                        "note": "The final amount and difference were rounded incorrectly.",
+                                    }
+                                ],
+                            }
+                        ],
+                        "recommendations": ["Reconcile exact arithmetic before accepting the final conclusion."],
+                    },
                     "limitations": [
                         "Comparison rows must classify every participant and use exact source excerpts; NOT_ADDRESSED cannot be treated as agreement.",
                         "Key findings contain missing, mismatched or non-verbatim source evidence quotes.",
@@ -930,6 +1003,10 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     assert "مصفوفة المقارنة لم تصنّف كل المشاركين" in display
     assert "لم تُقبل أدلة النتائج الرئيسية" in display
     assert "NEVER_RENDER_RAW_PROVIDER_TEXT" not in display
+    assert "مساحة التحليل الموسّع — محتوى Chairman غير موثق محليًا" in display
+    assert "Chairman identified a substantive calculation discrepancy." in display
+    assert "The final amount and difference were rounded incorrectly." in display
+    assert "Reconcile exact arithmetic before accepting the final conclusion." in display
 
 
 def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(monkeypatch):
