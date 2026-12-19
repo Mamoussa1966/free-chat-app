@@ -5399,6 +5399,25 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
     return None
 
 
+def _is_chairman_only_seat_for_request(chat: dict, seat_key: str, request_id: str) -> bool:
+    """Identify when NOT_EXECUTED refers only to the normal seat, not the separate Chairman pass."""
+    target_seat = str(seat_key or "").strip()
+    target_request = str(request_id or "").strip()
+    records = chat.get("request_records") if isinstance(chat, dict) else None
+    if not target_seat or not target_request or not isinstance(records, list):
+        return False
+    for record in reversed(records):
+        if not isinstance(record, dict) or str(record.get("request_id") or "").strip() != target_request:
+            continue
+        if record.get("council_chairman_requested") is not True:
+            return False
+        if str(record.get("council_chairman_seat_key") or "").strip() != target_seat:
+            return False
+        selected = record.get("selected_seat_keys")
+        selected_keys = {str(item).strip() for item in selected if str(item).strip()} if isinstance(selected, (list, tuple, set)) else set()
+        return target_seat not in selected_keys
+    return False
+
 def _seat_execution_status(result: dict) -> dict:
     """Map a persisted result to a safe, stable UI status without showing raw errors."""
     status = str((result or {}).get("status") or "UNKNOWN").strip().upper()
@@ -5857,6 +5876,16 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                     if saved_content:
                         st.markdown("**الرد المحفوظ**")
                         st.markdown(saved_content)
+                elif (
+                    latest_status["status"] == "NOT_EXECUTED"
+                    and _is_chairman_only_seat_for_request(
+                        chat, seat.key, latest_status["request_id"]
+                    )
+                ):
+                    st.info(
+                        "لم يُنفّذ هذا المقعد كمشارك عادي لأنه مخصص لرئيس المجلس فقط في هذا الطلب. "
+                        "حالة استدعاء Chairman ونتيجة التحقق تظهران بشكل مستقل في لوحة الخلاصة النهائية."
+                    )
                 else:
                     st.warning(f"آخر نتيجة: {latest_status['label']}")
 

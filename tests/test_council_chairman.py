@@ -107,6 +107,17 @@ def _chairman_flat_json(domain="engineering"):
 
 
 
+def test_chairman_only_seat_not_executed_label_is_scoped_to_normal_participant_role():
+    chat = {"request_records": [{
+        "request_id": REQUEST_ID,
+        "council_chairman_requested": True,
+        "council_chairman_seat_key": "groq_cloud",
+        "selected_seat_keys": ["gemini", "cloudflare_workers_ai"],
+    }]}
+    assert main._is_chairman_only_seat_for_request(chat, "groq_cloud", REQUEST_ID)
+    assert not main._is_chairman_only_seat_for_request(chat, "gemini", REQUEST_ID)
+    assert not main._is_chairman_only_seat_for_request(chat, "groq_cloud", "another-request")
+
 def test_chairman_prompt_evaluates_language_per_subtask_without_confusing_coverage_and_correctness():
     bundle = build_council_chairman_prompt(
         "الحالة الأولى بالعربية؛ case two in English; cas trois en français; caso cuatro en español.",
