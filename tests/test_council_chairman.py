@@ -187,8 +187,8 @@ def test_chairman_prompt_evaluates_language_per_subtask_without_confusing_covera
     assert "a relevant answer in the wrong language remains ADDRESSED" in prompt
     assert "Never turn unintelligible text into a finding, consensus or recommendation" in prompt
     assert "attach an exact quote from that same source" in prompt
-    assert "source_N_accuracy_assessment" in prompt
-    assert "source_N_language_compliance" in prompt
+    assert '"source_1_accuracy_assessment"' in prompt
+    assert '"source_2_language_compliance"' in prompt
     assert "INCORRECT" in prompt and "NON_COMPLIANT" in prompt
     assert "This is your assessment, not independent verification." in prompt
 
