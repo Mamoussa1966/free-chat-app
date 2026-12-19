@@ -1246,10 +1246,51 @@ def _chairman_validation_diagnostics(
     return diagnostics
 
 
+def _audit_fixed_heat_rate_doubling(user_prompt: Any, source_texts: Any) -> list[dict]:
+    """Conservatively reject a known false heat-balance conclusion for a recognized task.
+
+    This is a narrow deterministic invariant, not a general physics or truth engine.
+    It applies only when the task explicitly fixes heat-transfer rate and Cp and
+    doubles mass flow in Q_dot = m_dot * Cp * delta_T.
+    """
+    task = unicodedata.normalize("NFKC", str(user_prompt or "")).casefold()
+    has_heat_rate = any(token in task for token in ("q̇", "qdot", "معدل انتقال الحرارة", "معدل انتقال حراره"))
+    has_cp = bool(re.search(r"\bcp\b", task))
+    has_mass_flow = any(token in task for token in ("ṁ", "m_dot", "mass flow", "معدل التدفق الكتلي"))
+    has_delta_t = any(token in task for token in ("δt", "Δt".casefold(), "delta t", "فرق درجة الحرارة"))
+    has_fixed_conditions = "ثابت" in task or "constant" in task or "fixed" in task
+    has_doubling = any(token in task for token in ("تضاعف", "يتضاعف", "double", "doubles"))
+    if not all((has_heat_rate, has_cp, has_mass_flow, has_delta_t, has_fixed_conditions, has_doubling)):
+        return []
+
+    rows = source_texts if isinstance(source_texts, dict) else {}
+    failures: list[dict] = []
+    wrong_patterns = (
+        r"Δ\s*t.{0,120}(?:طردي(?:ًا|ا)?|يتضاعف|تتضاعف|يزداد للضعف|ثابت(?:ة)?|لا يتغير|لا تتغير|تظل ثابت|يبقى ثابت|remains? constant|doubles?)",
+        r"(?:طردي(?:ًا|ا)?|proportional).{0,120}(?:Δ\s*t|delta\s*t|معدل التدفق الكتلي|mass flow)",
+        r"(?:يتضاعف|تتضاعف|doubles?).{0,100}(?:فرق درجة الحرارة|Δ\s*t|delta\s*t)",
+        r"(?:لا يحدث تغيير|لا يتغير|تظل ثابت|يبقى ثابت|remains? constant).{0,100}(?:فرق درجة الحرارة|Δ\s*t|delta\s*t)",
+        r"(?:Δ\s*t|delta\s*t).{0,80}(?:∝|proportional).{0,60}(?:ṁ|m_dot|mass flow)",
+    )
+    for source_id, raw_text in rows.items():
+        if not re.fullmatch(r"source-\d+", str(source_id or "")):
+            continue
+        text = unicodedata.normalize("NFKC", str(raw_text or "")).casefold()
+        if any(re.search(pattern, text, flags=re.IGNORECASE) for pattern in wrong_patterns):
+            failures.append({
+                "field": "engineering_consistency",
+                "code": "FIXED_HEAT_RATE_DOUBLING_CONTRADICTION",
+                "source_id": str(source_id),
+            })
+    return failures
+
+
 def parse_council_chairman_output(
     raw_output: Any,
     source_manifest: Any,
     source_validation_texts: Any = None,
+    *,
+    user_prompt: Any = "",
 ) -> dict:
     """Validate v3 structure, application-issued IDs and verbatim source excerpts."""
     manifest = source_manifest if isinstance(source_manifest, list) else []
@@ -1325,6 +1366,12 @@ def parse_council_chairman_output(
     }
     data = _normalize_flat_v3_payload(data, source_order, source_quote_catalog)
     result["validation_diagnostics"] = _chairman_validation_diagnostics(data, allowed_ids, validation_texts)
+    engineering_diagnostics = _audit_fixed_heat_rate_doubling(user_prompt, validation_texts)
+    result["validation_diagnostics"].extend(engineering_diagnostics)
+    if engineering_diagnostics:
+        result["limitations"].append(
+            "A participant response contradicts the recognized fixed-heat-rate mass-flow relation; mathematical correctness is not established."
+        )
 
     expected_fields = (
         set(_OUTPUT_STRING_FIELDS)
@@ -1411,6 +1458,9 @@ def parse_council_chairman_output(
         result[field] = validated_statements
 
     result["raw_text"] = ""
-    result["status"] = "READY" if values_valid and not unsupported else "PARTIAL"
+    result["engineering_consistency_status"] = (
+        "CONTRADICTION_DETECTED" if engineering_diagnostics else "NOT_APPLICABLE_OR_NO_CONTRADICTION_DETECTED"
+    )
+    result["status"] = "READY" if values_valid and not unsupported and not engineering_diagnostics else "PARTIAL"
     return result
 
