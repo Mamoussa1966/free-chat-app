@@ -2904,7 +2904,7 @@ def test_chairman_prompt_supplies_local_deterministic_audit_as_trusted_input():
         "السعة غير المستغلة: 2.25 طن\n"
         "نسبة استغلال السعة: 89.29%"
     )
-    second = "الحالة 1 — حسابات نقل حمولة (العربية)\nلا يوجد حساب."
+    second = "استلمت طلب الحسابات وسأراجع الحالات."
     bundle = build_council_chairman_prompt(
         prompt,
         [
@@ -2928,3 +2928,42 @@ def test_chairman_prompt_supplies_local_deterministic_audit_as_trusted_input():
         and row["accuracy_assessment"] == "UNVERIFIED"
         for row in checks
     )
+
+
+def test_gemini_call_seat_rechecks_free_tier_binding_before_transport(monkeypatch):
+    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
+    calls = []
+    monkeypatch.setattr(
+        providers,
+        "get_model_candidates_for_dispatch",
+        lambda current: ("gemini-3.8-flash",),
+    )
+    monkeypatch.setattr(
+        providers,
+        "gemini_free_tier_is_confirmed",
+        lambda api_key=None: False,
+    )
+    monkeypatch.setattr(
+        providers,
+        "call_official",
+        lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+
+    result = providers.call_seat(
+        seat,
+        "chairman prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("gemini-3.8-flash",),
+        request_id=REQUEST_ID,
+        response_format={
+            "type": "gemini_json_schema",
+            "schema": {"type": "object", "properties": {"ok": {"type": "boolean"}}},
+        },
+        max_output_tokens=4096,
+    )
+
+    assert result["status"] == "NO_FREE_MODEL_CONFIGURED"
+    assert calls == []
