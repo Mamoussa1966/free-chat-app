@@ -2617,3 +2617,74 @@ def test_deterministic_truck_audit_checks_all_five_outputs():
     )
     audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
     assert audit[0]["accuracy_assessment"] == "CORRECT"
+
+
+def test_deterministic_audit_handles_real_markdown_python_and_french_ipv4_answers():
+    prompt = """Case 2 — Python shallow copy vs deep copy (English)
+Analyze this Python code:
+\x60\x60\x60python
+import copy
+original = {"items": [1, 2], "meta": {"active": True}}
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+shallow["items"].append(3)
+shallow["meta"]["active"] = False
+\x60\x60\x60
+Explain the final values and object identities.
+
+Cas 3 — Plan d’adressage IPv4 (français)
+On vous donne le réseau IPv4 suivant : 172.16.45.96/28.
+Déterminez le masque, l’adresse réseau, le broadcast, les hôtes et les nombres d’adresses."""
+    source = """### Case 2 — Python shallow copy vs deep copy (English)
+
+**Thinking process:**
+* \x60shallow\x60 copies the container, but references the same nested mutable objects.
+**Analysis:**
+1. \x60original\x60: \x60{'items': [1, 2, 3], 'meta': {'active': False}}\x60
+2. \x60shallow\x60: \x60{'items': [1, 2, 3], 'meta': {'active': False}}\x60
+3. \x60deep\x60: \x60{'items': [1, 2], 'meta': {'active': True}}\x60
+4. \x60shallow is original\x60: \x60False\x60
+5. \x60shallow["items"] is original["items"]\x60: \x60True\x60
+6. \x60deep["items"] is original["items"]\x60: \x60False\x60
+
+### Cas 3 — Plan d’adressage IPv4 (français)
+Méthode de calcul :
+Masque /28 : 28 bits à 1, 4 bits à 0.
+Adresse réseau : 172.16.45.96.
+Plage d'hôtes : 2^4 = 16 adresses au total.
+Résultats :
+Masque : 255.255.255.240.
+Adresse réseau : 172.16.45.96.
+Adresse broadcast : 172.16.45.111.
+Première adresse hôte : 172.16.45.97.
+Dernière adresse hôte : 172.16.45.110.
+Nombre total d'adresses : 16.
+Nombre d'adresses hôtes utilisables : 14 (16 - 2)."""
+    audit = audit_task_sources(
+        prompt,
+        [{"source_id": "source-1"}],
+        {"source-1": source},
+    )
+    by_case = {row["case_number"]: row for row in audit}
+    assert by_case[2]["validator"] == "PYTHON_COPY_SEMANTICS"
+    assert by_case[2]["accuracy_assessment"] == "CORRECT"
+    assert "6/6" in by_case[2]["detail"]
+    assert by_case[3]["validator"] == "PYTHON_IPADDRESS"
+    assert by_case[3]["accuracy_assessment"] == "CORRECT"
+    assert "All recognized subnet parameters" in by_case[3]["detail"]
+
+
+def test_ipv4_audit_never_uses_adjacent_network_address_as_subnet_mask():
+    prompt = (
+        "Cas 3 — Plan d’adressage IPv4 (français)\\n"
+        "On vous donne le réseau IPv4 suivant : 172.16.45.96/28."
+    )
+    source = (
+        "Cas 3 — Plan d’adressage IPv4 (français)\\n"
+        "Masque /28 : 28 bits à 1, 4 bits à 0.\\n"
+        "Adresse réseau : 172.16.45.96.\\n"
+        "Adresse de diffusion : 172.16.45.111."
+    )
+    audit = audit_task_sources(prompt, [{"source_id": "source-1"}], {"source-1": source})
+    assert audit[0]["validator"] == "PYTHON_IPADDRESS"
+    assert "subnet_mask: expected 255.255.255.240; observed 172.16.45.96" not in audit[0]["detail"]
