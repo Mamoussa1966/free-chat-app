@@ -873,7 +873,7 @@ def test_chairman_rejects_unissued_disagreement_source_id():
     )
 
 
-def test_chairman_requires_every_source_in_each_comparison_row():
+def test_chairman_partial_comparison_is_ready_only_as_not_comparable():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين.",
         [_source("gemini", "Gemini", "إجابة أولى."), _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.")],
@@ -886,8 +886,18 @@ def test_chairman_requires_every_source_in_each_comparison_row():
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
-    assert any("Comparison rows" in item for item in parsed["limitations"])
+
+    # READY means all represented evidence and schema checks passed. It does
+    # not mean every selected source addressed this aspect: that row must be
+    # explicitly NOT_COMPARABLE and must not infer the omitted source's view.
+    assert parsed["status"] == "READY"
+    assert parsed["evidence_validation_status"] == "PASS"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participant_coverage_complete"] is False
+    assert [item["source_id"] for item in row["participants"]] == ["source-1"]
+    assert not any("Comparison rows" in item for item in parsed["limitations"])
 
 def test_chairman_quote_catalog_samples_evidence_across_the_entire_source():
     source_lines = [
