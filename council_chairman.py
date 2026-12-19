@@ -414,7 +414,7 @@ def build_council_chairman_prompt(
         "Accuracy assessment must be CORRECT, PARTIALLY_CORRECT, INCORRECT or UNVERIFIED; "
         "language compliance must be COMPLIANT, NON_COMPLIANT, NOT_SPECIFIED or UNCLEAR. "
         "Use UNVERIFIED accuracy when the source does not substantively address the aspect. "
-        "ADDRESSED requires a quote_id from that source's quote_candidates; 
+        "ADDRESSED requires a quote_id from that source's quote_candidates; "
         "NOT_ADDRESSED and UNCLEAR use an empty quote. "
         "Never infer agreement from silence. Use only the allowed classification values "
         "AGREEMENT, DISAGREEMENT, PARTIAL_OVERLAP, ONE_SIDED, NEITHER_ADDRESSED or "
