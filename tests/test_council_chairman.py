@@ -920,7 +920,7 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     }
 
     main._render_latest_council_chairman(chat)
-    display = "\\n".join(rendered)
+    display = "\n".join(rendered)
     assert "تم حجب الخلاصة بالكامل" not in display
     assert "مسودة الخلاصة التنفيذية — غير معتمدة" in display
     assert "Comparison is incomplete." in display
@@ -1559,7 +1559,7 @@ def test_chairman_partial_renderer_shows_only_parser_verified_rows_when_matrix_i
     }]}
 
     main._render_latest_council_chairman(chat)
-    display = "\\n".join(rendered)
+    display = "\n".join(rendered)
 
     assert "صفوف مقارنة اجتازت فحص الإسناد المحلي فقط" in display
     assert "الحساب الصحيح الذي اجتاز التحقق" in display
@@ -3029,15 +3029,15 @@ def test_gemini_structured_chairman_call_seat_reaches_official_transport_once(mo
 
 def test_deterministic_audit_normalizes_markdown_bidi_and_cross_language_case_headings():
     prompt = (
-        "\\u200f**الحالة\\u202f1** — حسابات نقل حمولة (العربية)\\n"
+        "\u200f**الحالة\u202f1** — حسابات نقل حمولة (العربية)\n"
         "وزن الحمولة 18.75 طن، وسعة الشاحنة 4.2 طن."
     )
     source = (
-        "\\u200f**Case\\u202f1** – Cargo transport calculation\\n"
-        "أقل عدد من الشاحنات: 5\\n"
-        "حمولة الشاحنة الأخيرة: 1.95 طن\\n"
-        "إجمالي السعة المتاحة: 21 طن\\n"
-        "السعة غير المستغلة: 2.25 طن\\n"
+        "\u200f**Case\u202f1** – Cargo transport calculation\n"
+        "أقل عدد من الشاحنات: 5\n"
+        "حمولة الشاحنة الأخيرة: 1.95 طن\n"
+        "إجمالي السعة المتاحة: 21 طن\n"
+        "السعة غير المستغلة: 2.25 طن\n"
         "نسبة استغلال السعة: 89.29%"
     )
     audit = audit_task_sources(
