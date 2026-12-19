@@ -2986,7 +2986,7 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
         ("cloudflare_workers_ai", "independent_agent"),
         "gemini",
         {"gemini": "test-credential"},
-        {"gemini": ("gemini-3.8-flash", "gemini-3.7-flash")},
+        {"gemini": ("gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.8-pro-paid")},
         None,
     )
 
@@ -3485,4 +3485,4 @@ def test_gemini_chairman_diagnostics_preserve_each_free_cascade_model_safely():
     assert [row["model"] for row in safe] == ["gemini-3.8-flash", "gemini-3.7-flash"]
     assert [row["http_status_code"] for row in safe] == [503, 200]
     assert safe[0]["classification"] == "TRANSIENT_PROVIDER_ERROR"
-    assert safe[0]["retryable"] is False or safe[0]["retryable"] is True
+    assert safe[0]["retryable"] is True
