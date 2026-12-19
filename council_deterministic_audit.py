@@ -421,7 +421,7 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
     def _literal_after(line_index: int) -> dict | None:
         # Provider table rows may put a Python repr or JSON object after an Arabic
         # question label. Extract one balanced object and parse it without eval().
-        candidate = "\\n".join(raw_lines[line_index:line_index + 8])
+        candidate = chr(10).join(raw_lines[line_index:line_index + 8])
         start = candidate.find("{")
         if start < 0:
             return None
@@ -434,7 +434,7 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
             if quote:
                 if escaped:
                     escaped = False
-                elif char == "\\\\":
+                elif char == chr(92):
                     escaped = True
                 elif char == quote:
                     quote = ""
@@ -464,9 +464,9 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
         arabic_marker = "الحاله النهائيه للكائن"
         for index in range(len(raw_lines) - 1, -1, -1):
             normalized = lines[index]
-            english_label = bool(re.match(rf"^{re.escape(label)}\\s*:", normalized))
+            english_label = bool(re.match(rf"^{re.escape(label)}\s*:", normalized))
             arabic_label = bool(
-                re.search(rf"{re.escape(arabic_marker)}\\s*[:：-]?\\s*{re.escape(label)}\\b", normalized)
+                re.search(rf"{re.escape(arabic_marker)}\s*[:：-]?\s*{re.escape(label)}\b", normalized)
             )
             if english_label or arabic_label:
                 return True, _literal_after(index)
@@ -481,7 +481,7 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
 
     def _trailing_boolean(line: str) -> bool | None:
         match = re.search(
-            r"(true|false|yes|no|نعم|لا|صحيح|خطا)\\s*[.!؟?]*$",
+            r"(true|false|yes|no|نعم|لا|صحيح|خطا)\s*[.!؟?]*$",
             line,
             flags=re.IGNORECASE,
         )
@@ -501,20 +501,20 @@ def _audit_python_copy_case(number: int, heading: str, task: str, source_id: str
         shallow_original = (
             "shallow" in line
             and "original" in line
-            and ("نفس" in line or re.search(r"\\bshallow\\s+is\\s+original\\b", line))
+            and ("نفس" in line or re.search(r"\bshallow\s+is\s+original\b", line))
             and "items" not in line
         )
         shallow_items = (
             "shallow" in line
             and "original" in line
             and "items" in line
-            and ("نفس" in line or re.search(r"\\bshallow\\s*\\[", line))
+            and ("نفس" in line or re.search(r"\bshallow\s*\[", line))
         )
         deep_items = (
             "deep" in line
             and "original" in line
             and "items" in line
-            and ("نفس" in line or re.search(r"\\bdeep\\s*\\[", line))
+            and ("نفس" in line or re.search(r"\bdeep\s*\[", line))
         )
         relation_key = (
             "shallow_is_original" if shallow_original else
