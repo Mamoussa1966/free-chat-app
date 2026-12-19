@@ -3838,9 +3838,75 @@ def _render_latest_council_chairman(chat: dict) -> None:
         else:
             if status == "PARTIAL":
                 st.warning(
-                    "تم حجب الخلاصة بالكامل لأن التحقق المحلي لم يجتز جميع الشروط. "
-                    "لن يظهر أي نص أو استنتاج مولّد من النموذج قبل اجتياز جميع شروط التحقق."
+                    "تقرير Chairman جزئي وغير معتمد بالكامل. ستُعرض المسودة بوضوح على أنها غير موثقة، "
+                    "وتظهر الأقسام التي اجتازت تحقق الإسناد فقط؛ أما الأقسام التي فشلت فستظل محجوبة."
                 )
+                executive_summary = str(chairman.get("executive_summary") or "").strip()
+                if executive_summary:
+                    st.markdown("**مسودة الخلاصة التنفيذية — غير معتمدة**")
+                    st.caption("نص مولّد من Chairman للمعاينة فقط؛ لا يمثل نتيجة موثقة ولا يجوز اعتباره حكمًا نهائيًا.")
+                    st.markdown(executive_summary)
+                assumptions = str(chairman.get("assumptions_and_method") or "").strip()
+                if assumptions:
+                    st.markdown("**مسودة الافتراضات والمنهج — غير معتمدة**")
+                    st.markdown(assumptions)
+
+                field_validation = chairman.get("field_validation")
+                field_validation = field_validation if isinstance(field_validation, dict) else {}
+                if field_validation.get("key_findings") is True:
+                    findings = chairman.get("key_findings") if isinstance(chairman.get("key_findings"), list) else []
+                    if findings:
+                        st.markdown("**نتائج اجتازت فحص الإسناد الحرفي — لا يثبت ذلك صحتها الواقعية**")
+                        for item in findings:
+                            if not isinstance(item, dict):
+                                continue
+                            st.markdown(f"- {item.get('finding', '')}")
+                            st.caption(
+                                f"حالة الدليل: {item.get('evidence_status', 'NOT_ESTABLISHED')} · "
+                                f"معرّفات المصادر: {', '.join(item.get('source_ids', []))}"
+                            )
+                            for quote in item.get("evidence_quotes", []):
+                                if isinstance(quote, dict):
+                                    st.caption(str(quote.get("source_id") or ""))
+                                    st.markdown(f"> {quote.get('excerpt', '')}")
+
+                if field_validation.get("comparison_matrix") is True:
+                    comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
+                    if comparison_rows:
+                        st.markdown("**مقارنات اجتازت فحص الاقتباس والإسناد — لا تثبت صحة الإجابات**")
+                        for row in comparison_rows:
+                            if not isinstance(row, dict):
+                                continue
+                            st.markdown(f"- **{row.get('aspect', 'جانب المقارنة')}** — {row.get('classification', 'NOT_COMPARABLE')}")
+                            for participant in row.get("participants", []):
+                                if not isinstance(participant, dict):
+                                    continue
+                                st.caption(
+                                    f"{participant.get('source_id', '')} · {participant.get('coverage', 'UNCLEAR')} · "
+                                    f"{participant.get('note', '')}"
+                                )
+                                for excerpt in participant.get("evidence_quotes", []):
+                                    st.markdown(f"> {excerpt}")
+
+                if field_validation.get("source_quality") is True:
+                    quality_rows = chairman.get("source_quality") if isinstance(chairman.get("source_quality"), list) else []
+                    if quality_rows:
+                        st.markdown("**تقييمات اتساق اجتازت فحص الإسناد — لا تقيس الصحة الواقعية**")
+                        for item in quality_rows:
+                            if not isinstance(item, dict):
+                                continue
+                            st.caption(f"{item.get('source_id', '')} · {item.get('assessment', 'INSUFFICIENT')}")
+                            st.markdown(str(item.get("rationale") or ""))
+                            for excerpt in item.get("evidence_quotes", []):
+                                st.markdown(f"> {excerpt}")
+
+                for key, title in (("consensus_points", "نقاط اتفاق اجتازت فحص الإسناد"), ("disagreements", "نقاط اختلاف اجتازت فحص الإسناد")):
+                    if field_validation.get(key) is True:
+                        values = chairman.get(key) if isinstance(chairman.get(key), list) else []
+                        if values:
+                            st.markdown(f"**{title} — لا تثبت الصحة الواقعية**")
+                            for value in values:
+                                st.markdown(f"- {value}")
                 _render_chairman_partial_diagnostics(chairman)
             else:
                 st.warning(
