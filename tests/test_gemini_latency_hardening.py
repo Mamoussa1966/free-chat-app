@@ -99,7 +99,7 @@ def test_gemini_max_tokens_response_advances_only_within_its_free_cascade(monkey
     assert result["executed_model"] == "gemini-3.7-flash"
     assert result["content"] == "complete Gemini response"
     assert calls == ["gemini-3.8-flash", "gemini-3.7-flash"]
-    assert result["attempt_diagnostics"][0]["failure_code"] == "response_too_large"
+    assert result["attempt_diagnostics"][0]["failure_code"] == "provider_output_truncated"
     assert result["attempt_diagnostics"][0]["classification"] == "API_ERROR"
     assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_CONTINUE"
 
