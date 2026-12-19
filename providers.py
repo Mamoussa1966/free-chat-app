@@ -2386,8 +2386,10 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             provider_response_id = ""
             provider_usage_metadata: dict = {}
             provider_finish_reason = ""
+            provider_output_mode = ""
             if isinstance(raw_response, dict) and "text" in raw_response:
                 content = str(raw_response.get("text") or "").strip()
+                provider_output_mode = str(raw_response.get("provider_output_mode") or "").strip()
                 provider_reported_model = str(raw_response.get("provider_reported_model") or "").strip()
                 provider_model_version = str(raw_response.get("provider_model_version") or provider_reported_model).strip()
                 provider_response_id = str(raw_response.get("provider_response_id") or "").strip()
@@ -2437,8 +2439,9 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             if provider_finish_reason:
                 result["provider_finish_reason"] = provider_finish_reason
             if response_format is not None:
-                result["provider_output_mode"] = (
-                    "GROQ_JSON_OBJECT" if response_format.get("type") == "json_object"
+                result["provider_output_mode"] = provider_output_mode or (
+                    "GEMINI_JSON_SCHEMA" if seat.key == "gemini"
+                    else "GROQ_JSON_OBJECT" if response_format.get("type") == "json_object"
                     else "GROQ_STRICT_JSON_SCHEMA"
                 )
             if result.get("model") != result.get("executed_model") or result.get("executed_model") != executed_model:
