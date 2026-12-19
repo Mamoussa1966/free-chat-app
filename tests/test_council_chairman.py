@@ -176,7 +176,7 @@ def test_chairman_panel_uses_high_contrast_blue_black_green_palette():
         assert color in panel
     assert ".st-key-chairman-report p" in panel
     assert ".st-key-chairman-report blockquote" in panel
-    assert "opacity: 1 !important" not in panel
+    assert "opacity: 1 !important" in panel
     assert "border-left: 4px solid" in panel
 
 
