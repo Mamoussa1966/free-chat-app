@@ -94,7 +94,8 @@ def _numeric_value_after_label(value: str) -> str | None:
     for marker in conclusion_markers:
         position = normalized.rfind(marker)
         if position >= 0:
-            conclusion = text[position + len(marker):]
+            # Slice the normalized string too: Unicode normalization may shift raw offsets.
+            conclusion = normalized[position + len(marker):]
             values = re.findall(r"(?<![\w])[-+]?\d[\d.,٬٫]*(?![\w])", conclusion)
             if values:
                 return values[-1]
