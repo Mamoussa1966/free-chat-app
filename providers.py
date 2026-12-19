@@ -1017,6 +1017,7 @@ def _canonical_error_classification(error_class: str) -> str:
         "execution_identity_mismatch": "API_ERROR",
         "gemini_execution_identity_mismatch": "EXECUTION_IDENTITY_MISMATCH",
         "response_too_large": "API_ERROR",
+        "provider_output_truncated": "API_ERROR",
         "provider_error": "API_ERROR",
         "api_error": "API_ERROR",
         "transient": "TRANSIENT_PROVIDER_ERROR",
@@ -2333,13 +2334,13 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 raise ProviderError(
                     "Gemini response reached the configured output-token limit",
                     _current_transport_http_status_code(runtime_attestation),
-                    "response_too_large",
+                    "provider_output_truncated",
                 )
             if seat.key == CLOUDFLARE_WORKERS_AI_KEY and normalized_finish_reason in {"length", "max_tokens"}:
                 raise ProviderError(
                     "Cloudflare response reached the configured output-token limit",
                     _current_transport_http_status_code(runtime_attestation),
-                    "response_too_large",
+                    "provider_output_truncated",
                 )
             for trace in attempt_diagnostics:
                 trace["final_result"] = "FAILED"
