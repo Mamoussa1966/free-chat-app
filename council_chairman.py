@@ -89,7 +89,14 @@ def build_council_chairman_response_format(
     source_manifest: Any,
     provider_key: str = "groq_cloud",
 ) -> dict:
-    """Build a provider-specific structured-output contract for local V3 validation."""
+    """Build a provider schema; V3 owns all semantic and cardinality constraints.
+
+    Gemini's API-side schema intentionally uses only structural JSON Schema
+    primitives. Large enums and array bounds add schema state-machine complexity
+    and can cause an otherwise valid request to be rejected before generation.
+    The local V3 parser remains authoritative for all required values, enums,
+    source IDs, evidence binding, and collection-size limits.
+    """
     manifest = source_manifest if isinstance(source_manifest, list) else []
     source_ids = [
         str(item.get("source_id") or "").strip()
@@ -109,126 +116,68 @@ def build_council_chairman_response_format(
     def string_schema() -> dict:
         return {"type": "string"}
 
-    def string_array(enum_values: list[str] | None = None, maximum: int = MAX_LIST_ITEMS) -> dict:
-        item_schema = {"type": "string"}
-        if enum_values:
-            item_schema["enum"] = list(enum_values)
-        return {"type": "array", "items": item_schema, "maxItems": maximum}
+    def string_array() -> dict:
+        return {"type": "array", "items": string_schema()}
 
-    def object_schema(properties: dict, required: list[str] | None = None) -> dict:
+    def array_schema(item_schema: dict) -> dict:
+        return {"type": "array", "items": item_schema}
+
+    def object_schema(properties: dict) -> dict:
         return {
             "type": "object",
             "properties": properties,
-            "required": list(required if required is not None else properties.keys()),
+            "required": list(properties.keys()),
         }
 
-    source_id_values = list(source_ids)
+    comparison_properties = {
+        "aspect": string_schema(),
+        "classification": string_schema(),
+    }
+    for index, _source_id in enumerate(source_ids, start=1):
+        comparison_properties.update({
+            f"source_{index}_coverage": string_schema(),
+            f"source_{index}_accuracy_assessment": string_schema(),
+            f"source_{index}_language_compliance": string_schema(),
+            f"source_{index}_note": string_schema(),
+            f"source_{index}_evidence_quote": string_schema(),
+        })
+
     properties = {
         "domain": string_schema(),
         "task_type": string_schema(),
         "executive_summary": string_schema(),
         "assumptions_and_method": string_schema(),
-        "key_findings": {
-            "type": "array",
-            "maxItems": MAX_LIST_ITEMS,
-            "items": object_schema({
-                "finding": string_schema(),
-                "source_ids": string_array(source_id_values),
-                "evidence_quote_source_ids": string_array(source_id_values),
-                "evidence_quotes": string_array(),
-                "evidence_status": {
-                    "type": "string",
-                    "enum": sorted(_VALID_EVIDENCE_STATUSES),
-                },
-            }),
-        },
-        "comparison_matrix": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": MAX_COMPARISON_ROWS,
-            "items": object_schema({
-                **{
-                    "aspect": string_schema(),
-                    "classification": {
-                        "type": "string",
-                        "enum": sorted(_VALID_COMPARISON_CLASSIFICATIONS),
-                    },
-                },
-                **{
-                    field: schema
-                    for index, _source_id in enumerate(source_ids, start=1)
-                    for field, schema in (
-                        (f"source_{index}_coverage", {
-                            "type": "string",
-                            "enum": sorted(_VALID_COVERAGE_STATUSES),
-                        }),
-                        (f"source_{index}_accuracy_assessment", {
-                            "type": "string",
-                            "enum": sorted(_VALID_ACCURACY_ASSESSMENTS),
-                        }),
-                        (f"source_{index}_language_compliance", {
-                            "type": "string",
-                            "enum": sorted(_VALID_LANGUAGE_COMPLIANCE),
-                        }),
-                        (f"source_{index}_note", string_schema()),
-                        (f"source_{index}_evidence_quote", string_schema()),
-                    )
-                },
-            }),
-        },
-        "source_quality": {
-            "type": "array",
-            "minItems": len(source_ids),
-            "maxItems": len(source_ids),
-            "items": object_schema({
-                "source_id": {"type": "string", "enum": source_id_values},
-                "assessment": {
-                    "type": "string",
-                    "enum": sorted(_VALID_SOURCE_QUALITY),
-                },
-                "rationale": string_schema(),
-                "evidence_quote": string_schema(),
-            }),
-        },
-        "consensus_points": {
-            "type": "array",
-            "maxItems": MAX_LIST_ITEMS,
-            "items": object_schema({
-                "statement": string_schema(),
-                "source_ids": {
-                    "type": "array",
-                    "minItems": 2,
-                    "maxItems": len(source_ids),
-                    "items": {"type": "string", "enum": source_id_values},
-                },
-            }),
-        },
-        "disagreements": {
-            "type": "array",
-            "maxItems": MAX_LIST_ITEMS,
-            "items": object_schema({
-                "statement": string_schema(),
-                "source_ids": {
-                    "type": "array",
-                    "minItems": 2,
-                    "maxItems": len(source_ids),
-                    "items": {"type": "string", "enum": source_id_values},
-                },
-            }),
-        },
+        "key_findings": array_schema(object_schema({
+            "finding": string_schema(),
+            "source_ids": string_array(),
+            "evidence_quote_source_ids": string_array(),
+            "evidence_quotes": string_array(),
+            "evidence_status": string_schema(),
+        })),
+        "comparison_matrix": array_schema(object_schema(comparison_properties)),
+        "source_quality": array_schema(object_schema({
+            "source_id": string_schema(),
+            "assessment": string_schema(),
+            "rationale": string_schema(),
+            "evidence_quote": string_schema(),
+        })),
+        "consensus_points": array_schema(object_schema({
+            "statement": string_schema(),
+            "source_ids": string_array(),
+        })),
+        "disagreements": array_schema(object_schema({
+            "statement": string_schema(),
+            "source_ids": string_array(),
+        })),
         "evidence_assessment": string_array(),
         "risks_and_limitations": string_array(),
         "uncertainties": string_array(),
         "recommendations": string_array(),
         "next_steps": string_array(),
-        "confidence_level": {
-            "type": "string",
-            "enum": sorted(_VALID_CONFIDENCE),
-        },
+        "confidence_level": string_schema(),
         "confidence_rationale": string_schema(),
     }
-    schema = object_schema(properties)
-    return {"type": "gemini_json_schema", "schema": schema}
+    return {"type": "gemini_json_schema", "schema": object_schema(properties)}
 
 
 CHAIRMAN_RESPONSE_FORMAT = {"type": "json_object"}

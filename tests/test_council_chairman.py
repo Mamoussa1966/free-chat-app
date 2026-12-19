@@ -2730,15 +2730,23 @@ def test_gemini_chairman_response_schema_matches_local_v3_contract():
         "next_steps", "confidence_level", "confidence_rationale",
     }
     row_properties = properties["comparison_matrix"]["items"]["properties"]
-    assert row_properties["source_1_accuracy_assessment"]["enum"] == sorted(
-        {"CORRECT", "PARTIALLY_CORRECT", "INCORRECT", "UNVERIFIED"}
-    )
-    assert row_properties["source_2_language_compliance"]["enum"] == sorted(
-        {"COMPLIANT", "NON_COMPLIANT", "NOT_SPECIFIED", "UNCLEAR"}
-    )
-    assert properties["source_quality"]["minItems"] == 2
-    assert properties["source_quality"]["maxItems"] == 2
-    assert properties["confidence_level"]["enum"] == ["HIGH", "LOW", "MODERATE"]
+    assert row_properties["source_1_accuracy_assessment"]["type"] == "string"
+    assert row_properties["source_2_language_compliance"]["type"] == "string"
+    assert set(properties["source_quality"]["items"]["required"]) == {
+        "source_id", "assessment", "rationale", "evidence_quote"
+    }
+    assert properties["confidence_level"]["type"] == "string"
+
+    def assert_structural_only(node):
+        if isinstance(node, dict):
+            assert not ({"enum", "minItems", "maxItems", "minimum", "maximum"} & set(node))
+            for value in node.values():
+                assert_structural_only(value)
+        elif isinstance(node, list):
+            for value in node:
+                assert_structural_only(value)
+
+    assert_structural_only(schema)
 
 
 def test_gemini_chairman_adapter_sends_official_response_json_schema(monkeypatch):
@@ -3048,3 +3056,63 @@ def test_deterministic_audit_normalizes_markdown_bidi_and_cross_language_case_he
     assert len(audit) == 1
     assert audit[0]["validator"] == "LOCAL_DECIMAL_ARITHMETIC"
     assert audit[0]["accuracy_assessment"] == "CORRECT"
+
+def test_deterministic_python_copy_audit_parses_arabic_result_tables_and_flags_contradictions():
+    prompt = """الحالة 2 — Python Shallow Copy وDeep Copy
+import copy
+original = {
+    "items": [1, 2],
+    "meta": {"active": True}
+}
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+shallow["items"].append(3)
+shallow["meta"]["active"] = False
+أجب عن القيم النهائية وعلاقات الهوية."""
+    groq_table = """الحالة 2 — Python Shallow Copy وDeep Copy
+السؤال    الجواب
+1. الحالة النهائية للكائن original. {'items': [1, 2, 3], 'meta': {'active': False}}
+2. الحالة النهائية للكائن shallow. {'items': [1, 2, 3], 'meta': {'active': False}}
+3. الحالة النهائية للكائن deep. {'items': [1, 2], 'meta': {'active': True}}
+4. هل shallow هو نفس كائن original؟ True
+5. هل shallow["items"] هو نفس original["items"]؟ True
+6. هل deep["items"] هو نفس original["items"]؟ False"""
+    cloudflare_table = """الحالة 2 — Python Shallow Copy وDeep Copy
+1. الحالة النهائية للكائن original. {"items": [1, 2], "meta": {"active": True}}
+2. الحالة النهائية للكائن shallow. {"items": [1, 2, 3], "meta": {"active": False}}
+3. الحالة النهائية للكائن deep. {"items": [1, 2], "meta": {"active": True}}
+4. هل shallow هو نفس كائن original؟ لا
+5. هل shallow["items"] هو نفس original["items"]؟ نعم
+6. هل deep["items"] هو نفس original["items"]؟ لا"""
+    audit = audit_task_sources(
+        prompt,
+        [{"source_id": "source-1"}, {"source_id": "source-2"}],
+        {"source-1": groq_table, "source-2": cloudflare_table},
+    )
+    assert [row["validator"] for row in audit] == [
+        "PYTHON_COPY_SEMANTICS", "PYTHON_COPY_SEMANTICS"
+    ]
+    assert [row["accuracy_assessment"] for row in audit] == ["INCORRECT", "INCORRECT"]
+    assert "shallow_is_original" in audit[0]["detail"]
+    assert "original_final_state" in audit[1]["detail"]
+    assert "5/6" in audit[0]["detail"] or "shallow_is_original" in audit[0]["detail"]
+
+
+def test_deterministic_numeric_audit_bounds_same_line_values_to_each_label():
+    prompt = """الحالة 1 — حسابات نقل حمولة
+الشحنة 18.75 طن وسعة الشاحنة 4.2 طن."""
+    answer = """الحالة 1 — حسابات نقل حمولة
+شرح: أقل عدد من الشاحنات = السقف(18.75 / 4.2) = 5.
+النتائج النهائية: أقل عدد من الشاحنات: 5 حمولة الشاحنة الأخيرة: 1.95 طن إجمالي السعة المتاحة: 21 طن السعة غير المستغلة: 2.05 طن نسبة استغلال السعة: 89.29%"""
+    audit = audit_task_sources(
+        prompt,
+        [{"source_id": "source-1"}],
+        {"source-1": answer},
+    )
+    assert audit[0]["validator"] == "LOCAL_DECIMAL_ARITHMETIC"
+    assert audit[0]["accuracy_assessment"] == "INCORRECT"
+    assert audit[0]["detail"] == (
+        "unused_capacity: expected 2.25; observed 2.05"
+    )
+
+
