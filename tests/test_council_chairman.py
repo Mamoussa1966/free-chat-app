@@ -1395,7 +1395,7 @@ def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metad
                 {"field": "secret", "code": "QUOTE_NOT_VERBATIM", "raw": "NEVER_RENDER_THIS"},
                 {"field": "key_findings", "code": "UNTRUSTED_CODE", "raw": "NEVER_RENDER_THIS"},
             ],
-            "limitations": [],
+            "limitations": ["Comparison rows must classify every participant and use exact, aspect-relevant source excerpts; NOT_ADDRESSED cannot be treated as agreement."],
         }},
     }]}
     main._render_latest_council_chairman(chat)
