@@ -103,9 +103,9 @@ MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 300.0
-# Chairman runs after participant execution and must not inherit an already
-# exhausted request deadline. Its single Groq call remains strictly bounded.
-CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 45.0
+# Chairman runs after participant execution and owns a finite, separate budget.
+# The one-call contract remains unchanged; no retries or provider fallback are added.
+CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 90.0
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 

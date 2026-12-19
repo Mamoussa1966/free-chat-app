@@ -364,7 +364,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 4096
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "medium"
-    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 45.0
+    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 90.0
     assert kwargs["response_format"] == {"type": "json_object"}
     assert result["status"] == "READY"
     assert result["domain"] == "engineering"
@@ -920,7 +920,7 @@ def test_chairman_partial_renderer_displays_only_allowlisted_parser_failures(mon
     }
 
     main._render_latest_council_chairman(chat)
-    display = "\\n".join(rendered)
+    display = "\n".join(rendered)
     assert "تم حجب الخلاصة بالكامل" not in display
     assert "مسودة الخلاصة التنفيذية — غير معتمدة" in display
     assert "Comparison is incomplete." in display
@@ -1559,7 +1559,7 @@ def test_chairman_partial_renderer_shows_only_parser_verified_rows_when_matrix_i
     }]}
 
     main._render_latest_council_chairman(chat)
-    display = "\\n".join(rendered)
+    display = "\n".join(rendered)
 
     assert "صفوف مقارنة اجتازت فحص الإسناد المحلي فقط" in display
     assert "الحساب الصحيح الذي اجتاز التحقق" in display
@@ -3025,3 +3025,26 @@ def test_gemini_structured_chairman_call_seat_reaches_official_transport_once(mo
         "reasoning_effort": None,
         "deadline": None,
     }]
+
+
+def test_deterministic_audit_normalizes_markdown_bidi_and_cross_language_case_headings():
+    prompt = (
+        "\u200f**الحالة\u202f1** — حسابات نقل حمولة (العربية)\n"
+        "وزن الحمولة 18.75 طن، وسعة الشاحنة 4.2 طن."
+    )
+    source = (
+        "\u200f**Case\u202f1** – Cargo transport calculation\n"
+        "أقل عدد من الشاحنات: 5\n"
+        "حمولة الشاحنة الأخيرة: 1.95 طن\n"
+        "إجمالي السعة المتاحة: 21 طن\n"
+        "السعة غير المستغلة: 2.25 طن\n"
+        "نسبة استغلال السعة: 89.29%"
+    )
+    audit = audit_task_sources(
+        prompt,
+        [{"source_id": "source-1"}],
+        {"source-1": source},
+    )
+    assert len(audit) == 1
+    assert audit[0]["validator"] == "LOCAL_DECIMAL_ARITHMETIC"
+    assert audit[0]["accuracy_assessment"] == "CORRECT"
