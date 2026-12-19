@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
+import pytest
+
 import providers
 
 
@@ -305,6 +307,25 @@ def test_cloudflare_length_finish_reason_is_not_a_success_or_paid_fallback(monke
     assert call.call_count == 1
 
 
+
+
+def test_cloudflare_output_character_safety_limit_remains_distinct_from_token_truncation():
+    seat = _cloudflare_seat()
+    result = {
+        "seat": seat.key,
+        "status": "SUCCESS",
+        "model": MODEL,
+        "executed_model": MODEL,
+        "content": "x" * (providers.MAX_RESPONSE_CHARS + 1),
+        "request_id": "cloudflare-response-size-test",
+        "round": 1,
+        "attempted_models": [MODEL],
+    }
+
+    with pytest.raises(providers.ProviderError) as raised:
+        providers._validate_provider_output_schema(seat, result, MODEL)
+
+    assert raised.value.error_class == "response_too_large"
 
 
 def test_cloudflare_empty_http_200_response_retains_transport_failure_evidence(monkeypatch):
