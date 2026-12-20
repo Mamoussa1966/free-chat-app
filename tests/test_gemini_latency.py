@@ -28,7 +28,7 @@ def test_gemini_uses_finite_default_timeout_and_no_hidden_retry(monkeypatch):
     assert seen["timeout"] == 50.0
     assert seen["retries"] == providers.GEMINI_RETRIES == 0
     assert result["successful_attempt_latency"] >= 0
-    assert result["effective_timeout"] == 25.0
+    assert result["effective_timeout"] == 50.0
 
 
 def test_failed_attempts_record_latency_with_finite_timeout(monkeypatch):
@@ -47,4 +47,4 @@ def test_failed_attempts_record_latency_with_finite_timeout(monkeypatch):
     assert result["status"] == "FAILED"
     detail = result["attempt_diagnostics"][0]
     assert detail["latency"] >= 0
-    assert detail["timeout_seconds"] == 25.0
+    assert detail["timeout_seconds"] == 50.0
