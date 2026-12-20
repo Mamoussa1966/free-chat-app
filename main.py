@@ -3982,6 +3982,9 @@ def _render_latest_council_chairman(chat: dict) -> None:
             f"المقعد: {str(chairman.get('provider') or chairman.get('seat_key') or 'غير محدد')} · "
             f"النموذج: {str(chairman.get('model') or 'غير متاح')}"
         )
+        recovery_guidance = _chairman_failure_recovery_guidance(chairman)
+        if recovery_guidance:
+            st.warning(recovery_guidance)
         deterministic_audit = chairman.get("deterministic_accuracy_audit")
         deterministic_audit = deterministic_audit if isinstance(deterministic_audit, list) else []
         if not deterministic_audit:
@@ -4334,6 +4337,79 @@ def _render_latest_council_chairman(chat: dict) -> None:
         )
 
 
+PARTICIPANT_SOURCE_GROUNDING_GUARD = """\
+SOURCE AND TECHNICAL-CLAIM DISCIPLINE (application-level; applies to this participant answer):
+- For each material factual or technical claim, provide a traceable source (title, issuing organization, year and direct URL) only when you are genuinely confident that the source exists and supports that specific claim.
+- Never invent or guess citations, URLs, quotations, standards, regulations, measurements, percentages, costs, time intervals, coefficients, formula names or technical terminology.
+- For every numerical value, design limit, time range or equation, state units, scope and assumptions, and provide a reliable source or show a transparent derivation. If neither is available, omit the value or clearly label it UNVERIFIED; do not present it as a measured or typical fact.
+- Use recognized equations only when their form, variables and units are known. Do not create an impressive-looking formula to fill space.
+- Separate documented facts, engineering inference, assumptions and unknowns. Where no source material is available, say "not established from the available sources" and do not imply browsing or independent verification.
+- وجود مصدر أو رابط في الإجابة لا يعني أنه تم التحقق منه؛ لا تدّعِ جلب المصادر أو فحصها خارجيًا.
+""".strip()
+
+
+def _prompt_requests_source_grounding(prompt: str) -> bool:
+    """Detect an explicit source/evidence requirement, including Chairman-only sections."""
+    value = str(prompt or "").casefold()
+    markers = (
+        "source-grounded", "source grounded", "source attribution",
+        "citation", "citations", "references", "reference list",
+        "verbatim quote", "independent verification", "traceable source",
+        "evidence", "مصدر", "مصادر", "مرجع", "مراجع", "توثيق",
+        "أدلة", "الدليل", "اقتباس", "اقتباسات", "غير مثبت",
+        "تحقق مستقل", "المصادر المتاحة",
+    )
+    return any(marker in value for marker in markers)
+
+
+def _participant_prompt_with_source_grounding(task_prompt: str, original_prompt: str) -> str:
+    """Share only generic evidence discipline with participants, never private Chairman directives."""
+    task = str(task_prompt or "").strip()
+    if not _prompt_requests_source_grounding(original_prompt):
+        return task
+    if PARTICIPANT_SOURCE_GROUNDING_GUARD in task:
+        return task
+    return f"{task}\\n\\n{PARTICIPANT_SOURCE_GROUNDING_GUARD}".strip()
+
+
+def _request_requires_source_grounding(chat: dict, request_id: str) -> bool:
+    target = str(request_id or "").strip()
+    for record in reversed(chat.get("request_records", []) if isinstance(chat, dict) else []):
+        if not isinstance(record, dict) or str(record.get("request_id") or "").strip() != target:
+            continue
+        if "participant_source_grounding_required" in record:
+            return bool(record.get("participant_source_grounding_required"))
+        break
+    for message in reversed(chat.get("messages", []) if isinstance(chat, dict) else []):
+        if (
+            isinstance(message, dict)
+            and str(message.get("role") or "").strip().lower() == "user"
+            and str(message.get("request_id") or "").strip() == target
+        ):
+            return _prompt_requests_source_grounding(str(message.get("content") or ""))
+    return False
+
+
+def _response_has_traceable_source_link(content: str) -> bool:
+    """Detect a URL/DOI marker only; this is not source authenticity or relevance validation."""
+    return bool(re.search(r"https?://|doi\\.org/|\\b10\\.\\d{4,9}/", str(content or ""), flags=re.IGNORECASE))
+
+
+def _chairman_failure_recovery_guidance(chairman: dict) -> str:
+    """Explain the safe, zero-cost next step for a terminal Groq Chairman quota stop."""
+    data = chairman if isinstance(chairman, dict) else {}
+    seat = str(data.get("seat_key") or data.get("provider") or "").strip().lower()
+    classification = str(data.get("classification") or "").strip().upper()
+    if seat == "groq_cloud" and classification in {"RATE_LIMITED", "QUOTA_EXCEEDED"}:
+        return (
+            "توقف محرك Groq لأن المزوّد أعاد حدّ معدل/حصة الاستخدام المجانية. "
+            "هذا توقف مقصود لحماية سياسة صفر دولار؛ لم يحدث تحويل تلقائي إلى مزوّد آخر. "
+            "لإعادة محاولة التوليف دون تكلفة، أنشئ طلبًا جديدًا واختر Gemini محركًا للرئيس "
+            "إذا ظل مؤهلًا في بوابة Free؛ وقد يتوقف هو أيضًا عند استنفاد حصته."
+        )
+    return ""
+
+
 def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "") -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
@@ -4345,7 +4421,11 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     # Participants receive only the task; the Chairman receives the task plus a
     # bounded, subordinate copy of the operator's explicit comparison requirements.
     participant_prompt, chairman_prompt = split_council_prompt(user_prompt)
-    chairman_directive_present = chairman_prompt != participant_prompt
+    source_grounding_required = _prompt_requests_source_grounding(user_prompt)
+    participant_prompt = _participant_prompt_with_source_grounding(
+        participant_prompt, user_prompt
+    )
+    chairman_directive_present = chairman_prompt != split_council_prompt(user_prompt)[0]
     if chairman_directive_present and not enable_council_chairman:
         raise ValueError("CHAIRMAN_ONLY_DIRECTIVE_REQUIRES_CHAIRMAN")
     normalized_selected_seat_keys = (
@@ -4395,6 +4475,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     if normalized_selected_seat_keys is not None:
         record["selected_seat_keys"] = list(normalized_selected_seat_keys)
         record["provider_selection_mode"] = "EXPLICIT_OPERATOR_SELECTION"
+    record["participant_source_grounding_required"] = bool(source_grounding_required)
     record["council_chairman_requested"] = bool(enable_council_chairman)
     record["chairman_only_directive_present"] = bool(chairman_directive_present)
     record["council_chairman_seat_key"] = str(chairman_seat_key or "") if enable_council_chairman else ""
@@ -6448,8 +6529,22 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                 elif message.get("provider_reported_model"):
                     st.caption(f"Provider model: {message.get('provider_reported_model')}")
 
-            st.markdown(_display_safe_agent_content(message.get("content", "")))
-            _voice_player(message.get("content", ""))
+            message_content = str(message.get("content", "") or "")
+            message_request_id = str(message.get("request_id") or "").strip()
+            if _request_requires_source_grounding(chat, message_request_id):
+                if _response_has_traceable_source_link(message_content):
+                    st.info(
+                        "هذا الطلب اشترط مصادر قابلة للتتبع. يحتوي الرد على رابط/DOI، "
+                        "لكن وجود الرابط لا يثبت صحته أو صلته بالادعاء؛ افحص المصدر في المرحلة السادسة."
+                    )
+                else:
+                    st.warning(
+                        "هذا الطلب اشترط توثيق الادعاءات. لم يتضمن رد هذا المشارك رابطًا أو DOI قابلًا للتتبع؛ "
+                        "لذلك تظل ادعاءاته الرقمية والمعيارية ومعادلاته غير مثبتة في المصادر المتاحة، "
+                        "ولا يعني ذلك وحده أنها خاطئة."
+                    )
+            st.markdown(_display_safe_agent_content(message_content))
+            _voice_player(message_content)
             st.divider()
 
 
