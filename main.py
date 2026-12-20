@@ -4441,7 +4441,7 @@ SOURCE AND TECHNICAL-CLAIM DISCIPLINE (application-level; applies to this partic
 
 
 def _prompt_requests_source_grounding(prompt: str) -> bool:
-    """Detect an explicit source/evidence requirement, including Chairman-only sections."""
+    """Detect affirmative source/evidence requirements without mistaking prohibitions for requests."""
     value = str(prompt or "").casefold()
     markers = (
         "source-grounded", "source grounded", "source attribution",
@@ -4451,7 +4451,36 @@ def _prompt_requests_source_grounding(prompt: str) -> bool:
         "أدلة", "الدليل", "اقتباس", "اقتباسات", "غير مثبت",
         "تحقق مستقل", "المصادر المتاحة",
     )
-    return any(marker in value for marker in markers)
+
+    def is_negated(start: int, end: int) -> bool:
+        prefix = value[max(0, start - 100):start]
+        suffix = value[end:end + 80]
+        english_negation = re.search(
+            r"(?:\\b(?:do not|don't|dont|never|no|without|not)\\b(?:\\s+[^\\W_]+){0,5})\\s*$",
+            prefix,
+            flags=re.IGNORECASE,
+        )
+        arabic_negation = re.search(
+            r"(?:\\b(?:لا|لن|ليس|ليست|بدون|دون)\\b(?:\\s+[^\\W_]+){0,5})\\s*$",
+            prefix,
+        )
+        negative_predicate = re.match(
+            r"\\s*(?:(?:is|are|was|were)\\s+)?(?:not required|not needed|unnecessary|not applicable|غير مطلوب|غير مطلوبة|غير ضروري|غير ضرورية|ليس مطلوبًا|ليست مطلوبة)",
+            suffix,
+        )
+        return bool(english_negation or arabic_negation or negative_predicate)
+
+    for marker in markers:
+        offset = 0
+        while True:
+            start = value.find(marker, offset)
+            if start < 0:
+                break
+            end = start + len(marker)
+            if not is_negated(start, end):
+                return True
+            offset = end
+    return False
 
 
 def _participant_prompt_with_source_grounding(task_prompt: str, original_prompt: str) -> str:
