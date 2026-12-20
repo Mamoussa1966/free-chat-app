@@ -27,7 +27,7 @@ MAX_USER_PROMPT_CHARS = 20_000
 # This cap covers 8 sources × (20k response + up to 48 × 160-char quote candidates),
 # plus task and schema instructions; ordinary user prompts keep the smaller cap.
 MAX_CHAIRMAN_USER_PROMPT_CHARS = 260_000
-MAX_SHARED_CONTEXT_CHARS = 30_000
+MAX_SHARED_CONTEXT_CHARS = 90_000
 MAX_PROVIDER_ATTACHMENT_BYTES = 12 * 1024 * 1024
 MAX_ERROR_CHARS = 700
 MAX_RESPONSE_CHARS = 40_000
