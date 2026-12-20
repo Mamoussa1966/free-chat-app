@@ -3804,3 +3804,56 @@ def test_groq_chairman_stops_free_cascade_on_http_413_rate_limit_code(monkeypatc
     assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_STOP"
     assert result["attempt_diagnostics"][0]["cascade_reason"] == "GROQ_CHAIRMAN_RATE_OR_QUOTA_LIMIT_TERMINAL"
 
+
+
+
+def test_source_grounding_requirements_reach_participants_without_leaking_chairman_directives():
+    task = "قارن حلول تآكل السواحل من منظور هندسي."
+    private = (
+        "Chairman Requirements — Strict Source-Grounded Review\n"
+        "أنشئ مصفوفة مقارنة من أربعة محاور، واربط الادعاءات بالمصادر والاقتباسات."
+    )
+    raw_prompt = task + "\n\n" + private
+    participant_task, chairman_task = split_council_prompt(raw_prompt)
+
+    guarded = main._participant_prompt_with_source_grounding(participant_task, raw_prompt)
+
+    assert task in guarded
+    assert "SOURCE AND TECHNICAL-CLAIM DISCIPLINE" in guarded
+    assert "Never invent or guess citations" in guarded
+    assert "Do not create an impressive-looking formula" in guarded
+    assert "Chairman Requirements" not in guarded
+    assert "أنشئ مصفوفة مقارنة" not in guarded
+    assert "Chairman Requirements" not in chairman_task
+
+
+def test_source_grounding_guard_does_not_change_ordinary_prompts():
+    ordinary = "اشرح الفرق بين التآكل والنحر الساحلي."
+    assert main._participant_prompt_with_source_grounding(ordinary, ordinary) == ordinary
+
+
+def test_source_grounding_warning_distinguishes_link_presence_from_verification():
+    assert not main._response_has_traceable_source_link(
+        "تتراوح مدة إعادة تغذية الشاطئ بين 5 و10 سنوات."
+    )
+    assert main._response_has_traceable_source_link(
+        "المصدر: تقرير منشور https://example.org/report"
+    )
+    assert main._response_has_traceable_source_link("DOI: 10.1234/example")
+    # A link marker is only detected; it is never treated as a verified source.
+
+
+def test_groq_chairman_rate_limit_guidance_preserves_no_fallback_policy():
+    guidance = main._chairman_failure_recovery_guidance({
+        "seat_key": "groq_cloud",
+        "classification": "RATE_LIMITED",
+    })
+    assert "صفر دولار" in guidance
+    assert "لم يحدث تحويل تلقائي" in guidance
+    assert "طلبًا جديدًا" in guidance
+    assert "Gemini" in guidance
+
+    assert main._chairman_failure_recovery_guidance({
+        "seat_key": "gemini",
+        "classification": "RATE_LIMITED",
+    }) == ""
