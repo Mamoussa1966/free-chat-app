@@ -38,6 +38,8 @@ The prior participant limits are doubled in code, without modifying Streamlit Se
 - Cloudflare participant output budget: 4,096 → 8,192 tokens;
 - bounded participant shared-context ceiling: 30,000 → 90,000 characters.
 
+Groq's published Free-plan limit for openai/gpt-oss-120b is 8K TPM. To keep the expanded output budget compatible with that limit, Stage-B packets for Groq are separately capped at 11,000 characters with dynamically sized excerpts for every peer, and Groq's historical shared context is bounded at 11,000 characters. The current task itself is not truncated. Provider rate/quota errors still stop the call without fallback. See https://console.groq.com/docs/rate-limits.
+
 Existing bounded owner overrides are interpreted as their previous values and doubled in code, with finite hard ceilings. Chairman limits remain separate and unchanged (900s / 32,000 Gemini output tokens); the requested doubling applies to participant execution, not the final Chairman engine.
 
 ## 4. Cost, access, and security invariants
