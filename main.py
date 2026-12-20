@@ -5956,6 +5956,34 @@ def _is_chairman_only_seat_for_request(chat: dict, seat_key: str, request_id: st
         return target_seat not in selected_keys
     return False
 
+def _safe_provider_completion_status(result: dict) -> dict:
+    """Expose only recognized provider finish reasons and a conservative completion state."""
+    raw_reason = str((result or {}).get("provider_finish_reason") or "").strip().upper()
+    allowed_reasons = {
+        "STOP", "END_TURN", "STOP_SEQUENCE",
+        "LENGTH", "MAX_TOKENS", "MAX_OUTPUT_TOKENS", "MAX_COMPLETION_TOKENS",
+        "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "CONTENT_FILTER",
+        "TOOL_CALLS", "FUNCTION_CALL", "FUNCTION_CALLS",
+    }
+    reason = raw_reason if raw_reason in allowed_reasons else (
+        "NOT_REPORTED" if not raw_reason else "OTHER"
+    )
+    if reason in {"STOP", "END_TURN", "STOP_SEQUENCE"}:
+        termination = "COMPLETED"
+    elif reason in {"LENGTH", "MAX_TOKENS", "MAX_OUTPUT_TOKENS", "MAX_COMPLETION_TOKENS"}:
+        termination = "TRUNCATED"
+    elif reason in {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "CONTENT_FILTER"}:
+        termination = "POLICY_STOP"
+    elif reason in {"TOOL_CALLS", "FUNCTION_CALL", "FUNCTION_CALLS"}:
+        termination = "NON_FINAL"
+    else:
+        termination = "UNCONFIRMED"
+    return {
+        "provider_finish_reason": reason,
+        "generation_termination_status": termination,
+    }
+
+
 def _seat_execution_status(result: dict) -> dict:
     """Map a persisted result to a safe, stable UI status without showing raw errors."""
     status = str((result or {}).get("status") or "UNKNOWN").strip().upper()
@@ -5980,6 +6008,7 @@ def _seat_execution_status(result: dict) -> dict:
             if str(model).strip()
         ],
         "executed_model": str((result or {}).get("executed_model") or "").strip(),
+        **_safe_provider_completion_status(result or {}),
         "attempt_telemetry": _safe_saved_attempt_telemetry(result or {}),
         "context_handoff_receipts": _safe_saved_context_handoff_receipts(result or {}),
         "context_handoff_receipt_missing": bool((result or {}).get("context_handoff_receipt_missing")),
@@ -6439,6 +6468,20 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                 if latest_status["reason"]:
                     st.caption(latest_status["reason"])
                 st.caption(f"حالة التنفيذ: {latest_status['status']}")
+                termination_status = latest_status["generation_termination_status"]
+                finish_reason = latest_status["provider_finish_reason"]
+                if termination_status == "TRUNCATED":
+                    st.warning("انتهى التوليد عند حد الإخراج؛ الرد غير مكتمل ولا يُقبل كتحليل مكتمل.")
+                elif termination_status == "POLICY_STOP":
+                    st.warning("توقف التوليد بسبب قيد أو مرشح لدى المزوّد؛ لا تعتبر الرد مكتملًا.")
+                elif termination_status == "NON_FINAL":
+                    st.warning("أعاد المزوّد حالة استدعاء أداة/دالة؛ لا يوجد دليل كافٍ على اكتمال الرد النهائي.")
+                elif termination_status == "UNCONFIRMED":
+                    st.caption("اكتمال التوليد غير مؤكد؛ استجابة HTTP 200 وحدها لا تثبت انتهاء الرد بصورة طبيعية.")
+                else:
+                    st.caption("اكتمال التوليد: مؤكد من سبب الإنهاء الطبيعي لدى المزوّد.")
+                if finish_reason != "NOT_REPORTED":
+                    st.caption(f"Provider finish_reason: {finish_reason} · {termination_status}")
                 if latest_status["request_id"]:
                     st.caption(f"Request ID: {latest_status['request_id']} · Round {latest_status['round']}")
                 if latest_status["context_handoff_receipt_missing"]:
