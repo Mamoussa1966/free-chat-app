@@ -26,6 +26,7 @@ from conversation_repository import (
 )
 from supabase_conversation_repository import (
     SUPABASE_CONVERSATION_SCHEMA,
+    SUPABASE_CONVERSATION_LIST_PAGE_SIZE,
     SupabaseConversationRepository,
 )
 
@@ -162,7 +163,7 @@ class RlsFakeSession:
         if not owner_id:
             return FakeResponse(401, {"message": "invalid JWT"})
         if method == "GET":
-            rows = []
+            visible_rows = []
             requested_id = params.get("conversation_id")
             requested_owner = params.get("owner_id")
             for row in self.rows.values():
@@ -173,9 +174,40 @@ class RlsFakeSession:
                     continue
                 if requested_id and requested_id != f"eq.{row['conversation_id']}":
                     continue
-                select = params.get("select", "conversation_id,owner_id,schema,canonical_record,checksum")
-                selected = {key: copy.deepcopy(row[key]) for key in select.split(",") if key in row}
-                rows.append(selected)
+                visible_rows.append(row)
+
+            if params.get("order") == "created_at.asc,conversation_id.asc":
+                visible_rows.sort(
+                    key=lambda row: (
+                        str(row.get("created_at") or ""),
+                        str(row.get("conversation_id") or ""),
+                    )
+                )
+            else:
+                visible_rows.sort(key=lambda row: str(row.get("conversation_id") or ""))
+                visible_rows.sort(
+                    key=lambda row: str(row.get("updated_at") or ""),
+                    reverse=True,
+                )
+
+            try:
+                offset = int(params.get("offset", "0"))
+                limit = int(params.get("limit", str(len(visible_rows) or 1)))
+            except (TypeError, ValueError):
+                return FakeResponse(400, {"message": "invalid range"})
+            server_max_rows = getattr(self, "max_page_size", None)
+            if isinstance(server_max_rows, int) and server_max_rows > 0:
+                limit = min(limit, server_max_rows)
+            visible_rows = visible_rows[offset:offset + limit]
+            select = params.get("select", "conversation_id,owner_id,schema,canonical_record,checksum")
+            rows = [
+                {
+                    key: copy.deepcopy(row[key])
+                    for key in select.split(",")
+                    if key in row
+                }
+                for row in visible_rows
+            ]
             return FakeResponse(200, rows)
         if method == "POST":
             candidate = copy.deepcopy(json or {})
@@ -398,6 +430,113 @@ def test_list_ids_requests_most_recent_conversations_first(fake_session):
     assert list_call["params"]["owner_id"] == f"eq.{OWNER_A.subject}"
     assert list_call["params"]["order"] == "updated_at.desc,conversation_id.asc"
     assert list_call["params"]["limit"] == "30"
+
+
+def test_list_ids_continues_when_postgrest_clamps_page_below_requested_limit(fake_session):
+    from datetime import datetime, timedelta, timezone
+
+    repo = make_repository(OWNER_A, TOKEN_A, fake_session)
+    fake_session.max_page_size = 30
+    base_time = datetime(2026, 12, 2, tzinfo=timezone.utc)
+    total = 67
+
+    for index in range(total):
+        conversation_id = f"clamped-conversation-{index:03d}"
+        record = canonical_record(
+            conversation_id=conversation_id,
+            message_id=f"clamped-message-{index:03d}",
+            body=f"clamped history item {index}",
+        )
+        encoded = json.dumps(
+            record,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        fake_session.rows[conversation_id] = {
+            "conversation_id": conversation_id,
+            "owner_id": OWNER_A.subject,
+            "schema": SUPABASE_CONVERSATION_SCHEMA,
+            "canonical_record": record,
+            "checksum": hashlib.sha256(encoded.encode("utf-8")).hexdigest(),
+            "created_at": (base_time + timedelta(seconds=index)).isoformat(),
+            "updated_at": (base_time + timedelta(seconds=index)).isoformat(),
+        }
+
+    conversation_ids = repo.list_ids(OWNER_A, limit=None)
+
+    assert len(conversation_ids) == total
+    assert conversation_ids[0] == f"clamped-conversation-{total - 1:03d}"
+    assert conversation_ids[-1] == "clamped-conversation-000"
+
+    pages = [
+        call for call in fake_session.calls
+        if (
+            call["method"] == "GET"
+            and call["params"].get("select") == "conversation_id,created_at"
+        )
+    ]
+    assert [page["params"]["offset"] for page in pages] == ["0", "30", "60", "67"]
+    assert all(page["params"]["limit"] == str(SUPABASE_CONVERSATION_LIST_PAGE_SIZE) for page in pages)
+
+
+def test_list_ids_without_limit_reads_more_than_500_owner_conversations(fake_session):
+    from datetime import datetime, timedelta, timezone
+
+    repo = make_repository(OWNER_A, TOKEN_A, fake_session)
+    base_time = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    total = SUPABASE_CONVERSATION_LIST_PAGE_SIZE * 2 + 17
+
+    for index in range(total):
+        conversation_id = f"conversation-{index:04d}"
+        record = canonical_record(
+            conversation_id=conversation_id,
+            message_id=f"message-{index:04d}",
+            body=f"history item {index}",
+        )
+        encoded = json.dumps(
+            record,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        fake_session.rows[conversation_id] = {
+            "conversation_id": conversation_id,
+            "owner_id": OWNER_A.subject,
+            "schema": SUPABASE_CONVERSATION_SCHEMA,
+            "canonical_record": record,
+            "checksum": hashlib.sha256(encoded.encode("utf-8")).hexdigest(),
+            "created_at": (base_time + timedelta(seconds=index)).isoformat(),
+            "updated_at": (base_time + timedelta(seconds=index)).isoformat(),
+        }
+
+    conversation_ids = repo.list_ids(OWNER_A, limit=None)
+
+    assert len(conversation_ids) == total
+    assert conversation_ids[0] == f"conversation-{total - 1:04d}"
+    assert conversation_ids[-1] == "conversation-0000"
+    assert len(conversation_ids) == len(set(conversation_ids))
+
+    pages = [
+        call for call in fake_session.calls
+        if (
+            call["method"] == "GET"
+            and call["params"].get("select") == "conversation_id,created_at"
+        )
+    ]
+    assert [page["params"]["offset"] for page in pages] == [
+        "0",
+        str(SUPABASE_CONVERSATION_LIST_PAGE_SIZE),
+        str(SUPABASE_CONVERSATION_LIST_PAGE_SIZE * 2),
+        str(total),
+    ]
+    assert all(
+        page["params"]["owner_id"] == f"eq.{OWNER_A.subject}"
+        and page["params"]["limit"] == str(SUPABASE_CONVERSATION_LIST_PAGE_SIZE)
+        for page in pages
+    )
 
 
 def test_save_rejects_downgrade_or_rewrite_of_terminal_request_and_round_states(fake_session):

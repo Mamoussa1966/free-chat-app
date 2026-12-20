@@ -219,8 +219,8 @@ class ConversationRepository(Protocol):
         """Return an owned snapshot only; do not disclose another owner's data."""
         ...
 
-    def list_ids(self, owner: AccountIdentity, *, limit: int = 50) -> list[str]:
-        """List only IDs owned by the supplied identity."""
+    def list_ids(self, owner: AccountIdentity, *, limit: int | None = 50) -> list[str]:
+        """List only IDs owned by this identity; None means every available page."""
         ...
 
     def restore_if_absent(self, snapshot: OwnedConversationSnapshot) -> bool:

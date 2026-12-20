@@ -29,6 +29,9 @@ from conversation_repository import (
 
 SUPABASE_CONVERSATION_SCHEMA = "ai-council-supabase-conversation/v1"
 _TABLE = "council_conversations"
+# A page size, not a total-history ceiling. PostgREST rows are fetched until
+# the final short page so account history can grow without an application cap.
+SUPABASE_CONVERSATION_LIST_PAGE_SIZE = 250
 _IMMUTABLE_FIELDS = {
     "messages": (
         "message_id",
@@ -388,8 +391,59 @@ class SupabaseConversationRepository:
             raise ConversationRepositoryError("Supabase returned duplicate conversation rows")
         return self._snapshot_from_row(rows[0], expected_conversation_id=wanted)
 
-    def list_ids(self, owner: AccountIdentity, *, limit: int = 50) -> list[str]:
+    def list_ids(self, owner: AccountIdentity, *, limit: int | None = 50) -> list[str]:
+        """List this owner's conversations; limit=None reads every page.
+
+        Unbounded history uses stable creation-time ordering and offset
+        pagination. New conversations are appended after existing rows, so
+        inserts during the scan do not shift rows already read. The returned
+        list is reversed for newest-first navigation. Bounded callers retain
+        the existing updated-time ordering and 1..500 validation.
+        """
         self._assert_owner(owner)
+        if limit is None:
+            result: list[str] = []
+            seen: set[str] = set()
+            offset = 0
+            page_size = SUPABASE_CONVERSATION_LIST_PAGE_SIZE
+            while True:
+                rows = self._request(
+                    "GET",
+                    _TABLE,
+                    params={
+                        "select": "conversation_id,created_at",
+                        "owner_id": f"eq.{self._owner_id}",
+                        "order": "created_at.asc,conversation_id.asc",
+                        "limit": str(page_size),
+                        "offset": str(offset),
+                    },
+                )
+                if not isinstance(rows, list) or len(rows) > page_size:
+                    raise ConversationRepositoryError(
+                        "Supabase returned an invalid paginated conversation list"
+                    )
+                page_ids: list[str] = []
+                for row in rows:
+                    conversation_id = row.get("conversation_id") if isinstance(row, dict) else None
+                    if not isinstance(conversation_id, str) or not conversation_id.strip():
+                        raise ConversationRepositoryError(
+                            "Supabase returned an invalid conversation ID"
+                        )
+                    if conversation_id in seen:
+                        # Also prevents an infinite loop if a proxy/server ignores offset.
+                        raise ConversationRepositoryError(
+                            "Supabase conversation pagination did not advance"
+                        )
+                    seen.add(conversation_id)
+                    page_ids.append(conversation_id)
+                result.extend(page_ids)
+                if not rows:
+                    # A server-level max-rows setting may clamp a page below
+                    # page_size. Only an empty page proves the end of history.
+                    break
+                offset += len(rows)
+            return list(reversed(result))
+
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500:
             raise ValueError("limit must be an integer between 1 and 500")
         rows = self._request(

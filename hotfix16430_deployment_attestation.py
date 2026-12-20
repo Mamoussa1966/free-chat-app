@@ -33,6 +33,8 @@ SOURCE_FILES = (
 V26_3_MODULE_FILES = {
     "conversation_persistence_v26": "conversation_persistence_v26.py",
     "conversation_runtime": "conversation_runtime.py",
+    # Keep additional imported runtime helpers bound to the deployed checkout.
+    "conversation_history": "conversation_history.py",
 }
 _AUTH_ENABLED_VALUES = {"1", "true", "yes", "on"}
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
