@@ -3839,6 +3839,7 @@ def test_source_grounding_warning_distinguishes_link_presence_from_verification(
     assert main._response_has_traceable_source_link(
         "المصدر: تقرير منشور https://example.org/report"
     )
+    assert main._response_has_traceable_source_link("DOI: 10.1234/example")
     # A link marker is only detected; it is never treated as a verified source.
 
 
