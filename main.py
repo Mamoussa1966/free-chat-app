@@ -3972,6 +3972,24 @@ def _render_latest_council_chairman(chat: dict) -> None:
     synthesis = synthesis if isinstance(synthesis, dict) else {}
     chairman = synthesis.get("chairman")
     if not isinstance(chairman, dict):
+        if latest.get("council_chairman_requested") is True:
+            with st.container(border=True, key="chairman-report"):
+                st.subheader("🧠 الخلاصة النهائية لرئيس المجلس")
+                st.warning(
+                    "تم طلب تحكيم رئيس المجلس، لكن لم يُسجَّل ناتج Chairman لهذا الطلب. "
+                    "هذه ليست نتيجة ناجحة ولا دليلًا كافيًا على أن المزوّد رفض الطلب."
+                )
+                st.caption(
+                    f"Request: {str(latest.get('request_id') or '')} · "
+                    f"حالة الطلب: {str(latest.get('state') or 'UNKNOWN')} · "
+                    f"المحرك المطلوب: {str(latest.get('council_chairman_seat_key') or 'غير محدد')}"
+                )
+                st.caption(
+                    "منهج المجلس: "
+                    + str(latest.get("council_collaboration_mode") or "NOT_RECORDED")
+                    + " · حالة مراجعة الأقران: "
+                    + str(latest.get("council_peer_review_status") or "NOT_RECORDED")
+                )
         return
 
     status = str(chairman.get("status") or "UNKNOWN").upper()
