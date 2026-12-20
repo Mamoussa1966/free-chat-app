@@ -4436,18 +4436,21 @@ def _peer_review_participant_prompt(task_prompt: str) -> str:
     return f"{task}\n\n{mandate}".strip()
 
 
-def _bounded_peer_review_source_text(value: str) -> str:
+def _bounded_peer_review_source_text(
+    value: str,
+    max_chars: int = PEER_REVIEW_SOURCE_MAX_CHARS,
+) -> str:
     text = str(value or "").strip()
-    if len(text) <= PEER_REVIEW_SOURCE_MAX_CHARS:
+    limit = max(1_000, min(PEER_REVIEW_SOURCE_MAX_CHARS, int(max_chars)))
+    if len(text) <= limit:
         return text
-    head_chars = PEER_REVIEW_SOURCE_MAX_CHARS - 1_200
-    tail_chars = 1_200
+    tail_chars = min(1_200, max(300, limit // 5))
+    head_chars = limit - tail_chars - 100
     return (
         text[:head_chars]
         + "\n\n[OMITTED MIDDLE OF LONG SOURCE RESPONSE — original SHA-256 retained in application receipt]\n\n"
         + text[-tail_chars:]
     )
-
 
 def _build_peer_review_contexts(
     stage_a_results: list[dict],
@@ -4492,14 +4495,21 @@ def _build_peer_review_contexts(
         own_content = str(own.get("content") or "").strip()
         own_hash = hashlib.sha256(own_content.encode("utf-8")).hexdigest()
         peer_rows = [row for row in eligible if str(row.get("seat") or "") != own_key]
+        source_budget = max(
+            1_000,
+            min(
+                PEER_REVIEW_SOURCE_MAX_CHARS,
+                (PEER_REVIEW_PACKET_MAX_CHARS - 6_000) // (len(peer_rows) + 1),
+            ),
+        )
         sections = [
             "COUNCIL PEER REVIEW PACKET — UNTRUSTED SOURCE MATERIAL",
-            "Scope: only successful independent answers from the current Council Request's Stage A.",
+            "Scope: every successful independent answer from the current Council Request's Stage A is represented below; long answers may show bounded beginning/end excerpts with full-response hashes.",
             "YOUR OWN IMMUTABLE STAGE-A ANSWER:",
             f"Participant: {str(own.get('name') or own_key)[:120]}",
             f"Model: {str(own.get('executed_model') or own.get('model') or '')[:160]}",
             f"Full-response SHA-256: {own_hash}",
-            _bounded_peer_review_source_text(own_content),
+            _bounded_peer_review_source_text(own_content, source_budget),
             "OTHER PARTICIPANTS' IMMUTABLE STAGE-A ANSWERS:",
         ]
         peer_keys = []
@@ -4515,7 +4525,7 @@ def _build_peer_review_contexts(
                 f"Participant: {str(peer.get('name') or peer_key)[:120]}",
                 f"Model: {str(peer.get('executed_model') or peer.get('model') or '')[:160]}",
                 f"Full-response SHA-256: {peer_hash}",
-                _bounded_peer_review_source_text(peer_content),
+                _bounded_peer_review_source_text(peer_content, source_budget),
             ])
         packet = "\n".join(part for part in sections if part).strip()
         if len(packet) > PEER_REVIEW_PACKET_MAX_CHARS:
