@@ -15035,3 +15035,50 @@ No new live Request or provider call was made to investigate this mismatch.
 - The isolated Supabase backup/restore acceptance failure recorded under PR #388 was caused by test-project Auth HTTP 400 `captcha_failed` before restore; no CAPTCHA/Auth setting was changed.
 - Strict `$0`, verified-Free-only, no paid API/fallback and no Local Engine remain controlling.
 
+
+
+---
+
+## PR #390 merged — Chairman directive boundary, operator requirements and engine-selection clarity (2026-12-20)
+
+### Production merge
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/390
+- Exact tested PR head: `c502cbb4880792929417392ba2a553a89389255c`.
+- Base Production SHA: `65757110614d79a0af255a8dfcf96dd102a94398`.
+- Squash merge commit / new Production `gitops-v0.4-final` HEAD: `a3704cfb3a383d4ec04a57cf7928b178d2e01a43`.
+- Changed files: `main.py`, `council_chairman.py`, `tests/test_council_chairman.py`.
+
+### Live root causes addressed
+1. The live prompt used the qualified heading `Chairman Requirements — Strict Source-Grounded Review`; the former prompt splitter recognized only exact legacy heading names. The private Chairman requirements were therefore not isolated at participant dispatch.
+2. The Chairman selector copy implied automatic cross-provider Gemini↔Groq fallback, while the actual runtime selects one Chairman provider and advances only within that provider's eligible Free model list.
+3. The Chairman prompt builder discarded recognized operator-specific Chairman requirements. The generic synthesis prompt described the comparison matrix as optional, even when the operator explicitly required a four-theme matrix, source-local evidence excerpts and separate participant quality assessments.
+4. The orchestrator previously passed a reconstructed prompt into the Chairman builder after stripping its boundary heading. That second parsing pass could not recover the private directive. The corrected path passes the original user prompt to the Chairman builder once; participant dispatch continues to use only the separated task text.
+
+### Corrective implementation
+- Added recognition for qualified English and Arabic Chairman Requirements headings, including em-dash/en-dash/hyphen/colon qualifiers.
+- Added a bounded, redacted `operator_chairman_requirements` field (maximum 4,000 characters) to Chairman input data.
+- Participants receive only the sanitized task; the Chairman receives the task plus the separately bounded operator requirements.
+- Chairman instructions now honor explicitly requested dimensions and mandatory matrices when compatible with the application's strict JSON Schema, source-local quote validation, provenance, security and honesty contract. Operator instructions are not evidence and cannot authorize fabricated quotes, external access, tools or weakened validation.
+- Updated the Chairman UI label/help to accurately state: one selected engine, cascade only within that engine's verified-Free model list, and no cross-provider fallback.
+- Added exact-heading, task/directive separation, Chairman payload transfer, orchestration and UI-policy regressions.
+
+### Exact PR-head verification — SHA `c502cbb...`
+- AI Council CI PR [50567058000](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567058000): SUCCESS; two complete regression executions each recorded `1546 passed, 3 skipped`; frozen HOTFIX164.30 identity PASS; release ZIP/checksum/round-trip PASS; artifact ID `17341746456`; uploaded artifact SHA-256 `5da962f9eb7523d8a2f19aeeb9591de1692a7177cf713bc11f4e7de682dbbaa4`.
+- Push AI Council CI [50567054351](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567054351): SUCCESS.
+- Supabase RLS [50567057998](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567057998): SUCCESS; isolated local Supabase startup, migrations, PostgreSQL RLS/two-account isolation, teardown and cleanup all passed.
+- Mobile UI/Auth [50567058009](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567058009): SUCCESS; real Council phone viewport, Supabase Auth login, encrypted restore and account switching all passed.
+- Voice virtual-microphone [50567058007](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567058007): SUCCESS.
+- Runtime shell [50567058019](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567058019): SUCCESS for the existing public Streamlit app shell. The deployed-production-SHA comparison was correctly skipped on a PR head.
+- No reviews or unresolved review threads were present. Squash merge used the exact expected PR head SHA; no branch-protection bypass.
+
+### Post-merge Production gates — SHA `a3704cfb3a383d4ec04a57cf7928b178d2e01a43`
+- Production branch ref was re-read immediately after merge and matched `a3704cfb3a383d4ec04a57cf7928b178d2e01a43`.
+- Post-merge workflows were launched against that exact SHA: AI Council CI `50567531667`; Live Runtime Identity `50567531653`; Mobile UI `50567531685`; Voice `50567531661`; HOTFIX164.15 `50567531644`; HOTFIX164.16 `50567531641`; HOTFIX164.17 `50567531635`.
+- These post-merge workflows were QUEUED at this Baseline update. Do not claim post-merge CI or active hosted Runtime Identity PASS until each exact-SHA run is re-read. If the anonymous Runtime Identity probe times out, record it as a visibility/observation limitation, not as a SHA mismatch. A fresh owner-authenticated in-app Runtime Identity report must prove exact SHA `a3704cfb3a383d4ec04a57cf7928b178d2e01a43`, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/matches attestation and complete source bundle with valid hashes.
+
+### Safety / scope
+- No live provider inference or Council Request was made by PR CI or by this engineering work.
+- Gemini Free cascade policy, Groq Chairman rate/quota hard-stop, Groq strict JSON Schema, Cloudflare GLM-4.7 single-attempt 4096 completion budget and fail-closed truncation validation remain unchanged.
+- P2P remains operator-controlled; when OFF, no peer-output inclusion is expected or claimed.
+- No Secrets, keys, credentials, billing, quotas, permissions, Cloudflare account/Worker settings, Supabase Production schema/RLS/data, hosting settings, Android/APK or saved conversation data was changed.
+- Strict `$0`, verified-Free-only, no Paid API/fallback and no Local Engine remain controlling. No manual Streamlit Reboot was performed.
