@@ -5924,6 +5924,7 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                 ],
                 "executed_model": str(result.get("executed_model") or result.get("model") or "").strip(),
                 "provider_finish_reason": _safe_provider_completion_status(result)["provider_finish_reason"],
+                "generation_termination_status": _safe_provider_completion_status(result)["generation_termination_status"],
                 "attempt_telemetry": _safe_saved_attempt_telemetry(result),
                 "context_handoff_receipts": saved_receipts,
                 "context_handoff_receipt_missing": context_handoff_receipt_missing,
