@@ -2779,6 +2779,8 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             runtime_attestation = result.pop("_runtime_payload_attestation", {}) if isinstance(result, dict) else {}
             if isinstance(peer_review_context, dict):
                 peer_receipt = copy.deepcopy(peer_review_context.get("receipt") or {})
+                peer_receipt["packet_sha256"] = hashlib.sha256(peer_review_packet.encode("utf-8")).hexdigest()
+                peer_receipt["packet_chars"] = len(peer_review_packet)
                 payload_json = str((runtime_attestation or {}).get("payload_json") or "")
                 payload_digest = hashlib.sha256(payload_json.encode("utf-8")).hexdigest() if payload_json else ""
                 attestation_valid = bool(
@@ -2786,8 +2788,9 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                     and payload_json
                     and payload_digest == str((runtime_attestation or {}).get("payload_sha256") or "")
                     and str((runtime_attestation or {}).get("request_id") or "") == str(request_id)
-                    and int((runtime_attestation or {}).get("round_no") or 0) == int(round_no)
+                    and str((runtime_attestation or {}).get("round_no") or "") == str(round_no)
                     and str((runtime_attestation or {}).get("seat_key") or "") == str(seat.key)
+                    and str((runtime_attestation or {}).get("seat_slot") or "") == str(getattr(seat, "room_slot", ""))
                 )
                 packet_present = (
                     SharedContextBridge._payload_contains_text(payload_json, peer_review_packet)
@@ -4837,6 +4840,24 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         skipped["status"] = "NOT_EXECUTED"
                         skipped["classification"] = "NOT_EXECUTED"
                         skipped["dispatch_reason"] = "INSUFFICIENT_SUCCESSFUL_PEERS_FOR_REVIEW"
+                record["council_peer_review_status"] = "NOT_EXECUTED_INSUFFICIENT_SUCCESSFUL_PEERS"
+                record["council_peer_review_expected_seat_keys"] = list(stage_a_success_keys)
+                record["council_peer_review_completed_seat_keys"] = []
+            elif participant_stage == "PEER_REVIEW_REVISION":
+                expected_review_keys = tuple(peer_review_context_by_seat.keys())
+                completed_review_keys = [
+                    str(row.get("seat") or "") for row in round_results
+                    if str(row.get("seat") or "") in expected_review_keys
+                    and str(row.get("status") or "").upper() == "SUCCESS"
+                    and str(row.get("content") or "").strip()
+                ]
+                record["council_peer_review_expected_seat_keys"] = list(expected_review_keys)
+                record["council_peer_review_completed_seat_keys"] = completed_review_keys
+                record["council_peer_review_status"] = (
+                    "COMPLETED" if len(completed_review_keys) == len(expected_review_keys)
+                    else "PARTIAL" if completed_review_keys
+                    else "FAILED"
+                )
             seen_keys = set()
             for result in round_results:
                 result["request_id"] = request_id
