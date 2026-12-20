@@ -107,7 +107,7 @@ MAX_VOICE_BYTES = 8 * 1024 * 1024
 MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
-DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 300.0
+DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
 # Chairman runs after participant execution and owns a finite, separate budget.
 # Gemini may advance only through the verified Free model allowlist; no same-model
 # transport retry, paid fallback, or Local Engine fallback is permitted.
@@ -4693,7 +4693,19 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     record["council_chairman_requested"] = bool(enable_council_chairman)
     record["chairman_only_directive_present"] = bool(chairman_directive_present)
     record["council_chairman_seat_key"] = str(chairman_seat_key or "") if enable_council_chairman else ""
+    collaboration_enabled = bool(
+        enable_council_chairman
+        and not _is_strict_live_bridge_prompt(participant_prompt, bridge_controls)
+    )
+    record["council_collaboration_mode"] = (
+        "INDEPENDENT_THEN_PEER_REVIEW" if collaboration_enabled else
+        "CHAIRMAN_SYNTHESIS_ONLY" if enable_council_chairman else
+        "NORMAL_SHARED_CONTEXT"
+    )
+    record["council_peer_review_requested"] = collaboration_enabled
+    record["council_peer_review_status"] = "PENDING" if collaboration_enabled else "NOT_REQUESTED"
     record["council_chairman_source_context_mode"] = (
+        "INDEPENDENT_THEN_PEER_REVIEW" if collaboration_enabled else
         "ISOLATED_PEER_OUTPUTS" if enable_council_chairman else "NORMAL_SHARED_CONTEXT"
     )
     canonical_upsert_request(chat, record, st.session_state)
@@ -4715,7 +4727,10 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     chat["audit_events"] = [e for e in chat.get("audit_events", []) if e.get("request_id") != request_id]
     all_results: list[dict] = []
     chairman_result = None
-    total_rounds = _round_count_for_request(rounds, participant_prompt, bridge_controls)
+    total_rounds = (
+        2 if collaboration_enabled
+        else _round_count_for_request(rounds, participant_prompt, bridge_controls)
+    )
     # HOTFIX126: round identity is conversation-scoped, not reset to r1 for every
     # new Request. The provider still executes exactly `total_rounds` rounds for
     # this Request, but the authoritative RoundRecord receives the next monotonic
@@ -4727,7 +4742,44 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     try:
         lifecycle.record("REQUEST_START", round_id=0, status="RUNNING")
         lifecycle.record("ROUTING", round_id=0, status="ROUTED", metadata={"rounds": str(total_rounds), "conversation_round_base": str(round_base)})
+        if collaboration_enabled:
+            record["council_peer_review_source_round"] = int(round_base)
+            record["council_peer_review_execution_round"] = int(round_base + 1)
         for local_round_no in range(1, total_rounds + 1):
+            participant_stage = (
+                "INDEPENDENT_FIRST_PASS" if collaboration_enabled and local_round_no == 1 else
+                "PEER_REVIEW_REVISION" if collaboration_enabled and local_round_no == 2 else
+                "STANDARD_RESPONSE"
+            )
+            round_user_prompt = (
+                _peer_review_participant_prompt(participant_prompt)
+                if participant_stage == "PEER_REVIEW_REVISION"
+                else participant_prompt
+            )
+            peer_review_context_by_seat = {}
+            round_selected_seat_keys = normalized_selected_seat_keys
+            stage_a_success_keys = ()
+            if participant_stage == "PEER_REVIEW_REVISION":
+                stage_a_results = [
+                    row for row in all_results
+                    if str(row.get("participant_stage") or "") == "INDEPENDENT_FIRST_PASS"
+                ]
+                stage_a_success_keys = tuple(
+                    dict.fromkeys(
+                        str(row.get("seat") or "").strip()
+                        for row in stage_a_results
+                        if str(row.get("status") or "").upper() == "SUCCESS"
+                        and str(row.get("content") or "").strip()
+                        and str(row.get("request_id") or "") == request_id
+                        and int(row.get("round") or 0) == int(round_base)
+                    )
+                )
+                peer_review_context_by_seat = _build_peer_review_contexts(
+                    stage_a_results, request_id, round_base
+                )
+                round_selected_seat_keys = tuple(peer_review_context_by_seat.keys())
+                if not peer_review_context_by_seat:
+                    record["council_peer_review_status"] = "NOT_EXECUTED_INSUFFICIENT_SUCCESSFUL_PEERS"
             # HOTFIX159: canonical_round_base is the first ordinal for this Request.
             # Do not add one again; this was the source of the historical 1→2 drift.
             round_no = round_base + local_round_no - 1
@@ -4763,52 +4815,38 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             ):
                 raise RuntimeError("SUPABASE_ROUND_START_CHECKPOINT_NOT_CONFIRMED")
             lifecycle.record("PROVIDER_EXECUTION", round_id=round_no, status="STARTED")
-            if normalized_selected_seat_keys is None:
-                # Preserve the exact legacy call seam when Chairman is disabled.
-                if enable_council_chairman:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                        independent_provider_context=True,
-                    )
-                elif enforce_zero_cost_model_policy:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        enforce_zero_cost_model_policy=True,
-                    )
-                else:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                    )
-            else:
-                if enable_council_chairman:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        normalized_selected_seat_keys,
-                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                        independent_provider_context=True,
-                    )
-                elif enforce_zero_cost_model_policy:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        normalized_selected_seat_keys,
-                        enforce_zero_cost_model_policy=True,
-                    )
-                else:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        normalized_selected_seat_keys,
-                    )
+            round_results = _run_round(
+                round_user_prompt,
+                chat,
+                round_no,
+                credentials,
+                attachments,
+                model_candidates,
+                current_user_message_id,
+                deadline,
+                request_id,
+                bridge_controls,
+                round_selected_seat_keys,
+                enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+                independent_provider_context=bool(enable_council_chairman),
+                peer_review_context_by_seat=peer_review_context_by_seat,
+            )
+            if participant_stage == "PEER_REVIEW_REVISION" and not peer_review_context_by_seat:
+                for skipped in round_results:
+                    if str(skipped.get("seat") or "") in stage_a_success_keys:
+                        skipped["status"] = "NOT_EXECUTED"
+                        skipped["classification"] = "NOT_EXECUTED"
+                        skipped["dispatch_reason"] = "INSUFFICIENT_SUCCESSFUL_PEERS_FOR_REVIEW"
             seen_keys = set()
             for result in round_results:
                 result["request_id"] = request_id
                 result["round"] = round_no
+                result["participant_stage"] = participant_stage
+                result["participant_context_mode"] = (
+                    "INDEPENDENT_FIRST_PASS" if participant_stage == "INDEPENDENT_FIRST_PASS" else
+                    "REQUEST_SCOPED_PEER_REVIEW" if participant_stage == "PEER_REVIEW_REVISION" else
+                    "NORMAL_SHARED_CONTEXT"
+                )
                 seat_key = str(result.get("seat") or "")
                 result_key = f"{request_id}:{round_no}:{result.get('seat','')}"
                 result["result_key"] = result_key
@@ -4822,8 +4860,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 _assert_unique_history_identity(chat, request_id, round_no, seat_key)
                 seen_keys.add(identity_key)
                 public_result = _public_result(result)
-                if enable_council_chairman:
-                    public_result["participant_context_mode"] = "ISOLATED_PEER_OUTPUTS"
+                public_result["participant_stage"] = participant_stage
+                public_result["participant_context_mode"] = str(result.get("participant_context_mode") or "NORMAL_SHARED_CONTEXT")
+                public_result["peer_review_receipt"] = _safe_peer_review_receipt(result.get("peer_review_receipt"))
                 all_results.append(public_result)
                 if result.get("status") == "SUCCESS" and result.get("content"):
                     executed_model = str(result.get("executed_model") or "").strip()
@@ -4840,6 +4879,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         "role": "assistant", "id": uuid.uuid4().hex,
                         "seat": result["name"], "seat_key": seat_key, "label": result["label"],
                         "content": result["content"], "round": round_no, "mode": "official",
+                        "participant_stage": participant_stage,
+                        "peer_review_receipt": _safe_peer_review_receipt(result.get("peer_review_receipt")),
                         "model": executed_model, "executed_model": executed_model,
                         "provider_reported_model": provider_reported_model,
                         "provider_model_version": str(result.get("provider_model_version") or provider_reported_model),
@@ -6739,7 +6780,11 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                     st.error("⚠️ Provider identity mismatch: هوية النموذج التي أعادها المزود لا تطابق النموذج المنفذ.")
                     continue
 
-            st.caption(f"الجولة {message.get('round', '?')} · رد عضو المجلس")
+            stage_label = {
+                "INDEPENDENT_FIRST_PASS": "الإجابة المستقلة · المرحلة الأولى",
+                "PEER_REVIEW_REVISION": "مراجعة الأقران والتصحيح · المرحلة الثانية",
+            }.get(str(message.get("participant_stage") or ""), "رد عضو المجلس")
+            st.caption(f"الجولة {message.get('round', '?')} · {stage_label}")
             with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):
                 request_id = str(message.get("request_id") or "").strip()
                 prefix = f"Request ID = `{request_id}` · " if request_id else ""
