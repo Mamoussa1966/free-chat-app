@@ -1363,7 +1363,7 @@ def test_chairman_orchestrator_wires_independent_context_into_round_and_source_g
     assert "require_independent_context=True" in source
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
     assert "_run_round(\n                        participant_prompt, chat" in orchestrator
-    assert "_run_council_chairman(\n                    chairman_prompt," in orchestrator
+    assert "_run_council_chairman(\n                    user_prompt," in orchestrator
     assert "total_rounds = _round_count_for_request(rounds, participant_prompt" in orchestrator
     assert 'record["chairman_only_directive_present"] = bool(chairman_directive_present)' in orchestrator
 
@@ -3526,7 +3526,7 @@ def test_chairman_prompt_strips_private_directives_and_uses_case_level_compariso
     assert chairman_prompt != participant_prompt
 
     bundle = build_council_chairman_prompt(
-        participant_prompt,
+        combined_prompt,
         results,
         request_id=REQUEST_ID,
     )
@@ -3538,7 +3538,12 @@ def test_chairman_prompt_strips_private_directives_and_uses_case_level_compariso
 
     assert bundle["task_prompt"] == task
     assert payload["task"] == task
-    assert "20-section audit" not in bundle["prompt"]
+    assert payload["operator_chairman_requirements"] == (
+        "Produce a 20-section audit with a separate row for every numeric subfield. "
+        "Repeat every validation rule and quote requirement in the final response."
+    )
+    assert "20-section audit" not in payload["task"]
+    assert "20-section audit" in payload["operator_chairman_requirements"]
     assert "not limited to a fixed audit-table style" in bundle["prompt"]
     assert "When the operator has not specified a comparison structure, choose" in bundle["prompt"]
     assert "every requested value" not in bundle["prompt"]
