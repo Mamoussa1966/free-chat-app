@@ -257,3 +257,8 @@ def test_grok_401_realistic_payload_is_terminal_via_public_classification():
     assert post.call_count == 1
     assert result["attempted_models"] == ["grok-a"]
     assert result["attempt_summaries"][-1]["classification"] == "AUTHENTICATION_ERROR"
+
+def test_grok_structured_rate_limit_code_is_classified_before_http_413_fallback():
+    body = '{"error":{"code":"rate_limit_exceeded","type":"rate_limit_error","message":"Too many requests"}}'
+    assert providers._canonical_error_classification(providers._classify(413, body)) == "RATE_LIMITED"
+
