@@ -367,3 +367,48 @@ def test_canonical_request_fallback_allocator_advances_after_all_executed_rounds
     )
 
     assert second["canonical_round_base"] == 3
+
+def test_canonical_request_fallback_allocator_uses_legacy_round_rows_without_counter():
+    from conversation_store import canonical_upsert_request, canonical_upsert_round
+
+    chat = _chat()
+    canonical_upsert_request(
+        chat,
+        {
+            "request_id": "legacy-request",
+            "conversation_id": chat["conversation_id"],
+            "session_id": chat["session_id"],
+            "message_id": "legacy-message",
+            "canonical_round_base": 1,
+            "state": "COMPLETED",
+        },
+    )
+    for ordinal in (1, 2):
+        round_id = f"{chat['conversation_id']}:legacy-request:r{ordinal}"
+        canonical_upsert_round(
+            chat,
+            {
+                "round_id": round_id,
+                "conversation_id": chat["conversation_id"],
+                "session_id": chat["session_id"],
+                "message_id": "legacy-message",
+                "request_id": "legacy-request",
+                "round": ordinal,
+                "round_number": ordinal,
+                "ordinal": ordinal,
+                "status": "COMPLETED",
+            },
+        )
+
+    next_request = canonical_upsert_request(
+        chat,
+        {
+            "request_id": "new-request",
+            "conversation_id": chat["conversation_id"],
+            "session_id": chat["session_id"],
+            "message_id": "new-message",
+            "state": "RUNNING",
+        },
+    )
+
+    assert next_request["canonical_round_base"] == 3
