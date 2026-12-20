@@ -4,8 +4,8 @@ import providers
 
 
 def test_provider_and_seat_budgets_are_finite_by_default():
-    assert providers.CASCADE_MODEL_TIMEOUT_SECONDS == 50.0
-    assert providers.PROVIDER_SEAT_BUDGET_SECONDS == 600.0
+    assert providers.CASCADE_MODEL_TIMEOUT_SECONDS == 25.0
+    assert providers.PROVIDER_SEAT_BUDGET_SECONDS == 300.0
     assert providers.REQUEST_TIMEOUT == 50.0
 
 
