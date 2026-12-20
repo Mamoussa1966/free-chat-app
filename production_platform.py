@@ -227,11 +227,27 @@ def compact_context(messages: list[dict[str, Any]], max_chars: int = MAX_CONTEXT
 def synthesize_council_results(results: list[dict[str, Any]]) -> dict[str, Any]:
     """Deterministic application-owned synthesis metadata; never fabricates AI prose."""
     successes = [r for r in results if str(r.get("status") or "").upper() == "SUCCESS" and r.get("content")]
-    providers = [str(r.get("name") or r.get("seat") or "") for r in successes]
+    by_seat: dict[str, dict[str, Any]] = {}
+    for row in successes:
+        seat_key = str(row.get("seat") or row.get("name") or "").strip()
+        if seat_key:
+            # Keep the latest successful version for the display label, but count
+            # the participant seat once across Stage A and Stage B.
+            by_seat[seat_key] = row
+    providers = [
+        str(by_seat[key].get("name") or key)
+        for key in by_seat
+    ]
     return {
         "schema": "council-synthesis/v23",
-        "successful_seats": len(successes),
+        "successful_seats": len(by_seat),
+        "successful_result_versions": len(successes),
+        "successful_seat_keys": list(by_seat),
         "successful_providers": providers,
+        "successful_stages": sorted({
+            str(row.get("participant_stage") or "STANDARD_RESPONSE")
+            for row in successes
+        }),
         "source_request_ids": sorted({str(r.get("request_id") or "") for r in results if r.get("request_id")}),
         "source_rounds": sorted({int(r.get("round") or 0) for r in results if r.get("round")}),
         "status": "READY" if successes else "NO_SUCCESSFUL_AGENT",
