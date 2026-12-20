@@ -119,9 +119,9 @@ MAX_PROMPT_CHARS = 20_000
 def _configured_execution_timeout_seconds() -> float:
     """Return a finite whole-request deadline with a bounded optional override.
 
-    COUNCIL_EXECUTION_TIMEOUT_SECONDS may override the 300-second default
-    within 15..300 seconds. Missing or malformed values never restore an
-    unbounded Streamlit request.
+    COUNCIL_EXECUTION_TIMEOUT_SECONDS is treated as the prior bounded
+    request timeout and doubled, up to 600 seconds. Missing or malformed
+    values use the new 600-second default; the request remains finite.
     """
     raw = get_secret(("COUNCIL_EXECUTION_TIMEOUT_SECONDS",))
     if raw is None:
@@ -131,7 +131,7 @@ def _configured_execution_timeout_seconds() -> float:
     except (TypeError, ValueError):
         return DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
     return (
-        seconds
+        min(600.0, seconds * 2.0)
         if 15.0 <= seconds <= 300.0
         else DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
     )
