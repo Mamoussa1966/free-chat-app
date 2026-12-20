@@ -6,6 +6,7 @@ acknowledgement recorder; no Supabase or provider endpoint is contacted.
 from __future__ import annotations
 
 import copy
+import hashlib
 
 import pytest
 
@@ -241,11 +242,19 @@ def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(
         assert kwargs.get("independent_provider_context") is True
         assert "independent answer from groq_cloud" in contexts["cloudflare_workers_ai"]["prompt"]
         assert "independent answer from cloudflare_workers_ai" in contexts["groq_cloud"]["prompt"]
-        return [
-            _fake_result(seat, f"{seat.key}-free-model", "request-1", round_no)
-            | {"content": f"peer-reviewed revision from {seat.key}"}
-            for seat in seats
-        ]
+        revised = []
+        for seat in seats:
+            receipt = dict(contexts[seat.key]["receipt"])
+            receipt["packet_in_prepared_payload"] = "YES"
+            receipt["target_prepared_payload_verified"] = True
+            revised.append(
+                _fake_result(seat, f"{seat.key}-free-model", "request-1", round_no)
+                | {
+                    "content": f"peer-reviewed revision from {seat.key}",
+                    "peer_review_receipt": receipt,
+                }
+            )
+        return revised
 
     def fake_chairman(user_prompt, all_results, *args, **kwargs):
         chairman_inputs.extend(copy.deepcopy(all_results))
