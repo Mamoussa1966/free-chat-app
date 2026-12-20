@@ -181,3 +181,19 @@ def test_whole_request_timeout_override_doubles_to_the_finite_600_second_cap(mon
         lambda names: "300" if tuple(names) == ("COUNCIL_EXECUTION_TIMEOUT_SECONDS",) else None,
     )
     assert main._configured_execution_timeout_seconds() == 600.0
+
+
+def test_stage_b_scope_override_authorizes_review_without_weakening_evidence_rules():
+    original_task = (
+        "Do not compare your response with another participant. "
+        "Do not claim access to another participant's current response. "
+        "Never invent citations, measurements or quotations."
+    )
+    stage_b_prompt = main._peer_review_participant_prompt(original_task)
+
+    assert original_task in stage_b_prompt
+    assert "applies only to the independent Stage-A first pass" in stage_b_prompt
+    assert "does not apply to this separate Stage-B review call" in stage_b_prompt
+    assert "requires you to compare the Stage-A snapshots" in stage_b_prompt
+    assert "not to any participant's Stage-B response" in stage_b_prompt
+    assert "rules against fabricated sources, citations, measurements and quotations" in stage_b_prompt
