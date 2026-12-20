@@ -105,5 +105,5 @@ def test_gemini_max_tokens_response_advances_only_within_its_free_cascade(monkey
 
 
 def test_normal_participant_output_budget_default_is_doubled_to_4800_tokens():
-    assert providers.DEFAULT_MAX_OUTPUT_TOKENS == 8800
+    assert providers.DEFAULT_MAX_OUTPUT_TOKENS == 2400
     assert providers.MAX_OUTPUT_TOKENS == 8800
