@@ -7,13 +7,13 @@ from providers import ProviderError, call_seat
 
 
 def test_failed_result_exposes_safe_public_classification():
-    # Keep the unit test deterministic and offline: a synthetic 003 response
+    # Keep the unit test deterministic and offline: a synthetic 503 response
     # exercises the public transient-provider classification without making a
     # real request to DeepSeek or relying on external network state.
     seat = next(s for s in providers.get_seats() if s.key == "deepseek")
     with patch(
         "providers.call_official",
-        side_effect=ProviderError("synthetic upstream server error", 003, "transient_provider_error"),
+        side_effect=ProviderError("synthetic upstream server error", 503, "transient_provider_error"),
     ) as mocked:
         result = call_seat(
             seat, "hello", "", 1, False, "TEST_KEY", [],
@@ -37,7 +37,7 @@ def test_missing_credential_is_authentication_classification():
 
 def test_deepseek_payload_is_explicit_non_streaming_and_identity_attested():
     response = type("Response", (), {
-        "status_code": 500,
+        "status_code": 200,
         "text": '{"id":"hf60","model":"deepseek-v4-flash-0731","choices":[{"message":{"content":"OK"}}]}',
         "headers": {},
         "json": lambda self: {"id":"hf60","model":"deepseek-v4-flash-0731","choices":[{"message":{"content":"OK"}}]},
