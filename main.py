@@ -10270,7 +10270,10 @@ def run_app() -> None:
         chat, model_candidates, credentials, selected_provider_keys,
         require_two_provider_test,
     )
-    _render_latest_council_chairman(chat)
+    # A Send rerun executes the Request later in this script. Rendering here would
+    # show only the previous Request; render the new Chairman result after dispatch.
+    if not send_clicked:
+        _render_latest_council_chairman(chat)
 
     prompt = ""
     attachments: list[dict] = []
@@ -10450,9 +10453,11 @@ def run_app() -> None:
         # before _run_council(), so it cannot create a second provider run.
         with _REQUEST_GATE_LOCK:
             if fingerprint in chat.get("request_ids", []):
+                _render_latest_council_chairman(chat)
                 st.warning("تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة.")
                 return
             if fingerprint in _ACTIVE_REQUEST_FINGERPRINTS:
+                _render_latest_council_chairman(chat)
                 st.warning("تم تجاهل طلب مكرر قيد التنفيذ بالفعل.")
                 return
             _ACTIVE_REQUEST_FINGERPRINTS.add(fingerprint)
@@ -10544,6 +10549,10 @@ def run_app() -> None:
                     chairman_seat_key=chairman_seat_key,
                 )
         st.session_state.last_results = [_public_result(r) for r in results]
+        # _run_council has now finalized the RequestRecord and attached the optional
+        # Chairman report. Render it in this same Send run instead of waiting for a
+        # later interaction or a duplicate-submit rerun.
+        _render_latest_council_chairman(chat)
         # V24 authoritative ledgers derive only from application-owned runtime results.
         ensure_store(chat); touch(chat)
         for rr in list(results or []):
