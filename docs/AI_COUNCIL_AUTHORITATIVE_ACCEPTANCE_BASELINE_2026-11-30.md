@@ -14988,3 +14988,50 @@ No new live Request or provider call was made to investigate this mismatch.
 - No saved conversation was deleted or rewritten. No production data, Supabase schema/RLS, secrets, credentials, permissions, billing, Cloudflare Worker/account/configuration, hosting setting or manual Streamlit Reboot was changed.
 - Strict `$0`, no paid API/fallback, no Local Engine remains unchanged.
 
+
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #389 refresh surviving sessions after history-loader upgrade (2026-12-20)
+
+### Defect found after PR #388
+- The original Streamlit session cache only checked `_supabase_history_loaded_subject`.
+- A session that had previously loaded the capped 30-conversation list could preserve that subject marker across a code rerun and skip the new unbounded hydration.
+- This was a session-cache invalidation issue, separate from the two count/list caps already removed by PR #388.
+
+### PR #389 — merged
+- PR [#389](https://github.com/Mamoussa1966/free-chat-app/pull/389) squash-merged into protected `gitops-v0.4-final`.
+- Exact PR head: `94e10ada17354360aa5cc63f10079e5a04867727`.
+- Merge commit / current Production HEAD: `65757110614d79a0af255a8dfcf96dd102a94398`.
+- Introduced `SAVED_HISTORY_LOAD_REVISION = "unbounded-owner-history-v1"`.
+- Hydration is skipped only when both the authenticated owner subject and the loaded-history revision match. Old sessions with the previous subject-only flag therefore perform one full all-pages reload after the new version executes, without logout or manual click.
+- The revision is written after a load attempt in both the success and existing fail-closed error paths. This avoids repeating a failed storage request on every rerun; the existing explicit reload action still clears the owner marker and permits another attempt.
+- Regression tests verify current-revision cache behavior, missing/old revision, owner mismatch, blank owner, and that `main.py` checks and stores the version in both terminal paths.
+- The helper lives in `conversation_history.py`, already included in the V26.3 loaded-module source fingerprint contract from PR #388.
+
+### Exact PR-head validation
+- AI Council CI [50561920884](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561920884): SUCCESS; two complete regression runs each `1545 passed, 3 skipped`; HOTFIX164.30 release identity PASS; candidate ZIP SHA-256 `7f736e8ab1d60d439fe57e1cdb88d372c7d7fc0cdb30bc1f7ac7e1d42833956e`; artifact ID `17339601585`.
+- Push CI [50561915711](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561915711): SUCCESS; two complete runs each `1545 passed, 3 skipped`; candidate ZIP SHA-256 `60e19fc120300a8f1ea3b9146397a64bc79b7c3efdb5f2da849950837b6d13cf`; artifact ID `17339497436`.
+- Mobile UI browser workflow [50561920923](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561920923): SUCCESS, including real Council phone viewport and Supabase Auth login/encrypted restore/account switching browser checks.
+- Supabase local RLS [50561920959](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561920959): SUCCESS.
+- Voice smoke [50561920946](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561920946): SUCCESS.
+- PR Runtime Identity shell [50561920999](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561920999): SUCCESS; production-SHA comparison correctly skipped on PR head.
+- No reviews or unresolved review threads were present. Protected merge accepted the exact expected head; no branch-protection bypass.
+
+### Post-merge Production checks on `65757110614d79a0af255a8dfcf96dd102a94398`
+- AI Council CI [50562140037](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50562140037): SUCCESS; two complete regressions each `1545 passed, 3 skipped`; HOTFIX164.30 release identity PASS; release ZIP and SHA-256 round-trip PASS; candidate SHA-256 `e10701f0e3ea97527832b3cf4e4810b72084027f7f12cc0bda0f9f861888a6fc`; artifact ID `17340030730`.
+- HOTFIX164.15 [50562140122](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50562140122): SUCCESS.
+- HOTFIX164.16 [50562140001](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50562140001): SUCCESS; two full regressions each `1545 passed, 3 skipped`; ZIP round-trip passed.
+- HOTFIX164.17 [50562139991](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50562139991): SUCCESS.
+- Mobile browser acceptance [50562140016](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50562140016): SUCCESS.
+- Voice smoke [50562140014](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50562140014): SUCCESS.
+- Exact-SHA hosted Streamlit Runtime Identity [50562140024](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50562140024) is still IN_PROGRESS at this update. Do not claim the hosted Streamlit runtime currently runs `65757110614d79a0af255a8dfcf96dd102a94398` until that check or a fresh owner-authenticated in-app Runtime Identity report proves the exact SHA, `git_rev_parse_HEAD`, Runtime Match, HOTFIX123 PASS, complete source bundle and the V26.3 `conversation_history` module fingerprint.
+- Earlier owner in-app Runtime Identity PASS proves only pre-PR SHA `6e9f06af05a6372131130c02d432877edf53ac02`, not the current `6575711...` Production SHA.
+
+### Remaining boundary / safety
+- The active production runtime SHA must be proven before claiming the new counter is live on the hosted app. Once that is proven, the old session should rehydrate all saved history automatically due to the new loader revision; no manual Reboot, logout or new conversation should be necessary.
+- No provider inference, live Council Request, manual Streamlit Reboot, Secret/credential/billing/quota/permission change, Cloudflare Worker/account/config change, Supabase Production schema/RLS/data mutation or saved-conversation delete/rewrite occurred.
+- The isolated Supabase backup/restore acceptance failure recorded under PR #388 was caused by test-project Auth HTTP 400 `captcha_failed` before restore; no CAPTCHA/Auth setting was changed.
+- Strict `$0`, verified-Free-only, no paid API/fallback and no Local Engine remain controlling.
+
