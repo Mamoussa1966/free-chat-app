@@ -235,16 +235,19 @@ def test_split_council_prompt_recognizes_qualified_chairman_requirements_heading
         "Final Output Requirements\n"
         "Provide source-local verbatim excerpts and state when evidence is insufficient."
     )
-    participant_prompt, chairman_prompt = split_council_prompt(task + "\n\n" + directive)
+    raw_prompt = task + "\n\n" + directive
+    participant_prompt, chairman_prompt = split_council_prompt(raw_prompt)
+    directive_body = "\n".join(directive.splitlines()[1:])
 
     assert participant_prompt == task
     assert "Chairman Requirements" not in participant_prompt
     assert "Independent Quality Assessment" not in participant_prompt
     assert "Final Output Requirements" not in participant_prompt
-    assert directive in chairman_prompt
+    assert directive_body in chairman_prompt
+    assert "Chairman Requirements" not in chairman_prompt
 
     bundle = build_council_chairman_prompt(
-        chairman_prompt,
+        raw_prompt,
         [
             _source("gemini", "Gemini", "Independent participant answer one."),
             _source("cloudflare_workers_ai", "Cloudflare Workers AI", "Independent participant answer two."),
@@ -257,7 +260,7 @@ def test_split_council_prompt_recognizes_qualified_chairman_requirements_heading
     )
     payload = json.loads(bundle["prompt"].split(marker, 1)[1])
     assert payload["task"] == task
-    assert payload["operator_chairman_requirements"] == directive
+    assert payload["operator_chairman_requirements"] == directive_body
     assert "Chairman Requirements" not in payload["task"]
     assert "operator_chairman_requirements" in bundle["prompt"]
 
@@ -298,7 +301,7 @@ def test_chairman_prompt_evaluates_language_per_subtask_without_confusing_covera
     assert "attach an exact quote from that same source" in prompt
     assert "accuracy_assessment" in prompt
     assert "language_compliance" in prompt
-    assert "comparison is optional, not mandatory" in prompt
+    assert "A matrix is optional only when neither the task nor operator requirements request one" in prompt
     assert "INCORRECT" in prompt and "NON_COMPLIANT" in prompt
     assert "These qualitative judgments are not independent verification." in prompt
 
@@ -454,7 +457,7 @@ def test_chairman_prompt_allows_narrative_first_analysis_without_weakening_sourc
     )
     prompt = bundle["prompt"]
     assert "not limited to a fixed audit-table style" in prompt
-    assert "You decide how many sections and comparison dimensions are useful" in prompt
+    assert "When the operator has not specified a comparison structure, choose" in prompt
     assert "A comparison row may include only the participants who substantively address that point" in prompt
     assert "do not invent or fill slots for other sources" in prompt
     assert "Never invent source content" in prompt
@@ -3537,7 +3540,7 @@ def test_chairman_prompt_strips_private_directives_and_uses_case_level_compariso
     assert payload["task"] == task
     assert "20-section audit" not in bundle["prompt"]
     assert "not limited to a fixed audit-table style" in bundle["prompt"]
-    assert "You decide how many sections and comparison dimensions are useful" in bundle["prompt"]
+    assert "When the operator has not specified a comparison structure, choose" in bundle["prompt"]
     assert "every requested value" not in bundle["prompt"]
 
 
