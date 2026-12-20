@@ -25,7 +25,7 @@ def test_gemini_uses_finite_default_timeout_and_no_hidden_retry(monkeypatch):
     )
 
     assert result["status"] == "SUCCESS"
-    assert seen["timeout"] == 25.0
+    assert seen["timeout"] == 50.0
     assert seen["retries"] == providers.GEMINI_RETRIES == 0
     assert result["successful_attempt_latency"] >= 0
     assert result["effective_timeout"] == 25.0
