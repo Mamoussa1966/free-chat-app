@@ -617,7 +617,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "high"
-    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
+    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["response_format"]["type"] == "json_schema"
     assert kwargs["response_format"]["json_schema"]["strict"] is True
@@ -834,7 +834,7 @@ def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     assert chairman_execution < checkpoint_projection < final_round_checkpoint
 
 
-def test_chairman_ui_defaults_to_two_stage_peer_review_when_free_chairman_is_eligible():
+def test_chairman_ui_defaults_to_single_pass_shared_results_when_free_chairman_is_eligible():
     source = Path(main.__file__).read_text(encoding="utf-8")
     marker = source.index('key=f"council_chairman_enabled_')
     assert "value=True" in source[marker - 500:marker + 200]
@@ -843,9 +843,10 @@ def test_chairman_ui_defaults_to_two_stage_peer_review_when_free_chairman_is_eli
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
     assert '"qwen/qwen3.8-27b"' not in source
-    assert "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس" in source
-    assert "يختار المشغّل محرك رئيس واحدًا" in source
-    assert "لا توجد إعادة محاولة للنموذج نفسه أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine" in source
+    assert "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)" in source
+    assert "غرفة نتائج مشتركة" in source
+    assert "لا توجد جولة مراجعة ثانية" in source
+    assert "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس (مرحلتان)" not in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
@@ -1391,17 +1392,14 @@ def test_shared_context_bridge_can_isolate_peer_outputs_without_losing_conversat
     assert "CONVERSATION_CONTEXT_SENTINEL" in isolated
 
 
-def test_chairman_orchestrator_wires_independent_context_into_round_and_source_gate():
+def test_chairman_orchestrator_uses_single_round_and_shared_prior_results():
     source = Path(main.__file__).read_text(encoding="utf-8")
     start = source.index("def _run_council(")
     end = source.index("def _run_hotfix141_abc_harness", start)
     orchestrator = source[start:end]
-    assert "independent_provider_context=True" in orchestrator
-    assert "collaboration_enabled = bool(" in orchestrator
-    assert '"INDEPENDENT_FIRST_PASS"' in orchestrator
-    assert '"PEER_REVIEW_REVISION"' in orchestrator
-    assert "_build_peer_review_contexts(" in orchestrator
-    assert "independent_provider_context=True" in orchestrator
+    assert "collaboration_enabled = False" in orchestrator
+    assert "total_rounds = _single_pass_round_count(rounds)" in orchestrator
+    assert orchestrator.count("independent_provider_context=False") == 3
     assert "require_independent_context=True" in source
     checkbox = source[source.index('key=f"council_chairman_enabled_{selection_nonce}"') - 300:
                       source.index('key=f"council_chairman_enabled_{selection_nonce}"') + 500]
@@ -1409,10 +1407,8 @@ def test_chairman_orchestrator_wires_independent_context_into_round_and_source_g
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
     assert "_run_round(\n                        participant_prompt, chat" in orchestrator
     assert "_run_council_chairman(\n                    user_prompt," in orchestrator
-    assert "total_rounds = (" in orchestrator
-    assert "2 if collaboration_enabled" in orchestrator
-    assert "_round_count_for_request(rounds, participant_prompt" in orchestrator
     assert 'record["chairman_only_directive_present"] = bool(chairman_directive_present)' in orchestrator
+    assert 'record["council_peer_review_requested"] = False' in orchestrator
 
 
 def test_chairman_engine_is_independent_from_selected_participant_seats(monkeypatch):
@@ -1546,7 +1542,7 @@ def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_res
     assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
     chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
     assert "chairman_deadline" in chairman_call
-    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
     assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
 
 
