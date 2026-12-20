@@ -14884,3 +14884,47 @@ The owner supplied a fresh in-app Runtime Identity report matching the exact cur
 - Cloudflare must produce a complete non-truncated response on `@cf/zai-org/glm-4.7-flash`; expected attempt count remains one. A `finish_reason=length|max_tokens` remains a failure even at the new 4096-token cap.
 - Groq Chairman rate/quota failure is terminal under PR #384; no second model attempt is allowed after 429. No follow-up Request or provider retry until the returned diagnostics are inspected.
 - No Secrets, billing, account settings, Cloudflare configuration, or hosting settings are to be changed for this acceptance.
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #387 Groq HTTP 413 rate-limit classification fix (2026-12-20)
+
+### Owner live acceptance Request 2a9c82431f5a44819ee35a078403d1e6
+
+- Gemini completed successfully only on the sixth configured candidate, gemini-3.1-flash-lite. Earlier attempts: gemini-3.8-flash HTTP 429 quota, gemini-3.7-flash HTTP 429 quota, gemini-3.6-flash HTTP 503, gemini-3.5-flash-lite HTTP 200 but provider_output_truncated, and gemini-3-flash-preview network timeout. Final usage metadata: input 1,543; output 2,049; total 3,592 tokens.
+- The peer-context receipt recorded source_output_available=YES, source_output_in_target_payload=NO, and target_shared_context_in_prepared_payload=YES. Advanced peer-to-peer sharing was OFF for this acceptance, so do not claim Gemini received Cloudflare's source output.
+- Cloudflare Workers AI completed as SUCCESS on exactly one attempt using @cf/zai-org/glm-4.7-flash in 28.850 seconds. The owner-visible report did not expose completion-token usage or finish_reason; do not claim this alone proves all 4,096 available tokens were consumed. It is a successful, non-truncated result in this Request.
+- Groq Chairman failed on both candidates: openai/gpt-oss-120b HTTP 413 with provider_error_code=rate_limit_exceeded, request ID req_01ma8bzc9vew79wq81kdx1txss; then openai/gpt-oss-20b HTTP 413 with the same provider error code, request ID req_01ma8bzcd1ebf8yj0pbrwwa0tr.
+- This demonstrates why PR #384's hard-stop did not activate: _classify() checked explicit rate markers only after the generic HTTP >=400 branch, so HTTP 413 was classified as a generic API error and the second Groq model was called. The provider's explicit rate-limit code is the decisive signal; 413 is a noncanonical wrapper status in this response. The participant results do not constitute a Chairman synthesis or factual acceptance.
+
+### PR #387 — merged correction
+
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/387
+- Exact base Production SHA: 4c92e68892e40606c433b47edc17827a1033a683.
+- Exact PR head: 76f701c49b6d37918475b3a892dac1cf71d9541b.
+- Squash merge / new Production gitops-v0.4-final SHA: 6e9f06af05a6372131130c02d432877edf53ac02.
+- Only providers.py, tests/test_grok_integration.py, and tests/test_council_chairman.py changed.
+- Explicit provider rate-limit markers now classify before generic HTTP 4xx rejection, while authentication and quota markers retain precedence.
+- Added regression for structured rate_limit_exceeded under HTTP 413 and a Chairman-level test proving no second Groq model is called. Participant cascade policy, allowlists, model order, token budget, retries/fallback policy outside this correction, and strict JSON schema remain unchanged.
+
+### PR-head verification
+
+- PR AI Council CI [50557601459](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50557601459): SUCCESS; two complete regression executions each 1538 passed, 3 skipped; HOTFIX164.30 release identity PASS; release ZIP and SHA-256 verification passed. Candidate ZIP SHA-256 c291a07b91c6e9d19b7e382a4ed38e1fe9f04a0323a4622481f5fad33b1b6aae; artifact ID 17336943961; uploaded artifact digest 82a1f6c59ae84f10a79602305fd3b37c41b59e07c7eb488a771ab5cf10253a37.
+- PR runtime shell [50557601472](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50557601472): SUCCESS. Deployed-Production-SHA comparison was correctly skipped for the PR head.
+- Push CI [50557580020](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50557580020): SUCCESS; two complete regression executions each 1538 passed, 3 skipped; release ZIP/checksum passed; artifact ID 17337871606, uploaded digest 2f7a93c3ceaf1757120e03d0ce42882b3e255b520b5211ffdaef994a15722b48.
+- No PR reviews or unresolved review threads were present. Merge was squash-only with expected head SHA 76f701c...; no branch-protection bypass.
+
+### Post-merge Production checks on 6e9f06af...
+
+- AI Council CI [50557781938](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50557781938): SUCCESS; two full runs each 1538 passed, 3 skipped; HOTFIX164.30 release identity PASS; candidate ZIP SHA-256 8849df116e8333d759185fe68be6cbaac62e328cb6844c1b74300b07e03078cb; artifact ID 17337887245; uploaded digest 4d88d5147ea03df08aba4507d83167599294e8af50fc7a6362381dfe5a313c78.
+- HOTFIX164.15 [50557781931](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50557781931): SUCCESS; two full runs each 1538 passed, 3 skipped; artifact ID 17337598584, digest bbea65cb939f15d4f35c54024885a18361cfd9d5a7128b96906b257c07c78802. Its publish-only child job was intentionally SKIPPED by the configured final-closure condition.
+- HOTFIX164.16 [50557781968](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50557781968): SUCCESS; two full runs each 1538 passed, 3 skipped; artifact ID 17338160224, digest 17e8129ffa0916c140cb1a9f09e8dc34346a4937cd688dce6a04de46a3f7f0bb.
+- HOTFIX164.17 [50557781965](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50557781965): SUCCESS; two full runs each 1538 passed, 3 skipped; artifact ID 17338160266, digest 283483bb845741bfcf72821241c03a19952552ad27d5c7339ad7b7a084c40100.
+- The exact-SHA hosted Runtime Identity workflow [50557781920](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50557781920) remains IN_PROGRESS at this checkpoint. It is waiting to observe the live Streamlit deployment Git HEAD and source bundle. Do not claim live runtime deployment until it reports the exact 6e9f06af05a6372131130c02d432877edf53ac02 and complete source identity.
+- No manual Streamlit Reboot, new provider inference, Cloudflare Worker edit, Secret/billing/credential/quota/permission change, Supabase Production mutation, or user-data mutation occurred.
+
+### Next acceptance boundary
+
+- Do not create another Request or retry Groq while the provider response indicates rate/quota exhaustion.
+- The next live run must wait for exact Production Runtime Identity PASS and a verified eligible/free Chairman path; do not weaken $0, source-evidence, strict-schema or READY/PARTIAL gates.
+- The Cloudflare participant result is accepted as successful for this Request; do not repeat the same Cloudflare test absent a regression or material source/configuration change.
