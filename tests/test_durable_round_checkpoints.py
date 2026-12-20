@@ -337,3 +337,33 @@ def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(
     # The next Request must start after both canonical Rounds of this Request,
     # not after its first-round base only.
     assert main._authoritative_round_base(chat) == 3
+
+def test_canonical_request_fallback_allocator_advances_after_all_executed_rounds():
+    from conversation_store import canonical_upsert_request
+
+    chat = _chat()
+    canonical_upsert_request(
+        chat,
+        {
+            "request_id": "request-1",
+            "conversation_id": chat["conversation_id"],
+            "session_id": chat["session_id"],
+            "message_id": "message-1",
+            "canonical_round_base": 1,
+            "rounds_executed": 2,
+            "state": "COMPLETED",
+        },
+    )
+
+    second = canonical_upsert_request(
+        chat,
+        {
+            "request_id": "request-2",
+            "conversation_id": chat["conversation_id"],
+            "session_id": chat["session_id"],
+            "message_id": "message-2",
+            "state": "RUNNING",
+        },
+    )
+
+    assert second["canonical_round_base"] == 3
