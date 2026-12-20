@@ -15082,3 +15082,27 @@ No new live Request or provider call was made to investigate this mismatch.
 - P2P remains operator-controlled; when OFF, no peer-output inclusion is expected or claimed.
 - No Secrets, keys, credentials, billing, quotas, permissions, Cloudflare account/Worker settings, Supabase Production schema/RLS/data, hosting settings, Android/APK or saved conversation data was changed.
 - Strict `$0`, verified-Free-only, no Paid API/fallback and no Local Engine remain controlling. No manual Streamlit Reboot was performed.
+
+
+### PR #390 — post-merge exact-Production verification result (2026-12-20)
+
+Production branch was re-read and remains exactly `a3704cfb3a383d4ec04a57cf7928b178d2e01a43`.
+
+**Post-merge checks on this exact SHA**
+- AI Council CI [50567531667](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567531667): SUCCESS; two complete regression executions each `1546 passed, 3 skipped`; frozen HOTFIX164.30 identity PASS; release ZIP/checksum/round-trip PASS; artifact ID `17341193614`; uploaded artifact SHA-256 `5c95b196f823b792bf2707fb088c514cabe1e6c41e3212118ebeb8a423f8077e`.
+- HOTFIX164.15 [50567531644](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567531644): SUCCESS; its publish-only child remained intentionally SKIPPED by the existing final-closure rule.
+- HOTFIX164.16 [50567531641](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567531641): SUCCESS.
+- HOTFIX164.17 [50567531635](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567531635): SUCCESS.
+- Mobile browser acceptance [50567531685](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567531685): SUCCESS.
+- Voice virtual microphone [50567531661](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567531661): SUCCESS.
+- Supabase Preview check: SUCCESS; Cloudflare Workers Builds check for `ai-council-cloudflare-canary`: SUCCESS. This records the successful source build check only; it does not assert active Worker traffic/version mapping. No Worker/Supabase Production settings or data were changed.
+
+**Live Streamlit Runtime Identity — not proven by anonymous probe**
+- Exact-SHA workflow [50567531653](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50567531653) completed FAILURE after 19 fresh anonymous browser attempts.
+- App health was HTTP 200 / `status=ok`.
+- The identity page could not be read within the 540-second deployment wait: `failure_code=TimeoutError`.
+- `production_head_before` equals exact Production SHA `a3704cfb3a383d4ec04a57cf7928b178d2e01a43`; `runtime_commit`, `runtime_commit_source`, UI revision, source-bundle SHA/completeness and public-probe module SHA remain `NOT_PROVEN`; `production_head_after=NOT_READ`.
+- The workflow reported no SHA mismatch. This is an anonymous visibility/observation timeout, not evidence of a wrong deployed commit. Do not rerun this identical anonymous probe or infer deployed Runtime PASS from green CI/builds.
+- Remaining positive evidence must be a fresh owner-authenticated in-app Runtime Identity report from the live app showing exact SHA `a3704cfb3a383d4ec04a57cf7928b178d2e01a43`, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/matching attestation, `source_bundle_complete=true`, and valid hashes.
+
+No provider inference or Council Request was made. No manual Reboot, secrets, credentials, billing, quota, permission, hosting, Cloudflare configuration, Supabase Production data/schema/RLS or saved-conversation mutation occurred. Strict $0 / verified-Free-only / no Paid fallback / no Local Engine remains controlling.
