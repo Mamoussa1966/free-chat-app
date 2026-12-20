@@ -2518,10 +2518,14 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
     # runtime closure must use only a proven live DeepSeek execution as its source.
     strict_live_bridge = _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
     bridge = SharedContextBridge(
-        _shared_context(
-            chat,
-            exclude_message_id=current_user_message_id,
-            include_assistant_outputs=not independent_provider_context,
+        (
+            ""
+            if isinstance(peer_review_context_by_seat, dict) and peer_review_context_by_seat
+            else _shared_context(
+                chat,
+                exclude_message_id=current_user_message_id,
+                include_assistant_outputs=not independent_provider_context,
+            )
         ),
         max_chars=30_000,
         request_id=request_id,
@@ -2688,6 +2692,11 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                     provider_prompt = "\n\n".join(
                         part for part in (provider_prompt, peer_review_packet) if part
                     )
+            elif seat.key == "groq_cloud" and len(provider_prompt) > GROQ_FREE_SHARED_CONTEXT_MAX_CHARS:
+                # Groq Free's 8K TPM ceiling includes prompt and completion tokens.
+                # Keep historical shared context bounded; the current task remains
+                # in provider_user_prompt and is never truncated here.
+                provider_prompt = provider_prompt[-GROQ_FREE_SHARED_CONTEXT_MAX_CHARS:]
             if strict_live_bridge and seat.key == "deepseek":
                 provider_prompt = (provider_prompt + "\n\n" if provider_prompt else "") + (
                     "BRIDGE SOURCE HANDOFF: after a successful execution, return the source result. "
@@ -4440,6 +4449,9 @@ def _participant_prompt_with_source_grounding(task_prompt: str, original_prompt:
 
 PEER_REVIEW_SOURCE_MAX_CHARS = 12_000
 PEER_REVIEW_PACKET_MAX_CHARS = 60_000
+GROQ_FREE_SHARED_CONTEXT_MAX_CHARS = 11_000
+GROQ_FREE_PEER_REVIEW_PACKET_MAX_CHARS = 11_000
+GROQ_FREE_PEER_REVIEW_SOURCE_MAX_CHARS = 2_800
 
 
 def _peer_review_participant_prompt(task_prompt: str) -> str:
@@ -4520,11 +4532,19 @@ def _build_peer_review_contexts(
         own_content = str(own.get("content") or "").strip()
         own_hash = hashlib.sha256(own_content.encode("utf-8")).hexdigest()
         peer_rows = [row for row in eligible if str(row.get("seat") or "") != own_key]
+        target_packet_cap = (
+            GROQ_FREE_PEER_REVIEW_PACKET_MAX_CHARS
+            if own_key == "groq_cloud" else PEER_REVIEW_PACKET_MAX_CHARS
+        )
+        target_source_cap = (
+            GROQ_FREE_PEER_REVIEW_SOURCE_MAX_CHARS
+            if own_key == "groq_cloud" else PEER_REVIEW_SOURCE_MAX_CHARS
+        )
         source_budget = max(
-            1_000,
+            250,
             min(
-                PEER_REVIEW_SOURCE_MAX_CHARS,
-                (PEER_REVIEW_PACKET_MAX_CHARS - 6_000) // (len(peer_rows) + 1),
+                target_source_cap,
+                (target_packet_cap - 2_000) // (len(peer_rows) + 1),
             ),
         )
         sections = [
@@ -4553,8 +4573,8 @@ def _build_peer_review_contexts(
                 _bounded_peer_review_source_text(peer_content, source_budget),
             ])
         packet = "\n".join(part for part in sections if part).strip()
-        if len(packet) > PEER_REVIEW_PACKET_MAX_CHARS:
-            packet = packet[:PEER_REVIEW_PACKET_MAX_CHARS] + "\n[PEER REVIEW PACKET TRUNCATED BY APPLICATION SAFETY CAP]"
+        if len(packet) > target_packet_cap:
+            packet = packet[:target_packet_cap] + "\n[PEER REVIEW PACKET TRUNCATED BY APPLICATION SAFETY CAP]"
         packet_hash = hashlib.sha256(packet.encode("utf-8")).hexdigest()
         contexts[own_key] = {
             "prompt": packet,
