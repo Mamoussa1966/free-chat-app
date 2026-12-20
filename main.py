@@ -4701,6 +4701,11 @@ def _chairman_failure_recovery_guidance(chairman: dict) -> str:
     return ""
 
 
+def _single_pass_round_count(requested_rounds: int | None = None) -> int:
+    """The Council uses one shared-results Round; peer review never dispatches a second Round."""
+    return 1
+
+
 def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "") -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
@@ -4802,7 +4807,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     chat["audit_events"] = [e for e in chat.get("audit_events", []) if e.get("request_id") != request_id]
     all_results: list[dict] = []
     chairman_result = None
-    total_rounds = 1
+    total_rounds = _single_pass_round_count(rounds)
     # HOTFIX126: round identity is conversation-scoped, not reset to r1 for every
     # new Request. The provider still executes exactly `total_rounds` rounds for
     # this Request, but the authoritative RoundRecord receives the next monotonic
