@@ -4039,13 +4039,13 @@ def _render_latest_council_chairman(chat: dict) -> None:
         deterministic_audit = deterministic_audit if isinstance(deterministic_audit, list) else []
         if not deterministic_audit:
             deterministic_audit = _saved_request_deterministic_audit(chat, latest, chairman)
+        stage_names = {
+            "INDEPENDENT_FIRST_PASS": "الإجابة المستقلة",
+            "PEER_REVIEW_REVISION": "نسخة مراجعة الأقران",
+        }
         if deterministic_audit:
             manifest_rows = chairman.get("source_manifest")
             manifest_rows = manifest_rows if isinstance(manifest_rows, list) else []
-            stage_names = {
-                "INDEPENDENT_FIRST_PASS": "الإجابة المستقلة",
-                "PEER_REVIEW_REVISION": "نسخة مراجعة الأقران",
-            }
             audit_source_labels = {
                 str(item.get("source_id") or ""): (
                     str(item.get("provider") or item.get("seat_key") or "")
