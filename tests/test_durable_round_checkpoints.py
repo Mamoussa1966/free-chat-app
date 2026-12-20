@@ -298,4 +298,4 @@ def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(
         "cloudflare_workers_ai",
         "groq_cloud",
     ]
-    assert len(snapshots) == 3  # Request start + durable completion of each stage
+    assert len(snapshots) == 4  # Durable STARTED and COMPLETED checkpoints for both stages
