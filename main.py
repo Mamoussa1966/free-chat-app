@@ -39,7 +39,11 @@ from conversation_persistence_v26 import (ensure_persistence_store, persist_iden
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
 from conversation_store import ensure_store, authoritative_snapshot, touch, canonical_upsert_message, canonical_upsert_request, canonical_upsert_round, canonical_create_lifecycle, assert_canonical_lifecycle_ready, prepare_historical_runtime, repository_canonical_state_boundary_audit, rebuild_bridge_ledger_projection, reconcile_canonical_round_completion_statuses, canonical_round_completion_reconciliation_audit
 from conversation_migrations import migrate_chat
-from conversation_history import saved_conversation_items
+from conversation_history import (
+    saved_conversation_items,
+    saved_history_is_current_for_owner,
+    SAVED_HISTORY_LOAD_REVISION,
+)
 from message_ledger import record_message
 from provenance_engine import record_result as record_v24_provenance
 from timeline_runtime import event as timeline_event
@@ -8778,7 +8782,11 @@ def _supabase_load_saved_chats() -> None:
             "تعذر إعداد جلسة التخزين المصادق عليها؛ لم تُحمّل محادثات سحابية."
         )
         return
-    if st.session_state.get("_supabase_history_loaded_subject") == owner.subject:
+    if saved_history_is_current_for_owner(
+        st.session_state.get("_supabase_history_loaded_subject"),
+        st.session_state.get("_supabase_history_loaded_revision"),
+        owner.subject,
+    ):
         return
     try:
         conversation_ids = repository.list_ids(owner, limit=None)
@@ -8817,6 +8825,7 @@ def _supabase_load_saved_chats() -> None:
             "تعذر تحميل بعض المحادثات المحفوظة من Supabase. لم تُعرض بيانات غير مؤكدة."
         )
         st.session_state["_supabase_history_loaded_subject"] = owner.subject
+        st.session_state["_supabase_history_loaded_revision"] = SAVED_HISTORY_LOAD_REVISION
         return
 
     local_chats = st.session_state.get("chats", [])
@@ -8832,6 +8841,7 @@ def _supabase_load_saved_chats() -> None:
     if selected_chat_id:
         st.session_state.active_chat_id = selected_chat_id
     st.session_state["_supabase_history_loaded_subject"] = owner.subject
+    st.session_state["_supabase_history_loaded_revision"] = SAVED_HISTORY_LOAD_REVISION
     st.session_state.pop("_supabase_last_storage_error", None)
 
 
