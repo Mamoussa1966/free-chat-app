@@ -437,7 +437,9 @@ class SupabaseConversationRepository:
                     seen.add(conversation_id)
                     page_ids.append(conversation_id)
                 result.extend(page_ids)
-                if len(rows) < page_size:
+                if not rows:
+                    # A server-level max-rows setting may clamp a page below
+                    # page_size. Only an empty page proves the end of history.
                     break
                 offset += len(rows)
             return list(reversed(result))
