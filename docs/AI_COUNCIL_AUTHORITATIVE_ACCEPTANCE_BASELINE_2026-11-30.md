@@ -14941,3 +14941,50 @@ Source inspection of Production SHA 6e9f06af05a6372131130c02d432877edf53ac02 con
 - This is a user-facing wording/expectation mismatch, not part of PR #387's HTTP 413 classification fix. No behavior or UI was changed in PR #387. Keep as a separate follow-up; do not introduce an unapproved cross-provider fallback because Chairman's accepted contract prohibits paid/provider fallback and requires one selected zero-cost engine.
 
 No new live Request or provider call was made to investigate this mismatch.
+
+
+
+---
+
+## AUTHORITATIVE CONTINUATION — PR #388 remove fixed 30-conversation history cap (2026-12-20)
+
+### Root cause verified on Production SHA 6e9f06af05a6372131130c02d432877edf53ac02
+- The sidebar projected saved conversations with `[:30]` and calculated its visible count from that already-truncated list.
+- The authenticated Supabase history hydrator separately called `repository.list_ids(owner, limit=30)`.
+- Therefore the counter and list were both capped at 30 independently of the number of owner-scoped conversation rows actually stored.
+
+### Corrective implementation — merged
+- PR [#388](https://github.com/Mamoussa1966/free-chat-app/pull/388) merged by squash into protected `gitops-v0.4-final`.
+- Merge commit / new Production HEAD: `faf00142b0c5b39d075a795e957d51b32364388b`.
+- Exact PR head: `543a4892733a51c6fa7d3bb30dcce47c656f82b1`.
+- Six files changed: `main.py`, `supabase_conversation_repository.py`, `conversation_repository.py`, new `conversation_history.py`, and two regression test files.
+- The sidebar no longer slices at 30; the count uses all saved conversation items with a valid ID and non-empty message list that were loaded for the authenticated owner. Blank drafts remain excluded from saved history.
+- Supabase history now requests all IDs with `list_ids(owner, limit=None)`. The repository reads PostgREST pages of 250 using stable `created_at,conversation_id` ordering and owner JWT/RLS scope, advancing by the number of rows actually returned until an empty page confirms the end. A server-side `max-rows` clamp returning fewer than requested does not terminate pagination.
+- Every ID is validated, duplicate IDs / non-advancing pagination fail closed, and the complete set is returned newest-first. The pre-existing bounded 1..500 API remains for callers that explicitly request a bounded list.
+- The new `conversation_history.py` imported helper is included in `V26_3_MODULE_FILES` runtime source fingerprints. This preserves runtime code provenance without changing the frozen nine-file HOTFIX164.30 release bundle.
+- Existing 200-message per-conversation behavior, backup export ceilings, canonical Message→Request→Round history, ownership isolation, checksums, JWT, publishable key, RLS policies and migration are unchanged.
+
+### Regression evidence on exact final PR head
+- AI Council CI [50561188389](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561188389): SUCCESS; two full regression runs each `1543 passed, 3 skipped`; HOTFIX164.30 release identity PASS; candidate ZIP SHA-256 `f48598b7ca5c82dbfb5f82aa0efe4cd2eef34287de4628770104318d612dbd9d`; artifact ID `17339217501`.
+- Push CI [50561186337](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561186337): SUCCESS; two full runs each `1543 passed, 3 skipped`; candidate ZIP SHA-256 `ea74043500ec55d2e739aaa73b6d8dda952c8bf5a782106d93562fc800f38b62`; artifact ID `17339107897`.
+- Regression coverage includes: 73 saved conversations in the UI projection; 517 owner conversations retrieved across pages; a simulated PostgREST server clamped to 30 rows per response with 67 total records, proving traversal continues to the empty page; owner isolation; duplicate/progress failure handling; and source fingerprint binding for the new imported helper.
+- Supabase local RLS database tests [50561188491](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561188491): SUCCESS (isolated local Supabase stack, migrations and RLS tests).
+- Supabase Auth live acceptance [50561188372](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561188372): SUCCESS.
+- PR Runtime Identity shell [50561188413](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561188413): SUCCESS; deployed-Production-SHA comparison correctly skipped on the PR head.
+- PR voice/browser workflow [50561188468](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561188468): SUCCESS.
+- The separate live backup/restore test [50561188424](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561188424) failed before executing restore because both isolated test sign-ins were rejected with HTTP 400 `captcha_failed`. Email identity and the dedicated test-project URL/key fingerprints were checked; the failure is test-project Auth/CAPTCHA configuration, not this history-pagination change. No CAPTCHA, Auth, credential or Supabase setting was modified.
+
+### Post-merge Production validation
+- Production AI Council CI [50561463076](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561463076): SUCCESS; two full runs each `1543 passed, 3 skipped`; HOTFIX164.30 release identity PASS; release ZIP/checksum round trip PASS; candidate SHA-256 `c7327e09f0cbc7706b86e87be281d7e8202d1ea406f2211a7795677b18fec71b`; artifact ID `17339352185`.
+- HOTFIX164.15 [50561463029](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561463029): SUCCESS.
+- HOTFIX164.16 [50561463211](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561463211): SUCCESS; two full regression runs each `1543 passed, 3 skipped`; ZIP round trip and scope checks passed.
+- HOTFIX164.17 [50561463064](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561463064): SUCCESS.
+- Voice smoke [50561463072](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561463072): SUCCESS.
+- Post-merge mobile browser acceptance [50561463101](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561463101) and exact-SHA hosted Streamlit Runtime Identity [50561463100](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50561463100) are still IN_PROGRESS at this baseline update. Do not claim deployed Streamlit identity or live display of the new counter until the latter proves SHA `faf00142b0c5b39d075a795e957d51b32364388b` and a complete source bundle (including the new V26.3 helper fingerprint).
+- Owner's previous in-app Runtime Identity PASS proves only the pre-PR SHA `6e9f06af05a6372131130c02d432877edf53ac02`; it is not proof for new Production SHA `faf00142b0c5b39d075a795e957d51b32364388b`.
+
+### Safety / scope
+- No new provider inference, API retry, or Council Request was generated for this history change.
+- No saved conversation was deleted or rewritten. No production data, Supabase schema/RLS, secrets, credentials, permissions, billing, Cloudflare Worker/account/configuration, hosting setting or manual Streamlit Reboot was changed.
+- Strict `$0`, no paid API/fallback, no Local Engine remains unchanged.
+
