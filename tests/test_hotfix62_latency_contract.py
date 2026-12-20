@@ -26,5 +26,5 @@ def test_hidden_http_retries_remain_disabled():
     assert providers.GEMINI_RETRIES == 0
     assert providers.RETRIES == 1  # compatibility constant; adapters pass retries=0
     assert providers.CASCADE_MODEL_TIMEOUT_SECONDS == 50.0
-    assert providers.REQUEST_TIMEOUT == 25.0
+    assert providers.REQUEST_TIMEOUT == 50.0
     assert providers.PROVIDER_SEAT_BUDGET_SECONDS == 600.0
