@@ -244,6 +244,21 @@ _OUTPUT_LIST_FIELDS = (
 )
 
 
+_ALLOWED_PROVIDER_FINISH_REASONS = {
+    "STOP", "END_TURN", "STOP_SEQUENCE",
+    "LENGTH", "MAX_TOKENS", "MAX_OUTPUT_TOKENS", "MAX_COMPLETION_TOKENS",
+    "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "CONTENT_FILTER",
+    "TOOL_CALLS", "FUNCTION_CALL", "FUNCTION_CALLS",
+}
+
+
+def _safe_provider_finish_reason(value: Any) -> str:
+    raw = str(value or "").strip().upper()
+    if not raw:
+        return "NOT_REPORTED"
+    return raw if raw in _ALLOWED_PROVIDER_FINISH_REASONS else "OTHER"
+
+
 def _safe_source_links(text: str) -> list[str]:
     links: list[str] = []
     for raw in re.findall(r"https://[^\s<>\"']+", str(text or ""), flags=re.IGNORECASE):
@@ -337,6 +352,7 @@ def build_council_chairman_prompt(
             "model": str(row.get("executed_model") or row.get("model") or "")[:160],
             "round": round_no,
             "participant_context_mode": str(row.get("participant_context_mode") or "UNCONFIRMED")[:48],
+            "provider_finish_reason": _safe_provider_finish_reason(row.get("provider_finish_reason")),
             "content": cleaned,
         })
 
@@ -360,6 +376,7 @@ def build_council_chairman_prompt(
             "model": item["model"],
             "round": item["round"],
             "participant_context_mode": item["participant_context_mode"],
+            "provider_finish_reason": item["provider_finish_reason"],
             "response_sha256": digest,
             "source_links": links,
             "content_chars": len(content),
@@ -477,6 +494,13 @@ def build_council_chairman_prompt(
         "than borrowing a quote from another aspect or participant. Keep unsupported claims out of "
         "the evidence-backed executive summary; describe them as participant assertions or list "
         "them under uncertainties. Do not invent source metadata, citations, quotations or consensus.\n\n"
+        "SOURCE COMPLETION STATUS (CRITICAL): Each source_manifest entry includes a safe provider_finish_reason. "
+        "STOP, END_TURN or STOP_SEQUENCE means the provider reported normal completion. LENGTH, MAX_TOKENS, "
+        "MAX_OUTPUT_TOKENS or MAX_COMPLETION_TOKENS means the response was truncated at an output limit. "
+        "For a truncated response, assess only the content actually present, do not treat missing later topics "
+        "as proof of NOT_ADDRESSED, do not call the answer complete, and use UNCLEAR when truncation could affect "
+        "coverage. SAFETY/RECITATION/BLOCKLIST/CONTENT_FILTER indicates a policy stop. NOT_REPORTED or OTHER "
+        "means normal completion is unconfirmed; never infer it from HTTP 200.\n\n"
         "READ THE WHOLE RECORD: Read every complete participant response from beginning to end. "
         "Scan the entire response, not only its opening. An irrelevant preamble does not erase later "
         "substantive content. Do not discard a response because its heading, language, numbering or "
@@ -524,8 +548,15 @@ def build_council_chairman_prompt(
         "for example source_ids=[\"source-1\"], "
         "evidence_quote_source_ids=[\"source-1\"], "
         "evidence_quotes=[\"source-1:q03\"]. "
-        "For comparison_matrix, a participant whose coverage is ADDRESSED uses "
-        "evidence_quotes=[\"source-1:q03\"] from that participant's own source. "
+        "For every ADDRESSED participant in every comparison_matrix aspect, select exactly ONE best quote handle "
+        "from that participant's own source. It must directly support that exact aspect, not merely share a broad "
+        "topic keyword. Never attach backup, alternative, introductory, generic self-audit, heading-only or "
+        "adjacent-theme quotes. Never reuse the same quote handle for a different comparison aspect. Before "
+        "returning the JSON, check the aspect-to-quote match for every participant independently. If no single "
+        "candidate directly supports the aspect, use coverage=UNCLEAR, accuracy_assessment=UNVERIFIED and "
+        "evidence_quotes=[]; do not force ADDRESSED and do not add speculative extra quotes. "
+        "For comparison_matrix, a participant whose coverage is ADDRESSED uses exactly one "
+        "evidence_quotes=[\"source-1:q03\"] handle from that participant's own source. "
         "For source_quality, evidence_quote is one handle from that source, or an empty string "
         "unless an incoherence judgment requires an exact supporting excerpt. The application "
         "resolves handles to their original excerpts and checks exact source ownership and relevance. "
@@ -1775,6 +1806,7 @@ def parse_council_chairman_output(
             "model": str(item.get("model") or "")[:160],
             "round": int(item.get("round") or 0),
             "participant_context_mode": str(item.get("participant_context_mode") or "UNCONFIRMED")[:48],
+            "provider_finish_reason": _safe_provider_finish_reason(item.get("provider_finish_reason")),
             "response_sha256": str(item.get("response_sha256") or "")[:64],
             "source_links": list(item.get("source_links") or [])[:12],
             "content_chars": int(item.get("content_chars") or 0),

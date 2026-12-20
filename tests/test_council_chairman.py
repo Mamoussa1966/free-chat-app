@@ -134,6 +134,42 @@ def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
     assert "PROVENANCE BOUNDARY (CRITICAL)" in prompt
     assert "source_links in the manifest are extracted" in prompt
     assert "FINAL QUALITY SELF-CHECK" in prompt
+    assert "select exactly ONE best quote handle" in prompt
+    assert "Never attach backup, alternative" in prompt
+    assert "SOURCE COMPLETION STATUS (CRITICAL)" in prompt
+
+
+def test_chairman_source_manifest_preserves_safe_participant_completion_status():
+    first = _source("groq_cloud", "Groq Cloud", "إجابة المشارك الأول.")
+    second = _source("cloudflare_workers_ai", "Cloudflare", "إجابة المشارك الثاني.")
+    first["provider_finish_reason"] = "length"
+    second["provider_finish_reason"] = "stop"
+
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين مع مراعاة اكتمال كل رد.",
+        [first, second],
+        request_id=REQUEST_ID,
+    )
+
+    assert bundle["source_manifest"][0]["provider_finish_reason"] == "LENGTH"
+    assert bundle["source_manifest"][1]["provider_finish_reason"] == "STOP"
+    assert "response was truncated at an output limit" in bundle["prompt"]
+    assert "never infer it from HTTP 200" in bundle["prompt"]
+
+
+def test_chairman_prompt_grants_only_source_local_best_quote_selection():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("gemini", "Gemini", "نص المصدر الأول حول الجانب المطلوب."),
+            _source("cloudflare_workers_ai", "Cloudflare", "نص المصدر الثاني حول الجانب المطلوب."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    prompt = bundle["prompt"]
+    assert "exactly ONE best quote handle" in prompt
+    assert "Never reuse the same quote handle for a different comparison aspect" in prompt
+    assert "coverage=UNCLEAR" in prompt
 
 
 def test_participant_prompt_grants_domain_analysis_mandate_without_privileged_access():
