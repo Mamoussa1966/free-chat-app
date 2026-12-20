@@ -5109,7 +5109,25 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         metadata={"result_key": str(r.get("result_key") or ""), "runtime_execution": "true", "attempt_id": str(ev.get("attempt_id") or "")},
                     )
         any_success = any(str(r.get("status") or "").upper() == "SUCCESS" for r in all_results)
-        lifecycle.record("REQUEST_COMMIT", round_id=0, status="COMMITTED" if any_success else "REJECTED", metadata={"success_count": str(sum(1 for r in all_results if str(r.get("status") or "").upper() == "SUCCESS"))})
+        successful_result_count = sum(
+            1 for row in all_results if str(row.get("status") or "").upper() == "SUCCESS"
+        )
+        successful_seat_keys = {
+            str(row.get("seat") or row.get("name") or "").strip()
+            for row in all_results
+            if str(row.get("status") or "").upper() == "SUCCESS"
+            and str(row.get("content") or "").strip()
+            and str(row.get("seat") or row.get("name") or "").strip()
+        }
+        lifecycle.record(
+            "REQUEST_COMMIT",
+            round_id=0,
+            status="COMMITTED" if any_success else "REJECTED",
+            metadata={
+                "success_count": str(len(successful_seat_keys)),
+                "successful_result_count": str(successful_result_count),
+            },
+        )
         lifecycle.finish(success=any_success)
     except Exception:
         if lifecycle.state.value == "RUNNING":
