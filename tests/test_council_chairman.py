@@ -116,6 +116,31 @@ def _chairman_flat_json(domain="engineering"):
 
 
 
+def test_source_grounding_detector_respects_negative_and_positive_instructions():
+    assert not main._prompt_requests_source_grounding(
+        "لا تستخدم مصادر خارجية؛ جميع البيانات الحسابية موجودة في السؤال."
+    )
+    assert not main._prompt_requests_source_grounding(
+        "Do not use external sources. No citations or references are needed."
+    )
+    assert main._prompt_requests_source_grounding(
+        "Provide citations and traceable references for every standard."
+    )
+    assert main._prompt_requests_source_grounding(
+        "لا تستخدم مصادر خارجية، لكن أرفق مراجع رسمية لكل معيار تذكره."
+    )
+    negative_only = main._participant_prompt_with_source_grounding(
+        "احسب من البيانات المعطاة فقط.",
+        "لا تستخدم مصادر خارجية؛ جميع البيانات الحسابية موجودة في السؤال.",
+    )
+    assert "SOURCE AND TECHNICAL-CLAIM DISCIPLINE" not in negative_only
+    positive = main._participant_prompt_with_source_grounding(
+        "حلل وقدم مراجع قابلة للتتبع.",
+        "قدم مراجع قابلة للتتبع لكل ادعاء معياري.",
+    )
+    assert "SOURCE AND TECHNICAL-CLAIM DISCIPLINE" in positive
+
+
 def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين وحدد مواضع الخطأ.",
