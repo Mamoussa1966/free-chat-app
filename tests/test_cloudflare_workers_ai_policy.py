@@ -230,10 +230,10 @@ def test_cloudflare_single_model_call_uses_dedicated_180_second_timeout_by_defau
 
     assert result["status"] == "SUCCESS"
     assert call.call_count == 1
-    assert call.call_args.args[4] == providers.CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS == 90.0
+    assert call.call_args.args[4] == providers.CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS == 180.0
 
 
-def test_explicit_shared_provider_timeout_remains_authoritative_for_cloudflare(monkeypatch):
+def test_explicit_shared_provider_timeout_is_doubled_for_cloudflare(monkeypatch):
     values = _configured_values(COUNCIL_PROVIDER_TIMEOUT_SECONDS="45")
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
@@ -255,7 +255,7 @@ def test_explicit_shared_provider_timeout_remains_authoritative_for_cloudflare(m
 
     assert result["status"] == "SUCCESS"
     assert call.call_count == 1
-    assert call.call_args.args[4] == 45.0
+    assert call.call_args.args[4] == 90.0
 
 
 def test_cloudflare_adapter_preserves_openai_finish_reason(monkeypatch):
