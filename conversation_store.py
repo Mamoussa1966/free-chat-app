@@ -950,16 +950,22 @@ def canonical_upsert_request(chat: dict, request: dict, session_state=None) -> d
         except (TypeError, ValueError):
             supplied_base = 0
         if supplied_base <= 0 and not defer_round_allocation:
+            # A Request reserves its first conversation-global Round ordinal,
+            # but a multi-Round Request consumes every ordinal it actually ran.
+            # Allocate the next Request after its last executed Round, not merely
+            # after the previous Request's original base.
             request_ordinals = []
             for prior in rec.get("requests", []):
                 if not isinstance(prior, dict) or not str(prior.get("request_id") or "").strip():
                     continue
                 try:
-                    n = int(prior.get("canonical_round_base") or 0)
+                    base = int(prior.get("canonical_round_base") or 0)
+                    executed_rounds = int(prior.get("rounds_executed") or 0)
                 except (TypeError, ValueError):
-                    n = 0
-                if n > 0:
-                    request_ordinals.append(n)
+                    base = 0
+                    executed_rounds = 0
+                if base > 0:
+                    request_ordinals.append(base + max(1, executed_rounds) - 1)
             if request_ordinals:
                 row["canonical_round_base"] = max(request_ordinals) + 1
             else:
@@ -967,7 +973,7 @@ def canonical_upsert_request(chat: dict, request: dict, session_state=None) -> d
                 for prior_round in rec.get("rounds", []):
                     if not isinstance(prior_round, dict):
                         continue
-                    for key in ("canonical_round_base", "round_number", "round", "ordinal"):
+                    for key in ("ordinal", "round_number", "round", "round_no", "canonical_round_base"):
                         try:
                             n = int(prior_round.get(key) or 0)
                         except (TypeError, ValueError):
