@@ -984,6 +984,12 @@ def _classify(status: Optional[int], body: str) -> str:
     # only when no explicit throttling/retry signal is present.
     if "resource_exhausted" in low and not any(x in low for x in rate_markers):
         return "billing_or_quota"
+    # A provider-specific rate-limit code is authoritative even when a
+    # gateway wraps the response in a noncanonical HTTP status (for example,
+    # Groq rate_limit_exceeded surfaced as HTTP 413). Classify this before the
+    # generic 4xx rejection so Chairman's fail-closed quota/rate stop applies.
+    if any(x in low for x in rate_markers):
+        return "http_429_rate_limit_or_quota"
     if status == 401:
         return "http_401_authentication_failed"
     if status == 403:
@@ -1004,8 +1010,6 @@ def _classify(status: Optional[int], body: str) -> str:
         if status in (400, 422):
             return "invalid_request"
         return f"http_{status}_provider_request_rejected"
-    if any(x in low for x in rate_markers):
-        return "http_429_rate_limit_or_quota"
     return "provider_error"
 
 
