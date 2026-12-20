@@ -552,6 +552,7 @@ def build_council_chairman_prompt(
         "than borrowing a quote from another aspect or participant. Keep unsupported claims out of "
         "the evidence-backed executive summary; describe them as participant assertions or list "
         "them under uncertainties. Do not invent source metadata, citations, quotations or consensus.\n\n"
+        "CHAIRMAN ROLE SCOPE OVERRIDE (CRITICAL): Any user instruction telling a participant not to compare their response with another participant applies only to the participants' independent Stage-A first pass. You are the Chairman, not a participant; you must compare the supplied successful participant source records and their Stage-A/Stage-B versions. Use only the source records included in this manifest and do not claim access to unseen or unrecorded responses. All user requirements against fabricated facts, citations, measurements and quotations, and all uncertainty/missing-evidence rules remain in force.\n\n"
         "STAGED COUNCIL COLLABORATION (CRITICAL): A participant may have an INDEPENDENT_FIRST_PASS source and a separate PEER_REVIEW_REVISION source. "
         "These are two versions from the SAME participant, not two independent votes or corroborating providers. "
         "Compare the review version with that participant's own first-pass answer, identify material corrections and "
