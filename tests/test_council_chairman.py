@@ -458,7 +458,7 @@ def test_chairman_prompt_allows_narrative_first_analysis_without_weakening_sourc
     prompt = bundle["prompt"]
     assert "not limited to a fixed audit-table style" in prompt
     assert "When the operator has not specified a comparison structure, choose" in prompt
-    assert "A comparison row may include only the participants who substantively address that point" in prompt
+    assert "A comparison row may include only participants who substantively address that point" in prompt
     assert "do not invent or fill slots for other sources" in prompt
     assert "Never invent source content" in prompt
     assert "Never invent, rewrite or transfer quotes" in prompt
