@@ -14928,3 +14928,16 @@ The owner supplied a fresh in-app Runtime Identity report matching the exact cur
 - Do not create another Request or retry Groq while the provider response indicates rate/quota exhaustion.
 - The next live run must wait for exact Production Runtime Identity PASS and a verified eligible/free Chairman path; do not weaken $0, source-evidence, strict-schema or READY/PARTIAL gates.
 - The Cloudflare participant result is accepted as successful for this Request; do not repeat the same Cloudflare test absent a regression or material source/configuration change.
+
+
+---
+
+## Separate UI wording observation — Chairman engine selection (2026-12-20)
+
+Source inspection of Production SHA 6e9f06af05a6372131130c02d432877edf53ac02 confirms:
+- Chairman is an independent synthesis engine selected from eligible seats in a separate selector; it is not automatically the same as the participant seats.
+- The selector defaults to Gemini when Gemini is eligible. In the owner's Request 2a9c82431f5a44819ee35a078403d1e6, the recorded Chairman provider was Groq Cloud, so Gemini Chairman was not attempted.
+- The checkbox label says "transition among eligible free Gemini and Groq models after failure", but the code actually selects one Chairman provider and cascades only within that provider's own eligible model list. There is no cross-provider Gemini↔Groq fallback after selection.
+- This is a user-facing wording/expectation mismatch, not part of PR #387's HTTP 413 classification fix. No behavior or UI was changed in PR #387. Keep as a separate follow-up; do not introduce an unapproved cross-provider fallback because Chairman's accepted contract prohibits paid/provider fallback and requires one selected zero-cost engine.
+
+No new live Request or provider call was made to investigate this mismatch.
