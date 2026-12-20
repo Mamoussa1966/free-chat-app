@@ -834,7 +834,7 @@ def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     assert chairman_execution < checkpoint_projection < final_round_checkpoint
 
 
-def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
+def test_chairman_ui_defaults_to_two_stage_peer_review_when_free_chairman_is_eligible():
     source = Path(main.__file__).read_text(encoding="utf-8")
     marker = source.index('key=f"council_chairman_enabled_')
     assert "value=True" in source[marker - 500:marker + 200]
@@ -843,7 +843,9 @@ def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
     assert '"qwen/qwen3.8-27b"' not in source
-    assert "محرك واحد محدد؛ انتقال داخل سلسلة نماذجه المجانية فقط" in source
+    assert "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس" in source
+    assert "يختار المشغّل محرك رئيس واحدًا" in source
+    assert "لا توجد إعادة محاولة للنموذج نفسه" in source
     assert "يظل المحرك المختار ثابتًا طوال هذا الاستدعاء" in source
     assert "داخل سلسلة المحرك نفسه فقط" in source
     assert "لا ينتقل إلى مزوّد آخر" in source
