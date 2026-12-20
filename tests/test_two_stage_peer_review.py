@@ -162,3 +162,21 @@ def test_participant_time_and_output_budgets_are_doubled_but_still_bounded():
     assert providers.CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS == 8192
     assert providers.MAX_SHARED_CONTEXT_CHARS == 90_000
     assert main.DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS == 600.0
+
+
+def test_provider_timeout_override_is_doubled_with_a_hard_upper_bound(monkeypatch):
+    monkeypatch.setattr(
+        providers,
+        "_setting",
+        lambda names: "120" if tuple(names) == ("COUNCIL_PROVIDER_TIMEOUT_SECONDS",) else None,
+    )
+    assert providers._configured_provider_timeout_seconds() == 240.0
+
+
+def test_whole_request_timeout_override_doubles_to_the_finite_600_second_cap(monkeypatch):
+    monkeypatch.setattr(
+        main,
+        "get_secret",
+        lambda names: "300" if tuple(names) == ("COUNCIL_EXECUTION_TIMEOUT_SECONDS",) else None,
+    )
+    assert main._configured_execution_timeout_seconds() == 600.0
