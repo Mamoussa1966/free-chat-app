@@ -42,6 +42,20 @@ _CHAIRMAN_ONLY_HEADINGS = {
     "instrucciones de evaluacion del council",
     "council evaluation instructions",
     "تعليمات تقييم المجلس",
+    "chairman requirements",
+    "متطلبات رئيس المجلس",
+}
+
+
+def _is_chairman_only_heading(value: str) -> bool:
+    """Recognize explicit Chairman sections, including headings with a qualifier."""
+    heading = re.sub(r"^\s{0,3}#{1,6}\s*", "", str(value or "")).strip().casefold()
+    if heading in _CHAIRMAN_ONLY_HEADINGS:
+        return True
+    # The UI prompts often qualify the heading, e.g.
+    # "Chairman Requirements — Strict Source-Grounded Review".
+    base = re.split(r"\s+[—–-]\s+|\s*:\s*", heading, maxsplit=1)[0].strip()
+    return base in {"chairman requirements", "متطلبات رئيس المجلس"}
 }
 
 
@@ -56,8 +70,7 @@ def split_council_prompt(prompt: Any) -> tuple[str, str]:
     lines = raw.splitlines()
     heading_indexes = []
     for index, line in enumerate(lines):
-        heading = re.sub(r"^\s{0,3}#{1,6}\s*", "", line).strip().casefold()
-        if heading in _CHAIRMAN_ONLY_HEADINGS:
+        if _is_chairman_only_heading(line):
             heading_indexes.append(index)
 
     if has_markers:
