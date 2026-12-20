@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from conversation_history import (
     SAVED_HISTORY_LOAD_REVISION,
     saved_conversation_items,
@@ -70,3 +72,16 @@ def test_existing_sessions_rehydrate_once_for_new_unbounded_history_revision():
         SAVED_HISTORY_LOAD_REVISION,
         "",
     )
+
+
+def test_main_loader_rehydrates_existing_owner_sessions_and_records_revision():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    start = source.index("def _supabase_load_saved_chats() -> None:")
+    end = source.index("def _backup_chat_from_owned_snapshot", start)
+    loader = source[start:end]
+
+    assert "saved_history_is_current_for_owner(" in loader
+    assert "repository.list_ids(owner, limit=None)" in loader
+    assert loader.count(
+        'st.session_state["_supabase_history_loaded_revision"] = SAVED_HISTORY_LOAD_REVISION'
+    ) == 2
