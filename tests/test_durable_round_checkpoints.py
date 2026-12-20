@@ -192,3 +192,110 @@ def test_round_completion_checkpoint_failure_stops_before_a_following_round(monk
     assert snapshots[0]["rounds"][0]["status"] == "STARTED"
     assert snapshots[1]["rounds"][0]["status"] == "COMPLETED"
     assert snapshots[2]["requests"][0]["state"] == "FAILED"
+
+
+def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(monkeypatch):
+    from types import SimpleNamespace
+
+    main, _, snapshots = _install_durable_storage_stub(monkeypatch, save_result=True)
+    chat = _chat()
+    seats = (
+        SimpleNamespace(
+            key="cloudflare_workers_ai",
+            name="Cloudflare Workers AI",
+            label="Cloudflare",
+            room_slot=9,
+        ),
+        SimpleNamespace(
+            key="groq_cloud",
+            name="Groq Cloud",
+            label="Groq",
+            room_slot=8,
+        ),
+    )
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+
+    round_calls = []
+    chairman_inputs = []
+
+    def fake_round(user_prompt, chat_state, round_no, *args, **kwargs):
+        round_calls.append({
+            "round": round_no,
+            "prompt": user_prompt,
+            "independent": kwargs.get("independent_provider_context"),
+            "peer_contexts": kwargs.get("peer_review_context_by_seat") or {},
+            "selected": args[5] if len(args) > 5 else None,
+        })
+        if round_no == 1:
+            assert kwargs.get("independent_provider_context") is True
+            assert not kwargs.get("peer_review_context_by_seat")
+            return [
+                _fake_result(seat, f"{seat.key}-free-model", "request-1", round_no)
+                | {"content": f"independent answer from {seat.key}"}
+                for seat in seats
+            ]
+
+        contexts = kwargs.get("peer_review_context_by_seat") or {}
+        assert set(contexts) == {"cloudflare_workers_ai", "groq_cloud"}
+        assert "COUNCIL STAGE B" in user_prompt
+        assert kwargs.get("independent_provider_context") is True
+        assert "independent answer from groq_cloud" in contexts["cloudflare_workers_ai"]["prompt"]
+        assert "independent answer from cloudflare_workers_ai" in contexts["groq_cloud"]["prompt"]
+        return [
+            _fake_result(seat, f"{seat.key}-free-model", "request-1", round_no)
+            | {"content": f"peer-reviewed revision from {seat.key}"}
+            for seat in seats
+        ]
+
+    def fake_chairman(user_prompt, all_results, *args, **kwargs):
+        chairman_inputs.extend(copy.deepcopy(all_results))
+        return {
+            "status": "READY",
+            "seat_key": "gemini",
+            "provider": "Gemini",
+            "invocation_count": 1,
+            "model": "gemini-free-model",
+            "source_manifest": [],
+        }
+
+    monkeypatch.setattr(main, "_run_round", fake_round)
+    monkeypatch.setattr(main, "_run_council_chairman", fake_chairman)
+
+    results = main._run_council(
+        "two-stage peer-review integration task",
+        chat,
+        1,
+        {"cloudflare_workers_ai": "test-token", "groq_cloud": "test-token"},
+        [],
+        {
+            "cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",),
+            "groq_cloud": ("openai/gpt-oss-120b",),
+        },
+        "message-1",
+        "request-1",
+        selected_seat_keys=("cloudflare_workers_ai", "groq_cloud"),
+        enforce_zero_cost_model_policy=True,
+        enable_council_chairman=True,
+        chairman_seat_key="gemini",
+    )
+
+    assert [row["round"] for row in round_calls] == [1, 2]
+    assert all(row["independent"] is True for row in round_calls)
+    assert len(results) == 4
+    assert [row["participant_stage"] for row in results] == [
+        "INDEPENDENT_FIRST_PASS",
+        "INDEPENDENT_FIRST_PASS",
+        "PEER_REVIEW_REVISION",
+        "PEER_REVIEW_REVISION",
+    ]
+    assert len(chairman_inputs) == 4
+    request_record = next(
+        row for row in chat["request_records"] if row["request_id"] == "request-1"
+    )
+    assert request_record["council_collaboration_mode"] == "INDEPENDENT_THEN_PEER_REVIEW"
+    assert request_record["council_peer_review_status"] == "COMPLETED"
+    assert request_record["council_peer_review_completed_seat_keys"] == [
+        "cloudflare_workers_ai",
+        "groq_cloud",
+    ]
+    assert len(snapshots) == 3  # Request start + durable completion of each stage
