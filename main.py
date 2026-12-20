@@ -4021,6 +4021,17 @@ def _render_latest_council_chairman(chat: dict) -> None:
             f"المقعد: {str(chairman.get('provider') or chairman.get('seat_key') or 'غير محدد')} · "
             f"النموذج: {str(chairman.get('model') or 'غير متاح')}"
         )
+        if str(latest.get("council_collaboration_mode") or "") == "INDEPENDENT_THEN_PEER_REVIEW":
+            expected_review = latest.get("council_peer_review_expected_seat_keys")
+            completed_review = latest.get("council_peer_review_completed_seat_keys")
+            expected_review = expected_review if isinstance(expected_review, list) else []
+            completed_review = completed_review if isinstance(completed_review, list) else []
+            review_status = str(latest.get("council_peer_review_status") or "NOT_RECORDED")
+            st.caption("منهج المجلس: إجابة مستقلة لكل مشارك ← مراجعة متبادلة وتصحيح ← تحكيم رئيس المجلس.")
+            st.caption(
+                f"حالة مراجعة الأقران: {review_status} · "
+                f"اكتمل {len(completed_review)} من {len(expected_review)} مشاركين مؤهلين"
+            )
         recovery_guidance = _chairman_failure_recovery_guidance(chairman)
         if recovery_guidance:
             st.warning(recovery_guidance)
@@ -4031,8 +4042,16 @@ def _render_latest_council_chairman(chat: dict) -> None:
         if deterministic_audit:
             manifest_rows = chairman.get("source_manifest")
             manifest_rows = manifest_rows if isinstance(manifest_rows, list) else []
+            stage_names = {
+                "INDEPENDENT_FIRST_PASS": "الإجابة المستقلة",
+                "PEER_REVIEW_REVISION": "نسخة مراجعة الأقران",
+            }
             audit_source_labels = {
-                str(item.get("source_id") or ""): str(item.get("provider") or item.get("seat_key") or "")
+                str(item.get("source_id") or ""): (
+                    str(item.get("provider") or item.get("seat_key") or "")
+                    + " · "
+                    + stage_names.get(str(item.get("participant_stage") or ""), "مصدر")
+                )
                 for item in manifest_rows if isinstance(item, dict)
             }
             st.markdown("**التحقق البرمجي المستقل للحالات المدعومة**")
@@ -4061,7 +4080,11 @@ def _render_latest_council_chairman(chat: dict) -> None:
                 st.markdown(assumptions)
             manifest = chairman.get("source_manifest") if isinstance(chairman.get("source_manifest"), list) else []
             source_labels = {
-                str(item.get("source_id") or ""): str(item.get("provider") or item.get("seat_key") or "")
+                str(item.get("source_id") or ""): (
+                    str(item.get("provider") or item.get("seat_key") or "")
+                    + " · "
+                    + stage_names.get(str(item.get("participant_stage") or ""), "مصدر")
+                )
                 for item in manifest if isinstance(item, dict)
             }
             findings = chairman.get("key_findings") if isinstance(chairman.get("key_findings"), list) else []
