@@ -4942,17 +4942,35 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 record["council_peer_review_completed_seat_keys"] = []
             elif participant_stage == "PEER_REVIEW_REVISION":
                 expected_review_keys = tuple(peer_review_context_by_seat.keys())
-                completed_review_keys = [
-                    str(row.get("seat") or "") for row in round_results
-                    if str(row.get("seat") or "") in expected_review_keys
-                    and str(row.get("status") or "").upper() == "SUCCESS"
-                    and str(row.get("content") or "").strip()
-                ]
+                response_review_keys = []
+                completed_review_keys = []
+                delivery_failed_review_keys = []
+                for row in round_results:
+                    target_key = str(row.get("seat") or "")
+                    if (
+                        target_key not in expected_review_keys
+                        or str(row.get("status") or "").upper() != "SUCCESS"
+                        or not str(row.get("content") or "").strip()
+                    ):
+                        continue
+                    response_review_keys.append(target_key)
+                    receipt = _safe_peer_review_receipt(row.get("peer_review_receipt"))
+                    if (
+                        receipt.get("packet_in_prepared_payload") == "YES"
+                        and receipt.get("target_prepared_payload_verified") is True
+                    ):
+                        completed_review_keys.append(target_key)
+                    elif receipt.get("packet_in_prepared_payload") == "NO":
+                        delivery_failed_review_keys.append(target_key)
                 record["council_peer_review_expected_seat_keys"] = list(expected_review_keys)
+                record["council_peer_review_response_seat_keys"] = response_review_keys
                 record["council_peer_review_completed_seat_keys"] = completed_review_keys
+                record["council_peer_review_delivery_failed_seat_keys"] = delivery_failed_review_keys
                 record["council_peer_review_status"] = (
                     "COMPLETED" if len(completed_review_keys) == len(expected_review_keys)
                     else "PARTIAL" if completed_review_keys
+                    else "DELIVERY_FAILED" if delivery_failed_review_keys
+                    else "NOT_PROVEN" if response_review_keys
                     else "FAILED"
                 )
             seen_keys = set()
