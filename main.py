@@ -39,6 +39,7 @@ from conversation_persistence_v26 import (ensure_persistence_store, persist_iden
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
 from conversation_store import ensure_store, authoritative_snapshot, touch, canonical_upsert_message, canonical_upsert_request, canonical_upsert_round, canonical_create_lifecycle, assert_canonical_lifecycle_ready, prepare_historical_runtime, repository_canonical_state_boundary_audit, rebuild_bridge_ledger_projection, reconcile_canonical_round_completion_statuses, canonical_round_completion_reconciliation_audit
 from conversation_migrations import migrate_chat
+from conversation_history import saved_conversation_items
 from message_ledger import record_message
 from provenance_engine import record_result as record_v24_provenance
 from timeline_runtime import event as timeline_event
@@ -4865,16 +4866,9 @@ def _conversation_history_caption(item: dict) -> str:
 
 def _render_sidebar_conversation_history() -> None:
     """Render owner-scoped saved conversations inside the Streamlit sidebar."""
-    history_items = [
-        item for item in list(st.session_state.get("chats", []))
-        if isinstance(item, dict) and str(item.get("id") or "").strip()
-    ]
-    # Blank drafts stay out of saved history and cannot push older saved
-    # conversations out of the visible 30-row window.
-    saved_items = [
-        item for item in history_items
-        if isinstance(item.get("messages"), list) and item.get("messages")
-    ][:30]
+    # Count and render every saved conversation loaded for this owner.
+    # Pagination happens in the repository; there is intentionally no UI cap.
+    saved_items = saved_conversation_items(st.session_state.get("chats"))
     with st.expander(
         f"📚 سجل المحادثات — {len(saved_items)} محفوظة",
         expanded=False,
@@ -8787,7 +8781,7 @@ def _supabase_load_saved_chats() -> None:
     if st.session_state.get("_supabase_history_loaded_subject") == owner.subject:
         return
     try:
-        conversation_ids = repository.list_ids(owner, limit=30)
+        conversation_ids = repository.list_ids(owner, limit=None)
         restored = []
         for conversation_id in conversation_ids:
             snapshot = repository.load(owner, conversation_id)
