@@ -4369,7 +4369,7 @@ def _participant_prompt_with_source_grounding(task_prompt: str, original_prompt:
         return task
     if PARTICIPANT_SOURCE_GROUNDING_GUARD in task:
         return task
-    return f"{task}\\n\\n{PARTICIPANT_SOURCE_GROUNDING_GUARD}".strip()
+    return f"{task}\n\n{PARTICIPANT_SOURCE_GROUNDING_GUARD}".strip()
 
 
 def _request_requires_source_grounding(chat: dict, request_id: str) -> bool:
@@ -4392,7 +4392,7 @@ def _request_requires_source_grounding(chat: dict, request_id: str) -> bool:
 
 def _response_has_traceable_source_link(content: str) -> bool:
     """Detect a URL/DOI marker only; this is not source authenticity or relevance validation."""
-    return bool(re.search(r"https?://|doi\\.org/|\\b10\\.\\d{4,9}/", str(content or ""), flags=re.IGNORECASE))
+    return bool(re.search(r"https?://|doi[.]org/|\\b10[.]\\d{4,9}/", str(content or ""), flags=re.IGNORECASE))
 
 
 def _chairman_failure_recovery_guidance(chairman: dict) -> str:
@@ -4421,11 +4421,11 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     # Participants receive only the task; the Chairman receives the task plus a
     # bounded, subordinate copy of the operator's explicit comparison requirements.
     participant_prompt, chairman_prompt = split_council_prompt(user_prompt)
+    chairman_directive_present = chairman_prompt != participant_prompt
     source_grounding_required = _prompt_requests_source_grounding(user_prompt)
     participant_prompt = _participant_prompt_with_source_grounding(
         participant_prompt, user_prompt
     )
-    chairman_directive_present = chairman_prompt != split_council_prompt(user_prompt)[0]
     if chairman_directive_present and not enable_council_chairman:
         raise ValueError("CHAIRMAN_ONLY_DIRECTIVE_REQUIRES_CHAIRMAN")
     normalized_selected_seat_keys = (
