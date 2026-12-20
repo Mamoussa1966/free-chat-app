@@ -57,6 +57,7 @@ def test_peer_review_packets_are_request_round_scoped_and_exclude_other_peers_fr
     assert receipt["target_seat_key"] == "groq_cloud"
     assert receipt["peer_source_seat_keys"] == ["cloudflare_workers_ai"]
     assert receipt["packet_sha256"] == hashlib.sha256(groq_packet.encode("utf-8")).hexdigest()
+    assert len(groq_packet) <= main.GROQ_FREE_PEER_REVIEW_PACKET_MAX_CHARS + 100
 
 
 def test_peer_review_is_not_dispatched_without_two_successful_independent_participants():
