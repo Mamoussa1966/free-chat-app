@@ -1405,6 +1405,9 @@ def test_chairman_orchestrator_wires_independent_context_into_round_and_source_g
     assert "_build_peer_review_contexts(" in orchestrator
     assert "independent_provider_context=True" in orchestrator
     assert "require_independent_context=True" in source
+    checkbox = source[source.index('key=f"council_chairman_enabled_{selection_nonce}"') - 300:
+                      source.index('key=f"council_chairman_enabled_{selection_nonce}"') + 500]
+    assert "value=True" in checkbox
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
     assert "_run_round(\n                        participant_prompt, chat" in orchestrator
     assert "_run_council_chairman(\n                    user_prompt," in orchestrator
