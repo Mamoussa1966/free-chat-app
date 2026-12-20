@@ -3907,3 +3907,42 @@ def test_groq_chairman_rate_limit_guidance_preserves_no_fallback_policy():
         "seat_key": "gemini",
         "classification": "RATE_LIMITED",
     }) == ""
+
+def test_chairman_summary_is_rendered_after_the_send_request_finishes():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app()"):]
+
+    # The pre-send page pass must not render a stale prior Request while Send
+    # is about to synchronously execute a new Request later in this script.
+    assert (
+        "if not send_clicked:\\n"
+        "        _render_latest_council_chairman(chat)"
+    ) in run_app
+
+    # Once _run_council has returned, its final RequestRecord contains the
+    # Chairman status/report. Render it in this same submission run.
+    completed_results = run_app.index(
+        "st.session_state.last_results = [_public_result(r) for r in results]"
+    )
+    chairman_render = run_app.index(
+        "_render_latest_council_chairman(chat)", completed_results
+    )
+    durable_projection = run_app.index(
+        "# V24 authoritative ledgers derive only from application-owned runtime results.",
+        completed_results,
+    )
+    assert completed_results < chairman_render < durable_projection
+
+    # A duplicate-submit early return still displays the already-saved report;
+    # the duplicate guard itself never re-dispatches providers.
+    duplicate_guard = run_app.index(
+        'if fingerprint in chat.get("request_ids", []):'
+    )
+    duplicate_warning = run_app.index(
+        'st.warning("تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة.")',
+        duplicate_guard,
+    )
+    duplicate_render = run_app.index(
+        "_render_latest_council_chairman(chat)", duplicate_guard
+    )
+    assert duplicate_guard < duplicate_render < duplicate_warning
