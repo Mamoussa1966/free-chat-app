@@ -4341,10 +4341,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     request_id = str(request_id or "").strip()
     if not request_id:
         raise ValueError("request_id is required")
-    # Split private Chairman-only directives before participant dispatch. The
-    # block is used to enforce Chairman enablement, but the app-owned synthesis
-    # instructions are authoritative; do not duplicate user meta-rules in Gemini's
-    # task payload. Both participants and Chairman receive the task text only.
+    # Split private Chairman-only directives before participant dispatch.
+    # Participants receive only the task; the Chairman receives the task plus a
+    # bounded, subordinate copy of the operator's explicit comparison requirements.
     participant_prompt, chairman_prompt = split_council_prompt(user_prompt)
     chairman_directive_present = chairman_prompt != participant_prompt
     if chairman_directive_present and not enable_council_chairman:
@@ -4569,7 +4568,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # deadline cannot starve synthesis at the end of the Request.
                 chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
                 chairman_result = _run_council_chairman(
-                    participant_prompt,
+                    chairman_prompt,
                     all_results,
                     request_id,
                     round_no,
