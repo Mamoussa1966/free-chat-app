@@ -15106,3 +15106,48 @@ Production branch was re-read and remains exactly `a3704cfb3a383d4ec04a57cf7928b
 - Remaining positive evidence must be a fresh owner-authenticated in-app Runtime Identity report from the live app showing exact SHA `a3704cfb3a383d4ec04a57cf7928b178d2e01a43`, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/matching attestation, `source_bundle_complete=true`, and valid hashes.
 
 No provider inference or Council Request was made. No manual Reboot, secrets, credentials, billing, quota, permission, hosting, Cloudflare configuration, Supabase Production data/schema/RLS or saved-conversation mutation occurred. Strict $0 / verified-Free-only / no Paid fallback / no Local Engine remains controlling.
+
+
+
+## PR #391 — participant source-grounding contract (2026-12-20)
+
+**Production merge**
+- [PR #391](https://github.com/Mamoussa1966/free-chat-app/pull/391) was squash-merged with exact tested head `7683343348f16de0e3dc4ef82a79add82f17a95d`.
+- Merge commit and current Production `gitops-v0.4-final` HEAD: `dbc94cc6dc1da8202e6b964916f396adf64a244b`.
+- Only `main.py` and `tests/test_council_chairman.py` changed. No branch-protection bypass; no review comments or unresolved inline threads.
+
+**Root cause from owner-supplied live Request `72cb2853acf444b2a9eca2e0ed430fcd`**
+- The source-grounded review instructions were located only under the private `Chairman Requirements — Strict Source-Grounded Review` section. The prompt splitter correctly withheld that private section from the participants, but the ordinary task sent to Gemini and Cloudflare contained no source-grounding/quantitative-claim discipline.
+- Gemini and Cloudflare therefore returned long-form engineering claims, numerical ranges, formulae and named terminology without traceable citations. The specific live responses included an unsourced 5–10 year nourishment interval, unsupported coastal-engineering formula terminology and an unsubstantiated 50% reduction claim.
+- Groq Chairman returned HTTP 413 with explicit provider code `rate_limit_exceeded`. This is an intended terminal Free rate/quota hard-stop after PRs #384 and #387, not permission to retry another Groq model or cross-provider fallback. No fallback or extra inference was introduced.
+
+**Code change**
+- Detect an explicit source/evidence requirement in the entire user prompt, including Chairman-only sections.
+- Add a generic application-owned source/technical-claim discipline to participant prompts only when such a requirement exists: do not invent sources, URLs, quotes, standards, metrics, costs, intervals, equations or technical terminology; require units/scope and sources or transparent derivation; label unsupported claims UNVERIFIED.
+- Preserve the privacy boundary: participant prompts do not receive Chairman-only comparison dimensions, matrix instructions or synthesis directives.
+- Persist the per-Request source-grounding flag. The participant UI warns if the response has no URL/DOI; a detected URL/DOI is explicitly not treated as authentication, relevance or factual verification.
+- Explain the safe next step after Groq Chairman rate/quota hard-stop: user may submit a new Request and explicitly select Gemini as Chairman only when it remains eligible under the existing verified-Free gate. No automatic provider transition is added.
+- Existing Groq terminal quota/rate-stop, Gemini Free cascade, Cloudflare GLM-4.7 single attempt/4096 cap/truncation fail-closed behavior, strict JSON schema and P2P isolation remain unchanged.
+
+**Exact PR-head validation — `7683343348f16de0e3dc4ef82a79add82f17a95d`**
+- AI Council CI PR [50570952778](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50570952778): SUCCESS; two complete regression executions each `1550 passed, 3 skipped`; frozen HOTFIX164.30 identity PASS; release ZIP/checksum/round-trip PASS; artifact ID `17342569458`, uploaded artifact SHA-256 `fa1f8cfca10ac4518ae79352fc923ee004e3d6cae76d9887ac3b40bcccad4dce`.
+- Push AI Council CI [50570951699](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50570951699): SUCCESS.
+- Supabase isolated local RLS/two-account tests [50570952799](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50570952799): SUCCESS; local stack, migrations, PostgreSQL RLS tests, isolation and cleanup completed.
+- Mobile/Auth browser acceptance [50570952792](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50570952792): SUCCESS; real phone viewport and Auth/encrypted-restore/account-switching jobs passed.
+- Voice virtual-microphone smoke [50570952783](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50570952783): SUCCESS.
+- PR runtime shell [50570952810](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50570952810): SUCCESS; production SHA comparison was intentionally skipped on PR context.
+- No PR reviews or unresolved review threads were present.
+
+**Post-merge exact Production SHA — `dbc94cc6dc1da8202e6b964916f396adf64a244b`**
+- AI Council CI [50571237781](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50571237781): SUCCESS; two complete regression executions each `1550 passed, 3 skipped`; frozen HOTFIX164.30 identity PASS; release ZIP/checksum/round-trip PASS; artifact ID `17343447651`.
+- HOTFIX164.15 [50571237776](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50571237776): SUCCESS; publish-only child intentionally SKIPPED under the existing final-closure rule.
+- HOTFIX164.16 [50571237813](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50571237813): SUCCESS.
+- HOTFIX164.17 [50571237846](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50571237846): SUCCESS.
+- Mobile browser acceptance [50571237782](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50571237782): SUCCESS.
+- Voice virtual-microphone browser smoke [50571237767](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50571237767): SUCCESS.
+- Live Runtime Identity [50571237824](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50571237824): RUNNING at the time of this Baseline update. Do not infer the active Streamlit runtime SHA from green CI, ZIP or browser-shell results. A new owner-authenticated in-app Runtime Identity report must prove exact SHA `dbc94cc6dc1da8202e6b964916f396adf64a244b`, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/matching attestation, complete source bundle and valid hashes. If the anonymous browser check times out, treat that only as a visibility limitation and use the owner-authenticated in-app report.
+
+**Cost / safety**
+- No live inference or Council Request was issued by this implementation or CI.
+- No Secrets, provider credentials, billing, quota, permissions, external provider model settings, Cloudflare account/Worker settings, Supabase Production schema/RLS/data, hosting settings, APK or saved conversation data was changed.
+- Supabase CI used an isolated local stack only. Strict $0 / verified-Free-only / no Paid fallback / no Local Engine remains controlling. No manual Streamlit Reboot.
