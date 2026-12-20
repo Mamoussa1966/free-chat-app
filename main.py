@@ -4770,20 +4770,18 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     record["council_chairman_requested"] = bool(enable_council_chairman)
     record["chairman_only_directive_present"] = bool(chairman_directive_present)
     record["council_chairman_seat_key"] = str(chairman_seat_key or "") if enable_council_chairman else ""
-    collaboration_enabled = bool(
-        enable_council_chairman
-        and not _is_strict_live_bridge_prompt(participant_prompt, bridge_controls)
-    )
+    # Single-pass architecture: one provider execution per selected participant.
+    # Results are persisted to the shared conversation transcript and become
+    # available to every participant on subsequent Requests; there is no Stage B.
+    collaboration_enabled = False
     record["council_collaboration_mode"] = (
-        "INDEPENDENT_THEN_PEER_REVIEW" if collaboration_enabled else
-        "CHAIRMAN_SYNTHESIS_ONLY" if enable_council_chairman else
-        "NORMAL_SHARED_CONTEXT"
+        "SHARED_RESULT_ROOM_WITH_CHAIRMAN" if enable_council_chairman
+        else "SHARED_RESULT_ROOM"
     )
-    record["council_peer_review_requested"] = collaboration_enabled
-    record["council_peer_review_status"] = "PENDING" if collaboration_enabled else "NOT_REQUESTED"
+    record["council_peer_review_requested"] = False
+    record["council_peer_review_status"] = "NOT_REQUESTED_SINGLE_PASS"
     record["council_chairman_source_context_mode"] = (
-        "INDEPENDENT_THEN_PEER_REVIEW" if collaboration_enabled else
-        "ISOLATED_PEER_OUTPUTS" if enable_council_chairman else "NORMAL_SHARED_CONTEXT"
+        "ALL_CURRENT_REQUEST_RESULTS" if enable_council_chairman else "NOT_REQUESTED"
     )
     canonical_upsert_request(chat, record, st.session_state)
     canonical_upsert_message(chat, {
@@ -4804,10 +4802,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     chat["audit_events"] = [e for e in chat.get("audit_events", []) if e.get("request_id") != request_id]
     all_results: list[dict] = []
     chairman_result = None
-    total_rounds = (
-        2 if collaboration_enabled
-        else _round_count_for_request(rounds, participant_prompt, bridge_controls)
-    )
+    total_rounds = 1
     # HOTFIX126: round identity is conversation-scoped, not reset to r1 for every
     # new Request. The provider still executes exactly `total_rounds` rounds for
     # this Request, but the authoritative RoundRecord receives the next monotonic
@@ -4906,7 +4901,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     bridge_controls,
                     round_selected_seat_keys,
                     enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                    independent_provider_context=True,
+                    independent_provider_context=False,
                     peer_review_context_by_seat=peer_review_context_by_seat,
                 )
             elif normalized_selected_seat_keys is None:
@@ -4915,7 +4910,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                        independent_provider_context=True,
+                        independent_provider_context=False,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -4935,7 +4930,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                        independent_provider_context=True,
+                        independent_provider_context=False,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -5000,8 +4995,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 result["participant_context_mode"] = (
                     "INDEPENDENT_FIRST_PASS" if participant_stage == "INDEPENDENT_FIRST_PASS" else
                     "REQUEST_SCOPED_PEER_REVIEW" if participant_stage == "PEER_REVIEW_REVISION" else
-                    "ISOLATED_PEER_OUTPUTS" if enable_council_chairman else
-                    "NORMAL_SHARED_CONTEXT"
+                    "SHARED_PRIOR_RESULTS" if enable_council_chairman else
+                    "SHARED_CONVERSATION_CONTEXT"
                 )
                 seat_key = str(result.get("seat") or "")
                 result_key = f"{request_id}:{round_no}:{result.get('seat','')}"
@@ -5715,8 +5710,9 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
         if st.session_state.get("_supabase_last_storage_error"):
             st.warning(str(st.session_state.get("_supabase_last_storage_error")))
         st.caption("المقاعد: ChatGPT 1 · Gemini 2 · Claude 3 · Grok 4 · Kimi 5 · أنت 6 · DeepSeek 7 · وكلاء إضافيون من 8")
-        rounds = st.slider("عدد الجولات", 1, MAX_ROUNDS, max(1, min(rounds, MAX_ROUNDS)), 1)
-        st.session_state.rounds = rounds
+        rounds = 1
+        st.session_state.rounds = 1
+        st.caption("كل رسالة تُنفّذ جولة واحدة فقط؛ تُحفظ إجابات المشاركين في غرفة نتائج مشتركة وتتاح في سياق الرسائل التالية، دون مراجعة أو استدعاء إضافي.")
         st.caption("🆓 سياسة عدم التكلفة: الإرسال مقتصر على الوكلاء والنماذج التي تجتاز بوابة عدم التكلفة الحالية؛ لا Local Engine ولا Paid fallback ولا تحويل إلى خدمات مدفوعة.")
         with st.expander("🔒 الخصوصية ومعلومات الاستخدام", expanded=False):
             st.caption("لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة. راجع شروط المزوّد الذي تختاره قبل إرسال محتوى خاص.")
@@ -10197,11 +10193,11 @@ def run_app() -> None:
                 if _chairman_engine_model_candidates(seat)
             ]
             enable_council_chairman = bool(st.checkbox(
-                "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس (مرحلتان)",
+                "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
                 value=True,
                 key=f"council_chairman_enabled_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="ينفذ المجلس مرحلتين تلقائيًا: إجابات مستقلة أولًا، ثم مراجعة وتصحيح متبادل؛ وبعدهما يصدر رئيس المجلس تحكيمًا واحدًا منظمًا. يتلقى كل مشارك إجابات المرحلة الأولى للمشاركين الآخرين فقط، مع الاحتفاظ بإجابته الأصلية. يختار المشغّل محرك رئيس واحدًا من المحركات المجانية المؤهلة ذات دعم JSON Schema الصارم. لا توجد إعادة محاولة للنموذج نفسه أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
+                help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يتيح الإجابات المحفوظة في غرفة نتائج مشتركة وسياق الرسائل التالية. يتلقى رئيس المجلس الإجابات الناجحة كلها في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
             ))
             if len(selected_provider_keys) < 2:
                 st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
