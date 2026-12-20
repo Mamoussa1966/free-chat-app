@@ -4341,10 +4341,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     request_id = str(request_id or "").strip()
     if not request_id:
         raise ValueError("request_id is required")
-    # Split private Chairman-only directives before participant dispatch. The
-    # block is used to enforce Chairman enablement, but the app-owned synthesis
-    # instructions are authoritative; do not duplicate user meta-rules in Gemini's
-    # task payload. Both participants and Chairman receive the task text only.
+    # Split private Chairman-only directives before participant dispatch.
+    # Participants receive only the task; the Chairman receives the task plus a
+    # bounded, subordinate copy of the operator's explicit comparison requirements.
     participant_prompt, chairman_prompt = split_council_prompt(user_prompt)
     chairman_directive_present = chairman_prompt != participant_prompt
     if chairman_directive_present and not enable_council_chairman:
@@ -4569,7 +4568,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # deadline cannot starve synthesis at the end of the Request.
                 chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
                 chairman_result = _run_council_chairman(
-                    participant_prompt,
+                    user_prompt,
                     all_results,
                     request_id,
                     round_no,
@@ -9603,11 +9602,11 @@ def run_app() -> None:
                 if _chairman_engine_model_candidates(seat)
             ]
             enable_council_chairman = bool(st.checkbox(
-                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (طلب واحد مع انتقال مجاني بين نماذج Gemini وGroq المؤهلة عند الفشل)",
+                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (محرك واحد محدد؛ انتقال داخل سلسلة نماذجه المجانية فقط)",
                 value=False,
                 key=f"council_chairman_enabled_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يحتاج إجابتين ناجحتين من مقعدين مشاركين مختلفين. يختار محرك توليف مستقلًا من المحركات المجانية المؤهلة ذات دعم JSON Schema الصارم. عند فشل نموذج Gemini مؤقتًا، ينتقل إلى النموذج المجاني المعتمد التالي ضمن الطلب نفسه؛ لا يعيد المحاولة على النموذج نفسه ولا يستخدم بديلًا مدفوعًا أو Local Engine.",
+                help="يحتاج إجابتين ناجحتين من مقعدين مشاركين مختلفين. يختار المشغّل محرك توليف واحدًا مستقلًا من المحركات المجانية المؤهلة ذات دعم JSON Schema الصارم. يظل المحرك المختار ثابتًا طوال هذا الاستدعاء؛ عند فشل نموذج، ينتقل إلى المرشح المجاني التالي داخل سلسلة المحرك نفسه فقط. لا ينتقل إلى مزوّد آخر، ولا يعيد المحاولة على النموذج نفسه، ولا يستخدم بديلًا مدفوعًا أو Local Engine.",
             ))
             if len(selected_provider_keys) < 2:
                 st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
