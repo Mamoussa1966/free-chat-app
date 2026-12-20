@@ -127,12 +127,17 @@ REQUEST_TIMEOUT = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 CASCADE_MODEL_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 PROVIDER_SEAT_BUDGET_SECONDS = DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS
 DEFAULT_MAX_OUTPUT_TOKENS = 4800
-MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, 128, 8192)
-# The dedicated Cloudflare Free seat serves long-form participant analyses.
-# Keep its independent completion cap bounded by the application-wide validated maximum;
-# other providers retain the existing shared MAX_OUTPUT_TOKENS setting.
-CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS = _bounded_int_env(
-    "CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS", 8192, 128, 8192
+# Double the previously bounded owner-configured participant budget without
+# mutating any Streamlit Secret; clamp the effective result to the tested 8,192 cap.
+_PREVIOUS_MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", 2400, 128, 4096)
+MAX_OUTPUT_TOKENS = min(8192, _PREVIOUS_MAX_OUTPUT_TOKENS * 2)
+# Cloudflare Workers Free remains the only eligible plan. Its prior 4,096-token
+# cap is doubled in code; the Free allocation remains a hard stop at exhaustion.
+_PREVIOUS_CLOUDFLARE_MAX_OUTPUT_TOKENS = _bounded_int_env(
+    "CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS", 4096, 128, 4096
+)
+CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS = min(
+    8192, _PREVIOUS_CLOUDFLARE_MAX_OUTPUT_TOKENS * 2
 )
 
 # DeepSeek V4 defaults to thinking mode when omitted. The council is a fast
@@ -566,9 +571,9 @@ def _setting(names: Iterable[str]) -> Optional[str]:
 def _configured_provider_timeout_seconds() -> Optional[float]:
     """Return a finite per-attempt timeout with a bounded optional override.
 
-    COUNCIL_PROVIDER_TIMEOUT_SECONDS may override the 50-second default only
-    within 1..180 seconds. Missing or malformed values never restore an
-    unbounded network wait.
+    COUNCIL_PROVIDER_TIMEOUT_SECONDS is treated as the prior bounded value
+    and doubled, with an effective 240-second maximum. Missing or malformed
+    values use the new 50-second default; no network wait is unbounded.
     """
     raw = _setting(("COUNCIL_PROVIDER_TIMEOUT_SECONDS",))
     if raw is None:
@@ -577,7 +582,7 @@ def _configured_provider_timeout_seconds() -> Optional[float]:
         seconds = float(str(raw).strip())
     except (TypeError, ValueError):
         return DEFAULT_PROVIDER_TIMEOUT_SECONDS
-    return seconds if 1.0 <= seconds <= 180.0 else DEFAULT_PROVIDER_TIMEOUT_SECONDS
+    return min(240.0, seconds * 2.0) if 1.0 <= seconds <= 120.0 else DEFAULT_PROVIDER_TIMEOUT_SECONDS
 
 
 def get_secret(names: Iterable[str]) -> Optional[str]:
@@ -2412,7 +2417,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     timeout_override = float(request_timeout_seconds)
                 except (TypeError, ValueError):
                     raise ProviderError("invalid per-call request timeout", error_class="configuration")
-                maximum_timeout = 900.0 if chairman_prompt else 180.0
+                maximum_timeout = 900.0 if chairman_prompt else 360.0
                 if not 1.0 <= timeout_override <= maximum_timeout:
                     raise ProviderError(
                         f"per-call request timeout is outside the safe 1..{int(maximum_timeout)} second bound",
