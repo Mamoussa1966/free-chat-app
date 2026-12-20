@@ -617,7 +617,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "high"
-    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
+    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["response_format"]["type"] == "json_schema"
     assert kwargs["response_format"]["json_schema"]["strict"] is True
@@ -1542,7 +1542,7 @@ def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_res
     assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
     chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
     assert "chairman_deadline" in chairman_call
-    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
     assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
 
 
