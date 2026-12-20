@@ -223,11 +223,11 @@ def test_provider_network_timeouts_are_finite_by_default(monkeypatch):
     monkeypatch.setattr(main, "get_secret", lambda _names: None)
 
     assert providers.REQUEST_TIMEOUT == 25.0
-    assert providers.CASCADE_MODEL_TIMEOUT_SECONDS == 50.0
+    assert providers.CASCADE_MODEL_TIMEOUT_SECONDS == 25.0
     assert providers.PROVIDER_SEAT_BUDGET_SECONDS == 300.0
     assert providers.GEMINI_REQUEST_TIMEOUT is None  # delegates to the shared finite timeout helper
-    assert providers._configured_provider_timeout_seconds() == 50.0
-    assert main._configured_execution_timeout_seconds() == 600.0
+    assert providers._configured_provider_timeout_seconds() == 25.0
+    assert main._configured_execution_timeout_seconds() == 300.0
 
 
 def test_provider_timeout_override_is_bounded_and_malformed_value_falls_back(monkeypatch):
