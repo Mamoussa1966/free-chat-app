@@ -194,7 +194,7 @@ def test_round_completion_checkpoint_failure_stops_before_a_following_round(monk
     assert snapshots[2]["requests"][0]["state"] == "FAILED"
 
 
-def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(monkeypatch):
+def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     from types import SimpleNamespace
 
     main, _, snapshots = _install_durable_storage_stub(monkeypatch, save_result=True)
@@ -224,36 +224,15 @@ def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(
             "prompt": user_prompt,
             "independent": kwargs.get("independent_provider_context"),
             "peer_contexts": kwargs.get("peer_review_context_by_seat") or {},
-            "selected": args[5] if len(args) > 5 else None,
         })
-        if round_no == 1:
-            assert kwargs.get("independent_provider_context") is True
-            assert not kwargs.get("peer_review_context_by_seat")
-            return [
-                _fake_result(seat, f"{seat.key}-free-model", "request-1", round_no)
-                | {"content": f"independent answer from {seat.key}"}
-                for seat in seats
-            ]
-
-        contexts = kwargs.get("peer_review_context_by_seat") or {}
-        assert set(contexts) == {"cloudflare_workers_ai", "groq_cloud"}
-        assert "COUNCIL STAGE B" in user_prompt
-        assert kwargs.get("independent_provider_context") is True
-        assert "independent answer from groq_cloud" in contexts["cloudflare_workers_ai"]["prompt"]
-        assert "independent answer from cloudflare_workers_ai" in contexts["groq_cloud"]["prompt"]
-        revised = []
-        for seat in seats:
-            receipt = dict(contexts[seat.key]["receipt"])
-            receipt["packet_in_prepared_payload"] = "YES"
-            receipt["target_prepared_payload_verified"] = True
-            revised.append(
-                _fake_result(seat, f"{seat.key}-free-model", "request-1", round_no)
-                | {
-                    "content": f"peer-reviewed revision from {seat.key}",
-                    "peer_review_receipt": receipt,
-                }
-            )
-        return revised
+        assert round_no == 1
+        assert kwargs.get("independent_provider_context") is False
+        assert not kwargs.get("peer_review_context_by_seat")
+        return [
+            _fake_result(seat, f"{seat.key}-free-model", "request-1", round_no)
+            | {"content": f"shared answer from {seat.key}"}
+            for seat in seats
+        ]
 
     def fake_chairman(user_prompt, all_results, *args, **kwargs):
         chairman_inputs.extend(copy.deepcopy(all_results))
@@ -270,9 +249,9 @@ def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(
     monkeypatch.setattr(main, "_run_council_chairman", fake_chairman)
 
     results = main._run_council(
-        "two-stage peer-review integration task",
+        "single-pass shared-results integration task",
         chat,
-        1,
+        4,  # Legacy UI/session values cannot create additional Council rounds.
         {"cloudflare_workers_ai": "test-token", "groq_cloud": "test-token"},
         [],
         {
@@ -287,128 +266,24 @@ def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(
         chairman_seat_key="gemini",
     )
 
-    assert [row["round"] for row in round_calls] == [1, 2]
-    assert all(row["independent"] is True for row in round_calls)
-    assert len(results) == 4
-    assert [row["participant_stage"] for row in results] == [
-        "INDEPENDENT_FIRST_PASS",
-        "INDEPENDENT_FIRST_PASS",
-        "PEER_REVIEW_REVISION",
-        "PEER_REVIEW_REVISION",
-    ]
-    assert len(chairman_inputs) == 4
+    assert len(round_calls) == 1
+    assert round_calls[0]["round"] == 1
+    assert len(results) == 2
+    assert all(row["round"] == 1 for row in results)
+    assert all(row["participant_stage"] == "STANDARD_RESPONSE" for row in results)
+    assert {row["seat"] for row in results} == {"cloudflare_workers_ai", "groq_cloud"}
+    assert len(chairman_inputs) == 2
     request_record = next(
         row for row in chat["request_records"] if row["request_id"] == "request-1"
     )
-    assert request_record["council_collaboration_mode"] == "INDEPENDENT_THEN_PEER_REVIEW"
-    assert request_record["council_peer_review_status"] == "COMPLETED"
-    assert request_record["council_peer_review_completed_seat_keys"] == [
-        "cloudflare_workers_ai",
-        "groq_cloud",
-    ]
-    assert len(snapshots) == 4  # Durable STARTED and COMPLETED checkpoints for both stages
-
-    # Stage B is a new canonical Round in the same Request. It must not reopen
-    # Stage A's terminal Round; Supabase's append-only lifecycle trigger rejects
-    # a COMPLETED -> STARTED transition for an existing round_id.
-    stage_a_started, stage_a_completed, stage_b_started, stage_b_completed = snapshots
-    assert len(stage_a_started["rounds"]) == 1
-    stage_a_round_id = stage_a_started["rounds"][0]["round_id"]
-    assert stage_a_round_id.endswith(":r1")
-    assert stage_a_started["rounds"][0]["status"] == "STARTED"
-
-    assert len(stage_a_completed["rounds"]) == 1
-    assert stage_a_completed["rounds"][0]["round_id"] == stage_a_round_id
-    assert stage_a_completed["rounds"][0]["status"] == "COMPLETED"
-
-    assert len(stage_b_started["rounds"]) == 2
-    assert stage_b_started["rounds"][0]["round_id"] == stage_a_round_id
-    assert stage_b_started["rounds"][0]["status"] == "COMPLETED"
-    stage_b_round_id = stage_b_started["rounds"][1]["round_id"]
-    assert stage_b_round_id.endswith(":r2")
-    assert stage_b_round_id != stage_a_round_id
-    assert stage_b_started["rounds"][1]["status"] == "STARTED"
-
-    assert len(stage_b_completed["rounds"]) == 2
-    assert stage_b_completed["rounds"][0]["status"] == "COMPLETED"
-    assert stage_b_completed["rounds"][1]["round_id"] == stage_b_round_id
-    assert stage_b_completed["rounds"][1]["status"] == "COMPLETED"
-
-    # The next Request must start after both canonical Rounds of this Request,
-    # not after its first-round base only.
-    assert main._authoritative_round_base(chat) == 3
-
-def test_canonical_request_fallback_allocator_advances_after_all_executed_rounds():
-    from conversation_store import canonical_upsert_request
-
-    chat = _chat()
-    canonical_upsert_request(
-        chat,
-        {
-            "request_id": "request-1",
-            "conversation_id": chat["conversation_id"],
-            "session_id": chat["session_id"],
-            "message_id": "message-1",
-            "canonical_round_base": 1,
-            "rounds_executed": 2,
-            "state": "COMPLETED",
-        },
-    )
-
-    second = canonical_upsert_request(
-        chat,
-        {
-            "request_id": "request-2",
-            "conversation_id": chat["conversation_id"],
-            "session_id": chat["session_id"],
-            "message_id": "message-2",
-            "state": "RUNNING",
-        },
-    )
-
-    assert second["canonical_round_base"] == 3
-
-def test_canonical_request_fallback_allocator_uses_legacy_round_rows_without_counter():
-    from conversation_store import canonical_upsert_request, canonical_upsert_round
-
-    chat = _chat()
-    canonical_upsert_request(
-        chat,
-        {
-            "request_id": "legacy-request",
-            "conversation_id": chat["conversation_id"],
-            "session_id": chat["session_id"],
-            "message_id": "legacy-message",
-            "canonical_round_base": 1,
-            "state": "COMPLETED",
-        },
-    )
-    for ordinal in (1, 2):
-        round_id = f"{chat['conversation_id']}:legacy-request:r{ordinal}"
-        canonical_upsert_round(
-            chat,
-            {
-                "round_id": round_id,
-                "conversation_id": chat["conversation_id"],
-                "session_id": chat["session_id"],
-                "message_id": "legacy-message",
-                "request_id": "legacy-request",
-                "round": ordinal,
-                "round_number": ordinal,
-                "ordinal": ordinal,
-                "status": "COMPLETED",
-            },
-        )
-
-    next_request = canonical_upsert_request(
-        chat,
-        {
-            "request_id": "new-request",
-            "conversation_id": chat["conversation_id"],
-            "session_id": chat["session_id"],
-            "message_id": "new-message",
-            "state": "RUNNING",
-        },
-    )
-
-    assert next_request["canonical_round_base"] == 3
+    assert request_record["council_collaboration_mode"] == "SHARED_RESULT_ROOM_WITH_CHAIRMAN"
+    assert request_record["council_peer_review_requested"] is False
+    assert request_record["council_peer_review_status"] == "NOT_REQUESTED_SINGLE_PASS"
+    assert len(snapshots) == 2  # One durable STARTED and one COMPLETED checkpoint.
+    started, completed = snapshots
+    assert len(started["rounds"]) == 1
+    assert started["rounds"][0]["round_id"].endswith(":r1")
+    assert started["rounds"][0]["status"] == "STARTED"
+    assert len(completed["rounds"]) == 1
+    assert completed["rounds"][0]["round_id"] == started["rounds"][0]["round_id"]
+    assert completed["rounds"][0]["status"] == "COMPLETED"
