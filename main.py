@@ -3533,7 +3533,6 @@ def _run_council_chairman(
             user_prompt,
             all_results,
             request_id=request_id,
-            require_independent_context=True,
         )
     except ValueError as exc:
         if str(exc) == "PARTICIPANT_CONTEXT_NOT_ISOLATED":
@@ -3570,7 +3569,7 @@ def _run_council_chairman(
             )
         ),
         "configured_model_candidates": list(selected_models),
-        "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
+        "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
         "provider_schema_mode": (
             "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
             if chair_key == "gemini"
@@ -3724,7 +3723,7 @@ def _run_council_chairman(
             if chair_key == "gemini"
             else "GROQ_JSON_SCHEMA_LOCAL_V3_VALIDATION"
         ),
-        "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
+        "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
         "execution_timeout_seconds": CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
         "max_output_tokens": (
             CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
