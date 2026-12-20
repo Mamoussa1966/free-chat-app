@@ -116,23 +116,23 @@ def _bounded_int_env(name: str, default: int, minimum: int, maximum: int) -> int
     return max(minimum, min(value, maximum))
 
 
-DEFAULT_PROVIDER_TIMEOUT_SECONDS = 25.0
+DEFAULT_PROVIDER_TIMEOUT_SECONDS = 50.0
 # The approved single-model Cloudflare seat needs a longer bounded response window.
 # Keep it below the call_seat() hard maximum and do not add any retry/fallback.
-CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS = 90.0
-DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS = 300.0
+CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS = 180.0
+DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS = 600.0
 REQUEST_TIMEOUT = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 # Bound transport attempts and the full per-seat Free cascade. These are
 # responsiveness guards only; they do not add retries or change model selection.
 CASCADE_MODEL_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 PROVIDER_SEAT_BUDGET_SECONDS = DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS
-DEFAULT_MAX_OUTPUT_TOKENS = 2400
-MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, 128, 4096)
+DEFAULT_MAX_OUTPUT_TOKENS = 4800
+MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, 128, 8192)
 # The dedicated Cloudflare Free seat serves long-form participant analyses.
 # Keep its independent completion cap bounded by the application-wide validated maximum;
 # other providers retain the existing shared MAX_OUTPUT_TOKENS setting.
 CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS = _bounded_int_env(
-    "CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS", 4096, 128, 4096
+    "CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS", 8192, 128, 8192
 )
 
 # DeepSeek V4 defaults to thinking mode when omitted. The council is a fast
@@ -566,8 +566,8 @@ def _setting(names: Iterable[str]) -> Optional[str]:
 def _configured_provider_timeout_seconds() -> Optional[float]:
     """Return a finite per-attempt timeout with a bounded optional override.
 
-    COUNCIL_PROVIDER_TIMEOUT_SECONDS may override the 25-second default only
-    within 1..120 seconds. Missing or malformed values never restore an
+    COUNCIL_PROVIDER_TIMEOUT_SECONDS may override the 50-second default only
+    within 1..180 seconds. Missing or malformed values never restore an
     unbounded network wait.
     """
     raw = _setting(("COUNCIL_PROVIDER_TIMEOUT_SECONDS",))
@@ -577,7 +577,7 @@ def _configured_provider_timeout_seconds() -> Optional[float]:
         seconds = float(str(raw).strip())
     except (TypeError, ValueError):
         return DEFAULT_PROVIDER_TIMEOUT_SECONDS
-    return seconds if 1.0 <= seconds <= 120.0 else DEFAULT_PROVIDER_TIMEOUT_SECONDS
+    return seconds if 1.0 <= seconds <= 180.0 else DEFAULT_PROVIDER_TIMEOUT_SECONDS
 
 
 def get_secret(names: Iterable[str]) -> Optional[str]:
