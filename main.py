@@ -4339,11 +4339,13 @@ def _render_latest_council_chairman(chat: dict) -> None:
 
 PARTICIPANT_SOURCE_GROUNDING_GUARD = """\
 SOURCE AND TECHNICAL-CLAIM DISCIPLINE (application-level; applies to this participant answer):
-- For each material factual or technical claim, provide a traceable source (title, issuing organization, year and direct URL) only when you are genuinely confident that the source exists and supports that specific claim.
+- Evidence is claim-specific. A source reference may support a claim only when you can confidently identify the exact publication title, issuing organization, publication year and direct URL or DOI, and know it is relevant to that specific claim. Naming an organization or handbook alone is not a traceable citation.
+- If any required source detail is uncertain or unavailable, do not guess or manufacture it. Omit the citation and label the claim UNVERIFIED; do not promote a remembered source title into evidence.
 - Never invent or guess citations, URLs, quotations, standards, regulations, measurements, percentages, costs, time intervals, coefficients, formula names or technical terminology.
 - For every numerical value, design limit, time range or equation, state units, scope and assumptions, and provide a reliable source or show a transparent derivation. If neither is available, omit the value or clearly label it UNVERIFIED; do not present it as a measured or typical fact.
 - Use recognized equations only when their form, variables and units are known. Do not create an impressive-looking formula to fill space.
-- Separate documented facts, engineering inference, assumptions and unknowns. Where no source material is available, say "not established from the available sources" and do not imply browsing or independent verification.
+- Separate documented facts, engineering inference, assumptions and unknowns. Explicitly identify claims that are source-referenced but not independently verified. Where no source material is available, say "not established from the available sources" and do not imply browsing or independent verification.
+- Finish with a silent quality audit: every requested item is covered; every number has units and a source or derivation; every citation is complete and claim-specific; no unsupported assertion is phrased as fact; terms are technically meaningful; no corrupted, unrelated or invented text remains.
 - وجود مصدر أو رابط في الإجابة لا يعني أنه تم التحقق منه؛ لا تدّعِ جلب المصادر أو فحصها خارجيًا.
 """.strip()
 

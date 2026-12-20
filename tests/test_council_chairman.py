@@ -131,6 +131,9 @@ def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
     assert "source-1:q03" in prompt
     assert "For source_quality, evidence_quote is one handle from that source" in prompt
     assert "The application resolves handles to their original excerpts" in prompt
+    assert "PROVENANCE BOUNDARY (CRITICAL)" in prompt
+    assert "source_links in the manifest are extracted" in prompt
+    assert "FINAL QUALITY SELF-CHECK" in prompt
 
 
 def test_participant_prompt_grants_domain_analysis_mandate_without_privileged_access():
@@ -147,6 +150,8 @@ def test_participant_prompt_grants_domain_analysis_mandate_without_privileged_ac
     assert "Separate established facts, assumptions, your own deductions" in prompt
     assert "Follow the user's requested language, format and explicit length limit" in prompt
     assert "does not grant browsing, code execution, tool, account or secret access" in prompt
+    assert "professional execution standard" in prompt
+    assert "silently audit coverage" in prompt
 
 
 def test_chairman_prompt_limit_preserves_bounded_sources_beyond_normal_user_limit():
@@ -3822,6 +3827,9 @@ def test_source_grounding_requirements_reach_participants_without_leaking_chairm
     assert "SOURCE AND TECHNICAL-CLAIM DISCIPLINE" in guarded
     assert "Never invent or guess citations" in guarded
     assert "Do not create an impressive-looking formula" in guarded
+    assert "exact publication title" in guarded
+    assert "source-referenced but not independently verified" in guarded
+    assert "silent quality audit" in guarded
     assert "Chairman Requirements" not in guarded
     assert "أنشئ مصفوفة مقارنة" not in guarded
     assert "Chairman Requirements" not in chairman_task
