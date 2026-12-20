@@ -4455,7 +4455,7 @@ def _prompt_requests_source_grounding(prompt: str) -> bool:
     def is_negated(start: int, end: int) -> bool:
         prefix = value[max(0, start - 100):start]
         # A contrastive conjunction starts a new affirmative clause.
-        prefix = re.split(r"(?:\\b(?:but|however|yet)\\b|لكن|بل)", prefix)[-1]
+        prefix = re.split(r"(?:\b(?:but|however|yet)\b|لكن|بل)", prefix)[-1]
         suffix = value[end:end + 80]
         english_negation = re.search(
             r"(?:\b(?:do not|don't|dont|never|no|without|not)\b(?:\s+[^\W_]+){0,5})\s*$",
