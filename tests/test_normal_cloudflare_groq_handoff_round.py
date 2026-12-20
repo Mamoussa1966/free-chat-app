@@ -36,6 +36,7 @@ def _run_round(
     include_groq_attestation=True,
     independent_provider_context=False,
     peer_review_context_by_seat=None,
+    chat_messages=None,
 ):
     seats = _seats()
     calls = []
@@ -127,7 +128,7 @@ def _run_round(
     monkeypatch.setattr(main, "call_seat", fake_call_seat)
     results = main._run_round(
         "Repeat the Cloudflare token from the shared context exactly.",
-        {"messages": []},
+        {"messages": list(chat_messages or [])},
         1,
         {"cloudflare_workers_ai": "test-token", "groq_cloud": "test-token"},
         [],
@@ -327,3 +328,27 @@ def test_stage_b_peer_packets_are_target_specific_and_proven_in_prepared_payload
     cloudflare_receipt = by_seat["cloudflare_workers_ai"]["peer_review_receipt"]
     assert cloudflare_receipt["packet_in_prepared_payload"] == "NOT_PROVEN"
     assert cloudflare_receipt["target_prepared_payload_verified"] is False
+
+
+def test_stage_b_packet_excludes_unrelated_conversation_history(monkeypatch):
+    packets = {
+        "cloudflare_workers_ai": {"prompt": "CURRENT_REQUEST_PEER_PACKET_CF", "receipt": {}},
+        "groq_cloud": {"prompt": "CURRENT_REQUEST_PEER_PACKET_GROQ", "receipt": {}},
+    }
+    stale = "STALE_OTHER_REQUEST_USER_CONTEXT_MUST_NOT_LEAK"
+
+    _, _, contexts = _run_round(
+        monkeypatch,
+        independent_provider_context=True,
+        peer_review_context_by_seat=packets,
+        chat_messages=[{
+            "role": "user",
+            "request_id": "previous-request",
+            "content": stale,
+        }],
+    )
+
+    assert "CURRENT_REQUEST_PEER_PACKET_CF" in dict(contexts)["cloudflare_workers_ai"]
+    assert "CURRENT_REQUEST_PEER_PACKET_GROQ" in dict(contexts)["groq_cloud"]
+    assert stale not in dict(contexts)["cloudflare_workers_ai"]
+    assert stale not in dict(contexts)["groq_cloud"]
