@@ -514,3 +514,73 @@ def test_latest_saved_telemetry_preserves_safe_transport_failure_fields(monkeypa
     assert "Transport HTTP: HTTP 200" in output
     assert "PRIVATE_RAW_PROVIDER_ERROR" not in output
 
+def test_provider_finish_reason_projection_distinguishes_truncation_and_redacts_unknown():
+    import main
+
+    truncated = main._seat_execution_status({
+        "status": "SUCCESS",
+        "classification": "SUCCESS",
+        "provider_finish_reason": "length",
+    })
+    assert truncated["provider_finish_reason"] == "LENGTH"
+    assert truncated["generation_termination_status"] == "TRUNCATED"
+
+    completed = main._seat_execution_status({
+        "status": "SUCCESS",
+        "classification": "SUCCESS",
+        "provider_finish_reason": "stop",
+    })
+    assert completed["provider_finish_reason"] == "STOP"
+    assert completed["generation_termination_status"] == "COMPLETED"
+
+    unknown = main._seat_execution_status({
+        "status": "SUCCESS",
+        "classification": "SUCCESS",
+        "provider_finish_reason": "secret=do-not-render",
+    })
+    assert unknown["provider_finish_reason"] == "OTHER"
+    assert unknown["generation_termination_status"] == "UNCONFIRMED"
+    assert "secret=do-not-render" not in str(unknown)
+
+
+def test_saved_success_with_length_finish_reason_shows_truncation_warning(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    import main
+
+    warnings = []
+    monkeypatch.setattr(main.st, "container", lambda **kwargs: nullcontext())
+    monkeypatch.setattr(main.st, "subheader", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "caption", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "warning", lambda value: warnings.append(str(value)))
+    monkeypatch.setattr(main.st, "info", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "expander", lambda *args, **kwargs: nullcontext())
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda seat: "")
+
+    seat = SimpleNamespace(
+        key="groq_cloud",
+        name="Groq Cloud",
+        label="Groq Cloud",
+    )
+    chat = {
+        "messages": [],
+        "request_records": [{
+            "request_id": "truncated-participant-request",
+            "results": [{
+                "seat": "groq_cloud",
+                "request_id": "truncated-participant-request",
+                "round": 1,
+                "status": "SUCCESS",
+                "classification": "SUCCESS",
+                "provider_finish_reason": "length",
+                "executed_model": "openai/gpt-oss-120b",
+                "model": "openai/gpt-oss-120b",
+                "attempted_models": ["openai/gpt-oss-120b"],
+                "content": "",
+            }],
+        }],
+    }
+
+    main._render_ai_room(chat, seat, {"groq_cloud": ("openai/gpt-oss-120b",)})
+    assert any("الرد غير مكتمل" in value for value in warnings)
+
