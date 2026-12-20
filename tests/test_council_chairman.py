@@ -1399,8 +1399,11 @@ def test_chairman_orchestrator_wires_independent_context_into_round_and_source_g
     end = source.index("def _run_hotfix141_abc_harness", start)
     orchestrator = source[start:end]
     assert "independent_provider_context=True" in orchestrator
-    assert "if enable_council_chairman:" in orchestrator
-    assert 'public_result["participant_context_mode"] = "ISOLATED_PEER_OUTPUTS"' in orchestrator
+    assert "collaboration_enabled = bool(" in orchestrator
+    assert '"INDEPENDENT_FIRST_PASS"' in orchestrator
+    assert '"PEER_REVIEW_REVISION"' in orchestrator
+    assert "_build_peer_review_contexts(" in orchestrator
+    assert "independent_provider_context=True" in orchestrator
     assert "require_independent_context=True" in source
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
     assert "_run_round(\n                        participant_prompt, chat" in orchestrator
