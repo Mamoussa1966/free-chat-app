@@ -116,6 +116,31 @@ def _chairman_flat_json(domain="engineering"):
 
 
 
+def test_source_grounding_detector_respects_negative_and_positive_instructions():
+    assert not main._prompt_requests_source_grounding(
+        "لا تستخدم مصادر خارجية؛ جميع البيانات الحسابية موجودة في السؤال."
+    )
+    assert not main._prompt_requests_source_grounding(
+        "Do not use external sources. No citations or references are needed."
+    )
+    assert main._prompt_requests_source_grounding(
+        "Provide citations and traceable references for every standard."
+    )
+    assert main._prompt_requests_source_grounding(
+        "لا تستخدم مصادر خارجية، لكن أرفق مراجع رسمية لكل معيار تذكره."
+    )
+    negative_only = main._participant_prompt_with_source_grounding(
+        "احسب من البيانات المعطاة فقط.",
+        "لا تستخدم مصادر خارجية؛ جميع البيانات الحسابية موجودة في السؤال.",
+    )
+    assert "SOURCE AND TECHNICAL-CLAIM DISCIPLINE" not in negative_only
+    positive = main._participant_prompt_with_source_grounding(
+        "حلل وقدم مراجع قابلة للتتبع.",
+        "قدم مراجع قابلة للتتبع لكل ادعاء معياري.",
+    )
+    assert "SOURCE AND TECHNICAL-CLAIM DISCIPLINE" in positive
+
+
 def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
     bundle = build_council_chairman_prompt(
         "قارن الإجابتين وحدد مواضع الخطأ.",
@@ -137,6 +162,10 @@ def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
     assert "select exactly ONE best quote handle" in prompt
     assert "Never attach backup, alternative" in prompt
     assert "SOURCE COMPLETION STATUS (CRITICAL)" in prompt
+    assert "SINGLE-PASS SHARED CONTEXT (CRITICAL)" in prompt
+    assert "dispatch order" in prompt
+    assert "Do not treat agreement between context-sharing participants as independent corroboration." in prompt
+    assert "There is no Stage A, Stage B, peer-review revision or second participant call" in prompt
 
 
 def test_chairman_source_manifest_preserves_safe_participant_completion_status():
@@ -640,7 +669,7 @@ def test_groq_chairman_allowlist_contains_only_free_strict_schema_models():
     }
 
 
-def test_chairman_blocks_before_groq_when_participant_context_is_not_isolated(monkeypatch):
+def test_chairman_accepts_single_pass_shared_results_and_keeps_source_attribution(monkeypatch):
     groq = type("Seat", (), {
         "key": "groq_cloud",
         "name": "Groq Cloud",
@@ -651,12 +680,18 @@ def test_chairman_blocks_before_groq_when_participant_context_is_not_isolated(mo
     monkeypatch.setattr(main, "get_seats", lambda: [groq])
     monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
     monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("openai/gpt-oss-20b",))
-    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    def capture_prompt_then_stop(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise TimeoutError("test stopped before any network access")
+
+    monkeypatch.setattr(main, "call_seat", capture_prompt_then_stop)
     sources = [
         _source("gemini", "Gemini", "إجابة أولى."),
         _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
     ]
-    sources[1]["participant_context_mode"] = "SHARED_PROVIDER_CONTEXT"
+    sources[0]["participant_context_mode"] = "SHARED_CONVERSATION_CONTEXT"
+    sources[1]["participant_context_mode"] = "SHARED_PRIOR_RESULTS"
 
     result = main._run_council_chairman(
         "حلل الإجابات.",
@@ -669,9 +704,19 @@ def test_chairman_blocks_before_groq_when_participant_context_is_not_isolated(mo
         {"groq_cloud": ("openai/gpt-oss-20b",)},
         None,
     )
-    assert result["status"] == "BLOCKED_SOURCE_CONTEXT_NOT_ISOLATED"
-    assert result["invocation_count"] == 0
-    assert calls == []
+    assert result["status"] == "FAILED"
+    assert result["classification"] == "TimeoutError"
+    assert result["invocation_count"] == 1
+    assert result["participant_context_mode"] == "REQUEST_SCOPED_SOURCE_MANIFEST"
+    assert len(calls) == 1
+    prompt = calls[0][0][1]
+    assert "إجابة أولى" in prompt and "إجابة ثانية" in prompt
+    assert '"participant_context_mode":"SHARED_CONVERSATION_CONTEXT"' in prompt
+    assert '"participant_context_mode":"SHARED_PRIOR_RESULTS"' in prompt
+    assert [row["participant_context_mode"] for row in result["source_manifest"]] == [
+        "SHARED_CONVERSATION_CONTEXT", "SHARED_PRIOR_RESULTS"
+    ]
+    assert "test stopped before any network access" not in json.dumps(result)
 
 
 def test_chairman_zero_cost_gate_blocks_before_any_provider_call(monkeypatch):
@@ -1400,7 +1445,7 @@ def test_chairman_orchestrator_uses_single_round_and_shared_prior_results():
     assert "collaboration_enabled = False" in orchestrator
     assert "total_rounds = _single_pass_round_count(rounds)" in orchestrator
     assert orchestrator.count("independent_provider_context=False") == 3
-    assert "require_independent_context=True" in source
+    assert "require_independent_context=True" not in source
     checkbox = source[source.index('key=f"council_chairman_enabled_{selection_nonce}"') - 300:
                       source.index('key=f"council_chairman_enabled_{selection_nonce}"') + 500]
     assert "value=True" in checkbox

@@ -410,7 +410,7 @@ def build_council_chairman_prompt(
             "content": cleaned,
         })
 
-    # A council requires independent provider seats, not repeated rounds from one seat.
+    # A council requires distinct participant seats, not repeated responses from one seat.
     if len({item["seat_key"] for item in candidates}) < 2:
         raise ValueError("TWO_DISTINCT_SUCCESSFUL_SEATS_REQUIRED")
 
@@ -446,6 +446,7 @@ def build_council_chairman_prompt(
             "provider": item["provider"],
             "model": item["model"],
             "round": item["round"],
+            "participant_context_mode": item["participant_context_mode"],
             "participant_stage": item["participant_stage"],
             "peer_review_receipt": item["peer_review_receipt"],
             "response_text": content,
@@ -475,7 +476,7 @@ def build_council_chairman_prompt(
     output_template = {
         "domain": "engineering",
         "task_type": "comparative_analysis",
-        "executive_summary": "Concise synthesis of independent participant answers and peer-review revisions.",
+        "executive_summary": "Concise synthesis of successful single-pass participant answers, with shared-context dependencies stated where relevant.",
         "assumptions_and_method": "Explain the comparison method and its limitations.",
         "key_findings": [],
         "comparison_matrix": [],
@@ -552,15 +553,8 @@ def build_council_chairman_prompt(
         "than borrowing a quote from another aspect or participant. Keep unsupported claims out of "
         "the evidence-backed executive summary; describe them as participant assertions or list "
         "them under uncertainties. Do not invent source metadata, citations, quotations or consensus.\n\n"
-        "CHAIRMAN ROLE SCOPE OVERRIDE (CRITICAL): Any user instruction telling a participant not to compare their response with another participant applies only to the participants' independent Stage-A first pass. You are the Chairman, not a participant; you must compare the supplied successful participant source records and their Stage-A/Stage-B versions. Use only the source records included in this manifest and do not claim access to unseen or unrecorded responses. All user requirements against fabricated facts, citations, measurements and quotations, and all uncertainty/missing-evidence rules remain in force.\n\n"
-        "STAGED COUNCIL COLLABORATION (CRITICAL): A participant may have an INDEPENDENT_FIRST_PASS source and a separate PEER_REVIEW_REVISION source. "
-        "These are two versions from the SAME participant, not two independent votes or corroborating providers. "
-        "Compare the review version with that participant's own first-pass answer, identify material corrections and "
-        "retained conclusions, and cite the exact source version used. A peer-review response is derivative: it may "
-        "challenge or improve a claim but does not independently verify an external fact. Count each participant seat "
-        "once when assessing consensus. If a participant has no successful PEER_REVIEW_REVISION source, state that "
-        "peer review was unavailable/not completed; do not infer agreement, acceptance or correction. Peer-source "
-        "receipts identify which Stage-A answers were supplied to the reviewer; NOT_PROVEN is not a delivery PASS.\n\n"
+        "CHAIRMAN ROLE SCOPE OVERRIDE (CRITICAL): You are the Chairman, not a participant. Compare only successful participant responses included in this exact Request's source manifest. Preserve each source ID, provider identity, model identity, response hash and completion status. Do not claim access to any response outside this manifest, and do not infer that every participant saw every other participant's answer. All rules against fabricated facts, citations, measurements and quotations, and all uncertainty/missing-evidence requirements remain in force.\n\n"
+        "SINGLE-PASS SHARED CONTEXT (CRITICAL): Each selected participant is called once in the one canonical Round. Participant context may be cumulative in dispatch order: a later participant can receive an earlier completed result, while an earlier participant cannot receive a later result that did not yet exist. Each source entry includes participant_context_mode as a dispatch-mode label; that label alone is NOT proof that a specific peer response was delivered in that participant's prepared request. Treat source responses as separately attributable records, but do not call them independent answers unless actual per-source delivery evidence establishes independence. Do not treat agreement between context-sharing participants as independent corroboration. Compare the actual saved source texts, identify any borrowing or dependency visible in the text or receipts, and independently recompute technical results from the user's supplied data. There is no Stage A, Stage B, peer-review revision or second participant call in this design.\n\n"
         "SOURCE COMPLETION STATUS (CRITICAL): Each source_manifest entry includes a safe provider_finish_reason. "
         "STOP, END_TURN or STOP_SEQUENCE means the provider reported normal completion. LENGTH, MAX_TOKENS, "
         "MAX_OUTPUT_TOKENS or MAX_COMPLETION_TOKENS means the response was truncated at an output limit. "

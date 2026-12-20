@@ -18,6 +18,8 @@ All successful current-Request participant responses are persisted under the sam
 
 When enabled, the separately selected and currently Free-eligible Chairman engine receives the successful participant outputs from that same Request in one synthesis invocation. It does not trigger another participant round. The Chairman source manifest must distinguish successful sources from failed, missing, truncated, or otherwise unconfirmed responses. HTTP success alone is not proof of a complete answer.
 
+The Chairman receives a separately attributable source entry and response hash for each successful participant. The participant context mode is retained in both the manifest and Chairman prompt. Because same-Request sharing is cumulative in dispatch order, the Chairman must not describe all participant responses as independent or treat agreement as independent corroboration. The context-mode label is a dispatch-mode declaration, not proof that a specific peer response was delivered to a specific participant; only a verified prepared-payload receipt can establish that transfer.
+
 The Chairman is not counted as another participant vote. Missing participant output must be reported as missing, never invented.
 
 ## 3. Cost, quota, and security invariants

@@ -3533,7 +3533,6 @@ def _run_council_chairman(
             user_prompt,
             all_results,
             request_id=request_id,
-            require_independent_context=True,
         )
     except ValueError as exc:
         if str(exc) == "PARTICIPANT_CONTEXT_NOT_ISOLATED":
@@ -3570,7 +3569,7 @@ def _run_council_chairman(
             )
         ),
         "configured_model_candidates": list(selected_models),
-        "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
+        "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
         "provider_schema_mode": (
             "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
             if chair_key == "gemini"
@@ -3724,7 +3723,7 @@ def _run_council_chairman(
             if chair_key == "gemini"
             else "GROQ_JSON_SCHEMA_LOCAL_V3_VALIDATION"
         ),
-        "participant_context_mode": "ISOLATED_PEER_OUTPUTS",
+        "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
         "execution_timeout_seconds": CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
         "max_output_tokens": (
             CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
@@ -4442,7 +4441,7 @@ SOURCE AND TECHNICAL-CLAIM DISCIPLINE (application-level; applies to this partic
 
 
 def _prompt_requests_source_grounding(prompt: str) -> bool:
-    """Detect an explicit source/evidence requirement, including Chairman-only sections."""
+    """Detect affirmative source/evidence requirements without mistaking prohibitions for requests."""
     value = str(prompt or "").casefold()
     markers = (
         "source-grounded", "source grounded", "source attribution",
@@ -4452,7 +4451,38 @@ def _prompt_requests_source_grounding(prompt: str) -> bool:
         "أدلة", "الدليل", "اقتباس", "اقتباسات", "غير مثبت",
         "تحقق مستقل", "المصادر المتاحة",
     )
-    return any(marker in value for marker in markers)
+
+    def is_negated(start: int, end: int) -> bool:
+        prefix = value[max(0, start - 100):start]
+        # A contrastive conjunction starts a new affirmative clause.
+        prefix = re.split(r"(?:\b(?:but|however|yet)\b|لكن|بل)", prefix)[-1]
+        suffix = value[end:end + 80]
+        english_negation = re.search(
+            r"(?:\b(?:do not|don't|dont|never|no|without|not)\b(?:\s+[^\W_]+){0,5})\s*$",
+            prefix,
+            flags=re.IGNORECASE,
+        )
+        arabic_negation = re.search(
+            r"(?:\b(?:لا|لن|ليس|ليست|بدون|دون)\b(?:\s+[^\W_]+){0,5})\s*$",
+            prefix,
+        )
+        negative_predicate = re.match(
+            r"\s*(?:(?:is|are|was|were)\s+)?(?:not required|not needed|unnecessary|not applicable|غير مطلوب|غير مطلوبة|غير ضروري|غير ضرورية|ليس مطلوبًا|ليست مطلوبة)",
+            suffix,
+        )
+        return bool(english_negation or arabic_negation or negative_predicate)
+
+    for marker in markers:
+        offset = 0
+        while True:
+            start = value.find(marker, offset)
+            if start < 0:
+                break
+            end = start + len(marker)
+            if not is_negated(start, end):
+                return True
+            offset = end
+    return False
 
 
 def _participant_prompt_with_source_grounding(task_prompt: str, original_prompt: str) -> str:
