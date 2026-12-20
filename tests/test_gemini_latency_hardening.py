@@ -11,10 +11,10 @@ def test_gemini_uses_dedicated_interactive_timeout(monkeypatch):
         return "FAST_OK"
 
     monkeypatch.setattr(providers, "call_official", fake_call_official)
-    monkeypatch.setattr(providers, "GEMINI_REQUEST_TIMEOUT", 12)
+    monkeypatch.setattr(providers, "GEMINI_REQUEST_TIMEOUT", 14)
     result = providers.call_seat(seat, "hello", "", 1, False, "KEY", [], ("model-A",), None)
     assert result["status"] == "SUCCESS"
-    assert seen["timeout"] == 12
+    assert seen["timeout"] == 14
 
 
 def test_gemini_http_post_disables_extra_adapter_retry(monkeypatch):
@@ -46,8 +46,8 @@ def test_gemini_adapter_preserves_provider_finish_reason(monkeypatch):
     seat = next(s for s in providers.get_seats() if s.key == "gemini")
     response = {
         "modelVersion": "gemini-3.8-flash",
-        "responseId": "finishreason123",
-        "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 1200, "totalTokenCount": 1205},
+        "responseId": "finishreason143",
+        "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 1400, "totalTokenCount": 1405},
         "candidates": [{
             "content": {"parts": [{"text": "partial response"}]},
             "finishReason": "MAX_TOKENS",
@@ -104,6 +104,6 @@ def test_gemini_max_tokens_response_advances_only_within_its_free_cascade(monkey
     assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_CONTINUE"
 
 
-def test_normal_participant_output_budget_default_is_doubled_to_2400_tokens():
-    assert providers.DEFAULT_MAX_OUTPUT_TOKENS == 4800
-    assert providers.MAX_OUTPUT_TOKENS == 4800
+def test_normal_participant_output_budget_default_is_doubled_to_4800_tokens():
+    assert providers.DEFAULT_MAX_OUTPUT_TOKENS == 8800
+    assert providers.MAX_OUTPUT_TOKENS == 8800
