@@ -333,3 +333,7 @@ def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(
     assert stage_b_completed["rounds"][0]["status"] == "COMPLETED"
     assert stage_b_completed["rounds"][1]["round_id"] == stage_b_round_id
     assert stage_b_completed["rounds"][1]["status"] == "COMPLETED"
+
+    # The next Request must start after both canonical Rounds of this Request,
+    # not after its first-round base only.
+    assert main._authoritative_round_base(chat) == 3
