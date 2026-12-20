@@ -5923,6 +5923,7 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                     if str(model).strip()
                 ],
                 "executed_model": str(result.get("executed_model") or result.get("model") or "").strip(),
+                "provider_finish_reason": _safe_provider_completion_status(result)["provider_finish_reason"],
                 "attempt_telemetry": _safe_saved_attempt_telemetry(result),
                 "context_handoff_receipts": saved_receipts,
                 "context_handoff_receipt_missing": context_handoff_receipt_missing,
@@ -6463,6 +6464,7 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                 latest_status["attempt_telemetry"]
                 or latest_status["context_handoff_receipts"]
                 or latest_status["context_handoff_receipt_missing"]
+                or latest_status["provider_finish_reason"] != "NOT_REPORTED"
             )
             with st.expander("تفاصيل آخر تنفيذ", expanded=diagnostics_available):
                 if latest_status["reason"]:
