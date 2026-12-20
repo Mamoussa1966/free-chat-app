@@ -30,3 +30,49 @@ def test_provider_health_uses_existing_configuration_only():
     rows = provider_health_snapshot([S()], {"gemini": "configured"}, {"gemini": ("model-a",)})
     assert rows[0]["status"] == "READY"
     assert rows[0]["free_models"] == 1
+
+
+def test_staged_synthesis_counts_unique_participants_not_two_versions_as_two_seats():
+    result = synthesize_council_results([
+        {
+            "status": "SUCCESS",
+            "seat": "groq_cloud",
+            "name": "Groq Cloud",
+            "participant_stage": "INDEPENDENT_FIRST_PASS",
+            "request_id": "r-staged",
+            "round": 1,
+            "content": "original",
+        },
+        {
+            "status": "SUCCESS",
+            "seat": "groq_cloud",
+            "name": "Groq Cloud",
+            "participant_stage": "PEER_REVIEW_REVISION",
+            "request_id": "r-staged",
+            "round": 2,
+            "content": "revision",
+        },
+        {
+            "status": "SUCCESS",
+            "seat": "cloudflare_workers_ai",
+            "name": "Cloudflare Workers AI",
+            "participant_stage": "INDEPENDENT_FIRST_PASS",
+            "request_id": "r-staged",
+            "round": 1,
+            "content": "original",
+        },
+        {
+            "status": "SUCCESS",
+            "seat": "cloudflare_workers_ai",
+            "name": "Cloudflare Workers AI",
+            "participant_stage": "PEER_REVIEW_REVISION",
+            "request_id": "r-staged",
+            "round": 2,
+            "content": "revision",
+        },
+    ])
+
+    assert result["successful_seats"] == 2
+    assert result["successful_result_versions"] == 4
+    assert result["successful_seat_keys"] == ["groq_cloud", "cloudflare_workers_ai"]
+    assert result["successful_stages"] == ["INDEPENDENT_FIRST_PASS", "PEER_REVIEW_REVISION"]
