@@ -307,3 +307,29 @@ def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(
         "groq_cloud",
     ]
     assert len(snapshots) == 4  # Durable STARTED and COMPLETED checkpoints for both stages
+
+    # Stage B is a new canonical Round in the same Request. It must not reopen
+    # Stage A's terminal Round; Supabase's append-only lifecycle trigger rejects
+    # a COMPLETED -> STARTED transition for an existing round_id.
+    stage_a_started, stage_a_completed, stage_b_started, stage_b_completed = snapshots
+    assert len(stage_a_started["rounds"]) == 1
+    stage_a_round_id = stage_a_started["rounds"][0]["round_id"]
+    assert stage_a_round_id.endswith(":r1")
+    assert stage_a_started["rounds"][0]["status"] == "STARTED"
+
+    assert len(stage_a_completed["rounds"]) == 1
+    assert stage_a_completed["rounds"][0]["round_id"] == stage_a_round_id
+    assert stage_a_completed["rounds"][0]["status"] == "COMPLETED"
+
+    assert len(stage_b_started["rounds"]) == 2
+    assert stage_b_started["rounds"][0]["round_id"] == stage_a_round_id
+    assert stage_b_started["rounds"][0]["status"] == "COMPLETED"
+    stage_b_round_id = stage_b_started["rounds"][1]["round_id"]
+    assert stage_b_round_id.endswith(":r2")
+    assert stage_b_round_id != stage_a_round_id
+    assert stage_b_started["rounds"][1]["status"] == "STARTED"
+
+    assert len(stage_b_completed["rounds"]) == 2
+    assert stage_b_completed["rounds"][0]["status"] == "COMPLETED"
+    assert stage_b_completed["rounds"][1]["round_id"] == stage_b_round_id
+    assert stage_b_completed["rounds"][1]["status"] == "COMPLETED"
