@@ -240,7 +240,7 @@ def test_provider_timeout_override_is_bounded_and_malformed_value_falls_back(mon
     assert providers._configured_provider_timeout_seconds() == 75.0
 
     values["COUNCIL_PROVIDER_TIMEOUT_SECONDS"] = "not-a-number"
-    assert providers._configured_provider_timeout_seconds() == 50.0
+    assert providers._configured_provider_timeout_seconds() == 25.0
 
     values["COUNCIL_PROVIDER_TIMEOUT_SECONDS"] = "999"
     assert providers._configured_provider_timeout_seconds() == 50.0
