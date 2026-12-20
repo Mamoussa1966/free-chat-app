@@ -478,6 +478,7 @@ def test_list_ids_without_limit_reads_more_than_500_owner_conversations(fake_ses
         "0",
         str(SUPABASE_CONVERSATION_LIST_PAGE_SIZE),
         str(SUPABASE_CONVERSATION_LIST_PAGE_SIZE * 2),
+        str(total),
     ]
     assert all(
         page["params"]["owner_id"] == f"eq.{OWNER_A.subject}"
