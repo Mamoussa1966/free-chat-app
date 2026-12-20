@@ -6,7 +6,6 @@ acknowledgement recorder; no Supabase or provider endpoint is contacted.
 from __future__ import annotations
 
 import copy
-import hashlib
 
 import pytest
 
