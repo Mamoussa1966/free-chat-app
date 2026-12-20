@@ -3810,10 +3810,10 @@ def test_groq_chairman_stops_free_cascade_on_http_413_rate_limit_code(monkeypatc
 def test_source_grounding_requirements_reach_participants_without_leaking_chairman_directives():
     task = "قارن حلول تآكل السواحل من منظور هندسي."
     private = (
-        "Chairman Requirements — Strict Source-Grounded Review\\n"
+        "Chairman Requirements — Strict Source-Grounded Review\n"
         "أنشئ مصفوفة مقارنة من أربعة محاور، واربط الادعاءات بالمصادر والاقتباسات."
     )
-    raw_prompt = task + "\\n\\n" + private
+    raw_prompt = task + "\n\n" + private
     participant_task, chairman_task = split_council_prompt(raw_prompt)
 
     guarded = main._participant_prompt_with_source_grounding(participant_task, raw_prompt)
