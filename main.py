@@ -107,11 +107,11 @@ MAX_VOICE_BYTES = 8 * 1024 * 1024
 MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
-DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
+DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 300.0
 # Chairman runs after participant execution and owns a finite, separate budget.
 # Gemini may advance only through the verified Free model allowlist; no same-model
 # transport retry, paid fallback, or Local Engine fallback is permitted.
-CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 900.0
+CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 180.0
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
@@ -119,9 +119,9 @@ MAX_PROMPT_CHARS = 20_000
 def _configured_execution_timeout_seconds() -> float:
     """Return a finite whole-request deadline with a bounded optional override.
 
-    COUNCIL_EXECUTION_TIMEOUT_SECONDS is treated as the prior bounded
-    request timeout and doubled, up to 600 seconds. Missing or malformed
-    values use the new 600-second default; the request remains finite.
+    COUNCIL_EXECUTION_TIMEOUT_SECONDS may override the 300-second default
+    within 15..300 seconds. Missing or malformed values never restore an
+    unbounded Streamlit request.
     """
     raw = get_secret(("COUNCIL_EXECUTION_TIMEOUT_SECONDS",))
     if raw is None:
@@ -131,7 +131,7 @@ def _configured_execution_timeout_seconds() -> float:
     except (TypeError, ValueError):
         return DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
     return (
-        min(600.0, seconds * 2.0)
+        seconds
         if 15.0 <= seconds <= 300.0
         else DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
     )
