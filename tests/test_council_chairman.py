@@ -3914,10 +3914,10 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
 
     # The pre-send page pass must not render a stale prior Request while Send
     # is about to synchronously execute a new Request later in this script.
-    assert (
-        "if not send_clicked:\\n"
-        "        _render_latest_council_chairman(chat)"
-    ) in run_app
+    pre_send_render = run_app.index("_render_latest_council_chairman(chat)")
+    pre_send_guard = run_app.rfind("if not send_clicked:", 0, pre_send_render)
+    assert pre_send_guard >= 0
+    assert pre_send_guard < pre_send_render
 
     # Once _run_council has returned, its final RequestRecord contains the
     # Chairman status/report. Render it in this same submission run.
@@ -3946,3 +3946,12 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
         "_render_latest_council_chairman(chat)", duplicate_guard
     )
     assert duplicate_guard < duplicate_render < duplicate_warning
+
+    # When the orchestrator explicitly requested Chairman but did not persist
+    # an outcome, the UI must show the Request/peer-review state, not silently
+    # hide the Chairman panel.
+    render_start = source.index("def _render_latest_council_chairman(")
+    render_end = source.index("\ndef _run_council(", render_start)
+    chairman_renderer = source[render_start:render_end]
+    assert 'if latest.get("council_chairman_requested") is True:' in chairman_renderer
+    assert "تم طلب تحكيم رئيس المجلس، لكن لم يُسجَّل ناتج Chairman" in chairman_renderer
