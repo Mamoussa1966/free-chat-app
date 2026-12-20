@@ -4568,7 +4568,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # deadline cannot starve synthesis at the end of the Request.
                 chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
                 chairman_result = _run_council_chairman(
-                    chairman_prompt,
+                    user_prompt,
                     all_results,
                     request_id,
                     round_no,
