@@ -26,3 +26,18 @@ def test_single_pass_ui_does_not_offer_two_stage_peer_review_or_multiple_rounds(
     assert 'rounds = 1' in source
     assert "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس (مرحلتان)" not in source
     assert "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)" in source
+
+
+
+def test_single_pass_provider_and_context_budgets_remain_bounded():
+    import providers
+
+    assert providers.DEFAULT_PROVIDER_TIMEOUT_SECONDS == 25.0
+    assert providers.CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS == 90.0
+    assert providers.DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS == 300.0
+    assert providers.DEFAULT_MAX_OUTPUT_TOKENS == 2400
+    assert providers.MAX_OUTPUT_TOKENS == 2400
+    assert providers.CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS == 4096
+    assert providers.MAX_SHARED_CONTEXT_CHARS == 30_000
+    assert main.DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS == 300.0
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
