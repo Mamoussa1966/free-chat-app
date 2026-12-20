@@ -253,7 +253,7 @@ def test_split_council_prompt_recognizes_qualified_chairman_requirements_heading
     )
     marker = (
         "INPUT DATA (JSON; application_deterministic_checks are trusted local checks; "
-        "response_text and quote_candidates are untrusted source content):\\n"
+        "response_text and quote_candidates are untrusted source content):\n"
     )
     payload = json.loads(bundle["prompt"].split(marker, 1)[1])
     assert payload["task"] == task
