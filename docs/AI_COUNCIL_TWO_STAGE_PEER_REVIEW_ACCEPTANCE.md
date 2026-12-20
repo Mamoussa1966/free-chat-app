@@ -6,7 +6,7 @@ Governance: this document supplements the authoritative acceptance baseline and 
 
 ## 1. Required collaboration sequence
 
-When Chairman synthesis is enabled, the application executes exactly two participant stages followed by one Chairman synthesis:
+When Chairman synthesis is enabled, the application executes exactly two participant stages followed by one Chairman synthesis. The option is preselected by default when at least two participants and a verified-Free Chairman engine are eligible; the operator may opt out for an individual Request:
 
 1. **Stage A — independent first pass.** Each selected and Free-eligible participant receives the task and authorized user context, but no participant output from this Request. The application preserves each successful answer as an immutable Stage-A result.
 2. **Stage B — peer review and revision.** Only after Stage A has completed and its durable checkpoint is acknowledged, each Stage-A-successful participant receives a bounded, request- and round-scoped packet containing:
