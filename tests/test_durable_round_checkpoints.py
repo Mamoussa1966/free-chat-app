@@ -307,3 +307,108 @@ def test_chairman_request_runs_independent_stage_then_peer_review_then_chairman(
         "groq_cloud",
     ]
     assert len(snapshots) == 4  # Durable STARTED and COMPLETED checkpoints for both stages
+
+    # Stage B is a new canonical Round in the same Request. It must not reopen
+    # Stage A's terminal Round; Supabase's append-only lifecycle trigger rejects
+    # a COMPLETED -> STARTED transition for an existing round_id.
+    stage_a_started, stage_a_completed, stage_b_started, stage_b_completed = snapshots
+    assert len(stage_a_started["rounds"]) == 1
+    stage_a_round_id = stage_a_started["rounds"][0]["round_id"]
+    assert stage_a_round_id.endswith(":r1")
+    assert stage_a_started["rounds"][0]["status"] == "STARTED"
+
+    assert len(stage_a_completed["rounds"]) == 1
+    assert stage_a_completed["rounds"][0]["round_id"] == stage_a_round_id
+    assert stage_a_completed["rounds"][0]["status"] == "COMPLETED"
+
+    assert len(stage_b_started["rounds"]) == 2
+    assert stage_b_started["rounds"][0]["round_id"] == stage_a_round_id
+    assert stage_b_started["rounds"][0]["status"] == "COMPLETED"
+    stage_b_round_id = stage_b_started["rounds"][1]["round_id"]
+    assert stage_b_round_id.endswith(":r2")
+    assert stage_b_round_id != stage_a_round_id
+    assert stage_b_started["rounds"][1]["status"] == "STARTED"
+
+    assert len(stage_b_completed["rounds"]) == 2
+    assert stage_b_completed["rounds"][0]["status"] == "COMPLETED"
+    assert stage_b_completed["rounds"][1]["round_id"] == stage_b_round_id
+    assert stage_b_completed["rounds"][1]["status"] == "COMPLETED"
+
+    # The next Request must start after both canonical Rounds of this Request,
+    # not after its first-round base only.
+    assert main._authoritative_round_base(chat) == 3
+
+def test_canonical_request_fallback_allocator_advances_after_all_executed_rounds():
+    from conversation_store import canonical_upsert_request
+
+    chat = _chat()
+    canonical_upsert_request(
+        chat,
+        {
+            "request_id": "request-1",
+            "conversation_id": chat["conversation_id"],
+            "session_id": chat["session_id"],
+            "message_id": "message-1",
+            "canonical_round_base": 1,
+            "rounds_executed": 2,
+            "state": "COMPLETED",
+        },
+    )
+
+    second = canonical_upsert_request(
+        chat,
+        {
+            "request_id": "request-2",
+            "conversation_id": chat["conversation_id"],
+            "session_id": chat["session_id"],
+            "message_id": "message-2",
+            "state": "RUNNING",
+        },
+    )
+
+    assert second["canonical_round_base"] == 3
+
+def test_canonical_request_fallback_allocator_uses_legacy_round_rows_without_counter():
+    from conversation_store import canonical_upsert_request, canonical_upsert_round
+
+    chat = _chat()
+    canonical_upsert_request(
+        chat,
+        {
+            "request_id": "legacy-request",
+            "conversation_id": chat["conversation_id"],
+            "session_id": chat["session_id"],
+            "message_id": "legacy-message",
+            "canonical_round_base": 1,
+            "state": "COMPLETED",
+        },
+    )
+    for ordinal in (1, 2):
+        round_id = f"{chat['conversation_id']}:legacy-request:r{ordinal}"
+        canonical_upsert_round(
+            chat,
+            {
+                "round_id": round_id,
+                "conversation_id": chat["conversation_id"],
+                "session_id": chat["session_id"],
+                "message_id": "legacy-message",
+                "request_id": "legacy-request",
+                "round": ordinal,
+                "round_number": ordinal,
+                "ordinal": ordinal,
+                "status": "COMPLETED",
+            },
+        )
+
+    next_request = canonical_upsert_request(
+        chat,
+        {
+            "request_id": "new-request",
+            "conversation_id": chat["conversation_id"],
+            "session_id": chat["session_id"],
+            "message_id": "new-message",
+            "state": "RUNNING",
+        },
+    )
+
+    assert next_request["canonical_round_base"] == 3

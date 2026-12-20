@@ -950,32 +950,35 @@ def canonical_upsert_request(chat: dict, request: dict, session_state=None) -> d
         except (TypeError, ValueError):
             supplied_base = 0
         if supplied_base <= 0 and not defer_round_allocation:
-            request_ordinals = []
+            # A Request reserves its first conversation-global Round ordinal,
+            # but a multi-Round Request consumes every ordinal it actually ran.
+            # Merge both durable Request counters and existing Round rows: older
+            # snapshots may not have rounds_executed even though their Round
+            # ledger already records more than one Round.
+            used_ordinals: list[int] = []
             for prior in rec.get("requests", []):
                 if not isinstance(prior, dict) or not str(prior.get("request_id") or "").strip():
                     continue
                 try:
-                    n = int(prior.get("canonical_round_base") or 0)
+                    base = int(prior.get("canonical_round_base") or 0)
+                    executed_rounds = int(prior.get("rounds_executed") or 0)
                 except (TypeError, ValueError):
-                    n = 0
-                if n > 0:
-                    request_ordinals.append(n)
-            if request_ordinals:
-                row["canonical_round_base"] = max(request_ordinals) + 1
-            else:
-                round_ordinals = []
-                for prior_round in rec.get("rounds", []):
-                    if not isinstance(prior_round, dict):
+                    base = 0
+                    executed_rounds = 0
+                if base > 0:
+                    used_ordinals.append(base + max(1, executed_rounds) - 1)
+            for prior_round in rec.get("rounds", []):
+                if not isinstance(prior_round, dict):
+                    continue
+                for key in ("ordinal", "round_number", "round", "round_no", "canonical_round_base"):
+                    try:
+                        ordinal = int(prior_round.get(key) or 0)
+                    except (TypeError, ValueError):
                         continue
-                    for key in ("canonical_round_base", "round_number", "round", "ordinal"):
-                        try:
-                            n = int(prior_round.get(key) or 0)
-                        except (TypeError, ValueError):
-                            continue
-                        if n > 0:
-                            round_ordinals.append(n)
-                            break
-                row["canonical_round_base"] = max(round_ordinals, default=0) + 1
+                    if ordinal > 0:
+                        used_ordinals.append(ordinal)
+                        break
+            row["canonical_round_base"] = max(used_ordinals, default=0) + 1
         if row.get("canonical_request_ordinal") in (None, ""):
             row["canonical_request_ordinal"] = len([x for x in rec.get("requests", []) if isinstance(x, dict) and str(x.get("request_id") or "")]) + 1
         row.setdefault("canonical_round_allocation_contract", "V26.3.21-REQUEST-CREATION-MONOTONIC-ROUND/v1")

@@ -119,9 +119,11 @@ def begin_round(chat: dict[str, Any], message_id: str, request_id: str, round_no
     round_no = int(round_no)
     if round_no < 1:
         raise ValueError("canonical round number must be >= 1")
-    # Request creation owns the conversation-global canonical round ordinal.
-    # The caller may still pass the legacy per-request round number (normally 1),
-    # but the canonical RoundRecord must use the already-allocated Request ordinal.
+    # Request creation allocates the first conversation-global round ordinal.
+    # The orchestrator passes the already-global ordinal for later rounds of the
+    # same Request (for example base, base+1 for Stage A and Stage B). Preserve
+    # legacy callers that still pass a per-request round number by flooring it
+    # at the Request's allocated base; never collapse later rounds back to base.
     canonical_ordinal = round_no
     record = chat.get("conversation_record") if isinstance(chat.get("conversation_record"), dict) else {}
     req = next((x for x in record.get("requests", []) if isinstance(x, dict) and str(x.get("request_id") or "") == str(request_id)), None)
@@ -131,7 +133,7 @@ def begin_round(chat: dict[str, Any], message_id: str, request_id: str, round_no
         except (TypeError, ValueError):
             allocated = 0
         if allocated > 0:
-            canonical_ordinal = allocated
+            canonical_ordinal = max(canonical_ordinal, allocated)
     round_id = f"{chat['conversation_id']}:{request_id}:r{int(canonical_ordinal)}"
     row = {
         "round_id": round_id,

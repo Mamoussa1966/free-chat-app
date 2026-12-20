@@ -3188,55 +3188,55 @@ def _request_record(chat: dict, request_id: str) -> dict | None:
 
 
 def _authoritative_round_base(chat: dict) -> int:
-    """Return the next Round ordinal from the canonical Round ledger.
+    """Return the next unused conversation-global Round ordinal.
 
-    Request creation itself owns and persists ``canonical_round_base``. This
-    helper is used by the orchestrator only as a fallback for a Request record
-    that has not yet carried that immutable value; therefore it must not count
-    the current Request as an already-created Round.
+    A Request reserves its first ordinal at creation. If it executes multiple
+    Rounds, the next Request must start after the last executed Round, not just
+    after the previous Request's first-round base.
     """
-    # HOTFIX161/162: allocation is owned by Request creation, not by round
-    # completion order. Prefer already-created canonical Request ordinals, then
-    # the compatibility request ledger, and use Round records only as a legacy
-    # migration fallback. Provider results/UI counters are never consulted.
     record = chat.get("conversation_record") if isinstance(chat.get("conversation_record"), dict) else {}
-    requests = record.get("requests", []) if isinstance(record.get("requests"), list) else []
-    numbers = []
-    for row in requests:
-        if not isinstance(row, dict):
-            continue
-        try:
-            number = int(row.get("canonical_round_base") or 0)
-        except (TypeError, ValueError):
-            number = 0
-        if number > 0:
-            numbers.append(number)
-    if not numbers:
-        for row in chat.get("request_records", []) if isinstance(chat.get("request_records"), list) else []:
-            if not isinstance(row, dict):
-                continue
-            try:
-                number = int(row.get("canonical_round_base") or 0)
-            except (TypeError, ValueError):
-                number = 0
-            if number > 0:
-                numbers.append(number)
-    if numbers:
-        return max(numbers) + 1
-    rows = record.get("rounds", []) if isinstance(record.get("rounds"), list) else []
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        for key in ("round_number", "round", "ordinal"):
-            try:
-                number = int(row.get(key))
-            except (TypeError, ValueError):
-                continue
-            if number > 0:
-                numbers.append(number)
-                break
-    return max(numbers, default=0) + 1
+    used_ordinals: list[int] = []
 
+    rounds = record.get("rounds", []) if isinstance(record.get("rounds"), list) else []
+    for row in rounds:
+        if not isinstance(row, dict):
+            continue
+        for key in ("ordinal", "round_number", "round", "round_no"):
+            try:
+                ordinal = int(row.get(key) or 0)
+            except (TypeError, ValueError):
+                continue
+            if ordinal > 0:
+                used_ordinals.append(ordinal)
+                break
+
+    def include_request_last_ordinal(row: dict) -> None:
+        try:
+            base = int(row.get("canonical_round_base") or 0)
+        except (TypeError, ValueError):
+            base = 0
+        if base <= 0:
+            return
+        try:
+            executed_rounds = int(row.get("rounds_executed") or 0)
+        except (TypeError, ValueError):
+            executed_rounds = 0
+        # The Request's allocated first Round ordinal is reserved even when
+        # execution failed before a Round record could be created.
+        used_ordinals.append(base + max(1, executed_rounds) - 1)
+
+    requests = record.get("requests", []) if isinstance(record.get("requests"), list) else []
+    for row in requests:
+        if isinstance(row, dict):
+            include_request_last_ordinal(row)
+
+    # Compatibility-only chats may not yet contain canonical Request records.
+    request_records = chat.get("request_records", [])
+    for row in request_records if isinstance(request_records, list) else []:
+        if isinstance(row, dict):
+            include_request_last_ordinal(row)
+
+    return max(used_ordinals, default=0) + 1
 
 def _durable_round_checkpoint(
     chat: dict,
@@ -3972,6 +3972,24 @@ def _render_latest_council_chairman(chat: dict) -> None:
     synthesis = synthesis if isinstance(synthesis, dict) else {}
     chairman = synthesis.get("chairman")
     if not isinstance(chairman, dict):
+        if latest.get("council_chairman_requested") is True:
+            with st.container(border=True, key="chairman-report"):
+                st.subheader("🧠 الخلاصة النهائية لرئيس المجلس")
+                st.warning(
+                    "تم طلب تحكيم رئيس المجلس، لكن لم يُسجَّل ناتج Chairman لهذا الطلب. "
+                    "هذه ليست نتيجة ناجحة ولا دليلًا كافيًا على أن المزوّد رفض الطلب."
+                )
+                st.caption(
+                    f"Request: {str(latest.get('request_id') or '')} · "
+                    f"حالة الطلب: {str(latest.get('state') or 'UNKNOWN')} · "
+                    f"المحرك المطلوب: {str(latest.get('council_chairman_seat_key') or 'غير محدد')}"
+                )
+                st.caption(
+                    "منهج المجلس: "
+                    + str(latest.get("council_collaboration_mode") or "NOT_RECORDED")
+                    + " · حالة مراجعة الأقران: "
+                    + str(latest.get("council_peer_review_status") or "NOT_RECORDED")
+                )
         return
 
     status = str(chairman.get("status") or "UNKNOWN").upper()
@@ -10270,7 +10288,10 @@ def run_app() -> None:
         chat, model_candidates, credentials, selected_provider_keys,
         require_two_provider_test,
     )
-    _render_latest_council_chairman(chat)
+    # A Send rerun executes the Request later in this script. Rendering here would
+    # show only the previous Request; render the new Chairman result after dispatch.
+    if not send_clicked:
+        _render_latest_council_chairman(chat)
 
     prompt = ""
     attachments: list[dict] = []
@@ -10450,9 +10471,11 @@ def run_app() -> None:
         # before _run_council(), so it cannot create a second provider run.
         with _REQUEST_GATE_LOCK:
             if fingerprint in chat.get("request_ids", []):
+                _render_latest_council_chairman(chat)
                 st.warning("تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة.")
                 return
             if fingerprint in _ACTIVE_REQUEST_FINGERPRINTS:
+                _render_latest_council_chairman(chat)
                 st.warning("تم تجاهل طلب مكرر قيد التنفيذ بالفعل.")
                 return
             _ACTIVE_REQUEST_FINGERPRINTS.add(fingerprint)
@@ -10544,6 +10567,10 @@ def run_app() -> None:
                     chairman_seat_key=chairman_seat_key,
                 )
         st.session_state.last_results = [_public_result(r) for r in results]
+        # _run_council has now finalized the RequestRecord and attached the optional
+        # Chairman report. Render it in this same Send run instead of waiting for a
+        # later interaction or a duplicate-submit rerun.
+        _render_latest_council_chairman(chat)
         # V24 authoritative ledgers derive only from application-owned runtime results.
         ensure_store(chat); touch(chat)
         for rr in list(results or []):

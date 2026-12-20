@@ -3907,3 +3907,51 @@ def test_groq_chairman_rate_limit_guidance_preserves_no_fallback_policy():
         "seat_key": "gemini",
         "classification": "RATE_LIMITED",
     }) == ""
+
+def test_chairman_summary_is_rendered_after_the_send_request_finishes():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app()"):]
+
+    # The pre-send page pass must not render a stale prior Request while Send
+    # is about to synchronously execute a new Request later in this script.
+    pre_send_render = run_app.index("_render_latest_council_chairman(chat)")
+    pre_send_guard = run_app.rfind("if not send_clicked:", 0, pre_send_render)
+    assert pre_send_guard >= 0
+    assert pre_send_guard < pre_send_render
+
+    # Once _run_council has returned, its final RequestRecord contains the
+    # Chairman status/report. Render it in this same submission run.
+    completed_results = run_app.index(
+        "st.session_state.last_results = [_public_result(r) for r in results]"
+    )
+    chairman_render = run_app.index(
+        "_render_latest_council_chairman(chat)", completed_results
+    )
+    durable_projection = run_app.index(
+        "# V24 authoritative ledgers derive only from application-owned runtime results.",
+        completed_results,
+    )
+    assert completed_results < chairman_render < durable_projection
+
+    # A duplicate-submit early return still displays the already-saved report;
+    # the duplicate guard itself never re-dispatches providers.
+    duplicate_guard = run_app.index(
+        'if fingerprint in chat.get("request_ids", []):'
+    )
+    duplicate_warning = run_app.index(
+        'st.warning("تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة.")',
+        duplicate_guard,
+    )
+    duplicate_render = run_app.index(
+        "_render_latest_council_chairman(chat)", duplicate_guard
+    )
+    assert duplicate_guard < duplicate_render < duplicate_warning
+
+    # When the orchestrator explicitly requested Chairman but did not persist
+    # an outcome, the UI must show the Request/peer-review state, not silently
+    # hide the Chairman panel.
+    render_start = source.index("def _render_latest_council_chairman(")
+    render_end = source.index("\ndef _run_council(", render_start)
+    chairman_renderer = source[render_start:render_end]
+    assert 'if latest.get("council_chairman_requested") is True:' in chairman_renderer
+    assert "تم طلب تحكيم رئيس المجلس، لكن لم يُسجَّل ناتج Chairman" in chairman_renderer
