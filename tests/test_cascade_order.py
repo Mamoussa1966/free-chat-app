@@ -28,7 +28,7 @@ def test_opt_in_provider_timeout_applies_and_timeout_advances_cascade(monkeypatc
     monkeypatch.setattr(providers, 'call_official', fake_call_official)
     result = call_seat(seat, 'x', '', 1, False, 'k', [], ('m1', 'm2'), None)
 
-    assert seen == [('m1', 24.0), ('m2', 24.0)]
+    assert seen == [('m1', 12.0), ('m2', 12.0)]
     assert result['status'] == 'SUCCESS'
     assert result['attempted_models'] == ['m1', 'm2']
     assert result['executed_model'] == 'm2'
