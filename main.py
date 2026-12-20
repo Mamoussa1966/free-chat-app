@@ -4943,6 +4943,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 result["participant_context_mode"] = (
                     "INDEPENDENT_FIRST_PASS" if participant_stage == "INDEPENDENT_FIRST_PASS" else
                     "REQUEST_SCOPED_PEER_REVIEW" if participant_stage == "PEER_REVIEW_REVISION" else
+                    "ISOLATED_PEER_OUTPUTS" if enable_council_chairman else
                     "NORMAL_SHARED_CONTEXT"
                 )
                 seat_key = str(result.get("seat") or "")
