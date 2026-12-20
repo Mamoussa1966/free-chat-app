@@ -183,6 +183,11 @@ def test_linux_process_start_time_fails_closed_when_procfs_is_incomplete(tmp_pat
         clock_ticks=100,
     ) is None
 
+def test_conversation_history_helper_is_in_the_runtime_source_fingerprint_contract():
+    assert V26_3_MODULE_FILES["conversation_history"] == "conversation_history.py"
+    assert (ROOT / V26_3_MODULE_FILES["conversation_history"]).is_file()
+
+
 def test_v26_3_fingerprints_bind_imported_modules_to_exact_checkout_files(tmp_path):
     from types import SimpleNamespace
 
