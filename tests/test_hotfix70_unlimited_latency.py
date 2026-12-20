@@ -25,4 +25,4 @@ def test_global_execution_timeout_override_is_bounded(monkeypatch):
 
 def test_invalid_global_execution_timeout_falls_back_to_finite_default(monkeypatch):
     monkeypatch.setattr(main, "get_secret", lambda names: "not-a-number" if tuple(names) == ("COUNCIL_EXECUTION_TIMEOUT_SECONDS",) else None)
-    assert main._configured_execution_timeout_seconds() == 600.0
+    assert main._configured_execution_timeout_seconds() == 300.0
