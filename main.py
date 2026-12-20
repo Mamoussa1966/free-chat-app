@@ -4544,7 +4544,7 @@ def _build_peer_review_contexts(
             250,
             min(
                 target_source_cap,
-                (target_packet_cap - 2_000) // (len(peer_rows) + 1),
+                (target_packet_cap - 4_000) // (len(peer_rows) + 1),
             ),
         )
         sections = [
