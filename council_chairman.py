@@ -57,7 +57,6 @@ def _is_chairman_only_heading(value: str) -> bool:
     # "Chairman Requirements — Strict Source-Grounded Review".
     base = re.split(r"\s+[—–-]\s+|\s*:\s*", heading, maxsplit=1)[0].strip()
     return base in {"chairman requirements", "متطلبات رئيس المجلس"}
-}
 
 
 def split_council_prompt(prompt: Any) -> tuple[str, str]:
