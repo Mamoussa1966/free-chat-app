@@ -845,11 +845,7 @@ def test_chairman_ui_defaults_to_two_stage_peer_review_when_free_chairman_is_eli
     assert '"qwen/qwen3.8-27b"' not in source
     assert "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس" in source
     assert "يختار المشغّل محرك رئيس واحدًا" in source
-    assert "لا توجد إعادة محاولة للنموذج نفسه" in source
-    assert "يظل المحرك المختار ثابتًا طوال هذا الاستدعاء" in source
-    assert "داخل سلسلة المحرك نفسه فقط" in source
-    assert "لا ينتقل إلى مزوّد آخر" in source
-    assert "لا يستخدم بديلًا مدفوعًا أو Local Engine" in source
+    assert "لا توجد إعادة محاولة للنموذج نفسه أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine" in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
