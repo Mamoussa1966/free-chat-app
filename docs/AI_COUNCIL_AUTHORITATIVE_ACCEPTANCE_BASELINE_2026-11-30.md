@@ -15151,3 +15151,53 @@ No provider inference or Council Request was made. No manual Reboot, secrets, cr
 - No live inference or Council Request was issued by this implementation or CI.
 - No Secrets, provider credentials, billing, quota, permissions, external provider model settings, Cloudflare account/Worker settings, Supabase Production schema/RLS/data, hosting settings, APK or saved conversation data was changed.
 - Supabase CI used an isolated local stack only. Strict $0 / verified-Free-only / no Paid fallback / no Local Engine remains controlling. No manual Streamlit Reboot.
+
+
+## PR #392 — professional model autonomy and source-provenance discipline (2026-12-20)
+
+### Production merge
+- PR [#392](https://github.com/Mamoussa1966/free-chat-app/pull/392) was squash-merged without branch-protection bypass.
+- Tested PR head: `a4d39a6a46b9686050b53e4418b58112dbbcdf9b`.
+- Production merge commit and re-read `gitops-v0.4-final` HEAD: `3b6c907fafa422a30996fb28fd9f9ed030018a87`.
+- Changed files only: `providers.py`, `main.py`, `council_chairman.py`, `tests/test_council_chairman.py`.
+- No PR reviews or unresolved review threads were present. The merge action used the exact tested head SHA.
+
+### Owner-supplied live Request reviewed before the fix
+- Request `c426595185254fab98a66ea0ab365bb6`, Round 1, was reviewed from the owner-provided UI/export.
+- Groq Cloud participant `openai/gpt-oss-120b`: SUCCESS / HTTP 200 / 4.834s. The response contained engineering claims and source/standard names but no traceable URL or DOI; these references and its numerical claims remained unverified.
+- Cloudflare Workers AI participant `@cf/zai-org/glm-4.7-flash`: SUCCESS / HTTP 200 / 32.389s. Its long response contained garbled or technically incoherent phrases and unsupported quantities/source names, with no traceable URL or DOI.
+- Gemini was NOT_EXECUTED as an ordinary participant because it was selected as Chairman only. Chairman cascade attempts on Gemini 3.8, 3.7 and 3.6 returned HTTP 503; Gemini 3.5 Flash Lite returned HTTP 200 after 103.259s.
+- Chairman remained PARTIAL / unaccepted because the local source-quote validation found evidence missing or a quote that did not prove the comparison aspect. The requested four-solution/four-dimension Markdown matrix was present in the draft executive summary, but that did not override the evidence validation failure.
+- The P2P receipt showed Cloudflare output available at the source, but `source_output_in_target_payload=NO`; no claim is made that Cloudflare's answer was included in Groq's target request.
+- No external source was fetched or independently verified in that live Request. Provider agreement or participant-supplied source names are not proof.
+
+### Code changes in PR #392
+- All participant seats receive a stronger professional analytical mandate: decompose the request into explicit deliverables, cover each requested component, check internal consistency, units, assumptions and boundary conditions, compare alternatives against the user's criteria, identify failure modes and missing data, and silently audit completeness and evidence before finalizing.
+- For explicitly source-grounded requests, participants must identify complete claim-specific publication metadata (title, issuing organization, year, direct URL/DOI) only when confident it exists and supports the specific claim. Incomplete/uncertain references must be omitted and the claim marked UNVERIFIED.
+- Chairman receives an explicit provenance boundary: participant responses and extracted URLs are not authenticated external publications; source-local quote handles establish only what a participant wrote, not publication existence or claim support.
+- Chairman is directed to use UNCLEAR/UNVERIFIED rather than forcing an unsupported quote attribution, and to keep unsupported statements out of the evidence-backed executive summary.
+- This is a prompt-quality improvement, not a truth oracle. The provider may still make errors; source verification remains fail-closed. No external browsing/tool/code/account/secret access was granted to participant or Chairman models.
+
+### Exact PR-head CI — `a4d39a6a46b9686050b53e4418b58112dbbcdf9b`
+- AI Council PR CI [50672129474](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672129474): SUCCESS; two full regression runs each `1550 passed, 3 skipped`; HOTFIX164.30 identity PASS; release ZIP, SHA-256 sidecar and round-trip PASS. Artifact #17385020772; uploaded artifact SHA-256 `9d2751578e556048d7f13e114837a654c9bceaf58578bbc7e8bf7758b92f5044`; candidate ZIP SHA-256 `a35fb7dc5d86f72d1f81b41d4a2b6d3f2fd544a1ee9291fbcc74375f72aa1994`.
+- Push AI Council CI [50672054556](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672054556): SUCCESS.
+- Isolated local Supabase RLS/two-account tests [50672129522](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672129522): SUCCESS; local stack, migrations, PostgreSQL RLS and cleanup completed.
+- Mobile/Auth acceptance [50672129499](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672129499): SUCCESS; real phone viewport, Auth login, encrypted restore and account switching passed.
+- Voice virtual microphone [50672129488](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672129488): SUCCESS.
+- PR Runtime Identity shell [50672129476](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672129476): SUCCESS; deployed Production SHA comparison is skipped by design on PR context.
+- No PR review submissions or unresolved review threads.
+
+### Post-merge exact Production SHA — `3b6c907fafa422a30996fb28fd9f9ed030018a87`
+- Production branch ref was re-read and exactly matched merge SHA `3b6c907fafa422a30996fb28fd9f9ed030018a87`.
+- AI Council CI [50672545256](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672545256): SUCCESS; two full regression runs each `1550 passed, 3 skipped`; HOTFIX164.30 identity PASS; release ZIP and SHA-256 round-trip PASS. Candidate ZIP SHA-256 `77649ea31d95ecb55912b2ee4de1e0c6234ff9d04b446e9b05430b3d9a399a47`.
+- HOTFIX164.15 [50672545183](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672545183): SUCCESS; publish-only child step intentionally SKIPPED by its existing final-closure rule.
+- HOTFIX164.16 [50672545205](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672545205): SUCCESS.
+- HOTFIX164.17 [50672545238](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672545238): SUCCESS.
+- Mobile [50672545165](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672545165): SUCCESS.
+- Voice [50672545192](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672545192): SUCCESS.
+- Exact Production Runtime Identity [50672545203](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50672545203) was still IN_PROGRESS at this update, waiting for Streamlit deployment and runtime Git/source-bundle verification. Until completion or a new owner-authenticated in-app report, the live Runtime SHA is NOT_PROVEN. Do not infer it from merge, CI, ZIP, or mobile/voice gates. Required owner report must match exact SHA `3b6c907fafa422a30996fb28fd9f9ed030018a87`, branch `gitops-v0.4-final`, source `git_rev_parse_HEAD`, Runtime Match=True, HOTFIX123 PASS, public probe PASS/matches attestation, and complete source bundle with valid hashes.
+
+### Cost and change scope
+- No live provider inference or new Council Request was issued by this implementation or its CI.
+- No Secrets, credentials, API model settings, billing, quotas, permissions, external provider settings, Cloudflare account/Worker settings, Supabase Production schema/RLS/data, hosting settings, APK or saved-conversation data changed.
+- Supabase tests used only an isolated local stack. Strict $0 / verified-Free-only / no Paid fallback / no Local Engine remains controlling. No manual Streamlit Reboot.
