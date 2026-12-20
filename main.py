@@ -4454,18 +4454,20 @@ def _prompt_requests_source_grounding(prompt: str) -> bool:
 
     def is_negated(start: int, end: int) -> bool:
         prefix = value[max(0, start - 100):start]
+        # A contrastive conjunction starts a new affirmative clause.
+        prefix = re.split(r"\\b(?:but|however|yet|لكن|بل)\\b", prefix)[-1]
         suffix = value[end:end + 80]
         english_negation = re.search(
-            r"(?:\\b(?:do not|don't|dont|never|no|without|not)\\b(?:\\s+[^\\W_]+){0,5})\\s*$",
+            r"(?:\b(?:do not|don't|dont|never|no|without|not)\b(?:\s+[^\W_]+){0,5})\s*$",
             prefix,
             flags=re.IGNORECASE,
         )
         arabic_negation = re.search(
-            r"(?:\\b(?:لا|لن|ليس|ليست|بدون|دون)\\b(?:\\s+[^\\W_]+){0,5})\\s*$",
+            r"(?:\b(?:لا|لن|ليس|ليست|بدون|دون)\b(?:\s+[^\W_]+){0,5})\s*$",
             prefix,
         )
         negative_predicate = re.match(
-            r"\\s*(?:(?:is|are|was|were)\\s+)?(?:not required|not needed|unnecessary|not applicable|غير مطلوب|غير مطلوبة|غير ضروري|غير ضرورية|ليس مطلوبًا|ليست مطلوبة)",
+            r"\s*(?:(?:is|are|was|were)\s+)?(?:not required|not needed|unnecessary|not applicable|غير مطلوب|غير مطلوبة|غير ضروري|غير ضرورية|ليس مطلوبًا|ليست مطلوبة)",
             suffix,
         )
         return bool(english_negation or arabic_negation or negative_predicate)
