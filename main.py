@@ -4818,22 +4818,64 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             ):
                 raise RuntimeError("SUPABASE_ROUND_START_CHECKPOINT_NOT_CONFIRMED")
             lifecycle.record("PROVIDER_EXECUTION", round_id=round_no, status="STARTED")
-            round_results = _run_round(
-                round_user_prompt,
-                chat,
-                round_no,
-                credentials,
-                attachments,
-                model_candidates,
-                current_user_message_id,
-                deadline,
-                request_id,
-                bridge_controls,
-                round_selected_seat_keys,
-                enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                independent_provider_context=bool(enable_council_chairman),
-                peer_review_context_by_seat=peer_review_context_by_seat,
-            )
+            if collaboration_enabled:
+                round_results = _run_round(
+                    round_user_prompt,
+                    chat,
+                    round_no,
+                    credentials,
+                    attachments,
+                    model_candidates,
+                    current_user_message_id,
+                    deadline,
+                    request_id,
+                    bridge_controls,
+                    round_selected_seat_keys,
+                    enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+                    independent_provider_context=True,
+                    peer_review_context_by_seat=peer_review_context_by_seat,
+                )
+            elif normalized_selected_seat_keys is None:
+                if enable_council_chairman:
+                    round_results = _run_round(
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+                        independent_provider_context=True,
+                    )
+                elif enforce_zero_cost_model_policy:
+                    round_results = _run_round(
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        enforce_zero_cost_model_policy=True,
+                    )
+                else:
+                    round_results = _run_round(
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                    )
+            else:
+                if enable_council_chairman:
+                    round_results = _run_round(
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        normalized_selected_seat_keys,
+                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+                        independent_provider_context=True,
+                    )
+                elif enforce_zero_cost_model_policy:
+                    round_results = _run_round(
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        normalized_selected_seat_keys,
+                        enforce_zero_cost_model_policy=True,
+                    )
+                else:
+                    round_results = _run_round(
+                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
+                        current_user_message_id, deadline, request_id, bridge_controls,
+                        normalized_selected_seat_keys,
+                    )
             if participant_stage == "PEER_REVIEW_REVISION" and not peer_review_context_by_seat:
                 for skipped in round_results:
                     if str(skipped.get("seat") or "") in stage_a_success_keys:
