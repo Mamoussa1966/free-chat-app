@@ -4392,7 +4392,7 @@ def _request_requires_source_grounding(chat: dict, request_id: str) -> bool:
 
 def _response_has_traceable_source_link(content: str) -> bool:
     """Detect a URL/DOI marker only; this is not source authenticity or relevance validation."""
-    return bool(re.search(r"https?://|doi[.]org/|\\b10[.]\\d{4,9}/", str(content or ""), flags=re.IGNORECASE))
+    return bool(re.search(r"https?://|doi[.]org/|\b10[.]\d{4,9}/", str(content or ""), flags=re.IGNORECASE))
 
 
 def _chairman_failure_recovery_guidance(chairman: dict) -> str:
