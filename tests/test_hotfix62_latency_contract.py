@@ -19,7 +19,7 @@ def test_builtin_cascade_attempts_use_finite_transport_timeouts():
             assert result["status"] == "SUCCESS", (seat.key, result)
 
     assert seen
-    assert all(value == 50.0 for value in seen)
+    assert all(value == 25.0 for value in seen)
 
 
 def test_hidden_http_retries_remain_disabled():
@@ -27,4 +27,4 @@ def test_hidden_http_retries_remain_disabled():
     assert providers.RETRIES == 1  # compatibility constant; adapters pass retries=0
     assert providers.CASCADE_MODEL_TIMEOUT_SECONDS == 50.0
     assert providers.REQUEST_TIMEOUT == 50.0
-    assert providers.PROVIDER_SEAT_BUDGET_SECONDS == 600.0
+    assert providers.PROVIDER_SEAT_BUDGET_SECONDS == 300.0
