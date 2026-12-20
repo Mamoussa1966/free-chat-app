@@ -4564,13 +4564,13 @@ def _safe_peer_review_receipt(value: Any) -> dict:
     peer_keys = row.get("peer_source_seat_keys")
     if isinstance(peer_keys, list):
         safe["peer_source_seat_keys"] = [
-            str(item) for item in peer_keys[:MAX_AGENTS]
+            str(item) for item in peer_keys[:19]
             if re.fullmatch(r"[a-z0-9_]{1,64}", str(item or ""))
         ]
     peer_hashes = row.get("peer_response_sha256")
     if isinstance(peer_hashes, list):
         safe["peer_response_sha256"] = [
-            str(item).lower() for item in peer_hashes[:MAX_AGENTS]
+            str(item).lower() for item in peer_hashes[:19]
             if re.fullmatch(r"[0-9a-f]{64}", str(item or "").lower())
         ]
     packet_status = str(row.get("packet_in_prepared_payload") or "NOT_PROVEN").upper()
@@ -6178,6 +6178,8 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                 "executed_model": str(result.get("executed_model") or result.get("model") or "").strip(),
                 "provider_finish_reason": _safe_provider_completion_status(result)["provider_finish_reason"],
                 "generation_termination_status": _safe_provider_completion_status(result)["generation_termination_status"],
+                "participant_stage": str(result.get("participant_stage") or "STANDARD_RESPONSE")[:48],
+                "peer_review_receipt": _safe_peer_review_receipt(result.get("peer_review_receipt")),
                 "attempt_telemetry": _safe_saved_attempt_telemetry(result),
                 "context_handoff_receipts": saved_receipts,
                 "context_handoff_receipt_missing": context_handoff_receipt_missing,
@@ -6264,6 +6266,8 @@ def _seat_execution_status(result: dict) -> dict:
         ],
         "executed_model": str((result or {}).get("executed_model") or "").strip(),
         **_safe_provider_completion_status(result or {}),
+        "participant_stage": str((result or {}).get("participant_stage") or "STANDARD_RESPONSE")[:48],
+        "peer_review_receipt": _safe_peer_review_receipt((result or {}).get("peer_review_receipt")),
         "attempt_telemetry": _safe_saved_attempt_telemetry(result or {}),
         "context_handoff_receipts": _safe_saved_context_handoff_receipts(result or {}),
         "context_handoff_receipt_missing": bool((result or {}).get("context_handoff_receipt_missing")),
@@ -6745,6 +6749,17 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                         "نجح Cloudflare وGroq في Request/Round نفسيهما، لكن سجل الطلب لا يحتوي إيصال نقل السياق. "
                         "حالة الإثبات: NOT_PROVEN؛ تطابق الردين وحده لا يثبت محتوى جسم طلب الوجهة."
                     )
+                peer_receipt = latest_status["peer_review_receipt"]
+                if peer_receipt:
+                    st.caption(
+                        "مراجعة الأقران: "
+                        + str(peer_receipt.get("packet_in_prepared_payload") or "NOT_PROVEN")
+                        + " · مصادر مستقلة: "
+                        + ", ".join(peer_receipt.get("peer_source_seat_keys") or [])
+                    )
+                    st.caption(
+                        "Peer packet SHA-256: " + str(peer_receipt.get("packet_sha256") or "NOT_RECORDED")
+                    )
                 if latest_status["attempted_models"]:
                     st.caption("محاولات النماذج: " + " → ".join(latest_status["attempted_models"]))
                 elif latest_status["executed_model"]:
@@ -6785,6 +6800,12 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                 "PEER_REVIEW_REVISION": "مراجعة الأقران والتصحيح · المرحلة الثانية",
             }.get(str(message.get("participant_stage") or ""), "رد عضو المجلس")
             st.caption(f"الجولة {message.get('round', '?')} · {stage_label}")
+            message_peer_receipt = _safe_peer_review_receipt(message.get("peer_review_receipt"))
+            if message_peer_receipt:
+                st.caption(
+                    "إيصال مراجعة الأقران: "
+                    + str(message_peer_receipt.get("packet_in_prepared_payload") or "NOT_PROVEN")
+                )
             with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):
                 request_id = str(message.get("request_id") or "").strip()
                 prefix = f"Request ID = `{request_id}` · " if request_id else ""
@@ -10002,11 +10023,11 @@ def run_app() -> None:
                 if _chairman_engine_model_candidates(seat)
             ]
             enable_council_chairman = bool(st.checkbox(
-                "إنتاج خلاصة نهائية بواسطة رئيس المجلس (محرك واحد محدد؛ انتقال داخل سلسلة نماذجه المجانية فقط)",
+                "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس (مرحلتان)",
                 value=False,
                 key=f"council_chairman_enabled_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يحتاج إجابتين ناجحتين من مقعدين مشاركين مختلفين. يختار المشغّل محرك توليف واحدًا مستقلًا من المحركات المجانية المؤهلة ذات دعم JSON Schema الصارم. يظل المحرك المختار ثابتًا طوال هذا الاستدعاء؛ عند فشل نموذج، ينتقل إلى المرشح المجاني التالي داخل سلسلة المحرك نفسه فقط. لا ينتقل إلى مزوّد آخر، ولا يعيد المحاولة على النموذج نفسه، ولا يستخدم بديلًا مدفوعًا أو Local Engine.",
+                help="ينفذ المجلس مرحلتين تلقائيًا: إجابات مستقلة أولًا، ثم مراجعة وتصحيح متبادل؛ وبعدهما يصدر رئيس المجلس تحكيمًا واحدًا منظمًا. يتلقى كل مشارك إجابات المرحلة الأولى للمشاركين الآخرين فقط، مع الاحتفاظ بإجابته الأصلية. يختار المشغّل محرك رئيس واحدًا من المحركات المجانية المؤهلة ذات دعم JSON Schema الصارم. لا توجد إعادة محاولة للنموذج نفسه أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
             ))
             if len(selected_provider_keys) < 2:
                 st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
