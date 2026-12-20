@@ -834,20 +834,18 @@ def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     assert chairman_execution < checkpoint_projection < final_round_checkpoint
 
 
-def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
+def test_chairman_ui_defaults_to_two_stage_peer_review_when_free_chairman_is_eligible():
     source = Path(main.__file__).read_text(encoding="utf-8")
     marker = source.index('key=f"council_chairman_enabled_')
-    assert "value=False" in source[marker - 500:marker + 200]
+    assert "value=True" in source[marker - 500:marker + 200]
     assert 'len(selected_provider_keys) < 2' in source
     assert 'if _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
     assert '"qwen/qwen3.8-27b"' not in source
-    assert "محرك واحد محدد؛ انتقال داخل سلسلة نماذجه المجانية فقط" in source
-    assert "يظل المحرك المختار ثابتًا طوال هذا الاستدعاء" in source
-    assert "داخل سلسلة المحرك نفسه فقط" in source
-    assert "لا ينتقل إلى مزوّد آخر" in source
-    assert "لا يستخدم بديلًا مدفوعًا أو Local Engine" in source
+    assert "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس" in source
+    assert "يختار المشغّل محرك رئيس واحدًا" in source
+    assert "لا توجد إعادة محاولة للنموذج نفسه أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine" in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
@@ -1399,13 +1397,21 @@ def test_chairman_orchestrator_wires_independent_context_into_round_and_source_g
     end = source.index("def _run_hotfix141_abc_harness", start)
     orchestrator = source[start:end]
     assert "independent_provider_context=True" in orchestrator
-    assert "if enable_council_chairman:" in orchestrator
-    assert 'public_result["participant_context_mode"] = "ISOLATED_PEER_OUTPUTS"' in orchestrator
+    assert "collaboration_enabled = bool(" in orchestrator
+    assert '"INDEPENDENT_FIRST_PASS"' in orchestrator
+    assert '"PEER_REVIEW_REVISION"' in orchestrator
+    assert "_build_peer_review_contexts(" in orchestrator
+    assert "independent_provider_context=True" in orchestrator
     assert "require_independent_context=True" in source
+    checkbox = source[source.index('key=f"council_chairman_enabled_{selection_nonce}"') - 300:
+                      source.index('key=f"council_chairman_enabled_{selection_nonce}"') + 500]
+    assert "value=True" in checkbox
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
     assert "_run_round(\n                        participant_prompt, chat" in orchestrator
     assert "_run_council_chairman(\n                    user_prompt," in orchestrator
-    assert "total_rounds = _round_count_for_request(rounds, participant_prompt" in orchestrator
+    assert "total_rounds = (" in orchestrator
+    assert "2 if collaboration_enabled" in orchestrator
+    assert "_round_count_for_request(rounds, participant_prompt" in orchestrator
     assert 'record["chairman_only_directive_present"] = bool(chairman_directive_present)' in orchestrator
 
 

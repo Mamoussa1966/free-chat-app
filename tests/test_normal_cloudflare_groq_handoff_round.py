@@ -30,7 +30,14 @@ def _seats():
     )
 
 
-def _run_round(monkeypatch, *, include_groq_attestation=True, independent_provider_context=False):
+def _run_round(
+    monkeypatch,
+    *,
+    include_groq_attestation=True,
+    independent_provider_context=False,
+    peer_review_context_by_seat=None,
+    chat_messages=None,
+):
     seats = _seats()
     calls = []
     provider_contexts = []
@@ -121,7 +128,7 @@ def _run_round(monkeypatch, *, include_groq_attestation=True, independent_provid
     monkeypatch.setattr(main, "call_seat", fake_call_seat)
     results = main._run_round(
         "Repeat the Cloudflare token from the shared context exactly.",
-        {"messages": []},
+        {"messages": list(chat_messages or [])},
         1,
         {"cloudflare_workers_ai": "test-token", "groq_cloud": "test-token"},
         [],
@@ -134,6 +141,7 @@ def _run_round(monkeypatch, *, include_groq_attestation=True, independent_provid
         REQUEST_ID,
         selected_seat_keys=("cloudflare_workers_ai", "groq_cloud"),
         independent_provider_context=independent_provider_context,
+        peer_review_context_by_seat=peer_review_context_by_seat,
     )
     return calls, {row["seat"]: row for row in results}, provider_contexts
 
@@ -260,3 +268,87 @@ def test_chairman_mode_isolates_cloudflare_and_groq_participant_inputs(monkeypat
     assert groq_receipt["source_output_available"] is True
     assert groq_receipt["source_output_in_target_payload"] == "NO"
     assert groq_receipt["target_prepared_payload_verified"] is True
+
+
+def test_stage_b_peer_packets_are_target_specific_and_proven_in_prepared_payload(monkeypatch):
+    packets = {
+        "cloudflare_workers_ai": {
+            "prompt": "ONLY_FOR_CLOUDFLARE_PEER_PACKET",
+            "receipt": {
+                "schema": "ai-council-peer-review-receipt/v1",
+                "source_request_id": REQUEST_ID,
+                "source_round": 1,
+                "target_seat_key": "cloudflare_workers_ai",
+                "original_response_sha256": hashlib.sha256(b"cf-original").hexdigest(),
+                "peer_source_seat_keys": ["groq_cloud"],
+                "peer_response_sha256": [hashlib.sha256(b"groq-original").hexdigest()],
+                "packet_sha256": hashlib.sha256(b"ONLY_FOR_CLOUDFLARE_PEER_PACKET").hexdigest(),
+                "packet_chars": len("ONLY_FOR_CLOUDFLARE_PEER_PACKET"),
+                "packet_in_prepared_payload": "NOT_PROVEN",
+                "target_prepared_payload_verified": False,
+            },
+        },
+        "groq_cloud": {
+            "prompt": "ONLY_FOR_GROQ_PEER_PACKET",
+            "receipt": {
+                "schema": "ai-council-peer-review-receipt/v1",
+                "source_request_id": REQUEST_ID,
+                "source_round": 1,
+                "target_seat_key": "groq_cloud",
+                "original_response_sha256": hashlib.sha256(b"groq-original").hexdigest(),
+                "peer_source_seat_keys": ["cloudflare_workers_ai"],
+                "peer_response_sha256": [hashlib.sha256(b"cf-original").hexdigest()],
+                "packet_sha256": hashlib.sha256(b"ONLY_FOR_GROQ_PEER_PACKET").hexdigest(),
+                "packet_chars": len("ONLY_FOR_GROQ_PEER_PACKET"),
+                "packet_in_prepared_payload": "NOT_PROVEN",
+                "target_prepared_payload_verified": False,
+            },
+        },
+    }
+
+    calls, by_seat, contexts = _run_round(
+        monkeypatch,
+        independent_provider_context=True,
+        peer_review_context_by_seat=packets,
+    )
+
+    assert calls == ["cloudflare_workers_ai", "groq_cloud"]
+    assert "ONLY_FOR_CLOUDFLARE_PEER_PACKET" in dict(contexts)["cloudflare_workers_ai"]
+    assert "ONLY_FOR_GROQ_PEER_PACKET" not in dict(contexts)["cloudflare_workers_ai"]
+    assert "ONLY_FOR_GROQ_PEER_PACKET" in dict(contexts)["groq_cloud"]
+    assert "ONLY_FOR_CLOUDFLARE_PEER_PACKET" not in dict(contexts)["groq_cloud"]
+
+    groq_receipt = by_seat["groq_cloud"]["peer_review_receipt"]
+    assert groq_receipt["packet_in_prepared_payload"] == "YES"
+    assert groq_receipt["target_prepared_payload_verified"] is True
+    assert groq_receipt["packet_sha256"] == hashlib.sha256(
+        b"ONLY_FOR_GROQ_PEER_PACKET"
+    ).hexdigest()
+
+    cloudflare_receipt = by_seat["cloudflare_workers_ai"]["peer_review_receipt"]
+    assert cloudflare_receipt["packet_in_prepared_payload"] == "NOT_PROVEN"
+    assert cloudflare_receipt["target_prepared_payload_verified"] is False
+
+
+def test_stage_b_packet_excludes_unrelated_conversation_history(monkeypatch):
+    packets = {
+        "cloudflare_workers_ai": {"prompt": "CURRENT_REQUEST_PEER_PACKET_CF", "receipt": {}},
+        "groq_cloud": {"prompt": "CURRENT_REQUEST_PEER_PACKET_GROQ", "receipt": {}},
+    }
+    stale = "STALE_OTHER_REQUEST_USER_CONTEXT_MUST_NOT_LEAK"
+
+    _, _, contexts = _run_round(
+        monkeypatch,
+        independent_provider_context=True,
+        peer_review_context_by_seat=packets,
+        chat_messages=[{
+            "role": "user",
+            "request_id": "previous-request",
+            "content": stale,
+        }],
+    )
+
+    assert "CURRENT_REQUEST_PEER_PACKET_CF" in dict(contexts)["cloudflare_workers_ai"]
+    assert "CURRENT_REQUEST_PEER_PACKET_GROQ" in dict(contexts)["groq_cloud"]
+    assert stale not in dict(contexts)["cloudflare_workers_ai"]
+    assert stale not in dict(contexts)["groq_cloud"]

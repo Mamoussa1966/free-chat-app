@@ -198,8 +198,8 @@ def test_cloudflare_adapter_uses_only_official_endpoint_and_rejects_busy_request
     assert args[0] == providers.CLOUDFLARE_WORKERS_AI_ENDPOINT.format(account_id=ACCOUNT_ID)
     assert args[1]["Authorization"] == f"Bearer {TOKEN}"
     assert args[2]["model"] == MODEL
-    assert args[2]["max_completion_tokens"] == providers.CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS == 4096
-    assert providers.MAX_OUTPUT_TOKENS == 2400  # shared participant default is unchanged
+    assert args[2]["max_completion_tokens"] == providers.CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS == 8192
+    assert providers.MAX_OUTPUT_TOKENS == 4800  # shared participant default is doubled
     assert "max_tokens" not in args[2]
     assert args[2]["options"] == {"rejectIfBusy": True}
     assert args[2]["chat_template_kwargs"] == {"enable_thinking": False}
@@ -208,7 +208,7 @@ def test_cloudflare_adapter_uses_only_official_endpoint_and_rejects_busy_request
 
 
 
-def test_cloudflare_single_model_call_uses_dedicated_90_second_timeout_by_default(monkeypatch):
+def test_cloudflare_single_model_call_uses_dedicated_180_second_timeout_by_default(monkeypatch):
     values = _configured_values()
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
@@ -230,10 +230,10 @@ def test_cloudflare_single_model_call_uses_dedicated_90_second_timeout_by_defaul
 
     assert result["status"] == "SUCCESS"
     assert call.call_count == 1
-    assert call.call_args.args[4] == providers.CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS == 90.0
+    assert call.call_args.args[4] == providers.CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS == 180.0
 
 
-def test_explicit_shared_provider_timeout_remains_authoritative_for_cloudflare(monkeypatch):
+def test_explicit_shared_provider_timeout_is_doubled_for_cloudflare(monkeypatch):
     values = _configured_values(COUNCIL_PROVIDER_TIMEOUT_SECONDS="45")
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
@@ -255,7 +255,7 @@ def test_explicit_shared_provider_timeout_remains_authoritative_for_cloudflare(m
 
     assert result["status"] == "SUCCESS"
     assert call.call_count == 1
-    assert call.call_args.args[4] == 45.0
+    assert call.call_args.args[4] == 90.0
 
 
 def test_cloudflare_adapter_preserves_openai_finish_reason(monkeypatch):

@@ -298,6 +298,43 @@ def _safe_source_links(text: str) -> list[str]:
     return links
 
 
+def _safe_peer_review_metadata(value: Any) -> dict:
+    """Project only bounded application-generated peer-review provenance into Chairman sources."""
+    row = value if isinstance(value, dict) else {}
+    if row.get("schema") != "ai-council-peer-review-receipt/v1":
+        return {}
+    safe = {"schema": "ai-council-peer-review-receipt/v1"}
+    for key in ("target_seat_key",):
+        item = str(row.get(key) or "").strip()
+        if re.fullmatch(r"[a-z0-9_]{1,64}", item):
+            safe[key] = item
+    for key in ("original_response_sha256", "packet_sha256"):
+        digest = str(row.get(key) or "").lower()
+        if re.fullmatch(r"[0-9a-f]{64}", digest):
+            safe[key] = digest
+    try:
+        safe["source_round"] = max(0, min(1_000_000, int(row.get("source_round") or 0)))
+        safe["packet_chars"] = max(0, min(60_000, int(row.get("packet_chars") or 0)))
+    except (TypeError, ValueError):
+        pass
+    peers = row.get("peer_source_seat_keys")
+    if isinstance(peers, list):
+        safe["peer_source_seat_keys"] = [
+            str(item) for item in peers[:19]
+            if re.fullmatch(r"[a-z0-9_]{1,64}", str(item or ""))
+        ]
+    hashes = row.get("peer_response_sha256")
+    if isinstance(hashes, list):
+        safe["peer_response_sha256"] = [
+            str(item).lower() for item in hashes[:19]
+            if re.fullmatch(r"[0-9a-f]{64}", str(item or "").lower())
+        ]
+    status = str(row.get("packet_in_prepared_payload") or "NOT_PROVEN").upper()
+    safe["packet_in_prepared_payload"] = status if status in {"YES", "NO", "NOT_PROVEN"} else "NOT_PROVEN"
+    safe["target_prepared_payload_verified"] = row.get("target_prepared_payload_verified") is True
+    return safe
+
+
 def build_council_chairman_prompt(
     user_prompt: str,
     results: Any,
@@ -324,8 +361,19 @@ def build_council_chairman_prompt(
             continue
         if str(row.get("status") or "").strip().upper() != "SUCCESS":
             continue
-        if require_independent_context and str(row.get("participant_context_mode") or "").strip().upper() != "ISOLATED_PEER_OUTPUTS":
-            raise ValueError("PARTICIPANT_CONTEXT_NOT_ISOLATED")
+        participant_stage = str(row.get("participant_stage") or "").strip().upper()
+        context_mode = str(row.get("participant_context_mode") or "").strip().upper()
+        if require_independent_context:
+            allowed_stage_modes = {
+                "INDEPENDENT_FIRST_PASS": "INDEPENDENT_FIRST_PASS",
+                "PEER_REVIEW_REVISION": "REQUEST_SCOPED_PEER_REVIEW",
+            }
+            # Legacy isolated source rows remain accepted for historical/test records.
+            if participant_stage in allowed_stage_modes:
+                if context_mode != allowed_stage_modes[participant_stage]:
+                    raise ValueError("PARTICIPANT_CONTEXT_STAGE_MISMATCH")
+            elif context_mode != "ISOLATED_PEER_OUTPUTS":
+                raise ValueError("PARTICIPANT_CONTEXT_NOT_ISOLATED")
         raw_content = str(row.get("content") or "").strip()
         if not raw_content:
             continue
@@ -352,6 +400,12 @@ def build_council_chairman_prompt(
             "model": str(row.get("executed_model") or row.get("model") or "")[:160],
             "round": round_no,
             "participant_context_mode": str(row.get("participant_context_mode") or "UNCONFIRMED")[:48],
+            "participant_stage": (
+                participant_stage if participant_stage in {
+                    "INDEPENDENT_FIRST_PASS", "PEER_REVIEW_REVISION", "STANDARD_RESPONSE"
+                } else "STANDARD_RESPONSE"
+            ),
+            "peer_review_receipt": _safe_peer_review_metadata(row.get("peer_review_receipt")),
             "provider_finish_reason": _safe_provider_finish_reason(row.get("provider_finish_reason")),
             "content": cleaned,
         })
@@ -376,6 +430,8 @@ def build_council_chairman_prompt(
             "model": item["model"],
             "round": item["round"],
             "participant_context_mode": item["participant_context_mode"],
+            "participant_stage": item["participant_stage"],
+            "peer_review_receipt": item["peer_review_receipt"],
             "provider_finish_reason": item["provider_finish_reason"],
             "response_sha256": digest,
             "source_links": links,
@@ -390,6 +446,8 @@ def build_council_chairman_prompt(
             "provider": item["provider"],
             "model": item["model"],
             "round": item["round"],
+            "participant_stage": item["participant_stage"],
+            "peer_review_receipt": item["peer_review_receipt"],
             "response_text": content,
             "quote_candidates": quote_candidates,
         })
@@ -417,7 +475,7 @@ def build_council_chairman_prompt(
     output_template = {
         "domain": "engineering",
         "task_type": "comparative_analysis",
-        "executive_summary": "Concise synthesis of the independent participant responses.",
+        "executive_summary": "Concise synthesis of independent participant answers and peer-review revisions.",
         "assumptions_and_method": "Explain the comparison method and its limitations.",
         "key_findings": [],
         "comparison_matrix": [],
@@ -494,6 +552,14 @@ def build_council_chairman_prompt(
         "than borrowing a quote from another aspect or participant. Keep unsupported claims out of "
         "the evidence-backed executive summary; describe them as participant assertions or list "
         "them under uncertainties. Do not invent source metadata, citations, quotations or consensus.\n\n"
+        "STAGED COUNCIL COLLABORATION (CRITICAL): A participant may have an INDEPENDENT_FIRST_PASS source and a separate PEER_REVIEW_REVISION source. "
+        "These are two versions from the SAME participant, not two independent votes or corroborating providers. "
+        "Compare the review version with that participant's own first-pass answer, identify material corrections and "
+        "retained conclusions, and cite the exact source version used. A peer-review response is derivative: it may "
+        "challenge or improve a claim but does not independently verify an external fact. Count each participant seat "
+        "once when assessing consensus. If a participant has no successful PEER_REVIEW_REVISION source, state that "
+        "peer review was unavailable/not completed; do not infer agreement, acceptance or correction. Peer-source "
+        "receipts identify which Stage-A answers were supplied to the reviewer; NOT_PROVEN is not a delivery PASS.\n\n"
         "SOURCE COMPLETION STATUS (CRITICAL): Each source_manifest entry includes a safe provider_finish_reason. "
         "STOP, END_TURN or STOP_SEQUENCE means the provider reported normal completion. LENGTH, MAX_TOKENS, "
         "MAX_OUTPUT_TOKENS or MAX_COMPLETION_TOKENS means the response was truncated at an output limit. "
@@ -1806,6 +1872,8 @@ def parse_council_chairman_output(
             "model": str(item.get("model") or "")[:160],
             "round": int(item.get("round") or 0),
             "participant_context_mode": str(item.get("participant_context_mode") or "UNCONFIRMED")[:48],
+            "participant_stage": str(item.get("participant_stage") or "STANDARD_RESPONSE")[:48],
+            "peer_review_receipt": _safe_peer_review_metadata(item.get("peer_review_receipt")),
             "provider_finish_reason": _safe_provider_finish_reason(item.get("provider_finish_reason")),
             "response_sha256": str(item.get("response_sha256") or "")[:64],
             "source_links": list(item.get("source_links") or [])[:12],
