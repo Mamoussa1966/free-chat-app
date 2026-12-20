@@ -221,6 +221,29 @@ def test_split_council_prompt_recognizes_legacy_chairman_heading():
     assert "قارن إجابات Gemini وCloudflare" in chairman_prompt
 
 
+def test_split_council_prompt_recognizes_qualified_chairman_requirements_heading():
+    task = (
+        "Objective: compare two independent coastal erosion analyses.\n"
+        "Participant Requirements\n"
+        "Each participant must address the four themes independently."
+    )
+    directive = (
+        "Chairman Requirements — Strict Source-Grounded Review\n"
+        "Compare only the actual participant outputs from the same Request and Round.\n"
+        "Independent Quality Assessment\n"
+        "Assess accuracy, completeness and evidence quality separately.\n"
+        "Final Output Requirements\n"
+        "Provide source-local verbatim excerpts and state when evidence is insufficient."
+    )
+    participant_prompt, chairman_prompt = split_council_prompt(task + "\n\n" + directive)
+
+    assert participant_prompt == task
+    assert "Chairman Requirements" not in participant_prompt
+    assert "Independent Quality Assessment" not in participant_prompt
+    assert "Final Output Requirements" not in participant_prompt
+    assert directive in chairman_prompt
+
+
 def test_split_council_prompt_preserves_ordinary_prompts_and_fails_closed_on_bad_boundaries():
     ordinary = "اشرح حساب نسبة الاستغلال."
     assert split_council_prompt(ordinary) == (ordinary, ordinary)
@@ -758,7 +781,10 @@ def test_chairman_ui_is_opt_in_and_uses_independent_free_eligible_engine():
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
     assert '"qwen/qwen3.8-27b"' not in source
-    assert "طلب واحد مع انتقال مجاني بين نماذج Gemini وGroq المؤهلة عند الفشل" in source
+    assert "محرك واحد محدد؛ انتقال داخل سلسلة نماذجه المجانية فقط" in source
+    assert "يظل المحرك المختار ثابتًا طوال هذا الاستدعاء" in source
+    assert "داخل سلسلة المحرك نفسه فقط" in source
+    assert "لا ينتقل إلى مزوّد آخر" in source
     assert "لا يستخدم بديلًا مدفوعًا أو Local Engine" in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
