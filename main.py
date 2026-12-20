@@ -10123,7 +10123,7 @@ def run_app() -> None:
             ]
             enable_council_chairman = bool(st.checkbox(
                 "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس (مرحلتان)",
-                value=False,
+                value=True,
                 key=f"council_chairman_enabled_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
                 help="ينفذ المجلس مرحلتين تلقائيًا: إجابات مستقلة أولًا، ثم مراجعة وتصحيح متبادل؛ وبعدهما يصدر رئيس المجلس تحكيمًا واحدًا منظمًا. يتلقى كل مشارك إجابات المرحلة الأولى للمشاركين الآخرين فقط، مع الاحتفاظ بإجابته الأصلية. يختار المشغّل محرك رئيس واحدًا من المحركات المجانية المؤهلة ذات دعم JSON Schema الصارم. لا توجد إعادة محاولة للنموذج نفسه أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
