@@ -22,7 +22,7 @@ This design deliberately does not open a sequential, order-dependent live Bridge
 
 Each Stage-B result carries an application-generated ai-council-peer-review-receipt/v1 containing the source Request/Round, target seat, hashes of the original and peer responses, the peer seat keys, the exact packet hash and size, and the prepared-payload verification state.
 
-packet_in_prepared_payload=YES is permitted only when the provider adapter's prepared request body is hash-verified and the exact sanitized packet is found inside it. Otherwise the state is NO or NOT_PROVEN; source availability or a successful HTTP response alone is not delivery proof. Raw request bodies and credentials are never persisted in the receipt.
+packet_in_prepared_payload=YES is permitted only when the provider adapter's prepared request body is hash-verified and the exact sanitized packet is found inside it. Otherwise the state is NO or NOT_PROVEN; source availability or a successful HTTP response alone is not delivery proof. Raw request bodies and credentials are never persisted in the receipt. The Request-level review status is COMPLETED only when every eligible reviewer has a successful response and a YES prepared-payload receipt; otherwise it remains PARTIAL, NOT_PROVEN, DELIVERY_FAILED or FAILED.
 
 Peer packet construction is scoped to the current Request and Stage-A Round. Failed, stale, other-Request, other-Round, and Stage-B results are excluded. Long responses are bounded using a marked beginning/end excerpt while retaining the full response hash. All successful peer sources are represented within the application packet cap.
 
