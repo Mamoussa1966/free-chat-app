@@ -2655,6 +2655,8 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         provider_output_validated = False
         dispatch_accepted = False
         result = {}
+        peer_review_context = None
+        peer_review_packet = ""
         try:
             # HOTFIX132: dispatch is accepted before entering the Provider Execution Contract.
             # Provider/API failures after this point are execution outcomes, never dispatch failures.
@@ -2683,7 +2685,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                     str(peer_review_context.get("prompt") or "")
                 )
                 if peer_review_packet:
-                    provider_prompt = "\\n\\n".join(
+                    provider_prompt = "\n\n".join(
                         part for part in (provider_prompt, peer_review_packet) if part
                     )
             if strict_live_bridge and seat.key == "deepseek":
