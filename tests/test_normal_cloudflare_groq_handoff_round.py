@@ -37,6 +37,7 @@ def _run_round(
     independent_provider_context=False,
     peer_review_context_by_seat=None,
     chat_messages=None,
+    cloudflare_content=SOURCE_TEXT,
 ):
     seats = _seats()
     calls = []
@@ -73,7 +74,7 @@ def _run_round(
             "model": model,
             "executed_model": model,
             "provider_reported_model": model,
-            "content": SOURCE_TEXT,
+            "content": cloudflare_content if seat.key == "cloudflare_workers_ai" else SOURCE_TEXT,
             "error": None,
             "latency": 0.01,
             "attempted_models": [model],
@@ -197,6 +198,38 @@ def test_normal_cloudflare_to_groq_round_emits_and_persists_exact_body_receipt(m
     status = main._seat_execution_status(latest)
     assert status["context_handoff_receipts"][0]["handoff_status"] == "PASS"
     assert status["context_handoff_receipt_missing"] is False
+
+
+def test_long_cloudflare_result_is_shared_as_a_balanced_verified_free_excerpt(monkeypatch):
+    sections = [
+        f"THEME {number} — TECHNICAL ANALYSIS\\n" + (f"theme-{number}-detail " * 520)
+        for number in range(1, 5)
+    ]
+    long_source = "\\n\\n".join(sections)
+    calls, by_seat, contexts = _run_round(
+        monkeypatch,
+        cloudflare_content=long_source,
+    )
+
+    assert calls == ["cloudflare_workers_ai", "groq_cloud"]
+    groq_context = dict(contexts)["groq_cloud"]
+    for number in range(1, 5):
+        assert f"THEME {number} — TECHNICAL ANALYSIS" in groq_context
+    assert "characters omitted within this theme" in groq_context
+
+    receipt = by_seat["groq_cloud"]["context_handoff_receipts"][0]
+    assert receipt["source_output_available"] is True
+    assert receipt["source_output_sha256"] == hashlib.sha256(long_source.encode()).hexdigest()
+    assert receipt["source_output_chars"] == len(long_source)
+    assert receipt["source_output_delivery_mode"] == "BOUNDED_EXCERPT"
+    assert receipt["source_excerpt_chars"] < len(long_source)
+    assert receipt["source_output_in_target_payload"] == "PARTIAL"
+    assert receipt["target_shared_context_in_prepared_payload"] == "YES"
+    assert receipt["target_prepared_payload_verified"] is True
+    assert receipt["handoff_status"] == "BOUNDED_SOURCE_EXCERPT_INCLUDED"
+    assert receipt["source_excerpt_sha256"] == hashlib.sha256(
+        groq_context.split("Source output excerpt:\\n", 1)[1].encode()
+    ).hexdigest()
 
 
 def test_successful_pair_without_target_attestation_is_visible_as_not_proven(monkeypatch):
