@@ -14101,3 +14101,41 @@ Post-merge Runtime Identity workflow `50832798009`, job `156884146760`, complete
 This is an anonymous observer timeout, not proof of a wrong/stale deployment. GitHub Production branch HEAD is verified at the exact merge SHA, but hosted Streamlit process identity is not proven. Do not repeat the anonymous observer or manually reboot Streamlit. One owner action remains: in the already signed-in app browser, use the existing advanced Runtime Identity copy-report control (or `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1`) and provide only the JSON proving exact observed SHA `7ad648b4390a1d21f333d7c29bed6f9138bcc368`, `git_rev_parse_HEAD`, Runtime Match true, complete source bundle, valid source/public-probe SHA-256, public probe PASS/match and current UI revision. No prompt, provider request, Send or reboot. The previous owner report for `0fb848aa...` does not attest the new SHA.
 
 The separate coastal-erosion Request `2a49ca17c8e942a98f47ff367ff5ea4c` remains **NOT ACCEPTED / BLOCKED** because its UI says the Chairman result was not recorded. Do not replay it. After exact new-SHA identity proof, one new single-pass owner acceptance Request is needed to prove both participant outputs and exactly one successful Gemini Chairman synthesis. Report: `evidence/continuation/20261221-pr404-clear-accepted-council-prompt-production-merge.md`.
+
+
+## 2026-12-21 — Owner-authenticated Runtime Identity PASS on PR #404 Production SHA; startup security-gate timing remains unresolved
+
+The owner supplied an authenticated, read-only Runtime Identity report for the exact current Production checkout:
+
+- Production branch: `gitops-v0.4-final`.
+- Observed checkout SHA: `7ad648b4390a1d21f333d7c29bed6f9138bcc368`.
+- Source: `git_rev_parse_HEAD`; `observed_git_commit_from_git=true`.
+- `Runtime Match=True`; runtime display matches attestation.
+- `source_bundle_complete=true`; source-bundle SHA-256: `07034d71190de55eafb6620000b235e0fda9c598cf6cd95d15de45ea6fc36a70`.
+- Public runtime probe: `PASS`; it matches runtime attestation. Probe module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; public probe/source bundle SHA-256: `9b23b5e2c535c883fdda5e22042131bfaaedb6d29764991522fee6a5daf48256`.
+- UI revision: `council-main-room-v4-20261216`.
+- Process PID 247; process start 2026-12-21 15:46:43 UTC; app-script entry 2026-12-21 15:51:28.506 UTC.
+
+### Observed startup timings
+
+- Process birth → module import start: 4.690 s.
+- Module imports: 0.2928 s.
+- Module definitions: 0.0011 s.
+- Module ready → `run_app()` entry: 280.367 s.
+- Process birth → `run_app()` entry: 285.351 s.
+
+The import and module-definition measurements do not explain the delay. **Do not label the 280.367-second interval as time spent inside the in-app security gate:** `run_app()` records `app_script_execution_started_at_utc` at its entry, before the subsequent calls to `_render_global_shell_policy()` and `ensure_supabase_auth(st)`. The measurement currently isolates the interval before the application script enters its normal rendering function; it does not time the security gate or the first visible room render. The report therefore proves a major pre-`run_app` delay, while the user's separate observation of a slow security/pre-UI stage still needs its own phase-level measurement.
+
+### Source review — real pre-UI gate to measure, not bypass
+
+At this exact Production SHA, `main.py::run_app()` invokes `ensure_supabase_auth(st)` before the normal Council room is rendered. When Supabase Auth is explicitly enabled, `supabase_streamlit_auth.py::ensure_supabase_auth()` returns `False` while the recovery callback component has not yet reported `recovery_checked`; the user-facing state is “جارٍ تهيئة استقبال رابط الاستعادة بأمان…”. It also mounts the encrypted browser-session bridge and, when a server-side session exists, calls `client.restore_or_refresh(stored)` before allowing the room to render. The Supabase Auth REST client has a bounded 10-second request timeout; session revalidation can call the Auth `/user` endpoint when the saved verification age reaches 300 seconds, or refresh near expiry. Cloudflare Turnstile is reached on the unauthenticated sign-in/sign-up path, not on the ordinary branch where a valid stored session is restored.
+
+This confirms a real pre-room gate and its fail-closed readiness behavior, but does not establish that it consumed the measured 280.367 seconds. The security ordering must not be weakened based on an unsegmented timing sample.
+
+### Next engineering action
+
+Create an isolated, read-only startup-phase telemetry change on a feature branch, with no production configuration or security-policy changes. Measure monotonic duration and safe outcome codes separately for: public-probe dispatch; global-shell rendering; recovery-listener readiness; GitHub callback-listener readiness; encrypted browser-session bridge readiness; saved-session restore/revalidation/refresh; runtime-attestation match and rebuild; canonical state initialization; saved-chat load; frozen release-identity assertion; and time to the first Council-room shell/title render. Record only durations, phase/status enums, process/commit identity and non-sensitive readiness flags—never tokens, secrets, URLs containing callback values, email, chat contents or provider payloads. Preserve all existing fail-closed Auth and recovery behavior. The new report must distinguish pre-`run_app` wait from in-`run_app` security checks and first-render latency.
+
+After exact-head CI and review, use one owner-authenticated cold-open report from the deployed feature merge to identify the dominant phase. Do not reboot Streamlit, use keep-warm traffic, disable Auth/Turnstile/recovery checks, submit a Council Request, or call any provider as part of this startup investigation.
+
+Strict $0 / verified-Free-only, no paid fallback, no Local Engine, no secrets/billing/permissions/hosting/Cloudflare/Supabase Production mutations. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
