@@ -10,6 +10,7 @@ on:
       - "providers.py"
       - "hotfix16430_deployment_attestation.py"
       - "public_runtime_identity.py"
+      - "supabase_conversation_repository.py"
       - "tests/test_hotfix16430_deployment_attestation.py"
       - "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
       - "android/tools/check_android_source.py"
@@ -26,6 +27,7 @@ on:
       - "providers.py"
       - "hotfix16430_deployment_attestation.py"
       - "public_runtime_identity.py"
+      - "supabase_conversation_repository.py"
       - ".github/scripts/verify_hosted_streamlit_runtime_sha.py"
       - ".github/workflows/android-native-streamlit-origin.yml"
 
