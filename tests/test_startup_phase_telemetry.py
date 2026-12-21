@@ -268,3 +268,76 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
     assert copied_identity["startup_phase_metrics"] == expected_metrics
     assert copied_identity["startup_phase_metrics"]["script_run_count"] == 3
     assert stale_metrics != copied_identity["startup_phase_metrics"]
+
+
+
+def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(monkeypatch):
+    """The startup hydrator uses bounded owner-scoped batches, not per-ID GETs."""
+    owner = main.AccountIdentity(
+        "https://council-test.supabase.co/auth/v1",
+        "00000000-0000-0000-0000-00000000000a",
+    )
+    conversation_ids = [f"saved-conversation-{index:02d}" for index in range(21)]
+    snapshots = {
+        conversation_id: main.OwnedConversationSnapshot(
+            owner,
+            {
+                "conversation_id": conversation_id,
+                "canonical_store_contract": "V26_3_CANONICAL_CONVERSATION_STORE",
+                "session_id": f"saved-session-{conversation_id}",
+                "messages": [],
+                "requests": [],
+                "rounds": [],
+            },
+        )
+        for conversation_id in conversation_ids
+    }
+
+    class _SessionState(dict):
+        __getattr__ = dict.__getitem__
+
+        def __setattr__(self, name, value):
+            self[name] = value
+
+    class _Repository:
+        def __init__(self):
+            self.list_ids_calls = 0
+            self.batches = []
+
+        def list_ids(self, requested_owner, *, limit):
+            assert requested_owner == owner
+            assert limit is None
+            self.list_ids_calls += 1
+            return conversation_ids
+
+        def load_many(self, requested_owner, requested_ids):
+            assert requested_owner == owner
+            self.batches.append(list(requested_ids))
+            return [snapshots[item] for item in requested_ids]
+
+        def load(self, *_args, **_kwargs):
+            raise AssertionError("startup must not issue one repository.load() per conversation")
+
+    repository = _Repository()
+    fake_streamlit = SimpleNamespace(
+        session_state=_SessionState({"chats": [], "active_chat_id": ""})
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", lambda: (owner, repository))
+    monkeypatch.setattr(main, "saved_history_is_current_for_owner", lambda *_args: False)
+    monkeypatch.setattr(main, "_new_chat", lambda: {"id": "current-session-chat", "session_id": "current-session"})
+    monkeypatch.setattr(main, "_ensure_chat_identity_state", lambda _chat: None)
+    monkeypatch.setattr(main, "commit_canonical_record", lambda *_args: None)
+    monkeypatch.setattr(main, "hydrate_canonical_record", lambda *_args: None)
+    monkeypatch.setattr(main, "rebuild_runtime_indexes_from_canonical", lambda *_args: None)
+    monkeypatch.setattr(main, "hydrate_chat_identity", lambda *_args: None)
+    monkeypatch.setattr(main, "snapshot_chat_identity", lambda *_args: None)
+
+    main._supabase_load_saved_chats()
+
+    assert repository.list_ids_calls == 1
+    assert [len(batch) for batch in repository.batches] == [10, 10, 1]
+    assert [chat["conversation_id"] for chat in fake_streamlit.session_state["chats"]] == conversation_ids
+    assert fake_streamlit.session_state["active_chat_id"] == conversation_ids[0]
+    assert fake_streamlit.session_state["_supabase_history_loaded_subject"] == owner.subject

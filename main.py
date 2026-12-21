@@ -78,7 +78,10 @@ from hotfix16430_deployment_attestation import (
 from public_runtime_identity import build_public_runtime_identity, MAIN_ROOM_UI_REVISION
 from conversation_repository import AccountIdentity, OwnedConversationSnapshot, ConversationRepositoryError
 from supabase_auth import SupabaseAuthError
-from supabase_conversation_repository import SupabaseConversationRepository
+from supabase_conversation_repository import (
+    SupabaseConversationRepository,
+    SUPABASE_CONVERSATION_LOAD_BATCH_SIZE,
+)
 from supabase_streamlit_auth import (
     AUTH_SESSION_KEY, ensure_supabase_auth, get_supabase_config,
     is_supabase_auth_active, logout_supabase_user,
@@ -9677,35 +9680,41 @@ def _supabase_load_saved_chats() -> None:
     try:
         conversation_ids = repository.list_ids(owner, limit=None)
         restored = []
-        for conversation_id in conversation_ids:
-            snapshot = repository.load(owner, conversation_id)
-            if snapshot is None or snapshot.owner != owner:
-                continue
-            record = snapshot.canonical_record
-            view = record.pop("_streamlit_state", {})
-            if not isinstance(view, dict):
-                view = {}
-            chat = _new_chat()
-            chat["id"] = conversation_id
-            chat["conversation_id"] = conversation_id
-            chat["session_id"] = str(record.get("session_id") or chat.get("session_id") or "")
-            chat["title"] = str(view.get("title") or "محادثة محفوظة")[:80]
-            chat["created_at"] = str(view.get("created_at") or record.get("created_at") or _now())
-            chat["messages"] = view.get("messages") if isinstance(view.get("messages"), list) else []
-            chat["request_records"] = view.get("request_records") if isinstance(view.get("request_records"), list) else []
-            chat["request_ids"] = view.get("request_ids") if isinstance(view.get("request_ids"), list) else []
-            chat["history_identity_ledger"] = view.get("history_identity_ledger") if isinstance(view.get("history_identity_ledger"), list) else []
-            chat["result_keys"] = view.get("result_keys") if isinstance(view.get("result_keys"), list) else []
-            # Hydrate the Bridge compatibility projection separately from canonical proof.
-            chat["bridge_ledger_v24"] = view.get("bridge_ledger_v24") if isinstance(view.get("bridge_ledger_v24"), list) else []
-            chat["conversation_record"] = record
-            _ensure_chat_identity_state(chat)
-            commit_canonical_record(chat, st.session_state)
-            hydrate_canonical_record(chat, st.session_state)
-            rebuild_runtime_indexes_from_canonical(chat, st.session_state)
-            hydrate_chat_identity(chat, st.session_state)
-            snapshot_chat_identity(chat, st.session_state)
-            restored.append(chat)
+        # Load full canonical rows in bounded batches, avoiding serial N+1 GETs.
+        # This also keeps temporary snapshot memory bounded to one batch.
+        for start in range(0, len(conversation_ids), SUPABASE_CONVERSATION_LOAD_BATCH_SIZE):
+            batch_ids = conversation_ids[start:start + SUPABASE_CONVERSATION_LOAD_BATCH_SIZE]
+            snapshots = repository.load_many(owner, batch_ids)
+            snapshots_by_id = {snapshot.conversation_id: snapshot for snapshot in snapshots}
+            for conversation_id in batch_ids:
+                snapshot = snapshots_by_id.get(conversation_id)
+                if snapshot is None or snapshot.owner != owner:
+                    continue
+                record = snapshot.canonical_record
+                view = record.pop("_streamlit_state", {})
+                if not isinstance(view, dict):
+                    view = {}
+                chat = _new_chat()
+                chat["id"] = conversation_id
+                chat["conversation_id"] = conversation_id
+                chat["session_id"] = str(record.get("session_id") or chat.get("session_id") or "")
+                chat["title"] = str(view.get("title") or "محادثة محفوظة")[:80]
+                chat["created_at"] = str(view.get("created_at") or record.get("created_at") or _now())
+                chat["messages"] = view.get("messages") if isinstance(view.get("messages"), list) else []
+                chat["request_records"] = view.get("request_records") if isinstance(view.get("request_records"), list) else []
+                chat["request_ids"] = view.get("request_ids") if isinstance(view.get("request_ids"), list) else []
+                chat["history_identity_ledger"] = view.get("history_identity_ledger") if isinstance(view.get("history_identity_ledger"), list) else []
+                chat["result_keys"] = view.get("result_keys") if isinstance(view.get("result_keys"), list) else []
+                # Hydrate the Bridge compatibility projection separately from canonical proof.
+                chat["bridge_ledger_v24"] = view.get("bridge_ledger_v24") if isinstance(view.get("bridge_ledger_v24"), list) else []
+                chat["conversation_record"] = record
+                _ensure_chat_identity_state(chat)
+                commit_canonical_record(chat, st.session_state)
+                hydrate_canonical_record(chat, st.session_state)
+                rebuild_runtime_indexes_from_canonical(chat, st.session_state)
+                hydrate_chat_identity(chat, st.session_state)
+                snapshot_chat_identity(chat, st.session_state)
+                restored.append(chat)
     except Exception:
         st.session_state["_supabase_last_storage_error"] = (
             "تعذر تحميل بعض المحادثات المحفوظة من Supabase. لم تُعرض بيانات غير مؤكدة."
