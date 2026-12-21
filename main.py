@@ -10251,7 +10251,7 @@ _STARTUP_PHASE_NAMES = frozenset({
     "session_state_initialization", "saved_conversation_load",
     "release_identity_assertion", "provider_config_capture", "sidebar_render",
     "active_conversation_hydration", "canonical_reconciliation",
-    "first_room_shell_to_title", "supabase_auth_configuration",
+    "room_shell_render", "first_room_shell_to_title", "supabase_auth_configuration",
     "supabase_recovery_listener", "supabase_recovery_readiness_wait",
     "supabase_github_callback_listener", "supabase_browser_session_bridge",
     "supabase_saved_session_revalidation", "supabase_turnstile_mount",
@@ -10507,6 +10507,7 @@ def run_app() -> None:
     }
     room_shell_started = time.perf_counter()
     _render_main_room_shell()
+    _startup_phase_record(st.session_state, "room_shell_render", room_shell_started)
     with st.container(key="council-room-intro"):
         st.markdown(
             '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>',
