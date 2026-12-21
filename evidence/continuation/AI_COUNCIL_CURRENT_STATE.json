@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-21",
-  "snapshot_version": "2026-12-21.9",
-  "purpose": "PR #404 merged at Production SHA 7ad648b4390a1d21f333d7c29bed6f9138bcc368. The accepted Council prompt composer now rotates its widget key immediately after canonical user-message recording and before provider work. Exact-head CI 1,572 passed / 3 skipped; post-merge CI, mobile, voice, HOTFIX164.15 validator, HOTFIX164.16 and HOTFIX164.17 passed. Post-merge hosted Runtime Identity for the new SHA is pending. Owner's PR #403 runtime report for 0fb848aa... measured process→run_app 32.024s and imports 0.546s, but does not prove the previously reported 112s first-open wait is resolved or attest PR #404's newer SHA. Owner-supplied coastal-erosion Request 2a49ca17c8e942a98f47ff367ff5ea4c, Round 1, rendered Groq and Cloudflare participant answer bodies but explicitly reported no Chairman result. It is NOT ACCEPTED/BLOCKED: no proof of one Gemini invocation, Chairman SUCCESS, source manifest, or both actual source texts/hashes delivered. Do not replay this completed Request. New live acceptance required after exact current runtime identity.",
+  "snapshot_version": "2026-12-21.10",
+  "purpose": "PR #404 merged at Production SHA 7ad648b4390a1d21f333d7c29bed6f9138bcc368; composer reset fix passed exact-head and post-merge code/UI/bridge gates. Post-merge anonymous Runtime Identity workflow 50832798009 completed TimeoutError after 19 attempts (health 200/ok); hosted SHA/source bundle remain NOT_PROVEN, not evidence of stale deployment. One authenticated read-only runtime identity report for exact SHA 7ad648b... is required. Earlier coastal-erosion Request 2a49ca17c8e942a98f47ff367ff5ea4c is NOT ACCEPTED because Chairman result was not recorded; do not replay. A fresh owner live acceptance is needed after identity PASS.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/runtime-identity-pass-20261219",
@@ -75,8 +75,8 @@
     "report_sha256": "fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266",
     "latest_issue_comment_before_snapshot": 7694515323,
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855635716",
-    "latest_baseline_blob_sha_after_sync": "39ef13f79446c6523252dbe5b61b62fd76253cda",
-    "latest_continuity_protocol_blob_sha_after_sync": "2d9ffd245db472541f615328b8553519218260a5",
+    "latest_baseline_blob_sha_after_sync": "8141eb56890830224e1075fc0ad8e57aa5f3ef22",
+    "latest_continuity_protocol_blob_sha_after_sync": "d20d306e7804cb77d025b3e4c8c5312e98f703a8",
     "evidence_branch_head_before_current_state_write": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7817089977",
     "latest_report_path": "evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md",
@@ -10490,11 +10490,14 @@
     "pr": 404,
     "pr_state": "MERGED",
     "composer_clear_fix": "MERGED_AND_CI_PASS",
-    "hosted_runtime_identity": "PENDING_AUTOMATIC_WORKFLOW_50832798009",
+    "hosted_runtime_identity": "NOT_PROVEN_ANONYMOUS_OBSERVER_TIMEOUT",
     "cold_start_112_seconds": "NOT_PROVEN_RESOLVED",
-    "next_action": "Await exact Production Runtime Identity. Then one new, owner-performed live acceptance Request is required for the two participants + exactly one Gemini Chairman; do not replay Request 2a49ca17c8e942a98f47ff367ff5ea4c.",
+    "next_action": "Owner supplies exact-current-SHA authenticated Runtime Identity JSON. After PASS, run one fresh live single-pass acceptance to prove Cloudflare+Groq outputs and exactly one Gemini Chairman SUCCESS. Do not replay Request 2a49ca17c8e942a98f47ff367ff5ea4c.",
     "prior_cold_start_112_seconds": "NOT_PROVEN_RESOLVED",
-    "earlier_live_chairman_acceptance": "NOT_ACCEPTED_MISSING_CHAIRMAN_RESULT"
+    "earlier_live_chairman_acceptance": "NOT_ACCEPTED_MISSING_CHAIRMAN_RESULT",
+    "runtime_identity_workflow": 50832798009,
+    "required_owner_action": "Provide one authenticated read-only Runtime Identity copy report for exact SHA 7ad648b4390a1d21f333d7c29bed6f9138bcc368.",
+    "prior_coastal_erosion_acceptance": "NOT_ACCEPTED_MISSING_CHAIRMAN_RESULT"
   },
   "latest_merged_relevant_pr": 404,
   "latest_production_head": "7ad648b4390a1d21f333d7c29bed6f9138bcc368",
@@ -11157,11 +11160,34 @@
       "hotfix164_15_validator": "SUCCESS",
       "hotfix164_16": "SUCCESS",
       "hotfix164_17": "SUCCESS",
-      "runtime_identity": "IN_PROGRESS"
+      "runtime_identity": "FAIL_ANONYMOUS_OBSERVER_TIMEOUT"
     },
     "runtime_match_for_new_sha": "NOT_YET_PROVEN",
     "do_not_repeat_anonymous_observer": true,
-    "do_not_manual_reboot_streamlit": true
+    "do_not_manual_reboot_streamlit": true,
+    "runtime_identity_detail": {
+      "run_id": 50832798009,
+      "job_id": 156884146760,
+      "status": "COMPLETED_FAILURE",
+      "completed_at_utc": "2026-12-21T15:31:46Z",
+      "attempts": 19,
+      "app_health_http_status": 200,
+      "app_health_status": "ok",
+      "production_head_before": "7ad648b4390a1d21f333d7c29bed6f9138bcc368",
+      "production_head_after": "NOT_READ",
+      "runtime_commit": "NOT_PROVEN",
+      "runtime_commit_source": "NOT_PROVEN",
+      "source_bundle_complete": false,
+      "source_bundle_sha256": "NOT_PROVEN",
+      "public_runtime_probe_module_sha256": "NOT_PROVEN",
+      "main_room_ui_revision": "NOT_PROVEN",
+      "failure_code": "TimeoutError",
+      "result": "FAIL",
+      "interpretation": "Anonymous observer timeout only; not proof of stale/wrong deployment.",
+      "privacy_scope": "Fresh anonymous browser only; no login, saved-chat access, prompt submission, Send or provider inference.",
+      "do_not_repeat_anonymous_probe": true,
+      "do_not_manual_reboot_streamlit": true
+    }
   },
   "owner_supplied_live_acceptance_result_20261221": {
     "request_id": "2a49ca17c8e942a98f47ff367ff5ea4c",
