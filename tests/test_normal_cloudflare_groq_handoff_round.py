@@ -206,6 +206,12 @@ def test_long_cloudflare_result_is_shared_as_a_balanced_verified_free_excerpt(mo
         for number in range(1, 5)
     ]
     long_source = "\n\n".join(sections)
+    direct_excerpt = main.SharedContextBridge._bounded_source_excerpt(long_source, 7_700)
+    assert all(
+        f"THEME {number} — TECHNICAL ANALYSIS" in direct_excerpt
+        for number in range(1, 5)
+    )
+
     calls, by_seat, contexts = _run_round(
         monkeypatch,
         cloudflare_content=long_source,
@@ -213,9 +219,16 @@ def test_long_cloudflare_result_is_shared_as_a_balanced_verified_free_excerpt(mo
 
     assert calls == ["cloudflare_workers_ai", "groq_cloud"]
     groq_context = dict(contexts)["groq_cloud"]
-    for number in range(1, 5):
-        assert f"THEME {number} — TECHNICAL ANALYSIS" in groq_context
-    assert "characters omitted within this theme" in groq_context
+    delivered_excerpt = groq_context.split("Source output excerpt:\n", 1)[1]
+    missing_themes = [
+        number for number in range(1, 5)
+        if f"THEME {number} — TECHNICAL ANALYSIS" not in delivered_excerpt
+    ]
+    assert not missing_themes, (
+        f"Groq context chars={len(groq_context)}, excerpt chars={len(delivered_excerpt)}, "
+        f"missing themes={missing_themes}, excerpt head={delivered_excerpt[:160]!r}"
+    )
+    assert "characters omitted within this theme" in delivered_excerpt
 
     receipt = by_seat["groq_cloud"]["context_handoff_receipts"][0]
     assert receipt["source_output_available"] is True
