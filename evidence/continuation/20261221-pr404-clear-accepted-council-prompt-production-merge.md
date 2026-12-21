@@ -84,3 +84,14 @@ This Request is **NOT ACCEPTED / BLOCKED** against the owner's strict conditions
 
 Do not replay or append a second participant pass to Request `2a49ca17c8e942a98f47ff367ff5ea4c`. The supplied screen does not include the application-owned Chairman lifecycle/audit detail needed to distinguish a skipped invocation from a lost/unpersisted result. No root cause for that missing Chairman record is claimed. The current code's display is fail-closed when `synthesis.chairman` is absent. A separate new live acceptance Request on the exact current Production runtime is required to prove: two participant SUCCESS records in one canonical Round, one Gemini Chairman invocation, both actual source records/texts/hashes in the manifest, Chairman SUCCESS and final READY. No assistant or CI provider inference was performed.
 
+
+
+## Final post-merge Runtime Identity result — anonymous observer timeout
+
+Workflow `50832798009`, job `156884146760`, completed FAILURE at `2026-12-21T15:31:46Z` after 19 fresh anonymous-browser attempts. Machine report: `/healthz` HTTP 200 / `ok`; `production_head_before=7ad648b4390a1d21f333d7c29bed6f9138bcc368`; `failure_type=RuntimeError`; `failure_code=TimeoutError`; `runtime_commit=NOT_PROVEN`; `runtime_commit_source=NOT_PROVEN`; `production_head_after=NOT_READ`; `source_bundle_complete=false`; source/runtime/UI identity hashes and `main_room_ui_revision` = NOT_PROVEN; `result=FAIL`. Privacy scope was a fresh anonymous browser only: no login, saved-chat access, prompt submission, Send action, or provider inference.
+
+Disposition: this proves only that the anonymous observer could not read the runtime identity payload; it does **not** prove a wrong or stale deployment. Production Git branch HEAD is independently verified at the merge SHA, but hosted process identity remains NOT PROVEN. Do not repeat the anonymous observer or manually reboot Streamlit.
+
+**One owner action to close hosted identity:** in the already signed-in app browser, use the existing advanced Runtime Identity `نسخ التقرير` control (or open `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1`) and provide only the read-only JSON. It must show exact checkout/observed SHA `7ad648b4390a1d21f333d7c29bed6f9138bcc368`, source `git_rev_parse_HEAD`, Runtime Match true, `source_bundle_complete=true`, valid source and public-probe SHA-256 fields, public probe PASS/match and current `main_room_ui_revision`. No Council prompt, provider request, Send action, secret or reboot.
+
+The earlier owner report for SHA `0fb848aa...` remains valid for PR #403 only and cannot attest PR #404's merge SHA.
