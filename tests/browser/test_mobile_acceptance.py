@@ -261,6 +261,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             browser_telemetry = page.evaluate("() => window.__aiCouncilStartupTelemetry")
             expected_browser_fields = {
                 "schema",
+                "navigation_time_origin_epoch_ms",
                 "page_response_start_ms",
                 "dom_content_loaded_ms",
                 "load_event_end_ms",
@@ -281,6 +282,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "PRESENT_AT_OBSERVER_START",
                 "OBSERVED_AFTER_OBSERVER",
             }, browser_telemetry
+            assert browser_telemetry["navigation_time_origin_epoch_ms"] > 0
             assert browser_telemetry["observer_started_after_navigation_ms"] >= 0
             assert browser_telemetry["app_shell_marker_observed_after_navigation_ms"] >= 0
             assert browser_telemetry["room_title_observed_after_navigation_ms"] >= 0

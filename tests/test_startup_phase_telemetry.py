@@ -335,6 +335,7 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
     assert "window.top.__aiCouncilStartupTelemetry" in copy_html
     assert "Browser startup telemetry JSON: " in copy_html
     for field in (
+        "navigation_time_origin_epoch_ms",
         "page_response_start_ms",
         "dom_content_loaded_ms",
         "load_event_end_ms",
@@ -359,9 +360,10 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     telemetry = shell[telemetry_start:]
 
     assert 'schema: "ai-council-browser-startup-telemetry/v1"' in telemetry
-    assert """doc.querySelector("span[hidden][aria-hidden='true'][data-revision]")""" in telemetry
-    assert 'doc.querySelectorAll("h1")' in telemetry
-    assert '"غرفة المجلس"' in telemetry
+    assert 'doc.getElementById("ai-council-main-room-ui-revision")' in telemetry
+    assert 'doc.querySelector(".st-key-council-room-intro")' in telemetry
+    assert "getClientRects()" in telemetry
+    assert "navigation_time_origin_epoch_ms" in telemetry
     assert "page_response_start_ms" in telemetry
     assert "first_contentful_paint_ms" in telemetry
     assert "new host.MutationObserver" in telemetry

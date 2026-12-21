@@ -8214,6 +8214,7 @@ def _render_operational_evidence_cockpit(
                 "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
                 "browserTelemetry = {"
                 "schema: candidate.schema,"
+                "navigation_time_origin_epoch_ms: safeNumber(candidate.navigation_time_origin_epoch_ms),"
                 "page_response_start_ms: safeNumber(candidate.page_response_start_ms),"
                 "dom_content_loaded_ms: safeNumber(candidate.dom_content_loaded_ms),"
                 "load_event_end_ms: safeNumber(candidate.load_event_end_ms),"
@@ -10395,6 +10396,7 @@ def _render_global_shell_policy() -> None:
               const firstPaint = paintEntries.find((entry) => entry.name === "first-contentful-paint");
               const telemetry = {
                 schema: "ai-council-browser-startup-telemetry/v1",
+                navigation_time_origin_epoch_ms: finiteMs(perf.timeOrigin),
                 page_response_start_ms: navigation ? finiteMs(navigation.responseStart) : null,
                 dom_content_loaded_ms: navigation ? finiteMs(navigation.domContentLoadedEventEnd) : null,
                 load_event_end_ms: navigation ? finiteMs(navigation.loadEventEnd) : null,
@@ -10410,18 +10412,20 @@ def _render_global_shell_policy() -> None:
 
               const captureVisibleMilestones = (observedStatus) => {
                 const observedAt = finiteMs(perf.now());
+                const revisionMarker = doc.getElementById("ai-council-main-room-ui-revision");
                 if (
                   telemetry.app_shell_marker_status === "PENDING" &&
-                  doc.querySelector("span[hidden][aria-hidden='true'][data-revision]")
+                  revisionMarker &&
+                  String(revisionMarker.getAttribute("data-revision") || "").trim()
                 ) {
                   telemetry.app_shell_marker_status = observedStatus;
                   telemetry.app_shell_marker_observed_after_navigation_ms = observedAt;
                 }
+                const roomIntro = doc.querySelector(".st-key-council-room-intro");
                 if (
                   telemetry.room_title_status === "PENDING" &&
-                  Array.from(doc.querySelectorAll("h1")).some(
-                    (element) => (element.textContent || "").trim() === "غرفة المجلس"
-                  )
+                  roomIntro &&
+                  roomIntro.getClientRects().length > 0
                 ) {
                   telemetry.room_title_status = observedStatus;
                   telemetry.room_title_observed_after_navigation_ms = observedAt;
