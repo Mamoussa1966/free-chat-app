@@ -13210,3 +13210,821 @@ Sidecar: evidence/continuation/20261217-cloudflare-glm47-empty-response-fix-pr32
 - Owner-observed Request `812ac0fb156746c9abef6f1a38fa12ab` remains historical: Cloudflare and Groq each showed SUCCESS / HTTP 200 and the same output token, but the owner-visible Groq detail panel showed no receipt fields. No replay, backfill, or fabricated receipt was performed; token equality remains functional evidence, not prepared-body attestation.
 - Strict $0: provider API/inference calls 0; paid operations 0; secret/credential/account/Worker/traffic/billing/permission/Production data/Auth/RLS/DNS/TLS mutations 0; manual workflow dispatches or reruns 0. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS and the owner decision remains PUBLIC BETA — GO.
 - Standalone evidence report: `evidence/continuation/20261217-cloudflare-groq-handoff-receipt-root-cause-pr326.md`; SHA-256 `9486ecce82ed13bf7e55e5d1759010f2588557ce8bf743f469c56a4cdeb42a98`; sidecar `evidence/continuation/20261217-cloudflare-groq-handoff-receipt-root-cause-pr326.md.sha256`. Issue #79 comment: #7807440269 (https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269).
+
+
+---
+
+## 2026-12-17 — PR #327: Council Chairman v1 merged and Production acceptance
+
+- PR #327 `feat(council): add opt-in Chairman verified synthesis` was squash-merged into protected `gitops-v0.4-final` at Production SHA `dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37`. Final PR head: `8714221754af1a2ba5977af07aab7fdf0191ddca`.
+- Changed files: `main.py`, `council_chairman.py`, `tests/test_council_chairman.py`, `docs/AI_COUNCIL_CHAIRMAN_V1_ACCEPTANCE.md`. No Android source/APK/release asset changed.
+- Chairman v1 is opt-in/OFF by default. It requires at least two selected seats and an already-selected currently eligible Chairman from the Groq Cloud / Cloudflare Workers AI free-policy-gated set. Runtime revalidates the zero-cost gate and exact model allowlist. One model candidate, at most one provider-adapter call, no retry/fallback/alternate provider, no hidden Request.
+- Chairman runs inside the existing final Round before terminal completion and persists under `synthesis.chairman` in the same canonical Request and durable final-Round checkpoint. No new Message/Request/Round/conversation/Bridge is created.
+- Sources are bounded/redacted and receive app-issued IDs and SHA-256 digests. Provider outputs are untrusted data; no Chairman tools/browser/code execution/external actions. Malformed output is `UNSTRUCTURED`; incomplete output or unsupported IDs is `PARTIAL`. Qualitative confidence is model-reported, not calibrated. Agreement is not proof. Provider links are unverified; local/IP-literal/nonstandard-port links are excluded.
+- PR-head final acceptance on `8714221754af1a2ba5977af07aab7fdf0191ddca`: AI Council CI #50081399409 SUCCESS (1,391 passed / 3 skipped; candidate ZIP SHA-256 `694230ce100c42eef2759590980cb428e9355b26caa0c6615061f15da74c521d`); Mobile/Auth #50081399445 SUCCESS; Voice #50081399425 SUCCESS; local RLS #50081399398 SUCCESS; public Streamlit shell #50081399407 SUCCESS. Its anonymous runtime subjob was skipped, not claimed PASS.
+- Exact Production push acceptance on `dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37`: AI Council CI #50081992284 SUCCESS; HOTFIX164.15 #50081992256 SUCCESS; HOTFIX164.16 #50081992326 SUCCESS; HOTFIX164.17 #50081992209 SUCCESS; Mobile #50081992241 SUCCESS; Voice #50081992293 SUCCESS. All full regression suites: 1,391 passed / 3 skipped. Production AI Council candidate ZIP SHA-256 `890c522d45116ab9e44079991bcc71d428393374fee0cd80a4dcfcaca5b4e141`; artifact #17128437596 digest `3c74a2e74a51c344212713e73ed82f052dc858aea4ef5cd64dc7569961ce6c5d`.
+- Production status report #50082223105 workflow SUCCESS / internal WARN due historic older-branch failures. It reports current-commit CI PASS, 0 current-commit CI failures in last 30 days, 0 provider API calls, and 0 report repository mutations. It is not a current-SHA regression.
+- Live Runtime Identity workflow #50081992446 was intentionally SKIPPED using the one-commit owner marker `[OWNER_SKIP_KNOWN_ANONYMOUS_RUNTIME_PROBE]`; the known anonymous Streamlit login-boundary probe was not repeated. Prior owner Runtime attestation SHA `3f495e3edb309812a779637c0c1435e32c7d4a01` and bundle SHA `97829de1268124824a5369f12e5a8a97137d81afdacd146eff15534bd8c8e95e` are historical for that SHA only. New Runtime identity remains `NOT_PROVEN` pending one authenticated report for `dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37`.
+- Live Chairman inference was not performed by assistant/PR/CI; actual result remains `NOT_RUN`. One owner opt-in in-app Request with two selected eligible seats is still required to observe a live answer and copy the new Runtime block in the same session.
+- Strict $0 preserved: assistant/PR/CI provider API calls 0, paid operations 0, no secrets/credentials, Cloudflare account/Worker/traffic, billing, permission, DNS/TLS, Production Auth/RLS/database/data changes. Only Production source mutation was the authorized PR #327 merge. No Android APK rebuild/release.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`, owner decision `PUBLIC BETA — GO`. P0 Chairman v1 is accepted; Phase 6 is retained and unchanged. Specialist templates, broader research integration, 30–50-task benchmark and feedback/usage dashboards remain separate roadmap work.
+- Independent report: `evidence/continuation/20261217-pr327-council-chairman-v1-acceptance.md`; SHA-256 `e35ef1faf264f903f124cc96f9265f99948bac0e2a6bb32ede9e0cbfab76a66a`; sidecar `evidence/continuation/20261217-pr327-council-chairman-v1-acceptance.md.sha256`.
+
+
+---
+
+## 2026-12-17 — PR #328 normal Cloudflare → Gemini shared-context handoff: Production merge and code acceptance
+
+- PR #328 `fix(handoff): restore normal shared context delivery to Gemini` was squash-merged to protected `gitops-v0.4-final` at Production SHA `7a158286221cf6c2bc8b4325519e6e9dffbdc359`. Feature head: `59b26bcaae34979b6fb8ba5370b054f7d6d50431`; previous Production base: `dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37`.
+- Changed files: `main.py` and `tests/test_gemini_normal_context_handoff.py`. The merge was protected by an expected-head SHA check. No other PR was merged.
+- Root cause: `SharedContextBridge.prompt_snapshot()` applied the transactional Bridge capability-only projection to normal prior-provider output. Its Gemini-specific projection removed the entire prior `BRIDGE AGENT OUTPUT` block, so validated normal source output could be omitted from the Gemini target body.
+- Fix: normal provider output remains untrusted shared context and is preserved for later seats. Capability-only projection remains for strict/application-owned Bridge modes, committed Bridge values and Bridge write-shaped content; key/value redaction and fail-closed private Bridge protections remain in force. Production's normal round order places Cloudflare Workers AI before Gemini.
+- PR-head AI Council CI #50098781963: SUCCESS; **1,394 passed / 3 skipped**; release ZIP/checksum verified. Candidate ZIP SHA-256 `6b1fadb0cd84a7438a85aa637f12e4e75c946d2c2fdd4b03739babe08e4f0a99`; uploaded artifact #17135749094 digest `c592ce068dc3030c6bcbf3b1b30330ef9c3722b1ae96b8220d49eb633c10166f`.
+- PR-head Mobile/Auth and phone viewport #50098781996, Voice #50098781947, public Streamlit shell #50098781953 and isolated local Supabase RLS #50098781912 all completed SUCCESS. RLS used a local isolated stack and teardown; no Production database/Auth/RLS mutation occurred.
+- Exact Production merge-SHA AI Council CI #50099727870: SUCCESS; **1,394 passed / 3 skipped**; candidate ZIP SHA-256 `b517428bd164c4778bc1d106d779456024b55d5a904f5b0eb7f571c0ad028a7c`. HOTFIX164.15 #50099727988, HOTFIX164.16 #50099727890 and HOTFIX164.17 #50099727985 all SUCCESS with 1,394 passed / 3 skipped. Mobile #50099727811 and Voice #50099727822 SUCCESS.
+- Exact Production Live Runtime Identity #50099727897 was SKIPPED using the existing one-commit owner-directed marker for the known anonymous Streamlit access boundary. It is not PASS. No anonymous probe was repeated. The exact authenticated Streamlit process SHA/source bundle remains NOT_PROVEN until one owner-authenticated in-app Runtime Identity block matches the merge SHA.
+- Live normal Cloudflare → Gemini provider handoff remains NOT_RUN. CI used isolated/mocked adapters; neither PR nor CI nor assistant issued provider inference. The next acceptance step is a single authenticated in-app Runtime Identity observation for SHA `7a158286221cf6c2bc8b4325519e6e9dffbdc359`; only after it matches, one fresh selected Cloudflare→Gemini Request may be used to prove exact source output and complete shared context in Gemini's actual `requests.PreparedRequest.body`, target HTTP 200/SUCCESS, and same-Request/Round `handoff_status=PASS`. Do not replay historical Requests or repeat successful CI.
+- Strict $0 preserved. No provider API/inference calls or paid operations occurred. No secrets/credentials, Cloudflare account/Worker/traffic, billing, permissions, DNS/TLS, Production Auth/RLS/database/data, or Android APK/release settings changed. Only the authorized source merge changed Production code.
+- Owner release decision remains `PUBLIC BETA — GO`; G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`. Neither is reopened or changed.
+- Standalone acceptance report: `evidence/continuation/20261217-pr328-normal-cloudflare-gemini-production-acceptance.md`; SHA-256 `f0df54bd0054caab9074e0a268ac086b0dd4523643cbf445bbe38a67462b7be3`; sidecar `evidence/continuation/20261217-pr328-normal-cloudflare-gemini-production-acceptance.md.sha256`.
+
+
+### Issue #79 synchronization — PR #328 Production acceptance
+
+- Matching latest owner/project checkpoint: [Issue #79 comment #7813385652](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7813385652).
+- Evidence report and SHA-256 are recorded in the PR #328 addendum immediately above.
+- Evidence branch: `evidence/acceptance/20261217-pr327-chairman-production-acceptance`.
+- Current State will advance to snapshot `2026-12-17.18` with the same Production SHA, post-merge workflow IDs, report checksum and Issue comment ID.
+
+
+---
+
+## 2026-12-17 — Owner-supplied live three-edge handoff acceptance after PR #328
+
+**Superseding functional disposition for PR #328:** the prior PR #328 entry's `live Cloudflare → Gemini handoff = NOT_RUN` is historical at its report cutoff. The owner subsequently supplied an authenticated in-app result for a fresh Request that records all three normal shared-context edges as PASS.
+
+- Request: `c5f1025ed93b485bad9d31aafce933a4`; Round 1.
+- Production `gitops-v0.4-final` HEAD independently re-read as `7a158286221cf6c2bc8b4325519e6e9dffbdc359`, the PR #328 merge SHA.
+- **Cloudflare Workers AI → Gemini:** source model `@cf/zai-org/glm-4.7-flash`; target `gemini-3.5-flash-lite`; `source_output_available=YES`; `source_output_in_target_payload=YES`; `target_shared_context_in_prepared_payload=YES`; `target_prepared_payload_verified=YES`; target transport `HTTP_RESPONSE_RECEIVED`; HTTP 200; UI disposition **PASS**.
+- **Cloudflare Workers AI → Groq Cloud:** source output and complete shared context both present in verified prepared body; target model `openai/gpt-oss-20b`; HTTP 200; UI disposition **PASS**.
+- **Gemini → Groq Cloud:** source output and complete shared context both present in verified prepared body; target model `openai/gpt-oss-20b`; HTTP 200; UI disposition **PASS**.
+- Both Groq receipts display the same target prepared-payload SHA-256 prefix `2bd94633fe8fdbf1…`, consistent with the two source-output checks applying to the same Groq target body. The owner-supplied UI copy did not include the full digest; only its displayed prefix is retained.
+- The three transfers are **OWNER-ATTESTED LIVE FUNCTIONAL PASS** for the specified Request/Round. This closes the functional handoff defect for the tested normal request and satisfies the prepared-body receipt acceptance criteria. The old failed Request `516be5e32b484a4fa2074ab9db8b9a57` remains historical and unchanged. Do not replay or re-run successful handoff requests merely to repeat this proof.
+- Evidence provenance is owner-supplied text copied from the authenticated in-app session; the assistant did not issue/replay any provider request. This evidence does not include an advanced Runtime Identity block. Therefore exact hosted Streamlit process SHA/source-bundle identity remains **NOT_PROVEN** even though the Production source SHA is independently known and the live functional receipts pass. Obtain the Runtime block from the same authenticated session if needed; do not submit another provider Request for that purpose.
+- Separate quality observations: the opt-in Chairman produced a live response but the UI classified it as **UNSTRUCTURED** (required schema not met); it is not Chairman acceptance PASS. Phase 6 showed no valid HTTPS source linked to a saved claim and no alternate source selected. Consequently the generated claims about a “5D” electroforming product, five-axis integration, bath additives and dissolvable templates remain unverified; the disagreement among agents is not factual proof.
+- Strict $0 remains intact in this work: no assistant-side provider calls, no paid operations, no retries/replays, no secrets/account/Worker/traffic/billing/permissions/Production data/Auth/RLS/DNS/TLS changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO remains unchanged.
+
+Standalone owner-attested live acceptance report: `evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md`; SHA-256 `bfca45b2ca80da3156e485639c11b429c9a4fa1bdee3c790c64e98c48210db60`; sidecar `evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md.sha256`.
+
+
+---
+
+## 2026-12-17 — Owner-authenticated Runtime Identity PASS for PR #328 Production
+
+- The owner supplied the authenticated in-app Runtime Identity and source-identity JSON for the current Streamlit process.
+- Reported checkout: `7a158286221cf6c2bc8b4325519e6e9dffbdc359`, source `git_rev_parse_HEAD`, reference branch `gitops-v0.4-final`.
+- The assistant independently re-read GitHub's protected Production branch ref during this continuation; its HEAD is exactly `7a158286221cf6c2bc8b4325519e6e9dffbdc359`. The runtime checkout SHA, the JSON's `observed_git_commit_sha`, and the independently read branch HEAD match exactly.
+- Owner-reported Streamlit process: started `2026-12-17 19:48:24 AST` / `16:48:24 UTC`; PID `243`; process metadata source `linux_procfs`.
+- HOTFIX123 Release Identity Gate: `PASS`; frozen provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match `True`; V26.3 Message→Request→Round chain and HOTFIX145 Core Preserved.
+- Source identity schema: `ai-council-runtime-source-identity/v1`; app script execution start `2026-12-17T17:08:04.418Z`; UI revision `council-main-room-v4-20261216`; `observed_git_commit_from_git=true`; `runtime_commit_display_matches_attestation=true`; `source_bundle_complete=true`; source contract `hotfix164.30-deployment-source-attestation/v1`; app-attested source bundle SHA-256 `b751cda66fe10910cf5aa1e8dc8f9640712ebcd2e114df7e21ca0273140a6d93`.
+- **Disposition: PASS — OWNER-ATTESTED EXACT PRODUCTION RUNTIME IDENTITY WITH COMPLETE SOURCE-BUNDLE ATTESTATION.** The runtime/process metadata and source-bundle completeness/hash are owner-supplied app attestation. The assistant independently verified the GitHub branch SHA equality; the raw source bundle was not downloaded and independently re-hashed.
+- This closes the post-PR-328 Runtime Identity evidence gap. Together with the owner-attested live Request `c5f1025ed93b485bad9d31aafce933a4`, Round 1, which shows Cloudflare→Gemini, Cloudflare→Groq and Gemini→Groq all prepared-body handoff PASS, the PR #328 functional and runtime identity acceptance is **CLOSED / PASS** for the reported deployment.
+- Do not repeat the provider Request, CI, HOTFIX, Mobile, Voice or RLS suites. No provider inference/API call, secret, account, Worker, traffic, billing, permission, Production data/Auth/RLS, DNS/TLS, or APK change was made while recording this attestation. Strict `$0` preserved.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner release decision remains `PUBLIC BETA — GO`.
+- Standalone report: `evidence/continuation/20261217-pr328-runtime-identity-owner-attestation.md`; SHA-256 `2d06e71d133ea2f2438e001fdb2e24396909d24cea767337d4d63be42dcfd702`; sidecar `evidence/continuation/20261217-pr328-runtime-identity-owner-attestation.md.sha256`.
+
+
+
+### Issue #79 and Current State synchronization — Runtime Identity PASS
+
+- Matching owner/runtime checkpoint: [Issue #79 comment #7814083931](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7814083931).
+- Current State advances to snapshot `2026-12-17.21` and records the exact owner-authenticated process/source identity, Production SHA, source-bundle digest, report and no-repeat rule.
+- Evidence report commit: `0dd8802b669e00203d98d50e4528b2d514cea7e4`; SHA-256 sidecar commit: `61ac981861cc2c68cf3b0fc4e4de26071b3a087b`.
+- This is documentation/evidence synchronization only. Production source remains at `7a158286221cf6c2bc8b4325519e6e9dffbdc359`; no provider request, test rerun, workflow dispatch, secret/configuration/account/billing/permission/Worker/traffic/Production-data mutation was performed.
+
+
+---
+
+## 2026-12-17 — PR #329 Chairman v2 merged to Production
+
+**Supersedes the preceding PR #329 open/unmerged checkpoint.**
+
+- PR #329 `feat(chairman): enforce universal structured output v2` was squash-merged at `2026-12-17T18:02:28Z`. Final PR head: `77650a3b96ea0568a132f61635a7bb90da119da0`. Merge commit: `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`.
+- GitHub independently confirmed protected Production branch `gitops-v0.4-final` points exactly to `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`; PR state `CLOSED`, `merged=true`. Only five files changed: `council_chairman.py`, `providers.py`, `main.py`, `tests/test_council_chairman.py`, `docs/AI_COUNCIL_CHAIRMAN_V2_ACCEPTANCE.md`.
+- Chairman v2 is integrated into Production source: strict domain-neutral JSON Schema, Groq-only strict route for approved model `openai/gpt-oss-20b`, 4096 completion-token ceiling, low reasoning effort, one call, zero retries/fallbacks, existing Free/credential/model allowlist, same Request/final Round and opt-in/OFF-by-default. Cloudflare remains a normal Council participant.
+- Exact Production SHA checks all completed SUCCESS: AI Council CI #50121063983; HOTFIX164.15 #50121063995; HOTFIX164.16 #50121064030; HOTFIX164.17 #50121063961; Mobile #50121063979; Voice #50121064133. Exact release regression logs: **1,403 passed / 3 skipped**, Production Core PASS, release ZIP/sidecar validation PASS. CI release candidate ZIP SHA-256 `f35a5ab90a6a4b46442114fa609e0a9e1cb5db1ada34f8733ba62c3123f37f80`; uploaded artifact #17147768008 digest `77e203056c6f769be3e111885145cd6147f029fb48609771238039e2fe6b4461`.
+- HOTFIX164.15's separate `Publish only after explicit final-closure evidence` job was SKIPPED; it is not represented as PASS. Its validator job and exact other gates above succeeded.
+- Cloudflare check `Workers Builds: ai-council-cloudflare-canary` succeeded on this commit and reported Build ID `3c83eea2-23f9-4dd1-91cf-1100c56eb4f0`, Version ID `58c11b94-88f5-473c-aafd-350574c46cc3`. This proves only the build-check result. It does not establish account plan, account-wide zero cost, billing, usage or traffic routing. No Worker source file changed in PR #329. Latest recorded account report remains run #48369330374 on old SHA `55528c2b83b965ad026d58cd161658c4644e617c`, `PARTIAL_UNVERIFIED`; do not infer Free/$0 or reopen G9.
+- Live Runtime Identity workflow #50121064084 on exact merge SHA was still IN_PROGRESS at the 18:05 UTC evidence cutoff; the job was still installing its isolated browser and had not started the deployed SHA/source-bundle verification step. No live Runtime PASS or FAIL is claimed. Previous authenticated runtime identity on SHA `7a158286221cf6c2bc8b4325519e6d9dffbdc359` is predecessor evidence and must not be reused. The squash commit lacked `[OWNER_SKIP_KNOWN_ANONYMOUS_RUNTIME_PROBE]`, so the existing workflow did not skip its known anonymous Streamlit probe. This is recorded as a no-repeat process deviation; do not change hosting access or repeat that probe. If no exact-SHA/source-bundle PASS results, obtain one owner-authenticated in-app Runtime Identity report for this SHA.
+- No live Chairman/Groq inference was performed by code tests, CI, merge or this continuation. A real in-app Chairman READY result remains NOT_RUN. Do not claim strict schema success in an actual provider response until one owner-triggered in-app Request is run after exact runtime identity is established.
+- Governance/process exception: the repository's controlled-promotion workflow requires an open PR plus an explicit `OWNER-SELF-REVIEW <full SHA>` attestation. PR #329 was instead directly squash-merged via GitHub merge API under the user's explicit in-chat authorization after source/diff and exact-head checks were inspected. That self-review attestation was not submitted and the workflow was not dispatched. Do not fabricate it retroactively; this is retained as a process exception.
+- Strict $0 maintained in the assistant/CI activity: no provider inference, paid operation, secret/credential, billing, permission, Worker setting/traffic, Production Auth/RLS/database/data, DNS/TLS or Android APK/source mutation.
+- Standalone record: `evidence/continuation/20261217-pr329-chairman-v2-production-acceptance.md`; SHA-256 `8a9f90d3cf1c50b3e1e8173888dfa1305571966eb90286d86308175d0b2fd3a4`; sidecar `evidence/continuation/20261217-pr329-chairman-v2-production-acceptance.md.sha256`.
+- Evidence branch: `evidence/acceptance/20261217-pr327-chairman-production-acceptance`. Production source is at the squash merge SHA above; this baseline addendum is evidence-only.
+
+
+---
+
+## 2026-12-17 — Owner-authenticated Runtime Identity PASS for PR #329; PR #330 code acceptance
+
+**This addendum supersedes only the prior PR #329 Runtime Identity status of `IN_PROGRESS_AT_CUTOFF`. It does not rewrite the historical cutoff record, and it does not change Production source or any closed release gate.**
+
+### PR #329 exact Production Runtime Identity
+
+- Owner supplied the authenticated Streamlit in-app Runtime block and source identity JSON for checkout `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`, source `git_rev_parse_HEAD`, reference branch `gitops-v0.4-final`.
+- GitHub protected Production branch was independently re-read and points to the same exact SHA: `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`.
+- Owner-reported Streamlit process start: `2026-12-17 21:17:03 AST` / `18:17:03 UTC`; PID `247`; process metadata source `linux_procfs`.
+- Runtime identity JSON: schema `ai-council-runtime-source-identity/v1`; app script execution started `2026-12-17T18:35:19.634Z`; UI revision `council-main-room-v4-20261216`; observed Git commit matches; `runtime_commit_display_matches_attestation=true`.
+- `source_bundle_complete=true`; contract `hotfix164.30-deployment-source-attestation/v1`; owner-reported source bundle SHA-256 `4b5a42dd9bbc60ed22231f4705c741090ea80e2e81e97659b4659d7661037ed1`.
+- HOTFIX123 Release Identity Gate PASS; frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match=True; V26.3 Message→Request→Round chain and HOTFIX145 Core Preserved.
+- **Disposition: PASS — OWNER-ATTESTED EXACT PRODUCTION RUNTIME IDENTITY WITH COMPLETE SOURCE-BUNDLE ATTESTATION.** Production SHA equality is independently verified from GitHub. Process metadata and the app-reported source bundle completeness/hash are owner-supplied authenticated runtime evidence; the raw bundle was not separately downloaded and re-hashed by the assistant.
+- Automated anonymous Runtime Identity probe remains SKIPPED by design; the known anonymous probe was not repeated. The owner-authenticated exact-SHA report is the replacement evidence for this Runtime Identity item.
+
+### PR #330 follow-up implementation and exact-head acceptance
+
+- PR #330: https://github.com/Mamoussa1966/free-chat-app/pull/330
+- Branch: `fix/chairman-budget-success-telemetry-phase6-20261217`; feature head: `5da798b73f6caee407c7328a92df49126e80f43e`.
+- Exact base and unchanged Production HEAD: `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`.
+- Changes: opt-in Chairman receives one independent bounded 45-second execution window and matching per-call HTTP timeout, while preserving existing Groq Free/credential/model gate, strict schema, one call, no retry and no fallback; safe telemetry now preserves explicit SUCCESS without interpreting HTTP 200 alone as success; policy banner describes the active dynamic zero-cost eligibility gate; Phase 6 supports explicit operator-supplied HTTPS source linking to a saved claim, with fetch only after explicit button click and public-address checks.
+- CI push #50129946874 and PR CI #50129956924: SUCCESS; full regression **1,413 passed / 3 skipped**; release ZIP and checksum verification PASS.
+- Mobile phone viewport and Supabase Auth/encrypted restore/account switching #50129956900: SUCCESS.
+- Voice virtual microphone/preview #50129956962: SUCCESS.
+- Isolated local Supabase stack, migrations, PostgreSQL RLS/two-account isolation and teardown #50129957070: SUCCESS.
+- Public Streamlit app-shell check #50129956955: SUCCESS; its anonymous Runtime subjob was SKIPPED, not PASS.
+- PR #330 remains OPEN, mergeable, unreviewed and unmerged. No Production source change, deployment, or merge is authorized by this acceptance report; require separate review and explicit owner merge authorization.
+
+### Remaining task boundaries and safety
+
+- No live Chairman response with `status=READY` has been observed on the current Production Runtime. Mocked tests/CI do not establish live inference acceptance.
+- The Phase 6 manual source-link implementation is accepted at code/CI level, but no external source fetch was performed for the supplied SOLIDWORKS claims. A real verification remains unperformed until the owner supplies the official HTTPS URL, selects the saved claim and explicitly clicks the source-check button.
+- No assistant provider inference, no external Phase 6 fetch, no paid operation, no secret or provider setting change, no Cloudflare account/Worker/traffic mutation, no billing/permission change, no Production Auth/RLS/database/data mutation, and no deployment occurred while recording this update. Strict $0 preserved.
+- Latest Cloudflare account evidence remains historical `PARTIAL_UNVERIFIED`; this update neither infers Free/$0 nor reopens G9. G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner release decision remains `PUBLIC BETA — GO`.
+
+### Durable evidence and Issue #79
+
+- Standalone report: `evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md`.
+- SHA-256: `c9446ec61b48e765053fb3acf350619d0900211addfc324bffaace1e117943d4`.
+- Sidecar: `evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md.sha256`.
+- Report commit: `3b384c30d2638e3621718642a579c79135a3937a`; sidecar commit: `fb16f71d06883978034d064c8b44c5faf992170a`.
+- Matching Issue #79 checkpoint: comment #7817089977 (https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7817089977).
+- Evidence-only branch: `evidence/acceptance/20261217-pr327-chairman-production-acceptance`. Production source remains `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`.
+
+
+---
+
+## 2026-12-17 — Production prompt-isolation root-cause correction and Chairman bounded-window merge
+
+**Scope:** Production provider-prompt defect observed in live Request `f2ffa09d652c4ec08bad39e873e3b53f`; no closed G9 or prior Android/Runtime gates are reopened.
+
+### Root cause — confirmed from exact Production source and persisted live output
+- Production `providers.py::_prompt()` appended `BRIDGE CONTROL-PLANE CONTRACT` to every provider request, including ordinary user questions.
+- The generic branch for seats other than DeepSeek and Gemini instructed the model: `output exactly NO_TEST_ACTION`.
+- The supplied Cloudflare response was an unrelated test-control response despite HTTP 200. This is a prompt-scope defect, not a model-quality conclusion and not a transport-success proof.
+- The Bridge protocol itself remains required for explicit Bridge test requests. The defect was the missing opt-in boundary in the shared prompt builder.
+- Recent provider PR chain reviewed for relevant interactions: #317 Groq Free seat; #318 Cloudflare Free release gate; #319/#323 diagnostics; #321/#322/#326 normal handoff receipts; #324 Cloudflare empty-response classification; #328 Gemini normal shared-context restoration; #329 Chairman strict schema. These features are distinct from the shared prompt contamination.
+
+### Production merges
+- PR #330 merged by squash to Production: `0a991d18683fa4f0e5a4ea06fbcbf4ff88c3724e`. Its six acceptance workflows had passed before merge. It adds one independent bounded 45-second Chairman window and per-call timeout, preserves canonical SUCCESS classification, and includes the already accepted UI/Phase-6 changes.
+- PR #332 merged by squash to Production: `221067a7fc187b1d9a859dc307a56ed10b67f0f0`. It gates Bridge-only instructions on explicit markers and leaves ordinary prompts free of Bridge protocol text.
+- PR #332 exact head: `ffb1a273ef61bb90ecd98fd776507a118a62df36`. Both pull_request and push AI Council CI workflows passed; release ZIP and SHA-256 checks passed.
+- PR #331 was superseded and closed unmerged after its first CI exposed a fixture assumption (optional provider seats absent without credentials). PR #332 was recreated from the post-#330 Production SHA with deterministic Seat fixtures and passed CI. No code from #331 was merged.
+
+### Regression coverage
+- Normal Gemini, Cloudflare Workers AI, and Groq prompts must not contain Bridge control-plane text, `NO_TEST_ACTION`, or `BRIDGE_WRITE`.
+- Mentioning a bridge in an ordinary distributed-systems question does not activate the Bridge test.
+- Explicit `TRANSACTIONAL BRIDGE` requests retain the existing DeepSeek/Gemini/other-seat test roles.
+- The Chairman timeout remains a single bounded approved Groq call, with no retry, no alternate model, no provider fallback, and no paid route.
+
+### Current Production state and evidence boundary
+- Production branch `gitops-v0.4-final` was independently read after merge and points to `221067a7fc187b1d9a859dc307a56ed10b67f0f0`.
+- Post-merge AI Council CI push run #50146348757 completed its job successfully; PR and push CI for #332 were successful.
+- Historical HOTFIX164.15 and HOTFIX164.16 workflows triggered by the production push are separate evidence jobs. Their status does not reopen G9 and must not overwrite closed historical dispositions.
+- Owner-supplied Runtime Identity block in this conversation reports pre-merge SHA `e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52`, with process start `2026-12-17 22:32:46 AST / 19:32:46 UTC`. It is valid for that prior commit only and does not attest the new Production SHA.
+- No post-merge live Runtime Identity or live inference has yet been observed. Do not claim deployed-runtime acceptance or live Chairman READY from CI alone. The next live acceptance should use one normal request after the hosted app reloads, then verify the new runtime SHA and check that Cloudflare returns a substantive answer rather than Bridge-control prose.
+- Strict $0 policy remains unchanged. No provider secrets, provider configuration, billing, permissions, Cloudflare account/Worker/routes, Supabase production data/Auth/RLS, or deployment credentials were modified. No paid provider or fallback was enabled.
+- G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Owner release decision PUBLIC BETA — GO remains unchanged.
+
+### Issue #79
+- Continuation comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7819262077
+- This addendum records source changes and CI only; live runtime acceptance remains explicitly pending.
+
+
+---
+
+## 2026-12-17 — PR #333 Groq independent deadline and NO_RESPONSE correction merged to Production
+
+- PR #333: https://github.com/Mamoussa1966/free-chat-app/pull/333
+- Feature head: `901800e6fa884a19f2c030d01e1a2a175b379aba`; base before merge: `221067a7fc187b1d9a859dc307a56ed10b67f0f0`.
+- Merged by guarded Squash at `2026-12-17T20:23:17Z`; Production merge SHA: `57f769cb2d650f490604849fa75d82ce09c5db89`.
+- Direct GitHub Production branch read confirms `gitops-v0.4-final` points exactly to the merge SHA. PR state is CLOSED / MERGED.
+- Changed files: `main.py`, `providers.py`, `tests/test_cloudflare_round_deadline_priority.py`. Groq Cloud now receives an independent bounded seat deadline instead of inheriting the potentially consumed Council request deadline. Its existing finite 300-second seat budget and per-attempt 25-second HTTP timeout remain enforced. No extra retries, paid provider, or paid fallback was added.
+- Public diagnostics preserve `NO_RESPONSE` rather than downgrading it to `UNKNOWN`; regression coverage confirms no-attempt Groq classification remains `NO_RESPONSE` with execution status `NOT_EXECUTED`. Non-approved seats retain the shared request deadline.
+- Exact-head PR CI and feature push CI succeeded: AI Council CI #50147370132 and #50147362911; Voice #50147370078; Mobile #50147370281; Supabase RLS #50147370452.
+- PR Runtime Identity workflow #50147370029 passed its public Streamlit shell test but skipped the deployed-SHA verification job; it is not a live Runtime Identity PASS.
+- Active production ruleset #25483477 requires `CI / regression-and-package`, Squash, linear history and resolved review threads; required approval count is zero. Exact required CI passed; PR was mergeable and had no unresolved review threads. Merge used expected head SHA `901800e6fa884a19f2c030d01e1a2a175b379aba`.
+- Production push triggered exact-new-SHA workflows: AI Council CI #50149344323; HOTFIX164.15 #50149344241; HOTFIX164.16 #50149344228; HOTFIX164.17 #50149344198; Mobile #50149344257; Voice #50149344246; Live Runtime Identity #50149344436. All were IN_PROGRESS at the evidence cutoff.
+- Live Runtime Identity job #154642475857 had successfully checked out the exact Production SHA; isolated browser installation was in progress and the explicit “Wait for Streamlit deployment and verify live Git HEAD plus source bundle” step was still pending. No deployed Streamlit SHA/source-bundle PASS is claimed yet.
+- No Cloudflare account/Worker/route/traffic/secret/provider setting, billing, permission, Supabase Production data/Auth/RLS, or deployment credential was changed by this work. No provider inference or paid API call was issued. Strict $0 is preserved.
+- G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO remains unchanged. Do not reopen either gate because of this engineering continuation.
+- Disposition at cutoff: **PR #333 MERGED; Production source verified at `57f769cb2d650f490604849fa75d82ce09c5db89`; PR CI PASS; Production post-merge CI and live Runtime Identity pending.** One exact-SHA runtime proof and one ordinary live acceptance request remain required; do not repeat successful provider suites or broad regression suites without a relevant failure.
+- Standalone report: `evidence/continuation/20261217-pr333-groq-production-merge-acceptance.md`; SHA-256: `fe549f81787d300afd2884aaa4d2532362b32e14189f49137149183453a87ef0`; sidecar: `evidence/continuation/20261217-pr333-groq-production-merge-acceptance.md.sha256`.
+
+---
+
+## 2026-12-17 — PR #333 post-merge Production checks PASS; live Runtime Identity pending
+
+- Exact Production gitops-v0.4-final SHA independently re-read: 57f769cb2d650f490604849fa75d82ce09c5db89.
+- Post-merge AI Council CI #50149344323: SUCCESS; 1,416 passed / 3 skipped; Production Core PASS; release ZIP checksum and archive integrity PASS.
+- HOTFIX164.15 #50149344241: release validator/full regression/provider identity/ZIP job SUCCESS; separate final-publication job SKIPPED, not PASS.
+- HOTFIX164.16 #50149344228: full regression and fresh ZIP round-trip SUCCESS.
+- HOTFIX164.17 #50149344198: full regression, Production Core and ZIP round-trip SUCCESS.
+- Mobile UI #50149344257: real Council phone viewport SUCCESS; separate Supabase Auth/encrypted restore/account-switching job SKIPPED, not PASS.
+- Voice #50149344246: virtual-microphone/audio-preview browser smoke SUCCESS.
+- All workflow results above are on the exact Production SHA 57f769cb2d650f490604849fa75d82ce09c5db89.
+- Live Runtime Identity workflow #50149344436 remains IN_PROGRESS at the latest check. Job #154642475857 checked out the exact Production commit, installed its browser successfully, and is executing the wait for Streamlit deployment plus live Git HEAD/source-bundle verification. Its configured wait window is 540 seconds with 15-second retry intervals.
+- The live probe is read-only/anonymous and does not submit prompts, open saved conversations, or call providers. It must verify health 200/ok, runtime schema, observed_git_commit_sha equality with Production HEAD before/after, git_rev_parse_HEAD source, expected UI revision, complete source bundle, and valid source-bundle/module SHA-256 digests.
+- No PASS_LIVE_RUNTIME_MATCHES_PRODUCTION result is available yet. Do not claim Streamlit deployment/runtime acceptance until that exact result or a matching owner-authenticated in-app Runtime Identity is received.
+- After exact runtime identity, the remaining live functional acceptance is one ordinary Council request to verify the prompt-isolation correction and that Groq begins an HTTP attempt after Gemini. Do not repeat successful Gemini cascade tests or broad CI suites without a relevant failure.
+- No provider inference/paid API, Cloudflare account/Worker/route/traffic, secret, billing, permission, Supabase Production data/Auth/RLS, or deployment credential was changed. Strict $0 preserved. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO unchanged.
+- Standalone post-merge report: evidence/continuation/20261217-pr333-postmerge-production-checks.md; SHA-256: 5fc404cbfc1d4f349a7021506edd6e734c0c52e4b488d9cc123ff0ba96080b41; sidecar: evidence/continuation/20261217-pr333-postmerge-production-checks.md.sha256.
+
+
+---
+
+## 2026-12-18 — PR #334 Chairman engine/participant decoupling
+
+- Root cause traced across merged Chairman PRs: PR #327 v1 required the Chairman engine to be one of the already-selected participant seats; PR #329 v2 narrowed the strict-schema capability to Groq Cloud + `openai/gpt-oss-20b` but retained the participant-seat membership filter and runtime guard. This produced the UI caption requiring Groq Cloud among participant seats.
+- PR #330's independent 45-second Chairman deadline, PR #332's Bridge prompt isolation correction and PR #333's Groq participant deadline were reviewed; none introduced this coupling.
+- PR #334: https://github.com/Mamoussa1966/free-chat-app/pull/334 — squash merged to Production `gitops-v0.4-final`.
+- Feature head: `955f62798c1d9a8b9047c88d27b2b909a1b755af`; Production merge SHA: `4df9c15c6613a556912eb64293947f2b6565b309`.
+- The Chairman remains a functional role. Engine selection is now independent of participant selection; the engine consumes only successful participant responses from the same Request. The exact UI caption requiring Groq as a participant was removed.
+- Strict-schema capability is now an explicit provider/model allowlist, currently only Groq Cloud + `openai/gpt-oss-20b`, and is independently intersected with current credential-bound Free-tier eligibility. Other engines require exact-model and strict-schema transport/validation proof before addition.
+- Strict JSON Schema v2, source validation, one call, no retry/fallback, no paid path, same Request/final Round and $0 controls are preserved.
+- PR exact-head AI Council CI #50163951225: SUCCESS — 1,418 passed / 3 skipped; release ZIP/SHA-256 PASS.
+- Production post-merge AI Council CI #50164266958: SUCCESS — 1,418 passed / 3 skipped; release ZIP/SHA-256 PASS.
+- Production post-merge Mobile #50164266949: SUCCESS; Voice #50164266880: SUCCESS; HOTFIX164.15 #50164266969: SUCCESS; HOTFIX164.16 #50164266903: SUCCESS; HOTFIX164.17 #50164266866: SUCCESS.
+- Live Runtime Identity workflow #50164266954 was still IN_PROGRESS at this evidence cutoff; do not claim deployed runtime SHA/source-bundle acceptance until it completes.
+- Standalone report: `evidence/continuation/20261218-chairman-engine-decoupling.md`; SHA-256: `bb512602b852bdba2b336fa177c3a5ce849cc0ed036468f46d22769173d6d3d4`; sidecar: `evidence/continuation/20261218-chairman-engine-decoupling.md.sha256`.
+- No live provider inference, secrets, provider account settings, Cloudflare Worker/account/routes/traffic, billing, permissions, Supabase Production data/Auth/RLS or Android changes. Strict $0 preserved. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO unchanged.
+
+
+---
+
+## 2026-12-18 — PR #335 Gemini execution-identity classification projection correction
+
+**Disposition: CODE FIX + EXACT-HEAD CI PASS / PR OPEN-UNMERGED / PRODUCTION UNCHANGED.**
+
+- Owner-supplied live Request reviewed: `64b0cd6e8bf54c748216d1e45f985ab6`, Round 1. Cloudflare Workers AI and Groq Cloud returned SUCCESS; Cloudflare→Groq handoff was PASS; Gemini had one NO_RESPONSE attempt and a second HTTP 200 attempt surfaced as UNKNOWN; Chairman synthesis completed. This record does not prove Gemini output success.
+- Source diagnosis: the Gemini adapter uses strict Google `modelVersion` identity validation. The dedicated internal error `gemini_execution_identity_mismatch` maps to public `EXECUTION_IDENTITY_MISMATCH`, but repeated history/UI canonicalization changed that already-canonical uppercase value to UNKNOWN.
+- PR: [#335 — preserve execution identity diagnostics across projections](https://github.com/Mamoussa1966/free-chat-app/pull/335).
+- Feature branch: `fix/gemini-identity-classification-idempotence-20261218`; final tested head: `cc997b554eadb24132147e3a2ad04a0dc150bf4f`.
+- Base/current Production SHA: `4df9c15c6613a556912eb64293947f2b6565b309`; direct branch read after CI still matched this SHA.
+- Scope: `providers.py`, `tests/test_provider_runtime.py`, `tests/test_hotfix120_3_provider_response_path.py`. The final implementation preserves the exact uppercase public canonical category on repeat projection while retaining lowercase generic `execution_identity_mismatch` → `API_ERROR` behavior used by existing DeepSeek/provider paths. Strict Gemini modelVersion validation, terminal mismatch handling, no fallback and strict $0 remain unchanged.
+- Exact-head PR CI run [#50171540947](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50171540947): SUCCESS; full regression **1,420 passed / 3 skipped / 0 failed**; Production Core PASS; frozen provider and HOTFIX164.30 identity PASS; release ZIP and SHA-256 sidecar verification PASS.
+- Artifact `HOTFIX164.30-automation-foundation-50171540947-1`, ID `17171471735`, size 4,552,435 bytes, SHA-256 `c7fe970df41d5c513643b078ed0482bff4de760c84e0f18ea6e2f02adae15839`.
+- PR remains OPEN / mergeable / UNMERGED with no submitted reviews. No Production merge/deployment, live provider inference, secrets/settings/billing/permission changes, Cloudflare/Supabase Production changes, or Android changes were made.
+- The prior first CI attempt exposed three compatibility failures from an overly broad classification-table change; the final implementation was narrowed to preserve the existing generic mapping, and the final exact-head CI above passed. Do not use the first attempt as the accepted result.
+- Standalone report: `evidence/continuation/20261218-gemini-identity-classification-projection.md`; SHA-256: `02bcffbe8339784cda7e9f6374a01ea2e04cf831614577a198a90a9a2c0bdd83`; sidecar: `evidence/continuation/20261218-gemini-identity-classification-projection.md.sha256`.
+- **Remaining boundary:** this PR closes the diagnostic projection bug and its regression tests. It does not prove historical Gemini modelVersion omission vs mismatch, does not establish live Gemini SUCCESS, and does not close the live Chairman acceptance. PR #335 requires review and explicit owner authorization before merge. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO unchanged.
+
+
+---
+
+## 2026-12-18 — PR #335 post-merge Production and Runtime Identity acceptance
+
+**Supersedes the earlier PR #335 OPEN / UNMERGED snapshot. Disposition: MERGED / EXACT PRODUCTION HEAD VERIFIED / POST-MERGE CI PASS / HOSTED RUNTIME IDENTITY PASS / ONE LIVE FUNCTIONAL REQUEST REMAINS.**
+
+- PR #335: https://github.com/Mamoussa1966/free-chat-app/pull/335 — CLOSED / MERGED by Squash.
+- Tested feature head: `cc997b554eadb24132147e3a2ad04a0dc150bf4f`.
+- Production squash merge SHA: `02ff2eb48c9b6260451fc2616ae77c21fc88102e`.
+- Direct GitHub read of `gitops-v0.4-final` after merge returned exactly the merge SHA. Compare from former Production SHA `4df9c15c6613a556912eb64293947f2b6565b309`: 1 commit ahead / 0 behind; exactly three changed files: `providers.py`, `tests/test_provider_runtime.py`, `tests/test_hotfix120_3_provider_response_path.py`.
+- Post-merge AI Council CI #50173308139: SUCCESS on exact Production SHA — **1,420 passed / 3 skipped / 0 failed**; Production Core PASS; frozen provider identity PASS; HOTFIX164.30 release identity PASS; release ZIP integrity and SHA-256 sidecar PASS.
+- Artifact: `HOTFIX164.30-automation-foundation-50173308139-1`, ID `17171651666`, size `4,552,443` bytes, SHA-256 `178115b5898e277fea269eda642ea34ac573b141b992c8cdf708c9b55bd6df65`.
+- HOTFIX164.15 run #50173307920: validator/full-test/ZIP-round-trip job SUCCESS — 1,420 passed / 3 skipped; separate release-publication job SKIPPED because this was an automatic push, so no release publication is claimed.
+- Fresh anonymous public Runtime Identity probe at `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1`: schema `ai-council-public-runtime-identity/v1`, `result=PASS`, exact observed runtime SHA `02ff2eb48c9b6260451fc2616ae77c21fc88102e`, source `git_rev_parse_HEAD`, expected branch `gitops-v0.4-final`, main-room revision `council-main-room-v4-20261216`, `source_bundle_complete=true`.
+- Runtime source bundle SHA-256: `5cdd5bf8cc8371070bf1cbe622509ecb208ee8bf28e93245a86dea86a1d6b4b7`; public probe module SHA-256: `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`; probe timestamp: `2026-12-17T22:31:37+00:00` UTC. Separate `/healthz` read: HTTP 200 / `{"status":"ok"}`.
+- A normal root-page extraction by the same read-only fetcher returned a CSS preload error; because the dedicated Runtime Identity route rendered the complete PASS payload, classify that as a fetcher/page-render limitation, not a confirmed end-user browser outage. No interactive browser was available.
+- No live provider inference was submitted by the assistant after merge. The prior Request `64b0cd6e8bf54c748216d1e45f985ab6` is pre-merge and does not satisfy the new acceptance.
+- **One remaining live functional request:** ordinary participants Gemini + Cloudflare Workers AI; Groq Cloud `openai/gpt-oss-20b` as Chairman engine only and not an ordinary participant. In the same Request/final Round require Gemini SUCCESS with Google `modelVersion` validated, Cloudflare SUCCESS, then Groq strict JSON Schema Chairman COMPLETED from both participant responses. Preserve same Request ID and safe result/attempt diagnostics. Do not repeat historical Cloudflare/Groq handoff or broad CI tests.
+- Assistant-side interactive browser automation was not started because TinyFish reported a negative wallet balance (-$0.104) and auto-reload unconfigured. No top-up or paid browser credit was used. This is an external browser-tool constraint; project API/provider policy remains strict `$0`. Owner can initiate the single request from the deployed app session; request only the Request ID and safe result evidence afterward, not screenshots or credentials.
+- No provider settings, API keys/secrets, model allowlists, Cloudflare account/Worker/routes/traffic/billing, Supabase Production data/Auth/RLS, Android or permission changes. No workflow dispatch/rerun was made.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner release decision `PUBLIC BETA — GO` is unchanged.
+- Standalone post-merge report: `evidence/continuation/20261218-pr335-postmerge-production-acceptance.md`; SHA-256: `ddce9f250506a3436805c19aa85f90643d28c3c2e3d621a3e1af8ad5b4b0187c`; sidecar: `evidence/continuation/20261218-pr335-postmerge-production-acceptance.md.sha256`.
+- Current State operational index was updated after this merge; it preserves earlier historical records and adds a scoped PR #335 post-merge acceptance item. It is subordinate to this Baseline and the latest Issue #79 comment.
+
+**Acceptance boundary:** code correction, merge, exact Production source, post-merge automation and public Runtime Identity are PASS. The one post-merge live Gemini + Cloudflare participants / Groq Chairman-only functional request remains NOT RUN / NOT PROVEN; do not report overall functional closure until that same-Request/final-Round result exists.
+
+
+---
+
+## 2026-12-18 — PR #336 Chairman v3 source-grounded comparison — Production merge
+
+**Disposition at record time: MERGED / EXACT PRODUCTION HEAD VERIFIED / POST-MERGE CI AND COMPANION ACCEPTANCE PASS / HOSTED RUNTIME IDENTITY STILL IN PROGRESS / NEW CHAIRMAN v3 LIVE REQUEST REQUIRED.**
+
+- PR #336: https://github.com/Mamoussa1966/free-chat-app/pull/336 — CLOSED / MERGED by Squash.
+- Feature branch: `fix/chairman-verbatim-evidence-comparison-20261218`; tested feature head `011042785eb4bb415c8472f4d6fbe9132d9fbd4d`.
+- Previous Production SHA: `02ff2eb48c9b6260451fc2616ae77c21fc88102e`.
+- Squash merge SHA and direct `gitops-v0.4-final` branch HEAD: `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
+- Four changed files: `council_chairman.py`, `main.py`, `tests/test_council_chairman.py`, `docs/AI_COUNCIL_CHAIRMAN_V2_ACCEPTANCE.md`.
+- Chairman strict envelope changed to `ai-council-chairman/v3`. It requires verbatim source excerpts locally checked against the exact response text; complete per-source coverage for every comparison row; explicit `ADDRESSED` / `NOT_ADDRESSED` / `UNCLEAR`; one quality assessment for every source; and a literal excerpt for incoherence flags. The UI renders finding quotes, comparison rows and source-quality evidence.
+- Six focused regression/UI tests cover fabricated/paraphrased quotes, `NOT_ADDRESSED`, missing participants, quality quote evidence, multiline quote normalization and visible finding-level citations.
+- The same Groq-only single-call strict-schema Chairman path, existing Free/model gate, no retry/fallback, $0 policy and all closed acceptance gates remain unchanged.
+
+### Exact Production checks
+- AI Council CI #50180140613: SUCCESS on exact Production SHA — **1,426 passed / 3 skipped / 0 failed**. Production Core, frozen provider identity, HOTFIX164.30 identity, release ZIP round-trip and SHA-256 sidecar all PASS.
+- CI candidate ZIP SHA-256: `745e15177e9b9d033ca0b5f6f5b36c51ae1b2c6fcb590c61115133563a9a7563`.
+- Artifact: `HOTFIX164.30-automation-foundation-50180140613-1`, ID `17173398990`, size `4,556,549` bytes, artifact SHA-256 `a642025ed9e057b81c411636a6ee369b8cddc685779b522f2a26308611abc792`.
+- HOTFIX164.15 #50180140579, HOTFIX164.16 #50180140666 and HOTFIX164.17 #50180140720: SUCCESS. HOTFIX164.15 release-publication job SKIPPED by normal automatic-push condition; no public release is claimed.
+- Mobile UI #50180140705 and Voice #50180140628: SUCCESS on exact Production SHA.
+- Isolated local Supabase RLS #50179742761: SUCCESS on exact PR head `011042785eb4bb415c8472f4d6fbe9132d9fbd4d`. Local-only stack; no Production DB/Auth/RLS mutation.
+
+### Hosted Runtime Identity boundary
+- Runtime Identity workflow #50180140653 targets exact Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
+- At this record cutoff, the deployed Streamlit Git HEAD/source bundle probe still reports `IN_PROGRESS`. No completed payload is available. Runtime SHA match is therefore `NOT_PROVEN_AT_SNAPSHOT`, not PASS or FAIL. The PR-time public shell test does not replace post-merge Runtime Identity.
+
+### Owner-supplied PR #335 functional output and v3 boundary
+- The owner supplied the in-app Request `6f2477021ea546989f023fc7fc4852a8`, Round 1: Gemini SUCCESS with validated Google `modelVersion=gemini-3.5-flash-lite`; Cloudflare Workers AI SUCCESS with `@cf/zai-org/glm-4.7-flash`; Groq Chairman `openai/gpt-oss-20b` COMPLETED from both. Groq as an ordinary participant was `NOT_EXECUTED`, consistent with Chairman-only use.
+- This satisfies the prior PR #335 / Chairman v2 same-Request output-shape evidence supplied by the owner. The Request record does not include a runtime SHA; its PR #335 Runtime Identity evidence was separate and bound to `02ff2eb48c9b6260451fc2616ae77c21fc88102e`.
+- That V2-era request does not validate v3. Once Runtime Identity workflow #50180140653 has a final PASS on `d8c9502a...`, obtain exactly one NEW in-app request with Gemini + Cloudflare as ordinary participants and Groq Chairman-only. Preserve the same Request ID and safe diagnostics. The expected v3 behavior is a `NOT_ADDRESSED` row where Cloudflare omitted a topic such as beach nourishment, exact quoted evidence for garbled text, and complete participant coverage in every comparison row.
+
+### Governance / cost boundaries
+- No assistant provider API calls or live inference; no paid operations.
+- No secrets/provider configuration/model allowlist/billing/permissions/Cloudflare Worker-account-route-traffic/DNS-TLS/Supabase Production DB/Auth/RLS/Android/APK changes.
+- No manual workflow dispatch or rerun. All post-merge workflows were automatic push-triggered checks.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner `PUBLIC BETA — GO` unchanged.
+- Standalone report: `evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md`; SHA-256: `edbc44def5f445046e955e2c48945423b90b61fc6808661ffc654e7cf40995a0`; sidecar: `evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md.sha256`.
+- Current State updated on evidence branch `evidence/acceptance/20261218-pr336-chairman-v3-production`.
+- Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824333417.
+
+**Acceptance boundary:** code implementation, merge, exact Production HEAD, post-merge CI and the listed companion checks are PASS. The hosted Runtime Identity and the new Chairman v3 live functional Request are not yet closed; do not report overall v3 functional closure until both are evidenced.
+
+
+---
+
+## 2026-12-18 — PR #336 Runtime Identity final-result addendum
+
+This addendum supersedes the earlier point-in-time note that the post-merge Runtime Identity workflow was still in progress.
+
+- Workflow [#50180140653](https://github.com/Mamoussa1966/free-chat-app/actions/runs/50180140653), targeting exact Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`, completed with conclusion `failure`.
+- The deployed Streamlit source-identity probe made 19 anonymous-browser attempts, then returned `RuntimeError / TimeoutError`. The relevant step was `Wait for Streamlit deployment and verify live Git HEAD plus source bundle`.
+- The public application health check returned HTTP 200 / `status=ok`. Thus the public health endpoint responded, but the live source-identity probe timed out. Do not characterize this as a confirmed application outage.
+- Runtime identity fields remain unproven: `runtime_commit=NOT_PROVEN`, `runtime_commit_source=NOT_PROVEN`, `production_head_after=NOT_READ`, `source_bundle_complete=false`, `source_bundle_sha256=NOT_PROVEN`, `public_runtime_probe_module_sha256=NOT_PROVEN`, and `main_room_ui_revision=NOT_PROVEN`.
+- CI/source merge PASS does not establish the deployed Streamlit process SHA. The successful PR-time shell check and HTTP 200 health response do not substitute for Runtime Identity.
+- The workflow was not rerun. No authentication/access-policy/permission changes, secrets, provider settings, provider inference, account changes, or paid operations were used to force the probe.
+- Follow-up Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824382849.
+- Updated standalone report: `evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md`; SHA-256 `31fec307d81a41a7bd002fb403a1ad23d592cdac91d64d8a955459add0694aa3`; sidecar file accompanies it.
+- The single new Chairman v3 live Request remains blocked on a successful read-only Runtime Identity attestation for exact Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`. The owner-supplied Request `6f2477021ea546989f023fc7fc4852a8` is prior Chairman v2 output evidence and must not be replayed or counted as v3 acceptance.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner `PUBLIC BETA — GO` and strict `$0` remain unchanged.
+
+
+---
+
+## 2026-12-18 — Owner-authenticated Runtime Identity recovery path
+
+The completed anonymous runtime probe #50180140653 failed at the known Streamlit Community Cloud anonymous-host access boundary. Production workflow source `.github/workflows/android-native-streamlit-origin.yml` contains an owner-directed marker to skip only that exact anonymous probe on a designated merge; PR #336 did not carry that marker, so the automatic post-merge job ran. No manual rerun or access-policy change followed.
+
+The app already exposes an owner-authenticated, non-secret diagnostic in the sidebar under `🛠️ معلومات الإصدار والتشغيل (متقدم)`, with a `📋 نسخ التقرير` control. Use this existing report instead of repeating the anonymous browser probe. The owner may paste only the safe Runtime fields:
+- `Runtime checkout commit`
+- `المصدر` (must be `git_rev_parse_HEAD`)
+- `Runtime source identity JSON` including `observed_git_commit_sha`, `source_bundle_complete`, `source_bundle_sha256`, `public_runtime_probe_module_sha256`, and `main_room_ui_revision`.
+
+For current Production acceptance, expected SHA is `d8c9502a829bbd3a95986b288db68e98cf9512d6`; require exact SHA match, `source_bundle_complete=true`, and valid 64-hex source/module digests. A previous owner-attested PR #328 Runtime identity at SHA `7a158286221cf6c2bc8b4325519e6e9dffbdc359` is historical and stale for PR #336. Do not accept it as current.
+No secrets, API keys, authorization headers, process environment, or private user data are needed. Do not weaken access policies or repeat blind anonymous probes.
+
+Only after this owner-supplied read-only identity matches current Production should one new Chairman v3 functional Request be run. The earlier Request `6f2477021ea546989f023fc7fc4852a8` remains V2-era output evidence and must not be replayed.
+
+
+### Issue #79 final owner handoff comment
+- Owner-side Runtime Identity copy instruction: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824474124.
+- SHA typo correction in the following comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7824480666.
+- The correct historical PR #328 Runtime SHA is `7a158286221cf6c2bc8b4325519e6e9dffbdc359`; it is stale for current Production SHA `d8c9502a829bbd3a95986b288db68e98cf9512d6`.
+- Latest issue checkpoint is comment #7824480666.
+
+
+
+---
+
+## 2026-12-19 — PR #352 Chairman comparison evidence aspect validation — Production merge
+
+**Disposition at this record cutoff: MERGED / EXACT PRODUCTION HEAD VERIFIED / PR-HEAD AND POST-MERGE REGRESSION PASS / COMPANION CHECKS PASS / POST-MERGE STREAMLIT RUNTIME IDENTITY STILL IN PROGRESS / NEW LIVE V3 ACCEPTANCE NOT YET RUN.**
+
+### Triggering evidence and root cause
+
+- Owner-supplied Request `b485ebb81bbe4ae3ab4b0909f874269e`, Round 1, showed Gemini and Cloudflare Workers AI successful participant calculations with matching correct mass-balance values: initial mass 5.0 kg, added mass 6.0 kg, final mass 11.0 kg, final concentration 11.0 g/L. Groq Cloud `openai/gpt-oss-20b` generated the Chairman JSON and the local V3 parser returned READY.
+- Review of the saved `comparison_matrix` showed that exact-source quote containment did not guarantee aspect relevance. In the Cloudflare slot, the final-mass row quoted the initial mass (`m_initial = 5,000 g`) rather than the final mass, and the final-concentration row cited a heading without a reported numeric result. Those excerpts were source-attributed, but they did not substantiate the corresponding row claims.
+- This is an evidence-to-claim binding defect, not an arithmetic defect. Do not retroactively promote the historical Request or repeat it. PR #350 had already addressed exact quote-handle provenance; PR #351 had already made consensus/disagreement citations structured and application-ID-bound. PR #352 adds the missing, narrower comparison-aspect relevance guard. Prior Issue #79 checkpoints: #7851734700 (PR #350), #7852276079 and #7852311197 (PR #351).
+
+### PR #352 correction
+
+- PR #352: https://github.com/Mamoussa1966/free-chat-app/pull/352 — CLOSED / MERGED by Squash.
+- Feature branch: `fix/chairman-evidence-aspect-alignment-20261219`; exact PR head: `be5d366e0e8a667a2e0320141e5819f51feeaa51`.
+- Previous Production/base SHA: `4182a187489e2e1caa235223d51c770a9d314187`.
+- Squash merge SHA and directly verified `gitops-v0.4-final` HEAD: `788dd13789bfe13dacecdeccb24eb1777f001336`.
+- Exactly three source files changed: `council_chairman.py`, `main.py`, `tests/test_council_chairman.py`.
+- The Chairman prompt now instructs the model to select stage-aligned numeric excerpts for quantitative comparison aspects.
+- A deterministic local plausibility check rejects explicit initial/final stage mismatches and rejects a quantitative evidence excerpt that contains no numeric value (e.g. a heading or unevaluated symbolic formula). The parser emits only allowlisted `QUOTE_NOT_RELEVANT_TO_ASPECT`; this failure keeps the output PARTIAL. The READY/PARTIAL acceptance gate was not relaxed.
+- This guard is intentionally conservative and is not general semantic entailment or factual verification. It preserves exact source excerpt provenance, per-row participant coverage, application-issued source IDs, source-quality completeness and existing validation. It does not invent quotes and does not auto-promote PARTIAL to READY.
+- Regression tests cover: (1) a verbatim initial-mass quote improperly supplied for a final-mass comparison, including the correct final-mass quote restoring READY; (2) a heading-only quantitative quote returning PARTIAL; and (3) safe Arabic UI rendering of the new allowlisted diagnostic.
+
+### Exact PR-head verification
+
+- AI Council CI #6002 / run `50392013317`: SUCCESS; **1,464 passed / 3 skipped / 0 failed**; Production Core, frozen provider identity, HOTFIX164.30 identity, release ZIP and SHA-256 sidecar checks PASS.
+- Push AI Council CI #6001 / run `50392008277`: SUCCESS.
+- Mobile UI #464 / run `50392013407`: SUCCESS, both real Council phone viewport and Auth login/encrypted restore/account-switching jobs PASS.
+- Voice #567 / run `50392013471`: SUCCESS.
+- Isolated Supabase RLS #712 / run `50392013490`: SUCCESS. Versioned migrations and two-account RLS isolation passed on a local isolated stack; teardown passed. No Production database operation.
+- PR Runtime Identity #266 / run `50392013423`: public shell PASS; deployed-runtime SHA subjob SKIPPED on the PR event and therefore not deployment proof.
+- No independent PR review was submitted; merge was performed under the owner's explicit in-chat implementation/merge/deploy authorization after exact-head checks and diff review.
+
+### Exact post-merge Production verification
+
+- AI Council CI #6003 / run `50392501639` on exact Production SHA `788dd13789bfe13dacecdeccb24eb1777f001336`: SUCCESS; **1,464 passed / 3 skipped / 0 failed**; Production Core PASS; frozen provider and HOTFIX164.30 identity PASS; candidate archive SHA-256 `9e6338751d7833fa9276991d882544a23dcca1e541f899f8365da3c5e84627dc`; release ZIP sidecar and full round-trip PASS. Artifact #17268898368, outer artifact digest `sha256:f89ad7a212b2bbdc093800876f95b219f5a90146be072c7fa1269446a5d90c57`. The signed/structured CI attestation explicitly sets `live_deployment_closure_proven=false`.
+- HOTFIX164.15 #413 / run `50392501670`: SUCCESS for release validator, full test suite and ZIP round-trip. Its separate publish-after-final-closure job was SKIPPED by design; no public release publication is claimed.
+- HOTFIX164.16 #396 / run `50392501644`: SUCCESS; 1,464 passed / 3 skipped, Production Core, version contract and scope guards PASS; ZIP round-trip PASS.
+- HOTFIX164.17 #392 / run `50392501566`: SUCCESS; 1,464 passed / 3 skipped, Production Core, version contract and scope guards PASS; ZIP round-trip PASS.
+- Mobile UI #465 / run `50392501567`: SUCCESS, real Council phone viewport PASS; Auth browser subjob SKIPPED by workflow policy.
+- Voice #568 / run `50392501616`: SUCCESS.
+- Production branch ref was directly read after merge and matched exact merge SHA `788dd13789bfe13dacecdeccb24eb1777f001336`.
+
+### Hosted runtime and next functional acceptance boundary
+
+- Post-merge Runtime Identity #267 / run `50392501522`, job `155473882676`, was still IN_PROGRESS at the cutoff, waiting at `Wait for Streamlit deployment and verify live Git HEAD plus source bundle`. Its PR-triggered companion subjob was skipped and is not accepted as deployment proof. No live Runtime Match is claimed at this point.
+- The prior owner-authenticated Runtime Identity for `4182a187489e2e1caa235223d51c770a9d314187` remains historically valid only for that previous commit; it cannot attest the new SHA `788dd13789bfe13dacecdeccb24eb1777f001336`.
+- Do not submit a fresh functional/provider Request until exact Production Runtime Identity proves `git_rev_parse_HEAD=788dd13789bfe13dacecdeccb24eb1777f001336`, `source_bundle_complete=true`, and valid source-bundle and probe-module SHA-256 values. If the current read-only runtime job does not produce this proof, use the existing owner-authenticated sidebar diagnostic `🛠️ معلومات الإصدار والتشغيل (متقدم)` → `📋 نسخ التقرير`; request only Runtime checkout commit, Runtime commit source, and Runtime source identity JSON. Do not request secrets, environment data, or repeat the anonymous probe to force a PASS.
+- After runtime match only, the one new controlled live acceptance Request is Gemini + Cloudflare Workers AI ordinary participants, Groq `openai/gpt-oss-20b` Chairman-only, one round, final synthesis ON, Advanced Bridge OFF, and the existing Free-only gates. The prior Request `b485ebb81bbe4ae3ab4b0909f874269e` is pre-fix historical evidence and must not be replayed or retroactively accepted.
+- The new live acceptance must prove both participant SUCCESS statuses, Gemini Google `modelVersion`, Groq Chairman SUCCESS, local parser READY, each comparison excerpt directly substantiating its named aspect for every source, one quality assessment per source, and clear separation of evidence from uncertainty.
+
+### Governance and cost boundary
+
+- Strict `$0` preserved. No provider inference/API request from the assistant or CI; no paid API/fallback/Local Engine; no secret, credential, provider allowlist, billing, permission, Cloudflare account/Worker/traffic, Supabase Production DB/Auth/RLS/data, Android/APK, or Streamlit access-policy change.
+- No app reboot and no manual workflow dispatch/rerun. Production source changed only through the authorized app-code PR merge; post-merge workflows were push-triggered.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner `PUBLIC BETA — GO` remains unchanged.
+- Standalone report: `evidence/continuation/20261219-pr352-chairman-evidence-aspect-alignment.md`; SHA-256 `dcd98e863468b78178119f3fd24b70375617e93c049bf83fa1daad0ef9bee508`; sidecar accompanies the report.
+
+
+
+### Issue #79 synchronization
+
+- The PR #352 production merge, exact-SHA checks, remaining Runtime Identity boundary and owner next action are recorded in Issue #79 comment #7854021954: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7854021954.
+- This comment is the latest Issue #79 checkpoint at the time of synchronization. No new provider Request was submitted.
+
+
+---
+
+## 2026-12-19 — PR #353 domain-neutral Chairman comparison coverage — Production merge
+
+**Disposition: MERGED / EXACT PRODUCTION HEAD VERIFIED / PR-HEAD AND POST-MERGE REGRESSION PASS / COMPANION CHECKS PASS / POST-MERGE STREAMLIT RUNTIME IDENTITY NOT YET PROVEN.**
+
+### Defect and scope
+
+The owner highlighted that Chairman's comparison engine must work across general user conversations, not just the engineering mass-balance acceptance prompt. The detected defect was the conflation of response coverage with answer correctness: a participant could materially answer an aspect incorrectly but be labelled `NOT_ADDRESSED`, concealing the disagreement. Relevance matching also needed broader Arabic/English topic coverage.
+
+### PR #353 correction
+
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/353 — CLOSED / MERGED by squash.
+- Feature branch: `fix/chairman-domain-neutral-coverage-validation-20261219`; exact PR head: `879ffebf9fe3ee2e684d07b9ee7a9e76ecec7fe6`.
+- Previous Production/base SHA: `788dd13789bfe13dacecdeccb24eb1777f001336`.
+- Squash merge SHA and directly verified Production `gitops-v0.4-final` HEAD: `dd508d9a5486db7e245275494820d29f08dd0bf5`.
+- Exactly three source files changed: `council_chairman.py`, `main.py`, `tests/test_council_chairman.py`.
+
+The prompt and local parser now separate coverage from correctness:
+- A wrong, unsupported, internally inconsistent or conflicting answer remains `ADDRESSED` when it materially discusses the aspect. Correctness is represented by the comparison classification and evidence-based synthesis, not by hiding the answer as `NOT_ADDRESSED`.
+- `NOT_ADDRESSED` is rejected when conservative lexical evidence shows that the response contains even a partial topic mention. Indirect/ambiguous coverage should use `UNCLEAR`.
+- Aspect relevance uses domain-neutral English/Arabic normalization and conservative lexical anchors, with Arabic clitic/inflection handling and the existing initial/final-stage checks.
+- Quantitative aspects still require a numeric result. A heading or unevaluated symbolic formula is insufficient.
+- A value-only quote may inherit context only from an adjacent short heading, not an unrelated neighboring sentence.
+- Exact source provenance, application-issued source IDs, per-row participant coverage, per-source quality completeness, and existing READY/PARTIAL requirements remain enforced. The safe Arabic UI explains false `NOT_ADDRESSED` diagnostics.
+
+**Limitation:** the lexical validator is a conservative local relevance plausibility check, not general semantic entailment or factual-truth verification. It can still conservatively classify implicit/synonym-heavy cases as `UNCLEAR`; it does not claim to validate external truth.
+
+### General-domain regression tests
+
+Exact PR-head tests cover:
+1. An incorrect final-mass result cannot be hidden as `NOT_ADDRESSED`.
+2. Correct and incorrect numerical responses stay `ADDRESSED` and can be compared as `DISAGREEMENT` using each source's own quote.
+3. A battery-life row rejects a verbatim but unrelated screen-brightness quote.
+4. Software/API rate-limit and Arabic industrial corrosion topics accept relevant source excerpts.
+5. A partial product-performance mention cannot be erased as `NOT_ADDRESSED`.
+6. A value-only quote inherits context from a short heading but not from a neighboring full unrelated sentence.
+7. A genuine one-sided comparison remains valid when the other source has no material discussion.
+8. Safe diagnostics render without raw provider text.
+
+### Exact PR-head validation
+
+On `879ffebf9fe3ee2e684d07b9ee7a9e76ecec7fe6`:
+- AI Council CI PR run `50399799871`: SUCCESS — **1,470 passed / 3 skipped / 0 failed**.
+- Duplicate push CI `50399793886`: SUCCESS on the same head.
+- Mobile viewport `50399799895`: SUCCESS.
+- Auth UI / encrypted restore / account-switching inside `50399799895`: SUCCESS on pinned test identities.
+- Voice `50399799912`: SUCCESS.
+- Isolated local Supabase RLS/two-account test `50399799867`: SUCCESS; local stack and teardown completed; no Production DB operation.
+- Public Streamlit shell job in `50399799875`: SUCCESS; the PR-context deployed-runtime subjob was SKIPPED and is not Production runtime proof.
+- Supabase Preview was skipped by PR-context integration policy.
+
+### Exact post-merge Production validation
+
+On exact Production SHA `dd508d9a5486db7e245275494820d29f08dd0bf5`:
+- AI Council CI `50400228212`: SUCCESS — **1,470 passed / 3 skipped / 0 failed**; Production Core, frozen HOTFIX164.30 identity, release ZIP, detached SHA-256 and ZIP round-trip PASS. Artifact `17271817226`; outer artifact SHA-256 `2d9cc512c55cd505fdca7807fc12f790034b213efdf9e24667b5505907bf7b32`.
+- HOTFIX164.15 `50400228267`: SUCCESS; validator, full tests and ZIP round-trip PASS. Its publication-after-final-closure step was SKIPPED by the normal gate; no public release publication is claimed.
+- HOTFIX164.16 `50400228276`: SUCCESS.
+- HOTFIX164.17 `50400228335`: SUCCESS.
+- Mobile phone viewport `50400228315`: SUCCESS.
+- Voice virtual microphone `50400228302`: SUCCESS.
+- Supabase Preview `155500781550`: SUCCESS.
+- Workers Builds check `155500641395`: SUCCESS; build evidence only, not account plan/billing/usage/traffic proof.
+- Read-only Production status report `50400360062`: SUCCESS.
+- Post-merge Auth UI and public shell subjobs were skipped by push-workflow policy; equivalent Auth UI acceptance passed on the exact PR head.
+
+### Runtime identity and live functional boundary
+
+- Production branch direct ref equals `dd508d9a5486db7e245275494820d29f08dd0bf5`.
+- Post-merge Runtime Identity run `50400228283`, job `155500486718`, was **IN_PROGRESS at this evidence cutoff** at `Wait for Streamlit deployment and verify live Git HEAD plus source bundle`. No live Runtime Match is claimed yet.
+- The owner-supplied Runtime attestation for predecessor SHA `788dd13789bfe13dacecdeccb24eb1777f001336` is valid only for that prior Production commit and cannot prove the new merge SHA.
+- The Production Runtime workflow has a known owner-directed skip marker `[OWNER_SKIP_KNOWN_ANONYMOUS_RUNTIME_PROBE]`; the PR #353 squash commit message did not contain the marker, so the push-triggered anonymous probe started automatically. No manual workflow dispatch/rerun occurred. Do not repeat this anonymous probe or change sharing/access controls.
+- If the current run does not produce exact-SHA identity, use the existing owner-authenticated sidebar `🛠️ معلومات الإصدار والتشغيل (متقدم)` → `📋 نسخ التقرير`. Require Runtime checkout commit `dd508d9a5486db7e245275494820d29f08dd0bf5`, source `git_rev_parse_HEAD`, `source_bundle_complete=true`, valid 64-hex `source_bundle_sha256` and `public_runtime_probe_module_sha256`, and current `main_room_ui_revision`. No secrets or environment values are needed.
+- Do not submit a new live Chairman functional Request until exact current Runtime identity is proven. Do not replay the historical mass-balance Request or any earlier v2/v3 request.
+
+### Governance and cost
+
+- Strict `$0` preserved; no provider inference/API calls by assistant or CI, paid fallback, Local Engine or external credits.
+- No secrets, model allowlists, provider credentials/settings, billing, permissions, Cloudflare account/Worker settings/traffic, Supabase Production DB/Auth/RLS/data, Android/APK or Streamlit access configuration changed.
+- No manual workflow dispatch/rerun and no Streamlit reboot.
+- G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; owner release decision `PUBLIC BETA — GO` remains unchanged.
+
+Standalone report: `evidence/continuation/20261219-pr353-domain-neutral-chairman-coverage.md`; SHA-256 `2cffe90f0869bebe4b59b4fcd16c866d625d1409eb2d3a2313a97b4ec0d80101`; sidecar accompanies the report.
+
+**Acceptance boundary:** PR #353 implementation, merge, exact Production source and current code/companion tests are PASS. The new live Streamlit Runtime Identity and the next live functional Chairman request are not yet closed.
+
+
+### Issue #79 synchronization
+
+PR #353, exact Production SHA, domain-neutral coverage correction, post-merge check results and outstanding Runtime Identity boundary are synchronized in Issue #79 comment #7855010770: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855010770.
+
+
+---
+
+## 2026-12-19 addendum — PR #354 fail-closed Chairman V3 partial output
+
+Live Request `9cc8e61708d54364a31d9af29105ab89` completed Gemini and Cloudflare participant responses across four unrelated domains. Chairman Groq produced a `PARTIAL` result, but invalid comparison rows and statements without two valid distinct source IDs remained visible despite local validation diagnostics. Cloudflare's actual response discussed all four scenarios; all four `NOT_ADDRESSED` classifications were therefore inconsistent with source content. Scenario 4's pump arithmetic was correct in both participant responses.
+
+**PR #354 MERGED**: https://github.com/Mamoussa1966/free-chat-app/pull/354
+- Feature head: `86dbece4665b792e11783f2e5ac731b47e41ac33`.
+- Exact merge / Production `gitops-v0.4-final`: `399995286f8f990005f32fa78704623ea1727fc2`.
+- Invalid comparison matrices are suppressed as a whole if any row fails local coverage/relevance/classification validation. Invalid/uncited consensus and disagreement statements are filtered; the global result remains `PARTIAL`. The UI presents an unapproved-draft warning and explains matrix suppression.
+- No READY/PARTIAL gate was relaxed; lexical mention is not promoted to ADDRESSED, and local lexical validation is not semantic truth verification.
+
+Exact PR-head checks: AI Council CI `50404560419` = **1,470 passed / 3 skipped / 0 failed**; duplicate push `50404537113`, mobile/Auth UI `50404560388`, voice `50404560383`, isolated local Supabase RLS/two-account `50404560466`, and public shell job `155515276497` passed.
+
+Exact post-merge Production checks: AI Council CI `50404965590` = **1,470 passed / 3 skipped / 0 failed**; HOTFIX164.15 `50404965593` and HOTFIX164.16 `50404965549` passed; Supabase Preview passed; Workers Builds `ai-council-cloudflare-canary` passed as a build check only. Mobile `50404965631`, Voice `50404965725`, Live Runtime Identity `50404965562`, and read-only Production Status `50405144724` were pending at the recorded cutoff; do not claim their results until independently re-read. PR-context Runtime subjob is skipped and does not attest Production.
+
+**Current live acceptance boundary**: the owner attested pre-PR354 Runtime SHA `dd508d9a5486db7e245275494820d29f08dd0bf5`; that attestation cannot attest Production SHA `399995286f8f990005f32fa78704623ea1727fc2`. Do not submit another functional Chairman Request until the owner-authenticated in-app Runtime report proves exact current SHA, source `git_rev_parse_HEAD`, `source_bundle_complete=true`, valid 64-hex source bundle and public probe module digests, and current main-room UI revision. Do not reboot Streamlit, rerun anonymous probes, change access settings or request secrets.
+
+Report: `evidence/continuation/20261219-pr354-chairman-partial-fail-closed-and-domain-test.md`; SHA-256 `6816777a35e1fcac729ec164c9b387be91bcd07f558a5557c6bb71fcca752a9e`.
+
+Strict $0, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and owner PUBLIC BETA — GO remain unchanged. No provider inference by CI/assistant; no paid calls, credentials, billing, permission, Cloudflare account/Worker settings, Supabase Production DB/Auth/RLS/data, Android/APK, or Streamlit access/reboot changes.
+
+
+### Issue #79 synchronization — PR #354
+
+The live Request `9cc8e61708d54364a31d9af29105ab89`, PR #354 merge at Production `399995286f8f990005f32fa78704623ea1727fc2`, exact-head and post-merge check results, and outstanding current-SHA Runtime identity boundary are synchronized in Issue #79 comment #7855635716: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855635716.
+
+
+---
+
+## 2026-12-19 addendum — PR #356 provider output truncation diagnostic
+
+**PR #356 MERGED** into `gitops-v0.4-final` at Production SHA `610044488739a1e6b228f98ea9ad8157f146dd83`.
+
+Owner Request `419e37f853c242598e9ab89bb1dafcba` had Gemini SUCCESS after expected quota/transient cascade attempts; Cloudflare returned HTTP 200 but was recorded as `API_ERROR / response_too_large`; Groq Chairman correctly remained NOT_EXECUTED because only one ordinary participant succeeded. The old row did not retain provider `finish_reason`, so its exact failure subtype cannot be retroactively proven.
+
+At base SHA `dbf3ae5b5ae6c7a95206cdd416e3c7738c45224d`, both provider finish-reason truncation and the independent 40,000-character application safety cap were mapped to `response_too_large`. PR #356 now reports provider finish-reason termination as `provider_output_truncated`, while the character cap retains `response_too_large`. Both remain `API_ERROR`; fail-closed behavior is unchanged. No output-token increase, retry, fallback, paid call, secret, billing, permission, Worker, database, or access change.
+
+Exact PR head `461a1e077f201826c1c4b631d981c9e10fc2802d`: CI run `50454961734` SUCCESS, 1,473 passed / 3 skipped; public Streamlit shell SUCCESS. PR #356: https://github.com/Mamoussa1966/free-chat-app/pull/356.
+
+Exact Production SHA `610044488739a1e6b228f98ea9ad8157f146dd83`:
+- AI Council CI `50455088921`: SUCCESS, 1,473 passed / 3 skipped / 0 failed; HOTFIX164.30 identity PASS; candidate ZIP SHA-256 `cb52a64090b850f9c9724d31cca6df721418b3aca15ede4a7dbd85c2ee54277e`; artifact `17296545999`, artifact digest `cc22f02a668ce59bf09701a1f4948f9fff9c744eaa00db948a0fe6043072d98a`.
+- HOTFIX164.15 `50455088922`, HOTFIX164.16 `50455088965`, HOTFIX164.17 `50455088931`: SUCCESS, each 1,473 passed / 3 skipped; release-publication subjob skipped by normal final-closure condition.
+- Production branch direct ref matches merge SHA.
+- Runtime Identity workflow `50455088887` remains IN_PROGRESS at this checkpoint, waiting for the hosted Streamlit deployment and exact live HEAD/source-bundle proof. Do not claim Runtime Match before that exact SHA is owner-attested or independently proven.
+
+Request `419e37f853c242598e9ab89bb1dafcba` remains PARTIAL/NOT ACCEPTED and is not promoted. Do not submit another provider Request until exact Runtime Identity for `610044488739a1e6b228f98ea9ad8157f146dd83` is proven. Then run one bounded live test with Gemini + Cloudflare ordinary participants, Groq Chairman-only, one round, final synthesis ON, Advanced Bridge OFF, and existing Free-only gates. Chairman acceptance requires two successful distinct sources, Groq Chairman SUCCESS, and parser READY.
+
+Strict $0, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and owner PUBLIC BETA — GO remain unchanged. Report: `evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md`; SHA-256: `a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637`.
+
+
+---
+
+## 2026-12-19 addendum — Owner-authenticated Runtime Identity PASS after PR #356
+
+Owner supplied the current authenticated in-app Runtime Identity report after the automated anonymous runtime probe timed out. Runtime process start: 2026-12-19 09:44:25 AST / 06:44:25 UTC, PID 247; embedded identity generated at 2026-12-19T06:45:23.554Z.
+
+- Exact runtime/Production SHA: `610044488739a1e6b228f98ea9ad8157f146dd83`; source `git_rev_parse_HEAD`; branch `gitops-v0.4-final`; observed Git SHA matches; Runtime Match=true; HOTFIX123 Release Identity PASS.
+- `source_bundle_complete=true`; HOTFIX164.30 source-bundle SHA-256 `ec4206d8c4021146c5e3a105921f3900c3b096194d69a93d402b0c2915f5af0d`.
+- Public probe schema `ai-council-public-runtime-identity/v1`, result PASS, probe/runtime attestation match=true; module SHA-256 `72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1`; combined probe source-bundle SHA-256 `7a6be79c976b0bfab47da85d0ef204d485130acb6e9b518dd8c4bf059bc5cc2c`.
+- Current `main_room_ui_revision=council-main-room-v4-20261216`.
+
+Automated anonymous Runtime Identity workflow `50455088887`, job `155681744253`, ended with TimeoutError after 19 anonymous browser attempts at 06:44:32Z. `/healthz` was HTTP 200; the anonymous browser did not obtain runtime identity. It did not log in, access user data, send prompts or call providers. The authenticated in-app identity timestamp is later (06:45:23.554Z) and directly proves exact current SHA/source-bundle match. Treat the automated anonymous timeout as a failed probe, not an application SHA mismatch; the later owner-authenticated Runtime Identity is PASS.
+
+### Next bounded live Chairman acceptance action
+
+One owner-executed Request only. Ordinary participants: Gemini seat 2 and Cloudflare Workers AI seat 9. Chairman final synthesis ON, Groq Cloud Chairman-only (not an ordinary participant), one round, Advanced context sharing/Bridge OFF, no attachments, unchanged Free-only gate. Exact Arabic prompt with four independent cases and a 300-word maximum per participant was supplied in the 2026-12-19 owner handoff. No external search; equations and units required; Chairman must use short verbatim source-local quotes for all four cases and must not promote PARTIAL to READY.
+
+Do not replay Request `419e37f853c242598e9ab89bb1dafcba`. Acceptance requires both ordinary participants SUCCESS, Groq Chairman SUCCESS using both participant outputs, two distinct issued source IDs, exact source-specific evidence covering all four cases, one source-quality assessment per participant, and local Chairman parser status READY. PARTIAL remains NOT ACCEPTED. Assistant and CI make zero provider inference/API calls.
+
+Report: `evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md`; SHA-256 `d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc`.
+
+Strict $0 preserved. PR #356 remains merged at exact Production SHA `610044488739a1e6b228f98ea9ad8157f146dd83`; exact PR and post-merge CI/HOTFIX164.15/.16/.17 checks passed 1,473 passed / 3 skipped. No output-token increase, retries, paid fallback, secrets, billing, permissions, Cloudflare Worker/account, Supabase Production DB/Auth/RLS, Android/APK or Streamlit access/reboot mutation. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO.
+
+
+---
+
+## 2026-12-21 addendum — PR #399 merged; live Runtime Identity pending
+
+**Production source merge**
+
+PR [#399](https://github.com/Mamoussa1966/free-chat-app/pull/399), `fix(providers): preserve truncated participant output`, was squash-merged into protected `gitops-v0.4-final` at `2026-12-21T01:10:06Z`.
+
+- Corrected PR head: `24a6497cec97ba8a4454b52165dde76dc2736e43`.
+- Production merge SHA: `f85d765160ab07a2ade1d2751dd2e1abefd44a41`.
+- Direct GitHub branch-ref read after merge confirms Production HEAD equals the merge SHA.
+- The corrected change preserves a non-empty Cloudflare Workers AI response whose provider finish reason is `LENGTH` / `MAX_TOKENS` as `PARTIAL`, with termination marked `TRUNCATED`; the original text and finish reason are retained. It is not promoted to SUCCESS or READY.
+- Later participants in the same one-pass Request can receive earlier participant output, and the Chairman manifest can include usable SUCCESS and explicitly truncated PARTIAL sources. Chairman instructions require use of only received text and prohibit describing PARTIAL as complete. This is sequential one-pass sharing; it does not add a second peer-review pass, extra inference, retries, or participant calls.
+- Gemini's existing Free-cascade behavior is unchanged. No output limit, retry count, timeout, provider allowlist, paid fallback, key, secret, billing, permissions, Cloudflare Worker, Supabase Production, hosting, or Android/APK setting was changed.
+
+**Exact-head PR and post-merge verification**
+
+Corrected PR head `24a6497...` exact-head checks passed: AI Council CI `50705335924`; duplicate push CI `50705330429`; Mobile UI + Auth `50705335792`; Voice `50705335799`; isolated local Supabase RLS `50705335840`; PR-context Runtime workflow `50705335886` (the Production identity subjob is not a PR-context deployment proof). No unresolved review threads remained. Branch rules allowed Squash only and required `CI / regression-and-package`, which passed.
+
+On exact Production SHA `f85d765...`, the following checks all completed SUCCESS:
+- AI Council CI `50705637917`.
+- HOTFIX164.15 Regression and Final Closure Gate `50705637862` (conditional publication subjob skipped by the normal final-closure gate).
+- HOTFIX164.16 Bridge Runtime Evidence Closure `50705637927`.
+- HOTFIX164.17 Per-Request Bridge Runtime Proof `50705637984`.
+- Mobile UI acceptance `50705637909`.
+- Voice virtual-microphone smoke `50705637916`.
+
+**Live hosted Runtime Identity — NOT YET PROVEN at this checkpoint**
+
+Production Runtime Identity workflow `50705637867`, job `156464397871`, is still polling the public read-only Streamlit runtime probe for exact live Git HEAD and complete source-bundle identity. Setup, exact Production checkout, Python, and isolated browser installation passed; the step waiting for deployment/runtime identity remains IN_PROGRESS. The current hosted process has **not** yet been declared an exact SHA match. The prior owner-authenticated attestation for predecessor SHA `6100444...` cannot attest `f85d765...`. The anonymous probe's ongoing state is not evidence of a SHA mismatch. Do not repeat green CI suites or run another anonymous probe for the same SHA. If the workflow times out without a match, obtain the read-only authenticated in-app Runtime Identity JSON for this exact SHA; no prompt submission is needed for that identity check.
+
+**Superseding live acceptance contract after PRs #397, #398 and #399**
+
+The latest owner-directed architecture is **single-pass shared results**, not Stage A / Stage B peer review. PR #397 (`8b32ba42ee51e00430d6b959ceb8894af62f6b27`) restored exactly one canonical Round and one participant execution per selected seat; shared conversation context is cumulative by dispatch order. A later participant may receive an earlier saved answer; an earlier participant cannot see a future answer that did not exist when its one call ran. The Chairman receives all successful participant outputs from the same Request in one separate synthesis call. Do not add a second participant pass, peer-review revision, or additional provider call.
+
+PR #398 (`20b1d2a417274f5da4810699f5f9edaab4804172`) removed the obsolete independent-peer-context guard from the active Chairman path, preserves exact-Request source IDs/hashes/context-mode in the manifest and prompt, records `REQUEST_SCOPED_SOURCE_MANIFEST`, and makes source-grounding detection respect negated instructions. The current execution contract is `docs/AI_COUNCIL_TWO_STAGE_PEER_REVIEW_ACCEPTANCE.md` (its contents now expressly supersede the former two-stage model).
+
+PR #399 (`f85d765160ab07a2ade1d2751dd2e1abefd44a41`) additionally preserves non-empty Cloudflare output ended by `LENGTH/MAX_TOKENS` as `PARTIAL/TRUNCATED`. The Chairman may see the exact saved partial text, but the status remains partial; it must never be described as complete. The acceptance Request below still requires both participant results to be SUCCESS.
+
+**Current next live Council acceptance — one new owner Request**
+
+Issue #79 comments #7896582906 and #7897098199 record the owner's final single-pass direction and the specific next check: verify a **Gemini Chairman SUCCESS** and a source manifest containing **both successful participant outputs**. With the three currently verified-Free engines, use Cloudflare Workers AI and Groq Cloud as the two ordinary participants and Gemini as the separate Chairman engine (Chairman is not an ordinary participant). Execute one canonical Request / one Round, one dispatch per participant, one Gemini Chairman invocation, synthesis ON, no Stage A/B, no second pass, no paid fallback, and unchanged Free-only eligibility. The two participant records must be distinct and bound to this exact Request/Round; Gemini Chairman must receive both source texts and return SUCCESS. The Chairman must not claim independent corroboration or symmetric peer visibility; shared visibility is cumulative in dispatch order.
+
+Do not replay Request `419e37f853c242598e9ab89bb1dafcba` or the earlier four-case Request `bae053eec5f54b95a96364bdef4f9c54`. The latter was already classified NOT ACCEPTED: Gemini's technical response was substantially correct, Cloudflare's HTTP-200 text was materially garbled/unusable, and the Chairman result was PARTIAL. PR #360 corrected safe display of those diagnostics; PRs #397/#398 changed the sharing/Chairman path. A new post-deployment Request is justified only to verify the new merged path, not to repeat the old four-case acceptance sample.
+
+Use the existing owner-supplied single-pass test prompt and source-grounded Chairman instructions, with the participant task kept separate from the Chairman-only requirements. Do not add claims requiring web search unless the user explicitly asks; do not invent source metadata or quotations. Acceptance requires: two participant SUCCESS results, one canonical Round, one result per participant seat, one Gemini Chairman invocation with SUCCESS, a manifest with both issued source IDs and exact hashes/status/seat attribution, and a Chairman result whose source citations/quotes are traceable to those two saved responses. PARTIAL remains NOT ACCEPTED.
+
+**Separate HOTFIX164.15 release-publication gate**
+
+The existing conditional GitHub Release publication job remains correctly SKIPPED. Issue #79 comment #7895092212 records that `guardrails.live_final_closure_proven=false`, `HOTFIX164.15_BRIDGE_RUNTIME_EVIDENCE.json` is absent, and the live two-message strict-Bridge room export is NOT RUN. This is a separate release-publication evidence gate, not the normal one-pass Council sharing path and not G9. Do not manually dispatch the publish job or manufacture the evidence. No change to G9 closure is implied.
+
+**Exact current Runtime gate**
+
+The post-merge Runtime Identity workflow `50705637867`, job `156464397871`, remains IN_PROGRESS at the public read-only Streamlit runtime probe step. It must prove current hosted Git HEAD and a complete source bundle for Production SHA `f85d765160ab07a2ade1d2751dd2e1abefd44a41`. The previous owner-authenticated Runtime PASS for `6100444...` and any earlier SHA cannot attest this commit. If the automated probe ends without a match, one owner-authenticated in-app Runtime Identity report for the exact current SHA is required; do not repeat the same anonymous probe, reboot Streamlit, or submit the live Council Request before identity is established.
+
+Strict `$0`, verified-Free-only, no paid API/fallback, no Local Engine, G9 `CLOSED — PASS WITH RECORDED RESIDUALS`, and owner `PUBLIC BETA — GO` remain unchanged.
+
+Issue #79 synchronization: comment [#7898378064](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7898378064) records the merge and exact post-merge outcomes as of the current checkpoint.
+
+Strict `$0`, no paid API/fallback, no Local Engine, G9 `CLOSED — PASS WITH RECORDED RESIDUALS`, and owner decision `PUBLIC BETA — GO` remain unchanged. This addendum changes documentation on the evidence branch only, not Production source or configuration.
+
+
+### 2026-12-21 Runtime Identity terminal result — anonymous observer timeout, exact SHA NOT PROVEN
+
+The exact-Production post-merge Runtime workflow `50705637867`, job `156464397871`, has now completed FAILURE after the configured 19 anonymous-browser attempts.
+
+Machine report (schema `ai-council-live-streamlit-runtime-sha/v2`):
+- `production_head_before=f85d765160ab07a2ade1d2751dd2e1abefd44a41`.
+- `app_health.http_status=200`, `app_health.status=ok`.
+- `attempts=19`; final `failure_type=RuntimeError`, `failure_code=TimeoutError`.
+- `runtime_commit=NOT_PROVEN`; `runtime_commit_source=NOT_PROVEN`; `production_head_after=NOT_READ`.
+- `main_room_ui_revision=NOT_PROVEN`; `source_bundle_complete=false`; source-bundle and public-probe module hashes `NOT_PROVEN`.
+- Privacy scope: fresh anonymous browser only; no login, saved-chat access, prompt submission, Send action, or provider inference.
+
+**Interpretation:** this is an anonymous-observer failure to read the runtime identity payload despite a healthy app health endpoint. It is NOT evidence that the hosted app is on the wrong SHA, and it is NOT a Runtime Match. The hosted process identity for `f85d765...` remains NOT PROVEN. The predecessor owner attestation for `6100444...` cannot attest this commit.
+
+**Next single owner action:** from the existing signed-in browser session, open the read-only runtime probe URL `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1` (or the app's existing advanced Runtime Identity report/copy control) and provide only the resulting JSON. It must show checkout and observed Git SHA exactly `f85d765160ab07a2ade1d2751dd2e1abefd44a41`, source `git_rev_parse_HEAD`, Runtime Match true, `source_bundle_complete=true`, valid source and public-probe SHA-256 values, public probe PASS/match, and current `main_room_ui_revision`. This is read-only; no secrets, credentials, prompt submission, Chairman request, or Streamlit reboot is needed for the identity check. Do not repeat the anonymous browser workflow.
+
+After this exact identity PASS only, one fresh owner-controlled live acceptance Request remains: Cloudflare Workers AI + Groq Cloud ordinary participants, Gemini Chairman-only, one canonical Round, one dispatch per participant, one Chairman synthesis, both participant SUCCESS, Gemini Chairman SUCCESS, and a Request-scoped source manifest with both participant outputs/hashes. This is the single-pass owner design from PRs #397/#398, not Stage A/B. Do not replay Requests `419e37f853c242598e9ab89bb1dafcba` or `bae053eec5f54b95a96364bdef4f9c54`.
+
+The separate HOTFIX164.15 strict-Bridge release-publication evidence gate remains skipped pending its real two-message live-room evidence; do not manually dispatch or manufacture it. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO and strict $0 remain unchanged.
+
+
+## 2026-12-21 — PR #401 merged: restore Chairman 900-second execution and participant handoff
+
+Owner-authorized PR [#401](https://github.com/Mamoussa1966/free-chat-app/pull/401) restores the finite Council budgets reduced by the preceding single-pass UI change and repairs verified delivery of the current Request's Cloudflare source into the subsequent Groq participant request.
+
+### Exact merge and Production identity
+- Reviewed PR head: `5d2501b1173f124fd5af5225a5f038eeaf8d0f70`.
+- Squash merge SHA: `01ffee366534a1d46b2b482cf8a22df68d99f65d`.
+- Protected Production branch: `gitops-v0.4-final`, verified at `01ffee366534a1d46b2b482cf8a22df68d99f65d`.
+- Required `CI / regression-and-package` succeeded on the exact reviewed PR head. Squash-only ruleset remained active; zero unresolved review threads; no bypass.
+- PR state: CLOSED / MERGED.
+
+### Restored finite budgets
+- Gemini Chairman: **900 seconds (15 minutes)**, with its separate fresh execution window; existing Gemini structured JSON-schema output ceiling 32,000 tokens and HIGH thinking retained.
+- Whole Request default: 600 seconds; prior bounded 2× owner override capped at 600 seconds.
+- Provider attempt default: 50 seconds; prior bounded 2× override capped at 240 seconds.
+- Cloudflare Workers AI HTTP request timeout: 180 seconds.
+- Per-seat cascade budget: 600 seconds.
+- Ordinary participant output: default 4,800 tokens; bounded effective ceiling 8,192.
+- Cloudflare participant output ceiling: 8,192 tokens.
+- Shared-context capacity: 90,000 characters end-to-end.
+- Groq Free target context remains capped at 9,000 characters. Current-Request source material is prioritized before historical context, with balanced excerpts retaining all four numbered theme headings, exact prepared-body verification, original canonical source hash, and delivered-excerpt hash/length.
+
+### Root-cause corrections proven by regression
+- Heading detection now requires a real heading separator, preventing the string `theme-1-detail` from being misidentified as a section heading.
+- Balanced excerpt allocation reserves space for inter-section separators so all four theme headers remain within the context cap.
+- Source receipt hash/character assertions use the exact canonical trimmed source stored by the application; no hash evidence is weakened or omitted.
+- The first two CI failures were not waived; their test defects were corrected and the final exact-head suite passed.
+
+### Validation
+- Exact PR-head CI: SUCCESS, 1,570 passed / 3 skipped in both regression runs; frozen HOTFIX164.30 identity, release ZIP round-trip and SHA-256 sidecar verification PASS.
+- Exact PR-head mobile viewport and voice smoke: SUCCESS.
+- Exact PR-head Supabase local RLS/two-account isolation and Auth encrypted restore/account-switching checks: SUCCESS.
+- Post-merge Production SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`: AI Council CI SUCCESS, 1,570 passed / 3 skipped twice; ZIP/SHA round-trip PASS.
+- Post-merge Mobile and Voice: SUCCESS.
+- Post-merge HOTFIX164.17: SUCCESS.
+- HOTFIX164.15 regression validator: SUCCESS; its separate conditional release-publication child remains controlled by the strict-Bridge final-closure evidence gate. No manual publication or synthetic evidence.
+- HOTFIX164.16 Bridge evidence workflow was still running at this checkpoint.
+
+### Runtime and live acceptance — not pre-claimed
+- Post-merge Runtime Identity workflow `50714606288`, job `156492751426`, is the hosted Streamlit Git HEAD/source-bundle verification for the exact new Production SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`. Until its machine report proves exact live HEAD, complete source bundle, and source/public-probe hashes, deployed Runtime Match remains NOT PROVEN.
+- The prior owner-authenticated Runtime PASS for `f85d765160ab07a2ade1d2751dd2e1abefd44a41` attests that earlier SHA only; it does not attest the new merge SHA.
+- After exact Runtime PASS, the single-pass live acceptance request remains Cloudflare Workers AI + Groq Cloud as participants and Gemini as Chairman-only; one canonical Round, one dispatch per participant, one Gemini synthesis, both participant outputs SUCCESS and in the same Request-scoped Chairman manifest with their actual IDs, hashes and texts.
+- No new provider inference was run by CI or by this engineering update. Do not repeat historical Requests `419e37f853c242598e9ab89bb1dafcba` or `bae053eec5f54b95a96364bdef4f9c54`.
+
+### Safety invariants retained
+Strict $0 / verified-Free-only; existing model allowlists, free-tier quota stops, and provider eligibility gates unchanged; no paid API/fallback, no Local Engine, no extra participant pass or Stage A/B; no secrets, credentials, billing, permissions, Cloudflare settings, Supabase Production schema/data, or hosting settings changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
+
+
+## 2026-12-21 — PR #401 post-merge checks completed; Runtime Identity remains in progress
+
+Follow-up to the PR #401 merge addendum above:
+- Production `gitops-v0.4-final` remains at exact squash SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`.
+- Post-merge HOTFIX164.16 Bridge Runtime Evidence Closure completed SUCCESS (run `50714606264`); HOTFIX164.17 remained SUCCESS (run `50714606306`).
+- Cloudflare Worker build for `ai-council-cloudflare-canary` completed SUCCESS.
+- Supabase Preview and the read-only Production Status Report `50714746999` completed SUCCESS.
+- HOTFIX164.15 validator completed SUCCESS; its separate conditional publication job remains SKIPPED by strict-Bridge evidence requirements. No manual release publication.
+- Post-merge AI Council CI remains SUCCESS (1,570 passed / 3 skipped twice); Mobile and Voice remain SUCCESS.
+- Issue #79 comment `7899659786` was updated to include these completed outcomes.
+- Hosted Streamlit Runtime Identity workflow `50714606288`, job `156492751426`, remains IN_PROGRESS at the live Git HEAD/source-bundle observation. Exact Runtime Match for `01ffee366534a1d46b2b482cf8a22df68d99f65d` remains NOT PROVEN. Do not repeat the automated observer, reboot Streamlit, or claim deployment identity without its final report.
+- The next live request is still owner-controlled and remains single-pass: Cloudflare Workers AI + Groq Cloud participants, Gemini Chairman-only, one canonical Round, one dispatch per participant, and one Gemini Chairman synthesis; require both actual successful participant source records and hashes in its manifest.
+
+
+## 2026-12-21 — Post-PR #401 Runtime Identity attempt ended in anonymous observer timeout
+
+The post-merge Runtime Identity workflow `50714606288`, job `156492751426`, for Production SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d` completed FAILURE at `2026-12-21T02:39:06Z` after 19 anonymous-browser attempts.
+
+Machine report:
+- `production_head_before=01ffee366534a1d46b2b482cf8a22df68d99f65d`.
+- `app_health.http_status=200`, `app_health.status=ok`.
+- `failure_type=RuntimeError`, `failure_code=TimeoutError`.
+- `runtime_commit=NOT_PROVEN`; `runtime_commit_source=NOT_PROVEN`; `production_head_after=NOT_READ`.
+- `main_room_ui_revision=NOT_PROVEN`; `source_bundle_complete=false`; source bundle and public probe hashes `NOT_PROVEN`.
+- Browser scope was a fresh anonymous session; no login, saved chat access, prompt submission, Send action or provider inference.
+
+**Interpretation:** The public anonymous observer failed to read the runtime identity payload despite healthy app health. This is not proof that the hosted app is on a wrong or stale SHA. The deployed process identity for `01ffee366534a1d46b2b482cf8a22df68d99f65d` remains NOT PROVEN.
+
+**Single owner action:** in the already signed-in app browser, open the read-only URL `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1` or use the app's advanced Runtime Identity copy-report control. Provide only that JSON report. It must attest exact checkout/observed SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`, source `git_rev_parse_HEAD`, Runtime Match true, complete source bundle, valid source and public-probe SHA-256 values, public probe PASS/match, and current `main_room_ui_revision`. No prompt, secret, provider request, or Streamlit reboot is needed. Do not rerun the same anonymous observer.
+
+All PR #401 code and post-merge validation results remain valid: Production HEAD is still `01ffee366534a1d46b2b482cf8a22df68d99f65d`; CI, Mobile, Voice, HOTFIX164.15 validator, HOTFIX164.16, HOTFIX164.17, Cloudflare Worker build and Supabase Preview all passed. HOTFIX164.15 conditional release publication remains SKIPPED by the separate strict-Bridge evidence gate. Strict $0, verified-Free-only, no paid fallback, no Local Engine and G9 CLOSED remain unchanged.
+
+Issue #79 checkpoint: [comment #7899659786](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786).
+
+
+---
+
+## 2026-12-21 — PR #402 merged: Chairman numbered-theme quotation context
+
+PR #402 (https://github.com/Mamoussa1966/free-chat-app/pull/402) was squash-merged after exact-head CI passed. Tested feature head: `9ea142e5cffa209d80f3b8360b70301deb47fee4`; previous Production SHA: `01ffee366534a1d46b2b482cf8a22df68d99f65d`; verified protected Production branch `gitops-v0.4-final` now points to merge SHA `77b3b450c0abe92d0a2dcb8be3a3327ff306cb31`.
+
+The change is limited to `council_chairman.py` and `tests/test_council_chairman.py`. Exact participant-source quotes can use only their own nearest numbered THEME/CASE heading as local aspect context. Heading-only, mismatched-heading, multi-theme and mid-quote excerpts fail closed. Verbatim source ownership and existing evidence checks remain intact.
+
+Exact PR-head CI and matching push CI passed: **1,572 passed / 3 skipped / 0 failed**. Post-merge AI Council CI on the new Production SHA passed with the same result; release ZIP round-trip and SHA-256 sidecar passed. HOTFIX164.15 validator, HOTFIX164.16 and HOTFIX164.17 all passed. HOTFIX164.15 conditional publication remains **SKIPPED** by the strict Bridge final-closure evidence gate and was not bypassed. PR shell acceptance passed and there are no unresolved review threads.
+
+The automatic post-merge Runtime Identity workflow `50721117435` is still IN_PROGRESS at this checkpoint. The hosted Streamlit process SHA, source-bundle completeness and public-probe hashes remain **NOT PROVEN** until that read-only gate returns PASS. This is not evidence of a stale or incorrect deployment. Do not repeat the anonymous observer or reboot Streamlit. If it cannot prove the process, the owner must provide only the JSON from the existing signed-in app browser's read-only Runtime Identity probe, asserting the exact current SHA `77b3b450c0abe92d0a2dcb8be3a3327ff306cb31`, source `git_rev_parse_HEAD`, Runtime Match true, complete source bundle, valid source/probe SHA-256, public probe PASS and current `main_room_ui_revision`; no prompt, Send action, secret, provider request or reboot.
+
+Strict $0 / verified-Free-only remains enforced. No provider inference, secrets, billing, permissions, authentication, production-data, Cloudflare configuration or Supabase Production changes occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
+
+Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7900649741.
+
+
+---
+
+## 2026-12-21 — Weekly status and roadmap v1.1
+
+Production `gitops-v0.4-final` was re-read directly from GitHub and resolves to `77b3b450c0abe92d0a2dcb8be3a3327ff306cb31`, the squash merge of PR #402. PRs #399 and #401 are also merged; PR #401 restores bounded execution budgets and repairs the same-Request Cloudflare→Groq handoff, while PR #402 scopes exact Chairman quotes to the nearest matching numbered source-local THEME/CASE heading and fails closed on heading-only, mismatched, or cross-theme excerpts. PR #401 exact-head and post-merge CI passed (1,570 passed / 3 skipped). PR #402 exact-head and post-merge CI passed (1,572 passed / 3 skipped); HOTFIX164.15 validator, .16 and .17 passed, while conditional publication remained skipped by the normal strict-Bridge gate.
+
+The post-merge Runtime Identity workflow #50721117435 completed FAILURE because the anonymous observer timed out after 19 attempts. `/healthz` returned HTTP 200, but hosted runtime SHA and source bundle remain NOT_PROVEN. This is not evidence of a wrong deployed SHA. No anonymous probe rerun or manual reboot is authorized or needed. Android remains v1.0.37 with the existing verified APK checksum. Owner release decision remains PUBLIC BETA — GO; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; strict $0 remains in force. No provider inference, paid operation, workflow dispatch/rerun, Production or account mutation occurred.
+
+Weekly report PDF is archived in ChatGPT Library at `/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-21_v1.1.pdf`, Library file ID `file_00000000e28881fdbfb0f3c6a44f3ed3`, SHA-256 `d0fbcf358cc638b4387d5afd1c55209fc43ebc73eccb593e8bc0e7d09e4b31f3`. GitHub evidence stores only the Markdown manifest and checksum sidecar; the PDF binary is not in the repository. Manifest: `evidence/continuation/reports/AI_COUNCIL_WEEKLY_STATUS_ROADMAP_2026-12-21_v1.1.md`; sidecar: `evidence/continuation/reports/AI_Council_Weekly_Status_Roadmap_2026-12-21_v1.1.pdf.sha256`.
