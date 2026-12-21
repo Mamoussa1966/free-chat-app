@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
-import pytest
 import re
 import time
 from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 import main
 import supabase_streamlit_auth
