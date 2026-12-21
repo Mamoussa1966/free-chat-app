@@ -1,5 +1,15 @@
 from __future__ import annotations
 
+# Capture import-stage timing before application dependencies are imported.
+# This is local monotonic/UTC telemetry only; it performs no network or provider work.
+import time as _startup_timing_clock
+from datetime import datetime as _startup_datetime, timezone as _startup_timezone
+
+_MAIN_MODULE_IMPORT_STARTED_MONOTONIC = _startup_timing_clock.perf_counter()
+_MAIN_MODULE_IMPORT_STARTED_AT_UTC = (
+    _startup_datetime.now(_startup_timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+)
+
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -84,6 +94,14 @@ _ORCHESTRATOR_REQUEST_LOCK = threading.RLock()
 _ACTIVE_ORCHESTRATOR_REQUESTS: set[str] = set()
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
+
+_MAIN_MODULE_IMPORT_COMPLETED_MONOTONIC = _startup_timing_clock.perf_counter()
+_MAIN_MODULE_IMPORT_COMPLETED_AT_UTC = (
+    _startup_datetime.now(_startup_timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+)
+_MAIN_MODULE_IMPORT_DURATION_SECONDS = round(
+    max(0.0, _MAIN_MODULE_IMPORT_COMPLETED_MONOTONIC - _MAIN_MODULE_IMPORT_STARTED_MONOTONIC), 4
+)
 
 APP_VERSION = PROVIDER_VERSION
 DISPLAY_VERSION = CURRENT_HOTFIX_RELEASE_VERSION
@@ -7948,6 +7966,22 @@ def _build_runtime_diagnostics_payload(
 
     # Export only aggregate identity fields. Per-file hashes, file paths, process
     # identifiers, secrets, Auth/session state, and user data are intentionally omitted.
+    def _elapsed_seconds(start_value: object, end_value: object) -> float | str:
+        try:
+            start_dt = datetime.fromisoformat(str(start_value).replace("Z", "+00:00"))
+            end_dt = datetime.fromisoformat(str(end_value).replace("Z", "+00:00"))
+            elapsed = (end_dt - start_dt).total_seconds()
+            if not (0.0 <= elapsed <= 7 * 24 * 60 * 60):
+                return "NOT_PROVEN"
+            return round(elapsed, 3)
+        except (TypeError, ValueError, OverflowError):
+            return "NOT_PROVEN"
+
+    process_started_at_utc = str(attestation.get("process_started_at_utc") or "").strip()
+    import_started_at_utc = str(attestation.get("main_module_import_started_at_utc") or "").strip()
+    module_ready_at_utc = str(attestation.get("main_module_ready_at_utc") or "").strip()
+    app_started_at_utc = str(attestation.get("app_script_execution_started_at_utc") or "").strip()
+
     source_identity = {
         "schema": "ai-council-runtime-source-identity/v1",
         "main_room_ui_revision": MAIN_ROOM_UI_REVISION,
@@ -7974,10 +8008,17 @@ def _build_runtime_diagnostics_payload(
         # This is the probe's combined HOTFIX164.30 + probe-module + loaded
         # Council-logic fingerprint; the legacy source_bundle_sha256 retains its original meaning.
         "public_runtime_probe_source_bundle_sha256": probe_source_bundle_sha256,
-        "app_script_execution_started_at_utc": (
-            str(attestation.get("app_script_execution_started_at_utc") or "").strip()
-            or "NOT_PROVEN"
+        "app_script_execution_started_at_utc": app_started_at_utc or "NOT_PROVEN",
+        "main_module_import_started_at_utc": import_started_at_utc or "NOT_PROVEN",
+        "main_module_import_completed_at_utc": (
+            str(attestation.get("main_module_import_completed_at_utc") or "").strip() or "NOT_PROVEN"
         ),
+        "main_module_ready_at_utc": module_ready_at_utc or "NOT_PROVEN",
+        "startup_process_to_module_import_seconds": _elapsed_seconds(process_started_at_utc, import_started_at_utc),
+        "startup_module_import_seconds": attestation.get("main_module_import_duration_seconds", "NOT_PROVEN"),
+        "startup_module_definition_seconds": attestation.get("main_module_definition_duration_seconds", "NOT_PROVEN"),
+        "startup_module_ready_to_run_app_seconds": _elapsed_seconds(module_ready_at_utc, app_started_at_utc),
+        "startup_process_to_run_app_seconds": _elapsed_seconds(process_started_at_utc, app_started_at_utc),
     }
     return "\n".join(
         [
@@ -10205,6 +10246,7 @@ def run_app() -> None:
         .isoformat(timespec="milliseconds")
         .replace("+00:00", "Z")
     )
+    run_app_started_monotonic = _startup_timing_clock.perf_counter()
     # The public runtime probe returns before Auth, conversation hydration,
     # provider setup, or any normal application lifecycle.
     if _render_public_runtime_identity_probe():
@@ -10240,6 +10282,16 @@ def run_app() -> None:
         runtime_attestation = {}
     runtime_attestation = dict(runtime_attestation)
     runtime_attestation["app_script_execution_started_at_utc"] = app_script_execution_started_at_utc
+    runtime_attestation["main_module_import_started_at_utc"] = _MAIN_MODULE_IMPORT_STARTED_AT_UTC
+    runtime_attestation["main_module_import_completed_at_utc"] = _MAIN_MODULE_IMPORT_COMPLETED_AT_UTC
+    runtime_attestation["main_module_import_duration_seconds"] = _MAIN_MODULE_IMPORT_DURATION_SECONDS
+    runtime_attestation["main_module_definition_duration_seconds"] = round(
+        max(0.0, _MAIN_MODULE_READY_MONOTONIC - _MAIN_MODULE_IMPORT_COMPLETED_MONOTONIC), 4
+    )
+    runtime_attestation["main_module_ready_at_utc"] = _MAIN_MODULE_READY_AT_UTC
+    runtime_attestation["run_app_entry_delay_seconds"] = round(
+        max(0.0, run_app_started_monotonic - _MAIN_MODULE_READY_MONOTONIC), 4
+    )
     st.session_state["_hotfix16430_runtime_attestation"] = runtime_attestation
     # HOTFIX164.19: intercept the forensic page before normal state hydration,
     # health checks, provider configuration, context rebuilding, or audit tests.
@@ -11119,6 +11171,12 @@ def run_app() -> None:
                     _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
                     st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
 
+
+
+_MAIN_MODULE_READY_MONOTONIC = _startup_timing_clock.perf_counter()
+_MAIN_MODULE_READY_AT_UTC = (
+    _startup_datetime.now(_startup_timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+)
 
 
 if __name__ == "__main__":

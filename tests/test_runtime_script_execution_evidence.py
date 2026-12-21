@@ -15,6 +15,13 @@ def test_runtime_report_distinguishes_script_execution_from_process_birth():
     assert '"app_script_execution_started_at_utc": (' in source
     assert 'runtime_attestation["app_script_execution_started_at_utc"]' in source
     assert "process_started_at_utc" in source
+    assert "_MAIN_MODULE_IMPORT_STARTED_MONOTONIC" in source
+    assert "_MAIN_MODULE_IMPORT_DURATION_SECONDS" in source
+    assert "_MAIN_MODULE_READY_MONOTONIC" in source
+    assert "startup_process_to_module_import_seconds" in source
+    assert "startup_module_import_seconds" in source
+    assert "startup_module_definition_seconds" in source
+    assert "startup_process_to_run_app_seconds" in source
 
 
 def test_main_room_ui_revision_is_exposed_in_public_runtime_and_authenticated_dom():
@@ -78,7 +85,13 @@ def _runtime_identity_diagnostic_payload():
             "observed_git_commit_source": "git_rev_parse_HEAD",
             "source_bundle_complete": True,
             "source_bundle_sha256": "d" * 64,
-            "app_script_execution_started_at_utc": "2026-12-19T00:00:00Z",
+            "app_script_execution_started_at_utc": "2026-12-19T00:00:04Z",
+            "process_started_at_utc": "2026-12-19T00:00:00Z",
+            "main_module_import_started_at_utc": "2026-12-19T00:00:01Z",
+            "main_module_import_completed_at_utc": "2026-12-19T00:00:02Z",
+            "main_module_import_duration_seconds": 1.0,
+            "main_module_definition_duration_seconds": 1.5,
+            "main_module_ready_at_utc": "2026-12-19T00:00:03Z",
         },
     )
 
@@ -107,6 +120,11 @@ def test_authenticated_runtime_copy_report_includes_probe_module_digest():
     assert identity["public_runtime_probe_matches_runtime_attestation"] is True
     assert identity["public_runtime_probe_module_sha256"] == "c" * 64
     assert identity["public_runtime_probe_source_bundle_sha256"] == "b" * 64
+    assert identity["startup_process_to_module_import_seconds"] == 1.0
+    assert identity["startup_module_import_seconds"] == 1.0
+    assert identity["startup_module_definition_seconds"] == 1.5
+    assert identity["startup_module_ready_to_run_app_seconds"] == 1.0
+    assert identity["startup_process_to_run_app_seconds"] == 4.0
     # Preserve the legacy HOTFIX164.30 digest's existing meaning and value.
     assert identity["source_bundle_sha256"] == "d" * 64
 
