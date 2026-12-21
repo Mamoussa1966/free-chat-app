@@ -10511,18 +10511,16 @@ def _first_script_entry_for_runtime_report(
 ) -> str:
     """Return a first-run timestamp only when the report proves its provenance."""
     metrics = startup_phase_metrics if isinstance(startup_phase_metrics, dict) else {}
+    run_count = metrics.get("script_run_count")
+    # The snapshot schema emits an integer. Reject booleans, strings, floats,
+    # missing counts, and zero rather than normalizing uncertain values.
+    if isinstance(run_count, bool) or not isinstance(run_count, int) or run_count < 1:
+        return ""
     first_entry = str(metrics.get("first_script_entry_at_utc") or "").strip()
     if first_entry:
         return first_entry
-    run_count_value = metrics.get("script_run_count")
-    if isinstance(run_count_value, bool):
-        return ""
-    try:
-        run_count = int(run_count_value or 0)
-    except (TypeError, ValueError, OverflowError):
-        return ""
     # A missing first-entry field may be backfilled only for a proven
-    # single-run legacy report. Zero means no run was recorded, not one run.
+    # single-run legacy report. Multiple runs cannot use the last-run clock.
     if run_count == 1:
         return str(app_started_at_utc or "").strip()
     return ""
