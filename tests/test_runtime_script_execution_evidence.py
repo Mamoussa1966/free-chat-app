@@ -10,6 +10,8 @@ def test_runtime_report_distinguishes_script_execution_from_process_birth():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
 
     assert "app_script_execution_started_at_utc" in source
+    assert "first_app_script_execution_started_at_utc" in source
+    assert "first_script_entry_at_utc" in source
     assert "datetime.now(timezone.utc)" in source
     assert "app_script_execution_started_at_utc = (" in source
     assert '"app_script_execution_started_at_utc": app_started_at_utc or "NOT_PROVEN"' in source
@@ -92,6 +94,13 @@ def _runtime_identity_diagnostic_payload():
             "main_module_import_duration_seconds": 1.0,
             "main_module_definition_duration_seconds": 1.5,
             "main_module_ready_at_utc": "2026-12-19T00:00:03Z",
+            "startup_phase_metrics": {
+                "schema": "ai-council-startup-phase-telemetry/v1",
+                "script_run_count": 1,
+                "first_script_entry_at_utc": "2026-12-19T00:00:04Z",
+                "first_module_ready_to_app_seconds": 1.0,
+                "phases": {},
+            },
         },
     )
 
@@ -123,10 +132,61 @@ def test_authenticated_runtime_copy_report_includes_probe_module_digest():
     assert identity["startup_process_to_module_import_seconds"] == 1.0
     assert identity["startup_module_import_seconds"] == 1.0
     assert identity["startup_module_definition_seconds"] == 1.5
+    assert identity["first_app_script_execution_started_at_utc"] == "2026-12-19T00:00:04Z"
     assert identity["startup_module_ready_to_run_app_seconds"] == 1.0
     assert identity["startup_process_to_run_app_seconds"] == 4.0
     # Preserve the legacy HOTFIX164.30 digest's existing meaning and value.
     assert identity["source_bundle_sha256"] == "d" * 64
+
+
+def test_multi_run_report_uses_first_script_entry_for_startup_elapsed_time():
+    from unittest.mock import patch
+
+    attestation = {
+        "observed_git_commit_sha": "a" * 40,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "source_bundle_complete": True,
+        "source_bundle_sha256": "d" * 64,
+        "process_started_at_utc": "2026-12-21T18:00:00Z",
+        "main_module_ready_at_utc": "2026-12-21T18:00:10Z",
+        "app_script_execution_started_at_utc": "2026-12-21T18:01:29Z",
+        "startup_phase_metrics": {
+            "schema": "ai-council-startup-phase-telemetry/v1",
+            "script_run_count": 2,
+            "first_script_entry_at_utc": "2026-12-21T18:00:10.250Z",
+            "first_module_ready_to_app_seconds": 0.25,
+            "phases": {},
+        },
+    }
+    with patch(
+        "main.build_public_runtime_identity",
+        return_value={
+            "schema": "ai-council-public-runtime-identity/v1",
+            "observed_git_commit_sha": "a" * 40,
+            "observed_git_commit_source": "git_rev_parse_HEAD",
+            "source_bundle_complete": True,
+            "source_bundle_sha256": "b" * 64,
+            "public_runtime_probe_module_sha256": "c" * 64,
+            "result": "PASS",
+        },
+    ):
+        payload = main._build_runtime_diagnostics_payload(
+            runtime_commit="a" * 40,
+            runtime_commit_source="git_rev_parse_HEAD",
+            runtime_commit_proven=True,
+            process_diagnostic="process-start-time: test",
+            release_identity={
+                "gate": "PASS",
+                "observed": {"provider_core": "test"},
+                "runtime_matches_frozen_identity": True,
+            },
+            runtime_attestation=attestation,
+        )
+    identity = json.loads(payload.split("Runtime source identity JSON: ", 1)[1])
+    assert identity["app_script_execution_started_at_utc"] == "2026-12-21T18:01:29Z"
+    assert identity["first_app_script_execution_started_at_utc"] == "2026-12-21T18:00:10.250Z"
+    assert identity["startup_module_ready_to_run_app_seconds"] == 0.25
+    assert identity["startup_process_to_run_app_seconds"] == 10.25
 
 
 def test_authenticated_runtime_copy_report_fails_closed_when_probe_digest_is_unavailable():

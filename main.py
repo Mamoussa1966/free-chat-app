@@ -7984,6 +7984,19 @@ def _build_runtime_diagnostics_payload(
     import_started_at_utc = str(attestation.get("main_module_import_started_at_utc") or "").strip()
     module_ready_at_utc = str(attestation.get("main_module_ready_at_utc") or "").strip()
     app_started_at_utc = str(attestation.get("app_script_execution_started_at_utc") or "").strip()
+    startup_phase_metrics = (
+        attestation.get("startup_phase_metrics")
+        if isinstance(attestation.get("startup_phase_metrics"), dict)
+        else {}
+    )
+    first_app_started_at_utc = str(
+        startup_phase_metrics.get("first_script_entry_at_utc") or ""
+    ).strip()
+    if not first_app_started_at_utc and int(startup_phase_metrics.get("script_run_count") or 0) <= 1:
+        # Backward compatibility is safe only when the report proves there was
+        # a single script entry. With multiple entries, the last-entry clock
+        # must never be mislabelled as initial application startup.
+        first_app_started_at_utc = app_started_at_utc
 
     source_identity = {
         "schema": "ai-council-runtime-source-identity/v1",
@@ -8012,6 +8025,7 @@ def _build_runtime_diagnostics_payload(
         # Council-logic fingerprint; the legacy source_bundle_sha256 retains its original meaning.
         "public_runtime_probe_source_bundle_sha256": probe_source_bundle_sha256,
         "app_script_execution_started_at_utc": app_started_at_utc or "NOT_PROVEN",
+        "first_app_script_execution_started_at_utc": first_app_started_at_utc or "NOT_PROVEN",
         "main_module_import_started_at_utc": import_started_at_utc or "NOT_PROVEN",
         "main_module_import_completed_at_utc": (
             str(attestation.get("main_module_import_completed_at_utc") or "").strip() or "NOT_PROVEN"
@@ -8020,11 +8034,11 @@ def _build_runtime_diagnostics_payload(
         "startup_process_to_module_import_seconds": _elapsed_seconds(process_started_at_utc, import_started_at_utc),
         "startup_module_import_seconds": attestation.get("main_module_import_duration_seconds", "NOT_PROVEN"),
         "startup_module_definition_seconds": attestation.get("main_module_definition_duration_seconds", "NOT_PROVEN"),
-        "startup_module_ready_to_run_app_seconds": _elapsed_seconds(module_ready_at_utc, app_started_at_utc),
-        "startup_process_to_run_app_seconds": _elapsed_seconds(process_started_at_utc, app_started_at_utc),
+        "startup_module_ready_to_run_app_seconds": _elapsed_seconds(module_ready_at_utc, first_app_started_at_utc),
+        "startup_process_to_run_app_seconds": _elapsed_seconds(process_started_at_utc, first_app_started_at_utc),
         "startup_phase_metrics": (
-            attestation.get("startup_phase_metrics")
-            if isinstance(attestation.get("startup_phase_metrics"), dict)
+            startup_phase_metrics
+            if startup_phase_metrics
             else {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
         ),
     }
@@ -9678,14 +9692,23 @@ def _supabase_load_saved_chats() -> None:
     ):
         return
     try:
+        id_listing_started = time.perf_counter()
         conversation_ids = repository.list_ids(owner, limit=None)
+        _startup_phase_record(st.session_state, "saved_history_id_listing", id_listing_started)
         restored = []
         # Load full canonical rows in bounded batches, avoiding serial N+1 GETs.
         # This also keeps temporary snapshot memory bounded to one batch.
         for start in range(0, len(conversation_ids), SUPABASE_CONVERSATION_LOAD_BATCH_SIZE):
             batch_ids = conversation_ids[start:start + SUPABASE_CONVERSATION_LOAD_BATCH_SIZE]
+            batch_load_started = time.perf_counter()
             snapshots = repository.load_many(owner, batch_ids)
+            _startup_phase_record(
+                st.session_state,
+                "saved_history_snapshot_batch_load",
+                batch_load_started,
+            )
             snapshots_by_id = {snapshot.conversation_id: snapshot for snapshot in snapshots}
+            chat_hydration_started = time.perf_counter()
             for conversation_id in batch_ids:
                 snapshot = snapshots_by_id.get(conversation_id)
                 if snapshot is None or snapshot.owner != owner:
@@ -9715,6 +9738,11 @@ def _supabase_load_saved_chats() -> None:
                 hydrate_chat_identity(chat, st.session_state)
                 snapshot_chat_identity(chat, st.session_state)
                 restored.append(chat)
+            _startup_phase_record(
+                st.session_state,
+                "saved_history_chat_hydration",
+                chat_hydration_started,
+            )
     except Exception:
         st.session_state["_supabase_last_storage_error"] = (
             "تعذر تحميل بعض المحادثات المحفوظة من Supabase. لم تُعرض بيانات غير مؤكدة."
@@ -9723,6 +9751,7 @@ def _supabase_load_saved_chats() -> None:
         st.session_state["_supabase_history_loaded_revision"] = SAVED_HISTORY_LOAD_REVISION
         return
 
+    session_merge_started = time.perf_counter()
     local_chats = st.session_state.get("chats", [])
     merged_chats, selected_chat_id = _merge_owner_history_with_session_chats(
         restored,
@@ -9738,6 +9767,11 @@ def _supabase_load_saved_chats() -> None:
     st.session_state["_supabase_history_loaded_subject"] = owner.subject
     st.session_state["_supabase_history_loaded_revision"] = SAVED_HISTORY_LOAD_REVISION
     st.session_state.pop("_supabase_last_storage_error", None)
+    _startup_phase_record(
+        st.session_state,
+        "saved_history_session_merge",
+        session_merge_started,
+    )
 
 
 def _backup_chat_from_owned_snapshot(snapshot) -> dict:
@@ -10263,6 +10297,8 @@ _STARTUP_PHASE_NAMES = frozenset({
     "public_runtime_probe_dispatch", "global_shell_policy", "supabase_auth_gate",
     "runtime_attestation_match", "runtime_attestation_rebuild",
     "session_state_initialization", "saved_conversation_load",
+    "saved_history_id_listing", "saved_history_snapshot_batch_load",
+    "saved_history_chat_hydration", "saved_history_session_merge",
     "release_identity_assertion", "provider_config_capture", "sidebar_render",
     "active_conversation_hydration", "canonical_reconciliation",
     "room_shell_render", "first_room_shell_to_title", "normal_room_script_completion", "supabase_auth_configuration",
@@ -10280,7 +10316,13 @@ _STARTUP_PHASE_STATUSES = frozenset({
 })
 
 
-def _startup_phase_begin_run(session_state, script_entry_at_utc: str) -> float:
+def _startup_phase_begin_run(
+    session_state,
+    script_entry_at_utc: str,
+    *,
+    module_ready_monotonic: float | None = None,
+    run_entry_monotonic: float | None = None,
+) -> float:
     """Start safe, read-only phase telemetry; never records user or credential data."""
     try:
         report = session_state.get(_STARTUP_PHASE_METRICS_KEY)
@@ -10290,7 +10332,14 @@ def _startup_phase_begin_run(session_state, script_entry_at_utc: str) -> float:
                 "script_run_count": 0,
                 "phases": {},
             }
-        report["script_run_count"] = int(report.get("script_run_count") or 0) + 1
+        previous_run_count = int(report.get("script_run_count") or 0)
+        if previous_run_count == 0:
+            report["first_script_entry_at_utc"] = str(script_entry_at_utc)
+            if module_ready_monotonic is not None and run_entry_monotonic is not None:
+                report["first_module_ready_to_app_seconds"] = round(
+                    max(0.0, float(run_entry_monotonic) - float(module_ready_monotonic)), 4
+                )
+        report["script_run_count"] = previous_run_count + 1
         report["process_id"] = os.getpid()
         report["last_script_entry_at_utc"] = str(script_entry_at_utc)
         if not isinstance(report.get("phases"), dict):
@@ -10368,6 +10417,12 @@ def _startup_phase_snapshot(session_state) -> dict:
             "script_run_count": max(0, int(report.get("script_run_count") or 0)),
             "process_id": int(report.get("process_id") or 0),
             "last_script_entry_at_utc": str(report.get("last_script_entry_at_utc") or ""),
+            "first_script_entry_at_utc": str(report.get("first_script_entry_at_utc") or ""),
+            "first_module_ready_to_app_seconds": (
+                round(max(0.0, float(report.get("first_module_ready_to_app_seconds"))), 4)
+                if isinstance(report.get("first_module_ready_to_app_seconds"), (int, float))
+                else None
+            ),
             "phases": safe_phases,
         }
     except Exception:
@@ -10384,7 +10439,12 @@ def run_app() -> None:
         .replace("+00:00", "Z")
     )
     run_app_started_monotonic = _startup_timing_clock.perf_counter()
-    _startup_phase_begin_run(st.session_state, app_script_execution_started_at_utc)
+    _startup_phase_begin_run(
+        st.session_state,
+        app_script_execution_started_at_utc,
+        module_ready_monotonic=_MAIN_MODULE_READY_MONOTONIC,
+        run_entry_monotonic=run_app_started_monotonic,
+    )
     # The public runtime probe returns before Auth, conversation hydration,
     # provider setup, or any normal application lifecycle.
     public_probe_started = time.perf_counter()

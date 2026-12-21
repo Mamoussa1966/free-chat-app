@@ -45,6 +45,8 @@ def test_startup_phase_snapshot_aggregates_only_allowlisted_metrics():
 
     assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v1"
     assert snapshot["script_run_count"] == 1
+    assert snapshot["first_script_entry_at_utc"] == "2026-12-21T16:00:00.000Z"
+    assert isinstance(snapshot["first_module_ready_to_app_seconds"], (int, float)) or snapshot["first_module_ready_to_app_seconds"] is None
     assert phase["attempts"] == 2
     assert phase["total_duration_seconds"] >= 0
     assert phase["max_duration_seconds"] >= 0
@@ -59,6 +61,52 @@ def test_startup_phase_snapshot_aggregates_only_allowlisted_metrics():
         "DO_NOT_EXPORT_PROMPT",
     ):
         assert sensitive_value not in serialized
+
+
+def test_first_run_entry_clock_is_preserved_across_streamlit_reruns():
+    session_state = {}
+    module_ready = time.perf_counter()
+    first_entry = module_ready + 0.125
+    second_entry = module_ready + 79.0
+
+    main._startup_phase_begin_run(
+        session_state,
+        "2026-12-21T18:00:00.125Z",
+        module_ready_monotonic=module_ready,
+        run_entry_monotonic=first_entry,
+    )
+    main._startup_phase_begin_run(
+        session_state,
+        "2026-12-21T18:01:19.000Z",
+        module_ready_monotonic=module_ready,
+        run_entry_monotonic=second_entry,
+    )
+
+    snapshot = main._startup_phase_snapshot(session_state)
+    assert snapshot["script_run_count"] == 2
+    assert snapshot["first_script_entry_at_utc"] == "2026-12-21T18:00:00.125Z"
+    assert snapshot["last_script_entry_at_utc"] == "2026-12-21T18:01:19.000Z"
+    assert snapshot["first_module_ready_to_app_seconds"] == 0.125
+
+
+def test_legacy_multi_run_metrics_do_not_invent_a_first_entry():
+    session_state = {
+        main._STARTUP_PHASE_METRICS_KEY: {
+            "schema": "ai-council-startup-phase-telemetry/v1",
+            "script_run_count": 2,
+            "phases": {},
+        }
+    }
+    main._startup_phase_begin_run(
+        session_state,
+        "2026-12-21T18:02:00Z",
+        module_ready_monotonic=10.0,
+        run_entry_monotonic=89.0,
+    )
+    snapshot = main._startup_phase_snapshot(session_state)
+    assert snapshot["script_run_count"] == 3
+    assert snapshot["first_script_entry_at_utc"] == ""
+    assert snapshot["first_module_ready_to_app_seconds"] is None
 
 
 def test_startup_telemetry_rejects_unrecognized_phase_and_sanitizes_status():
@@ -277,7 +325,7 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
         "https://council-test.supabase.co/auth/v1",
         "00000000-0000-0000-0000-00000000000a",
     )
-    conversation_ids = [f"saved-conversation-{index:02d}" for index in range(21)]
+    conversation_ids = [f"saved-conversation-{index:02d}" for index in range(51)]
     snapshots = {
         conversation_id: main.OwnedConversationSnapshot(
             owner,
@@ -337,7 +385,12 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
     main._supabase_load_saved_chats()
 
     assert repository.list_ids_calls == 1
-    assert [len(batch) for batch in repository.batches] == [10, 10, 1]
+    assert [len(batch) for batch in repository.batches] == [25, 25, 1]
+    metrics = main._startup_phase_snapshot(fake_streamlit.session_state)
+    assert metrics["phases"]["saved_history_id_listing"]["attempts"] == 1
+    assert metrics["phases"]["saved_history_snapshot_batch_load"]["attempts"] == 3
+    assert metrics["phases"]["saved_history_chat_hydration"]["attempts"] == 3
+    assert metrics["phases"]["saved_history_session_merge"]["attempts"] == 1
     assert [chat["conversation_id"] for chat in fake_streamlit.session_state["chats"]] == conversation_ids
     assert fake_streamlit.session_state["active_chat_id"] == conversation_ids[0]
     assert fake_streamlit.session_state["_supabase_history_loaded_subject"] == owner.subject
