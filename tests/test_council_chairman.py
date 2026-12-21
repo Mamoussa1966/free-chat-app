@@ -3996,3 +3996,62 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     chairman_renderer = source[render_start:render_end]
     assert 'if latest.get("council_chairman_requested") is True:' in chairman_renderer
     assert "تم طلب تحكيم رئيس المجلس، لكن لم يُسجَّل ناتج Chairman" in chairman_renderer
+
+def test_truncated_cloudflare_participant_output_is_preserved_for_chairman(monkeypatch):
+    seat = providers.Seat(
+        providers.CLOUDFLARE_WORKERS_AI_KEY,
+        "Cloudflare Workers AI",
+        "Cloudflare",
+        ("CLOUDFLARE_API_TOKEN",),
+        ("CLOUDFLARE_WORKERS_AI_FREE_MODELS",),
+        "https://api.cloudflare.com/client/v4/accounts/test/ai/run/{model}",
+        "cloudflare_workers_ai",
+        9,
+    )
+    partial_text = "النتيجة الجزئية: حجم الإضافة 85.714 لترًا."
+    model = "@cf/zai-org/glm-4.7-flash"
+    monkeypatch.setattr(
+        providers,
+        "get_model_candidates_for_dispatch",
+        lambda current: (model,),
+    )
+
+    def fake_official(*args, **kwargs):
+        return {
+            "text": partial_text,
+            "provider_reported_model": model,
+            "provider_finish_reason": "length",
+        }
+
+    monkeypatch.setattr(providers, "call_official", fake_official)
+    result = providers.call_seat(
+        seat,
+        "احسب ميزان الكتلة.",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=(model,),
+        request_id=REQUEST_ID,
+    )
+
+    assert result["status"] == "SUCCESS"
+    assert result["content"] == partial_text
+    assert result["provider_finish_reason"] == "length"
+
+    partial_source = _source(
+        "cloudflare_workers_ai", "Cloudflare Workers AI", partial_text
+    )
+    partial_source["provider_finish_reason"] = result["provider_finish_reason"]
+    complete_source = _source(
+        "groq_cloud", "Groq Cloud", "الإجابة المكتملة من Groq."
+    )
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابات مع مراعاة اكتمال كل مصدر.",
+        [partial_source, complete_source],
+        request_id=REQUEST_ID,
+    )
+    assert bundle["source_manifest"][0]["provider_finish_reason"] == "LENGTH"
+    assert partial_text in bundle["prompt"]
+    assert "response was truncated at an output limit" in bundle["prompt"]
+
