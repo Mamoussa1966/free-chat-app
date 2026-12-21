@@ -8,7 +8,7 @@ def test_builtin_cascade_attempts_use_finite_transport_timeouts():
     seen = []
 
     def fake_call(*args, **kwargs):
-        seen.append(args[4])
+        seen.append((seat.key, args[4]))
         return "OK"
 
     with patch("providers.call_official", side_effect=fake_call):
@@ -19,7 +19,7 @@ def test_builtin_cascade_attempts_use_finite_transport_timeouts():
             assert result["status"] == "SUCCESS", (seat.key, result)
 
     assert seen
-    assert all(value == 50.0 for value in seen)
+    assert all(value == (180.0 if key == "cloudflare_workers_ai" else 50.0) for key, value in seen)
 
 
 def test_hidden_http_retries_remain_disabled():
