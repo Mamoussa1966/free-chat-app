@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
-  "snapshot_date": "2026-12-19",
-  "snapshot_version": "2026-12-19.7",
-  "purpose": "PR #356 merged at Production SHA 610044488739a1e6b228f98ea9ad8157f146dd83. The owner has now supplied a later authenticated in-app Runtime Identity report for that exact SHA, with git_rev_parse_HEAD, complete source bundle, both required probe hashes, public probe PASS and Runtime Match true. The automated anonymous Runtime workflow timed out after 19 browser attempts but is superseded by the later owner-authenticated report. Exactly one bounded live Chairman acceptance Request is now ready for owner execution; do not replay Request 419e37f853c242598e9ab89bb1dafcba. Strict $0, G9 CLOSED and PUBLIC BETA GO unchanged.",
+  "snapshot_date": "2026-12-21",
+  "snapshot_version": "2026-12-21.1",
+  "purpose": "PR #399 is merged to protected Production at f85d765160ab07a2ade1d2751dd2e1abefd44a41. Exact-head and all post-merge code, regression, bridge, mobile, voice and isolated-RLS checks pass. The post-merge public Runtime Identity workflow is still running and has not yet proven hosted Streamlit SHA/source-bundle identity for this new Production commit. One bounded owner live Chairman acceptance Request remains after exact Runtime identity. Strict $0, G9 CLOSED and PUBLIC BETA GO unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261218-pr336-chairman-v3-production",
@@ -150,14 +150,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "previous_head": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "head": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 356,
+    "latest_merged_pr": 399,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "610044488739a1e6b228f98ea9ad8157f146dd83",
-    "merged_at_utc": "2026-12-19T06:34:47Z",
-    "previous_head": "dbf3ae5b5ae6c7a95206cdd416e3c7738c45224d",
-    "summary": "PR #356 provider-output truncation diagnostic correction merged. Exact Production branch ref matches merge SHA. PR-head CI/public shell and Production CI/HOTFIX164.15/.16/.17 all pass with 1,473 passed / 3 skipped. Runtime Identity workflow 50455088887 is still waiting for hosted Streamlit deployment and exact current Git HEAD/source bundle; no live Runtime Match is claimed."
+    "merge_commit": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+    "merged_at_utc": "2026-12-21T01:10:06Z",
+    "summary": "PR #399 preserves non-empty Cloudflare provider output terminated by LENGTH/MAX_TOKENS as PARTIAL/TRUNCATED; the Chairman accepts valid PARTIAL sources without treating them as complete. Direct GitHub Production branch ref equals the merge SHA. All exact-head and post-merge checks pass; exact hosted Runtime Identity for this SHA remains IN_PROGRESS / NOT_PROVEN."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1954,7 +1954,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7862636979,
+  "latest_issue_79_comment_id": 7898378064,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3568,7 +3568,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7862636979,
+  "latest_issue_comment_id": 7898378064,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5263,7 +5263,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7862636979",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7898378064",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5678,8 +5678,8 @@
   "latest_report_commit": "867dfb53bc14b759b7f91b85ec20b085a0f7ac15",
   "latest_report_sidecar_commit": "12505aa47d8d85313089f92ff2e3ebfc3a5b678e",
   "production_head_rechecked_after_records": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
-  "documentation_only": false,
-  "production_mutation": false,
+  "documentation_only": true,
+  "production_mutation": "PR #399 merged by owner-authorized scope; no other production settings changed.",
   "workflows_dispatched_or_rerun": false,
   "provider_api_calls": 0,
   "paid_operations": 0,
@@ -10600,10 +10600,10 @@
     "issue_79_comment_id": 7855635716,
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855635716"
   },
-  "latest_merged_relevant_pr": 356,
-  "latest_production_head": "610044488739a1e6b228f98ea9ad8157f146dd83",
-  "latest_pr_number": 356,
-  "latest_pr_merge_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+  "latest_merged_relevant_pr": 399,
+  "latest_production_head": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+  "latest_pr_number": 399,
+  "latest_pr_merge_sha": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
   "pr356_provider_output_truncation_diagnostic_20261219": {
     "pr": 356,
     "url": "https://github.com/Mamoussa1966/free-chat-app/pull/356",
@@ -10808,5 +10808,54 @@
     "no_replay_request": "419e37f853c242598e9ab89bb1dafcba",
     "report_path": "evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md",
     "report_sha256": "d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc"
-  }
+  },
+  "pr_399_20261221": {
+    "state": "CLOSED_MERGED",
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/399",
+    "feature_head": "24a6497cec97ba8a4454b52165dde76dc2736e43",
+    "merge_sha": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+    "merge_method": "SQUASH",
+    "merge_time_utc": "2026-12-21T01:10:06Z",
+    "scope": [
+      "Retain non-empty Cloudflare output stopped by provider LENGTH/MAX_TOKENS as PARTIAL/TRUNCATED without promoting it to SUCCESS.",
+      "Preserve original partial text and provider finish reason.",
+      "Include usable SUCCESS and explicit PARTIAL/TRUNCATED participant sources in the Chairman manifest.",
+      "Chairman prompt explicitly directs use of only text received and forbids representing PARTIAL as complete.",
+      "Normal one-pass sequential participant handoff and one-round dispatch remain unchanged."
+    ],
+    "exact_head_checks": {
+      "ai_council_ci": 50705335924,
+      "duplicate_push_ci": 50705330429,
+      "mobile_auth": 50705335792,
+      "voice": 50705335799,
+      "isolated_supabase_rls": 50705335840,
+      "all": "SUCCESS"
+    },
+    "post_merge_checks": {
+      "ai_council_ci": 50705637917,
+      "hotfix164_15": 50705637862,
+      "hotfix164_16": 50705637927,
+      "hotfix164_17": 50705637984,
+      "mobile": 50705637909,
+      "voice": 50705637916,
+      "all": "SUCCESS",
+      "hotfix164_15_publish_subjob": "SKIPPED_BY_NORMAL_GATE"
+    },
+    "branch_rule": "Squash only; required CI / regression-and-package passed; no unresolved review threads."
+  },
+  "latest_runtime_verification_after_pr399_20261221": {
+    "production_branch": "gitops-v0.4-final",
+    "production_head": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+    "production_branch_verified_from_github_branch_ref": true,
+    "workflow_run_id": 50705637867,
+    "job_id": 156464397871,
+    "status": "IN_PROGRESS",
+    "runtime_commit": "NOT_PROVEN",
+    "main_room_ui_revision": "NOT_PROVEN",
+    "source_bundle_complete": false,
+    "source_bundle_sha256": "NOT_PROVEN",
+    "public_runtime_probe_module_sha256": "NOT_PROVEN",
+    "note": "Automated anonymous read-only probe is still waiting for hosted Streamlit deployment and exact Git HEAD/source-bundle match. Previous owner-authenticated Runtime PASS applies to predecessor SHA 610044488739a1e6b228f98ea9ad8157f146dd83 only and is not carried forward."
+  },
+  "next_gate_after_pr399_20261221": "Wait for the exact-SHA post-merge Runtime Identity result. If it passes, execute only one owner-operated four-case multilingual Chairman acceptance Request: Gemini and Cloudflare Workers AI participants; Groq Cloud Chairman-only; one round; final synthesis ON; Advanced context sharing/Bridge OFF; no attachments; current Free-only gates; 300-word limit per participant; no external search; exact source-local evidence and one source-quality assessment per source. Do not replay Request 419e37f853c242598e9ab89bb1dafcba. Acceptance requires both participants SUCCESS, Groq Chairman SUCCESS using both outputs, two distinct issued source IDs, all four cases covered with exact source-local evidence, one quality assessment per source, and local parser READY. PARTIAL is NOT ACCEPTED. No provider calls by assistant or CI."
 }
