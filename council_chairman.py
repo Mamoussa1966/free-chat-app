@@ -937,7 +937,9 @@ def _comparison_section_heading_supports_aspect(
             return False
         for previous in reversed(segments[:index]):
             if _comparison_is_numbered_section_heading(previous):
-                return _comparison_segment_matches_aspect(aspect, previous)
+                if _comparison_segment_matches_aspect(aspect, previous):
+                    return True
+                break
     return False
 
 
