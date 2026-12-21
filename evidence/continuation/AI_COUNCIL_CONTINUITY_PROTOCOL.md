@@ -7,7 +7,19 @@
 
 
 
-## Latest authoritative resume — PR #406 Production merge and Runtime Copy telemetry handoff (2026-12-21)
+## Latest authoritative resume — PR #407 merged: bounded saved-history startup loading (2026-12-21)
+
+- Owner-authenticated Runtime Identity for predecessor Production `c39d1ff8f627df176687ff6d8704562746f32aa9` measured `saved_conversation_load=25.7222s`; in-app Auth/revalidation/recovery listeners were near-zero. The root cause was serial N+1 canonical Supabase GETs.
+- PR #407 exact reviewed head `769afbd971726d72645f433b02ddbbc9ce969868`, base `c39d1ff8f627df176687ff6d8704562746f32aa9`, was squash-merged to Production SHA `6754efed7e2d08c48318b27a79f7cd7657abfad8`; direct branch ref matches and PR is CLOSED/MERGED.
+- Implementation batches full owner-scoped snapshots in groups of 10 while retaining owner, schema/checksum, ordering, legacy-ID, server-row-cap and bounded-memory safeguards. No security/auth/RLS/persistence contract weakening.
+- Exact PR-head CI, live backup/restore, Auth, RLS, mobile, Voice and public shell all passed. Earlier test-project CAPTCHA failure was superseded by exact-head success using the existing deterministic Turnstile Test flow; no bypass or setting change.
+- Post-merge AI Council CI `50866083424`: SUCCESS, 1,583 passed / 3 skipped, ZIP/SHA verified. HOTFIX164.17 `50866083208`, HOTFIX164.15 validator `50866083190`, mobile `50866083235`, Voice `50866083270`, Supabase Preview, Workers Builds and read-only Production Status Report: SUCCESS. HOTFIX164.15 conditional publication remains skipped by the strict Bridge gate.
+- Automatic anonymous runtime-SHA observer `50866083255` was still waiting at this checkpoint; do not treat as PASS, dispatch, or retry it. No manual reboot.
+- The measured pre-`run_app()` interval (53.897s) is separate and was not modified. Do not claim performance improvement until fresh trusted timing proves it.
+- Strict $0 / verified-Free-only, no provider API, paid service, secrets, billing, permissions, Production DB/Auth/RLS or manual Cloudflare changes. G9 CLOSED; PUBLIC BETA GO.
+- Issue #79 latest continuation: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921979632. Report: `evidence/continuation/20261221-pr407-batched-saved-history-startup-fix.md`.
+
+## Previous authoritative resume — PR #406 Production merge and Runtime Copy telemetry handoff (2026-12-21)
 
 - Production branch `gitops-v0.4-final` is verified at exact PR #406 squash merge `c39d1ff8f627df176687ff6d8704562746f32aa9`.
 - PR #406 is CLOSED / MERGED; exact reviewed head `a39670a41638a2475347ee2610a632bc9652659b`; only `main.py` and `tests/test_startup_phase_telemetry.py` changed.

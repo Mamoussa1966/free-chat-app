@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-21",
-  "snapshot_version": "2026-12-21.11",
-  "purpose": "PR #406 merged at Production SHA c39d1ff8f627df176687ff6d8704562746f32aa9. The renderer now preserves current-run startup phase metrics in the authenticated Runtime Identity Copy report; PR-head and post-merge CI/phone/Auth/RLS/voice/HOTFIX checks pass. One owner-authenticated report for exact new SHA is still required to prove populated telemetry and diagnose actual startup latency. Do not repeat anonymous Runtime Identity probe or reboot.",
+  "snapshot_version": "2026-12-21.12",
+  "purpose": "PR #407 merged to Production SHA 6754efed7e2d08c48318b27a79f7cd7657abfad8. Owner-supplied predecessor runtime telemetry proved 25.7222s serial saved-history load; startup now hydrates owner-scoped canonical snapshots in bounded batches of 10. Exact-head PR tests and post-merge CI, HOTFIX, mobile, voice, Supabase Preview, Workers Builds and read-only status checks pass. Automatic anonymous runtime-SHA observer remains in progress at this snapshot; do not retry or infer PASS.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/runtime-identity-pass-20261219",
@@ -150,14 +150,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "previous_head": "a91f187e8ea1c25e619ae1aa2bbdfb631f4215a6",
-    "head": "c39d1ff8f627df176687ff6d8704562746f32aa9",
+    "previous_head": "c39d1ff8f627df176687ff6d8704562746f32aa9",
+    "head": "6754efed7e2d08c48318b27a79f7cd7657abfad8",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 406,
+    "latest_merged_pr": 407,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "c39d1ff8f627df176687ff6d8704562746f32aa9",
-    "merged_at_utc": "2026-12-21T17:35:50Z",
-    "summary": "PR #406 fixes the Runtime Identity Copy-report telemetry handoff: preserve the current-run attestation and remove the stale session-state overwrite. Exact-head CI is 1,578 passed / 3 skipped; production CI, mobile, voice, HOTFIX164.15 validator, HOTFIX164.16/.17 and read-only status report pass. One owner-authenticated Runtime Identity report for this exact SHA is still required to prove populated phases; this is instrumentation delivery, not a demonstrated performance fix."
+    "merge_commit": "6754efed7e2d08c48318b27a79f7cd7657abfad8",
+    "merged_at_utc": "2026-12-21T18:10:21Z",
+    "summary": "PR #407 fixes the measured N+1 saved-history load using owner-scoped bounded batches. Post-merge CI 1,583 passed/3 skipped; HOTFIX164.17, HOTFIX164.15 validator, Mobile, Voice, Supabase Preview, Workers Builds and read-only status SUCCESS. Anonymous runtime-SHA observer pending; do not repeat or manually reboot."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -3568,7 +3568,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7921050862,
+  "latest_issue_comment_id": 7921979632,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5111,19 +5111,18 @@
     "latest_issue_comment_id": 7669259912
   },
   "latest_task": {
-    "key": "pr406_runtime_copy_startup_telemetry_20261221",
-    "status": "MERGED_PRODUCTION_CHECKS_PASS_OWNER_AUTHENTICATED_RUNTIME_REPORT_PENDING",
-    "pr": 406,
-    "production_head": "c39d1ff8f627df176687ff6d8704562746f32aa9",
-    "goal": "Preserve the current-run startup_phase_metrics in the existing authenticated Runtime Identity Copy report and prove the exact exported payload.",
+    "key": "pr407_batched_saved_history_startup_20261221",
+    "status": "MERGED_PRODUCTION_CHECKS_PASS_RUNTIME_OBSERVER_PENDING",
+    "pr": 407,
+    "production_head": "6754efed7e2d08c48318b27a79f7cd7657abfad8",
+    "goal": "Eliminate measured serial N+1 Supabase full-snapshot reads during saved conversation startup without relaxing owner/Auth/RLS or canonical integrity checks.",
     "completed_scope": [
-      "PR #406 squash-merged under normal branch protection",
-      "Exact PR-head CI: 1,578 passed / 3 skipped / 0 failed",
-      "Copy-payload regression proves fresh metrics survive despite stale empty session state",
-      "Post-merge Production branch ref equals exact merge SHA",
-      "Post-merge CI, Mobile, Voice, HOTFIX164.15 validator, HOTFIX164.16/.17 and read-only Production Status Report SUCCESS"
+      "PR #407 squash-merged under active ruleset and exact-head CI success",
+      "Exact-head Auth, RLS, isolated live backup/restore, phone, Voice and public shell passed",
+      "Post-merge CI 1,583 passed / 3 skipped; HOTFIX164.17 and HOTFIX164.15 validator pass",
+      "Post-merge mobile, Voice, Supabase Preview, Workers Builds and read-only status pass"
     ],
-    "next_required_delta": "One owner-authenticated read-only Runtime Identity Copy report from the already signed-in app for exact SHA c39d1ff8f627df176687ff6d8704562746f32aa9, showing git_rev_parse_HEAD, Runtime Match=true, complete source bundle, public probe PASS/match, and nonempty startup_phase_metrics with positive script_run_count. Then inspect actual phase durations. No prompt/provider call/Send/reboot/keep-warm.",
+    "next_required_delta": "Wait for automatic runtime observer run 50866083255 to complete; do not repeat/dispatch it. Then report its actual result. Fresh timing is still needed before claiming a measured latency improvement. The pre-run_app 53.897s interval is outside PR #407.",
     "strict_zero_dollar": true,
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "owner_release_decision": "PUBLIC BETA — GO",
@@ -5131,7 +5130,7 @@
     "no_paid_operations": true,
     "production_secrets_billing_permissions_or_data_mutated": false
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921050862",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921979632",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -9667,6 +9666,25 @@
       "no_repeat_until": "Owner supplies the exact-SHA report or explicitly resumes this pending item.",
       "do_not_repeat_anonymous_probe": true,
       "do_not_manual_reboot_streamlit": true
+    },
+    {
+      "key": "pr407_batched_saved_history_startup_6754efed_20261221",
+      "status": "MERGED_PRODUCTION_CHECKS_PASS_RUNTIME_OBSERVER_PENDING",
+      "requested_once": false,
+      "pr": 407,
+      "pr_head": "769afbd971726d72645f433b02ddbbc9ce969868",
+      "production_sha": "6754efed7e2d08c48318b27a79f7cd7657abfad8",
+      "root_cause": "25.7222s serial N+1 saved_conversation_load on predecessor c39d1ff",
+      "fix": "Bounded owner-scoped batches of 10 canonical snapshots with validation, order, legacy-ID fallback and bounded memory preserved.",
+      "post_merge_ci_run": 50866083424,
+      "post_merge_tests": "1583 passed / 3 skipped",
+      "post_merge_runtime_observer_run": 50866083255,
+      "do_not_repeat_anonymous_probe": true,
+      "do_not_manual_reboot_streamlit": true,
+      "next_required_delta": "Observe the already-triggered automatic runtime observer only; no manual retry or dispatch. Obtain fresh trusted timing before claiming latency reduction.",
+      "strict_zero_dollar": true,
+      "assistant_provider_calls": 0,
+      "paid_operations": false
     }
   ],
   "post_pr328_live_handoff_request_c5f1025ed93b485bad9d31aafce933a4": {
@@ -10095,7 +10113,7 @@
       "limitations": "Request output does not itself include a runtime SHA; this is evidence for the earlier PR #335 / Chairman v2 request shape, not Chairman v3 functional acceptance."
     }
   },
-  "updated_by": "AI Council Engineering continuation, PR #406",
+  "updated_by": "ChatGPT engineering continuation 2026-12-21",
   "pr336_chairman_v3_20261218": {
     "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/336",
     "state": "CLOSED_MERGED",
@@ -10486,22 +10504,20 @@
   "latest_current_state_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
   "latest_checkpoint": {
     "date": "2026-12-21",
-    "production_sha": "c39d1ff8f627df176687ff6d8704562746f32aa9",
-    "pr": 406,
+    "production_sha": "6754efed7e2d08c48318b27a79f7cd7657abfad8",
+    "pr": 407,
     "pr_state": "CLOSED_MERGED",
-    "runtime_copy_telemetry_fix": "MERGED_AND_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
-    "hosted_runtime_identity": "OWNER_AUTHENTICATED_COPY_REPORT_REQUIRED",
-    "pre_pr406_report_sha": "a91f187e8ea1c25e619ae1aa2bbdfb631f4215a6",
-    "next_action": "Owner supplies one authenticated read-only Runtime Identity Copy report for exact SHA c39d1ff8f627df176687ff6d8704562746f32aa9 with populated startup_phase_metrics. Then inspect per-phase durations; do not infer a performance fix from telemetry plumbing or weaken security gates.",
+    "startup_n_plus_one_fix": "MERGED_PRODUCTION_CHECKS_PASS",
+    "saved_conversation_load_before_fix_seconds": 25.7222,
+    "post_merge_anonymous_runtime_probe": "IN_PROGRESS_NOT_A_PASS",
+    "next_action": "Wait for the already-running automatic anonymous runtime observer only; do not rerun/dispatch. Do not claim numeric latency reduction until an owner-authenticated or trusted fresh measurement. The pre-run_app 53.897s boundary is separate and unaddressed.",
     "do_not_repeat_anonymous_probe": true,
-    "do_not_manual_reboot_streamlit": true,
-    "prior_chairman_live_acceptance": "NOT_ACCEPTED_MISSING_CHAIRMAN_RESULT",
-    "do_not_replay_request": "2a49ca17c8e942a98f47ff367ff5ea4c"
+    "do_not_manual_reboot_streamlit": true
   },
   "latest_merged_relevant_pr": 404,
-  "latest_production_head": "c39d1ff8f627df176687ff6d8704562746f32aa9",
-  "latest_pr_number": 406,
-  "latest_pr_merge_sha": "c39d1ff8f627df176687ff6d8704562746f32aa9",
+  "latest_production_head": "6754efed7e2d08c48318b27a79f7cd7657abfad8",
+  "latest_pr_number": 407,
+  "latest_pr_merge_sha": "6754efed7e2d08c48318b27a79f7cd7657abfad8",
   "pr356_provider_output_truncation_diagnostic_20261219": {
     "pr": 356,
     "url": "https://github.com/Mamoussa1966/free-chat-app/pull/356",
@@ -11358,5 +11374,51 @@
     "required_nonempty_phases": true,
     "required_positive_script_run_count": true,
     "next_step": "Owner copies the existing advanced Runtime Identity report from the already signed-in app and sends only that read-only JSON. No prompt, Send, provider request, reboot or keep-warm."
+  },
+  "pr407_batched_saved_history_startup_20261221": {
+    "pr": 407,
+    "pr_head": "769afbd971726d72645f433b02ddbbc9ce969868",
+    "base_sha": "c39d1ff8f627df176687ff6d8704562746f32aa9",
+    "state": "CLOSED_MERGED",
+    "merge_sha": "6754efed7e2d08c48318b27a79f7cd7657abfad8",
+    "root_cause": "25.7222s saved_conversation_load due serial per-conversation full snapshot GETs after ID listing.",
+    "fix": "Owner-scoped canonical snapshot reads batched up to 10; preserves schema/checksum/owner/order/legacy fallback/row-cap checks and bounded temporary memory.",
+    "exact_head_runs": {
+      "ci": 50864853690,
+      "backup_restore": 50864853726,
+      "auth": 50864853721,
+      "rls": 50864853761,
+      "mobile": 50864853929,
+      "voice": 50864853659
+    },
+    "exact_head_status": "ALL_SUCCESS",
+    "post_merge_runs": {
+      "ci": 50866083424,
+      "hotfix16417": 50866083208,
+      "hotfix16415": 50866083190,
+      "mobile": 50866083235,
+      "voice": 50866083270,
+      "read_only_status": 50866083190
+    },
+    "post_merge_tests": "1583 passed / 3 skipped",
+    "post_merge_artifact": {
+      "id": 17466581574,
+      "digest": "sha256:323097de6b8b5c41d6c926bb7f5bc5a41433b0b2c137aa4ebf536ef9408e89c2",
+      "candidate_zip_sha256": "5ea7b5ccdd3e149093db19afd749ca01f038991e3568a67cd653acf0a8c73f08"
+    },
+    "post_merge_supabase_preview": "SUCCESS",
+    "post_merge_workers_builds": "SUCCESS",
+    "post_merge_anonymous_runtime_probe": {
+      "run_id": 50866083255,
+      "status": "IN_PROGRESS_WAITING_FOR_STREAMLIT_DEPLOYMENT",
+      "do_not_retry": true
+    },
+    "security": "No Auth/RLS/production data/persistence contract weakening; no secrets, billing, permissions, hosting or manual Cloudflare mutation.",
+    "zero_dollar": true,
+    "assistant_provider_calls": 0,
+    "paid_operations": false,
+    "pre_run_app_delay_seconds": 53.897,
+    "pre_run_app_delay_addressed": false,
+    "report_path": "evidence/continuation/20261221-pr407-batched-saved-history-startup-fix.md"
   }
 }

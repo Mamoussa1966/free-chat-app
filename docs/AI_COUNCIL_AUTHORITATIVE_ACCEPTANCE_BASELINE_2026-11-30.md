@@ -14224,3 +14224,27 @@ Strict $0 / verified-Free-only, no paid fallback, no Local Engine and no assista
 
 Evidence report: `evidence/continuation/20261221-pr406-runtime-copy-startup-telemetry-fix.md`.
 Issue #79 continuation: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921050862
+
+
+---
+
+## 2026-12-21 — PR #407 merged: bounded owner-scoped saved-history loading
+
+The owner-supplied exact Production telemetry for SHA `c39d1ff8f627df176687ff6d8704562746f32aa9` measured `saved_conversation_load=25.7222s`; Auth gate, saved-session revalidation and recovery/browser listeners were 0–0.0019s. Code inspection confirmed a serial N+1 pattern: one full canonical Supabase GET per saved conversation after owner-scoped ID listing.
+
+PR [#407](https://github.com/Mamoussa1966/free-chat-app/pull/407) replaces the serial per-ID reads with owner-scoped batches of up to 10 canonical snapshots. Existing owner binding, schema/checksum validation, ordering, legacy-ID fallback, omitted-row exact-ID confirmation, unbounded paginated history and bounded temporary memory are preserved. Regression tests explicitly prove bounded batching and prohibit serial per-conversation startup loads. No Auth, RLS, encrypted session, persistence schema, provider or Chairman security/control was relaxed.
+
+PR exact head `769afbd971726d72645f433b02ddbbc9ce969868`, base `c39d1ff8f627df176687ff6d8704562746f32aa9`, no unresolved review threads. Exact-head CI, isolated live backup/restore, Auth, RLS, mobile, Voice and public shell all passed. The earlier-head CAPTCHA failure was superseded by the successful exact-head test using the existing deterministic Turnstile Test widget; no CAPTCHA bypass or setting change occurred.
+
+PR #407 was squash-merged; Production `gitops-v0.4-final` ref read-back matches merge SHA **`6754efed7e2d08c48318b27a79f7cd7657abfad8`**.
+Post-merge on that exact SHA:
+- AI Council CI `50866083424`: SUCCESS; **1,583 passed / 3 skipped**, production core PASS, ZIP/SHA verified (artifact `17466581574`, digest `sha256:323097de6b8b5c41d6c926bb7f5bc5a41433b0b2c137aa4ebf536ef9408e89c2`).
+- HOTFIX164.17 `50866083208`: SUCCESS; 1,583 passed / 3 skipped; version/scope and ZIP round-trip PASS.
+- HOTFIX164.15 `50866083190`: validator SUCCESS; 1,583 passed / 3 skipped; conditional publication remains SKIPPED by the strict Bridge gate.
+- Mobile `50866083235`, Voice `50866083270`, Supabase Preview, Workers Builds integration and read-only Production Status Report: SUCCESS.
+- The separate automatic anonymous runtime-SHA observer `50866083255` was still running at this evidence checkpoint; no result is inferred and it was not manually dispatched or retried.
+
+The code-level N+1 correction is deployed. The observed `53.897s` pre-`run_app()` interval is a distinct boundary and remains outside this patch. Do not claim measured latency reduction until a fresh owner-authenticated measurement is available. Strict $0 / verified-Free-only; no provider API calls, paid services, secrets, billing, permissions, Production Supabase data/Auth/RLS, hosting, or manual Cloudflare changes. No Streamlit reboot. G9 CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
+
+Evidence report: `evidence/continuation/20261221-pr407-batched-saved-history-startup-fix.md`.
+Issue #79: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921979632
