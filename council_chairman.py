@@ -1028,6 +1028,26 @@ def _comparison_quote_supports_aspect(
     if _comparison_is_numbered_section_heading(excerpt):
         return False
 
+    # When the excerpt embeds a numbered heading, treat it as explicit scope.
+    # Reject cross-theme/mid-quote headings before lexical matching can let an
+    # earlier matching heading authorize text from a later section.
+    excerpt_segments = _comparison_segments(excerpt)
+    embedded_heading_indexes = [
+        index for index, segment in enumerate(excerpt_segments)
+        if _comparison_is_numbered_section_heading(segment)
+    ]
+    if embedded_heading_indexes:
+        if embedded_heading_indexes != [0]:
+            return False
+        if not any(
+            segment.strip()
+            and not _comparison_is_numbered_section_heading(segment)
+            for segment in excerpt_segments[1:]
+        ):
+            return False
+        if not _comparison_segment_matches_aspect(aspect, excerpt_segments[0]):
+            return False
+
     aspect_stages = _comparison_stage_markers(aspect)
     quote_stages = _comparison_stage_markers(excerpt)
     if "final" in aspect_stages and "initial" in quote_stages and "final" not in quote_stages:

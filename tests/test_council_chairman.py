@@ -2538,6 +2538,17 @@ def test_comparison_quote_uses_nearest_numbered_theme_heading_as_context_but_not
         cross_theme_excerpt,
         source_text,
     )
+    # An earlier heading must not authorize content after a different heading,
+    # even if the excerpt contains one aspect-matching phrase elsewhere.
+    mismatched_scoped_excerpt = (
+        "THEME 2 — ENVIRONMENTAL IMPACTS\\n"
+        "The physical causes include wave action and sediment mobilization."
+    )
+    assert not _comparison_quote_supports_aspect(
+        "Physical causes",
+        mismatched_scoped_excerpt,
+        source_text,
+    )
 
 
 def test_chairman_matrix_passes_when_verbatim_quote_is_scoped_by_its_numbered_theme_heading():
