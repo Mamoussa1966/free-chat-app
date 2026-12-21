@@ -4059,6 +4059,8 @@ def test_truncated_cloudflare_participant_output_is_preserved_for_chairman(monke
     assert bundle["source_manifest"][0]["provider_finish_reason"] == "LENGTH"
     assert partial_text in bundle["prompt"]
     assert "response was truncated at an output limit" in bundle["prompt"]
+    assert "including completed SUCCESS responses and explicitly truncated PARTIAL responses" in bundle["prompt"]
+    assert "Compare only successful participant responses" not in bundle["prompt"]
 
 def test_truncated_cloudflare_output_is_available_to_later_participant_context():
     model = "@cf/zai-org/glm-4.7-flash"
