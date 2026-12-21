@@ -13896,3 +13896,24 @@ Strict `$0`, verified-Free-only, no paid API/fallback, no Local Engine, G9 `CLOS
 Issue #79 synchronization: comment [#7898378064](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7898378064) records the merge and exact post-merge outcomes as of the current checkpoint.
 
 Strict `$0`, no paid API/fallback, no Local Engine, G9 `CLOSED — PASS WITH RECORDED RESIDUALS`, and owner decision `PUBLIC BETA — GO` remain unchanged. This addendum changes documentation on the evidence branch only, not Production source or configuration.
+
+
+### 2026-12-21 Runtime Identity terminal result — anonymous observer timeout, exact SHA NOT PROVEN
+
+The exact-Production post-merge Runtime workflow `50705637867`, job `156464397871`, has now completed FAILURE after the configured 19 anonymous-browser attempts.
+
+Machine report (schema `ai-council-live-streamlit-runtime-sha/v2`):
+- `production_head_before=f85d765160ab07a2ade1d2751dd2e1abefd44a41`.
+- `app_health.http_status=200`, `app_health.status=ok`.
+- `attempts=19`; final `failure_type=RuntimeError`, `failure_code=TimeoutError`.
+- `runtime_commit=NOT_PROVEN`; `runtime_commit_source=NOT_PROVEN`; `production_head_after=NOT_READ`.
+- `main_room_ui_revision=NOT_PROVEN`; `source_bundle_complete=false`; source-bundle and public-probe module hashes `NOT_PROVEN`.
+- Privacy scope: fresh anonymous browser only; no login, saved-chat access, prompt submission, Send action, or provider inference.
+
+**Interpretation:** this is an anonymous-observer failure to read the runtime identity payload despite a healthy app health endpoint. It is NOT evidence that the hosted app is on the wrong SHA, and it is NOT a Runtime Match. The hosted process identity for `f85d765...` remains NOT PROVEN. The predecessor owner attestation for `6100444...` cannot attest this commit.
+
+**Next single owner action:** from the existing signed-in browser session, open the read-only runtime probe URL `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1` (or the app's existing advanced Runtime Identity report/copy control) and provide only the resulting JSON. It must show checkout and observed Git SHA exactly `f85d765160ab07a2ade1d2751dd2e1abefd44a41`, source `git_rev_parse_HEAD`, Runtime Match true, `source_bundle_complete=true`, valid source and public-probe SHA-256 values, public probe PASS/match, and current `main_room_ui_revision`. This is read-only; no secrets, credentials, prompt submission, Chairman request, or Streamlit reboot is needed for the identity check. Do not repeat the anonymous browser workflow.
+
+After this exact identity PASS only, one fresh owner-controlled live acceptance Request remains: Cloudflare Workers AI + Groq Cloud ordinary participants, Gemini Chairman-only, one canonical Round, one dispatch per participant, one Chairman synthesis, both participant SUCCESS, Gemini Chairman SUCCESS, and a Request-scoped source manifest with both participant outputs/hashes. This is the single-pass owner design from PRs #397/#398, not Stage A/B. Do not replay Requests `419e37f853c242598e9ab89bb1dafcba` or `bae053eec5f54b95a96364bdef4f9c54`.
+
+The separate HOTFIX164.15 strict-Bridge release-publication evidence gate remains skipped pending its real two-message live-room evidence; do not manually dispatch or manufacture it. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO and strict $0 remain unchanged.
