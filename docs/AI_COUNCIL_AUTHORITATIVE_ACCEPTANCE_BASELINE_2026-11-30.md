@@ -14270,3 +14270,20 @@ Strict $0 / verified-Free-only; no provider API calls, paid operations, secrets,
 
 Evidence report: `evidence/continuation/20261221-pr408-startup-batch-and-first-entry-timing-fix.md`.
 Issue #79: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7922740548
+
+
+---
+
+## 2026-12-21 — PR #409: authenticated first-screen render before saved-history hydration
+
+Owner-authenticated Runtime Identity report for predecessor Production SHA `f104ed7a648caf612b735eb8920062d7552ea875` proved HOTFIX123 PASS, Runtime Match true, `git_rev_parse_HEAD`, complete source bundle and public probe PASS/match. It measured saved-history load `9.9574s`, first room shell to title `10.1026s`, first module-ready-to-first-`run_app` `12.6141s`, and Auth gate `0.0027s`. The `230.218s` process-birth-to-module-import field is process age from Linux procfs, not a user-visible app-open duration.
+
+PR [#409](https://github.com/Mamoussa1966/free-chat-app/pull/409) moves the first room shell/title to immediately after Supabase Auth, state initialization and HOTFIX123 release identity assertion, before full saved-history hydration. A loading indicator is shown while the same complete owner-scoped bounded history fetch and validation proceeds. Auth/release gates remain hard gates before UI; no owner/RLS/schema/checksum/pagination semantics are weakened. Sidebar and active-chat hydration remain after history load.
+
+Exact final PR head `886030d11d08fc2a2085b884fce41631fd1af6fb`, base `f104ed7a...`: CI SUCCESS, 1,586 passed / 3 skipped, ZIP/SHA verified (run `50875321941`, candidate SHA-256 `28bd0dff2727fb3c6da5a0956b63cbf967fdd7953ec1df057f03f87f72df65a0`, artifact `17469958656`, uploaded digest `sha256:6e41689ac606cada67c651003b0d257a2a9dd21532cd6a5c130b0f19a1e6cd22`). Exact-head Auth UI encrypted restore/switch, live Auth refresh, local RLS two-account, mobile viewport, Voice and public shell all SUCCESS. The Auth UI and refresh retries were justified by initial package-mirror HTTP 403 errors before test execution.
+
+Squash merge `23808d7e7c38a0b7d644d1a106e99d9c34237906` at `2026-12-21T19:03:22Z`; Production branch ref read-back matched exactly. Post-merge CI/HOTFIX/mobile/voice/Supabase Preview/runtime observer runs were queued or in progress at this checkpoint; no post-merge PASS is claimed. Do not retry the anonymous runtime observer; obtain a fresh owner-authenticated Copy report for exact SHA `23808d7e...`. No actual latency reduction is claimed until this new report is measured.
+
+Strict $0 / verified-Free-only; no provider API calls, paid operations, secrets, billing, permissions, Production Auth/RLS/data, hosting or manual Cloudflare changes. No Streamlit reboot or keep-warm. G9 CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
+
+Evidence report: `evidence/continuation/20261221-pr409-first-screen-before-history.md`. Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7923314493

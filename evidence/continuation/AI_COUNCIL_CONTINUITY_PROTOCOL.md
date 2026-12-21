@@ -1343,3 +1343,14 @@ The pre-merge coastal-erosion Request `2a49ca17c8e942a98f47ff367ff5ea4c` is sepa
 - Runtime observer `50870518936` / job `157015845678` was IN PROGRESS at checkpoint. Do not infer hosted Runtime identity PASS, do not repeat anonymous observer, do not reboot Streamlit. When status is conclusive, record the actual result. If observer times out, use only a fresh owner-authenticated read-only Runtime Identity Copy report for exact SHA `f104ed7a...`.
 - Preserve strict zero-dollar/no-paid-API, no provider calls by assistant/CI, no production secrets/billing/permissions/Auth/RLS/data/hosting/Cloudflare changes. G9 remains CLOSED; PUBLIC BETA remains GO.
 - Evidence report: `evidence/continuation/20261221-pr408-startup-batch-and-first-entry-timing-fix.md`; Issue #79 latest comment at checkpoint: `7922740548`.
+
+
+## 2026-12-21 continuation — PR #409 first-screen rendering before history hydration
+
+- PR #409 is CLOSED/MERGED; Production `gitops-v0.4-final` exact HEAD: `23808d7e7c38a0b7d644d1a106e99d9c34237906`.
+- Final PR head `886030d11d08fc2a2085b884fce41631fd1af6fb` passed CI (1,586 passed / 3 skipped; ZIP/SHA round-trip), Auth UI encrypted restore/account switch, Live Auth refresh/two-account renewal, local RLS two-account, mobile, Voice and public shell. Initial Auth browser and refresh attempts failed before test execution due package mirror HTTP 403; only those failed jobs were retried and both passed.
+- Code order is fixed: Auth gate → session init → HOTFIX123 release identity assertion → room shell/title → history loading indicator → full owner-scoped saved history → sidebar/active chat. No security or persistence checks were bypassed or weakened. Existing owner/RLS/schema/checksum/order/pagination/legacy fallback/omitted-row semantics remain intact.
+- Owner predecessor report at `f104ed7a...`: saved history 9.9574s, title 10.1026s, first module-ready-to-run_app 12.6141s. `startup_process_to_module_import_seconds=230.218` is Linux process age, not app-open latency. PR #409 is expected to decouple the first visible title from history retrieval; do not claim measured improvement until a fresh owner report on `23808d7e...` confirms it.
+- Post-merge workflows `50876028566`, `50876028701`, `50876028949`, `50876029013`, `50876028877`, `50876028970`, `50876028769` were queued/in progress at checkpoint. Record actual conclusions; do not infer PASS. Anonymous Runtime Identity observer is not to be manually retried; owner Copy report is the authoritative next evidence source.
+- Preserve strict $0/no-paid API policy; no provider calls, secrets, billing, permissions, Production Supabase Auth/RLS/data, hosting or manual Cloudflare changes. No Streamlit reboot/keep-warm. G9 CLOSED; PUBLIC BETA GO.
+- Evidence report: `evidence/continuation/20261221-pr409-first-screen-before-history.md`; Issue #79 comment: `7923314493`.
