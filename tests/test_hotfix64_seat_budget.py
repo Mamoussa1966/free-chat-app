@@ -11,7 +11,7 @@ def test_cascade_has_a_finite_seat_budget_that_allows_next_attempt(monkeypatch):
     def fake_call_official(*args, **kwargs):
         calls.append(args[4])
         if len(calls) == 1:
-            # The first provider attempt consumes its full 25-second timeout.
+            # This test pins a 25-second attempt to isolate the remaining-seat calculation.
             clock["now"] = 125.0
             raise providers.ProviderError("provider error", error_class="timeout")
         return {"text": "OK", "provider_reported_model": args[2]}
