@@ -27,6 +27,7 @@ from conversation_repository import (
 from supabase_conversation_repository import (
     SUPABASE_CONVERSATION_SCHEMA,
     SUPABASE_CONVERSATION_LIST_PAGE_SIZE,
+    SUPABASE_CONVERSATION_SNAPSHOT_PAGE_SIZE,
     SupabaseConversationRepository,
 )
 
@@ -666,3 +667,73 @@ def test_restore_if_absent_is_idempotent_for_same_owner_existing_snapshot(fake_s
     assert repo.restore_if_absent(original) is True
     assert repo.restore_if_absent(original) is False
     assert repo.list_ids(OWNER_A) == [original.conversation_id]
+
+
+def test_list_snapshots_reads_all_owner_rows_in_bounded_pages_newest_first(fake_session):
+    from datetime import datetime, timedelta, timezone
+
+    repo = make_repository(OWNER_A, TOKEN_A, fake_session)
+    fake_session.max_page_size = 3
+    base_time = datetime(2026, 12, 2, tzinfo=timezone.utc)
+    total = 8
+
+    for index in range(total):
+        conversation_id = f"saved-conversation-{index:03d}"
+        record = canonical_record(
+            conversation_id=conversation_id,
+            message_id=f"saved-message-{index:03d}",
+            body=f"saved conversation body {index}",
+        )
+        encoded = json.dumps(
+            record,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        created_at = (base_time + timedelta(seconds=index)).isoformat()
+        fake_session.rows[conversation_id] = {
+            "conversation_id": conversation_id,
+            "owner_id": OWNER_A.subject,
+            "schema": SUPABASE_CONVERSATION_SCHEMA,
+            "canonical_record": record,
+            "checksum": hashlib.sha256(encoded.encode("utf-8")).hexdigest(),
+            "created_at": created_at,
+            "updated_at": created_at,
+        }
+
+    snapshots = repo.list_snapshots(OWNER_A)
+
+    assert [item.conversation_id for item in snapshots] == [
+        f"saved-conversation-{index:03d}" for index in reversed(range(total))
+    ]
+    assert all(item.owner == OWNER_A for item in snapshots)
+    assert all(item.canonical_record["messages"][0]["content"].startswith("saved conversation body") for item in snapshots)
+
+    pages = [
+        call for call in fake_session.calls
+        if (
+            call["method"] == "GET"
+            and call["params"].get("select")
+            == "conversation_id,owner_id,schema,canonical_record,checksum,created_at"
+        )
+    ]
+    assert [page["params"]["offset"] for page in pages] == ["0", "3", "6", "8"]
+    assert all(page["params"]["limit"] == str(SUPABASE_CONVERSATION_SNAPSHOT_PAGE_SIZE) for page in pages)
+    assert all(page["params"]["owner_id"] == f"eq.{OWNER_A.subject}" for page in pages)
+    assert all(page["timeout"] == 10.0 for page in pages)
+
+
+def test_list_snapshots_remains_owner_bound_and_fails_closed_on_checksum_corruption(fake_session):
+    repo_a = make_repository(OWNER_A, TOKEN_A, fake_session)
+    repo_b = make_repository(OWNER_B, TOKEN_B, fake_session)
+    snapshot = OwnedConversationSnapshot(OWNER_A, canonical_record())
+    repo_a.save(snapshot)
+
+    assert repo_b.list_snapshots(OWNER_B) == []
+    with pytest.raises(ConversationOwnershipError):
+        repo_a.list_snapshots(OWNER_B)
+
+    fake_session.rows[snapshot.conversation_id]["canonical_record"]["messages"][0]["content"] = "tampered"
+    with pytest.raises(ConversationRepositoryError, match="checksum"):
+        repo_a.list_snapshots(OWNER_A)

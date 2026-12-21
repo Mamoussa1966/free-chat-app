@@ -9675,12 +9675,15 @@ def _supabase_load_saved_chats() -> None:
     ):
         return
     try:
-        conversation_ids = repository.list_ids(owner, limit=None)
+        # Fetch complete, owner-validated snapshots in bounded PostgREST pages.
+        # The former list_ids() + one load() GET per conversation caused an N+1
+        # serial network pattern on first authenticated application startup.
+        snapshots = repository.list_snapshots(owner)
         restored = []
-        for conversation_id in conversation_ids:
-            snapshot = repository.load(owner, conversation_id)
+        for snapshot in snapshots:
             if snapshot is None or snapshot.owner != owner:
                 continue
+            conversation_id = snapshot.conversation_id
             record = snapshot.canonical_record
             view = record.pop("_streamlit_state", {})
             if not isinstance(view, dict):
