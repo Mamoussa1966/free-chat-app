@@ -120,4 +120,5 @@ def test_startup_phase_telemetry_is_included_in_runtime_copy_report():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in source
     assert '"startup_phase_metrics": (' in source
+    assert '"normal_room_script_completion"' in source
     assert '"ai-council-startup-phase-telemetry/v1"' in source
