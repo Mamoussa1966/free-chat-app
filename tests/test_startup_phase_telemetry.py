@@ -390,11 +390,11 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
     main._supabase_load_saved_chats()
 
     assert repository.list_ids_calls == 1
-    assert [len(batch) for batch in repository.batches] == [25, 25, 1]
+    assert [len(batch) for batch in repository.batches] == [32, 19]
     metrics = main._startup_phase_snapshot(fake_streamlit.session_state)
     assert metrics["phases"]["saved_history_id_listing"]["attempts"] == 1
-    assert metrics["phases"]["saved_history_snapshot_batch_load"]["attempts"] == 3
-    assert metrics["phases"]["saved_history_chat_hydration"]["attempts"] == 3
+    assert metrics["phases"]["saved_history_snapshot_batch_load"]["attempts"] == 2
+    assert metrics["phases"]["saved_history_chat_hydration"]["attempts"] == 2
     assert metrics["phases"]["saved_history_session_merge"]["attempts"] == 1
     assert [chat["conversation_id"] for chat in fake_streamlit.session_state["chats"]] == conversation_ids
     assert fake_streamlit.session_state["active_chat_id"] == conversation_ids[0]
