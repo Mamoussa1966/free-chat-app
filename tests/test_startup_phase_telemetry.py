@@ -351,7 +351,7 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
 def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     shell_start = source.index("def _render_global_shell_policy() -> None:")
-    shell_end = source.index("\\n\\n_STARTUP_PHASE_METRICS_KEY", shell_start)
+    shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
     shell = source[shell_start:shell_end]
     telemetry_start = shell.index(
         "// Preserve the first navigation's measurements across Streamlit"
