@@ -27,7 +27,7 @@ MAX_USER_PROMPT_CHARS = 20_000
 # This cap covers 8 sources × (20k response + up to 48 × 160-char quote candidates),
 # plus task and schema instructions; ordinary user prompts keep the smaller cap.
 MAX_CHAIRMAN_USER_PROMPT_CHARS = 260_000
-MAX_SHARED_CONTEXT_CHARS = 30_000
+MAX_SHARED_CONTEXT_CHARS = 90_000
 MAX_PROVIDER_ATTACHMENT_BYTES = 12 * 1024 * 1024
 MAX_ERROR_CHARS = 700
 MAX_RESPONSE_CHARS = 40_000
@@ -116,23 +116,30 @@ def _bounded_int_env(name: str, default: int, minimum: int, maximum: int) -> int
     return max(minimum, min(value, maximum))
 
 
-DEFAULT_PROVIDER_TIMEOUT_SECONDS = 25.0
-# The approved single-model Cloudflare seat uses a longer bounded response window.
-# Keep it below the call_seat() hard maximum and do not add any retry/fallback.
-CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS = 90.0
-DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS = 300.0
+DEFAULT_PROVIDER_TIMEOUT_SECONDS = 50.0
+# Restore the previously approved bounded response window for the single-model
+# Cloudflare Free seat; no retry, fallback, model, or billing policy changes.
+CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS = 180.0
+DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS = 600.0
 REQUEST_TIMEOUT = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 # Bound transport attempts and the full per-seat Free cascade. These are
 # responsiveness guards only; they do not add retries or change model selection.
 CASCADE_MODEL_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 PROVIDER_SEAT_BUDGET_SECONDS = DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS
-DEFAULT_MAX_OUTPUT_TOKENS = 2400
-MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, 128, 4096)
-# The dedicated Cloudflare Free seat serves long-form participant analyses.
-# Keep its independent completion cap bounded by the application-wide validated maximum;
-# other providers retain the existing shared MAX_OUTPUT_TOKENS setting.
-CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS = _bounded_int_env(
+DEFAULT_MAX_OUTPUT_TOKENS = 4800
+# Restore the prior doubled participant budget while retaining the tested,
+# finite 8,192-token ceiling. A configured 2,400-token value therefore yields
+# 4,800; malformed values use the safe default.
+_PREVIOUS_MAX_OUTPUT_TOKENS = _bounded_int_env("MAX_OUTPUT_TOKENS", 2400, 128, 4096)
+MAX_OUTPUT_TOKENS = min(8192, _PREVIOUS_MAX_OUTPUT_TOKENS * 2)
+# Cloudflare Workers Free remains the only eligible plan. Restore its prior
+# doubled 4,096-token setting with an 8,192-token ceiling; Free quota remains
+# an unconditional provider-side stop.
+_PREVIOUS_CLOUDFLARE_MAX_OUTPUT_TOKENS = _bounded_int_env(
     "CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS", 4096, 128, 4096
+)
+CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS = min(
+    8192, _PREVIOUS_CLOUDFLARE_MAX_OUTPUT_TOKENS * 2
 )
 
 # DeepSeek V4 defaults to thinking mode when omitted. The council is a fast
@@ -564,11 +571,11 @@ def _setting(names: Iterable[str]) -> Optional[str]:
 
 
 def _configured_provider_timeout_seconds() -> Optional[float]:
-    """Return a finite per-attempt timeout with a bounded optional override.
+    """Return the restored finite per-attempt timeout with its bounded override.
 
-    COUNCIL_PROVIDER_TIMEOUT_SECONDS may override the 25-second default only
-    within 1..120 seconds. Missing or malformed values never restore an
-    unbounded network wait.
+    COUNCIL_PROVIDER_TIMEOUT_SECONDS retains its prior 2x interpretation,
+    capped at 240 seconds. Missing or malformed values use the 50-second
+    default; network waits remain finite.
     """
     raw = _setting(("COUNCIL_PROVIDER_TIMEOUT_SECONDS",))
     if raw is None:
@@ -577,7 +584,7 @@ def _configured_provider_timeout_seconds() -> Optional[float]:
         seconds = float(str(raw).strip())
     except (TypeError, ValueError):
         return DEFAULT_PROVIDER_TIMEOUT_SECONDS
-    return seconds if 1.0 <= seconds <= 120.0 else DEFAULT_PROVIDER_TIMEOUT_SECONDS
+    return min(240.0, seconds * 2.0) if 1.0 <= seconds <= 120.0 else DEFAULT_PROVIDER_TIMEOUT_SECONDS
 
 
 def get_secret(names: Iterable[str]) -> Optional[str]:
@@ -2412,7 +2419,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     timeout_override = float(request_timeout_seconds)
                 except (TypeError, ValueError):
                     raise ProviderError("invalid per-call request timeout", error_class="configuration")
-                maximum_timeout = 900.0 if chairman_prompt else 180.0
+                maximum_timeout = 900.0 if chairman_prompt else 360.0
                 if not 1.0 <= timeout_override <= maximum_timeout:
                     raise ProviderError(
                         f"per-call request timeout is outside the safe 1..{int(maximum_timeout)} second bound",
