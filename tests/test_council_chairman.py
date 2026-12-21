@@ -421,7 +421,7 @@ def test_chairman_requires_two_distinct_successful_provider_seats():
     try:
         build_council_chairman_prompt("سؤال", rows, request_id=REQUEST_ID)
     except ValueError as exc:
-        assert str(exc) == "TWO_DISTINCT_SUCCESSFUL_SEATS_REQUIRED"
+        assert str(exc) == "TWO_DISTINCT_USABLE_SOURCES_REQUIRED"
     else:
         raise AssertionError("Repeated rounds from one seat must not count as two council members")
 
@@ -4035,13 +4035,17 @@ def test_truncated_cloudflare_participant_output_is_preserved_for_chairman(monke
         request_id=REQUEST_ID,
     )
 
-    assert result["status"] == "SUCCESS"
+    assert result["status"] == "PARTIAL"
+    assert result["classification"] == "PARTIAL_OUTPUT"
+    assert result["generation_termination_status"] == "TRUNCATED"
     assert result["content"] == partial_text
     assert result["provider_finish_reason"] == "length"
 
     partial_source = _source(
         "cloudflare_workers_ai", "Cloudflare Workers AI", partial_text
     )
+    partial_source["status"] = result["status"]
+    partial_source["generation_termination_status"] = result["generation_termination_status"]
     partial_source["provider_finish_reason"] = result["provider_finish_reason"]
     complete_source = _source(
         "groq_cloud", "Groq Cloud", "الإجابة المكتملة من Groq."
@@ -4051,6 +4055,7 @@ def test_truncated_cloudflare_participant_output_is_preserved_for_chairman(monke
         [partial_source, complete_source],
         request_id=REQUEST_ID,
     )
+    assert bundle["source_manifest"][0]["source_status"] == "PARTIAL"
     assert bundle["source_manifest"][0]["provider_finish_reason"] == "LENGTH"
     assert partial_text in bundle["prompt"]
     assert "response was truncated at an output limit" in bundle["prompt"]
