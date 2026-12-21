@@ -33,9 +33,9 @@ _TABLE = "council_conversations"
 # the final short page so account history can grow without an application cap.
 SUPABASE_CONVERSATION_LIST_PAGE_SIZE = 250
 # Keep canonical GET batches bounded while avoiding serial per-conversation requests.
-# A moderate bounded batch cuts sequential PostgREST round trips without
-# retaining the full account history as temporary decoded snapshots.
-SUPABASE_CONVERSATION_LOAD_BATCH_SIZE = 25
+# Process one moderate batch at a time; never retain the full account history as temporary snapshots.
+# A cap of 32 removes an avoidable serial fetch for a 51-conversation history.
+SUPABASE_CONVERSATION_LOAD_BATCH_SIZE = 32
 _IMMUTABLE_FIELDS = {
     "messages": (
         "message_id",
