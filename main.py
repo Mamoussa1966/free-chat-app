@@ -914,10 +914,17 @@ class SharedContextBridge:
             output_available = bool(source.get("source_output_available") and source_content)
             delivery = target_deliveries.get(str(source.get("source_seat_key") or ""), {})
             delivered_excerpt = str(delivery.get("excerpt") or source_content)
-            delivery_mode = str(delivery.get("delivery_mode") or "FULL")
             full_output_in_payload = bool(
                 payload_verified and output_available
                 and self._payload_contains_text(payload_json, source_content)
+            )
+            delivery_mode = str(
+                delivery.get("delivery_mode")
+                or (
+                    "FULL" if full_output_in_payload
+                    else "NOT_SENT" if output_available
+                    else "NOT_AVAILABLE"
+                )
             )
             excerpt_in_payload = bool(
                 payload_verified and output_available and delivered_excerpt
@@ -6839,7 +6846,7 @@ def _safe_saved_context_handoff_receipts(result: dict) -> list[dict]:
             "source_output_delivery_mode": (
                 str(item.get("source_output_delivery_mode") or "FULL").upper()
                 if str(item.get("source_output_delivery_mode") or "FULL").upper()
-                in {"FULL", "SANITIZED_FULL", "BOUNDED_EXCERPT"}
+                in {"FULL", "SANITIZED_FULL", "BOUNDED_EXCERPT", "NOT_SENT", "NOT_AVAILABLE"}
                 else "NOT_PROVEN"
             ),
             "source_excerpt_sha256": safe_hash(item.get("source_excerpt_sha256")),
