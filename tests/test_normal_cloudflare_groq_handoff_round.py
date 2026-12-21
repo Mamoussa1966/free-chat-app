@@ -231,9 +231,10 @@ def test_long_cloudflare_result_is_shared_as_a_balanced_verified_free_excerpt(mo
     assert "characters omitted within this theme" in delivered_excerpt
 
     receipt = by_seat["groq_cloud"]["context_handoff_receipts"][0]
+    canonical_source = long_source.strip()
     assert receipt["source_output_available"] is True
-    assert receipt["source_output_sha256"] == hashlib.sha256(long_source.encode()).hexdigest()
-    assert receipt["source_output_chars"] == len(long_source)
+    assert receipt["source_output_sha256"] == hashlib.sha256(canonical_source.encode()).hexdigest()
+    assert receipt["source_output_chars"] == len(canonical_source)
     assert receipt["source_output_delivery_mode"] == "BOUNDED_EXCERPT"
     assert receipt["source_excerpt_chars"] < len(long_source)
     assert receipt["source_output_in_target_payload"] == "PARTIAL"
