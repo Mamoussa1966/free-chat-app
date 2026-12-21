@@ -905,9 +905,9 @@ def _comparison_is_numbered_section_heading(value: Any) -> bool:
     if not text:
         return False
     return bool(re.match(
-        r"(?i)^\\s{0,3}(?:#{1,6}\\s*)?(?:"
-        r"(?:THEME|CASE|CASO|CAS)\\s*#?\\s*[1-8](?:\\s*[—–:-]\\s*.+)?|"
-        r"(?:المحور|الموضوع|الحالة)\\s*[1-8١٢٣٤٥٦٧٨](?:\\s*[—–:-]\\s*.+)?"
+        r"(?i)^\s{0,3}(?:#{1,6}\s*)?(?:"
+        r"(?:THEME|CASE|CASO|CAS)\s*#?\s*[1-8](?:\s*[—–:-]\s*.+)?|"
+        r"(?:المحور|الموضوع|الحالة)\s*[1-8١٢٣٤٥٦٧٨](?:\s*[—–:-]\s*.+)?"
         r")$",
         text,
     ))
