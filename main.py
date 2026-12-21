@@ -10412,7 +10412,7 @@ def _render_global_shell_policy() -> None:
                 const observedAt = finiteMs(perf.now());
                 if (
                   telemetry.app_shell_marker_status === "PENDING" &&
-                  doc.querySelector("#ai-council-main-room-ui-revision")
+                  doc.querySelector("span[hidden][aria-hidden='true'][data-revision]")
                 ) {
                   telemetry.app_shell_marker_status = observedStatus;
                   telemetry.app_shell_marker_observed_after_navigation_ms = observedAt;
