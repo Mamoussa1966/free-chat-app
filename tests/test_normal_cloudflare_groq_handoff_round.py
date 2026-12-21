@@ -300,6 +300,7 @@ def test_chairman_mode_isolates_cloudflare_and_groq_participant_inputs(monkeypat
     groq_receipt = by_seat["groq_cloud"]["context_handoff_receipts"][0]
     assert groq_receipt["source_output_available"] is True
     assert groq_receipt["source_output_in_target_payload"] == "NO"
+    assert groq_receipt["source_output_delivery_mode"] == "NOT_SENT"
     assert groq_receipt["target_prepared_payload_verified"] is True
 
 
