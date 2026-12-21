@@ -8019,6 +8019,11 @@ def _build_runtime_diagnostics_payload(
         "startup_module_definition_seconds": attestation.get("main_module_definition_duration_seconds", "NOT_PROVEN"),
         "startup_module_ready_to_run_app_seconds": _elapsed_seconds(module_ready_at_utc, app_started_at_utc),
         "startup_process_to_run_app_seconds": _elapsed_seconds(process_started_at_utc, app_started_at_utc),
+        "startup_phase_metrics": (
+            attestation.get("startup_phase_metrics")
+            if isinstance(attestation.get("startup_phase_metrics"), dict)
+            else {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
+        ),
     }
     return "\n".join(
         [
@@ -10238,6 +10243,124 @@ def _render_global_shell_policy() -> None:
     )
 
 
+
+_STARTUP_PHASE_METRICS_KEY = "_ai_council_startup_phase_metrics"
+_STARTUP_PHASE_NAMES = frozenset({
+    "public_runtime_probe_dispatch", "global_shell_policy", "supabase_auth_gate",
+    "runtime_attestation_match", "runtime_attestation_rebuild",
+    "session_state_initialization", "saved_conversation_load",
+    "release_identity_assertion", "provider_config_capture", "sidebar_render",
+    "active_conversation_hydration", "canonical_reconciliation",
+    "room_shell_render", "first_room_shell_to_title", "normal_room_script_completion", "supabase_auth_configuration",
+    "supabase_recovery_listener", "supabase_recovery_readiness_wait",
+    "supabase_github_callback_listener", "supabase_browser_session_bridge",
+    "supabase_saved_session_revalidation", "supabase_turnstile_mount",
+})
+_STARTUP_PHASE_STATUSES = frozenset({
+    "STARTED", "COMPLETED", "PASS", "FAIL", "ERROR", "BLOCKED", "ALLOWED",
+    "DISABLED", "ENABLED", "INVALID_CONFIG", "WAITING", "READY", "MATCH",
+    "MISMATCH", "REBUILT", "CACHED", "FAILED", "PROBE_HANDLED",
+    "NOT_REQUESTED", "SESSION_VALID", "SESSION_REJECTED", "LOGIN_REQUIRED",
+    "MOUNT_ERROR", "NO_RESULT", "UNAVAILABLE", "EMPTY", "REFRESHED",
+    "TOKEN_READY", "RETURNED", "RENDER_CALL_EMITTED", "SCRIPT_COMPLETED",
+})
+
+
+def _startup_phase_begin_run(session_state, script_entry_at_utc: str) -> float:
+    """Start safe, read-only phase telemetry; never records user or credential data."""
+    try:
+        report = session_state.get(_STARTUP_PHASE_METRICS_KEY)
+        if not isinstance(report, dict) or report.get("schema") != "ai-council-startup-phase-telemetry/v1":
+            report = {
+                "schema": "ai-council-startup-phase-telemetry/v1",
+                "script_run_count": 0,
+                "phases": {},
+            }
+        report["script_run_count"] = int(report.get("script_run_count") or 0) + 1
+        report["process_id"] = os.getpid()
+        report["last_script_entry_at_utc"] = str(script_entry_at_utc)
+        if not isinstance(report.get("phases"), dict):
+            report["phases"] = {}
+        session_state[_STARTUP_PHASE_METRICS_KEY] = report
+    except Exception:
+        pass
+    return time.perf_counter()
+
+
+def _startup_phase_record(
+    session_state,
+    phase: str,
+    started_monotonic: float,
+    *,
+    status: str = "COMPLETED",
+    origin_monotonic: float | None = None,
+) -> None:
+    """Store bounded numeric timings and fixed status codes only."""
+    if phase not in _STARTUP_PHASE_NAMES:
+        return
+    safe_status = status if status in _STARTUP_PHASE_STATUSES else "ERROR"
+    try:
+        finished = time.perf_counter()
+        duration = round(max(0.0, finished - float(started_monotonic)), 4)
+        report = session_state.get(_STARTUP_PHASE_METRICS_KEY)
+        if not isinstance(report, dict) or report.get("schema") != "ai-council-startup-phase-telemetry/v1":
+            report = {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
+        phases = report.get("phases")
+        if not isinstance(phases, dict):
+            phases = {}
+        item = phases.get(phase)
+        if not isinstance(item, dict):
+            item = {"attempts": 0, "total_duration_seconds": 0.0, "max_duration_seconds": 0.0}
+        item["attempts"] = int(item.get("attempts") or 0) + 1
+        item["total_duration_seconds"] = round(float(item.get("total_duration_seconds") or 0.0) + duration, 4)
+        item["max_duration_seconds"] = round(max(float(item.get("max_duration_seconds") or 0.0), duration), 4)
+        item["last_duration_seconds"] = duration
+        item["last_status"] = safe_status
+        if origin_monotonic is not None:
+            item["last_elapsed_from_script_entry_seconds"] = round(max(0.0, finished - float(origin_monotonic)), 4)
+        phases[phase] = item
+        report["phases"] = phases
+        session_state[_STARTUP_PHASE_METRICS_KEY] = report
+    except Exception:
+        # Diagnostics must never block or alter authentication/application startup.
+        return
+
+
+def _startup_phase_snapshot(session_state) -> dict:
+    """Return only aggregate timings and allowlisted statuses for the copy report."""
+    try:
+        report = session_state.get(_STARTUP_PHASE_METRICS_KEY)
+        if not isinstance(report, dict) or report.get("schema") != "ai-council-startup-phase-telemetry/v1":
+            return {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
+        phases = report.get("phases") if isinstance(report.get("phases"), dict) else {}
+        safe_phases = {}
+        for phase in sorted(_STARTUP_PHASE_NAMES):
+            item = phases.get(phase)
+            if not isinstance(item, dict):
+                continue
+            status = str(item.get("last_status") or "ERROR")
+            safe_phases[phase] = {
+                "attempts": max(0, int(item.get("attempts") or 0)),
+                "total_duration_seconds": round(max(0.0, float(item.get("total_duration_seconds") or 0.0)), 4),
+                "max_duration_seconds": round(max(0.0, float(item.get("max_duration_seconds") or 0.0)), 4),
+                "last_duration_seconds": round(max(0.0, float(item.get("last_duration_seconds") or 0.0)), 4),
+                "last_status": status if status in _STARTUP_PHASE_STATUSES else "ERROR",
+            }
+            elapsed = item.get("last_elapsed_from_script_entry_seconds")
+            if isinstance(elapsed, (int, float)) and elapsed >= 0:
+                safe_phases[phase]["last_elapsed_from_script_entry_seconds"] = round(float(elapsed), 4)
+        return {
+            "schema": "ai-council-startup-phase-telemetry/v1",
+            "script_run_count": max(0, int(report.get("script_run_count") or 0)),
+            "process_id": int(report.get("process_id") or 0),
+            "last_script_entry_at_utc": str(report.get("last_script_entry_at_utc") or ""),
+            "phases": safe_phases,
+        }
+    except Exception:
+        return {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
+
+
+
 def run_app() -> None:
     # This is the current Streamlit script-run timestamp, not the long-lived
     # Python server process birth time. It advances on each full app rerun.
@@ -10247,33 +10370,49 @@ def run_app() -> None:
         .replace("+00:00", "Z")
     )
     run_app_started_monotonic = _startup_timing_clock.perf_counter()
+    _startup_phase_begin_run(st.session_state, app_script_execution_started_at_utc)
     # The public runtime probe returns before Auth, conversation hydration,
     # provider setup, or any normal application lifecycle.
+    public_probe_started = time.perf_counter()
     if _render_public_runtime_identity_probe():
+        _startup_phase_record(st.session_state, "public_runtime_probe_dispatch", public_probe_started, status="PROBE_HANDLED")
         return
+    _startup_phase_record(st.session_state, "public_runtime_probe_dispatch", public_probe_started, status="NOT_REQUESTED")
     # Apply hosted-shell chrome and the refresh fingerprint before Auth renders
     # either the Turnstile/login screen or the authenticated Council room.
+    global_shell_started = time.perf_counter()
     _render_global_shell_policy()
+    _startup_phase_record(st.session_state, "global_shell_policy", global_shell_started)
     # Supabase Auth is opt-in until the real Auth/PostgREST acceptance gate passes.
+    auth_gate_started = time.perf_counter()
     auth_gate = ensure_supabase_auth(st)
+    _startup_phase_record(st.session_state, "supabase_auth_gate", auth_gate_started, status="BLOCKED" if auth_gate is False else "ALLOWED")
     if auth_gate is False:
         return
     # Refresh the runtime identity when either the worker process or its
     # checked-out source changes. Streamlit sessions may survive same-PID
     # script reruns, so PID-only invalidation can preserve an old Git SHA.
     runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation")
+    runtime_match_started = time.perf_counter()
     runtime_attestation_stale = not runtime_attestation_matches_current_checkout(
         runtime_attestation
     )
+    _startup_phase_record(st.session_state, "runtime_attestation_match", runtime_match_started, status="MISMATCH" if runtime_attestation_stale else "MATCH")
     if runtime_attestation_stale:
+        rebuild_started = time.perf_counter()
         try:
             runtime_attestation = build_runtime_deployment_attestation()
+            rebuild_status = "REBUILT" if runtime_attestation.get("source_bundle_complete") is True else "FAILED"
         except Exception:
             runtime_attestation = {
                 "observed_git_commit_sha": "NOT_AVAILABLE",
                 "observed_git_commit_source": "runtime_attestation_error",
             }
+            rebuild_status = "ERROR"
+        _startup_phase_record(st.session_state, "runtime_attestation_rebuild", rebuild_started, status=rebuild_status)
         st.session_state["_hotfix16430_runtime_attestation"] = runtime_attestation
+    else:
+        _startup_phase_record(st.session_state, "runtime_attestation_rebuild", time.perf_counter(), status="CACHED")
     # Keep script execution time independent from Linux process_started_at_utc.
     # The attestation cache may be reused when PID/checkout are unchanged, but this
     # timestamp must describe the current script run rather than the old cache age.
@@ -10317,22 +10456,36 @@ def run_app() -> None:
         st.session_state["_hotfix16422_read_only_mode"] = True
         _render_hotfix16419_read_only_page()
         return
+    init_state_started = time.perf_counter()
     _init_state()
+    _startup_phase_record(st.session_state, "session_state_initialization", init_state_started)
+    saved_chat_load_started = time.perf_counter()
     _supabase_load_saved_chats()
+    _startup_phase_record(st.session_state, "saved_conversation_load", saved_chat_load_started)
     # HOTFIX123: the Bridge/Security claim is only shown as deployable after the
     # frozen multi-layer release identity matches the runtime modules. A mismatch
     # is surfaced; the app never silently rewrites the identity.
+    release_identity_started = time.perf_counter()
     release_identity = assert_deployed_release_identity()
+    _startup_phase_record(st.session_state, "release_identity_assertion", release_identity_started, status="PASS" if release_identity.get("gate") == "PASS" else "FAIL")
+    provider_config_started = time.perf_counter()
     credentials = capture_credentials()
     model_candidates = capture_model_candidates()
+    _startup_phase_record(st.session_state, "provider_config_capture", provider_config_started)
+    sidebar_started = time.perf_counter()
     rounds = _render_sidebar(st.session_state.rounds, credentials, model_candidates)
+    _startup_phase_record(st.session_state, "sidebar_render", sidebar_started)
+    active_chat_started = time.perf_counter()
     chat = _active_chat()
+    _startup_phase_record(st.session_state, "active_conversation_hydration", active_chat_started)
     # Reconcile only stale STARTED labels when the existing Request, exact
     # seat result keys, result count and finished timestamp prove completion.
     # This preserves all IDs and counters and never invokes a provider.
     canonical_record = chat.get("conversation_record") if isinstance(chat.get("conversation_record"), dict) else {}
+    reconciliation_started = time.perf_counter()
     reconciliation_audit = canonical_round_completion_reconciliation_audit(canonical_record)
     repaired_round_count = reconcile_canonical_round_completion_statuses(canonical_record)
+    _startup_phase_record(st.session_state, "canonical_reconciliation", reconciliation_started)
     storage_enabled = bool(get_supabase_config(st)[2])
     persistence_attempted = False
     remote_persisted = None
@@ -10352,13 +10505,16 @@ def run_app() -> None:
         "remote_persisted": remote_persisted,
         "storage_enabled": storage_enabled,
     }
+    room_shell_started = time.perf_counter()
     _render_main_room_shell()
+    _startup_phase_record(st.session_state, "room_shell_render", room_shell_started)
     with st.container(key="council-room-intro"):
         st.markdown(
             '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>',
             unsafe_allow_html=True,
         )
         st.title("غرفة المجلس")
+        _startup_phase_record(st.session_state, "first_room_shell_to_title", run_app_started_monotonic, status="RENDER_CALL_EMITTED", origin_monotonic=run_app_started_monotonic)
         st.caption("اختر أعضاء المجلس، اكتب رسالتك، ثم أرسلها إلى النماذج التي تحددها.")
     if (
         str(st.session_state.get("_new_chat_notice_id") or "")
@@ -10370,11 +10526,13 @@ def run_app() -> None:
         st.session_state.get("_hotfix16430_runtime_attestation", {})
     )
     # Keep release/runtime evidence in the advanced sidebar, not in the chat room.
+    runtime_attestation_for_report = dict(st.session_state.get("_hotfix16430_runtime_attestation", {}) or {})
+    runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)
     _render_operational_evidence_cockpit(
         runtime_commit,
         runtime_commit_source,
         runtime_commit_proven,
-        st.session_state.get("_hotfix16430_runtime_attestation", {}),
+        runtime_attestation_for_report,
         release_identity,
     )
 
@@ -11175,6 +11333,13 @@ def run_app() -> None:
                     _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
                     st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
 
+    _startup_phase_record(
+        st.session_state,
+        "normal_room_script_completion",
+        run_app_started_monotonic,
+        status="SCRIPT_COMPLETED",
+        origin_monotonic=run_app_started_monotonic,
+    )
 
 
 _MAIN_MODULE_READY_MONOTONIC = _startup_timing_clock.perf_counter()
