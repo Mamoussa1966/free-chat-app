@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-21",
-  "snapshot_version": "2026-12-21.2",
-  "purpose": "PR #399 is merged at Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41. All exact-head and post-merge CI/regression, bridge, mobile, voice and isolated-RLS checks pass. The anonymous hosted Runtime Identity workflow for this SHA is still IN_PROGRESS / NOT_PROVEN. The current live acceptance follows the owner's final PR #397/#398 single-pass design: Cloudflare Workers AI and Groq Cloud participants, Gemini Chairman-only, one Round, one participant dispatch each, and one Chairman synthesis. The earlier four-case Request bae053... is already NOT ACCEPTED and must not be replayed. The HOTFIX164.15 strict-Bridge release-publication gate remains separately skipped pending explicit live two-message Bridge evidence. Strict $0, G9 CLOSED and PUBLIC BETA GO unchanged.",
+  "snapshot_version": "2026-12-21.3",
+  "purpose": "PR #399 is merged at Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41. Exact-head and all post-merge CI/regression, bridge, mobile, voice and isolated-RLS checks pass. The exact-SHA anonymous hosted Runtime Identity workflow has completed with TimeoutError after 19 attempts; /healthz returned HTTP 200/ok, but hosted SHA and source-bundle identity remain NOT_PROVEN. This is an anonymous observer limitation, not proof of a wrong SHA. One owner-authenticated read-only in-app runtime identity report is needed. After identity PASS, one live single-pass Request remains: Cloudflare+Groq participants, Gemini Chairman-only. The former four-case Request bae053... and Request 419e... must not be replayed. HOTFIX164.15 strict-Bridge release-publication remains separately skipped pending genuine live two-message evidence. Strict $0, G9 CLOSED and PUBLIC BETA GO unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261218-pr336-chairman-v3-production",
@@ -5679,7 +5679,7 @@
   "latest_report_sidecar_commit": "12505aa47d8d85313089f92ff2e3ebfc3a5b678e",
   "production_head_rechecked_after_records": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
   "documentation_only": true,
-  "production_mutation": "PR #399 merged by owner-authorized scope; no further Production source/configuration change in this snapshot.",
+  "production_mutation": "PR #399 merged by owner-authorized scope; evidence snapshot only updates documentation after merge.",
   "workflows_dispatched_or_rerun": false,
   "provider_api_calls": 0,
   "paid_operations": 0,
@@ -9654,13 +9654,15 @@
     },
     {
       "key": "runtime_identity_and_single_pass_acceptance_after_pr399",
-      "status": "RUNTIME_IDENTITY_AUTOMATION_IN_PROGRESS; LIVE_REQUEST_NOT_STARTED",
-      "requested_once": false,
+      "status": "OWNER_AUTHENTICATED_RUNTIME_IDENTITY_REPORT_REQUIRED; LIVE_REQUEST_NOT_STARTED",
+      "requested_once": true,
+      "requested_at": "2026-12-21",
       "production_sha": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
-      "runtime_workflow_run": 50705637867,
-      "runtime_job": 156464397871,
-      "next_owner_action": "Only if anonymous Runtime job ends without exact-SHA match, provide one authenticated in-app Runtime Identity report for SHA f85d765...",
-      "following_action": "After Runtime PASS, run one fresh single-pass Request with Cloudflare+Groq participants and Gemini Chairman-only.",
+      "anonymous_runtime_workflow": 50705637867,
+      "anonymous_runtime_job": 156464397871,
+      "anonymous_probe_result": "TIMEOUT_AFTER_19_ATTEMPTS; HEALTH_200_OK; RUNTIME_SHA_NOT_PROVEN",
+      "required_owner_action": "Provide one read-only authenticated in-app Runtime Identity JSON for exact current production SHA. No prompt submission, secrets, or reboot.",
+      "after_identity": "One live one-round Request: Cloudflare+Groq participants, Gemini Chairman-only; require both participant SUCCESS and Gemini Chairman SUCCESS with both Request-scoped sources.",
       "do_not_replay_requests": [
         "419e37f853c242598e9ab89bb1dafcba",
         "bae053eec5f54b95a96364bdef4f9c54"
@@ -10863,15 +10865,29 @@
     "production_branch_verified_from_github_branch_ref": true,
     "workflow_run_id": 50705637867,
     "job_id": 156464397871,
-    "status": "IN_PROGRESS",
+    "status": "COMPLETED_FAILURE_ANONYMOUS_OBSERVER_TIMEOUT",
+    "conclusion": "failure",
+    "completed_at_utc": "2026-12-21T01:19:57Z",
+    "schema": "ai-council-live-streamlit-runtime-sha/v2",
+    "app_health_http_status": 200,
+    "app_health_status": "ok",
+    "attempts": 19,
+    "failure_type": "RuntimeError",
+    "failure_code": "TimeoutError",
     "runtime_commit": "NOT_PROVEN",
+    "runtime_commit_source": "NOT_PROVEN",
+    "production_head_after": "NOT_READ",
     "main_room_ui_revision": "NOT_PROVEN",
     "source_bundle_complete": false,
     "source_bundle_sha256": "NOT_PROVEN",
     "public_runtime_probe_module_sha256": "NOT_PROVEN",
-    "note": "Automated anonymous read-only probe is still waiting for hosted Streamlit deployment and exact Git HEAD/source-bundle match. Previous owner-authenticated Runtime PASS applies to predecessor SHA 610044488739a1e6b228f98ea9ad8157f146dd83 only and is not carried forward."
+    "result": "FAIL",
+    "privacy_scope": "fresh anonymous browser only; no login, saved-chat access, prompt submission, Send action, or provider inference",
+    "interpretation": "Anonymous observer could not read runtime identity despite app health. This does not prove hosted app SHA mismatch. Runtime Match remains NOT_PROVEN.",
+    "next_owner_action": "Open https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1 in existing signed-in browser (or copy existing advanced Runtime Identity report) and supply only read-only JSON. Require exact checkout and observed SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41, git_rev_parse_HEAD, Runtime Match true, source_bundle_complete true, valid source/probe SHA-256, public probe PASS/match and current main_room_ui_revision.",
+    "do_not_repeat_anonymous_probe": true
   },
-  "next_gate_after_pr399_20261221": "1) Establish exact hosted Runtime Identity for Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41. Current anonymous run 50705637867 / job 156464397871 is IN_PROGRESS; if it ends without a match, use one owner-authenticated in-app report for this exact SHA. 2) After Runtime PASS, submit one new owner-operated single-pass Request: Cloudflare Workers AI + Groq Cloud as ordinary participants; Gemini Chairman-only; exactly one canonical Round; one participant dispatch per seat; one Gemini Chairman invocation. Require both participant SUCCESS, two distinct Request-scoped source IDs/hashes in the manifest, actual source text delivered to Gemini, and Chairman SUCCESS. No Stage A/B, second participant pass, paid fallback or assistant/CI provider call. Do not replay Request 419e37f853c242598e9ab89bb1dafcba or four-case Request bae053eec5f54b95a96364bdef4f9c54. 3) Treat HOTFIX164.15 release-publication separately: its publish job remains skipped until the explicitly required strict-Bridge live two-message evidence exists; do not bypass it or manufacture evidence.",
+  "next_gate_after_pr399_20261221": "One owner read-only action: provide the in-app Runtime Identity JSON for exact Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41 using the signed-in app session at https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1 (or the existing advanced Runtime Identity copy-report control). No provider Request, Send, secrets or reboot. After Runtime Match PASS, run one new live single-pass Request: Cloudflare Workers AI + Groq Cloud ordinary participants, Gemini Chairman-only, one canonical Round, one call per participant, one Gemini Chairman synthesis. Require both participant SUCCESS, two Request-scoped source IDs/hashes/actual texts in manifest, and Gemini Chairman SUCCESS. Do not replay Requests 419e37f853c242598e9ab89bb1dafcba or bae053eec5f54b95a96364bdef4f9c54.",
   "current_live_acceptance_contract_20261221": {
     "architecture": "SINGLE_PASS_SHARED_RESULTS",
     "canonical_rounds": 1,
@@ -10913,7 +10929,7 @@
       "READ"
     ],
     "manual_publish_dispatch": "PROHIBITED_UNTIL_EVIDENCE_COMPLETE",
-    "issue_79_reference": "https://github.com/mamoussa1966/free-chat-app/issues/79#issuecomment-7895092212",
-    "distinct_from_g9": true
+    "distinct_from_g9": true,
+    "issue_79_reference": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7895092212"
   }
 }
