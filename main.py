@@ -6381,7 +6381,7 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                     if (
                         source_request_id == result_request_id
                         and source_round == round_no
-                        and str(source_result.get("status") or "").strip().upper() == "SUCCESS"
+                        and str(source_result.get("status") or "").strip().upper() in {"SUCCESS", "PARTIAL"}
                     ):
                         paired_cloudflare_success = True
                         break
