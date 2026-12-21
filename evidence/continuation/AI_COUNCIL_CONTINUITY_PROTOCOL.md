@@ -1354,3 +1354,13 @@ The pre-merge coastal-erosion Request `2a49ca17c8e942a98f47ff367ff5ea4c` is sepa
 - Post-merge workflows `50876028566`, `50876028701`, `50876028949`, `50876029013`, `50876028877`, `50876028970`, `50876028769` were queued/in progress at checkpoint. Record actual conclusions; do not infer PASS. Anonymous Runtime Identity observer is not to be manually retried; owner Copy report is the authoritative next evidence source.
 - Preserve strict $0/no-paid API policy; no provider calls, secrets, billing, permissions, Production Supabase Auth/RLS/data, hosting or manual Cloudflare changes. No Streamlit reboot/keep-warm. G9 CLOSED; PUBLIC BETA GO.
 - Evidence report: `evidence/continuation/20261221-pr409-first-screen-before-history.md`; Issue #79 comment: `7923314493`.
+
+
+## 2026-12-21 continuation — PR #409 post-merge checks
+
+- Production HEAD is exact `23808d7e7c38a0b7d644d1a106e99d9c34237906`.
+- Post-merge CI `50876028566`: 1,586 passed / 3 skipped, ZIP/SHA verified. HOTFIX164.15 validator `50876028701`, HOTFIX164.16 `50876029013`, HOTFIX164.17 `50876028949`, Mobile `50876028877`, Voice `50876028970`, Supabase Preview, Workers Builds and read-only status `50876259505`: SUCCESS. HOTFIX164.15 publication step remains SKIPPED by strict final-closure gate.
+- Post-merge Auth UI/public-shell child checks are skipped by workflow conditions; exact PR-head tests passed.
+- Runtime observer `50876028769` / job `157035038467` remains in progress at checkpoint. Do not retry it or reboot Streamlit. A fresh owner-authenticated report for SHA `23808d7e...` is required to prove hosted source identity and measure the new first-screen timings.
+- No provider API calls, paid operations, secrets/billing/permissions/Auth/RLS/Production data/hosting/manual Cloudflare changes. No keep-warm. G9 CLOSED; PUBLIC BETA GO.
+- Report: `evidence/continuation/20261221-pr409-first-screen-before-history.md`; Issue #79 comment `7923360238`.

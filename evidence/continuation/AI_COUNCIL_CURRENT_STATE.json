@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-21",
-  "snapshot_version": "2026-12-21.14",
-  "purpose": "PR #409 merged to Production SHA 23808d7e7c38a0b7d644d1a106e99d9c34237906 after exact-head acceptance. Auth and HOTFIX123 remain before UI; the room shell/title now renders before the same complete owner-scoped saved-history hydration. Exact-head CI, Auth UI, Auth refresh, RLS, mobile, voice and public shell all passed. Post-merge workflows were pending/in progress at checkpoint; a fresh owner-authenticated runtime report is needed for the new SHA.",
+  "snapshot_version": "2026-12-21.15",
+  "purpose": "PR #409 merged to Production SHA 23808d7e7c38a0b7d644d1a106e99d9c34237906. Post-merge CI 1,586 passed / 3 skipped, HOTFIX164.15 validator, HOTFIX164.16/17, mobile, voice, Supabase Preview, Workers Builds and read-only status all pass; automatic anonymous Runtime Identity observer remains in progress. Fresh owner-authenticated runtime Copy report required.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/runtime-identity-pass-20261219",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "43574a0812146107116a6544e2ad82dd73c12f61",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7923314493,
+    "latest_issue_comment_before_this_snapshot": 7923360238,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -157,7 +157,57 @@
     "latest_pr_state": "CLOSED_MERGED",
     "merge_commit": "23808d7e7c38a0b7d644d1a106e99d9c34237906",
     "merged_at_utc": "2026-12-21T19:03:22Z",
-    "summary": "PR #409 emits the authenticated first room shell/title after Auth + HOTFIX123 and before full owner-scoped saved-history hydration. The complete history is still loaded and validated before sidebar/active-chat controls. Exact-head CI/Auth/RLS/mobile/voice/public shell all pass. Post-merge workflows pending at checkpoint; fresh owner-authenticated runtime report needed."
+    "summary": "PR #409 emits the authenticated first room shell/title after Auth + HOTFIX123 and before full owner-scoped saved-history hydration. The complete history is still loaded and validated before sidebar/active-chat controls. Exact-head CI/Auth/RLS/mobile/voice/public shell all pass. Post-merge workflows pending at checkpoint; fresh owner-authenticated runtime report needed.",
+    "post_merge": {
+      "ai_council_ci": {
+        "run": 50876028566,
+        "status": "SUCCESS",
+        "tests": "1586 passed / 3 skipped",
+        "candidate_zip_sha256": "567d6f7b39a48e03b3745799db4c079af30738226393c80d0d32e8daf639a538",
+        "artifact_id": 17470782254,
+        "artifact_digest": "sha256:9ff41663fb2a1f77586b1f8fbe70270df877de8a3e9023faf61d00ef5e2956cd"
+      },
+      "hotfix16415": {
+        "run": 50876028701,
+        "status": "SUCCESS",
+        "conditional_publication": "SKIPPED_BY_STRICT_FINAL_CLOSURE_GATE"
+      },
+      "hotfix16416": {
+        "run": 50876029013,
+        "status": "SUCCESS",
+        "artifact_id": 17469358965,
+        "artifact_digest": "sha256:31f1411367272f75db0d92711a1a21cc7af4b624c18ded1a2643609b00839d21"
+      },
+      "hotfix16417": {
+        "run": 50876028949,
+        "status": "SUCCESS",
+        "artifact_id": 17470039238,
+        "artifact_digest": "sha256:44b9d82fb7a1e386487707f383f51bd2e5f8424074906635d56ba662b246824e"
+      },
+      "mobile": {
+        "run": 50876028877,
+        "status": "SUCCESS"
+      },
+      "voice": {
+        "run": 50876028970,
+        "status": "SUCCESS"
+      },
+      "supabase_preview": "SUCCESS",
+      "cloudflare_workers_builds": "SUCCESS",
+      "read_only_production_status": {
+        "run": 50876259505,
+        "status": "SUCCESS"
+      },
+      "post_merge_auth_ui": "SKIPPED_BY_WORKFLOW_CONDITION; EXACT_PR_HEAD_ACCEPTANCE_SUCCESS",
+      "post_merge_public_shell": "SKIPPED_BY_WORKFLOW_CONDITION; EXACT_PR_HEAD_ACCEPTANCE_SUCCESS",
+      "runtime_identity": {
+        "run": 50876028769,
+        "job": 157035038467,
+        "status": "IN_PROGRESS_AT_CHECKPOINT",
+        "hosted_runtime_sha": "NOT_YET_PROVEN",
+        "do_not_retry": true
+      }
+    }
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1954,7 +2004,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7923314493,
+  "latest_issue_79_comment_id": 7923360238,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3568,7 +3618,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7923314493,
+  "latest_issue_comment_id": 7923360238,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5249,7 +5299,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7923314493",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7923360238",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -7698,7 +7748,7 @@
   "owner_performed_provider_api_calls": 1,
   "assistant_performed_provider_api_calls": 0,
   "provider_api_call_provenance": "One owner-performed, previously authorized Groq Cloud Free-tier request; no provider call was made by the assistant during documentation synchronization.",
-  "latest_issue_comment_after_sync": 7923314493,
+  "latest_issue_comment_after_sync": 7923360238,
   "final_record_sync": {
     "evidence_branch": "evidence/acceptance/20261217-pr327-chairman-production-acceptance",
     "baseline_update_commit": "c07b6aaa5891b731aa50c20c8829332941ff6c5d",
@@ -7717,8 +7767,8 @@
     "assistant_provider_api_calls": 0,
     "paid_operations": 0
   },
-  "latest_synchronized_issue_79_comment_id": 7923314493,
-  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7923314493",
+  "latest_synchronized_issue_79_comment_id": 7923360238,
+  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7923360238",
   "safe_provider_attempt_diagnostics_pr319_20261217": {
     "status": "MERGED_PRODUCTION_CI_PASS",
     "pr": 319,
@@ -10502,7 +10552,7 @@
   "latest_baseline_blob_sha_after_pr353_issue_sync": "563f8ac34c219cbde71d7560677b46b07ffede6a",
   "latest_protocol_update_commit": "1d0614f31c88b72eff4d61cf4dff309614472ac6",
   "latest_current_state_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
-  "latest_checkpoint": "PR #409 merged; Production exact SHA 23808d7e...; post-merge workflows pending/in progress; new owner Runtime Identity Copy report required.",
+  "latest_checkpoint": "PR #409 post-merge CI/HOTFIX/mobile/voice/Supabase Preview/Workers Builds/read-only status all pass; anonymous runtime observer still in progress; owner report required for SHA 23808d7e...",
   "latest_merged_relevant_pr": 409,
   "latest_production_head": "23808d7e7c38a0b7d644d1a106e99d9c34237906",
   "latest_pr_number": 409,

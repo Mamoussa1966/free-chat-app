@@ -14287,3 +14287,12 @@ Squash merge `23808d7e7c38a0b7d644d1a106e99d9c34237906` at `2026-12-21T19:03:22Z
 Strict $0 / verified-Free-only; no provider API calls, paid operations, secrets, billing, permissions, Production Auth/RLS/data, hosting or manual Cloudflare changes. No Streamlit reboot or keep-warm. G9 CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
 
 Evidence report: `evidence/continuation/20261221-pr409-first-screen-before-history.md`. Issue #79 comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7923314493
+
+
+---
+
+## 2026-12-21 — PR #409 post-merge verification on Production SHA 23808d7e
+
+Production `gitops-v0.4-final` was re-read and exactly matches merge SHA `23808d7e7c38a0b7d644d1a106e99d9c34237906`. Post-merge AI Council CI `50876028566` passed 1,586 tests / 3 skipped; ZIP/SHA round-trip passed (candidate SHA-256 `567d6f7b39a48e03b3745799db4c079af30738226393c80d0d32e8daf639a538`, artifact `17470782254`, uploaded digest `sha256:9ff41663fb2a1f77586b1f8fbe70270df877de8a3e9023faf61d00ef5e2956cd`). HOTFIX164.15 validator `50876028701`, HOTFIX164.16 `50876029013`, HOTFIX164.17 `50876028949`, Mobile `50876028877`, Voice `50876028970`, Supabase Preview, existing Workers Builds integration and read-only Production Status `50876259505` all SUCCESS. HOTFIX164.15 conditional publication remains SKIPPED by strict final-closure gate. Post-merge Auth UI/public shell child jobs were skipped by workflow conditions; exact PR-head acceptance passed.
+
+Automatic anonymous Runtime Identity observer `50876028769` / job `157035038467` was still IN PROGRESS at checkpoint. Do not infer hosted SHA from CI/branch state; do not retry anonymous observer. Fresh owner-authenticated Copy report required for exact SHA `23808d7e...`. No manual Streamlit reboot or keep-warm. See report `evidence/continuation/20261221-pr409-first-screen-before-history.md` and Issue #79 comment `7923360238`.
