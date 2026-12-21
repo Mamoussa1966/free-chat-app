@@ -14017,3 +14017,31 @@ The automatic post-merge Runtime Identity workflow `50721117435` is still IN_PRO
 Strict $0 / verified-Free-only remains enforced. No provider inference, secrets, billing, permissions, authentication, production-data, Cloudflare configuration or Supabase Production changes occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
 
 Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7900649741.
+
+---
+
+## 2026-12-21 — PR #403 merged: Streamlit cold-start phase telemetry
+
+The owner measured a **112-second first-open delay**, classified as a Streamlit server cold start. The preceding owner-authenticated runtime report for Production SHA `77b3b450c0abe92d0a2dcb8be3a3327ff306cb31` showed process creation at `2026-12-21 06:38:37 AST` and app-script entry at `2026-12-21T03:40:49.227Z`, a 132.227-second interval. That interval did not separate hosting/process startup from Python imports and module initialization; no application-side root cause was proven.
+
+PR [#403](https://github.com/Mamoussa1966/free-chat-app/pull/403) was squash-merged:
+- Reviewed head: `f806bea0ca0653d8e2a220fa9fdadb09b7e4ba6e`.
+- Previous Production SHA: `77b3b450c0abe92d0a2dcb8be3a3327ff306cb31`.
+- Production merge SHA: `0fb848aa761c24c91718d6b648767f6ec42b6dfc`.
+- Production branch `gitops-v0.4-final` was read back at the merge SHA.
+
+The change adds local, read-only startup measurements to the existing authenticated Runtime Identity report:
+- Linux process birth → main module import start.
+- Main module dependency import duration.
+- Module definition/initialization duration.
+- Module ready → `run_app()`.
+- Process birth → `run_app()`.
+
+No provider, network, Supabase, Cloudflare, secret, account, billing, permission, hosting, or production-data behavior was changed. No keep-warm traffic, paid service, Local Engine, or paid provider fallback was introduced. Council dispatch, model eligibility, Chairman, participant sharing, request lifecycle, persistence, and UI behavior remain unchanged.
+
+Exact PR-head CI: **1,572 passed / 3 skipped / 0 failed**; phone viewport, voice browser smoke, isolated Supabase Auth UI, and local Supabase RLS tests passed. Exact Production push checks: AI Council CI **1,572 passed / 3 skipped**, HOTFIX164.15 validator, HOTFIX164.16, HOTFIX164.17, mobile, voice, and release ZIP/SHA verification passed. The separate HOTFIX164.15 publication child remains **SKIPPED** under the existing strict-Bridge final-closure gate; it was not bypassed.
+
+Post-merge Runtime Identity workflow `50828248445` was still running at this evidence checkpoint. No Runtime Match for `0fb848aa761c24c91718d6b648767f6ec42b6dfc` is claimed until the exact hosted SHA/source-bundle report passes. Do not repeat an anonymous observer, manually reboot Streamlit, or treat the previous SHA's owner report as evidence for this merge. If the automated observer ends without proving the runtime, use the existing signed-in app's read-only Runtime Identity copy report once; the new `startup_*` fields will identify which startup phase owns the delay.
+
+**Status:** phase-level diagnosis instrumentation is deployed; the 112-second cold-start reduction is **not yet proven or claimed**. A targeted optimization must follow the measured dominant phase, not a speculative lazy-import or hosting change. Strict $0, verified-Free-only, no paid fallback, no Local Engine, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and owner PUBLIC BETA — GO remain unchanged.
+
