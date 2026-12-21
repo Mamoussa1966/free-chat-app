@@ -1677,6 +1677,43 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
 
 
 
+def test_groq_participant_length_finish_reason_is_preserved_as_partial(monkeypatch):
+    response_text = "Groq participant output stopped at the completion-token limit."
+
+    def fake_official(*args, **kwargs):
+        return {
+            "text": response_text,
+            "provider_reported_model": "openai/gpt-oss-120b",
+            "provider_finish_reason": "LENGTH",
+        }
+
+    monkeypatch.setattr(
+        providers, "get_model_candidates_for_dispatch",
+        lambda seat: ("openai/gpt-oss-120b",),
+    )
+    monkeypatch.setattr(providers, "groq_free_tier_is_confirmed", lambda api_key=None: True)
+    monkeypatch.setattr(providers, "call_official", fake_official)
+
+    result = providers.call_seat(
+        providers.GROQ_CLOUD_SEAT,
+        "Analyze the four coastal-erosion themes.",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("openai/gpt-oss-120b",),
+        request_id=REQUEST_ID,
+    )
+
+    assert result["status"] == "PARTIAL"
+    assert result["classification"] == "PARTIAL_OUTPUT"
+    assert result["execution_status"] == "PARTIAL"
+    assert result["generation_termination_status"] == "TRUNCATED"
+    assert result["content"] == response_text
+    assert str(result["provider_finish_reason"]).lower() == "length"
+    assert result["attempted_models"] == ["openai/gpt-oss-120b"]
+
+
 def test_chairman_failure_renderer_displays_only_safe_groq_support_metadata(monkeypatch):
     class ContainerContext:
         def __enter__(self):
