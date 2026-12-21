@@ -475,7 +475,7 @@ class SharedContextBridge:
     request from committed Shared Context after the provider response.
     """
 
-    def __init__(self, initial_snapshot: str = "", max_chars: int = 30_000, request_id: str = "", round_no: int = 0, application_owned_test: bool = False, strict_live_source: bool = False):
+    def __init__(self, initial_snapshot: str = "", max_chars: int = 90_000, request_id: str = "", round_no: int = 0, application_owned_test: bool = False, strict_live_source: bool = False):
         self.max_chars = max(1, int(max_chars))
         self.request_id = str(request_id or "")
         self.round_no = int(round_no or 0)
@@ -2137,7 +2137,7 @@ def _title_from_prompt(prompt: str) -> str:
 def _shared_context(
     chat: dict,
     exclude_message_id: str | None = None,
-    max_chars: int = 30_000,
+    max_chars: int = 90_000,
     *,
     include_assistant_outputs: bool = True,
 ) -> str:
@@ -2708,7 +2708,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 include_assistant_outputs=not independent_provider_context,
             )
         ),
-        max_chars=30_000,
+        max_chars=90_000,
         request_id=request_id,
         round_no=round_no,
         application_owned_test=bool(bridge_test_active and not strict_live_bridge),
@@ -6011,7 +6011,7 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
             if audit:
                 st.caption(f"Security audit: {audit.get('status', 'UNKNOWN')}")
             if st.button("🧠 Context Compaction Audit", use_container_width=True):
-                ctx = _shared_context(_active_chat(), max_chars=30000)
+                ctx = _shared_context(_active_chat(), max_chars=90000)
                 st.session_state.platform_context_meta = st.session_state.get("platform_context_meta", {})
                 st.success(f"Context bounded: {st.session_state.platform_context_meta.get('chars', len(ctx))} chars")
             if st.session_state.get("last_synthesis"):
@@ -9944,7 +9944,7 @@ def _render_technical_audit_sidebar(
                 latest = chat.get("request_records", [])[-1] if chat.get("request_records") else {}
                 continuation_snapshot = st.session_state.get("last_continuation_audit") or {}
                 rid = str(continuation_snapshot.get("requested_request_id") or latest.get("request_id") or "")
-                _shared_context(chat, max_chars=30_000)
+                _shared_context(chat, max_chars=90_000)
                 st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
                 st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
                 code, report = run_production_core_tests()
@@ -10851,7 +10851,7 @@ def run_app() -> None:
         authoritative_audit(chat, st.session_state)
         timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
         touch(chat)
-        _shared_context(chat, max_chars=30_000)
+        _shared_context(chat, max_chars=90_000)
         st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
         st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
         st.session_state.folder_nonce += 1
