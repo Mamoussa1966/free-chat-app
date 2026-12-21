@@ -83,7 +83,7 @@ from supabase_conversation_repository import (
     SUPABASE_CONVERSATION_LOAD_BATCH_SIZE,
 )
 from supabase_streamlit_auth import (
-    AUTH_SESSION_KEY, ensure_supabase_auth, get_supabase_config,
+    ACTIVE_SUBJECT_KEY, AUTH_SESSION_KEY, ensure_supabase_auth, get_supabase_config,
     is_supabase_auth_active, logout_supabase_user,
 )
 
@@ -5629,31 +5629,97 @@ def _conversation_history_caption(item: dict) -> str:
     )
 
 def _render_sidebar_conversation_history() -> None:
-    """Render owner-scoped saved conversations inside the Streamlit sidebar."""
-    # Count and render every saved conversation loaded for this owner.
-    # Pagination happens in the repository; there is intentionally no UI cap.
+    """Render history without blocking the initial Council room on full-history hydration."""
+    auth_active = is_supabase_auth_active(st)
+    storage_error = str(st.session_state.get("_supabase_last_storage_error") or "").strip()
+    active_subject = str(st.session_state.get(ACTIVE_SUBJECT_KEY) or "").strip()
+    history_loaded = (
+        not auth_active
+        or saved_history_is_current_for_owner(
+            st.session_state.get("_supabase_history_loaded_subject"),
+            st.session_state.get("_supabase_history_loaded_revision"),
+            active_subject,
+        )
+    )
+
+    # Full canonical snapshots are intentionally fetched only when the owner
+    # opens History and requests them. Account activation clears all prior
+    # user-scoped state; the explicit subject/revision check prevents showing
+    # any stale session projection before the current owner's load completes.
+    if auth_active and (not history_loaded or storage_error):
+        with st.expander("📚 سجل المحادثات", expanded=False):
+            st.caption(
+                "تظل المحادثات محفوظة في حسابك. يتم تحميل السجل الكامل عند الطلب "
+                "حتى تفتح غرفة المجلس دون انتظار استعادة كل المحادثات."
+            )
+            if storage_error:
+                st.warning(storage_error)
+            load_label = (
+                "إعادة محاولة تحميل سجل المحادثات"
+                if storage_error
+                else "تحميل سجل المحادثات المحفوظة"
+            )
+            if st.button(
+                load_label,
+                key="sidebar_supabase_history_load",
+                use_container_width=True,
+            ):
+                for key in (
+                    "_supabase_history_loaded_subject",
+                    "_supabase_history_loaded_revision",
+                    "_supabase_last_storage_error",
+                ):
+                    st.session_state.pop(key, None)
+                load_started = time.perf_counter()
+                _supabase_load_saved_chats()
+                load_status = (
+                    "FAILED"
+                    if str(st.session_state.get("_supabase_last_storage_error") or "").strip()
+                    else "COMPLETED"
+                )
+                _startup_phase_record(
+                    st.session_state,
+                    "saved_conversation_load",
+                    load_started,
+                    status=load_status,
+                )
+                st.rerun()
+        return
+
     saved_items = saved_conversation_items(st.session_state.get("chats"))
     with st.expander(
         f"📚 سجل المحادثات — {len(saved_items)} محفوظة",
         expanded=False,
     ):
         st.caption("اختر محادثة محفوظة لفتحها. المحادثات الجديدة تبقى مستقلة.")
-        if is_supabase_auth_active(st) and st.button(
+        if auth_active and st.button(
             "🔄 إعادة تحميل المحادثات المحفوظة",
             key="sidebar_supabase_history_reload",
             use_container_width=True,
         ):
-            # Retry only the authenticated, owner-scoped GET path.
-            st.session_state.pop("_supabase_history_loaded_subject", None)
-            st.session_state.pop("_supabase_last_storage_error", None)
+            # Refresh only the authenticated owner's canonical history.
+            for key in (
+                "_supabase_history_loaded_subject",
+                "_supabase_history_loaded_revision",
+                "_supabase_last_storage_error",
+            ):
+                st.session_state.pop(key, None)
+            load_started = time.perf_counter()
             _supabase_load_saved_chats()
+            load_status = (
+                "FAILED"
+                if str(st.session_state.get("_supabase_last_storage_error") or "").strip()
+                else "COMPLETED"
+            )
+            _startup_phase_record(
+                st.session_state,
+                "saved_conversation_load",
+                load_started,
+                status=load_status,
+            )
             st.rerun()
         if not saved_items:
-            storage_error = str(st.session_state.get("_supabase_last_storage_error") or "").strip()
-            if storage_error:
-                st.warning(storage_error)
-            else:
-                st.info("لا توجد محادثات محفوظة معروضة حاليًا في هذه الجلسة.")
+            st.info("لا توجد محادثات محفوظة معروضة حاليًا في هذه الجلسة.")
         for item in saved_items:
             conversation_id = str(item.get("id") or "")
             title = str(item.get("title") or "محادثة محفوظة")[:80]
@@ -10297,7 +10363,7 @@ _STARTUP_PHASE_NAMES = frozenset({
     "public_runtime_probe_dispatch", "global_shell_policy", "supabase_auth_gate",
     "runtime_attestation_match", "runtime_attestation_rebuild",
     "session_state_initialization", "saved_conversation_load",
-    "saved_history_id_listing", "saved_history_snapshot_batch_load",
+    "saved_history_deferred_until_requested", "saved_history_id_listing", "saved_history_snapshot_batch_load",
     "saved_history_chat_hydration", "saved_history_session_merge",
     "release_identity_assertion", "provider_config_capture", "sidebar_render",
     "active_conversation_hydration", "canonical_reconciliation",
@@ -10312,7 +10378,7 @@ _STARTUP_PHASE_STATUSES = frozenset({
     "MISMATCH", "REBUILT", "CACHED", "FAILED", "PROBE_HANDLED",
     "NOT_REQUESTED", "SESSION_VALID", "SESSION_REJECTED", "LOGIN_REQUIRED",
     "MOUNT_ERROR", "NO_RESULT", "UNAVAILABLE", "EMPTY", "REFRESHED",
-    "TOKEN_READY", "RETURNED", "RENDER_CALL_EMITTED", "SCRIPT_COMPLETED",
+    "TOKEN_READY", "RETURNED", "RENDER_CALL_EMITTED", "SCRIPT_COMPLETED", "DEFERRED",
 })
 
 
@@ -10553,13 +10619,13 @@ def run_app() -> None:
         st.title("غرفة المجلس")
         _startup_phase_record(st.session_state, "first_room_shell_to_title", run_app_started_monotonic, status="RENDER_CALL_EMITTED", origin_monotonic=run_app_started_monotonic)
         st.caption("اختر أعضاء المجلس، اكتب رسالتك، ثم أرسلها إلى النماذج التي تحددها.")
-    history_loading_placeholder = st.empty()
-    history_loading_placeholder.caption("جارٍ تحميل سجل المحادثات المحفوظة...")
-
-    saved_chat_load_started = time.perf_counter()
-    _supabase_load_saved_chats()
-    _startup_phase_record(st.session_state, "saved_conversation_load", saved_chat_load_started)
-    history_loading_placeholder.empty()
+    deferred_history_started = time.perf_counter()
+    _startup_phase_record(
+        st.session_state,
+        "saved_history_deferred_until_requested",
+        deferred_history_started,
+        status="DEFERRED",
+    )
     provider_config_started = time.perf_counter()
     credentials = capture_credentials()
     model_candidates = capture_model_candidates()
