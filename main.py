@@ -8205,12 +8205,36 @@ def _render_operational_evidence_cockpit(
                 f"const payload = {json.dumps(runtime_diagnostic_payload, ensure_ascii=False)};"
                 "const button = document.getElementById('copy-runtime-diagnostics');"
                 "const status = document.getElementById('copy-runtime-diagnostics-status');"
+                "const getCopyPayload = () => {"
+                "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v1', status: 'NOT_AVAILABLE'};"
+                "try {"
+                "const candidate = window.top.__aiCouncilStartupTelemetry;"
+                "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v1') {"
+                "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER']);"
+                "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
+                "browserTelemetry = {"
+                "schema: candidate.schema,"
+                "page_response_start_ms: safeNumber(candidate.page_response_start_ms),"
+                "dom_content_loaded_ms: safeNumber(candidate.dom_content_loaded_ms),"
+                "load_event_end_ms: safeNumber(candidate.load_event_end_ms),"
+                "first_contentful_paint_ms: safeNumber(candidate.first_contentful_paint_ms),"
+                "observer_started_after_navigation_ms: safeNumber(candidate.observer_started_after_navigation_ms),"
+                "app_shell_marker_status: statuses.has(candidate.app_shell_marker_status) ? candidate.app_shell_marker_status : 'NOT_OBSERVED',"
+                "app_shell_marker_observed_after_navigation_ms: safeNumber(candidate.app_shell_marker_observed_after_navigation_ms),"
+                "room_title_status: statuses.has(candidate.room_title_status) ? candidate.room_title_status : 'NOT_OBSERVED',"
+                "room_title_observed_after_navigation_ms: safeNumber(candidate.room_title_observed_after_navigation_ms)"
+                "};"
+                "}"
+                "} catch (_error) {}"
+                "return payload + String.fromCharCode(10) + 'Browser startup telemetry JSON: ' + JSON.stringify(browserTelemetry);"
+                "};"
                 "const copyWithFallback = async () => {"
+                "const copyPayload = getCopyPayload();"
                 "if (navigator.clipboard && window.isSecureContext) {"
-                "try { await navigator.clipboard.writeText(payload); return true; } catch (error) {}"
+                "try { await navigator.clipboard.writeText(copyPayload); return true; } catch (error) {}"
                 "}"
                 "const helper = document.createElement('textarea');"
-                "helper.value = payload;"
+                "helper.value = copyPayload;"
                 "helper.setAttribute('readonly', '');"
                 "helper.style.position = 'fixed'; helper.style.left = '-9999px'; helper.style.top = '0';"
                 "document.body.appendChild(helper); helper.focus(); helper.select();"
@@ -10319,6 +10343,9 @@ def _render_global_shell_policy() -> None:
     # Community Cloud injects its red Hosted with Streamlit badge outside the
     # Streamlit app root. A same-origin component frame hides only its external
     # streamlit.io link and watches for the host to reinsert it after reruns.
+    # This existing same-origin component also records read-only browser startup
+    # timings. It observes only navigation/paint clocks and fixed UI markers; it
+    # never reads the URL, form values, Auth/session state, prompts, or chat data.
     st.components.v1.html(
         """
         <script>
@@ -10339,13 +10366,109 @@ def _render_global_shell_policy() -> None:
           try {
             const host = window.top;
             const doc = host.document;
+            const perf = host.performance;
             hideHostedBadge();
             if (!host.__aiCouncilHostedBadgeObserver) {
-              host.__aiCouncilHostedBadgeObserver = new MutationObserver(hideHostedBadge);
+              host.__aiCouncilHostedBadgeObserver = new host.MutationObserver(hideHostedBadge);
               host.__aiCouncilHostedBadgeObserver.observe(doc.documentElement, {
                 childList: true,
                 subtree: true
               });
+            }
+
+            // Preserve the first navigation's measurements across Streamlit
+            // reruns, but start a fresh record after a real document navigation.
+            const existing = host.__aiCouncilStartupTelemetry;
+            if (!existing || host.__aiCouncilStartupTelemetryTimeOrigin !== perf.timeOrigin) {
+              try {
+                host.__aiCouncilStartupTelemetryObserver?.disconnect();
+                host.__aiCouncilStartupTelemetryPaintObserver?.disconnect();
+              } catch (_error) {}
+
+              const finiteMs = (value) => (
+                Number.isFinite(value) && value > 0
+                  ? Math.round(value * 10) / 10
+                  : null
+              );
+              const navigation = perf.getEntriesByType("navigation")[0];
+              const paintEntries = perf.getEntriesByType("paint");
+              const firstPaint = paintEntries.find((entry) => entry.name === "first-contentful-paint");
+              const telemetry = {
+                schema: "ai-council-browser-startup-telemetry/v1",
+                page_response_start_ms: navigation ? finiteMs(navigation.responseStart) : null,
+                dom_content_loaded_ms: navigation ? finiteMs(navigation.domContentLoadedEventEnd) : null,
+                load_event_end_ms: navigation ? finiteMs(navigation.loadEventEnd) : null,
+                first_contentful_paint_ms: firstPaint ? finiteMs(firstPaint.startTime) : null,
+                observer_started_after_navigation_ms: finiteMs(perf.now()),
+                app_shell_marker_status: "PENDING",
+                app_shell_marker_observed_after_navigation_ms: null,
+                room_title_status: "PENDING",
+                room_title_observed_after_navigation_ms: null
+              };
+              host.__aiCouncilStartupTelemetry = telemetry;
+              host.__aiCouncilStartupTelemetryTimeOrigin = perf.timeOrigin;
+
+              const captureVisibleMilestones = (observedStatus) => {
+                const observedAt = finiteMs(perf.now());
+                if (
+                  telemetry.app_shell_marker_status === "PENDING" &&
+                  doc.querySelector("#ai-council-main-room-ui-revision")
+                ) {
+                  telemetry.app_shell_marker_status = observedStatus;
+                  telemetry.app_shell_marker_observed_after_navigation_ms = observedAt;
+                }
+                if (
+                  telemetry.room_title_status === "PENDING" &&
+                  Array.from(doc.querySelectorAll("h1")).some(
+                    (element) => (element.textContent || "").trim() === "غرفة المجلس"
+                  )
+                ) {
+                  telemetry.room_title_status = observedStatus;
+                  telemetry.room_title_observed_after_navigation_ms = observedAt;
+                }
+                if (
+                  telemetry.app_shell_marker_status !== "PENDING" &&
+                  telemetry.room_title_status !== "PENDING"
+                ) {
+                  host.__aiCouncilStartupTelemetryObserver?.disconnect();
+                  host.__aiCouncilStartupTelemetryObserver = null;
+                }
+              };
+
+              captureVisibleMilestones("PRESENT_AT_OBSERVER_START");
+              if (
+                telemetry.app_shell_marker_status === "PENDING" ||
+                telemetry.room_title_status === "PENDING"
+              ) {
+                const observer = new host.MutationObserver(() => {
+                  captureVisibleMilestones("OBSERVED_AFTER_OBSERVER");
+                });
+                host.__aiCouncilStartupTelemetryObserver = observer;
+                observer.observe(doc.documentElement, {
+                  childList: true,
+                  subtree: true,
+                  characterData: true
+                });
+              }
+
+              if (telemetry.first_contentful_paint_ms === null && host.PerformanceObserver) {
+                try {
+                  const paintObserver = new host.PerformanceObserver((list) => {
+                    for (const entry of list.getEntries()) {
+                      if (
+                        entry.name === "first-contentful-paint" &&
+                        telemetry.first_contentful_paint_ms === null
+                      ) {
+                        telemetry.first_contentful_paint_ms = finiteMs(entry.startTime);
+                      }
+                    }
+                    host.__aiCouncilStartupTelemetryPaintObserver?.disconnect();
+                    host.__aiCouncilStartupTelemetryPaintObserver = null;
+                  });
+                  paintObserver.observe({ type: "paint", buffered: true });
+                  host.__aiCouncilStartupTelemetryPaintObserver = paintObserver;
+                } catch (_error) {}
+              }
             }
           } catch (_error) {}
         })();
