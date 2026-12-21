@@ -202,10 +202,10 @@ def test_normal_cloudflare_to_groq_round_emits_and_persists_exact_body_receipt(m
 
 def test_long_cloudflare_result_is_shared_as_a_balanced_verified_free_excerpt(monkeypatch):
     sections = [
-        f"THEME {number} — TECHNICAL ANALYSIS\\n" + (f"theme-{number}-detail " * 520)
+        f"THEME {number} — TECHNICAL ANALYSIS\n" + (f"theme-{number}-detail " * 520)
         for number in range(1, 5)
     ]
-    long_source = "\\n\\n".join(sections)
+    long_source = "\n\n".join(sections)
     calls, by_seat, contexts = _run_round(
         monkeypatch,
         cloudflare_content=long_source,
@@ -228,7 +228,7 @@ def test_long_cloudflare_result_is_shared_as_a_balanced_verified_free_excerpt(mo
     assert receipt["target_prepared_payload_verified"] is True
     assert receipt["handoff_status"] == "BOUNDED_SOURCE_EXCERPT_INCLUDED"
     assert receipt["source_excerpt_sha256"] == hashlib.sha256(
-        groq_context.split("Source output excerpt:\\n", 1)[1].encode()
+        groq_context.split("Source output excerpt:\n", 1)[1].encode()
     ).hexdigest()
 
 
