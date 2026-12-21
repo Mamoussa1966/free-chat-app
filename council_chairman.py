@@ -905,7 +905,7 @@ def _comparison_is_heading_segment(value: Any) -> bool:
 def _comparison_is_numbered_section_heading(value: Any) -> bool:
     """Recognize explicit numbered sections whose heading can scope nearby evidence."""
     text = str(value or "").strip()
-    if not text:
+    if not text or "\\n" in text or "\\r" in text:
         return False
     return bool(re.match(
         r"(?i)^\s{0,3}(?:#{1,6}\s*)?(?:"
