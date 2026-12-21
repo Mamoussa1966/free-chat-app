@@ -89,6 +89,26 @@ def test_first_run_entry_clock_is_preserved_across_streamlit_reruns():
     assert snapshot["first_module_ready_to_app_seconds"] == 0.125
 
 
+def test_legacy_multi_run_metrics_do_not_invent_a_first_entry():
+    session_state = {
+        main._STARTUP_PHASE_METRICS_KEY: {
+            "schema": "ai-council-startup-phase-telemetry/v1",
+            "script_run_count": 2,
+            "phases": {},
+        }
+    }
+    main._startup_phase_begin_run(
+        session_state,
+        "2026-12-21T18:02:00Z",
+        module_ready_monotonic=10.0,
+        run_entry_monotonic=89.0,
+    )
+    snapshot = main._startup_phase_snapshot(session_state)
+    assert snapshot["script_run_count"] == 3
+    assert snapshot["first_script_entry_at_utc"] == ""
+    assert snapshot["first_module_ready_to_app_seconds"] is None
+
+
 def test_startup_telemetry_rejects_unrecognized_phase_and_sanitizes_status():
     session_state = {}
     started = time.perf_counter()

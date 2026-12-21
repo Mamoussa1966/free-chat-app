@@ -10333,7 +10333,7 @@ def _startup_phase_begin_run(
                 "phases": {},
             }
         previous_run_count = int(report.get("script_run_count") or 0)
-        if previous_run_count == 0 or not report.get("first_script_entry_at_utc"):
+        if previous_run_count == 0:
             report["first_script_entry_at_utc"] = str(script_entry_at_utc)
             if module_ready_monotonic is not None and run_entry_monotonic is not None:
                 report["first_module_ready_to_app_seconds"] = round(
