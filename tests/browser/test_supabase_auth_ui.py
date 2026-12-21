@@ -630,6 +630,17 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                 timeout=10_000,
             )
             _open_sidebar(page)
+            # The first room shell is intentionally emitted before the full
+            # saved-history hydration; wait for the authenticated sidebar to
+            # finish rendering instead of treating the early logo as readiness.
+            page.wait_for_function(
+                """(email) => {
+                  const el = document.querySelector('[data-testid="stSidebar"]');
+                  return !!el && el.innerText.includes(email);
+                }""",
+                arg=config["SUPABASE_TEST_USER_A_EMAIL"],
+                timeout=45_000,
+            )
             if config["SUPABASE_TEST_USER_A_EMAIL"] not in page.locator('[data-testid="stSidebar"]').inner_text():
                 raise AssertionError("Encrypted session restoration did not preserve account A.")
 
