@@ -359,7 +359,13 @@ def build_council_chairman_prompt(
             continue
         if str(row.get("request_id") or "").strip() != rid:
             continue
-        if str(row.get("status") or "").strip().upper() != "SUCCESS":
+        source_status = str(row.get("status") or "").strip().upper()
+        partial_source = (
+            source_status == "PARTIAL"
+            and str(row.get("generation_termination_status") or "").strip().upper() == "TRUNCATED"
+            and str(row.get("provider_finish_reason") or "").strip().lower() in {"length", "max_tokens"}
+        )
+        if source_status != "SUCCESS" and not partial_source:
             continue
         participant_stage = str(row.get("participant_stage") or "").strip().upper()
         context_mode = str(row.get("participant_context_mode") or "").strip().upper()
@@ -395,6 +401,7 @@ def build_council_chairman_prompt(
         if not cleaned:
             continue
         candidates.append({
+            "source_status": source_status,
             "seat_key": seat_key,
             "provider": str(row.get("name") or seat_key)[:100],
             "model": str(row.get("executed_model") or row.get("model") or "")[:160],
@@ -410,9 +417,11 @@ def build_council_chairman_prompt(
             "content": cleaned,
         })
 
-    # A council requires distinct participant seats, not repeated responses from one seat.
+    # The Chairman can compare two distinct usable source records. A truncated
+    # source is usable only as PARTIAL and must retain that limitation; it is
+    # never silently promoted to a completed participant answer.
     if len({item["seat_key"] for item in candidates}) < 2:
-        raise ValueError("TWO_DISTINCT_SUCCESSFUL_SEATS_REQUIRED")
+        raise ValueError("TWO_DISTINCT_USABLE_SOURCES_REQUIRED")
 
     candidates = candidates[:MAX_SOURCES]
     source_manifest: list[dict] = []
@@ -425,6 +434,7 @@ def build_council_chairman_prompt(
         links = _safe_source_links(content)
         source_manifest.append({
             "source_id": source_id,
+            "source_status": item["source_status"],
             "provider": item["provider"],
             "seat_key": item["seat_key"],
             "model": item["model"],
@@ -443,6 +453,7 @@ def build_council_chairman_prompt(
         }
         prompt_sources.append({
             "source_id": source_id,
+            "source_status": item["source_status"],
             "provider": item["provider"],
             "model": item["model"],
             "round": item["round"],
@@ -476,7 +487,7 @@ def build_council_chairman_prompt(
     output_template = {
         "domain": "engineering",
         "task_type": "comparative_analysis",
-        "executive_summary": "Concise synthesis of successful single-pass participant answers, with shared-context dependencies stated where relevant.",
+        "executive_summary": "Concise synthesis of available single-pass participant outputs, explicitly distinguishing completed and truncated sources.",
         "assumptions_and_method": "Explain the comparison method and its limitations.",
         "key_findings": [],
         "comparison_matrix": [],
@@ -555,7 +566,9 @@ def build_council_chairman_prompt(
         "them under uncertainties. Do not invent source metadata, citations, quotations or consensus.\n\n"
         "CHAIRMAN ROLE SCOPE OVERRIDE (CRITICAL): You are the Chairman, not a participant. Compare only successful participant responses included in this exact Request's source manifest. Preserve each source ID, provider identity, model identity, response hash and completion status. Do not claim access to any response outside this manifest, and do not infer that every participant saw every other participant's answer. All rules against fabricated facts, citations, measurements and quotations, and all uncertainty/missing-evidence requirements remain in force.\n\n"
         "SINGLE-PASS SHARED CONTEXT (CRITICAL): Each selected participant is called once in the one canonical Round. Participant context may be cumulative in dispatch order: a later participant can receive an earlier completed result, while an earlier participant cannot receive a later result that did not yet exist. Each source entry includes participant_context_mode as a dispatch-mode label; that label alone is NOT proof that a specific peer response was delivered in that participant's prepared request. Treat source responses as separately attributable records, but do not call them independent answers unless actual per-source delivery evidence establishes independence. Do not treat agreement between context-sharing participants as independent corroboration. Compare the actual saved source texts, identify any borrowing or dependency visible in the text or receipts, and independently recompute technical results from the user's supplied data. There is no Stage A, Stage B, peer-review revision or second participant call in this design.\n\n"
-        "SOURCE COMPLETION STATUS (CRITICAL): Each source_manifest entry includes a safe provider_finish_reason. "
+        "SOURCE COMPLETION STATUS (CRITICAL): Each source_manifest entry includes source_status and a safe provider_finish_reason. "
+        "PARTIAL means the application retained a non-empty response stopped by the provider output limit; "
+        "use only text actually present and never describe that source as complete. "
         "STOP, END_TURN or STOP_SEQUENCE means the provider reported normal completion. LENGTH, MAX_TOKENS, "
         "MAX_OUTPUT_TOKENS or MAX_COMPLETION_TOKENS means the response was truncated at an output limit. "
         "For a truncated response, assess only the content actually present, do not treat missing later topics "
