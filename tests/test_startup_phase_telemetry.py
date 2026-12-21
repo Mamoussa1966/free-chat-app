@@ -359,7 +359,7 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     telemetry = shell[telemetry_start:]
 
     assert 'schema: "ai-council-browser-startup-telemetry/v1"' in telemetry
-    assert 'doc.querySelector("#ai-council-main-room-ui-revision")' in telemetry
+    assert """doc.querySelector("span[hidden][aria-hidden='true'][data-revision]")""" in telemetry
     assert 'doc.querySelectorAll("h1")' in telemetry
     assert '"غرفة المجلس"' in telemetry
     assert "page_response_start_ms" in telemetry
