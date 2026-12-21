@@ -27,7 +27,7 @@ from conversation_repository import (
 from supabase_conversation_repository import (
     SUPABASE_CONVERSATION_SCHEMA,
     SUPABASE_CONVERSATION_LIST_PAGE_SIZE,
-    SUPABASE_CONVERSATION_SNAPSHOT_PAGE_SIZE,
+    SUPABASE_CONVERSATION_LOAD_BATCH_SIZE,
     SupabaseConversationRepository,
 )
 
@@ -173,8 +173,13 @@ class RlsFakeSession:
                     continue
                 if requested_owner and requested_owner != f"eq.{owner_id}":
                     continue
-                if requested_id and requested_id != f"eq.{row['conversation_id']}":
-                    continue
+                if requested_id:
+                    if requested_id.startswith("in.(") and requested_id.endswith(")"):
+                        requested_ids = set(requested_id[4:-1].split(","))
+                        if row["conversation_id"] not in requested_ids:
+                            continue
+                    elif requested_id != f"eq.{row['conversation_id']}":
+                        continue
                 visible_rows.append(row)
 
             if params.get("order") == "created_at.asc,conversation_id.asc":
@@ -669,71 +674,94 @@ def test_restore_if_absent_is_idempotent_for_same_owner_existing_snapshot(fake_s
     assert repo.list_ids(OWNER_A) == [original.conversation_id]
 
 
-def test_list_snapshots_reads_all_owner_rows_in_bounded_pages_newest_first(fake_session):
-    from datetime import datetime, timedelta, timezone
 
+
+def test_load_many_uses_one_owner_scoped_get_for_a_bounded_safe_batch(fake_session):
     repo = make_repository(OWNER_A, TOKEN_A, fake_session)
-    fake_session.max_page_size = 3
-    base_time = datetime(2026, 12, 2, tzinfo=timezone.utc)
-    total = 8
-
-    for index in range(total):
-        conversation_id = f"saved-conversation-{index:03d}"
-        record = canonical_record(
-            conversation_id=conversation_id,
-            message_id=f"saved-message-{index:03d}",
-            body=f"saved conversation body {index}",
+    expected = []
+    for index in range(7):
+        snapshot = OwnedConversationSnapshot(
+            OWNER_A,
+            canonical_record(
+                conversation_id=f"batch-conversation-{index:02d}",
+                message_id=f"batch-message-{index:02d}",
+                body=f"batch body {index}",
+            ),
         )
-        encoded = json.dumps(
-            record,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-            allow_nan=False,
-        )
-        created_at = (base_time + timedelta(seconds=index)).isoformat()
-        fake_session.rows[conversation_id] = {
-            "conversation_id": conversation_id,
-            "owner_id": OWNER_A.subject,
-            "schema": SUPABASE_CONVERSATION_SCHEMA,
-            "canonical_record": record,
-            "checksum": hashlib.sha256(encoded.encode("utf-8")).hexdigest(),
-            "created_at": created_at,
-            "updated_at": created_at,
-        }
+        repo.save(snapshot)
+        expected.append(snapshot)
+    fake_session.calls.clear()
 
-    snapshots = repo.list_snapshots(OWNER_A)
+    requested_ids = [item.conversation_id for item in reversed(expected)]
+    loaded = repo.load_many(OWNER_A, requested_ids)
 
-    assert [item.conversation_id for item in snapshots] == [
-        f"saved-conversation-{index:03d}" for index in reversed(range(total))
+    assert [item.conversation_id for item in loaded] == requested_ids
+    assert all(item.owner == OWNER_A for item in loaded)
+    get_calls = [call for call in fake_session.calls if call["method"] == "GET"]
+    assert len(get_calls) == 1
+    assert get_calls[0]["params"]["conversation_id"] == f"in.({','.join(requested_ids)})"
+    assert get_calls[0]["params"]["owner_id"] == f"eq.{OWNER_A.subject}"
+    assert get_calls[0]["params"]["limit"] == str(len(requested_ids))
+
+
+def test_load_many_preserves_unusual_legacy_ids_via_exact_owner_scoped_get(fake_session):
+    repo = make_repository(OWNER_A, TOKEN_A, fake_session)
+    safe = OwnedConversationSnapshot(
+        OWNER_A,
+        canonical_record(conversation_id="safe-conversation-01", message_id="safe-message-01"),
+    )
+    legacy = OwnedConversationSnapshot(
+        OWNER_A,
+        canonical_record(conversation_id="legacy,conversation(with-specials)", message_id="legacy-message"),
+    )
+    repo.save(safe)
+    repo.save(legacy)
+    fake_session.calls.clear()
+
+    loaded = repo.load_many(OWNER_A, [legacy.conversation_id, safe.conversation_id])
+
+    assert [item.conversation_id for item in loaded] == [
+        legacy.conversation_id,
+        safe.conversation_id,
     ]
-    assert all(item.owner == OWNER_A for item in snapshots)
-    assert all(item.canonical_record["messages"][0]["content"].startswith("saved conversation body") for item in snapshots)
+    get_calls = [call for call in fake_session.calls if call["method"] == "GET"]
+    assert len(get_calls) == 2
+    assert any(call["params"].get("conversation_id") == f"in.({safe.conversation_id})" for call in get_calls)
+    assert any(call["params"].get("conversation_id") == f"eq.{legacy.conversation_id}" for call in get_calls)
 
-    pages = [
-        call for call in fake_session.calls
-        if (
-            call["method"] == "GET"
-            and call["params"].get("select")
-            == "conversation_id,owner_id,schema,canonical_record,checksum,created_at"
+
+def test_load_many_confirms_rows_omitted_by_a_server_page_cap(fake_session):
+    repo = make_repository(OWNER_A, TOKEN_A, fake_session)
+    snapshots = []
+    for index in range(3):
+        snapshot = OwnedConversationSnapshot(
+            OWNER_A,
+            canonical_record(
+                conversation_id=f"cap-conversation-{index}",
+                message_id=f"cap-message-{index}",
+            ),
         )
-    ]
-    assert [page["params"]["offset"] for page in pages] == ["0", "3", "6", "8"]
-    assert all(page["params"]["limit"] == str(SUPABASE_CONVERSATION_SNAPSHOT_PAGE_SIZE) for page in pages)
-    assert all(page["params"]["owner_id"] == f"eq.{OWNER_A.subject}" for page in pages)
-    assert all(page["timeout"] == 10.0 for page in pages)
+        repo.save(snapshot)
+        snapshots.append(snapshot)
+    fake_session.calls.clear()
+    fake_session.max_page_size = 1
+
+    loaded = repo.load_many(OWNER_A, [item.conversation_id for item in snapshots])
+
+    assert [item.conversation_id for item in loaded] == [item.conversation_id for item in snapshots]
+    get_calls = [call for call in fake_session.calls if call["method"] == "GET"]
+    assert len(get_calls) == 3
+    assert get_calls[0]["params"]["conversation_id"].startswith("in.(")
+    assert all(call["params"]["owner_id"] == f"eq.{OWNER_A.subject}" for call in get_calls)
 
 
-def test_list_snapshots_remains_owner_bound_and_fails_closed_on_checksum_corruption(fake_session):
-    repo_a = make_repository(OWNER_A, TOKEN_A, fake_session)
-    repo_b = make_repository(OWNER_B, TOKEN_B, fake_session)
-    snapshot = OwnedConversationSnapshot(OWNER_A, canonical_record())
-    repo_a.save(snapshot)
-
-    assert repo_b.list_snapshots(OWNER_B) == []
-    with pytest.raises(ConversationOwnershipError):
-        repo_a.list_snapshots(OWNER_B)
-
-    fake_session.rows[snapshot.conversation_id]["canonical_record"]["messages"][0]["content"] = "tampered"
-    with pytest.raises(ConversationRepositoryError, match="checksum"):
-        repo_a.list_snapshots(OWNER_A)
+def test_load_many_rejects_duplicate_or_oversized_batches(fake_session):
+    repo = make_repository(OWNER_A, TOKEN_A, fake_session)
+    with pytest.raises(ConversationRepositoryError, match="duplicate"):
+        repo.load_many(OWNER_A, ["conversation-1", "conversation-1"])
+    with pytest.raises(ValueError, match="bounded"):
+        repo.load_many(
+            OWNER_A,
+            [f"conversation-{index}" for index in range(SUPABASE_CONVERSATION_LOAD_BATCH_SIZE + 1)],
+        )
+    assert fake_session.calls == []

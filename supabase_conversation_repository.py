@@ -32,9 +32,8 @@ _TABLE = "council_conversations"
 # A page size, not a total-history ceiling. PostgREST rows are fetched until
 # the final short page so account history can grow without an application cap.
 SUPABASE_CONVERSATION_LIST_PAGE_SIZE = 250
-# Full canonical rows are larger than ID-only pages. Keep snapshot response
-# payloads bounded while replacing one-network-round-trip-per-conversation.
-SUPABASE_CONVERSATION_SNAPSHOT_PAGE_SIZE = 10
+# Keep canonical GET batches bounded while avoiding serial per-conversation requests.
+SUPABASE_CONVERSATION_LOAD_BATCH_SIZE = 10
 _IMMUTABLE_FIELDS = {
     "messages": (
         "message_id",
@@ -470,50 +469,76 @@ class SupabaseConversationRepository:
             raise ConversationRepositoryError("Supabase returned duplicate conversation IDs")
         return result
 
-    def list_snapshots(self, owner: AccountIdentity) -> list[OwnedConversationSnapshot]:
-        """Fetch every visible owner snapshot in bounded pages and validate each row.
+    def load_many(
+        self,
+        owner: AccountIdentity,
+        conversation_ids: list[str],
+    ) -> list[OwnedConversationSnapshot]:
+        """Load a bounded batch of owner-scoped snapshots with checksum validation.
 
-        Stable creation-time ordering keeps offset pagination deterministic while
-        concurrent new conversations are appended. The returned order is newest
-        first, matching list_ids(limit=None). RLS, owner binding and canonical
-        SHA-256 checksums are enforced for every full row before it is returned.
+        Current application IDs are simple UUID hex strings. Unusual legacy IDs
+        use the existing exact-ID GET path rather than entering a PostgREST filter.
+        Missing IDs are confirmed through exact-ID reads so server row caps or
+        concurrent deletion cannot silently hide a still-visible conversation.
         """
         self._assert_owner(owner)
-        result: list[OwnedConversationSnapshot] = []
-        seen: set[str] = set()
-        offset = 0
-        page_size = SUPABASE_CONVERSATION_SNAPSHOT_PAGE_SIZE
-        while True:
+        if not isinstance(conversation_ids, list):
+            raise ValueError("conversation_ids must be a list")
+        if len(conversation_ids) > SUPABASE_CONVERSATION_LOAD_BATCH_SIZE:
+            raise ValueError("conversation_ids exceeds the bounded snapshot batch size")
+        normalized: list[str] = []
+        for conversation_id in conversation_ids:
+            if (
+                not isinstance(conversation_id, str)
+                or not conversation_id
+                or conversation_id != conversation_id.strip()
+                or len(conversation_id) > 1024
+                or any(ord(char) < 32 or ord(char) == 127 for char in conversation_id)
+            ):
+                raise ValueError("conversation_ids contains an invalid identifier")
+            normalized.append(conversation_id)
+        if len(normalized) != len(set(normalized)):
+            raise ConversationRepositoryError("Supabase snapshot batch contains duplicate conversation IDs")
+        if not normalized:
+            return []
+
+        safe_ids = [
+            value for value in normalized
+            if len(value) <= 128
+            and value.isascii()
+            and all(char.isalnum() or char in "-_" for char in value)
+        ]
+        safe_id_set = set(safe_ids)
+        snapshots_by_id: dict[str, OwnedConversationSnapshot] = {}
+
+        if safe_ids:
             rows = self._request(
                 "GET",
                 _TABLE,
                 params={
-                    "select": "conversation_id,owner_id,schema,canonical_record,checksum,created_at",
+                    "select": "conversation_id,owner_id,schema,canonical_record,checksum",
                     "owner_id": f"eq.{self._owner_id}",
-                    "order": "created_at.asc,conversation_id.asc",
-                    "limit": str(page_size),
-                    "offset": str(offset),
+                    "conversation_id": f"in.({','.join(safe_ids)})",
+                    "limit": str(len(safe_ids)),
                 },
             )
-            if not isinstance(rows, list) or len(rows) > page_size:
+            if not isinstance(rows, list) or len(rows) > len(safe_ids):
                 raise ConversationRepositoryError(
-                    "Supabase returned an invalid paginated conversation snapshot list"
+                    "Supabase returned an invalid batched conversation snapshot list"
                 )
-            page: list[OwnedConversationSnapshot] = []
             for row in rows:
                 if not isinstance(row, dict):
                     raise ConversationRepositoryError(
-                        "Supabase returned an invalid conversation snapshot row"
+                        "Supabase returned an invalid batched conversation snapshot row"
                     )
                 conversation_id = row.get("conversation_id")
-                if not isinstance(conversation_id, str) or not conversation_id.strip():
+                if not isinstance(conversation_id, str) or conversation_id not in safe_id_set:
                     raise ConversationRepositoryError(
-                        "Supabase returned an invalid conversation ID"
+                        "Supabase returned a conversation outside the requested owner-scoped batch"
                     )
-                if conversation_id in seen:
-                    # Prevent duplicate history and an infinite loop if a proxy ignores offset.
+                if conversation_id in snapshots_by_id:
                     raise ConversationRepositoryError(
-                        "Supabase conversation snapshot pagination did not advance"
+                        "Supabase returned duplicate conversation snapshots"
                     )
                 snapshot = self._snapshot_from_row(
                     row,
@@ -523,15 +548,26 @@ class SupabaseConversationRepository:
                     raise ConversationRepositoryError(
                         "Supabase returned a conversation outside the authenticated owner"
                     )
-                seen.add(conversation_id)
-                page.append(snapshot)
-            result.extend(page)
-            if not rows:
-                # A server-level max-rows setting may clamp pages below page_size.
-                # Only an empty page proves the end of an unbounded history scan.
-                break
-            offset += len(rows)
-        return list(reversed(result))
+                snapshots_by_id[conversation_id] = snapshot
+
+        # Confirm any item omitted by the compound query through the existing
+        # exact-ID path. This preserves missing-row and server-row-cap semantics.
+        for conversation_id in normalized:
+            if conversation_id not in snapshots_by_id:
+                snapshot = self.load(owner, conversation_id)
+                if snapshot is not None:
+                    if snapshot.owner != owner:
+                        raise ConversationRepositoryError(
+                            "Supabase returned a conversation outside the authenticated owner"
+                        )
+                    snapshots_by_id[conversation_id] = snapshot
+
+        return [
+            snapshots_by_id[conversation_id]
+            for conversation_id in normalized
+            if conversation_id in snapshots_by_id
+        ]
+
 
     def restore_if_absent(self, snapshot: OwnedConversationSnapshot) -> bool:
         """Atomically insert a restored snapshot only when its ID is still absent.

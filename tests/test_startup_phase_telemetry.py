@@ -270,21 +270,28 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
     assert stale_metrics != copied_identity["startup_phase_metrics"]
 
 
-def test_saved_history_startup_uses_bounded_validated_snapshot_pages(monkeypatch):
-    """The startup hydrator must not return to one GET per saved conversation."""
+
+def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(monkeypatch):
+    """The startup hydrator uses bounded owner-scoped batches, not per-ID GETs."""
     owner = main.AccountIdentity(
         "https://council-test.supabase.co/auth/v1",
         "00000000-0000-0000-0000-00000000000a",
     )
-    record = {
-        "conversation_id": "saved-conversation-1",
-        "canonical_store_contract": "V26_3_CANONICAL_CONVERSATION_STORE",
-        "session_id": "saved-session-1",
-        "messages": [],
-        "requests": [],
-        "rounds": [],
+    conversation_ids = [f"saved-conversation-{index:02d}" for index in range(21)]
+    snapshots = {
+        conversation_id: main.OwnedConversationSnapshot(
+            owner,
+            {
+                "conversation_id": conversation_id,
+                "canonical_store_contract": "V26_3_CANONICAL_CONVERSATION_STORE",
+                "session_id": f"saved-session-{conversation_id}",
+                "messages": [],
+                "requests": [],
+                "rounds": [],
+            },
+        )
+        for conversation_id in conversation_ids
     }
-    snapshot = main.OwnedConversationSnapshot(owner, record)
 
     class _SessionState(dict):
         __getattr__ = dict.__getitem__
@@ -294,12 +301,19 @@ def test_saved_history_startup_uses_bounded_validated_snapshot_pages(monkeypatch
 
     class _Repository:
         def __init__(self):
-            self.list_snapshots_calls = 0
+            self.list_ids_calls = 0
+            self.batches = []
 
-        def list_snapshots(self, requested_owner):
+        def list_ids(self, requested_owner, *, limit):
             assert requested_owner == owner
-            self.list_snapshots_calls += 1
-            return [snapshot]
+            assert limit is None
+            self.list_ids_calls += 1
+            return conversation_ids
+
+        def load_many(self, requested_owner, requested_ids):
+            assert requested_owner == owner
+            self.batches.append(list(requested_ids))
+            return [snapshots[item] for item in requested_ids]
 
         def load(self, *_args, **_kwargs):
             raise AssertionError("startup must not issue one repository.load() per conversation")
@@ -322,7 +336,8 @@ def test_saved_history_startup_uses_bounded_validated_snapshot_pages(monkeypatch
 
     main._supabase_load_saved_chats()
 
-    assert repository.list_snapshots_calls == 1
-    assert fake_streamlit.session_state["chats"][0]["conversation_id"] == snapshot.conversation_id
-    assert fake_streamlit.session_state["active_chat_id"] == snapshot.conversation_id
+    assert repository.list_ids_calls == 1
+    assert [len(batch) for batch in repository.batches] == [10, 10, 1]
+    assert [chat["conversation_id"] for chat in fake_streamlit.session_state["chats"]] == conversation_ids
+    assert fake_streamlit.session_state["active_chat_id"] == conversation_ids[0]
     assert fake_streamlit.session_state["_supabase_history_loaded_subject"] == owner.subject
