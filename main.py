@@ -10533,15 +10533,33 @@ def run_app() -> None:
     init_state_started = time.perf_counter()
     _init_state()
     _startup_phase_record(st.session_state, "session_state_initialization", init_state_started)
-    saved_chat_load_started = time.perf_counter()
-    _supabase_load_saved_chats()
-    _startup_phase_record(st.session_state, "saved_conversation_load", saved_chat_load_started)
-    # HOTFIX123: the Bridge/Security claim is only shown as deployable after the
-    # frozen multi-layer release identity matches the runtime modules. A mismatch
-    # is surfaced; the app never silently rewrites the identity.
+    # HOTFIX123 remains a hard gate before any Council UI is rendered. This
+    # security/release assertion is intentionally not deferred or weakened.
     release_identity_started = time.perf_counter()
     release_identity = assert_deployed_release_identity()
     _startup_phase_record(st.session_state, "release_identity_assertion", release_identity_started, status="PASS" if release_identity.get("gate") == "PASS" else "FAIL")
+
+    # Emit the room's first visible shell before loading the complete saved
+    # history. The history load remains owner-scoped and fully validated, but
+    # it no longer blocks the first title/render call.
+    room_shell_started = time.perf_counter()
+    _render_main_room_shell()
+    _startup_phase_record(st.session_state, "room_shell_render", room_shell_started)
+    with st.container(key="council-room-intro"):
+        st.markdown(
+            '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>',
+            unsafe_allow_html=True,
+        )
+        st.title("غرفة المجلس")
+        _startup_phase_record(st.session_state, "first_room_shell_to_title", run_app_started_monotonic, status="RENDER_CALL_EMITTED", origin_monotonic=run_app_started_monotonic)
+        st.caption("اختر أعضاء المجلس، اكتب رسالتك، ثم أرسلها إلى النماذج التي تحددها.")
+    history_loading_placeholder = st.empty()
+    history_loading_placeholder.caption("جارٍ تحميل سجل المحادثات المحفوظة...")
+
+    saved_chat_load_started = time.perf_counter()
+    _supabase_load_saved_chats()
+    _startup_phase_record(st.session_state, "saved_conversation_load", saved_chat_load_started)
+    history_loading_placeholder.empty()
     provider_config_started = time.perf_counter()
     credentials = capture_credentials()
     model_candidates = capture_model_candidates()
@@ -10579,17 +10597,6 @@ def run_app() -> None:
         "remote_persisted": remote_persisted,
         "storage_enabled": storage_enabled,
     }
-    room_shell_started = time.perf_counter()
-    _render_main_room_shell()
-    _startup_phase_record(st.session_state, "room_shell_render", room_shell_started)
-    with st.container(key="council-room-intro"):
-        st.markdown(
-            '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>',
-            unsafe_allow_html=True,
-        )
-        st.title("غرفة المجلس")
-        _startup_phase_record(st.session_state, "first_room_shell_to_title", run_app_started_monotonic, status="RENDER_CALL_EMITTED", origin_monotonic=run_app_started_monotonic)
-        st.caption("اختر أعضاء المجلس، اكتب رسالتك، ثم أرسلها إلى النماذج التي تحددها.")
     if (
         str(st.session_state.get("_new_chat_notice_id") or "")
         == str(chat.get("id") or "")

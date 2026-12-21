@@ -154,9 +154,14 @@ def test_security_and_session_gates_remain_fail_closed_and_in_order():
     run_app = main_source[main_source.index("def run_app() -> None:"):]
 
     assert run_app.index("auth_gate = ensure_supabase_auth(st)") < run_app.index("_init_state()")
-    assert run_app.index("_init_state()") < run_app.index("_supabase_load_saved_chats()")
-    assert run_app.index("_supabase_load_saved_chats()") < run_app.index("assert_deployed_release_identity()")
+    assert run_app.index("_init_state()") < run_app.index("assert_deployed_release_identity()")
     assert run_app.index("assert_deployed_release_identity()") < run_app.index('_render_main_room_shell()')
+    assert run_app.index('_render_main_room_shell()') < run_app.index('st.title("غرفة المجلس")')
+    assert run_app.index('st.title("غرفة المجلس")') < run_app.index("_supabase_load_saved_chats()")
+    assert run_app.index("_supabase_load_saved_chats()") < run_app.index("_render_sidebar(")
+    assert run_app.index("_supabase_load_saved_chats()") < run_app.index("_active_chat()")
+    assert 'history_loading_placeholder.caption("جارٍ تحميل سجل المحادثات المحفوظة...")' in run_app
+    assert "history_loading_placeholder.empty()" in run_app
 
     assert "if not recovery_component_ok:\n        return False" in auth_source
     assert "if not recovery_checked:\n        st.info(" in auth_source
