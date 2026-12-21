@@ -1132,11 +1132,60 @@ def _render_password_recovery(st: Any) -> None:
         st.rerun()
 
 
+
+_STARTUP_PHASE_METRICS_KEY = "_ai_council_startup_phase_metrics"
+_RECOVERY_READINESS_WAIT_KEY = "_ai_council_recovery_readiness_wait"
+
+def _record_startup_phase(st: Any, phase: str, started_monotonic: float, status: str) -> None:
+    """Append safe timings to the shared startup report without touching Auth decisions."""
+    allowed_phases = {
+        "supabase_auth_configuration", "supabase_recovery_listener",
+        "supabase_recovery_readiness_wait", "supabase_github_callback_listener",
+        "supabase_browser_session_bridge", "supabase_saved_session_revalidation",
+        "supabase_turnstile_mount",
+    }
+    allowed_statuses = {
+        "DISABLED", "ENABLED", "INVALID_CONFIG", "READY", "WAITING",
+        "MOUNT_ERROR", "RETURNED", "NO_RESULT", "SESSION_VALID",
+        "SESSION_REJECTED", "TOKEN_READY", "LOGIN_REQUIRED", "UNAVAILABLE",
+        "EMPTY", "REFRESHED", "ERROR",
+    }
+    if phase not in allowed_phases:
+        return
+    safe_status = status if status in allowed_statuses else "ERROR"
+    try:
+        finished = time.perf_counter()
+        duration = round(max(0.0, finished - float(started_monotonic)), 4)
+        report = st.session_state.get(_STARTUP_PHASE_METRICS_KEY)
+        if not isinstance(report, dict) or report.get("schema") != "ai-council-startup-phase-telemetry/v1":
+            report = {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
+        phases = report.get("phases")
+        if not isinstance(phases, dict):
+            phases = {}
+        item = phases.get(phase)
+        if not isinstance(item, dict):
+            item = {"attempts": 0, "total_duration_seconds": 0.0, "max_duration_seconds": 0.0}
+        item["attempts"] = int(item.get("attempts") or 0) + 1
+        item["total_duration_seconds"] = round(float(item.get("total_duration_seconds") or 0.0) + duration, 4)
+        item["max_duration_seconds"] = round(max(float(item.get("max_duration_seconds") or 0.0), duration), 4)
+        item["last_duration_seconds"] = duration
+        item["last_status"] = safe_status
+        phases[phase] = item
+        report["phases"] = phases
+        st.session_state[_STARTUP_PHASE_METRICS_KEY] = report
+    except Exception:
+        # Startup diagnostics are strictly observational and must never block Auth.
+        return
+
+
 def ensure_supabase_auth(st: Any) -> bool | None:
     """Gate the app when enabled; None means Supabase Auth is not configured."""
+    config_started = time.perf_counter()
     url, key, enabled = get_supabase_config(st)
     if not enabled:
+        _record_startup_phase(st, "supabase_auth_configuration", config_started, "DISABLED")
         return None
+    _record_startup_phase(st, "supabase_auth_configuration", config_started, "ENABLED" if url and key else "INVALID_CONFIG")
     if not url or not key:
         st.error(
             "تم تفعيل SUPABASE_AUTH_ENABLED لكن SUPABASE_URL أو "
@@ -1151,10 +1200,25 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         return False
 
     cipher, cipher_status = _session_fernet(st)
+    recovery_listener_started = time.perf_counter()
     recovery_payload, recovery_checked, recovery_component_ok = _render_recovery_callback_component(st)
+    _record_startup_phase(st, "supabase_recovery_listener", recovery_listener_started, "MOUNT_ERROR" if not recovery_component_ok else "READY" if recovery_checked else "WAITING")
+    wait_state = st.session_state.get(_RECOVERY_READINESS_WAIT_KEY)
+    if recovery_component_ok and not recovery_checked:
+        if not isinstance(wait_state, dict) or int(wait_state.get("process_id") or 0) != os.getpid():
+            st.session_state[_RECOVERY_READINESS_WAIT_KEY] = {"process_id": os.getpid(), "started_monotonic": time.perf_counter()}
+    elif recovery_checked and isinstance(wait_state, dict) and int(wait_state.get("process_id") or 0) == os.getpid():
+        try:
+            wait_started = float(wait_state.get("started_monotonic"))
+            _record_startup_phase(st, "supabase_recovery_readiness_wait", wait_started, "READY")
+        except (TypeError, ValueError, OverflowError):
+            _record_startup_phase(st, "supabase_recovery_readiness_wait", time.perf_counter(), "ERROR")
+        st.session_state.pop(_RECOVERY_READINESS_WAIT_KEY, None)
+    github_listener_started = time.perf_counter()
     github_link_payload, github_link_checked, github_link_component_ok = (
         _render_github_link_callback_component(st)
     )
+    _record_startup_phase(st, "supabase_github_callback_listener", github_listener_started, "MOUNT_ERROR" if not github_link_component_ok else "READY" if github_link_checked else "WAITING")
     if github_link_payload is not None:
         # Keep the one-time code only in server-side Streamlit state while the
         # encrypted browser envelope restores the matching original session.
@@ -1197,7 +1261,13 @@ def ensure_supabase_auth(st: Any) -> bool | None:
 
     # Mount the legacy localStorage bridge only after the v2 page-level
     # callback listener has confirmed that it inspected the current URL.
+    browser_bridge_started = time.perf_counter()
     browser_result = _render_browser_session_bridge(st)
+    browser_bridge_status = "NO_RESULT"
+    if isinstance(browser_result, dict):
+        raw_browser_status = str(browser_result.get("status") or "").lower()
+        browser_bridge_status = "UNAVAILABLE" if raw_browser_status == "unavailable" else "EMPTY" if raw_browser_status == "empty" else "RETURNED"
+    _record_startup_phase(st, "supabase_browser_session_bridge", browser_bridge_started, browser_bridge_status)
     if cipher_status != "READY":
         st.warning(
             "استعادة الدخول عند فتح اتصال جديد غير مفعّلة بعد. أضف سر "
@@ -1237,9 +1307,11 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         return False
 
     if isinstance(stored, dict):
+        session_restore_started = time.perf_counter()
         try:
             session = client.restore_or_refresh(stored)
         except SupabaseAuthError:
+            _record_startup_phase(st, "supabase_saved_session_revalidation", session_restore_started, "SESSION_REJECTED")
             _clear_session_data(st.session_state)
             _schedule_browser_clear(st)
             st.session_state[_AUTH_NOTICE_KEY] = (
@@ -1248,6 +1320,8 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             st.rerun()
             return False
         else:
+            session_status = "REFRESHED" if session.to_state() != stored else "SESSION_VALID"
+            _record_startup_phase(st, "supabase_saved_session_revalidation", session_restore_started, session_status)
             refreshed_state = session.to_state()
             needs_browser_update = refreshed_state != stored
             _activate_session(st, session)
@@ -1278,7 +1352,9 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         st.session_state.pop(_GITHUB_LINK_CALLBACK_PENDING_KEY, None)
         return False
 
+    captcha_started = time.perf_counter()
     captcha_token, captcha_enabled, captcha_status = _render_auth_captcha(st)
+    _record_startup_phase(st, "supabase_turnstile_mount", captcha_started, "TOKEN_READY" if captcha_enabled and captcha_token else "WAITING" if captcha_enabled else "DISABLED")
     _render_auth_captcha_notice(st)
 
     st.title("🔐 تسجيل الدخول إلى مجلس الذكاء الاصطناعي")
