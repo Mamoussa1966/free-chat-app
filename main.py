@@ -649,8 +649,12 @@ class SharedContextBridge:
         if len(body) <= limit:
             return body
 
+        # Match both conventional numbered headings and headings embedded after
+        # provider-generated separators. Avoid line-anchored whitespace matching:
+        # some provider adapters normalize line boundaries before preserving text.
         heading_pattern = re.compile(
-            r"(?im)^\s*(?:#{1,6}\s*)?(?:THEME\s*[1-4]\b|(?:المحور|الموضوع)\s*[1-4١٢٣٤])"
+            r"(?i)(?:\bTHEME[ \t]*[1-4][ \t]*(?:[—–-]|:)|"
+            r"(?:المحور|الموضوع)[ \t]*[1-4١٢٣٤][ \t]*(?:[—–-]|:))"
         )
         headings = list(heading_pattern.finditer(body))
         if len(headings) >= 2 and limit >= len(headings) * 120:
