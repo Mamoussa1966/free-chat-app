@@ -277,7 +277,7 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
         "https://council-test.supabase.co/auth/v1",
         "00000000-0000-0000-0000-00000000000a",
     )
-    conversation_ids = [f"saved-conversation-{index:02d}" for index in range(21)]
+    conversation_ids = [f"saved-conversation-{index:02d}" for index in range(51)]
     snapshots = {
         conversation_id: main.OwnedConversationSnapshot(
             owner,
@@ -337,7 +337,12 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
     main._supabase_load_saved_chats()
 
     assert repository.list_ids_calls == 1
-    assert [len(batch) for batch in repository.batches] == [10, 10, 1]
+    assert [len(batch) for batch in repository.batches] == [25, 25, 1]
+    metrics = main._startup_phase_snapshot(fake_streamlit.session_state)
+    assert metrics["phases"]["saved_history_id_listing"]["attempts"] == 1
+    assert metrics["phases"]["saved_history_snapshot_batch_load"]["attempts"] == 3
+    assert metrics["phases"]["saved_history_chat_hydration"]["attempts"] == 3
+    assert metrics["phases"]["saved_history_session_merge"]["attempts"] == 1
     assert [chat["conversation_id"] for chat in fake_streamlit.session_state["chats"]] == conversation_ids
     assert fake_streamlit.session_state["active_chat_id"] == conversation_ids[0]
     assert fake_streamlit.session_state["_supabase_history_loaded_subject"] == owner.subject

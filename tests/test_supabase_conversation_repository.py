@@ -679,7 +679,7 @@ def test_restore_if_absent_is_idempotent_for_same_owner_existing_snapshot(fake_s
 def test_load_many_uses_one_owner_scoped_get_for_a_bounded_safe_batch(fake_session):
     repo = make_repository(OWNER_A, TOKEN_A, fake_session)
     expected = []
-    for index in range(7):
+    for index in range(SUPABASE_CONVERSATION_LOAD_BATCH_SIZE):
         snapshot = OwnedConversationSnapshot(
             OWNER_A,
             canonical_record(
@@ -697,6 +697,7 @@ def test_load_many_uses_one_owner_scoped_get_for_a_bounded_safe_batch(fake_sessi
 
     assert [item.conversation_id for item in loaded] == requested_ids
     assert all(item.owner == OWNER_A for item in loaded)
+    assert len(requested_ids) == SUPABASE_CONVERSATION_LOAD_BATCH_SIZE
     get_calls = [call for call in fake_session.calls if call["method"] == "GET"]
     assert len(get_calls) == 1
     assert get_calls[0]["params"]["conversation_id"] == f"in.({','.join(requested_ids)})"

@@ -9678,14 +9678,23 @@ def _supabase_load_saved_chats() -> None:
     ):
         return
     try:
+        id_listing_started = time.perf_counter()
         conversation_ids = repository.list_ids(owner, limit=None)
+        _startup_phase_record(st.session_state, "saved_history_id_listing", id_listing_started)
         restored = []
         # Load full canonical rows in bounded batches, avoiding serial N+1 GETs.
         # This also keeps temporary snapshot memory bounded to one batch.
         for start in range(0, len(conversation_ids), SUPABASE_CONVERSATION_LOAD_BATCH_SIZE):
             batch_ids = conversation_ids[start:start + SUPABASE_CONVERSATION_LOAD_BATCH_SIZE]
+            batch_load_started = time.perf_counter()
             snapshots = repository.load_many(owner, batch_ids)
+            _startup_phase_record(
+                st.session_state,
+                "saved_history_snapshot_batch_load",
+                batch_load_started,
+            )
             snapshots_by_id = {snapshot.conversation_id: snapshot for snapshot in snapshots}
+            chat_hydration_started = time.perf_counter()
             for conversation_id in batch_ids:
                 snapshot = snapshots_by_id.get(conversation_id)
                 if snapshot is None or snapshot.owner != owner:
@@ -9715,6 +9724,11 @@ def _supabase_load_saved_chats() -> None:
                 hydrate_chat_identity(chat, st.session_state)
                 snapshot_chat_identity(chat, st.session_state)
                 restored.append(chat)
+            _startup_phase_record(
+                st.session_state,
+                "saved_history_chat_hydration",
+                chat_hydration_started,
+            )
     except Exception:
         st.session_state["_supabase_last_storage_error"] = (
             "تعذر تحميل بعض المحادثات المحفوظة من Supabase. لم تُعرض بيانات غير مؤكدة."
@@ -9723,6 +9737,7 @@ def _supabase_load_saved_chats() -> None:
         st.session_state["_supabase_history_loaded_revision"] = SAVED_HISTORY_LOAD_REVISION
         return
 
+    session_merge_started = time.perf_counter()
     local_chats = st.session_state.get("chats", [])
     merged_chats, selected_chat_id = _merge_owner_history_with_session_chats(
         restored,
@@ -9738,6 +9753,11 @@ def _supabase_load_saved_chats() -> None:
     st.session_state["_supabase_history_loaded_subject"] = owner.subject
     st.session_state["_supabase_history_loaded_revision"] = SAVED_HISTORY_LOAD_REVISION
     st.session_state.pop("_supabase_last_storage_error", None)
+    _startup_phase_record(
+        st.session_state,
+        "saved_history_session_merge",
+        session_merge_started,
+    )
 
 
 def _backup_chat_from_owned_snapshot(snapshot) -> dict:
@@ -10263,6 +10283,8 @@ _STARTUP_PHASE_NAMES = frozenset({
     "public_runtime_probe_dispatch", "global_shell_policy", "supabase_auth_gate",
     "runtime_attestation_match", "runtime_attestation_rebuild",
     "session_state_initialization", "saved_conversation_load",
+    "saved_history_id_listing", "saved_history_snapshot_batch_load",
+    "saved_history_chat_hydration", "saved_history_session_merge",
     "release_identity_assertion", "provider_config_capture", "sidebar_render",
     "active_conversation_hydration", "canonical_reconciliation",
     "room_shell_render", "first_room_shell_to_title", "normal_room_script_completion", "supabase_auth_configuration",
