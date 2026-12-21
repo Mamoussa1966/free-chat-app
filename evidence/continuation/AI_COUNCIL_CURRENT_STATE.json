@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-21",
-  "snapshot_version": "2026-12-21.3",
+  "snapshot_version": "2026-12-21.4",
   "purpose": "PR #399 is merged at Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41. Exact-head and all post-merge CI/regression, bridge, mobile, voice and isolated-RLS checks pass. The exact-SHA anonymous hosted Runtime Identity workflow has completed with TimeoutError after 19 attempts; /healthz returned HTTP 200/ok, but hosted SHA and source-bundle identity remain NOT_PROVEN. This is an anonymous observer limitation, not proof of a wrong SHA. One owner-authenticated read-only in-app runtime identity report is needed. After identity PASS, one live single-pass Request remains: Cloudflare+Groq participants, Gemini Chairman-only. The former four-case Request bae053... and Request 419e... must not be replayed. HOTFIX164.15 strict-Bridge release-publication remains separately skipped pending genuine live two-message evidence. Strict $0, G9 CLOSED and PUBLIC BETA GO unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -3568,7 +3568,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7898378064,
+  "latest_issue_comment_id": 7899659786,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5263,7 +5263,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7898378064",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -7027,8 +7027,8 @@
   },
   "latest_issue_79_comment_before_snapshot": 7854021954,
   "latest_evidence_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
-  "latest_governance_issue_comment_id": 7792486080,
-  "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
+  "latest_governance_issue_comment_id": 7899659786,
+  "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786",
   "weekly_roadmap_report": {
     "status": "CREATED_AND_ARCHIVED",
     "review_date": "2026-12-17",
@@ -7335,7 +7335,7 @@
   "latest_groq_runtime_report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
   "latest_groq_runtime_report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
   "latest_runtime_identity_probe_status": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
-  "snapshot_updated_at_utc": "2026-12-18T22:21:30Z",
+  "snapshot_updated_at_utc": "2026-12-21T02:29:20Z",
   "latest_groq_runtime_issue_79_comment_id": 7794108659,
   "latest_groq_runtime_baseline_update_commit": "fe7e64167ca370638e3c948ba830e07bd1eec3d1",
   "latest_baseline_blob_sha_after_groq_runtime_sync": "a04da31b0f37ff8813e9ed438c48a072eee7530d",
@@ -10516,106 +10516,7 @@
   "latest_baseline_blob_sha_after_pr353_issue_sync": "563f8ac34c219cbde71d7560677b46b07ffede6a",
   "latest_protocol_update_commit": "1d0614f31c88b72eff4d61cf4dff309614472ac6",
   "latest_current_state_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
-  "latest_checkpoint": {
-    "date": "2026-12-19",
-    "live_request_id": "9cc8e61708d54364a31d9af29105ab89",
-    "live_round": 1,
-    "live_runtime_sha": "dd508d9a5486db7e245275494820d29f08dd0bf5",
-    "live_runtime_source": "git_rev_parse_HEAD",
-    "live_runtime_match": true,
-    "live_runtime_main_room_ui_revision": "council-main-room-v4-20261216",
-    "live_runtime_source_bundle_complete": true,
-    "live_runtime_source_bundle_sha256": "15e9b04256e049e4df9be447d6beaa7e9dd8fad2b3d7f457aa3ab9bf6ec399ec",
-    "live_runtime_public_probe_module_sha256": "NOT_PRESENT_IN_OWNER_SUPPLIED_JSON",
-    "live_request_outcome": "GEMINI_AND_CLOUDFLARE_SUCCESS; GROQ_CHAIRMAN_PARTIAL; CHAIRMAN_V3_NOT_ACCEPTED",
-    "root_cause": "Parser rejected invalid comparison rows and missing two-source citation claims but still returned them for UI display under PARTIAL status.",
-    "pr_354_number": 354,
-    "pr_354_state": "CLOSED_MERGED",
-    "pr_354_feature_head": "86dbece4665b792e11783f2e5ac731b47e41ac33",
-    "production_branch": "gitops-v0.4-final",
-    "production_head": "399995286f8f990005f32fa78704623ea1727fc2",
-    "pr_354_changes": [
-      "Suppress the entire comparison matrix if any row fails local coverage, relevance or classification validation.",
-      "Filter consensus/disagreement statements with fewer than two distinct issued source IDs or unissued IDs while retaining PARTIAL and its limitation.",
-      "Show a prominent unapproved-draft warning for PARTIAL and explicit matrix-suppression warning.",
-      "Preserve existing READY/PARTIAL criteria; do not equate lexical mention with semantic coverage."
-    ],
-    "pr_head_checks": {
-      "ai_council_ci": {
-        "run_id": 50404560419,
-        "status": "SUCCESS",
-        "passed": 1470,
-        "skipped": 3,
-        "failed": 0
-      },
-      "duplicate_push": {
-        "run_id": 50404537113,
-        "status": "SUCCESS"
-      },
-      "mobile_and_auth": {
-        "run_id": 50404560388,
-        "status": "SUCCESS"
-      },
-      "voice": {
-        "run_id": 50404560383,
-        "status": "SUCCESS"
-      },
-      "isolated_local_supabase_rls": {
-        "run_id": 50404560466,
-        "status": "SUCCESS"
-      },
-      "public_shell_job": {
-        "job_id": 155515276497,
-        "status": "SUCCESS"
-      }
-    },
-    "post_merge_checks": {
-      "ai_council_ci": {
-        "run_id": 50404965590,
-        "status": "SUCCESS",
-        "passed": 1470,
-        "skipped": 3,
-        "failed": 0
-      },
-      "hotfix164_15": {
-        "run_id": 50404965593,
-        "status": "SUCCESS",
-        "publication_subjob": "SKIPPED_BY_NORMAL_GATE"
-      },
-      "hotfix164_16": {
-        "run_id": 50404965549,
-        "status": "SUCCESS"
-      },
-      "mobile": {
-        "run_id": 50404965631,
-        "status": "SUCCESS"
-      },
-      "voice": {
-        "run_id": 50404965725,
-        "status": "SUCCESS"
-      },
-      "supabase_preview": "SUCCESS",
-      "workers_builds": "SUCCESS_BUILD_ONLY",
-      "read_only_production_status": {
-        "run_id": 50405144724,
-        "status": "SUCCESS"
-      },
-      "live_runtime_identity": {
-        "run_id": 50404965562,
-        "job_id": 155516667291,
-        "status": "IN_PROGRESS_AT_CHECKPOINT"
-      }
-    },
-    "next_gate": "Do not submit another live Chairman Request until owner-authenticated in-app Runtime Identity proves exact Production SHA 399995286f8f990005f32fa78704623ea1727fc2, git_rev_parse_HEAD, observed SHA match, source_bundle_complete=true, valid 64-hex source_bundle_sha256 and public_runtime_probe_module_sha256, and current main_room_ui_revision.",
-    "no_provider_inference_by_assistant_or_ci": true,
-    "strict_zero_dollar": true,
-    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
-    "owner_release_decision": "PUBLIC BETA — GO",
-    "evidence_report": "evidence/continuation/20261219-pr354-chairman-partial-fail-closed-and-domain-test.md",
-    "evidence_report_sha256": "6816777a35e1fcac729ec164c9b387be91bcd07f558a5557c6bb71fcca752a9e",
-    "issue_79_comment_id": 7855635716,
-    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855635716"
-  },
+  "latest_checkpoint": "PR #401 merged to Production SHA 01ffee366534a1d46b2b482cf8a22df68d99f65d; Chairman 900s restored; exact-head and post-merge regression/package PASS; hosted Runtime Identity remains pending exact SHA.",
   "latest_merged_relevant_pr": 399,
   "latest_production_head": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
   "latest_pr_number": 399,
@@ -10931,5 +10832,88 @@
     "manual_publish_dispatch": "PROHIBITED_UNTIL_EVIDENCE_COMPLETE",
     "distinct_from_g9": true,
     "issue_79_reference": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7895092212"
+  },
+  "pr401_budget_restoration_20261221": {
+    "status": "CLOSED_MERGED",
+    "pr": 401,
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/401",
+    "reviewed_head": "5d2501b1173f124fd5af5225a5f038eeaf8d0f70",
+    "production_branch": "gitops-v0.4-final",
+    "production_sha": "01ffee366534a1d46b2b482cf8a22df68d99f65d",
+    "merge_method": "squash",
+    "exact_head_ci": {
+      "status": "SUCCESS",
+      "passed": 1570,
+      "skipped": 3,
+      "regression_runs": 2,
+      "release_zip_sha256": "PASS"
+    },
+    "exact_head_integrations": {
+      "mobile": "SUCCESS",
+      "voice": "SUCCESS",
+      "supabase_rls_two_account": "SUCCESS",
+      "supabase_auth_restore_account_switch": "SUCCESS"
+    },
+    "post_merge_checks": {
+      "ai_council_ci": {
+        "status": "SUCCESS",
+        "passed": 1570,
+        "skipped": 3,
+        "regression_runs": 2,
+        "zip_sha256": "PASS"
+      },
+      "mobile": "SUCCESS",
+      "voice": "SUCCESS",
+      "hotfix164_15_validator": "SUCCESS",
+      "hotfix164_15_conditional_publication": "SKIPPED_BY_STRICT_BRIDGE_FINAL_CLOSURE_GATE",
+      "hotfix164_17": "SUCCESS",
+      "hotfix164_16": "IN_PROGRESS_AT_SNAPSHOT",
+      "runtime_identity": {
+        "workflow_run_id": 50714606288,
+        "job_id": 156492751426,
+        "status": "IN_PROGRESS",
+        "required_sha": "01ffee366534a1d46b2b482cf8a22df68d99f65d",
+        "runtime_match": "NOT_PROVEN_AT_SNAPSHOT"
+      }
+    },
+    "restored_budgets": {
+      "gemini_chairman_seconds": 900,
+      "whole_request_seconds": 600,
+      "provider_attempt_default_seconds": 50,
+      "provider_attempt_override_max_seconds": 240,
+      "cloudflare_http_seconds": 180,
+      "per_seat_seconds": 600,
+      "participant_output_default_tokens": 4800,
+      "participant_output_max_tokens": 8192,
+      "cloudflare_output_max_tokens": 8192,
+      "shared_context_chars": 90000,
+      "groq_free_context_chars": 9000,
+      "gemini_structured_output_tokens": 32000,
+      "gemini_thinking": "HIGH"
+    },
+    "shared_handoff_fix": {
+      "path": "Cloudflare Workers AI -> Groq Cloud",
+      "current_request_source_prioritized": true,
+      "balanced_four_theme_excerpt": true,
+      "prepared_body_payload_verified": true,
+      "original_source_and_excerpt_sha256_bound": true,
+      "canonical_trimmed_source_receipt": true,
+      "false_heading_match_and_separator_budget_regressions_fixed": true
+    },
+    "architecture": "SINGLE_PASS_SHARED_RESULTS",
+    "canonical_rounds": 1,
+    "participant_dispatches_per_selected_seat": 1,
+    "chairman_invocations": 1,
+    "strict_zero_dollar": true,
+    "verified_free_only": true,
+    "no_paid_fallback": true,
+    "no_local_engine": true,
+    "assistant_or_ci_provider_inference": false,
+    "production_secrets_billing_permissions_data_mutated": false,
+    "cloudflare_or_supabase_production_config_mutated": false,
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "issue_79_comment_id": 7899659786,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786",
+    "evidence_report": "evidence/continuation/20261221-pr401-budget-restoration-and-handoff.md"
   }
 }

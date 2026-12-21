@@ -13917,3 +13917,51 @@ Machine report (schema `ai-council-live-streamlit-runtime-sha/v2`):
 After this exact identity PASS only, one fresh owner-controlled live acceptance Request remains: Cloudflare Workers AI + Groq Cloud ordinary participants, Gemini Chairman-only, one canonical Round, one dispatch per participant, one Chairman synthesis, both participant SUCCESS, Gemini Chairman SUCCESS, and a Request-scoped source manifest with both participant outputs/hashes. This is the single-pass owner design from PRs #397/#398, not Stage A/B. Do not replay Requests `419e37f853c242598e9ab89bb1dafcba` or `bae053eec5f54b95a96364bdef4f9c54`.
 
 The separate HOTFIX164.15 strict-Bridge release-publication evidence gate remains skipped pending its real two-message live-room evidence; do not manually dispatch or manufacture it. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner PUBLIC BETA — GO and strict $0 remain unchanged.
+
+
+## 2026-12-21 — PR #401 merged: restore Chairman 900-second execution and participant handoff
+
+Owner-authorized PR [#401](https://github.com/Mamoussa1966/free-chat-app/pull/401) restores the finite Council budgets reduced by the preceding single-pass UI change and repairs verified delivery of the current Request's Cloudflare source into the subsequent Groq participant request.
+
+### Exact merge and Production identity
+- Reviewed PR head: `5d2501b1173f124fd5af5225a5f038eeaf8d0f70`.
+- Squash merge SHA: `01ffee366534a1d46b2b482cf8a22df68d99f65d`.
+- Protected Production branch: `gitops-v0.4-final`, verified at `01ffee366534a1d46b2b482cf8a22df68d99f65d`.
+- Required `CI / regression-and-package` succeeded on the exact reviewed PR head. Squash-only ruleset remained active; zero unresolved review threads; no bypass.
+- PR state: CLOSED / MERGED.
+
+### Restored finite budgets
+- Gemini Chairman: **900 seconds (15 minutes)**, with its separate fresh execution window; existing Gemini structured JSON-schema output ceiling 32,000 tokens and HIGH thinking retained.
+- Whole Request default: 600 seconds; prior bounded 2× owner override capped at 600 seconds.
+- Provider attempt default: 50 seconds; prior bounded 2× override capped at 240 seconds.
+- Cloudflare Workers AI HTTP request timeout: 180 seconds.
+- Per-seat cascade budget: 600 seconds.
+- Ordinary participant output: default 4,800 tokens; bounded effective ceiling 8,192.
+- Cloudflare participant output ceiling: 8,192 tokens.
+- Shared-context capacity: 90,000 characters end-to-end.
+- Groq Free target context remains capped at 9,000 characters. Current-Request source material is prioritized before historical context, with balanced excerpts retaining all four numbered theme headings, exact prepared-body verification, original canonical source hash, and delivered-excerpt hash/length.
+
+### Root-cause corrections proven by regression
+- Heading detection now requires a real heading separator, preventing the string `theme-1-detail` from being misidentified as a section heading.
+- Balanced excerpt allocation reserves space for inter-section separators so all four theme headers remain within the context cap.
+- Source receipt hash/character assertions use the exact canonical trimmed source stored by the application; no hash evidence is weakened or omitted.
+- The first two CI failures were not waived; their test defects were corrected and the final exact-head suite passed.
+
+### Validation
+- Exact PR-head CI: SUCCESS, 1,570 passed / 3 skipped in both regression runs; frozen HOTFIX164.30 identity, release ZIP round-trip and SHA-256 sidecar verification PASS.
+- Exact PR-head mobile viewport and voice smoke: SUCCESS.
+- Exact PR-head Supabase local RLS/two-account isolation and Auth encrypted restore/account-switching checks: SUCCESS.
+- Post-merge Production SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`: AI Council CI SUCCESS, 1,570 passed / 3 skipped twice; ZIP/SHA round-trip PASS.
+- Post-merge Mobile and Voice: SUCCESS.
+- Post-merge HOTFIX164.17: SUCCESS.
+- HOTFIX164.15 regression validator: SUCCESS; its separate conditional release-publication child remains controlled by the strict-Bridge final-closure evidence gate. No manual publication or synthetic evidence.
+- HOTFIX164.16 Bridge evidence workflow was still running at this checkpoint.
+
+### Runtime and live acceptance — not pre-claimed
+- Post-merge Runtime Identity workflow `50714606288`, job `156492751426`, is the hosted Streamlit Git HEAD/source-bundle verification for the exact new Production SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`. Until its machine report proves exact live HEAD, complete source bundle, and source/public-probe hashes, deployed Runtime Match remains NOT PROVEN.
+- The prior owner-authenticated Runtime PASS for `f85d765160ab07a2ade1d2751dd2e1abefd44a41` attests that earlier SHA only; it does not attest the new merge SHA.
+- After exact Runtime PASS, the single-pass live acceptance request remains Cloudflare Workers AI + Groq Cloud as participants and Gemini as Chairman-only; one canonical Round, one dispatch per participant, one Gemini synthesis, both participant outputs SUCCESS and in the same Request-scoped Chairman manifest with their actual IDs, hashes and texts.
+- No new provider inference was run by CI or by this engineering update. Do not repeat historical Requests `419e37f853c242598e9ab89bb1dafcba` or `bae053eec5f54b95a96364bdef4f9c54`.
+
+### Safety invariants retained
+Strict $0 / verified-Free-only; existing model allowlists, free-tier quota stops, and provider eligibility gates unchanged; no paid API/fallback, no Local Engine, no extra participant pass or Stage A/B; no secrets, credentials, billing, permissions, Cloudflare settings, Supabase Production schema/data, or hosting settings changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
