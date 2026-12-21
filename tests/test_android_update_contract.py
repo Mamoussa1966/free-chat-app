@@ -941,8 +941,11 @@ def test_streamlit_account_chrome_and_revision_marker_are_global_before_auth():
     assert 'target.hostname === "streamlit.io"' in helper
     assert "visibility:hidden !important" in helper
     assert "ai-council-main-room-ui-revision" in helper
+    assert 'doc.getElementById("ai-council-main-room-ui-revision")' in helper
     assert run_app.index("_render_global_shell_policy()") < run_app.index("ensure_supabase_auth(st)")
-    assert source.count("ai-council-main-room-ui-revision") == 1
+    # Count only the actual emitted HTML id attribute; the read-only telemetry
+    # selector may also name that existing marker without creating a duplicate.
+    assert source.count("id='ai-council-main-room-ui-revision'") == 1
 
 
 def test_android_webview_hides_community_cloud_chrome_on_load_and_after_streamlit_mount():
