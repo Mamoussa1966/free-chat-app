@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-21",
-  "snapshot_version": "2026-12-21.6",
+  "snapshot_version": "2026-12-21.7",
   "purpose": "PR #399 is merged at Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41. Exact-head and all post-merge CI/regression, bridge, mobile, voice and isolated-RLS checks pass. The exact-SHA anonymous hosted Runtime Identity workflow has completed with TimeoutError after 19 attempts; /healthz returned HTTP 200/ok, but hosted SHA and source-bundle identity remain NOT_PROVEN. This is an anonymous observer limitation, not proof of a wrong SHA. One owner-authenticated read-only in-app runtime identity report is needed. After identity PASS, one live single-pass Request remains: Cloudflare+Groq participants, Gemini Chairman-only. The former four-case Request bae053... and Request 419e... must not be replayed. HOTFIX164.15 strict-Bridge release-publication remains separately skipped pending genuine live two-message evidence. Strict $0, G9 CLOSED and PUBLIC BETA GO unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -150,14 +150,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "previous_head": "610044488739a1e6b228f98ea9ad8157f146dd83",
-    "head": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+    "previous_head": "01ffee366534a1d46b2b482cf8a22df68d99f65d",
+    "head": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 399,
+    "latest_merged_pr": 402,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
-    "merged_at_utc": "2026-12-21T01:10:06Z",
-    "summary": "PR #399 preserves non-empty Cloudflare provider output terminated by LENGTH/MAX_TOKENS as PARTIAL/TRUNCATED; the Chairman accepts valid PARTIAL sources without treating them as complete. Direct GitHub Production branch ref equals the merge SHA. All exact-head and post-merge checks pass; exact hosted Runtime Identity for this SHA remains IN_PROGRESS / NOT_PROVEN."
+    "merge_commit": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
+    "merged_at_utc": "2026-12-21T03:25:57Z",
+    "summary": "PR #402 fixes Chairman comparison quote scoping to numbered source-local THEME/CASE headings; squash merge verified directly as current Production HEAD. Post-merge AI Council CI, HOTFIX164.15 validator, HOTFIX164.16, HOTFIX164.17, and ZIP/SHA checks pass. Hosted Streamlit process identity is still awaiting the automatic post-merge runtime gate."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -3568,7 +3568,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7899659786,
+  "latest_issue_comment_id": 7900649741,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5144,7 +5144,7 @@
     "runtime_workflow_run_id": 50180140653,
     "runtime_workflow_result": "FAILURE_TIMEOUT_19_ATTEMPTS_HEALTH_200_IDENTITY_NOT_PROVEN"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7862636979",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7900649741",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5310,7 +5310,7 @@
     "scope": "AI Council owner directive: never reopen closed topics; Gemini CLOSED_BY_OWNER_DIRECTIVE; consult Continuity Protocol, Current State, Baseline and latest Issue #79 before recommending actions.",
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
-  "latest_report_path": "evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md",
+  "latest_report_path": "evidence/continuation/20261221-pr402-chairman-theme-context-merge.md",
   "latest_report_sha256": "d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
@@ -7731,7 +7731,7 @@
     "assistant_provider_api_calls": 0,
     "paid_operations": 0
   },
-  "latest_synchronized_issue_79_comment_id": 7862636979,
+  "latest_synchronized_issue_79_comment_id": 7900649741,
   "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7862636979",
   "safe_provider_attempt_diagnostics_pr319_20261217": {
     "status": "MERGED_PRODUCTION_CI_PASS",
@@ -10219,7 +10219,7 @@
   "baseline_final_runtime_owner_attestation_blob": "d951d3538190a6b03a09b1ce5eb6ed55a06efcd8",
   "continuity_protocol_runtime_owner_attestation_commit": "0b51020f7b610be5cc907a8522f39ee28b793ae9",
   "continuity_protocol_runtime_owner_attestation_blob": "a821054e3dc8a2c6fdba98c4fa3573e33d3cb1fa",
-  "owner_next_action": "Using the existing signed-in app browser, open https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1 (or the app's existing advanced Runtime Identity copy-report control) and provide only the read-only JSON report. Require checkout/observed SHA exactly 01ffee366534a1d46b2b482cf8a22df68d99f65d, source git_rev_parse_HEAD, Runtime Match true, source_bundle_complete true, valid source_bundle_sha256 and public_runtime_probe_module_sha256, public probe PASS/match and current main_room_ui_revision. No prompt, secrets or reboot.",
+  "owner_next_action": "Do not repeat the anonymous runtime probe or reboot Streamlit. Allow the existing post-merge Runtime Identity workflow 50721117435 to complete. If it does not produce PASS, use the existing signed-in app browser at https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1 (or the advanced Runtime Identity copy-report control) and provide only the read-only JSON attesting observed SHA 77b3b450c0abe92d0a2dcb8be3a3327ff306cb31, source git_rev_parse_HEAD, Runtime Match true, source_bundle_complete true, valid source/probe SHA-256 values, public probe PASS and current main_room_ui_revision. No prompt, Send, secrets, or reboot.",
   "latest_user_handoff_comment_id": 7824474124,
   "latest_sha_typo_correction_comment_id": 7824480666,
   "latest_baseline_blob_sha_after_final_issue_sync": "d83a22e6e4d423feb4bf6e1e955b06f36f9a95f3",
@@ -10484,11 +10484,11 @@
   "latest_baseline_blob_sha_after_pr353_issue_sync": "563f8ac34c219cbde71d7560677b46b07ffede6a",
   "latest_protocol_update_commit": "1d0614f31c88b72eff4d61cf4dff309614472ac6",
   "latest_current_state_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
-  "latest_checkpoint": "PR #401 merged to Production SHA 01ffee366534a1d46b2b482cf8a22df68d99f65d; Chairman 900s restored; post-merge CI/mobile/voice/Bridge/worker/Supabase checks passed; anonymous Runtime Identity ended with 19-attempt TimeoutError while app health stayed 200; hosted runtime SHA remains NOT PROVEN; one owner-authenticated read-only runtime JSON is required.",
-  "latest_merged_relevant_pr": 399,
-  "latest_production_head": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
-  "latest_pr_number": 399,
-  "latest_pr_merge_sha": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+  "latest_checkpoint": "PR #402 merged by squash to Production SHA 77b3b450c0abe92d0a2dcb8be3a3327ff306cb31. Chairman numbered-theme quotation scoping is fail-closed; exact-head and post-merge AI Council CI pass (1,572 passed / 3 skipped), HOTFIX164.15 validator, HOTFIX164.16 and HOTFIX164.17 pass; HOTFIX164.15 conditional publication remains skipped by strict Bridge gate. Automatic hosted Runtime Identity run 50721117435 is still in progress; hosted process SHA/source bundle remain NOT_PROVEN pending its final result or owner read-only JSON.",
+  "latest_merged_relevant_pr": 402,
+  "latest_production_head": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
+  "latest_pr_number": 402,
+  "latest_pr_merge_sha": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
   "pr356_provider_output_truncation_diagnostic_20261219": {
     "pr": 356,
     "url": "https://github.com/Mamoussa1966/free-chat-app/pull/356",
@@ -10909,5 +10909,113 @@
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786",
     "evidence_report": "evidence/continuation/20261221-pr401-budget-restoration-and-handoff.md",
     "latest_status": "MERGED_AND_ALL_POST_MERGE_CHECKS_PASS_EXCEPT_LIVE_RUNTIME_IDENTITY_NOT_PROVEN"
+  },
+  "pr_402_chairman_theme_context_validation_20261221": {
+    "status": "CLOSED_MERGED",
+    "pr": 402,
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/402",
+    "title": "fix(chairman): validate exact quotes within numbered theme context",
+    "reviewed_head": "9ea142e5cffa209d80f3b8360b70301deb47fee4",
+    "production_branch": "gitops-v0.4-final",
+    "previous_production_sha": "01ffee366534a1d46b2b482cf8a22df68d99f65d",
+    "production_sha": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
+    "merge_method": "squash",
+    "merged_at_utc": "2026-12-21T03:25:57Z",
+    "changed_files": [
+      "council_chairman.py",
+      "tests/test_council_chairman.py"
+    ],
+    "functional_summary": "Chairman exact-source comparison quotes may use only their own nearest numbered THEME/CASE heading as local aspect context. Heading-only, mismatched-heading, multi-theme and mid-quote cross-theme excerpts fail closed. Verbatim source ownership and existing evidence gates remain intact.",
+    "exact_head_ci": {
+      "status": "SUCCESS",
+      "passed": 1572,
+      "skipped": 3,
+      "failed": 0,
+      "pr_run_id": 50720883437,
+      "push_run_id": 50720877476,
+      "release_zip_sha256": "PASS"
+    },
+    "premerge_release_candidate": {
+      "candidate_sha256": "81d5ea3ba7c8c3dc570e0a14d081a1f1014d001939aafe4880f14f552834dd6e",
+      "artifact_id": 17404421367,
+      "artifact_digest": "sha256:6de07988eb0673cf3f1ea58ba9762a5aaf9ddd41719dacee180d0c5b4166b216"
+    },
+    "post_merge_checks": {
+      "ai_council_ci": {
+        "run_id": 50721117439,
+        "status": "SUCCESS",
+        "passed": 1572,
+        "skipped": 3,
+        "failed": 0,
+        "candidate_sha256": "e3b6f63e5589d00b7fea7edfcb911ac0a7b992b72a1a922b17915326f9454406",
+        "artifact_id": 17404197537,
+        "artifact_digest": "sha256:3f9ff5d3c18ccf7cd4b8d51bac8cf48a81062e45a890c10c436ab70dac2521b8"
+      },
+      "hotfix164_15": {
+        "run_id": 50721117458,
+        "status": "SUCCESS",
+        "conditional_publication": "SKIPPED_BY_STRICT_BRIDGE_FINAL_CLOSURE_GATE"
+      },
+      "hotfix164_16": {
+        "run_id": 50721117446,
+        "status": "SUCCESS"
+      },
+      "hotfix164_17": {
+        "run_id": 50721117466,
+        "status": "SUCCESS"
+      },
+      "runtime_identity": {
+        "run_id": 50721117435,
+        "job_id": 156513359961,
+        "workflow_url": "https://github.com/Mamoussa1966/free-chat-app/actions/runs/50721117435",
+        "status": "IN_PROGRESS",
+        "conclusion": "NOT_YET_REPORTED",
+        "runtime_commit": "NOT_PROVEN",
+        "runtime_commit_source": "NOT_PROVEN",
+        "source_bundle_complete": false,
+        "source_bundle_sha256": "NOT_PROVEN",
+        "public_runtime_probe_module_sha256": "NOT_PROVEN",
+        "result": "NOT_PROVEN",
+        "active_step": "Wait for Streamlit deployment and verify live Git HEAD plus source bundle",
+        "interpretation": "Automatic read-only anonymous observer has not reported its final outcome. Do not infer runtime identity from CI or Production HEAD."
+      }
+    },
+    "pr_browser_shell": {
+      "run_id": 50720883591,
+      "status": "SUCCESS"
+    },
+    "branch_protection": {
+      "ruleset_id": 25483477,
+      "required_check": "CI / regression-and-package",
+      "required_approving_reviews": 0,
+      "required_review_thread_resolution": true,
+      "squash_only": true,
+      "bypass_actors": 0,
+      "unresolved_review_threads": 0
+    },
+    "cost_and_safety": {
+      "strict_zero_dollar": true,
+      "verified_free_only": true,
+      "no_paid_fallback": true,
+      "no_local_engine": true,
+      "assistant_provider_api_calls": 0,
+      "ci_provider_inference": false,
+      "extra_participant_dispatches": 0,
+      "chairman_invocations_for_acceptance": 0
+    },
+    "production_mutations": {
+      "secrets": false,
+      "billing": false,
+      "permissions": false,
+      "authentication": false,
+      "production_data": false,
+      "cloudflare_configuration": false,
+      "supabase_production": false,
+      "manual_streamlit_reboot": false,
+      "manual_release_publication": false
+    },
+    "issue_79_comment_id": 7900649741,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7900649741",
+    "evidence_report": "evidence/continuation/20261221-pr402-chairman-theme-context-merge.md"
   }
 }

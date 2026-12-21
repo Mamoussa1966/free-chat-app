@@ -14000,3 +14000,20 @@ Machine report:
 All PR #401 code and post-merge validation results remain valid: Production HEAD is still `01ffee366534a1d46b2b482cf8a22df68d99f65d`; CI, Mobile, Voice, HOTFIX164.15 validator, HOTFIX164.16, HOTFIX164.17, Cloudflare Worker build and Supabase Preview all passed. HOTFIX164.15 conditional release publication remains SKIPPED by the separate strict-Bridge evidence gate. Strict $0, verified-Free-only, no paid fallback, no Local Engine and G9 CLOSED remain unchanged.
 
 Issue #79 checkpoint: [comment #7899659786](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786).
+
+
+---
+
+## 2026-12-21 — PR #402 merged: Chairman numbered-theme quotation context
+
+PR #402 (https://github.com/Mamoussa1966/free-chat-app/pull/402) was squash-merged after exact-head CI passed. Tested feature head: `9ea142e5cffa209d80f3b8360b70301deb47fee4`; previous Production SHA: `01ffee366534a1d46b2b482cf8a22df68d99f65d`; verified protected Production branch `gitops-v0.4-final` now points to merge SHA `77b3b450c0abe92d0a2dcb8be3a3327ff306cb31`.
+
+The change is limited to `council_chairman.py` and `tests/test_council_chairman.py`. Exact participant-source quotes can use only their own nearest numbered THEME/CASE heading as local aspect context. Heading-only, mismatched-heading, multi-theme and mid-quote excerpts fail closed. Verbatim source ownership and existing evidence checks remain intact.
+
+Exact PR-head CI and matching push CI passed: **1,572 passed / 3 skipped / 0 failed**. Post-merge AI Council CI on the new Production SHA passed with the same result; release ZIP round-trip and SHA-256 sidecar passed. HOTFIX164.15 validator, HOTFIX164.16 and HOTFIX164.17 all passed. HOTFIX164.15 conditional publication remains **SKIPPED** by the strict Bridge final-closure evidence gate and was not bypassed. PR shell acceptance passed and there are no unresolved review threads.
+
+The automatic post-merge Runtime Identity workflow `50721117435` is still IN_PROGRESS at this checkpoint. The hosted Streamlit process SHA, source-bundle completeness and public-probe hashes remain **NOT PROVEN** until that read-only gate returns PASS. This is not evidence of a stale or incorrect deployment. Do not repeat the anonymous observer or reboot Streamlit. If it cannot prove the process, the owner must provide only the JSON from the existing signed-in app browser's read-only Runtime Identity probe, asserting the exact current SHA `77b3b450c0abe92d0a2dcb8be3a3327ff306cb31`, source `git_rev_parse_HEAD`, Runtime Match true, complete source bundle, valid source/probe SHA-256, public probe PASS and current `main_room_ui_revision`; no prompt, Send action, secret, provider request or reboot.
+
+Strict $0 / verified-Free-only remains enforced. No provider inference, secrets, billing, permissions, authentication, production-data, Cloudflare configuration or Supabase Production changes occurred. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
+
+Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7900649741.
