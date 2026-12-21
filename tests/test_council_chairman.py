@@ -2509,7 +2509,7 @@ def test_comparison_quote_uses_nearest_numbered_theme_heading_as_context_but_not
         source_text,
     )
     single_scoped_excerpt = (
-        "THEME 1 — PHYSICAL CAUSES\\n"
+        "THEME 1 — PHYSICAL CAUSES\n"
         + physical_quote
     )
     assert _comparison_quote_supports_aspect(
@@ -2519,13 +2519,13 @@ def test_comparison_quote_uses_nearest_numbered_theme_heading_as_context_but_not
     )
     assert not _comparison_quote_supports_aspect(
         "Physical causes",
-        "THEME 2 — ENVIRONMENTAL IMPACTS\\n" + physical_quote,
+        "THEME 2 — ENVIRONMENTAL IMPACTS\n" + physical_quote,
         source_text,
     )
     cross_theme_excerpt = (
-        "THEME 1 — PHYSICAL CAUSES\\n"
+        "THEME 1 — PHYSICAL CAUSES\n"
         + physical_quote
-        + "\\nTHEME 2 — ENVIRONMENTAL IMPACTS\\n"
+        + "\nTHEME 2 — ENVIRONMENTAL IMPACTS\n"
         + environmental_quote
     )
     assert not _comparison_quote_supports_aspect(
