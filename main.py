@@ -10542,6 +10542,17 @@ def run_app() -> None:
     # Emit the room's first visible shell before loading the complete saved
     # history. The history load remains owner-scoped and fully validated, but
     # it no longer blocks the first title/render call.
+    room_shell_started = time.perf_counter()
+    _render_main_room_shell()
+    _startup_phase_record(st.session_state, "room_shell_render", room_shell_started)
+    with st.container(key="council-room-intro"):
+        st.markdown(
+            '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>',
+            unsafe_allow_html=True,
+        )
+        st.title("غرفة المجلس")
+        _startup_phase_record(st.session_state, "first_room_shell_to_title", run_app_started_monotonic, status="RENDER_CALL_EMITTED", origin_monotonic=run_app_started_monotonic)
+        st.caption("اختر أعضاء المجلس، اكتب رسالتك، ثم أرسلها إلى النماذج التي تحددها.")
     history_loading_placeholder = st.empty()
     history_loading_placeholder.caption("جارٍ تحميل سجل المحادثات المحفوظة...")
 
@@ -10586,17 +10597,6 @@ def run_app() -> None:
         "remote_persisted": remote_persisted,
         "storage_enabled": storage_enabled,
     }
-    room_shell_started = time.perf_counter()
-    _render_main_room_shell()
-    _startup_phase_record(st.session_state, "room_shell_render", room_shell_started)
-    with st.container(key="council-room-intro"):
-        st.markdown(
-            '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>',
-            unsafe_allow_html=True,
-        )
-        st.title("غرفة المجلس")
-        _startup_phase_record(st.session_state, "first_room_shell_to_title", run_app_started_monotonic, status="RENDER_CALL_EMITTED", origin_monotonic=run_app_started_monotonic)
-        st.caption("اختر أعضاء المجلس، اكتب رسالتك، ثم أرسلها إلى النماذج التي تحددها.")
     if (
         str(st.session_state.get("_new_chat_notice_id") or "")
         == str(chat.get("id") or "")
