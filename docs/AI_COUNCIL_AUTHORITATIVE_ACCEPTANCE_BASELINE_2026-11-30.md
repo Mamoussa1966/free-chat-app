@@ -14248,3 +14248,29 @@ The code-level N+1 correction is deployed. The observed `53.897s` pre-`run_app()
 
 Evidence report: `evidence/continuation/20261221-pr407-batched-saved-history-startup-fix.md`.
 Issue #79: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921979632
+
+
+---
+
+## 2026-12-22 — PR #416 merged: startup telemetry integrity; live speed acceptance remains pending
+
+PR [#416](https://github.com/Mamoussa1966/free-chat-app/pull/416) was squash-merged after exact-head review and tests. Exact PR head `ce6ba15a2f9d9de553b46a9400150b60db27a1d2`; merge SHA and directly verified `gitops-v0.4-final` HEAD: **`d277244ec935f53d085ac826ec5110df29fe9668`**. Four changed files: `main.py`, `supabase_streamlit_auth.py`, `tests/test_android_update_contract.py`, `tests/test_startup_phase_telemetry.py`.
+
+### Corrections
+- Auth restore/account switch/logout no longer destroys the internal schema-tagged startup timing aggregate. All previous-account chat, prompt, saved-history, widget and Auth state is still cleared; the new Auth state/subject and non-user telemetry aggregate are retained.
+- The fixed, source-controlled startup observer now uses `st.html(..., unsafe_allow_javascript=True)` in the app document rather than an iframe created by deprecated `st.components.v1.html`. It keeps the same allowlisted timing fields and fixed DOM selectors. No untrusted HTML or sensitive session/conversation fields are read/exported.
+- No Auth/recovery/Turnstile order, release identity, HOTFIX123, RLS, database schema, canonical Message→Request→Round persistence, provider, Chairman or cost-control behavior changed.
+
+### Pre-merge and post-merge validation
+- PR-head CI #50925846264: **1,590 passed / 3 skipped**; frozen identity and ZIP/SHA verified.
+- PR-head Auth #50925846251: SUCCESS / 2 passed; browser Auth restore/account switch + phone viewport #50925846445 SUCCESS; Auth refresh #50925846348 SUCCESS; isolated RLS #50925846259 SUCCESS; Voice #50925846319 SUCCESS; Android signer #50925846243 SUCCESS.
+- Production CI #50928958087: **1,590 passed / 3 skipped**, Production Core/HOTFIX123 PASS, archive SHA-256 `36922701df4c9db74321d2e1331c5ae7cdef492988cdfcf18284e3c9acb3b8be`, sidecar/ZIP integrity PASS.
+- Production HOTFIX164.15 #50928958102, .16 #50928958218, .17 #50928958040, Mobile #50928958018, Voice #50928958075, Supabase Preview #157216458702 and Cloudflare Workers Builds #157216268211 all SUCCESS. The .15 conditional publication child remains SKIPPED by its strict evidence gate.
+- Read-only Production Status Report #50929123794 completed SUCCESS; internal WARN is due historical workflow failures. Current Production commit CI is PASS and the report found zero CI failures in its 30-day window.
+
+### Runtime identity and performance decision
+The automatic live Streamlit identity workflow #50928958064 was still IN_PROGRESS at the wait-for-deployment/live-SHA check at this snapshot. The current Git branch SHA is verified; the deployed Streamlit process SHA/source bundle is not yet proven. No numeric speed gain is claimed. The predecessor owner report showed Auth gate 0.0028s, module import 0.4295s, shell rendering 0.0977s, first title render-call 0.1541s, saved history deferred, browser FCP 4.204s, and both browser markers PENDING; its zero script-run count made first-entry provenance NOT_PROVEN. Process birth→module import 34.797s is not a browser-open latency measurement.
+
+Next evidence is one owner-authenticated, read-only advanced Runtime Identity / Copy report from the signed-in app for exact SHA `d277244ec935f53d085ac826ec5110df29fe9668`, proving `git_rev_parse_HEAD`, Runtime Match, complete source bundle, public probe PASS/match, positive script-run count, and non-PENDING app-shell/title markers. No prompt, Send, provider call, manual reboot or gate relaxation. Known anonymous observer is not to be retried.
+
+Strict $0 and no paid fallback; no secrets, billing, permissions, Production data/Auth/RLS/schema, Cloudflare account/Worker or hosting changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged. Detailed report: `evidence/continuation/20261222-pr416-startup-telemetry-merge.md` (GitHub blob SHA to be recorded in Current State after commit). Issue #79 comment #7930823807.
