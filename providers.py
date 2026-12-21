@@ -2529,18 +2529,13 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 provider_reported_model = executed_model
                 provider_model_version = executed_model if seat.key == "gemini" else ""
             normalized_finish_reason = provider_finish_reason.lower()
-            if seat.key == "gemini" and normalized_finish_reason == "max_tokens":
-                raise ProviderError(
-                    "Gemini response reached the configured output-token limit",
-                    _current_transport_http_status_code(runtime_attestation),
-                    "provider_output_truncated",
-                )
-            if seat.key == CLOUDFLARE_WORKERS_AI_KEY and normalized_finish_reason in {"length", "max_tokens"}:
-                raise ProviderError(
-                    "Cloudflare response reached the configured output-token limit",
-                    _current_transport_http_status_code(runtime_attestation),
-                    "provider_output_truncated",
-                )
+            # A provider may return useful response text with a normal HTTP
+            # response while reporting that generation stopped at its output
+            # limit. Preserve that exact partial text and its finish reason:
+            # the UI and Chairman source manifest already distinguish LENGTH /
+            # MAX_TOKENS from a naturally completed answer. Raising here used
+            # to discard the response entirely, misclassify truncation as API_ERROR,
+            # and prevent later participants and the Chairman from seeing it.
             for trace in attempt_diagnostics:
                 trace["final_result"] = "FAILED"
             result = _result(
