@@ -4060,3 +4060,30 @@ def test_truncated_cloudflare_participant_output_is_preserved_for_chairman(monke
     assert partial_text in bundle["prompt"]
     assert "response was truncated at an output limit" in bundle["prompt"]
 
+def test_truncated_cloudflare_output_is_available_to_later_participant_context():
+    model = "@cf/zai-org/glm-4.7-flash"
+    partial_text = "النتيجة الجزئية من Cloudflare."
+    cloudflare_seat = providers.Seat(
+        "cloudflare_workers_ai", "Cloudflare Workers AI", "Cloudflare",
+        ("CLOUDFLARE_API_TOKEN",), ("CLOUDFLARE_WORKERS_AI_FREE_MODELS",),
+        "https://api.cloudflare.com/client/v4/accounts/test/ai/run/{model}",
+        "cloudflare_workers_ai", 9,
+    )
+    bridge = main.SharedContextBridge("", request_id=REQUEST_ID, round_no=1)
+    bridge.append_agent_output(cloudflare_seat, {
+        "seat": "cloudflare_workers_ai",
+        "status": "PARTIAL",
+        "classification": "PARTIAL_OUTPUT",
+        "generation_termination_status": "TRUNCATED",
+        "provider_finish_reason": "length",
+        "model": model,
+        "executed_model": model,
+        "round": 1,
+        "content": partial_text,
+    })
+    next_participant_prompt = bridge.prompt_snapshot(providers.GROQ_CLOUD_SEAT)
+    assert partial_text in next_participant_prompt
+    assert "TRUNCATED PARTIAL" in next_participant_prompt
+    assert bridge._handoff_sources[-1]["source_output_available"] is True
+    assert bridge._handoff_sources[-1]["source_status"] == "PARTIAL"
+
