@@ -29,23 +29,31 @@ Date: 2026-12-21
 ## Functional repair
 The current Request's Cloudflare response is prioritized in the subsequent Groq Free prepared request. Long output uses a balanced excerpt retaining all four numbered theme headings, and receipts bind the canonical source SHA-256 plus delivered-excerpt SHA-256/length to the exact prepared body. Fixes cover false heading matches, separator-budget accounting, and canonical trimmed source hash semantics.
 
-## CI / acceptance evidence
-- PR-head AI Council CI: SUCCESS, 1,570 passed / 3 skipped in both regression runs; HOTFIX164.30 identity and ZIP/SHA checks PASS.
+## CI / post-merge evidence
+- PR-head AI Council CI: SUCCESS, 1,570 passed / 3 skipped in both regression runs; frozen HOTFIX164.30 identity and ZIP/SHA checks PASS.
 - PR-head Mobile viewport, Voice, RLS/two-account isolation and Auth encrypted restore/account switching: SUCCESS.
 - Post-merge AI Council CI on `01ffee366534a1d46b2b482cf8a22df68d99f65d`: SUCCESS, 1,570 passed / 3 skipped in both regression runs; ZIP/SHA checks PASS.
-- Post-merge Mobile: SUCCESS.
-- Post-merge Voice: SUCCESS.
-- HOTFIX164.15 validator: SUCCESS; conditional publication child remains SKIPPED by strict-Bridge gate.
-- HOTFIX164.16 Bridge Runtime Evidence Closure: SUCCESS.
-- HOTFIX164.17 Per-Request Bridge Runtime Proof: SUCCESS.
-- Cloudflare Worker build `ai-council-cloudflare-canary`: SUCCESS.
-- Supabase Preview and read-only Production Status Report: SUCCESS.
+- Post-merge Mobile and Voice: SUCCESS.
+- HOTFIX164.15 validator, HOTFIX164.16 Bridge Runtime Evidence Closure and HOTFIX164.17 Per-Request Bridge Runtime Proof: SUCCESS.
+- Cloudflare Worker build `ai-council-cloudflare-canary`, Supabase Preview, and read-only Production Status Report: SUCCESS.
+- HOTFIX164.15 conditional publication child remains SKIPPED by strict-Bridge evidence gate.
 
-## Runtime gate
-Workflow 50714606288 / job 156492751426 is still IN_PROGRESS at its hosted Streamlit Git HEAD and complete-source-bundle verification step. Exact Runtime Match to `01ffee366534a1d46b2b482cf8a22df68d99f65d` is NOT PROVEN until the final report. Previous owner PASS at `f85d765...` is not transferable to this SHA.
+## Runtime gate — not proven
+Workflow `50714606288`, job `156492751426`, completed FAILURE after 19 anonymous-browser attempts:
+- App health: HTTP 200 / ok.
+- Failure: `RuntimeError / TimeoutError`.
+- `runtime_commit=NOT_PROVEN`, `production_head_after=NOT_READ`, `main_room_ui_revision=NOT_PROVEN`.
+- `source_bundle_complete=false`; source and public-probe hashes NOT_PROVEN.
 
-## Next live acceptance request after Runtime Match
-Cloudflare Workers AI + Groq Cloud as ordinary participants; Gemini Chairman-only. One canonical Round, one dispatch per participant, one Chairman synthesis. Require both participants SUCCESS and both actual source records, IDs, hashes and texts in the Gemini Chairman manifest, plus Gemini Chairman SUCCESS. No extra pass and no provider requests from CI.
+This is an anonymous observer timeout, not proof of a wrong/stale deployment. Exact hosted Runtime Match for `01ffee366534a1d46b2b482cf8a22df68d99f65d` is NOT PROVEN.
+
+## One owner action
+From the already signed-in app browser, open the read-only URL:
+`https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1`
+
+Alternatively use the app's advanced Runtime Identity copy-report control. Provide only the resulting JSON. Required: exact checkout/observed SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`, source `git_rev_parse_HEAD`, Runtime Match true, complete source bundle, valid source and public-probe SHA-256 values, public probe PASS/match, and current `main_room_ui_revision`. No prompt, secret, provider request or reboot.
+
+After Runtime PASS, the live acceptance Request remains Cloudflare Workers AI + Groq Cloud participants and Gemini Chairman-only: one canonical Round, one dispatch each, one Chairman synthesis, both participant SUCCESS and both actual Request-scoped sources/hashes in the manifest.
 
 ## Guardrails
 Strict $0 / verified-Free-only. No paid API/fallback, Local Engine, additional participant pass, secrets/billing/permissions changes, Production data/config changes, or provider inference by CI. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Issue #79 checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786

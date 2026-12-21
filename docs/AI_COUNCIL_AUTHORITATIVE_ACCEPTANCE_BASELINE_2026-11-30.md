@@ -13979,3 +13979,24 @@ Follow-up to the PR #401 merge addendum above:
 - Issue #79 comment `7899659786` was updated to include these completed outcomes.
 - Hosted Streamlit Runtime Identity workflow `50714606288`, job `156492751426`, remains IN_PROGRESS at the live Git HEAD/source-bundle observation. Exact Runtime Match for `01ffee366534a1d46b2b482cf8a22df68d99f65d` remains NOT PROVEN. Do not repeat the automated observer, reboot Streamlit, or claim deployment identity without its final report.
 - The next live request is still owner-controlled and remains single-pass: Cloudflare Workers AI + Groq Cloud participants, Gemini Chairman-only, one canonical Round, one dispatch per participant, and one Gemini Chairman synthesis; require both actual successful participant source records and hashes in its manifest.
+
+
+## 2026-12-21 — Post-PR #401 Runtime Identity attempt ended in anonymous observer timeout
+
+The post-merge Runtime Identity workflow `50714606288`, job `156492751426`, for Production SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d` completed FAILURE at `2026-12-21T02:39:06Z` after 19 anonymous-browser attempts.
+
+Machine report:
+- `production_head_before=01ffee366534a1d46b2b482cf8a22df68d99f65d`.
+- `app_health.http_status=200`, `app_health.status=ok`.
+- `failure_type=RuntimeError`, `failure_code=TimeoutError`.
+- `runtime_commit=NOT_PROVEN`; `runtime_commit_source=NOT_PROVEN`; `production_head_after=NOT_READ`.
+- `main_room_ui_revision=NOT_PROVEN`; `source_bundle_complete=false`; source bundle and public probe hashes `NOT_PROVEN`.
+- Browser scope was a fresh anonymous session; no login, saved chat access, prompt submission, Send action or provider inference.
+
+**Interpretation:** The public anonymous observer failed to read the runtime identity payload despite healthy app health. This is not proof that the hosted app is on a wrong or stale SHA. The deployed process identity for `01ffee366534a1d46b2b482cf8a22df68d99f65d` remains NOT PROVEN.
+
+**Single owner action:** in the already signed-in app browser, open the read-only URL `https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1` or use the app's advanced Runtime Identity copy-report control. Provide only that JSON report. It must attest exact checkout/observed SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`, source `git_rev_parse_HEAD`, Runtime Match true, complete source bundle, valid source and public-probe SHA-256 values, public probe PASS/match, and current `main_room_ui_revision`. No prompt, secret, provider request, or Streamlit reboot is needed. Do not rerun the same anonymous observer.
+
+All PR #401 code and post-merge validation results remain valid: Production HEAD is still `01ffee366534a1d46b2b482cf8a22df68d99f65d`; CI, Mobile, Voice, HOTFIX164.15 validator, HOTFIX164.16, HOTFIX164.17, Cloudflare Worker build and Supabase Preview all passed. HOTFIX164.15 conditional release publication remains SKIPPED by the separate strict-Bridge evidence gate. Strict $0, verified-Free-only, no paid fallback, no Local Engine and G9 CLOSED remain unchanged.
+
+Issue #79 checkpoint: [comment #7899659786](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786).
