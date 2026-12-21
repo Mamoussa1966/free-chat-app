@@ -6,6 +6,8 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 import main
 import supabase_streamlit_auth
 
@@ -157,11 +159,19 @@ def test_security_and_session_gates_remain_fail_closed_and_in_order():
     assert run_app.index("_init_state()") < run_app.index("assert_deployed_release_identity()")
     assert run_app.index("assert_deployed_release_identity()") < run_app.index('_render_main_room_shell()')
     assert run_app.index('_render_main_room_shell()') < run_app.index('st.title("غرفة المجلس")')
-    assert run_app.index('st.title("غرفة المجلس")') < run_app.index("_supabase_load_saved_chats()")
-    assert run_app.index("_supabase_load_saved_chats()") < run_app.index("_render_sidebar(")
-    assert run_app.index("_supabase_load_saved_chats()") < run_app.index("_active_chat()")
-    assert 'history_loading_placeholder.caption("جارٍ تحميل سجل المحادثات المحفوظة...")' in run_app
-    assert "history_loading_placeholder.empty()" in run_app
+    assert run_app.index('st.title("غرفة المجلس")') < run_app.index("_render_sidebar(")
+    assert run_app.index("_render_sidebar(") < run_app.index("_active_chat()")
+    assert "_supabase_load_saved_chats()" not in run_app
+    assert '"saved_history_deferred_until_requested"' in run_app
+
+    sidebar = main_source[
+        main_source.index("def _render_sidebar_conversation_history() -> None:")
+        : main_source.index("def _build_compact_copy_control", main_source.index("def _render_sidebar_conversation_history() -> None:"))
+    ]
+    assert "saved_history_is_current_for_owner(" in sidebar
+    assert "sidebar_supabase_history_load" in sidebar
+    assert "_supabase_load_saved_chats()" in sidebar
+    assert "ACTIVE_SUBJECT_KEY" in sidebar
 
     assert "if not recovery_component_ok:\n        return False" in auth_source
     assert "if not recovery_checked:\n        st.info(" in auth_source
@@ -322,6 +332,69 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
     assert copied_identity["startup_phase_metrics"]["script_run_count"] == 3
     assert stale_metrics != copied_identity["startup_phase_metrics"]
 
+
+
+
+
+
+def test_saved_history_is_not_hydrated_until_the_owner_requests_it(monkeypatch):
+    """Opening the room does not fetch remote history; the explicit sidebar action does."""
+    class _FakeContext:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    class _RerunRequested(Exception):
+        pass
+
+    button_state = {"clicked": False}
+    button_labels = []
+    load_calls = []
+    phase_calls = []
+    fake_state = {
+        main.ACTIVE_SUBJECT_KEY: "owner-a",
+        "chats": [{"id": "current-session-chat", "messages": []}],
+        "active_chat_id": "current-session-chat",
+    }
+    fake_streamlit = SimpleNamespace(
+        session_state=fake_state,
+        expander=lambda *_args, **_kwargs: _FakeContext(),
+        caption=lambda *_args, **_kwargs: None,
+        warning=lambda *_args, **_kwargs: None,
+        info=lambda *_args, **_kwargs: None,
+        button=lambda label, **_kwargs: (
+            button_labels.append(label) or button_state["clicked"]
+        ),
+        rerun=lambda: (_ for _ in ()).throw(_RerunRequested()),
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(main, "saved_history_is_current_for_owner", lambda *_args: False)
+    monkeypatch.setattr(main, "saved_conversation_items", lambda _chats: [])
+    monkeypatch.setattr(
+        main,
+        "_supabase_load_saved_chats",
+        lambda: load_calls.append(True),
+    )
+    monkeypatch.setattr(
+        main,
+        "_startup_phase_record",
+        lambda *args, **kwargs: phase_calls.append((args, kwargs)),
+    )
+
+    main._render_sidebar_conversation_history()
+    assert load_calls == []
+    assert button_labels == ["تحميل سجل المحادثات المحفوظة"]
+
+    button_state["clicked"] = True
+    with pytest.raises(_RerunRequested):
+        main._render_sidebar_conversation_history()
+
+    assert load_calls == [True]
+    assert phase_calls[-1][0][1] == "saved_conversation_load"
+    assert phase_calls[-1][1]["status"] == "COMPLETED"
 
 
 def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(monkeypatch):
