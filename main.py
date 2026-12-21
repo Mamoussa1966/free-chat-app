@@ -10824,6 +10824,11 @@ def run_app() -> None:
             st.session_state.voice_fingerprints[chat["id"]] = set(list(fingerprints)[-20:])
             # The audio is now bound to the committed user-message record.
             st.session_state["pending_voice_recording"] = {}
+        # The user message and its Request identity are now committed to the canonical
+        # conversation. Rotate the composer widget namespace before provider work so
+        # the accepted prompt/files are not left in the editor if a later provider,
+        # synthesis, audit, or persistence step exits exceptionally.
+        st.session_state.input_nonce += 1
         st.session_state.last_diagnostics = []
         with st.spinner("المجلس ينفذ Free API Cascade…"):
             if harness_abc:
@@ -10920,7 +10925,6 @@ def run_app() -> None:
         st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
         st.session_state.folder_nonce += 1
         st.session_state.voice_nonce += 1
-        st.session_state.input_nonce += 1
         st.rerun()
     hydrate_canonical_record(chat, st.session_state)
     rebuild_runtime_indexes_from_canonical(chat, st.session_state)
