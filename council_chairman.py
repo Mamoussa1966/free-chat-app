@@ -899,6 +899,45 @@ def _comparison_is_heading_segment(value: Any) -> bool:
     return len(text) <= 100 and 1 <= len(tokens) <= 5
 
 
+def _comparison_is_numbered_section_heading(value: Any) -> bool:
+    """Recognize explicit numbered sections whose heading can scope nearby evidence."""
+    text = str(value or "").strip()
+    if not text:
+        return False
+    return bool(re.match(
+        r"(?i)^\\s{0,3}(?:#{1,6}\\s*)?(?:"
+        r"(?:THEME|CASE|CASO|CAS)\\s*#?\\s*[1-8](?:\\s*[—–:-]\\s*.+)?|"
+        r"(?:المحور|الموضوع|الحالة)\\s*[1-8١٢٣٤٥٦٧٨](?:\\s*[—–:-]\\s*.+)?"
+        r")$",
+        text,
+    ))
+
+
+def _comparison_section_heading_supports_aspect(
+    aspect: Any, excerpt: Any, source_text: Any,
+) -> bool:
+    """Use only the nearest numbered heading around an exact quote as local context.
+
+    This handles technical synonyms inside a clearly scoped participant section.
+    The quote itself must remain a verbatim source excerpt; a heading alone is
+    never evidence. The heading is a topic locator, not proof of factual accuracy.
+    """
+    normalized_excerpt = _comparison_normalize_text(excerpt)
+    if not normalized_excerpt:
+        return False
+    segments = _comparison_segments(source_text)
+    for index, segment in enumerate(segments):
+        normalized_segment = _comparison_normalize_text(segment)
+        if normalized_excerpt not in normalized_segment:
+            continue
+        if _comparison_is_numbered_section_heading(segment):
+            return False
+        for previous in reversed(segments[:index]):
+            if _comparison_is_numbered_section_heading(previous):
+                return _comparison_segment_matches_aspect(aspect, previous)
+    return False
+
+
 def _comparison_segment_matches_aspect(aspect: Any, segment: Any) -> bool:
     aspect_text = _comparison_normalize_text(aspect)
     segment_text = _comparison_normalize_text(segment)
@@ -961,6 +1000,8 @@ def _comparison_quote_supports_aspect(
     excerpt_text = _comparison_normalize_text(excerpt)
     if not aspect_text or not excerpt_text:
         return False
+    if _comparison_is_numbered_section_heading(excerpt):
+        return False
 
     aspect_stages = _comparison_stage_markers(aspect)
     quote_stages = _comparison_stage_markers(excerpt)
@@ -1006,9 +1047,12 @@ def _comparison_quote_supports_aspect(
                 if _comparison_is_heading_segment(neighbor):
                     contexts.append(neighbor)
 
-    return any(
-        _comparison_segment_matches_aspect(aspect, context)
-        for context in contexts
+    return (
+        any(
+            _comparison_segment_matches_aspect(aspect, context)
+            for context in contexts
+        )
+        or _comparison_section_heading_supports_aspect(aspect, excerpt, source_text)
     )
 
 
