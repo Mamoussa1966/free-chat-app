@@ -14192,3 +14192,35 @@ Use the already signed-in AI Council app's advanced **Runtime Identity / Copy re
 Do not send a prompt, call a provider, press Send, reboot, or trigger a keep-warm request. Inspect `supabase_recovery_readiness_wait`, `supabase_saved_session_revalidation`, `supabase_auth_gate`, `saved_conversation_load` and `normal_room_script_completion`. If these are fast while the pre-`run_app()` interval stays long, investigate the Streamlit/script-runner/hosting boundary rather than weakening application security.
 
 Strict $0 / verified-Free-only maintained. No paid services, secrets, billing, permissions, hosting, Cloudflare or Supabase Production data changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
+
+
+---
+
+## 2026-12-21 — PR #406 merged: Runtime Identity Copy-report telemetry handoff correction
+
+PR #406 [fix(telemetry): preserve current startup metrics in runtime copy report](https://github.com/Mamoussa1966/free-chat-app/pull/406) was squash-merged after exact-head regression/package, public-shell, Auth, phone, Voice and isolated local RLS/two-account acceptance passed. Reviewed head: `a39670a41638a2475347ee2610a632bc9652659b`; exact Production base: `a91f187e8ea1c25e619ae1aa2bbdfb631f4215a6`; merge and current `gitops-v0.4-final` HEAD: `c39d1ff8f627df176687ff6d8704562746f32aa9`. Only `main.py` and `tests/test_startup_phase_telemetry.py` changed.
+
+### Root cause and verified code correction
+
+PR #405 added the current-run startup-phase snapshot to the runtime-attestation copy passed into the operational evidence renderer. The renderer then replaced its argument with the stale cached session-state attestation, so the Copy-report payload lost the new measurements. PR #406 preserves the caller-provided attestation and removes that stale overwrite. The new renderer-level regression supplies populated fresh metrics alongside a deliberately empty stale cache, parses the generated Copy-report payload, and asserts that the exact fresh metrics survive in the exported Runtime Identity JSON.
+
+Exact PR-head AI Council CI: **1,578 passed / 3 skipped / 0 failed**, including ZIP/SHA verification. Public shell, Auth login/encrypted restore/account switching, phone viewport, Voice and isolated local RLS/two-account checks passed. No unresolved review threads; normal squash/branch-protection path used.
+
+### Post-merge Production checks
+
+On exact merge SHA `c39d1ff8f627df176687ff6d8704562746f32aa9`:
+- AI Council CI #50859561107: SUCCESS; 1,578 passed / 3 skipped; ZIP/SHA artifact #17462657409.
+- Mobile #50859561023 and Voice #50859561106: SUCCESS.
+- HOTFIX164.15 validator #50859561165, HOTFIX164.16 #50859561146 and HOTFIX164.17 #50859561102: SUCCESS. HOTFIX164.15's conditional publication child remains SKIPPED by the strict Bridge final-closure gate.
+- Read-only Production Status Report #50859746550: SUCCESS; artifact #17463363252, digest `sha256:49d3bd3e0f7f049730c6cd5558e74e126bef6eecec242ba21ae17a8efc059567`.
+- Supabase Preview and the existing `Workers Builds: ai-council-cloudflare-canary` check reported SUCCESS. The PR changed no Cloudflare Worker source/configuration file; no manual Cloudflare account, Worker, route, secret, billing or traffic operation was made by this task.
+- Runtime Identity anonymous observer was skipped by the exact marker to avoid the known anonymous TimeoutError; it is **not** a live hosted-runtime PASS.
+
+### One outstanding owner-attested proof
+
+The owner-provided report for predecessor `a91f187e...` showed an empty telemetry snapshot and is historical for the new source. One fresh, authenticated, read-only Runtime Identity Copy report is required for exact SHA `c39d1ff8f627df176687ff6d8704562746f32aa9`, with source `git_rev_parse_HEAD`, Runtime Match true, complete source bundle, public probe PASS/match, and nonempty `startup_phase_metrics` schema `ai-council-startup-phase-telemetry/v1` with positive script run count. No prompt, provider request, Send, reboot or keep-warm. This fix restores the measurement handoff; it does not claim to have reduced startup latency or identified its dominant phase.
+
+Strict $0 / verified-Free-only, no paid fallback, no Local Engine and no assistant/CI provider inference remain. No secrets, billing, permissions or Supabase Production data/Auth/RLS changes; no manual hosting/Cloudflare configuration changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
+
+Evidence report: `evidence/continuation/20261221-pr406-runtime-copy-startup-telemetry-fix.md`.
+Issue #79 continuation: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921050862

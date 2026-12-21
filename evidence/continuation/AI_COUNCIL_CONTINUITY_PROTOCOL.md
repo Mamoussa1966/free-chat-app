@@ -5,6 +5,20 @@
 **Scope:** All future work in `Mamoussa1966/free-chat-app` and AI Council continuation conversations.  
 **Budget and safety:** strict $0; read-only unless the owner authorizes an exact bounded mutation.
 
+
+
+## Latest authoritative resume — PR #406 Production merge and Runtime Copy telemetry handoff (2026-12-21)
+
+- Production branch `gitops-v0.4-final` is verified at exact PR #406 squash merge `c39d1ff8f627df176687ff6d8704562746f32aa9`.
+- PR #406 is CLOSED / MERGED; exact reviewed head `a39670a41638a2475347ee2610a632bc9652659b`; only `main.py` and `tests/test_startup_phase_telemetry.py` changed.
+- Root cause: the current-run `startup_phase_metrics` was added to a caller-owned runtime-attestation copy, then lost because the renderer reloaded stale `st.session_state`. The fix preserves the caller's mapping and an end-to-end regression parses the generated Copy-report payload.
+- Exact PR-head CI: 1,578 passed / 3 skipped / 0 failed; public shell, Auth, mobile, Voice and isolated local RLS/two-account acceptance passed; zero unresolved review threads.
+- Post-merge CI, Mobile, Voice, HOTFIX164.15 validator, HOTFIX164.16/.17, read-only Production Status Report, Supabase Preview and the existing Cloudflare Workers Builds check reported SUCCESS. HOTFIX164.15 conditional publication stays SKIPPED under its strict Bridge gate. The anonymous Runtime Identity observer was deliberately skipped; no runtime identity PASS is inferred.
+- **One pending owner delta:** supply one authenticated, read-only Runtime Identity Copy report from the already signed-in app for exact SHA `c39d1ff8f627df176687ff6d8704562746f32aa9`. Require `git_rev_parse_HEAD`, Runtime Match true, complete source bundle, public probe PASS/match, and populated `startup_phase_metrics` (`ai-council-startup-phase-telemetry/v1`, positive script run count). The earlier report for `a91f187...` is stale for this SHA and had empty phases. No prompt, Send, provider request, reboot or keep-warm.
+- This is a telemetry handoff fix, not a measured performance optimization. Preserve all Auth/recovery/encrypted-session/Turnstile gates until measured phases prove a specific bottleneck.
+- Issue #79 newest continuation: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921050862. Evidence report: `evidence/continuation/20261221-pr406-runtime-copy-startup-telemetry-fix.md`.
+- Strict $0, verified-Free-only, G9 CLOSED, PUBLIC BETA GO; no secrets, billing, permissions or Supabase Production data mutations.
+
 ## 1. Durable memory architecture
 
 Personal chat memory is not the project's source of truth. The repository is the durable memory.
