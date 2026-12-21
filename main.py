@@ -10533,15 +10533,22 @@ def run_app() -> None:
     init_state_started = time.perf_counter()
     _init_state()
     _startup_phase_record(st.session_state, "session_state_initialization", init_state_started)
-    saved_chat_load_started = time.perf_counter()
-    _supabase_load_saved_chats()
-    _startup_phase_record(st.session_state, "saved_conversation_load", saved_chat_load_started)
-    # HOTFIX123: the Bridge/Security claim is only shown as deployable after the
-    # frozen multi-layer release identity matches the runtime modules. A mismatch
-    # is surfaced; the app never silently rewrites the identity.
+    # HOTFIX123 remains a hard gate before any Council UI is rendered. This
+    # security/release assertion is intentionally not deferred or weakened.
     release_identity_started = time.perf_counter()
     release_identity = assert_deployed_release_identity()
     _startup_phase_record(st.session_state, "release_identity_assertion", release_identity_started, status="PASS" if release_identity.get("gate") == "PASS" else "FAIL")
+
+    # Emit the room's first visible shell before loading the complete saved
+    # history. The history load remains owner-scoped and fully validated, but
+    # it no longer blocks the first title/render call.
+    history_loading_placeholder = st.empty()
+    history_loading_placeholder.caption("جارٍ تحميل سجل المحادثات المحفوظة...")
+
+    saved_chat_load_started = time.perf_counter()
+    _supabase_load_saved_chats()
+    _startup_phase_record(st.session_state, "saved_conversation_load", saved_chat_load_started)
+    history_loading_placeholder.empty()
     provider_config_started = time.perf_counter()
     credentials = capture_credentials()
     model_candidates = capture_model_candidates()
