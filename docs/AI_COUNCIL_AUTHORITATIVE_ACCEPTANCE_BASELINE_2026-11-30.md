@@ -13834,3 +13834,43 @@ Do not replay Request `419e37f853c242598e9ab89bb1dafcba`. Acceptance requires bo
 Report: `evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md`; SHA-256 `d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc`.
 
 Strict $0 preserved. PR #356 remains merged at exact Production SHA `610044488739a1e6b228f98ea9ad8157f146dd83`; exact PR and post-merge CI/HOTFIX164.15/.16/.17 checks passed 1,473 passed / 3 skipped. No output-token increase, retries, paid fallback, secrets, billing, permissions, Cloudflare Worker/account, Supabase Production DB/Auth/RLS, Android/APK or Streamlit access/reboot mutation. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; owner decision PUBLIC BETA — GO.
+
+
+---
+
+## 2026-12-21 addendum — PR #399 merged; live Runtime Identity pending
+
+**Production source merge**
+
+PR [#399](https://github.com/Mamoussa1966/free-chat-app/pull/399), `fix(providers): preserve truncated participant output`, was squash-merged into protected `gitops-v0.4-final` at `2026-12-21T01:10:06Z`.
+
+- Corrected PR head: `24a6497cec97ba8a4454b52165dde76dc2736e43`.
+- Production merge SHA: `f85d765160ab07a2ade1d2751dd2e1abefd44a41`.
+- Direct GitHub branch-ref read after merge confirms Production HEAD equals the merge SHA.
+- The corrected change preserves a non-empty Cloudflare Workers AI response whose provider finish reason is `LENGTH` / `MAX_TOKENS` as `PARTIAL`, with termination marked `TRUNCATED`; the original text and finish reason are retained. It is not promoted to SUCCESS or READY.
+- Later participants in the same one-pass Request can receive earlier participant output, and the Chairman manifest can include usable SUCCESS and explicitly truncated PARTIAL sources. Chairman instructions require use of only received text and prohibit describing PARTIAL as complete. This is sequential one-pass sharing; it does not add a second peer-review pass, extra inference, retries, or participant calls.
+- Gemini's existing Free-cascade behavior is unchanged. No output limit, retry count, timeout, provider allowlist, paid fallback, key, secret, billing, permissions, Cloudflare Worker, Supabase Production, hosting, or Android/APK setting was changed.
+
+**Exact-head PR and post-merge verification**
+
+Corrected PR head `24a6497...` exact-head checks passed: AI Council CI `50705335924`; duplicate push CI `50705330429`; Mobile UI + Auth `50705335792`; Voice `50705335799`; isolated local Supabase RLS `50705335840`; PR-context Runtime workflow `50705335886` (the Production identity subjob is not a PR-context deployment proof). No unresolved review threads remained. Branch rules allowed Squash only and required `CI / regression-and-package`, which passed.
+
+On exact Production SHA `f85d765...`, the following checks all completed SUCCESS:
+- AI Council CI `50705637917`.
+- HOTFIX164.15 Regression and Final Closure Gate `50705637862` (conditional publication subjob skipped by the normal final-closure gate).
+- HOTFIX164.16 Bridge Runtime Evidence Closure `50705637927`.
+- HOTFIX164.17 Per-Request Bridge Runtime Proof `50705637984`.
+- Mobile UI acceptance `50705637909`.
+- Voice virtual-microphone smoke `50705637916`.
+
+**Live hosted Runtime Identity — NOT YET PROVEN at this checkpoint**
+
+Production Runtime Identity workflow `50705637867`, job `156464397871`, is still polling the public read-only Streamlit runtime probe for exact live Git HEAD and complete source-bundle identity. Setup, exact Production checkout, Python, and isolated browser installation passed; the step waiting for deployment/runtime identity remains IN_PROGRESS. The current hosted process has **not** yet been declared an exact SHA match. The prior owner-authenticated attestation for predecessor SHA `6100444...` cannot attest `f85d765...`. The anonymous probe's ongoing state is not evidence of a SHA mismatch. Do not repeat green CI suites or run another anonymous probe for the same SHA. If the workflow times out without a match, obtain the read-only authenticated in-app Runtime Identity JSON for this exact SHA; no prompt submission is needed for that identity check.
+
+**Next permitted live functional acceptance**
+
+After exact current Runtime Identity is proven, exactly one owner-executed Request remains. Use Gemini seat 2 and Cloudflare Workers AI seat 9 as ordinary participants, Groq Cloud as Chairman-only, Chairman final synthesis ON, one round, Advanced context sharing/Bridge OFF, no attachments, and existing Free-only gates. Use the original 2026-12-19 four-case multilingual prompt from the owner handoff, retaining the 300-word limit per participant, equations/units, no external search, and the source-local evidence/quality requirements. Do not replay historical Request `419e37f853c242598e9ab89bb1dafcba` or any previously completed Request. Acceptance requires both participant results SUCCESS, Groq Chairman SUCCESS using both outputs, two distinct application-issued source IDs, source-specific evidence for all four cases, one quality assessment per participant, and local parser status READY. PARTIAL remains NOT ACCEPTED. Assistant and CI must make zero provider inference/API calls.
+
+Issue #79 synchronization: comment [#7898378064](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7898378064) records the merge and exact post-merge outcomes as of the current checkpoint.
+
+Strict `$0`, no paid API/fallback, no Local Engine, G9 `CLOSED — PASS WITH RECORDED RESIDUALS`, and owner decision `PUBLIC BETA — GO` remain unchanged. This addendum changes documentation on the evidence branch only, not Production source or configuration.
