@@ -69,3 +69,18 @@ Interpretation: in this measured process, Python dependency imports and module d
 - G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
 - Next evidence gate is the already-running post-merge Runtime Identity workflow `50832798009`. If it completes without proving exact SHA `7ad648b4390a1d21f333d7c29bed6f9138bcc368`, use the existing signed-in app's read-only Runtime Identity copy report once for that exact SHA; no Council prompt, provider request, Send action or reboot is required.
 
+
+ 
+## Owner-provided live single-pass result — coastal erosion Request NOT ACCEPTED
+
+The owner supplied the pre-PR #404 live result for Request `2a49ca17c8e942a98f47ff367ff5ea4c`, Round 1. The Council UI rendered participant answer bodies for Groq Cloud (`openai/gpt-oss-120b`) and Cloudflare Workers AI (`@cf/zai-org/glm-4.7-flash`). The displayed terminal section states: **"تم طلب تحكيم رئيس المجلس، لكن لم يُسجَّل ناتج Chairman لهذا الطلب."** It shows Request state `COMPLETED`, requested engine `gemini`, and `SHARED_RESULT_ROOM_WITH_CHAIRMAN` with `NOT_REQUESTED_SINGLE_PASS` peer-review status.
+
+This Request is **NOT ACCEPTED / BLOCKED** against the owner's strict conditions:
+- The Chairman output was not recorded.
+- The supplied UI excerpt does not prove Gemini invocation count = 1.
+- It does not provide the Chairman source manifest, both source IDs/hashes/completion states, or evidence that both actual response texts were delivered to Gemini.
+- Therefore it does not prove Gemini SUCCESS or READY, regardless of the overall Request state `COMPLETED`.
+- The UI correctly avoids claiming provider refusal or inventing a missing result.
+
+Do not replay or append a second participant pass to Request `2a49ca17c8e942a98f47ff367ff5ea4c`. The supplied screen does not include the application-owned Chairman lifecycle/audit detail needed to distinguish a skipped invocation from a lost/unpersisted result. No root cause for that missing Chairman record is claimed. The current code's display is fail-closed when `synthesis.chairman` is absent. A separate new live acceptance Request on the exact current Production runtime is required to prove: two participant SUCCESS records in one canonical Round, one Gemini Chairman invocation, both actual source records/texts/hashes in the manifest, Chairman SUCCESS and final READY. No assistant or CI provider inference was performed.
+
