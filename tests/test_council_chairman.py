@@ -2510,6 +2510,49 @@ def test_comparison_quote_uses_nearest_numbered_theme_heading_as_context_but_not
     )
 
 
+def test_chairman_matrix_passes_when_verbatim_quote_is_scoped_by_its_numbered_theme_heading():
+    quote = "Wave action transfers momentum to the shoreline and mobilizes sediment."
+    source_text = "THEME 1 — PHYSICAL CAUSES\\n" + quote
+    bundle = build_council_chairman_prompt(
+        "Compare THEME 1 — PHYSICAL CAUSES.",
+        [
+            _source("groq_cloud", "Groq Cloud", source_text),
+            _source("cloudflare_workers_ai", "Cloudflare Workers AI", source_text),
+        ],
+        request_id=REQUEST_ID,
+    )
+    catalogs = {
+        source_id: _build_source_quote_catalog(source_id, text)
+        for source_id, text in bundle["source_validation_texts"].items()
+    }
+
+    def handle(source_id, excerpt):
+        return next(row["quote_id"] for row in catalogs[source_id] if row["excerpt"] == excerpt)
+
+    data = json.loads(_chairman_flat_json())
+    for finding in data["key_findings"]:
+        source_ids = finding["evidence_quote_source_ids"]
+        finding["evidence_quotes"] = [
+            handle(source_id, "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس.")
+            for source_id in source_ids
+        ]
+    comparison = data["comparison_matrix"][0]
+    comparison["aspect"] = "Physical causes"
+    comparison["source_1_evidence_quote"] = handle("source-1", quote)
+    comparison["source_2_evidence_quote"] = handle("source-2", quote)
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+        user_prompt="Compare THEME 1 — PHYSICAL CAUSES.",
+    )
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["comparison_matrix"][0]["participants"][0]["evidence_quotes"] == [quote]
+    assert parsed["comparison_matrix"][0]["participants"][1]["evidence_quotes"] == [quote]
+
+
 def test_chairman_value_only_quote_uses_headings_not_neighboring_sentences():
     assert _comparison_quote_supports_aspect(
         "Final concentration",
