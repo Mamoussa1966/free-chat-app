@@ -1,15 +1,15 @@
 {
   "schema": "ai-council-current-operational-state/v1",
-  "snapshot_date": "2026-12-17",
-  "snapshot_version": "2026-12-17.16",
-  "purpose": "PR #326 is merged to Production at 3f495e3edb309812a779637c0c1435e32c7d4a01. It fixes the non-idempotent safe context-handoff receipt projection that silently dropped receipts in the mobile UI. Production CI, HOTFIX164.15/.16/.17, Mobile and Voice passed. The known anonymous hosted-runtime SHA probe was skipped by a one-commit owner-directed marker; hosted runtime SHA remains NOT_PROVEN.",
+  "snapshot_date": "2026-12-21",
+  "snapshot_version": "2026-12-21.8",
+  "purpose": "PR #399 is merged at Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41. Exact-head and all post-merge CI/regression, bridge, mobile, voice and isolated-RLS checks pass. The exact-SHA anonymous hosted Runtime Identity workflow has completed with TimeoutError after 19 attempts; /healthz returned HTTP 200/ok, but hosted SHA and source-bundle identity remain NOT_PROVEN. This is an anonymous observer limitation, not proof of a wrong SHA. One owner-authenticated read-only in-app runtime identity report is needed. After identity PASS, one live single-pass Request remains: Cloudflare+Groq participants, Gemini Chairman-only. The former four-case Request bae053... and Request 419e... must not be replayed. HOTFIX164.15 strict-Bridge release-publication remains separately skipped pending genuine live two-message evidence. Strict $0, G9 CLOSED and PUBLIC BETA GO unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
-    "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
+    "evidence_branch": "evidence/acceptance/20261218-pr336-chairman-v3-production",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_blob_sha_before_this_snapshot": "b3c23bb1f3807ecf98bd90563cc8f2e3efe869c0",
+    "baseline_blob_sha_before_this_snapshot": "43574a0812146107116a6544e2ad82dd73c12f61",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 7805370603,
+    "latest_issue_comment_before_this_snapshot": 7862636979,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
@@ -62,27 +62,27 @@
       "production_head_unchanged": "17af0bf29b70543fd2424293fda1513eb648d7cc",
       "production_mutation": false
     },
-    "latest_issue_79_comment_before_this_snapshot": 7792486080,
-    "baseline_update_commit": "ad419ba49dd480d9e7da4360e1dde82de197d602",
-    "continuity_protocol_update_commit": "e14413b715d5af12284a48291bb63f63d920fd6f",
+    "latest_issue_79_comment_before_this_snapshot": 7815844970,
+    "baseline_update_commit": "48940ef007e8b35c020e23b5db6af7a90b997cfe",
+    "continuity_protocol_update_commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
     "current_state_previous_update_commit": "8b128a7bc4ea3af4b6307052b80261ab65415528",
     "daily_automation_updated_at": "2026-12-10T19:14:21.098344Z",
     "daily_automation_id": "6b13ea528fa081918aa532e69c381463",
-    "continuity_protocol_blob_sha": "50752e6bece5054c456a4cf7a99d0ddcafd1a17b",
-    "latest_issue_79_comment_id": 7807440269,
+    "continuity_protocol_blob_sha": "25b1ea9d82d498d2ece279f16c28299558fbbcc8",
+    "latest_issue_79_comment_id": 7862636979,
     "previous_evidence_snapshot_merge": "48adaaa95612a1918244992a56b8a7d64f2cdce2",
     "report_path": "evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md",
     "report_sha256": "fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266",
     "latest_issue_comment_before_snapshot": 7694515323,
-    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269",
-    "latest_baseline_blob_sha_after_sync": "5350912085fc014d561493f9d82a821e9682bf9d",
-    "latest_continuity_protocol_blob_sha_after_sync": "7188aefeeb666714e7223994acd4ba3ae71a9de5",
-    "evidence_branch_head_before_current_state_write": "a495d1c86ef203a65d82c9ba3005c75fb6f2d5f4",
-    "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7764878981",
-    "latest_report_path": "evidence/continuation/pr316-android-v1.0.37-owner-signed-build-checkpoint-20261216.md",
-    "latest_report_sha256": "fd3e8f34d725077bd0aad2de072b2d57465cf1902d93523331ad172b79900266",
-    "latest_report_commit": "4e4ed120a6d5b514e5709a02300b9b0a0e1f5596",
-    "latest_report_sidecar_commit": "cff6791f70cd3c33723b478e6b93127087a6c7ad",
+    "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7855635716",
+    "latest_baseline_blob_sha_after_sync": "d96ea486895492218288b54e1f5d8629578c3ea0",
+    "latest_continuity_protocol_blob_sha_after_sync": "25b1ea9d82d498d2ece279f16c28299558fbbcc8",
+    "evidence_branch_head_before_current_state_write": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
+    "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7817089977",
+    "latest_report_path": "evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md",
+    "latest_report_sha256": "c9446ec61b48e765053fb3acf350619d0900211addfc324bffaace1e117943d4",
+    "latest_report_commit": "3b384c30d2638e3621718642a579c79135a3937a",
+    "latest_report_sidecar_commit": "fb16f71d06883978034d064c8b44c5faf992170a",
     "production_head_rechecked_after_records": "17af0bf29b70543fd2424293fda1513eb648d7cc",
     "documentation_only": true,
     "production_mutation": false,
@@ -91,10 +91,10 @@
     "paid_operations": 0,
     "report_sidecar_commit": "841ece486106249da6d901868ee69fa7e7377c67",
     "production_branch": "gitops-v0.4-final",
-    "production_head": "4b6525aa65c6bd415f80e630f1e3c930276738ae",
+    "production_head": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
     "production_branch_verified_from_github_ref": true,
-    "latest_merged_relevant_pr": 316,
-    "latest_issue_comment_id": 7764878981,
+    "latest_merged_relevant_pr": 329,
+    "latest_issue_comment_id": 7817089977,
     "production_branch_verified_from_github_branch_ref": true,
     "cloudflare_worker_or_account_mutations": 0,
     "secrets_permissions_billing_dns_tls_changes": 0,
@@ -102,27 +102,62 @@
     "baseline_update_commit_after_governance": "daf606ca5ec20face1012de0d448f8cf0835fae0",
     "baseline_final_sync_commit": "26266d0b20c5c48c8fbfd06d7e99b95d758bbb7c",
     "baseline_final_sync_blob_sha": "13549713dc0c7ea58f5ce97529d6f34894dcccdb",
-    "current_state_snapshot": "2026-12-17.3",
-    "latest_issue_comment_after_sync": 7797397556,
-    "latest_baseline_update_commit": "bd1ab543ca09d310ad79ca2c7a2e1434d072e419",
-    "production_head_after_sync": "2b63712a69c53698ebe60d42a1e66ffbf6042e58"
+    "current_state_snapshot": "2026-12-17.23",
+    "latest_issue_comment_after_sync": 7815844970,
+    "latest_baseline_update_commit": "c07b6aaa5891b731aa50c20c8829332941ff6c5d",
+    "production_head_after_sync": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
+    "latest_baseline_blob_sha_before_this_snapshot": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72",
+    "latest_baseline_blob_sha": "583fafc7054d8f081843a85a81296aec2fe834f5",
+    "latest_production_head": "399995286f8f990005f32fa78704623ea1727fc2",
+    "latest_pr_number": 354,
+    "latest_pr_merge_sha": "399995286f8f990005f32fa78704623ea1727fc2",
+    "latest_continuity_protocol_blob_sha": "2ed347774056b5e721d5b9cb2a9cd738d2e3bf72",
+    "latest_runtime_verification": {
+      "evidence_branch": "evidence/runtime-identity-pass-20261219",
+      "production_branch": "gitops-v0.4-final",
+      "production_head": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "production_branch_verified_from_github_branch_ref": true,
+      "pr356_state": "CLOSED_MERGED",
+      "pr356_merge_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "owner_runtime_attestation_status": "PASS",
+      "owner_runtime_attestation_generated_at_utc": "2026-12-19T06:45:23.554Z",
+      "runtime_process_started_at_ast": "2026-12-19 09:44:25 AST",
+      "runtime_process_started_at_utc": "2026-12-19 06:44:25 UTC",
+      "runtime_process_pid": 247,
+      "runtime_process_metadata_source": "linux_procfs",
+      "runtime_source": "git_rev_parse_HEAD",
+      "runtime_observed_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "runtime_match": true,
+      "source_bundle_complete": true,
+      "source_bundle_sha256": "ec4206d8c4021146c5e3a105921f3900c3b096194d69a93d402b0c2915f5af0d",
+      "public_runtime_probe_schema": "ai-council-public-runtime-identity/v1",
+      "public_runtime_probe_result": "PASS",
+      "public_runtime_probe_matches_runtime_attestation": true,
+      "public_runtime_probe_module_sha256": "72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1",
+      "public_runtime_probe_source_bundle_sha256": "7a6be79c976b0bfab47da85d0ef204d485130acb6e9b518dd8c4bf059bc5cc2c",
+      "main_room_ui_revision": "council-main-room-v4-20261216",
+      "automated_anonymous_runtime_workflow_run": 50455088887,
+      "automated_anonymous_runtime_job": 155681744253,
+      "automated_anonymous_runtime_status": "FAIL_TIMEOUT_ERROR_AFTER_19_ATTEMPTS",
+      "automated_anonymous_runtime_healthz_http": 200,
+      "owner_attestation_is_later_than_automated_probe": true,
+      "owner_attestation_disposition": "AUTHORITATIVE_CURRENT_SHA_RUNTIME_IDENTITY_PASS"
+    }
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
-    "authorized_on": "2026-12-05",
-    "owner_revoked": false,
-    "rule": "Never replace this owner decision with NO-GO because technical evidence is partial or unverified. Report owner decision and technical evidence separately."
+    "owner_revoked": false
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "head": "3f495e3edb309812a779637c0c1435e32c7d4a01",
+    "previous_head": "01ffee366534a1d46b2b482cf8a22df68d99f65d",
+    "head": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 326,
+    "latest_merged_pr": 402,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "3f495e3edb309812a779637c0c1435e32c7d4a01",
-    "merged_at_utc": "2026-12-17T13:22:50Z",
-    "previous_head": "4b6525aa65c6bd415f80e630f1e3c930276738ae",
-    "summary": "PR #326 fixes the root cause of missing Cloudflare→Groq handoff receipts: the safe projection dropped its schema marker, then a second sanitizer pass rejected the sanitized receipt. Production AI Council CI, HOTFIX164.15/.16/.17, Mobile and Voice passed. The anonymous hosted runtime SHA probe was intentionally skipped for this merge; hosted runtime SHA/source bundle remain NOT_PROVEN."
+    "merge_commit": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
+    "merged_at_utc": "2026-12-21T03:25:57Z",
+    "summary": "PR #402 merged and exact Production HEAD verified. Exact-head and post-merge CI/HOTFIX checks passed. Post-merge anonymous Runtime Identity workflow #50721117435 ended TimeoutError after 19 attempts; app health HTTP 200, hosted runtime SHA/source bundle NOT_PROVEN."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -624,6 +659,20 @@
       "selected_api23_run_status": "IN_PROGRESS",
       "repeat_policy": "Do not repeat successful CI or API26/API35 tests. Reuse existing screenshot and Worker evidence. Wait for the selected API23 run; inspect its artifact only if it fails or completes.",
       "next_required_delta": "Selected API23 run conclusion and artifact. If PASS, merge PR #264 and verify Production-triggered API23 acceptance on the merge SHA."
+    },
+    "normal_shared_context_handoff_pr328": {
+      "status": "CLOSED_OWNER_ATTESTED_LIVE_FUNCTIONAL_PASS",
+      "request_id": "c5f1025ed93b485bad9d31aafce933a4",
+      "round": 1,
+      "tested_edges": [
+        "Cloudflare Workers AI → Gemini",
+        "Cloudflare Workers AI → Groq Cloud",
+        "Gemini → Groq Cloud"
+      ],
+      "all_edges": "PASS",
+      "runtime_identity": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
+      "production_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+      "repeat_policy": "Closed. Do not repeat provider requests, CI, HOTFIX, Mobile, Voice or RLS tests absent a concrete relevant regression or explicit owner direction."
     }
   },
   "user_action_ledger": [
@@ -1503,6 +1552,97 @@
       "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7797397556",
       "baseline_update_commit": "bd1ab543ca09d310ad79ca2c7a2e1434d072e419",
       "baseline_blob_sha": "4a1a2dcb344fed1f1aa434a66126e4e8c78e3915"
+    },
+    {
+      "key": "runtime_identity_after_pr328_7a158286_20261217",
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
+      "requested_once": false,
+      "production_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+      "next_required_delta": "None for PR #328 handoff/runtime acceptance. Do not repeat provider Requests or successful CI.",
+      "no_provider_call_before_runtime_sha_match": true,
+      "do_not_repeat_successful_ci": true,
+      "no_secret_or_account_mutations": true,
+      "completed_on": "2026-12-17",
+      "runtime_checkout_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+      "runtime_process_started_at_ast": "2026-12-17 19:48:24 AST",
+      "runtime_process_started_at_utc": "2026-12-17 16:48:24 UTC",
+      "pid": 243,
+      "process_metadata_source": "linux_procfs",
+      "source_bundle_complete": true,
+      "source_bundle_sha256": "b751cda66fe10910cf5aa1e8dc8f9640712ebcd2e114df7e21ca0273140a6d93",
+      "report_path": "evidence/continuation/20261217-pr328-runtime-identity-owner-attestation.md",
+      "report_sha256": "2d06e71d133ea2f2438e001fdb2e24396909d24cea767337d4d63be42dcfd702",
+      "issue_79_comment_id": 7814083931,
+      "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7814083931",
+      "do_not_request_again": true
+    },
+    {
+      "key": "pr335_post_merge_gemini_identity_runtime_and_live_acceptance_20261218",
+      "status": "OWNER_ACTION_REQUIRED_ONE_POSTMERGE_REQUEST",
+      "requested_once": true,
+      "do_not_request_again": true,
+      "pr": 335,
+      "production_sha": "02ff2eb48c9b6260451fc2616ae77c21fc88102e",
+      "post_merge_ci_run": 50173308139,
+      "runtime_identity_status": "PASS",
+      "request_scope": "Exactly one new post-merge Council Request; Gemini + Cloudflare Workers AI ordinary participants; Groq Cloud openai/gpt-oss-20b Chairman-only; same Request/final Round.",
+      "required_result": "Gemini SUCCESS with validated Google modelVersion; Cloudflare SUCCESS; Chairman COMPLETED from both participant responses.",
+      "request_id": "NOT_YET_CREATED",
+      "only_followup_evidence": "Request ID and safe participant/Chairman result diagnostics.",
+      "not_required": [
+        "Screenshots",
+        "Credentials or secrets",
+        "Billing/payment details",
+        "Broad test reruns",
+        "Repeat Cloudflare/Groq tests"
+      ],
+      "assistant_provider_api_calls": 0,
+      "assistant_paid_browser_automation": "NOT_STARTED — TinyFish wallet -$0.104; no top-up under strict $0.",
+      "strict_zero_dollar": true,
+      "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+      "owner_release_decision": "PUBLIC BETA — GO"
+    },
+    {
+      "key": "provider_output_truncation_diagnostic_pr356_20261219",
+      "status": "PR356_MERGED_POSTMERGE_CHECKS_PASS_WAITING_EXACT_RUNTIME_IDENTITY",
+      "requested_once": true,
+      "completed_on": "2026-12-19",
+      "owner_supplied_trigger_request": "419e37f853c242598e9ab89bb1dafcba",
+      "pr": 356,
+      "production_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "fix": "Separate provider_output_truncated from response_too_large while preserving API_ERROR and fail-closed behavior.",
+      "premerge_ci": "SUCCESS_1473_PASSED_3_SKIPPED",
+      "postmerge_checks": "AI Council CI and HOTFIX164.15/.16/.17 SUCCESS; each 1473 passed / 3 skipped",
+      "runtime_identity": "IN_PROGRESS_NOT_PROVEN",
+      "current_runtime_workflow_run": 50455088887,
+      "do_not_replay_request": "419e37f853c242598e9ab89bb1dafcba",
+      "do_not_submit_new_provider_request_until_exact_runtime_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "only_required_owner_delta_if_automation_does_not_prove": "Authenticated runtime report fields: Runtime checkout commit, Runtime commit source, Runtime source identity JSON.",
+      "no_credentials_or_secrets": true,
+      "strict_zero_dollar": true,
+      "no_provider_api_calls_by_assistant_or_ci": true,
+      "no_production_data_or_account_configuration_mutation": true,
+      "report_path": "evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md",
+      "report_sha256": "a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637"
+    },
+    {
+      "key": "pr356_owner_runtime_identity_pass_and_chairman_live_test_20261219",
+      "status": "RUNTIME_IDENTITY_PASS_OWNER_LIVE_TEST_READY",
+      "requested_once": true,
+      "completed_on": "2026-12-19",
+      "pr": 356,
+      "production_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "owner_attestation_timestamp": "2026-12-19T06:45:23.554Z",
+      "owner_runtime_identity": "PASS",
+      "automated_anonymous_probe": "FAIL_TIMEOUT_ERROR_SUPERSEDED_BY_OWNER_AUTHENTICATED_REPORT",
+      "next_action": "ONE_OWNER_EXECUTED_BOUNDED_LIVE_CHAIRMAN_ACCEPTANCE_REQUEST",
+      "exact_configuration": "Gemini + Cloudflare ordinary participants; Groq Chairman-only; one round; Chairman ON; Advanced Bridge OFF; no attachments; Free-only gate unchanged; <=300 words per participant.",
+      "no_replay_request": "419e37f853c242598e9ab89bb1dafcba",
+      "acceptance": "both ordinary seats SUCCESS, Groq Chairman SUCCESS using both, two source IDs, exact quotes and coverage per case, one source-quality assessment per source, parser READY.",
+      "no_provider_api_calls_by_assistant_or_ci": true,
+      "strict_zero_dollar": true,
+      "report_path": "evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md",
+      "report_sha256": "d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc"
     }
   ],
   "zero_cost_and_safety": {
@@ -1582,7 +1722,7 @@
     "preserve_history_without_promoting_it_to_work": true,
     "gemini_followup_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING"
   },
-  "current_user_visible_summary": "PR #324 merged to Production `4b6525aa65c6bd415f80e630f1e3c930276738ae`; exact Production AI Council CI, HOTFIX164.15/.16/.17, Mobile and Voice passed. Provider code now disables GLM-4.7 hidden thinking and preserves max_completion_tokens, with safe transport failure diagnostics. PR #325 wrong max_tokens change closed unmerged. Anonymous hosted Streamlit runtime SHA probe failed after 540 seconds (health 200, 19 timeouts) at a previously documented Streamlit Community Cloud anonymous-access boundary; live runtime SHA/source bundle remain NOT_PROVEN. Actual post-fix Cloudflare→Groq request was not run; handoff remains NOT_PROVEN. Strict $0 and no account/secret/access/billing mutation.",
+  "current_user_visible_summary": "PR #356 is merged at Production SHA 610044488739a1e6b228f98ea9ad8157f146dd83; exact post-merge CI/HOTFIX checks passed 1,473/3 skipped. Owner-authenticated Runtime Identity report generated at 2026-12-19T06:45:23.554Z proves exact SHA, git_rev_parse_HEAD, complete source bundle, public probe PASS, module digest and Runtime Match=true. Automated anonymous runtime probe failed with TimeoutError after 19 attempts, but is superseded by the later authenticated report. Exactly one bounded live Chairman acceptance Request is now ready for owner execution: Gemini + Cloudflare participants, Groq Chairman-only, one round, final synthesis ON, Advanced Bridge OFF, no attachments, Free-only gate unchanged, max 300 words/source. Historical Request 419e... must not be replayed. Strict $0; G9 CLOSED; PUBLIC BETA GO.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -1814,7 +1954,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7807440269,
+  "latest_issue_79_comment_id": 7900649741,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -2665,8 +2805,8 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "ad419ba49dd480d9e7da4360e1dde82de197d602",
-  "continuity_protocol_update_commit": "bc446da91de3d0af81202907c25f619c29503e07",
+  "baseline_update_commit": "0421ebbd7fa39faa0a93c3d0a0e7d0eb92015885",
+  "continuity_protocol_update_commit": "ebfa6d68353b5d1679d6b94a07e2740f97cc37bd",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
     "pr": 180,
@@ -3428,7 +3568,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7807440269,
+  "latest_issue_comment_id": 7900649741,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -4039,7 +4179,11 @@
     "do_not_surface_as_pending": true,
     "reopen_only_if_owner_explicitly_requests": true
   },
-  "latest_issue_79_checkpoint": 7807440269,
+  "latest_issue_79_checkpoint": {
+    "comment_id": 7862636979,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7862636979",
+    "scope": "Owner-authenticated Runtime Identity PASS for Production SHA 610044488739a1e6b228f98ea9ad8157f146dd83; automated anonymous TimeoutError superseded; one bounded Chairman live Request ready."
+  },
   "runtime_owner_attestation_after_pr197": {
     "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
     "production_sha": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
@@ -4661,9 +4805,9 @@
     "issue_comment_id": 7591688609
   },
   "continuity_protocol_latest_update": {
-    "commit": "87081e792257679afb28e4a1486667858d4d21fa",
-    "blob_sha": "03272168f264e16ab381fed535e025af9cfc8f66",
-    "summary": "Superseded the stale Android API 23/26/35 all-NOT_EXECUTED paragraph with final API26 PASS, API23 TLS platform block, and API35 PASS evidence."
+    "commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
+    "blob_sha": "25b1ea9d82d498d2ece279f16c28299558fbbcc8",
+    "summary": "PR #329 Chairman v2 Production merge, exact-SHA checks PASS, runtime identity pending at evidence cutoff, no repeat anonymous probe, no live Chairman inference, strict $0 and process exception recorded."
   },
   "latest_owner_followup": {
     "key": "owner_android_update_banner_disappeared_and_latest_apk_link_20261210",
@@ -4967,20 +5111,40 @@
     "latest_issue_comment_id": 7669259912
   },
   "latest_task": {
-    "key": "normal_shared_context_handoff_receipts_20261217",
-    "status": "SOURCE_MERGED_EXACT_HEAD_CI_PASS_HOSTED_RUNTIME_IDENTITY_NOT_PROVEN_PENDING",
-    "completed_on": "2026-12-17",
-    "goal": "Expose safe provider-attempt diagnostics and prove normal Cloudflare-to-Groq shared-context handoff from the exact prepared target request body without persisting raw prompt or provider data.",
-    "production_head": "7d03c8defba1e5ffdbc22d4178b830e85b595777",
-    "prs": [
-      319,
-      321,
-      322
+    "key": "pr336_chairman_v3_source_grounded_production_20261218",
+    "status": "MERGED_PRODUCTION_CI_PASS_RUNTIME_IDENTITY_ANONYMOUS_TIMEOUT_OWNER_ATTESTATION_PENDING_V3_LIVE_FUNCTIONAL_PENDING",
+    "completed_on": "2026-12-18",
+    "pr": 336,
+    "feature_head": "011042785eb4bb415c8472f4d6fbe9132d9fbd4d",
+    "production_head": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+    "goal": "Prevent unsupported Chairman agreement/source attribution; bind findings and comparisons to exact participant excerpts, identify missing coverage and incoherent response passages.",
+    "completed_scope": [
+      "PR #336 merged by Squash",
+      "Exact Production branch head equals merge SHA",
+      "Production CI success: 1,426 passed / 3 skipped / 0 failed",
+      "HOTFIX164.15/.16/.17, Mobile and Voice exact-production workflows success",
+      "Isolated local RLS success on exact feature head",
+      "Chairman v3 and UI code confirmed present on Production"
     ],
-    "prior_multi_seat_request": "NOT_VERIFIABLE — Cloudflare returned NO_RESPONSE; no validated source output existed to pass to Groq; new receipts cannot retroactively alter the old request.",
-    "next_delta": "Inspect only the already-running exact-Production-SHA Runtime Identity workflow #50011722198 / job #154162813149. Do not repeat provider tests or successful CI."
+    "runtime_boundary": "Anonymous Runtime Identity workflow #50180140653 failed with TimeoutError after 19 attempts while /healthz was HTTP 200/ok. This matches the known Streamlit anonymous-host access boundary noted by the existing workflow and prior PR #324/#328 records. It does not prove app outage; runtime SHA remains NOT_PROVEN.",
+    "next_required_delta": "Owner should open sidebar 🛠️ معلومات الإصدار والتشغيل (متقدم), click 📋 نسخ التقرير, and share only non-secret Runtime checkout commit, source field, and Runtime source identity JSON. Expected observed_git_commit_sha d8c9502a829bbd3a95986b288db68e98cf9512d6, source git_rev_parse_HEAD, source_bundle_complete=true, and valid source/module SHA-256. Prior PR328 attestation SHA 7a158286221cf6c2bc8b4325519e6e9dffbdc359 is historical/stale. No new Chairman v3 Request until current runtime attestation passes.",
+    "strict_zero_dollar": true,
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "owner_release_decision": "PUBLIC BETA — GO",
+    "production_mutation": "PR #336 source merge only, explicitly owner-authorized.",
+    "no_secret_or_provider_setting_changes": true,
+    "no_cloudflare_account_worker_route_traffic_billing_changes": true,
+    "no_supabase_production_or_auth_rls_changes": true,
+    "no_android_changes": true,
+    "no_assistant_provider_api_calls": true,
+    "no_paid_operations": true,
+    "manual_workflow_dispatches_or_reruns": 0,
+    "report_path": "evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md",
+    "report_sha256": "b181ab8477d1991d888e4df72d3f6ce7ad19020bc762525b0850c5f8c5dc7d86",
+    "runtime_workflow_run_id": 50180140653,
+    "runtime_workflow_result": "FAILURE_TIMEOUT_19_ATTEMPTS_HEALTH_200_IDENTITY_NOT_PROVEN"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7900649741",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5099,7 +5263,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5146,8 +5310,8 @@
     "scope": "AI Council owner directive: never reopen closed topics; Gemini CLOSED_BY_OWNER_DIRECTIVE; consult Continuity Protocol, Current State, Baseline and latest Issue #79 before recommending actions.",
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
-  "latest_report_path": "evidence/continuation/20261217-cloudflare-groq-handoff-receipt-root-cause-pr326.md",
-  "latest_report_sha256": "9486ecce82ed13bf7e55e5d1759010f2588557ce8bf743f469c56a4cdeb42a98",
+  "latest_report_path": "evidence/continuation/20261221-pr402-chairman-theme-context-merge.md",
+  "latest_report_sha256": "d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -5511,11 +5675,11 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "745e25cbd2199d00b57edee6cb87e5e28d6ee3e0",
-  "latest_report_sidecar_commit": "592080a76d6eb86efe2dc4f06a6b885d6a5b3877",
-  "production_head_rechecked_after_records": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
+  "latest_report_commit": "867dfb53bc14b759b7f91b85ec20b085a0f7ac15",
+  "latest_report_sidecar_commit": "12505aa47d8d85313089f92ff2e3ebfc3a5b678e",
+  "production_head_rechecked_after_records": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
   "documentation_only": true,
-  "production_mutation": true,
+  "production_mutation": false,
   "workflows_dispatched_or_rerun": false,
   "provider_api_calls": 0,
   "paid_operations": 0,
@@ -5759,8 +5923,8 @@
     "paid_browser_automation": "NOT_USED — the only interactive browser action that can use the saved context is explicitly metered against the TinyFish wallet; strict zero-dollar/no-paid automation constraint prohibits it.",
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
-  "latest_baseline_blob_sha_after_sync": "5350912085fc014d561493f9d82a821e9682bf9d",
-  "production_mutation_scope": "Evidence-only synchronization for PR314 and post-release results; no production code/service/account mutation in this documentation update.",
+  "latest_baseline_blob_sha_after_sync": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72",
+  "production_mutation_scope": "SOURCE_CODE_ONLY_VIA_OWNER_AUTHORIZED_PR_352",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
     "result": "PR133_AND_POSTMERGE_PRODUCTION_CHECKS_SUCCESS; LIVE_PREFLIGHT_GEMINI_ELIGIBILITY_OWNER_CONFIRMED; HOSTED_RUNTIME_SHA_NOT_INCLUDED",
@@ -5958,7 +6122,7 @@
       "issue_comment_id": 7705272404
     }
   },
-  "latest_issue_comment_before_snapshot": 7807440269,
+  "latest_issue_comment_before_snapshot": 7814083931,
   "android_v1_0_26_pr291_20261214": {
     "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
     "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
@@ -6797,8 +6961,8 @@
     }
   },
   "physical_handset_confirmation_after_v1_0_37": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
-  "evidence_sync_commit": "219f6caabafc5487455653b1c0836b4800568509",
-  "latest_report_sidecar_path": "evidence/continuation/20261217-cloudflare-groq-handoff-receipt-root-cause-pr326.md.sha256",
+  "evidence_sync_commit": "0cdb99b2ac90c64e09dc7142e8311fb4c5a2aea2",
+  "latest_report_sidecar_path": "evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md.sha256",
   "owner_physical_device_after_v1_0_37": {
     "status": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
     "date": "2026-12-16",
@@ -6861,10 +7025,10 @@
       "no_repeat_needed": true
     }
   },
-  "latest_issue_79_comment_before_snapshot": 7807440269,
-  "latest_evidence_sync_commit": "bc446da91de3d0af81202907c25f619c29503e07",
-  "latest_governance_issue_comment_id": 7792486080,
-  "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
+  "latest_issue_79_comment_before_snapshot": 7854021954,
+  "latest_evidence_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
+  "latest_governance_issue_comment_id": 7899659786,
+  "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786",
   "weekly_roadmap_report": {
     "status": "CREATED_AND_ARCHIVED",
     "review_date": "2026-12-17",
@@ -7171,7 +7335,7 @@
   "latest_groq_runtime_report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
   "latest_groq_runtime_report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
   "latest_runtime_identity_probe_status": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
-  "snapshot_updated_at_utc": "2026-12-17T13:24:30Z",
+  "snapshot_updated_at_utc": "2026-12-21T02:39:06Z",
   "latest_groq_runtime_issue_79_comment_id": 7794108659,
   "latest_groq_runtime_baseline_update_commit": "fe7e64167ca370638e3c948ba830e07bd1eec3d1",
   "latest_baseline_blob_sha_after_groq_runtime_sync": "a04da31b0f37ff8813e9ed438c48a072eee7530d",
@@ -7422,7 +7586,7 @@
     "runtime_identity_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357",
     "runtime_identity_report_sha256": "c8c097f2c8ac8102fc33d3df2e9b47166bd1ef371efcb45a18dda706d9fcc5be"
   },
-  "latest_baseline_update_commit": "ad419ba49dd480d9e7da4360e1dde82de197d602",
+  "latest_baseline_update_commit": "a0cea55da5bb8f0ea79a239fb25390f19b7f3bf1",
   "last_evidence_verification": {
     "production_branch": "gitops-v0.4-final",
     "production_head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
@@ -7548,30 +7712,27 @@
   "owner_performed_provider_api_calls": 1,
   "assistant_performed_provider_api_calls": 0,
   "provider_api_call_provenance": "One owner-performed, previously authorized Groq Cloud Free-tier request; no provider call was made by the assistant during documentation synchronization.",
-  "latest_issue_comment_after_sync": 7805370603,
+  "latest_issue_comment_after_sync": 7814083931,
   "final_record_sync": {
-    "status": "COMPLETE",
-    "report_path": "evidence/continuation/20261217-groq-live-request-message-request-round-acceptance.md",
-    "report_sha256": "8a47598dc9abe9bd0ac30a75981b29d9f269bf63facacc12b4803da6ff1220c0",
-    "report_blob_sha": "47dbb84f7f6b7d8f7274641cbb61943f861c42b6",
-    "sidecar_path": "evidence/continuation/20261217-groq-live-request-message-request-round-acceptance.md.sha256",
-    "sidecar_sha256": "8a47598dc9abe9bd0ac30a75981b29d9f269bf63facacc12b4803da6ff1220c0",
-    "sidecar_blob_sha": "c7be190e035dc76220b506ff1148865d225da1f7",
-    "baseline_path": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
-    "baseline_commit": "bd1ab543ca09d310ad79ca2c7a2e1434d072e419",
-    "baseline_blob_sha": "4a1a2dcb344fed1f1aa434a66126e4e8c78e3915",
-    "issue_79_comment_id": 7797397556,
-    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7797397556",
-    "current_state_snapshot": "2026-12-17.10",
-    "production_branch": "gitops-v0.4-final",
-    "production_head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
-    "production_unchanged": true,
-    "no_test_or_workflow_rerun": true,
-    "paid_operations": 0,
-    "assistant_provider_api_calls": 0
+    "evidence_branch": "evidence/acceptance/20261217-pr327-chairman-production-acceptance",
+    "baseline_update_commit": "c07b6aaa5891b731aa50c20c8829332941ff6c5d",
+    "baseline_blob_sha": "4d139d11d2f81135e3d4a0c139a9147a0c856052",
+    "report_path": "evidence/continuation/20261217-pr329-runtime-identity-and-pr330-acceptance.md",
+    "report_sha256": "c9446ec61b48e765053fb3acf350619d0900211addfc324bffaace1e117943d4",
+    "report_commit": "3b384c30d2638e3621718642a579c79135a3937a",
+    "sidecar_commit": "fb16f71d06883978034d064c8b44c5faf992170a",
+    "latest_issue_79_comment_id": 7817089977,
+    "production_head": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
+    "runtime_identity_status": "PASS_OWNER_ATTESTED",
+    "pr330_status": "OPEN_UNREVIEWED_UNMERGED_ALL_ACCEPTANCE_JOBS_PASS",
+    "no_live_chairman_ready": true,
+    "no_phase6_source_fetch": true,
+    "production_mutation": false,
+    "assistant_provider_api_calls": 0,
+    "paid_operations": 0
   },
-  "latest_synchronized_issue_79_comment_id": 7807440269,
-  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7807440269",
+  "latest_synchronized_issue_79_comment_id": 7900649741,
+  "latest_synchronized_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7862636979",
   "safe_provider_attempt_diagnostics_pr319_20261217": {
     "status": "MERGED_PRODUCTION_CI_PASS",
     "pr": 319,
@@ -8076,6 +8237,2808 @@
   "production_data_mutation": false,
   "assistant_provider_api_calls": 0,
   "manual_workflow_dispatches_or_reruns": 0,
-  "latest_baseline_blob_sha": "5350912085fc014d561493f9d82a821e9682bf9d",
-  "evidence_branch_head_before_current_state_write": "ad419ba49dd480d9e7da4360e1dde82de197d602"
+  "latest_baseline_blob_sha": "43574a0812146107116a6544e2ad82dd73c12f61",
+  "evidence_branch_head_before_current_state_write": "ebfa6d68353b5d1679d6b94a07e2740f97cc37bd",
+  "owner_runtime_attestation_after_pr326_20261217": {
+    "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
+    "runtime_checkout_sha": "3f495e3edb309812a779637c0c1435e32c7d4a01",
+    "source": "git_rev_parse_HEAD",
+    "reference_branch": "gitops-v0.4-final",
+    "process_started_at_ast": "2026-12-17 16:54:14 AST",
+    "process_started_at_utc": "2026-12-17T13:54:14Z",
+    "pid": 246,
+    "process_metadata_source": "linux_procfs",
+    "main_room_ui_revision": "council-main-room-v4-20261216",
+    "source_bundle_complete": true,
+    "source_bundle_sha256": "97829de1268124824a5369f12e5a8a97137d81afdacd146eff15534bd8c8e95e",
+    "source_bundle_independent_recalculation": "PASS — exact nine source files rehashed at SHA 3f495e3 and matched",
+    "hotfix123_release_identity": "PASS",
+    "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+    "hotfix145": "Core Preserved",
+    "limitation": "Valid only for SHA 3f495e3; not reusable for new SHA dcce6a."
+  },
+  "pr327_council_chairman_v1_20261217": {
+    "pr": 327,
+    "state": "CLOSED_MERGED",
+    "branch": "feat/council-chairman-verified-synthesis-20261217",
+    "pr_head": "8714221754af1a2ba5977af07aab7fdf0191ddca",
+    "merge_sha": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
+    "changed_files": [
+      "main.py",
+      "council_chairman.py",
+      "tests/test_council_chairman.py",
+      "docs/AI_COUNCIL_CHAIRMAN_V1_ACCEPTANCE.md"
+    ],
+    "behavior": {
+      "opt_in_default": false,
+      "min_selected_provider_seats": 2,
+      "eligible_chairman_seats": [
+        "groq_cloud",
+        "cloudflare_workers_ai"
+      ],
+      "one_allowlisted_model": true,
+      "max_call_seat_invocations": 1,
+      "retries": 0,
+      "fallback": false,
+      "new_message_request_round_bridge": false,
+      "same_request_final_round": true,
+      "persistence": "same canonical Request synthesis.chairman plus durable final-Round checkpoint",
+      "source_manifest": "application-issued source IDs; provider/seat/model/round attribution; SHA-256 of bounded redacted source responses",
+      "output_states": [
+        "READY",
+        "PARTIAL",
+        "UNSTRUCTURED",
+        "BLOCKED_*",
+        "FAILED",
+        "IDENTITY_MISMATCH"
+      ],
+      "security": "provider responses untrusted; no Chairman tools/browser/code execution; unsafe local/IP-literal/nonstandard-port links excluded"
+    },
+    "pr_acceptance": {
+      "ai_council_ci": {
+        "run_id": 50081399409,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "candidate_zip_sha256": "694230ce100c42eef2759590980cb428e9355b26caa0c6615061f15da74c521d"
+      },
+      "mobile_auth": {
+        "run_id": 50081399445,
+        "conclusion": "SUCCESS"
+      },
+      "voice": {
+        "run_id": 50081399425,
+        "conclusion": "SUCCESS"
+      },
+      "local_rls": {
+        "run_id": 50081399398,
+        "conclusion": "SUCCESS"
+      },
+      "public_streamlit_shell": {
+        "run_id": 50081399407,
+        "conclusion": "SUCCESS"
+      },
+      "pr_runtime_sha_subjob": "SKIPPED_FOR_PR"
+    },
+    "production_acceptance": {
+      "production_sha": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
+      "ai_council_ci": {
+        "run_id": 50081992284,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "candidate_zip_sha256": "890c522d45116ab9e44079991bcc71d428393374fee0cd80a4dcfcaca5b4e141",
+        "artifact_id": 17128437596,
+        "artifact_digest": "3c74a2e74a51c344212713e73ed82f052dc858aea4ef5cd64dc7569961ce6c5d"
+      },
+      "hotfix164_15": {
+        "run_id": 50081992256,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "artifact_id": 17130011918,
+        "artifact_digest": "037941b234d1f0619ec4eb47f7652c8af6fb617c74bf6f79b5df6b1b8902d575"
+      },
+      "hotfix164_16": {
+        "run_id": 50081992326,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "artifact_id": 17129541644,
+        "artifact_digest": "6d779149a717dd6fc8bf02e8d9ee5dddecd2a9fe373d2d718c947b103e3a97fd"
+      },
+      "hotfix164_17": {
+        "run_id": 50081992209,
+        "conclusion": "SUCCESS",
+        "tests": "1,391 passed / 3 skipped",
+        "artifact_id": 17129087703,
+        "artifact_digest": "d2a8fa6542dceadbf3042f1e8345187b32b8a3e1b0e292cc2798fc209f278d96"
+      },
+      "mobile": {
+        "run_id": 50081992241,
+        "conclusion": "SUCCESS"
+      },
+      "voice": {
+        "run_id": 50081992293,
+        "conclusion": "SUCCESS"
+      },
+      "live_runtime_identity": {
+        "run_id": 50081992446,
+        "status": "SKIPPED_OWNER_DIRECTIVE",
+        "anonymous_probe_repeated": false
+      },
+      "production_status_report": {
+        "run_id": 50082223105,
+        "workflow_conclusion": "SUCCESS",
+        "internal_report_status": "WARN",
+        "current_commit_ci_status": "PASS",
+        "ci_failures_last_30_days": 0,
+        "workflow_failure_count_last_30_days": 81,
+        "workflow_run_count_last_30_days": 1000,
+        "provider_api_calls": 0,
+        "report_repository_mutations": 0,
+        "artifact_id": 17128432638,
+        "artifact_digest": "037e7be86a15b307b1ae8d2cf8b1a1918c8fc2e08191a6caaf3ea0da3603af59"
+      }
+    },
+    "live_chairman_inference": {
+      "status": "NOT_RUN",
+      "assistant_provider_api_calls": 0,
+      "ci_provider_api_calls": 0,
+      "note": "No live model response fabricated; one owner opt-in in-app Request required."
+    },
+    "runtime_after_merge": {
+      "status": "NOT_PROVEN",
+      "target_production_sha": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
+      "workflow_run_id": 50081992446,
+      "disposition": "one-commit owner-directed skip of known anonymous Streamlit access-boundary probe",
+      "required_evidence": "fresh authenticated in-app Runtime report bound to exact new SHA and complete source bundle"
+    },
+    "report_path": "evidence/continuation/20261217-pr327-council-chairman-v1-acceptance.md",
+    "report_sha256": "e35ef1faf264f903f124cc96f9265f99948bac0e2a6bb32ede9e0cbfab76a66a"
+  },
+  "post_pr327_production_checks": {
+    "production_sha": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
+    "ai_council_ci": {
+      "run_id": 50081992284,
+      "conclusion": "SUCCESS",
+      "tests": "1,391 passed / 3 skipped",
+      "candidate_zip_sha256": "890c522d45116ab9e44079991bcc71d428393374fee0cd80a4dcfcaca5b4e141",
+      "artifact_id": 17128437596,
+      "artifact_digest": "3c74a2e74a51c344212713e73ed82f052dc858aea4ef5cd64dc7569961ce6c5d"
+    },
+    "hotfix164_15": {
+      "run_id": 50081992256,
+      "conclusion": "SUCCESS",
+      "tests": "1,391 passed / 3 skipped",
+      "artifact_id": 17130011918,
+      "artifact_digest": "037941b234d1f0619ec4eb47f7652c8af6fb617c74bf6f79b5df6b1b8902d575"
+    },
+    "hotfix164_16": {
+      "run_id": 50081992326,
+      "conclusion": "SUCCESS",
+      "tests": "1,391 passed / 3 skipped",
+      "artifact_id": 17129541644,
+      "artifact_digest": "6d779149a717dd6fc8bf02e8d9ee5dddecd2a9fe373d2d718c947b103e3a97fd"
+    },
+    "hotfix164_17": {
+      "run_id": 50081992209,
+      "conclusion": "SUCCESS",
+      "tests": "1,391 passed / 3 skipped",
+      "artifact_id": 17129087703,
+      "artifact_digest": "d2a8fa6542dceadbf3042f1e8345187b32b8a3e1b0e292cc2798fc209f278d96"
+    },
+    "mobile": {
+      "run_id": 50081992241,
+      "conclusion": "SUCCESS"
+    },
+    "voice": {
+      "run_id": 50081992293,
+      "conclusion": "SUCCESS"
+    },
+    "live_runtime_identity": {
+      "run_id": 50081992446,
+      "status": "SKIPPED_OWNER_DIRECTIVE",
+      "anonymous_probe_repeated": false
+    },
+    "production_status_report": {
+      "run_id": 50082223105,
+      "workflow_conclusion": "SUCCESS",
+      "internal_report_status": "WARN",
+      "current_commit_ci_status": "PASS",
+      "ci_failures_last_30_days": 0,
+      "workflow_failure_count_last_30_days": 81,
+      "workflow_run_count_last_30_days": 1000,
+      "provider_api_calls": 0,
+      "report_repository_mutations": 0,
+      "artifact_id": 17128432638,
+      "artifact_digest": "037e7be86a15b307b1ae8d2cf8b1a1918c8fc2e08191a6caaf3ea0da3603af59"
+    }
+  },
+  "latest_baseline_blob_sha_before_pr327_sync": "5350912085fc014d561493f9d82a821e9682bf9d",
+  "latest_continuity_blob_sha_before_pr327_sync": "9808153a902de0ebddf81011fc8fb375d94dc56e",
+  "last_material_delta": {
+    "date": "2026-12-18",
+    "key": "pr336_chairman_v3_source_grounded_production_20261218_runtime_timeout",
+    "previous_production_head": "02ff2eb48c9b6260451fc2616ae77c21fc88102e",
+    "new_production_head": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+    "pr": 336,
+    "merge": "SUCCESS",
+    "exact_post_merge_ci": "PASS_1426_PASSED_3_SKIPPED",
+    "hosted_runtime_identity": "FAIL_TIMEOUT_AFTER_19_ATTEMPTS_HEALTH_200_IDENTITY_NOT_PROVEN",
+    "next_delta": "Approved read-only runtime source-identity observation for exact Production SHA; only then one new Chairman v3 live functional Request."
+  },
+  "documentation_only_sync": true,
+  "pr328_normal_cloudflare_gemini_handoff_20261217": {
+    "status": "CLOSED_PRODUCTION_MERGED_EXACT_CI_PASS_OWNER_ATTESTED_LIVE_HANDOFF_PASS_RUNTIME_IDENTITY_PASS",
+    "pr": 328,
+    "feature_head": "59b26bcaae34979b6fb8ba5370b054f7d6d50431",
+    "production_base_sha": "dcce6a056a9115ed7b68c7bf7f5319dc95c2fe37",
+    "production_merge_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+    "changed_files": [
+      "main.py",
+      "tests/test_gemini_normal_context_handoff.py"
+    ],
+    "root_cause": "Normal prior-provider output was being stripped by the transactional Bridge capability-only Gemini projection.",
+    "fix": "Normal provider outputs remain untrusted shared context for later seats; strict/application-owned Bridge and Bridge write-shaped content retain capability-only projection and private key/value redaction.",
+    "normal_round_order": [
+      "deepseek",
+      "cloudflare_workers_ai",
+      "gemini",
+      "remaining configured seats"
+    ],
+    "pr_head_checks": {
+      "ai_council_ci": {
+        "run_id": 50098781963,
+        "status": "SUCCESS",
+        "tests": "1394 passed / 3 skipped",
+        "candidate_zip_sha256": "6b1fadb0cd84a7438a85aa637f12e4e75c946d2c2fdd4b03739babe08e4f0a99",
+        "artifact_id": 17135749094,
+        "artifact_digest": "c592ce068dc3030c6bcbf3b1b30330ef9c3722b1ae96b8220d49eb633c10166f"
+      },
+      "mobile_auth_phone_viewport": {
+        "run_id": 50098781996,
+        "status": "SUCCESS"
+      },
+      "voice": {
+        "run_id": 50098781947,
+        "status": "SUCCESS"
+      },
+      "public_streamlit_shell": {
+        "run_id": 50098781953,
+        "status": "SUCCESS",
+        "live_runtime_subjob": "SKIPPED"
+      },
+      "isolated_local_rls": {
+        "run_id": 50098781912,
+        "status": "SUCCESS",
+        "production_mutation": false
+      }
+    },
+    "production_checks": {
+      "ai_council_ci": {
+        "run_id": 50099727870,
+        "status": "SUCCESS",
+        "tests": "1394 passed / 3 skipped",
+        "candidate_zip_sha256": "b517428bd164c4778bc1d106d779456024b55d5a904f5b0eb7f571c0ad028a7c"
+      },
+      "hotfix164_15": {
+        "run_id": 50099727988,
+        "status": "SUCCESS",
+        "tests": "1394 passed / 3 skipped"
+      },
+      "hotfix164_16": {
+        "run_id": 50099727890,
+        "status": "SUCCESS",
+        "tests": "1394 passed / 3 skipped"
+      },
+      "hotfix164_17": {
+        "run_id": 50099727985,
+        "status": "SUCCESS",
+        "tests": "1394 passed / 3 skipped"
+      },
+      "mobile": {
+        "run_id": 50099727811,
+        "status": "SUCCESS"
+      },
+      "voice": {
+        "run_id": 50099727822,
+        "status": "SUCCESS"
+      },
+      "live_runtime_identity": {
+        "run_id": 50099727897,
+        "status": "SKIPPED_OWNER_DIRECTIVE",
+        "runtime_sha": "NOT_PROVEN",
+        "anonymous_probe_repeated": false
+      }
+    },
+    "live_acceptance": {
+      "status": "CLOSED_OWNER_ATTESTED_LIVE_FUNCTIONAL_PASS",
+      "request_id": "c5f1025ed93b485bad9d31aafce933a4",
+      "round": 1,
+      "provenance": "OWNER_SUPPLIED_AUTHENTICATED_IN_APP_UI_TEXT; assistant did not initiate or replay the Request",
+      "handoffs": [
+        {
+          "source": "cloudflare_workers_ai",
+          "source_model": "@cf/zai-org/glm-4.7-flash",
+          "target": "gemini",
+          "target_model": "gemini-3.5-flash-lite",
+          "source_output_available": "YES",
+          "source_output_in_target_payload": "YES",
+          "target_shared_context_in_prepared_payload": "YES",
+          "target_prepared_payload_verified": true,
+          "target_transport_attempt_status": "HTTP_RESPONSE_RECEIVED",
+          "target_http_status_code": 200,
+          "handoff_status": "PASS"
+        },
+        {
+          "source": "cloudflare_workers_ai",
+          "source_model": "@cf/zai-org/glm-4.7-flash",
+          "target": "groq_cloud",
+          "target_model": "openai/gpt-oss-20b",
+          "source_output_available": "YES",
+          "source_output_in_target_payload": "YES",
+          "target_shared_context_in_prepared_payload": "YES",
+          "target_prepared_payload_verified": true,
+          "target_http_status_code": 200,
+          "handoff_status": "PASS",
+          "displayed_target_payload_sha256_prefix": "2bd94633fe8fdbf1"
+        },
+        {
+          "source": "gemini",
+          "source_model": "gemini-3.5-flash-lite",
+          "target": "groq_cloud",
+          "target_model": "openai/gpt-oss-20b",
+          "source_output_available": "YES",
+          "source_output_in_target_payload": "YES",
+          "target_shared_context_in_prepared_payload": "YES",
+          "target_prepared_payload_verified": true,
+          "target_http_status_code": 200,
+          "handoff_status": "PASS",
+          "displayed_target_payload_sha256_prefix": "2bd94633fe8fdbf1"
+        }
+      ],
+      "all_three_handoffs_pass": true,
+      "functional_handoff_defect_closed_for_tested_request": true,
+      "exact_runtime_identity": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
+      "expected_runtime_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+      "reason_runtime_not_proven": "Owner-supplied paste did not include advanced Runtime Identity block or source-bundle digest.",
+      "do_not_repeat_provider_request": true,
+      "report_path": "evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md",
+      "report_sha256": "bfca45b2ca80da3156e485639c11b429c9a4fa1bdee3c790c64e98c48210db60",
+      "report_sidecar_path": "evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md.sha256",
+      "report_commit": "b357ccfaf3555b2e0332b2f645c3bf61fa05f506",
+      "sidecar_commit": "1340ff0c5d5d135f93b762909b7cd7dfbde0b74e",
+      "baseline_update_commit": "f327a62569f1e2ef9b2883988dacfb7e041ce4bb",
+      "baseline_blob_sha": "2ea9cd2f8a9106b0faea60bd6ba0ee540c516cd5",
+      "issue_79_comment_id": 7813734066,
+      "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7813734066",
+      "runtime_identity": {
+        "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
+        "runtime_checkout_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+        "source": "git_rev_parse_HEAD",
+        "reference_branch": "gitops-v0.4-final",
+        "process_started_at_ast": "2026-12-17 19:48:24 AST",
+        "process_started_at_utc": "2026-12-17 16:48:24 UTC",
+        "pid": 243,
+        "process_metadata_source": "linux_procfs",
+        "hotfix123_release_identity_gate": "PASS",
+        "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+        "runtime_match": true,
+        "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+        "hotfix145": "Core Preserved",
+        "source_identity": {
+          "schema": "ai-council-runtime-source-identity/v1",
+          "app_script_execution_started_at_utc": "2026-12-17T17:08:04.418Z",
+          "main_room_ui_revision": "council-main-room-v4-20261216",
+          "observed_git_commit_from_git": true,
+          "observed_git_commit_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+          "observed_git_commit_source": "git_rev_parse_HEAD",
+          "runtime_commit_display_matches_attestation": true,
+          "source_bundle_complete": true,
+          "source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
+          "source_bundle_sha256": "b751cda66fe10910cf5aa1e8dc8f9640712ebcd2e114df7e21ca0273140a6d93"
+        },
+        "provenance": "Owner-authenticated in-app process/source identity attestation; assistant independently re-read GitHub protected Production branch ref and verified exact SHA equality.",
+        "digest_validation": "Source bundle SHA-256 is app-attested in supplied source identity JSON; raw bundle was not independently downloaded and re-hashed."
+      },
+      "runtime_expected_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+      "runtime_source_bundle_sha256": "b751cda66fe10910cf5aa1e8dc8f9640712ebcd2e114df7e21ca0273140a6d93"
+    },
+    "strict_zero_dollar": true,
+    "assistant_provider_api_calls": 0,
+    "paid_operations": 0,
+    "secrets_account_worker_traffic_billing_permission_production_data_mutations": 0,
+    "owner_release_decision": "PUBLIC BETA — GO",
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "report_path": "evidence/continuation/20261217-pr328-normal-cloudflare-gemini-production-acceptance.md",
+    "report_sha256": "f0df54bd0054caab9074e0a268ac086b0dd4523643cbf445bbe38a67462b7be3",
+    "report_sidecar_path": "evidence/continuation/20261217-pr328-normal-cloudflare-gemini-production-acceptance.md.sha256",
+    "issue_79_comment_id": 7813385652,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7813385652",
+    "baseline_blob_sha": "76e548c1726363d74c97acbf46f07405b558c4a1",
+    "baseline_update_commit": "5cc91b507f08fbf6fee9fdded3440d7abd81b1a3",
+    "runtime_identity": {
+      "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
+      "runtime_checkout_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+      "source": "git_rev_parse_HEAD",
+      "reference_branch": "gitops-v0.4-final",
+      "process_started_at_ast": "2026-12-17 19:48:24 AST",
+      "process_started_at_utc": "2026-12-17 16:48:24 UTC",
+      "pid": 243,
+      "process_metadata_source": "linux_procfs",
+      "hotfix123_release_identity_gate": "PASS",
+      "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+      "runtime_match": true,
+      "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+      "hotfix145": "Core Preserved",
+      "source_identity": {
+        "schema": "ai-council-runtime-source-identity/v1",
+        "app_script_execution_started_at_utc": "2026-12-17T17:08:04.418Z",
+        "main_room_ui_revision": "council-main-room-v4-20261216",
+        "observed_git_commit_from_git": true,
+        "observed_git_commit_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "runtime_commit_display_matches_attestation": true,
+        "source_bundle_complete": true,
+        "source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
+        "source_bundle_sha256": "b751cda66fe10910cf5aa1e8dc8f9640712ebcd2e114df7e21ca0273140a6d93"
+      },
+      "provenance": "Owner-authenticated in-app process/source identity attestation; assistant independently re-read GitHub protected Production branch ref and verified exact SHA equality.",
+      "digest_validation": "Source bundle SHA-256 is app-attested in supplied source identity JSON; raw bundle was not independently downloaded and re-hashed."
+    }
+  },
+  "post_pr328_production_checks": {
+    "ai_council_ci": {
+      "run_id": 50099727870,
+      "status": "SUCCESS",
+      "tests": "1394 passed / 3 skipped",
+      "candidate_zip_sha256": "b517428bd164c4778bc1d106d779456024b55d5a904f5b0eb7f571c0ad028a7c"
+    },
+    "hotfix164_15": {
+      "run_id": 50099727988,
+      "status": "SUCCESS",
+      "tests": "1394 passed / 3 skipped"
+    },
+    "hotfix164_16": {
+      "run_id": 50099727890,
+      "status": "SUCCESS",
+      "tests": "1394 passed / 3 skipped"
+    },
+    "hotfix164_17": {
+      "run_id": 50099727985,
+      "status": "SUCCESS",
+      "tests": "1394 passed / 3 skipped"
+    },
+    "mobile": {
+      "run_id": 50099727811,
+      "status": "SUCCESS"
+    },
+    "voice": {
+      "run_id": 50099727822,
+      "status": "SUCCESS"
+    },
+    "live_runtime_identity": {
+      "run_id": 50099727897,
+      "status": "SKIPPED_OWNER_DIRECTIVE",
+      "runtime_sha": "NOT_PROVEN",
+      "anonymous_probe_repeated": false
+    }
+  },
+  "owner_action_ledger": [
+    {
+      "key": "runtime_sha_copy_button_2784666",
+      "status": "COMPLETED_OWNER_ATTESTED_SCOPED",
+      "requested_once": true,
+      "requested_in_turn": "immediately preceding assistant turn",
+      "no_repeat_until": "owner responds or explicitly asks to resume",
+      "completed_on": "2026-12-06",
+      "result": "Current runtime SHA matches Production HEAD; SHA-only copy behavior confirmed and matches PR #163 implementation.",
+      "do_not_request_again": true
+    },
+    {
+      "key": "cloudflare_readonly_current_head_2784666",
+      "status": "AUTOMATION_FIX_PR168_READY_FOR_REVIEW",
+      "requested_once": true,
+      "requested_in_turn": "immediately preceding assistant turn",
+      "no_repeat_until": "owner responds or explicitly asks to resume",
+      "pr": 168,
+      "pr_head": "74473b6651fae0f61a9539eef6fdb963310b38eb",
+      "production_base_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+      "result": "Root cause isolated: current Production Status Report is CI-only; controlled account workflow had no Production push trigger; Worker mapping compared against whole app HEAD instead of latest Worker source commit; old billable usage GET returned 403. PR #168 implements a read-only correction. Exact-head push AI Council CI passed 1229 tests, 3 skipped; PR-event run pending at snapshot time.",
+      "next_required_delta": "Owner review/explicit merge authorization; after merge inspect exact-Production controlled account acceptance artifact. Do not ask for secret values.",
+      "do_not_repeat_until": "Owner authorizes merge or supplies review feedback."
+    },
+    {
+      "key": "production_persistence_cross_session",
+      "status": "COMPLETED_OWNER_ATTESTED",
+      "requested_once": false,
+      "do_not_request_again": true
+    },
+    {
+      "key": "logo_and_full_runtime_diagnostic_copy_pr164",
+      "status": "MERGED_SOURCE_AND_AUTOMATED_BROWSER_ACCEPTANCE_PASS_AWAITING_HOSTED_RUNTIME_OBSERVATION",
+      "requested_once": true,
+      "completed_on": "2026-12-06",
+      "pr": 164,
+      "pr_head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
+      "production_head": "df4e7e5a5a1fd43f95833800e53f8b09dd771152",
+      "result": "Approved native Streamlit brand image is visible in the 390x844 phone browser acceptance. Runtime copy button copies the complete five-line diagnostic payload in the browser clipboard test. All six post-merge push workflows passed.",
+      "no_repeat_until": "owner supplies current hosted runtime/handset observation or explicitly asks to resume",
+      "do_not_request_again_before_then": true
+    },
+    {
+      "key": "approved_fullwidth_logo_pr166",
+      "status": "RUNTIME_IDENTITY_OWNER_ATTESTED_PASS; PHYSICAL_ARTWORK_DISPLAY_CONFIRMATION_PENDING",
+      "requested_once": true,
+      "completed_on": "2026-12-06",
+      "pr": 166,
+      "pr_head": "627425f14553fcb30000442c4bd7532930524e05",
+      "production_head": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+      "expected_runtime_sha": "2e8f07214fcfea72a4ff1df8035fa0bf13cce022",
+      "result": "Hosted Streamlit runtime SHA 2e8f07214fcfea72a4ff1df8035fa0bf13cce022, process start 16:23:34 AST / 13:23:34 UTC, PID 286, linux_procfs, HOTFIX123 PASS and Runtime Match=True are owner-attested and match live Production HEAD exactly. All six exact-merge workflows and automated image acceptance remain PASS. Physical edge-to-edge appearance on handset is not yet stated; physical clipboard-button source is not explicitly confirmed.",
+      "no_repeat_until": "Owner supplies the physical artwork visual result or explicitly asks to resume that narrow check.",
+      "do_not_request_again_before_then": true,
+      "next_required_delta": "Only owner visual confirmation that the approved artwork appears edge-to-edge on the physical handset; do not request runtime SHA/process details again."
+    },
+    {
+      "key": "sticky_approved_council_artwork_pr167",
+      "status": "MERGED_SOURCE_PUSH_CI_PASS_HOSTED_RUNTIME_IDENTITY_OWNER_ATTESTED_PASS",
+      "requested_once": true,
+      "completed_on": "2026-12-06",
+      "pr": 167,
+      "production_head": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+      "pr_head": "c08d830c95240409039e9c5e8513de69999b79ae",
+      "result": "PR #167 merged at production SHA 34dda3899e9e8ea755c907b230e5c0aaa89ab4a2; six exact-merge workflows SUCCESS; owner supplied hosted Streamlit runtime SHA equals live Production HEAD, with HOTFIX123 PASS and Runtime Match=True.",
+      "next_required_delta": "None for runtime identity; keep physical handset visual confirmation as separate optional evidence and Cloudflare current-HEAD account evidence unverified.",
+      "do_not_repeat_until": "No further runtime SHA/process confirmation is required.",
+      "merge_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+      "runtime_observation": {
+        "status": "PASS_OWNER_ATTESTED",
+        "runtime_checkout_sha": "34dda3899e9e8ea755c907b230e5c0aaa89ab4a2",
+        "process_started_at_ast": "2026-12-06 17:20:18 AST",
+        "process_started_at_utc": "2026-12-06 14:20:18 UTC",
+        "pid": 290,
+        "source": "git_rev_parse_HEAD",
+        "process_metadata_source": "linux_procfs",
+        "hotfix123": "PASS",
+        "runtime_match": true
+      }
+    },
+    {
+      "key": "cloudflare_pr168_merge_and_current_head_snapshot",
+      "status": "MERGED_PRODUCTION_CI_PASS_CLOUDFLARE_PARTIAL_UNVERIFIED",
+      "requested_once": true,
+      "completed_on": "2026-12-06",
+      "pr": 168,
+      "pr_head": "74473b6651fae0f61a9539eef6fdb963310b38eb",
+      "merge_sha": "09b627b28654d9fa4dc53be747535afb5d0bebcc",
+      "production_head": "09b627b28654d9fa4dc53be747535afb5d0bebcc",
+      "account_run_id": 47664067495,
+      "artifact_id": 15992878670,
+      "artifact_sha256": "ae6dbb91d291e30f181ec190c82b5b481cc0818e20eef951add94cdd442d64fb",
+      "result": "PR #168 merged under explicit owner authorization. Exact Production account workflow succeeded and generated a sanitized report on the merge SHA. Report status is PARTIAL_UNVERIFIED: Worker health/observability/settings/Analytics positive; Billable Usage v2 usage and cost each HTTP 403; billing profile and unpaid invoices HTTP 404; active Worker version/source mapping mismatch; runtime attestation absent. Exact Production CI passed 1229 tests, 3 skipped; release validator passed, publish job skipped by explicit gate.",
+      "next_required_delta": "Owner verify existing Cloudflare read-only token has Billing Read and securely update the existing GitHub Environment secret if needed; investigate official active Worker version/build mapping; provide current Streamlit runtime SHA/start-time attestation. Do not change Worker deployment, Billing Edit, or secrets without explicit authorization.",
+      "do_not_repeat_until": "Owner supplies Billing Read scope correction, Worker build mapping evidence, or runtime attestation; do not rerun successful CI absent a concrete change."
+    },
+    {
+      "key": "pr169_sidebar_audits_and_zero_motion_logo",
+      "status": "DRAFT_ALL_EXACT_HEAD_CHECKS_SUCCESS_NOT_MERGED",
+      "requested_once": true,
+      "completed_on": "2026-12-06",
+      "pr": 169,
+      "production_head": "09b627b28654d9fa4dc53be747535afb5d0bebcc",
+      "pr_head": "ef62335bae7d063248043e749ac28674a1beae5e",
+      "result": "All three audit panels and the complete A/B/C audit are in the mobile Sidebar. The fixed Council artwork is below the Streamlit header with a full header+image spacer; phone viewport acceptance passed fixed geometry/scroll movement <=0.5 CSS px, no crop, Sidebar below logo, collapsed panels and accessible drawer close. AI Council CI passed 1,229 tests (3 skipped); Voice, Supabase Auth browser and isolated local Supabase RLS tests passed.",
+      "open_evidence": "None in the recorded exact-head PR workflow set; physical handset appearance is not retested and is distinct from automated 390x844 browser evidence.",
+      "scope_limit": "Automated viewport proof at 390x844, not a fresh owner-observed physical handset run.",
+      "next_required_delta": "Owner review of Draft PR #169; merge/deploy only after separate explicit authorization. Do not request physical handset evidence unless the owner wants that additional separate check.",
+      "do_not_repeat_until": "New source commit or owner-directed change."
+    },
+    {
+      "key": "pr169_sidebar_audits_and_zero_motion_logo",
+      "status": "MERGED_PRODUCTION_CI_MOBILE_ZERO_MOTION_PASS_STREAMLIT_RUNTIME_NOT_ATTESTED_ON_NEW_SHA",
+      "requested_once": true,
+      "completed_on": "2026-12-06",
+      "pr": 169,
+      "pr_head": "9fa8e7d5e55be63af717580f3af721dce0982348",
+      "merge_sha": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
+      "production_head": "3ce3a1bbb1eca87c7da49ef050d24f7d881c9af7",
+      "merge_method": "squash",
+      "result": "PR #169 owner-authorized and merged. All three technical audit panels and full V23/A-B/C actions are in Sidebar. The mobile acceptance's 0.5px tolerance was removed; exact equality for fixed wrapper top/image top/image bottom passed on both final PR head and exact Production merge SHA. Production CI/mobile/voice/HOTFIX164.15/.16/.17 all passed. Post-merge read-only account report remains PARTIAL_UNVERIFIED. No Cloudflare Worker, billing, secret, permission, Supabase Production DB/Auth/RLS, provider or paid action was performed.",
+      "exact_mobile_run": 47675350594,
+      "exact_ci_run": 47675350484,
+      "account_report_run": 47675350535,
+      "account_report_artifact": 15998321992,
+      "streamlit_runtime_after_merge": "NOT_INDEPENDENTLY_VERIFIED",
+      "next_delta": "Only a new owner-supplied live Streamlit runtime diagnostic bound to the merge SHA would prove the hosted process identity; do not request prior runtime data again.",
+      "do_not_repeat_until": "New source/configuration change or concrete regression."
+    },
+    {
+      "key": "runtime_owner_attestation_1fdd527",
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH",
+      "requested_once": false,
+      "completed_on": "2026-12-06",
+      "do_not_request_again": true,
+      "result": "Owner-supplied live Streamlit diagnostic at 2026-12-06 22:33:45 AST / 19:33:45 UTC reports checkout SHA 1fdd527496cbe191a03c5078e17acfacd692de6d via git_rev_parse_HEAD on gitops-v0.4-final, PID 292 via linux_procfs, HOTFIX123 Gate PASS, frozen Provider V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE, Runtime Match=True, V26.3 Message→Request→Round and HOTFIX145 Core Preserved. Exact SHA independently matches GitHub protected Production branch.",
+      "provenance": "OWNER_ATTESTED_RUNTIME_DISPLAY; assistant independently fetched GitHub Production branch but did not inspect hosted process table.",
+      "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
+    },
+    {
+      "key": "pr173_merge_and_current_production_acceptance_1fdd527",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-06",
+      "do_not_request_again": true,
+      "pr": 173,
+      "feature_head": "d036ee8690ffc6fc545425ca5f011dcce294d238",
+      "merge_sha": "1fdd527496cbe191a03c5078e17acfacd692de6d",
+      "result": "Full-width status frame restored, main status arranged in two normal-size lines, operational evidence moved to collapsed Sidebar with nested JSON. Exact feature-head and Production merge-SHA CI, Mobile, Voice and RLS checks passed.",
+      "evidence_file": "evidence/continuation/20261206-pr173-live-runtime-owner-attestation.md"
+    },
+    {
+      "key": "phase2_pr174_merge_dec7320",
+      "status": "COMPLETED",
+      "note": "PR #174 owner-authorized and merged; protected Production branch identical to merge SHA."
+    },
+    {
+      "key": "phase2_exact_head_checks_ada04e0",
+      "status": "COMPLETED",
+      "note": "Exact feature-head CI 1,242 passed/3 skipped; Mobile/Auth, Voice and isolated RLS SUCCESS."
+    },
+    {
+      "key": "phase2_postmerge_checks_dec7320",
+      "status": "COMPLETED",
+      "note": "Exact Production SHA AI Council CI, Mobile, Voice, HOTFIX164.15/.16/.17 SUCCESS."
+    },
+    {
+      "key": "runtime_owner_attestation_dec7320",
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_SHA_MATCH",
+      "note": "Old owner attestation belongs to 1fdd527... only; do not reuse as proof for dec7320...",
+      "completed_on": "2026-12-07",
+      "requested_once": false,
+      "do_not_request_again": true,
+      "result": "Owner-supplied live Runtime diagnostic reports dec7320db7fb4422a5f7a98d74bc1a39fe510f26 at git_rev_parse_HEAD / gitops-v0.4-final, process start 2026-12-07 12:23:57 AST / 09:23:57 UTC, PID 292 via linux_procfs, HOTFIX123 PASS, frozen Provider V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE, Runtime Match=True, V26.3 Message→Request→Round chain and HOTFIX145 Core Preserved. Exact SHA independently matches GitHub protected Production branch.",
+      "provenance": "OWNER_ATTESTED_RUNTIME_DISPLAY; assistant independently re-read GitHub Production branch ref and confirmed exact SHA, but did not inspect hosted process table.",
+      "evidence_file": "evidence/continuation/20261207-pr174-live-runtime-owner-attestation.md",
+      "runtime_checkout_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+      "process_started_at_ast": "2026-12-07 12:23:57 AST",
+      "process_started_at_utc": "2026-12-07 09:23:57 UTC",
+      "pid": 292
+    },
+    {
+      "key": "phase3_pr177_merge_083bd6b",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "do_not_request_again": true,
+      "pr": 177,
+      "feature_head": "735ebdae1af8b008348cf6b80d9d3e886b9697b7",
+      "merge_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "result": "Phase 3 integrated Request evidence dossier implemented, tested, squash-merged and verified on protected Production. Feature-head CI 1,245 passed/3 skipped; Mobile/Auth, Voice and isolated local RLS passed. Exact Production merge-SHA CI, Mobile phone viewport, Voice, HOTFIX164.15/.16/.17 all succeeded. No provider calls, lifecycle writes, Production DB/Auth/RLS changes, secret/billing/perms changes, paid operations or Worker deployment.",
+      "evidence_file": "evidence/continuation/20261207-pr177-phase3-integrated-evidence-dossier.md",
+      "repeat_policy": "Do not recreate PR #177 or repeat the successful exact-head/post-merge checks absent relevant source/configuration changes or concrete regression."
+    },
+    {
+      "key": "runtime_owner_attestation_083bd6b",
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+      "requested_once": false,
+      "do_not_request_again": true,
+      "target_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "previous_attestation_sha": "dec7320db7fb4422a5f7a98d74bc1a39fe510f26",
+      "result": "Owner supplied live Runtime checkout SHA 083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c from git_rev_parse_HEAD on gitops-v0.4-final; process start 2026-12-07 13:01:30 AST / 10:01:30 UTC; PID 291 via linux_procfs; HOTFIX123 PASS; frozen Provider V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE; Runtime Match=True; V26.3 persistence chain and HOTFIX145 Core Preserved. Exact SHA independently matches the protected GitHub Production branch.",
+      "completed_on": "2026-12-07",
+      "provenance": "Runtime checkout/source/process metadata were supplied by the owner. Assistant independently re-read the protected GitHub Production branch ref and confirmed exact SHA equality; assistant did not directly inspect the hosted process table or /proc.",
+      "evidence_file": "evidence/continuation/20261207-pr177-live-runtime-owner-attestation.md",
+      "runtime_checkout_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "process_started_at_ast": "2026-12-07 13:01:30 AST",
+      "process_started_at_utc": "2026-12-07 10:01:30 UTC",
+      "pid": 291,
+      "next_required_delta": "None for this exact Production SHA; revalidate only after Production advances or a concrete Runtime regression is reported."
+    },
+    {
+      "key": "phase4_pr178_merge_13f0224",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "do_not_request_again": true,
+      "pr": 178,
+      "feature_head": "9853e1509de223c659f4ca9c8905edca97a17bc8",
+      "merge_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "result": "Phase 4 deterministic automatic classification replaces the Phase 3 human-review queue. Feature-head CI 1,247 passed/3 skipped; Mobile/Auth, Voice, isolated local RLS and push CI passed. Exact Production merge-SHA AI Council CI 1,247/3, Mobile, Voice and HOTFIX164.15/.16/.17 all passed.",
+      "evidence_file": "evidence/continuation/20261207-pr178-phase4-automated-evidence-assessment.md",
+      "evidence_sha256": "c03974546181f4d9561eab5c61fa53c87f676d8b9cd99cd0a2a39aad4716b8fe",
+      "repeat_policy": "Do not recreate PR #178 or rerun its successful exact-head/post-merge checks without a relevant source/configuration change or concrete regression."
+    },
+    {
+      "key": "runtime_owner_attestation_13f0224",
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+      "requested_once": false,
+      "target_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "prior_attestation_sha": "083bd6b80e07142d23b9fdbeed8f1a2ac60ec46c",
+      "next_required_delta": "Only a new exact-SHA owner-supplied diagnostic can establish that the live hosted Streamlit process has loaded the 13f0224 Production source. Never reuse older PID/process metadata.",
+      "completed_on": "2026-12-07",
+      "do_not_request_again": true,
+      "runtime_checkout_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "source": "git_rev_parse_HEAD",
+      "reference_branch": "gitops-v0.4-final",
+      "process_started_at_ast": "2026-12-07 13:53:25 AST",
+      "process_started_at_utc": "2026-12-07 10:53:25 UTC",
+      "pid": 292,
+      "process_metadata_source": "linux_procfs",
+      "hotfix123_release_identity_gate": "PASS",
+      "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+      "runtime_match": true,
+      "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+      "hotfix145": "Core Preserved",
+      "result": "Owner-supplied runtime SHA and process diagnostic exactly match independently re-read protected Production SHA. Classified PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH; point-in-time attestation.",
+      "provenance": "Owner supplied runtime/process details; assistant independently checked protected Production GitHub branch ref and SHA equality but did not inspect hosted /proc.",
+      "evidence_file": "evidence/continuation/20261207-pr178-runtime-and-cloudflare-clarification.md",
+      "evidence_sha256": "cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28"
+    },
+    {
+      "key": "cloudflare_controlled_account_13f0224",
+      "status": "CLOSED_AS_CORRECTLY_CLASSIFIED_EVIDENCE_RESIDUAL_PARTIAL_UNVERIFIED",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "target_sha": "13f0224110b6e61a347ed976484897bc1d6488e5",
+      "run_id": 47802284801,
+      "report_sha256": "7fe32d323293d7c1d1a2b34fbc2c4c3c5d0dd0dbfee114e10820bec537d86623",
+      "artifact_id": 16051597025,
+      "artifact_sha256": "3076e9ace9eea1a6e4bf9b36c173fce6fd95fb197f928b837dc6e3530089430f",
+      "result": "Run #47802284801 is workflow execution SUCCESS while report content remains PARTIAL_UNVERIFIED. Billable Usage v2 usage/cost HTTP 403, billing profile/unpaid invoices 404; subscription/history reads return zero rows; credits has_record=false; workers AI Analytics is estimate only. Worker-level usage_model=standard is a billing-risk signal (Cloudflare says Standard is available to Workers Paid users) but is not a definitive account plan. Empty/denied data do not prove zero cost. This residual does not reopen G9 or change PUBLIC BETA — GO.",
+      "repeat_policy": "Do not repeat the successful read-only workflow without a material input/authorized scope change. Do not alter token scopes, billing, Worker settings/deployment or secrets without specific authorization.",
+      "evidence_file": "evidence/continuation/20261207-pr178-runtime-and-cloudflare-clarification.md",
+      "evidence_sha256": "cc78227206ca3b8df7eaef29332551e975505bf1da8fe4bd907d611146d88c28"
+    },
+    {
+      "key": "runtime_owner_attestation_0adccfcd",
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+      "requested_once": false,
+      "do_not_request_again": true,
+      "completed_on": "2026-12-07",
+      "target_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+      "runtime_checkout_sha": "0adccfcd8a321ef0ace7748c83f29140eb346b99",
+      "source": "git_rev_parse_HEAD",
+      "reference_branch": "gitops-v0.4-final",
+      "process_started_at_ast": "2026-12-07 14:26:01 AST",
+      "process_started_at_utc": "2026-12-07 11:26:01 UTC",
+      "pid": 289,
+      "process_metadata_source": "linux_procfs",
+      "hotfix123_release_identity_gate": "PASS",
+      "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+      "runtime_match": true,
+      "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+      "hotfix145": "Core Preserved",
+      "result": "Owner-supplied Runtime checkout SHA exactly matches independently fetched protected Production branch SHA. Classified PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH for this exact commit.",
+      "provenance": "Owner supplied process/SHA/runtime indicators; assistant independently fetched protected GitHub Production branch ref and verified exact SHA match, but did not inspect hosted process table or /proc. Point-in-time owner attestation.",
+      "evidence_file": "evidence/continuation/20261207-pr179-live-runtime-owner-attestation.md",
+      "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
+      "next_required_delta": "None for this exact SHA; revalidate only after Production advances or a concrete Runtime regression."
+    },
+    {
+      "key": "phase6_pr180_merge_40dda1eb",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+      "completed_on": "2026-12-07",
+      "requested_once": true,
+      "do_not_request_again": true,
+      "pr": 180,
+      "feature_head": "a5fe4de80651f00ce56246c248ed716788866726",
+      "merge_sha": "40dda1eb81737858565bb498a15612d22de784c0",
+      "result": "Phase 6 public HTTPS source content retrieval and deterministic lexical claim evidence screening merged; PR/Production CI, HOTFIX164.15/.16/.17, Mobile, Voice, local RLS and Supabase Preview passed. Factual verification remains NOT_PROVEN; Controlled Account remains PARTIAL_UNVERIFIED.",
+      "evidence_file": "evidence/continuation/20261207-pr180-phase6-source-content-verification.md",
+      "evidence_sha256": "bfe3ba13bee4af01d5795873102943c587c443780f20642cb41b27d6b6ea7155"
+    },
+    {
+      "key": "pr181_owner_authorized_merge_and_production_acceptance",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_EXACT_HEAD_CHECKS_PASS_RUNTIME_OWNER_ATTESTED_EXACT_SHA_MATCH",
+      "requested_once": true,
+      "completed_on": "2026-12-07",
+      "pr": 181,
+      "production_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
+      "do_not_repeat_until": "A newer Production SHA or a concrete, reproducible Runtime regression.",
+      "next_required_delta": "None for PR #181 Runtime identity on exact SHA 97fd89597e84516fd8ef5b271b4c95a5b0b7b04f.",
+      "report": "evidence/continuation/20261207-pr181-merge-production-acceptance.md",
+      "report_sha256": "ae4b358cca7e7720489dae1516b06817a876d99b43f93a421c8193f2c44433c0",
+      "issue79_comment_id": 7482658019,
+      "runtime_attestation": {
+        "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
+        "runtime_checkout_sha": "97fd89597e84516fd8ef5b271b4c95a5b0b7b04f",
+        "process_started_at_ast": "2026-12-07 15:47:45 AST",
+        "process_started_at_utc": "2026-12-07 12:47:45 UTC",
+        "pid": 289,
+        "process_metadata_source": "linux_procfs",
+        "hotfix123": "PASS",
+        "runtime_match": true,
+        "phase6_sidebar_visible_by_owner": true,
+        "preflight_readiness": "NO_PROVIDER_SELECTED",
+        "network_requests": 0,
+        "provider_api_calls": 0,
+        "billing_probes": 0,
+        "evidence_file": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
+        "evidence_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51",
+        "issue79_comment_id": 7482658019
+      },
+      "runtime_report": "evidence/continuation/20261207-pr181-live-runtime-owner-attestation.md",
+      "runtime_report_sha256": "2fde4e448e7ed8c3755482bdaa50e683bef28135ea8359f5d190abc79cd0cd51"
+    },
+    {
+      "key": "cloudflare_pr182_pr183_worker_mapping_resolution",
+      "status": "COMPLETED_OWNER_AUTHORIZED_MERGED_WORKER_MAPPING_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "pr182": 182,
+      "pr183": 183,
+      "production_sha": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
+      "account_run_id": 47830549484,
+      "artifact_id": 16063678337,
+      "result": "Active Worker deployment read returned HTTP 200; one version serving 100%; one successful official Cloudflare build check matched exact Production branch and commit; mapping PASS.",
+      "evidence_file": "evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md",
+      "evidence_sha256": "c3a483b7cbe75300abfc95f28509f6c45232240ef90e41f19ce9632954e4a734",
+      "no_repeat_until": "A new Worker build/deployment or concrete reproducible mapping regression.",
+      "do_not_repeat_again": true
+    },
+    {
+      "key": "cloudflare_billing_zero_cost_plan_verification",
+      "status": "OPEN_NOT_VERIFIABLE_FROM_CURRENT_READ_ONLY_DATASET",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "target_production_sha": "b73c6f3d86bb3eb4e17ab8f75ba328ccc87021e5",
+      "result": "V1 coverage HTTP 200 covered=false; V2 usage/cost HTTP 403 code 1171; billing profile and unpaid invoices HTTP 404; usage_model standard is a Paid/Enterprise risk signal. No inference of Free plan or zero cost.",
+      "evidence_file": "evidence/continuation/20261207-pr182-pr183-cloudflare-resolution.md",
+      "evidence_sha256": "c3a483b7cbe75300abfc95f28509f6c45232240ef90e41f19ce9632954e4a734",
+      "next_required_delta": "Authoritative plan/subscription and charges from an existing permitted billing read or owner-confirmed Cloudflare dashboard. Do not change token scopes, permissions, billing or account settings without explicit separate authorization.",
+      "do_not_repeat_until": "A new authoritative billing evidence source, existing token scope update authorized by owner, or owner-supplied billing dashboard confirmation."
+    },
+    {
+      "key": "pr157_gemini_project_key_binding",
+      "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-07",
+      "do_not_repeat_until": "Relevant source regression/change or explicit owner request",
+      "pr": 157,
+      "feature_head": "9aab595b4756b6fa7ecaa94b8faa6b3800ea7eca",
+      "synchronized_head": "fba0bd0d0950c086ef39bdc1cd7554203cabe072",
+      "production_sha": "6cc041c9264be7620d17e89e9f91bd4f7a18399f",
+      "result": "Gemini free-tier confirmation is now bound to exact project ID and active API-key fingerprint, with constant-time comparison and voice credential validation. Production exact-head CI and HOTFIX164.15/.16/.17 passed 1270 tests / 3 skipped; Gemini remains disabled unless separate eligibility/binding settings are supplied.",
+      "no_provider_api_calls": true,
+      "no_secret_or_credential_changes": true,
+      "evidence_file": "evidence/continuation/20261207-pr157-gemini-project-key-binding-production-acceptance.md",
+      "next_required_delta": "Hosted Streamlit Runtime identity for exact SHA 6cc041c... is not owner-attested. If needed, collect one current in-app Runtime diagnostic only; do not request prior process data."
+    },
+    {
+      "key": "runtime_preflight_f45d844",
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH_AND_ZERO_COST_LOCAL_PREFLIGHT",
+      "requested_once": false,
+      "completed_on": "2026-12-08",
+      "do_not_request_again": true,
+      "target_sha": "f45d844b8344c2e851cb8ced5d3083fa7f6e987f",
+      "runtime_pid": 293,
+      "process_started_at_ast": "2026-12-08 16:01:33 AST",
+      "process_started_at_utc": "2026-12-08 13:01:33 UTC",
+      "preflight_captured_at": "2026-12-08T13:01:51.412127+00:00",
+      "network_requests": 0,
+      "provider_api_calls": 0,
+      "billing_probes": 0,
+      "selected_provider_keys": [],
+      "gemini_candidates": 6,
+      "cloudflare_workers_ai": "BLOCKED_BY_EXISTING_SOURCE_HARD_HOLD",
+      "evidence_file": "evidence/continuation/20261208-runtime-preflight-owner-attestation-f45d844.md",
+      "evidence_sha256": "389a650d0bbec7437d7fbeb6e75ed9c1f24223269f5f6ea4cffc88c8789caf2d",
+      "repeat_policy": "Do not request or repeat for same process/SHA; re-attest only after new Production SHA, host restart, or concrete Runtime regression."
+    },
+    {
+      "key": "continuity_policy_and_current_head_inspection_55528c2b",
+      "status": "COMPLETED_READ_ONLY_INSPECTION_AND_RECORD_UPDATE",
+      "completed_on": "2026-12-09",
+      "requested_once": true,
+      "do_not_repeat_again": true,
+      "target_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+      "pr_225": {
+        "status": "CLOSED_MERGED",
+        "merge_sha": "5d7419fde0cfc965b2aae6861fa83bf2ac30d5c7",
+        "review_submissions": 0
+      },
+      "pr_226": {
+        "status": "CLOSED_MERGED",
+        "merge_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+        "review_submissions": 0
+      },
+      "workflow_runs": {
+        "android_release": 48367910380,
+        "ai_council_ci": 48369330532,
+        "catalog_visual": 48369330761,
+        "hotfix16415": 48369330587,
+        "hotfix16416": 48369330816,
+        "hotfix16417": 48369330627,
+        "controlled_account": 48369330374
+      },
+      "controlled_account_report": {
+        "status": "PARTIAL_UNVERIFIED",
+        "artifact_id": 16315943352,
+        "zip_sha256": "44a643afd35f77abf26435833ad9834d9e60d076050081ea57ec92c765dcc288",
+        "raw_json_sha256": "06004897ea49ffac85bcdf88756d70bd33e3771d29dc14da8845fa2865804f59",
+        "embedded_report_sha256": "d681e2afb2bf2d1333a7becea8de810bbe6e522a88d0abb3e2485ef281d89d25"
+      },
+      "report_file": "evidence/continuation/20261209-ai-council-current-head-inspection.md",
+      "report_sha256": "0883656b360dba72d05fc109dd34e10da87b216037aeb6a71f2df507f5cd2ea8",
+      "evidence_commit": "29bfb19ef37544310dd83466e196a640b0eb6263",
+      "rules_confirmed": [
+        "Protocol and Current State first",
+        "No reopening of closed gates absent exact-scope regression or owner request",
+        "No repeat requests for already supplied information",
+        "No rerun of successful tests absent relevant technical reason",
+        "No unrelated historical items represented as pending",
+        "No Production mutation without exact operation authorization",
+        "Delta-only user-visible reporting",
+        "Preserve exact commit/PR/run/artifact/version identifiers and SHA-256",
+        "Never infer PASS, Free/$0, deployment or independent review from missing/partial evidence"
+      ],
+      "no_production_write": true,
+      "tests_rerun": 0,
+      "repeat_policy": "Do not repeat this inspection or successful exact-head checks unless a relevant source/input change, concrete regression, new authoritative evidence or owner request justifies it."
+    },
+    {
+      "key": "pr228_retry_safe_android_build_merge_22d43d8",
+      "status": "MERGED_PRODUCTION_ANDROID_EMULATOR_IN_PROGRESS",
+      "completed_on": "2026-12-10",
+      "requested_once": true,
+      "pr": 228,
+      "feature_head": "c98b3685745b9e7194081a485e0fa54a6933c385",
+      "merge_sha": "22d43d8290aeb7da2bc1fed793793c9495183a52",
+      "result": "Exact PR-head AI Council CI and Android 15 emulator install/upgrade/launch succeeded. Production exact-merge CI and HOTFIX164.15/.16/.17 succeeded. Production Android signing/build/identity/checksum succeeded; emulator job is still in progress, so no public v1.0.15 release is claimed yet.",
+      "no_provider_inference": true,
+      "no_secret_values_read_or_exposed": true,
+      "no_billing_or_permission_changes": true,
+      "next_required_delta": "Wait for exact-Production Android 15 emulator job; publish job is gated on emulator PASS. Then verify immutable tag/assets/checksum and inspect Controlled Account report classification.",
+      "do_not_repeat_until": "Production Android workflow completes or a concrete failure requires repair."
+    },
+    {
+      "key": "android_pr230_v1_0_16_public_release_45739e6",
+      "status": "COMPLETED_BUILD_SIGNER_ANDROID15_RELEASE_PASS",
+      "completed_on": "2026-12-10",
+      "requested_once": false,
+      "do_not_repeat_again": true,
+      "production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
+      "pr": 230,
+      "build_run_id": 48430961392,
+      "android15_job_id": 148758196396,
+      "release_tag": "android-v1.0.16",
+      "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
+      "signer_certificate_sha256": "D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8",
+      "report": "evidence/continuation/20261210-android-v1.0.16-auto-update-acceptance-inspection.md",
+      "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
+      "repeat_policy": "Do not rebuild or repeat Android 15 install/upgrade/launch absent relevant source/signing/input change or regression.",
+      "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f"
+    },
+    {
+      "key": "android_auto_update_matrix_api23_26_35_emulator_startup_45739e6",
+      "status": "NOT_EXECUTED_EMULATOR_STARTUP_FAILURE",
+      "completed_on": "2026-12-10",
+      "requested_once": false,
+      "do_not_repeat_again": true,
+      "production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0",
+      "workflow_run_id": 48432767692,
+      "job_ids": {
+        "api23": 148763500109,
+        "api26": 148763500179,
+        "api35": 148763499604
+      },
+      "result": "All three matrix runners failed before the acceptance test started because emulator-5554 did not appear on ADB; boot timeout/connection refused; no acceptance artifact. This is not an application test failure.",
+      "next_required_delta": "Only after a concrete emulator image/runner configuration correction is committed; then run the scoped acceptance against APIs 23/26/35.",
+      "repeat_policy": "Do not repeat unchanged workflows, do not ask user for data/screenshots, and do not interpret this run as app failure or PASS.",
+      "report_sha256": "501cf0f176d70f1e419efa3f109a708bfb5437fd6d93585eb1508ab3d9e8ab1d",
+      "report_blob_sha": "857cd90e0dc0ef2434889d480b69f0a5033df77f"
+    },
+    {
+      "key": "owner_android_release_link_and_continuity_controls_20261210",
+      "status": "COMPLETED_EVIDENCE_ONLY_NO_NEW_APK_OR_PRODUCTION_MUTATION",
+      "completed_on": "2026-12-10",
+      "requested_once": true,
+      "inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+      "latest_public_android_release": {
+        "tag": "android-v1.0.16",
+        "release_id": 475969075,
+        "published_at_utc": "2026-12-09T23:40:50Z",
+        "immutable": true,
+        "apk_asset_id": 857780032,
+        "package": "com.mamoussa.aicouncil",
+        "version_name": "1.0.16",
+        "version_code": 16,
+        "size_bytes": 2184621,
+        "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
+        "signer_certificate_sha256": "D5:CB:90:93:17:AB:A2:49:FA:3C:64:BE:5D:21:9E:79:5E:9A:22:88:CE:5C:33:45:61:93:44:27:9C:2E:54:D8",
+        "release_url": "https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.16",
+        "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.16/app-debug.apk",
+        "build_source_production_sha": "45739e6dda1137da2a9ddb3f07bd4651c14bf4e0"
+      },
+      "updater_button_disappearance": {
+        "source_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+        "behavior": "When latest release versionCode <= installed versionCode, AndroidUpdateManager calls hideBanner().",
+        "interpretation": "If installed version is 1.0.16, no update banner is expected because no newer release exists.",
+        "handset_installed_version": "NOT_INDEPENDENTLY_READ",
+        "diagnosis": "CODE_SUPPORTED_CONDITIONAL_EXPLANATION_NOT_HANDSET_CONFIRMED"
+      },
+      "merged_workflow_fix": {
+        "pr": 245,
+        "merge_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+        "scope": "Catalog Download Visual Acceptance workflow only; APK was not rebuilt or republished.",
+        "pr_ci_run": 48622136415,
+        "pr_visual_run": 48622136288,
+        "post_merge_catalog_run": 48622510569,
+        "artifact_id": 16445155533,
+        "post_merge_runs": {
+          "ai_council_ci": 48622510530,
+          "hotfix16415": 48622510601,
+          "hotfix16416": 48622510437,
+          "hotfix16417": 48622510355,
+          "controlled_account": 48622510370
+        },
+        "results": "All listed workflows SUCCESS; controlled-account report remains PARTIAL_UNVERIFIED."
+      },
+      "report": {
+        "path": "evidence/continuation/20261210-owner-followup-android-release-and-continuity.md",
+        "blob_sha": "35b95e1249b9a4d0e94ef7d75fecd72a31ed4344",
+        "sha256": "e85571ded99eecefe251b9785c556778670a36c82df4d68587111184c161de7a",
+        "inspected_production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e"
+      },
+      "issue_79_comment_id": 7597541332,
+      "baseline_update_commit": "4ba509f469deee3b430b66811b41810b1833a44e",
+      "protocol_update_commit": "fc457c6117f940dc8af26c27223e235ec57cd696",
+      "automation_id": "6b13ea528fa081918aa532e69c381463",
+      "automation_updated_at": "2026-12-10T19:14:21.098344Z",
+      "repeat_policy": "Do not rebuild/release or rerun passed tests absent exact-operation authorization and a relevant technical reason."
+    },
+    {
+      "key": "owner_android_update_banner_disappeared_and_latest_apk_link_20261210",
+      "status": "COMPLETED_EVIDENCE_ONLY_NO_NEW_APK_OR_PRODUCTION_MUTATION",
+      "requested_once": true,
+      "completed_on": "2026-12-10",
+      "do_not_repeat_again": true,
+      "result": "Owner reports Update banner disappeared. Latest immutable public release remains android-v1.0.16. Source hides banner when latest versionCode <= installed versionCode; if installed versionCode is 16 this is expected. Handset installed version not independently read. PR #245 was workflow-only; no new APK.",
+      "report_path": "evidence/continuation/20261210-owner-update-banner-disappeared-and-apk-link.md",
+      "report_sha256": "885c5ddcf49c91d8150724e5994d300d3b82ac734ae3c9266f30a8c7d10bc7c0",
+      "production_sha": "9c1d4fca90692fae63b309e47c07dc61bdc0927e",
+      "apk_version": "1.0.16",
+      "apk_version_code": 16,
+      "apk_sha256": "fddf284f421055d023cedfaf063b55591740f478d40292814ed57d97d3ad29c0",
+      "issue_79_previous_comment_id": 7597541332,
+      "repeat_policy": "Do not rebuild/publish or repeat successful tests without current exact-operation authorization and a concrete technical reason."
+    },
+    {
+      "key": "android_api23_v1_0_19_to_v1_0_20_root_cause_reconciliation_20261213",
+      "status": "ROOT_CAUSE_CONFIRMED_HARNESS_REPAIR_CI_PASS_API23_ACCEPTANCE_IN_PROGRESS",
+      "requested_once": true,
+      "do_not_request_again": true,
+      "completed_on": "2026-12-13",
+      "production_sha": "8bf906668da930908507718617d35c145e015f0f",
+      "reviewed_merged_prs": [
+        225,
+        230,
+        248,
+        249,
+        252,
+        255,
+        256,
+        257,
+        258,
+        259,
+        261,
+        262
+      ],
+      "pr264": {
+        "state": "OPEN",
+        "head": "67843f32d770bd3c0df089e71c224e94468fc0f8",
+        "ci_run": 49038498716,
+        "ci_conclusion": "SUCCESS"
+      },
+      "pr263": {
+        "state": "CLOSED_UNMERGED",
+        "reason": "Superseded fixed-coordinate alternative."
+      },
+      "api23_run_id": 49038502269,
+      "api23_status": "IN_PROGRESS",
+      "report": "evidence/continuation/20261213-android-api23-update-root-cause-reconciliation.md",
+      "report_sha256": "5c9ba260e6312901bbaeadee116c49dac5afe5f8814771ed86cc431127c165d8",
+      "issue79_comment_id": 7661976101,
+      "next_required_delta": "Selected API23 run conclusion/artifact; then merge PR #264 only after proof and required checks pass, followed by exact Production API23 acceptance.",
+      "no_repeat_policy": "Do not repeat successful CI or closed API26/API35 tests; do not request any user-supplied token, billing, screenshot, or setup data."
+    },
+    {
+      "key": "android_api23_v1_0_19_to_v1_0_20_acceptance_20261213",
+      "status": "CLOSED_PASS_API23_ACCEPTANCE_ON_EXACT_PRODUCTION_MERGE_SHA",
+      "pr": 264,
+      "merge_sha": "ad22ffe86b98c9f668dd4605bd8f964a6cafc2dd",
+      "api23_run_id": 49087422346,
+      "api23_run_conclusion": "SUCCESS",
+      "production_recheck_run_id": 49088431860,
+      "production_recheck_status": "SUCCESS",
+      "report_sha256": "7f810c4a04f7133dcbc69edf9325d6fd530bef90e6bbbf593dbfc03ecbbd5803",
+      "strict_zero_dollar": true,
+      "production_recheck_artifact_id": 16665731208,
+      "production_recheck_artifact_sha256": "e2c354617384e1ba2927b13ebca0a9b1be8233ce675b95c3f937ecf42d410fec"
+    },
+    {
+      "key": "android_version_badge_live_confirmation_20261214",
+      "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
+      "requested_once": false,
+      "completed_on": "2026-12-14",
+      "production_sha": "1c608133288e23b55ff4f22313339097a1a0f587",
+      "pr": 275,
+      "result": "Owner confirmed the live Streamlit badge shows 1.0.24 after the per-render loader correction in PR #275; no new APK required.",
+      "report_path": "evidence/continuation/20261214-android-version-badge-live-confirmation.md",
+      "report_sha256": "327ce86a8aa775f4011e1c0ac5c27eb66145d87589864575018eacf2d7365c4f",
+      "issue_79_comment_id": 7682981064,
+      "do_not_request_again": true,
+      "no_screenshot_or_reinstall_required": true,
+      "no_closed_gate_reopen": true
+    },
+    {
+      "key": "primary_room_ux_20261214",
+      "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-14",
+      "pr": 277,
+      "feature_head": "6f027661184c86b0a628b3cf286e773d28c13498",
+      "production_sha": "e2df2273d889453c834d34652af7b00e25fdc1c6",
+      "result": "Root cause was composer ordering from PR #120 plus fixed-height empty rooms. PR #277 moved voice/results after the main composer and hid empty provider cards. All six exact Production post-merge workflows PASS.",
+      "report_path": "evidence/continuation/20261214-pr277-primary-room-ux-root-cause.md",
+      "report_sha256": "f36b703843c8b779ffe2df50c85e57970176ddd478b2d292d31d707652697327",
+      "issue79_comment_id": 7691467115,
+      "do_not_repeat_successful_checks_without_relevant_change": true,
+      "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED",
+      "no_apk_rebuild_or_version_bump": true,
+      "strict_zero_dollar": true,
+      "no_closed_gate_reopen": true,
+      "report_sidecar_commit": "0c967ba107a59ee5a082d240808b68e4c14a99ff",
+      "issue79_main_checkpoint_comment_id": 7691405679,
+      "issue79_digest_correction_comment_id": 7691467115,
+      "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7691467115"
+    },
+    {
+      "key": "primary_room_ux_phase2_20261214",
+      "status": "CLOSED_PR281_MERGED_ALL_EXACT_PRODUCTION_CHECKS_PASS",
+      "requested_once": false,
+      "completed_on": "2026-12-14",
+      "pr": 281,
+      "feature_head": "6552d28dc700479d88c9d6b1b03f852377c66ca0",
+      "production_sha": "6513e455f73e3cca05dd6a2f9bba335c3cc8dd30",
+      "result": "Phase-2 UX: mobile 390x844 first-fold Send and desktop 1365x900 both passed; optional voice and direct attachments collapsed; provider provenance moved into collapsed details; desktop artwork cap 520px. All six Production post-merge workflows PASS.",
+      "report_path": "evidence/continuation/20261214-pr281-responsive-main-room-polish-acceptance.md",
+      "report_sha256": "a577bdb4edb265f8e96deb1844f1ed5d6598eea247d0bc3f49a200713b884a05",
+      "report_sidecar_commit": "9a3fbb6b5e60eb5b619c9e9e970f69e1a08d1955",
+      "issue79_comment_id": 7692157270,
+      "do_not_repeat_successful_checks_without_relevant_change": true,
+      "hosted_runtime_sha": "NOT_INDEPENDENTLY_ATTESTED",
+      "no_apk_rebuild_or_version_bump": true,
+      "strict_zero_dollar": true,
+      "no_closed_gate_reopen": true
+    },
+    {
+      "key": "runtime_attestation_freshness_pr282_20261214",
+      "status": "MERGED_PRODUCTION_CI_PASS_AWAITING_HOSTED_STREAMLIT_RUNTIME_REPORT",
+      "requested_once": true,
+      "completed_on": "2026-12-14",
+      "pr": 282,
+      "production_sha": "0bdf017bf38fd16da09b7290473f431d42c407c7",
+      "report_path": "evidence/continuation/20261214-pr282-runtime-attestation-freshness-acceptance.md",
+      "report_sha256": "b856e3c4bce21e0819b7f640e000b9c2c44a8a00a2e77ebf0bfd3278382dd57d",
+      "issue79_comment_id": 7693235384,
+      "owner_next_action": "Copy the current in-app advanced runtime report once after Streamlit loads the new Production source; no screenshot or Cloudflare action.",
+      "do_not_request_again": "Do not request prior screenshots, Cloudflare dashboard steps, or repeat CI. Only request the fresh current-process report when the owner resumes the exact runtime SHA check."
+    },
+    {
+      "key": "android_webview_stale_hosted_page_pr288_v1_0_25_20261214",
+      "status": "ROOT_CAUSE_CONFIRMED_FIX_MERGED_AND_RELEASED_PHYSICAL_HANDSET_UPDATE_NOT_OBSERVED",
+      "completed_on": "2026-12-14",
+      "requested_once": false,
+      "pr288": 288,
+      "pr288_merge_sha": "5546b1ee10511939e1a59df88ebfd09f8492ed6e",
+      "pr289": 289,
+      "pr289_merge_sha": "4063d499705fd67936552a7f7d6c4c8c09488514",
+      "pr290": 290,
+      "production_head": "7d4c92097c93ccc8f914e3d9d68e0ea925da7841",
+      "release_tag": "android-v1.0.25",
+      "apk_url": "https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.25/app-debug.apk",
+      "apk_sha256": "5f59730f8e2e51340677f2d284826ec35cd5dff510d1557deaac7423f39ae53a",
+      "root_cause": "The old Android WebView document remained loaded after app background/resume; process recreation could restore an old saved document. APK-update checks alone were not refreshing the loaded hosted page.",
+      "result": "PR #288 adds guarded foreground LOAD_NO_CACHE refresh after >=15s background and refuses to refresh when user drafts/files/media/native operations are pending. Same-process configuration restores remain; process-recreated saved WebView state is discarded. v1.0.25 is owner-signed, released and validated in-place from v1.0.24 on Android 15. PR #289/#290 ensure release catalog checks run after publication and are not cancelled by push checks.",
+      "no_paid_operations": true,
+      "no_cloudflare_change": true,
+      "no_user_data_mutation": true,
+      "physical_handset_install": "NOT_REMOTELY_OBSERVED",
+      "repeat_policy": "Do not rerun successful acceptance suites or ask for repeated screenshots. The only outstanding device fact is whether the physical handset has installed the already-published 1.0.25 package."
+    },
+    {
+      "key": "android_v1_0_26_physical_install_confirmation_20261214",
+      "status": "PENDING_OWNER_DEVICE_UPDATE_AND_AUTHENTICATED_MAIN_UI_CONFIRMATION",
+      "requested_once": true,
+      "requested_in_turn": "current continuation after v1.0.26 publication",
+      "owner_reported_current_version": "1.0.25",
+      "release_tag": "android-v1.0.26",
+      "apk_sha256": "c43f4630e4cb7bcdc21b8e399f3eea114b1c9ba04399d8bc63149be7c4e7bf15",
+      "no_uninstall_or_data_clear": true,
+      "do_not_request_screenshot": true,
+      "next_delta": "Install v1.0.26 in place and confirm the authenticated main UI. Only if old UI persists, copy one current advanced runtime report including app_script_execution_started_at_utc."
+    },
+    {
+      "key": "android_api29_tcg_install_timeout_pr292_20261214",
+      "status": "OPEN_PR292_CHECKS_RUNNING_AFTER_INFRASTRUCTURE_FAILURE",
+      "requested_once": false,
+      "pr": 292,
+      "head": "8370ed44878b8eaf138701f34bb91b1c67441579",
+      "production_base": "8a9c39ad153bb9245b452691934f11d3a9b78f90",
+      "failed_run": 49326626647,
+      "root_cause": "The TCG-backed Android 10 emulator timed out after 120 seconds while installing the previous signed v1.0.25 APK; app remained unlaunched on Android Home.",
+      "correction": "Increase only API29 previous-release adb install timeout to 300s; update source contract; add protected-production push trigger so harness-only merge reruns the acceptance without rebuilding/releasing an APK.",
+      "do_not_reopen_closed_gates": true
+    },
+    {
+      "key": "android_stale_main_ui_v1_0_28_pr297_20261214",
+      "status": "PR297_MERGED_ALL_POSTMERGE_CODE_CHECKS_PASS_LIVE_RUNTIME_IDENTITY_IN_PROGRESS",
+      "requested_once": false,
+      "completed_on": "2026-12-14",
+      "pr": 297,
+      "feature_head": "7434ef8763876ac01a0809701cfa1f0ee6d57523",
+      "merge_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+      "production_sha": "a07cd820384cc726b560e8e6b43647cb6c286520",
+      "runtime_workflow_run_id": 49378229926,
+      "result": "CI 1,339 passed/3 skipped, Mobile/Auth, Voice, public shell, isolated local RLS and Production CI/Mobile/Voice/HOTFIX164.15/.16/.17 SUCCESS. Post-merge live runtime identity is IN_PROGRESS.",
+      "do_not_request_again": true,
+      "repeat_policy": "Inspect existing run #49378229926 only; do not repeat successful workflows, ask for screenshot/background interval, alter access policy or use paid automation."
+    },
+    {
+      "key": "owner_closed_topics_non_reopen_20261217",
+      "status": "COMPLETED_FULLY_SYNCHRONIZED",
+      "completed_on": "2026-12-17",
+      "requested_once": true,
+      "user_explicitly_requested": "Record the no-reopen instruction in all project records and personal memory; ensure previously closed topics are not reopened.",
+      "result": "Added the controlling closed-topic registry, superseding Baseline and Continuity Protocol sections, standalone SHA-256-bound governance report, and matching Issue #79 checkpoint (comment to be recorded after this Current State write). Updated existing Daily Progress and Weekly Roadmap automation prompts; their schedules, enabled states, timezones and report-only boundaries remain unchanged.",
+      "gemini_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING",
+      "no_repeat_user_inputs": true,
+      "do_not_reopen_closed_topics": true,
+      "no_reopen_without_owner_direction": true,
+      "production_head": "17af0bf29b70543fd2424293fda1513eb648d7cc",
+      "production_mutation": false,
+      "provider_api_calls": 0,
+      "paid_operations": 0,
+      "tests_rerun": 0,
+      "workflows_dispatched_or_rerun": false,
+      "automation_updates": {
+        "daily": {
+          "id": "6b13ea528fa081918aa532e69c381463",
+          "success": true,
+          "updated_at": "2026-12-17T02:07:11.177570Z",
+          "enabled": true,
+          "schedule_unchanged": true
+        },
+        "weekly": {
+          "id": "6b233a6ff1a481918cc89eccec6dc5e8",
+          "success": true,
+          "updated_at": "2026-12-17T02:07:20.380032Z",
+          "enabled": true,
+          "schedule_unchanged": true
+        }
+      },
+      "report_path": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md",
+      "report_sha256": "44b047c08fca1b86e9c8c20296855d07cf95471f171489322504db15afad4907",
+      "sidecar_path": "evidence/continuation/20261217-owner-closed-topics-no-reopen-governance.md.sha256",
+      "continuity_protocol_commit": "65d7b7c00508546854b69882184410bf81505411",
+      "baseline_commit": "daf606ca5ec20face1012de0d448f8cf0835fae0",
+      "report_commit": "103401e9c3f3e550f66dd735e40bd3bb30bcb605",
+      "report_sidecar_commit": "5aa8c6ebe451410aba2db806b207eaa2f3fb4286",
+      "issue_79_comment_id": 7792486080,
+      "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7792486080",
+      "baseline_final_sync_commit": "26266d0b20c5c48c8fbfd06d7e99b95d758bbb7c"
+    },
+    {
+      "key": "groq_cloud_pr317_production_merge_20261217",
+      "status": "COMPLETED_SOURCE_MERGE_AND_EXACT_HEAD_POSTMERGE_CHECKS_PASS_LIVE_DISPATCH_FAIL_CLOSED",
+      "completed_on": "2026-12-17",
+      "requested_once": false,
+      "pr": 317,
+      "production_sha": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+      "merge_sha": "c881b31a7d5ea858b2e73988e933d4710eb54f94",
+      "result": "Groq Cloud seat integration merged; exact Production CI and HOTFIX164.15/.16/.17 all SUCCESS. The only allowed model is openai/gpt-oss-20b; Free-tier eligibility remains unverified and dispatch remains fail-closed.",
+      "no_provider_calls": true,
+      "strict_zero_dollar": true,
+      "no_secret_or_billing_mutations": true,
+      "live_execution": "NOT_RUN_BY_DESIGN",
+      "live_message_request_round_proof": "NOT_PROVEN",
+      "hosted_runtime_activation": "NOT_PROVEN_BY_READ_ONLY_STATUS_REPORT",
+      "next_required_delta": "None for the merged source/CI scope. Only if owner explicitly activates live Groq: verify exact account Free/no-paid tier, securely configure the exact-key fingerprint attestation, then perform a deliberately authorized live request and verify its canonical Message→Request→Round binding.",
+      "repeat_policy": "Do not rerun successful checks or recreate this PR absent a relevant source/configuration change or concrete regression."
+    },
+    {
+      "key": "groq_owner_free_attestation_and_single_live_request_20261217",
+      "status": "OWNER_ACCOUNT_CONFIRMED_LIVE_TEST_AUTHORIZED_PENDING_EXECUTION",
+      "completed_on": "2026-12-17",
+      "owner_confirmation": "Groq Console shows Free — $0; owner explicitly confirms no card/payment method, no bank/payment details and no money paid; no Developer upgrade.",
+      "owner_test_authorization": "Exactly one Groq Cloud request to openai/gpt-oss-20b with prompt Reply with exactly: GROQ_LIVE_ACCEPTED; Groq only; no attachments; verify exact executed model and durable Message→Request→Round.",
+      "do_not_request_again": true,
+      "prohibited_repeat_requests": [
+        "payment method proof",
+        "card/bank details",
+        "receipt or invoice",
+        "repeated screenshot"
+      ],
+      "current_live_request_status": "NOT_RUN_AT_RECORD_TIME",
+      "current_persistence_status": "NOT_RUN_NOT_PROVEN_AT_RECORD_TIME",
+      "secret_store_status": "NOT_INSPECTED_OR_MODIFIED_BY_ASSISTANT",
+      "required_protected_settings": [
+        "GROQ_API_KEY",
+        "GROQ_FREE_MODELS",
+        "GROQ_API_ZERO_COST_CONFIRMED=true",
+        "GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256 matching active key",
+        "GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE",
+        "GROQ_API_ZERO_COST_CONFIRMED_NO_PAID_BILLING=true"
+      ],
+      "assistant_execution_boundary": "Available GitHub/public-web connector tools do not provide authenticated, non-paid control of the owner's Streamlit session or protected secret store; do not claim an app submission or provider call occurred.",
+      "report_path": "evidence/continuation/20261217-groq-owner-attestation-and-live-test-scope.md",
+      "report_sha256": "ec68f83915f053baa85af6d9bbc95d89e6606d3236ec852c7f2eb9a661e1218b",
+      "issue_79_comment_id": 7794618492,
+      "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7794618492"
+    },
+    {
+      "key": "groq_single_live_request_and_v26_3_canonical_store_acceptance_20261217",
+      "status": "FINAL_CLOSED_FULLY_SYNCHRONIZED",
+      "requested_once": true,
+      "completed_on": "2026-12-17",
+      "owner_performed_provider_requests": 1,
+      "result": "Exact GROQ_LIVE_ACCEPTED response from Groq Cloud; executed model openai/gpt-oss-20b; one canonical Message/Request/Round chain passes HOTFIX118 audit.",
+      "execution_panel_request_id": "7d2681aa94aa4eff879d6d3ed9ea10f4",
+      "canonical_message_id": "b487f2155c7f47db8237597f050d6f0c",
+      "canonical_request_id": "d62af836f91c47b69fc61ff530b3d309",
+      "canonical_round_id": "6ec9635f2c87489bacb07619827bbeb8:d62af836f91c47b69fc61ff530b3d309:r1",
+      "canonical_history_sha256": "2f5510ecdd9d6ea04b106639e1f66c9f787b64fe1e44c7a2e666d14ef8b3bbcb",
+      "report_path": "evidence/continuation/20261217-groq-live-request-message-request-round-acceptance.md",
+      "report_sha256": "8a47598dc9abe9bd0ac30a75981b29d9f269bf63facacc12b4803da6ff1220c0",
+      "sidecar_path": "evidence/continuation/20261217-groq-live-request-message-request-round-acceptance.md.sha256",
+      "repeat_policy": "CLOSED. Do not repeat the Groq request, HOTFIX118 audit, billing proof collection, or passed checks absent explicit owner direction or a concrete scope-relevant regression.",
+      "production_head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
+      "production_mutation": false,
+      "paid_operations": 0,
+      "issue79_comment_id": 7797397556,
+      "issue79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7797397556",
+      "baseline_update_commit": "bd1ab543ca09d310ad79ca2c7a2e1434d072e419",
+      "baseline_blob_sha": "4a1a2dcb344fed1f1aa434a66126e4e8c78e3915"
+    },
+    {
+      "key": "runtime_identity_after_pr328_7a158286_20261217",
+      "status": "PENDING_ONE_OWNER_AUTHENTICATED_RUNTIME_BLOCK",
+      "requested_once": false,
+      "production_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+      "next_required_delta": "After the hosted Streamlit app reloads, obtain one authenticated in-app Runtime Identity block showing runtime checkout SHA exactly 7a158286221cf6c2bc8b4325519e6e9dffbdc359 and matching source bundle. Do not repeat the anonymous probe. Only after match, perform one fresh normal Cloudflare→Gemini Request under existing $0 gates and inspect the same-Request/Round exact prepared-body receipt.",
+      "no_provider_call_before_runtime_sha_match": true,
+      "do_not_repeat_successful_ci": true,
+      "no_secret_or_account_mutations": true
+    },
+    {
+      "key": "runtime_identity_after_pr329_e6a30eaf_20261217",
+      "status": "COMPLETED_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
+      "do_not_request_again": true,
+      "result": "Owner supplied authenticated in-app runtime report: runtime checkout and git_rev_parse_HEAD e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52, exact match to independently re-read protected Production branch; HOTFIX123 Release Identity PASS, Runtime Match=True, V26.3 Message→Request→Round, HOTFIX145 preserved; source_bundle_complete=true and app-reported source-bundle SHA-256 4b5a42dd9bbc60ed22231f4705c741090ea80e2e81e97659b4659d7661037ed1. Do not repeat anonymous probe.",
+      "no_repeat_until": "Only owner explicitly asks to reopen this exact runtime item or a concrete matching regression is evidenced."
+    },
+    {
+      "key": "pr335_post_merge_gemini_identity_runtime_and_live_acceptance_20261218",
+      "status": "OWNER_ACTION_REQUIRED_ONE_POSTMERGE_REQUEST",
+      "requested_once": true,
+      "do_not_request_again": true,
+      "pr": 335,
+      "production_sha": "02ff2eb48c9b6260451fc2616ae77c21fc88102e",
+      "post_merge_ci_run": 50173308139,
+      "runtime_identity_status": "PASS",
+      "request_scope": "Exactly one new post-merge Council Request; Gemini + Cloudflare Workers AI ordinary participants; Groq Cloud openai/gpt-oss-20b Chairman-only; same Request/final Round.",
+      "required_result": "Gemini SUCCESS with validated Google modelVersion; Cloudflare SUCCESS; Chairman COMPLETED from both participant responses.",
+      "request_id": "NOT_YET_CREATED",
+      "only_followup_evidence": "Request ID and safe participant/Chairman result diagnostics.",
+      "not_required": [
+        "Screenshots",
+        "Credentials or secrets",
+        "Billing/payment details",
+        "Broad test reruns",
+        "Repeat Cloudflare/Groq tests"
+      ],
+      "assistant_provider_api_calls": 0,
+      "assistant_paid_browser_automation": "NOT_STARTED — TinyFish wallet -$0.104; no top-up under strict $0.",
+      "strict_zero_dollar": true,
+      "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+      "owner_release_decision": "PUBLIC BETA — GO",
+      "authorized_action": "one owner-initiated app request only; no extra provider retries or changes"
+    },
+    {
+      "key": "pr336_chairman_v3_owner_functional_acceptance_20261218",
+      "status": "SOURCE_MERGED_CI_PASS_RUNTIME_IDENTITY_IN_PROGRESS_V3_LIVE_REQUEST_PENDING",
+      "requested_once": false,
+      "pr": 336,
+      "merge_sha": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+      "next_required_delta": "Wait for existing runtime workflow #50180140653 to complete. Only if it passes, request one new Chairman v3 live Request. Do not repeat owner Request 6f2477021ea546989f023fc7fc4852a8; it is V2-era evidence.",
+      "do_not_repeat_successful_tests": true
+    },
+    {
+      "key": "runtime_identity_and_single_pass_acceptance_after_pr399",
+      "status": "OWNER_AUTHENTICATED_RUNTIME_IDENTITY_REPORT_REQUIRED; LIVE_REQUEST_NOT_STARTED",
+      "requested_once": true,
+      "requested_at": "2026-12-21",
+      "production_sha": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+      "anonymous_runtime_workflow": 50705637867,
+      "anonymous_runtime_job": 156464397871,
+      "anonymous_probe_result": "TIMEOUT_AFTER_19_ATTEMPTS; HEALTH_200_OK; RUNTIME_SHA_NOT_PROVEN",
+      "required_owner_action": "Provide one read-only authenticated in-app Runtime Identity JSON for exact current production SHA. No prompt submission, secrets, or reboot.",
+      "after_identity": "One live one-round Request: Cloudflare+Groq participants, Gemini Chairman-only; require both participant SUCCESS and Gemini Chairman SUCCESS with both Request-scoped sources.",
+      "do_not_replay_requests": [
+        "419e37f853c242598e9ab89bb1dafcba",
+        "bae053eec5f54b95a96364bdef4f9c54"
+      ]
+    }
+  ],
+  "post_pr328_live_handoff_request_c5f1025ed93b485bad9d31aafce933a4": {
+    "status": "CLOSED_OWNER_ATTESTED_LIVE_FUNCTIONAL_PASS",
+    "request_id": "c5f1025ed93b485bad9d31aafce933a4",
+    "round": 1,
+    "provenance": "OWNER_SUPPLIED_AUTHENTICATED_IN_APP_UI_TEXT; assistant did not initiate or replay the Request",
+    "handoffs": [
+      {
+        "source": "cloudflare_workers_ai",
+        "source_model": "@cf/zai-org/glm-4.7-flash",
+        "target": "gemini",
+        "target_model": "gemini-3.5-flash-lite",
+        "source_output_available": "YES",
+        "source_output_in_target_payload": "YES",
+        "target_shared_context_in_prepared_payload": "YES",
+        "target_prepared_payload_verified": true,
+        "target_transport_attempt_status": "HTTP_RESPONSE_RECEIVED",
+        "target_http_status_code": 200,
+        "handoff_status": "PASS"
+      },
+      {
+        "source": "cloudflare_workers_ai",
+        "source_model": "@cf/zai-org/glm-4.7-flash",
+        "target": "groq_cloud",
+        "target_model": "openai/gpt-oss-20b",
+        "source_output_available": "YES",
+        "source_output_in_target_payload": "YES",
+        "target_shared_context_in_prepared_payload": "YES",
+        "target_prepared_payload_verified": true,
+        "target_http_status_code": 200,
+        "handoff_status": "PASS",
+        "displayed_target_payload_sha256_prefix": "2bd94633fe8fdbf1"
+      },
+      {
+        "source": "gemini",
+        "source_model": "gemini-3.5-flash-lite",
+        "target": "groq_cloud",
+        "target_model": "openai/gpt-oss-20b",
+        "source_output_available": "YES",
+        "source_output_in_target_payload": "YES",
+        "target_shared_context_in_prepared_payload": "YES",
+        "target_prepared_payload_verified": true,
+        "target_http_status_code": 200,
+        "handoff_status": "PASS",
+        "displayed_target_payload_sha256_prefix": "2bd94633fe8fdbf1"
+      }
+    ],
+    "all_three_handoffs_pass": true,
+    "functional_handoff_defect_closed_for_tested_request": true,
+    "exact_runtime_identity": "NOT_PROVEN",
+    "expected_runtime_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+    "reason_runtime_not_proven": "Owner-supplied paste did not include advanced Runtime Identity block or source-bundle digest.",
+    "do_not_repeat_provider_request": true,
+    "report_path": "evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md",
+    "report_sha256": "bfca45b2ca80da3156e485639c11b429c9a4fa1bdee3c790c64e98c48210db60",
+    "report_sidecar_path": "evidence/continuation/20261217-pr328-live-handoff-request-c5f1025ed93b485bad9d31aafce933a4.md.sha256",
+    "report_commit": "b357ccfaf3555b2e0332b2f645c3bf61fa05f506",
+    "sidecar_commit": "1340ff0c5d5d135f93b762909b7cd7dfbde0b74e",
+    "baseline_update_commit": "f327a62569f1e2ef9b2883988dacfb7e041ce4bb",
+    "baseline_blob_sha": "2ea9cd2f8a9106b0faea60bd6ba0ee540c516cd5",
+    "issue_79_comment_id": 7813734066,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7813734066"
+  },
+  "live_chairman_after_pr328": {
+    "request_id": "c5f1025ed93b485bad9d31aafce933a4",
+    "status": "LIVE_RESPONSE_RECEIVED_UNSTRUCTURED",
+    "ui_observation": "Chairman response did not match required structured schema.",
+    "acceptance": "NOT_ACCEPTED_AS_STRUCTURED_SYNTHESIS",
+    "note": "Separate quality item; not a handoff/runtime failure."
+  },
+  "phase6_factual_claims_after_pr328": {
+    "request_id": "c5f1025ed93b485bad9d31aafce933a4",
+    "status": "NO_VALID_HTTPS_SOURCE_LINKED_TO_SAVED_CLAIM",
+    "selected_alternate_source": false,
+    "disposition": "Claims about a commercial 5D electroforming product, 5-axis robotics integration, bath additives and dissolvable templates remain model-generated and unverified."
+  },
+  "assistant_provider_calls": 0,
+  "no_provider_calls_by_assistant": true,
+  "last_synced_baseline_commit": "773acaa7bc207d314426b67d71137e90e93f6994",
+  "last_synced_baseline_blob_sha": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72",
+  "last_synced_report_commit": "0dd8802b669e00203d98d50e4528b2d514cea7e4",
+  "last_synced_sidecar_commit": "61ac981861cc2c68cf3b0fc4e4de26071b3a087b",
+  "runtime_identity_after_pr328_20261217": {
+    "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
+    "runtime_checkout_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+    "source": "git_rev_parse_HEAD",
+    "reference_branch": "gitops-v0.4-final",
+    "process_started_at_ast": "2026-12-17 19:48:24 AST",
+    "process_started_at_utc": "2026-12-17 16:48:24 UTC",
+    "pid": 243,
+    "process_metadata_source": "linux_procfs",
+    "hotfix123_release_identity_gate": "PASS",
+    "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+    "runtime_match": true,
+    "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+    "hotfix145": "Core Preserved",
+    "source_identity": {
+      "schema": "ai-council-runtime-source-identity/v1",
+      "app_script_execution_started_at_utc": "2026-12-17T17:08:04.418Z",
+      "main_room_ui_revision": "council-main-room-v4-20261216",
+      "observed_git_commit_from_git": true,
+      "observed_git_commit_sha": "7a158286221cf6c2bc8b4325519e6e9dffbdc359",
+      "observed_git_commit_source": "git_rev_parse_HEAD",
+      "runtime_commit_display_matches_attestation": true,
+      "source_bundle_complete": true,
+      "source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
+      "source_bundle_sha256": "b751cda66fe10910cf5aa1e8dc8f9640712ebcd2e114df7e21ca0273140a6d93"
+    },
+    "provenance": "Owner-authenticated in-app process/source identity attestation; assistant independently re-read GitHub protected Production branch ref and verified exact SHA equality.",
+    "digest_validation": "Source bundle SHA-256 is app-attested in supplied source identity JSON; raw bundle was not independently downloaded and re-hashed."
+  },
+  "workflow_dispatches_or_rerun": 0,
+  "pr329_chairman_v2_20261217": {
+    "pr_number": 329,
+    "status": "CLOSED_MERGED",
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/329",
+    "feature_branch": "fix/chairman-universal-strict-structured-output-20261217",
+    "feature_head_sha": "77650a3b96ea0568a132f61635a7bb90da119da0",
+    "production_base_sha": "7a158286221cf6c2bc8b4325519e6d9dffbdc359",
+    "merge_sha": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
+    "merged_at_utc": "2026-12-17T18:02:28Z",
+    "changed_files": [
+      "council_chairman.py",
+      "providers.py",
+      "main.py",
+      "tests/test_council_chairman.py",
+      "docs/AI_COUNCIL_CHAIRMAN_V2_ACCEPTANCE.md"
+    ],
+    "chairman_contract": {
+      "schema": "ai-council-chairman/v2",
+      "strict_json_schema": true,
+      "provider": "groq_cloud",
+      "model": "openai/gpt-oss-20b",
+      "max_completion_tokens": 4096,
+      "reasoning_effort": "low",
+      "one_call": true,
+      "retries": 0,
+      "fallback": false,
+      "opt_in": true,
+      "default_enabled": false,
+      "same_request_and_final_round": true,
+      "cloudflare_remains_normal_council_participant": true
+    },
+    "postmerge_checks": {
+      "exact_head": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
+      "ai_council_ci": {
+        "run_id": 50121063983,
+        "status": "SUCCESS",
+        "tests": "1403 passed / 3 skipped",
+        "candidate_zip_sha256": "f35a5ab90a6a4b46442114fa609e0a9e1cb5db1ada34f8733ba62c3123f37f80",
+        "artifact_id": 17147768008,
+        "artifact_digest": "sha256:77e203056c6f769be3e111885145cd6147f029fb48609771238039e2fe6b4461"
+      },
+      "hotfix164_15": {
+        "run_id": 50121063995,
+        "status": "SUCCESS",
+        "publication_subjob": "SKIPPED_BY_FINAL_CLOSURE_CONDITION"
+      },
+      "hotfix164_16": {
+        "run_id": 50121064030,
+        "status": "SUCCESS"
+      },
+      "hotfix164_17": {
+        "run_id": 50121063961,
+        "status": "SUCCESS",
+        "tests": "1403 passed / 3 skipped",
+        "production_core": "PASS"
+      },
+      "mobile": {
+        "run_id": 50121063979,
+        "status": "SUCCESS"
+      },
+      "voice": {
+        "run_id": 50121064133,
+        "status": "SUCCESS"
+      }
+    },
+    "runtime_identity": {
+      "run_id": 50121064084,
+      "url": "https://github.com/Mamoussa1966/free-chat-app/actions/runs/50121064084",
+      "status_at_evidence_cutoff": "IN_PROGRESS",
+      "active_step": "Install isolated browser",
+      "deployed_sha_and_source_bundle_step": "PENDING_AT_CUTOFF",
+      "disposition": "NOT_YET_PROVEN",
+      "prior_owner_attestation_sha": "7a158286221cf6c2bc8b4325519e6d9dffbdc359",
+      "no_reuse_of_predecessor_attestation": true,
+      "anonymous_probe_skip_marker_missing_from_merge_commit": true,
+      "no_repeat_process_deviation_recorded": true,
+      "latest_known_status": "IN_PROGRESS_AT_CUTOFF"
+    },
+    "cloudflare_build_check": {
+      "status": "SUCCESS",
+      "build_id": "3c83eea2-23f9-4dd1-91cf-1100c56eb4f0",
+      "version_id": "58c11b94-88f5-473c-aafd-350574c46cc3",
+      "account_plan_or_zero_cost_proven": false,
+      "traffic_routing_proven": false,
+      "latest_account_report_run_id": 48369330374,
+      "latest_account_report_sha": "55528c2b83b965ad026d58cd161658c4644e617c",
+      "latest_account_report_status": "PARTIAL_UNVERIFIED",
+      "account_wide_free_or_zero_dollar": "NOT_INDEPENDENTLY_VERIFIED"
+    },
+    "live_chairman": {
+      "status": "NOT_RUN",
+      "provider_inference_calls": 0,
+      "live_ready_result": false
+    },
+    "governance_exception": {
+      "direct_squash_merge_under_explicit_user_chat_authorization": true,
+      "controlled_promotion_workflow_dispatched": false,
+      "owner_self_review_attestation_submitted": false,
+      "recorded_as_process_exception": true
+    },
+    "cost_and_scope": {
+      "strict_zero_dollar": true,
+      "provider_api_calls": 0,
+      "paid_operations": 0,
+      "secrets_or_credentials_mutated": false,
+      "billing_or_permissions_mutated": false,
+      "cloudflare_account_worker_traffic_mutated": false,
+      "production_auth_rls_database_data_mutated": false,
+      "dns_tls_mutated": false,
+      "android_source_or_apk_mutated": false
+    },
+    "evidence_report_path": "evidence/continuation/20261217-pr329-chairman-v2-production-acceptance.md",
+    "evidence_report_sha256": "8a9f90d3cf1c50b3e1e8173888dfa1305571966eb90286d86308175d0b2fd3a4",
+    "evidence_report_commit": "050eea54c873216fa0aa0ad9f6f1c428133205ce",
+    "evidence_report_sidecar_path": "evidence/continuation/20261217-pr329-chairman-v2-production-acceptance.md.sha256",
+    "evidence_report_sidecar_commit": "4d87bde771efed825ca8cd04dcf702f53ae5e1d7",
+    "baseline_update_commit": "48940ef007e8b35c020e23b5db6af7a90b997cfe",
+    "baseline_blob_sha_after_update": "d96ea486895492218288b54e1f5d8629578c3ea0",
+    "issue_79_comment_id": 7815844970,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7815844970",
+    "continuity_protocol_commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e"
+  },
+  "latest_continuity_protocol_update_commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
+  "latest_continuity_protocol_blob_sha": "bc70e07e9552880a1a89ec91d6692b406bc12f32",
+  "runtime_identity_after_pr329_20261217": {
+    "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
+    "provenance": "OWNER_PROVIDED_AUTHENTICATED_STREAMLIT_RUNTIME_REPORT",
+    "runtime_checkout_sha": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
+    "source": "git_rev_parse_HEAD",
+    "reference_branch": "gitops-v0.4-final",
+    "process_started_at_ast": "2026-12-17 21:17:03 AST",
+    "process_started_at_utc": "2026-12-17T18:17:03Z",
+    "pid": 247,
+    "process_metadata_source": "linux_procfs",
+    "hotfix123_release_identity_gate": "PASS",
+    "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+    "runtime_match": true,
+    "v26_3": "Authoritative Conversation Persistence · Message→Request→Round Chain",
+    "hotfix145": "Core Preserved",
+    "source_identity": {
+      "schema": "ai-council-runtime-source-identity/v1",
+      "app_script_execution_started_at_utc": "2026-12-17T18:35:19.634Z",
+      "main_room_ui_revision": "council-main-room-v4-20261216",
+      "observed_git_commit_from_git": true,
+      "observed_git_commit_sha": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
+      "observed_git_commit_source": "git_rev_parse_HEAD",
+      "runtime_commit_display_matches_attestation": true,
+      "source_bundle_complete": true,
+      "source_bundle_contract": "hotfix164.30-deployment-source-attestation/v1",
+      "source_bundle_sha256": "4b5a42dd9bbc60ed22231f4705c741090ea80e2e81e97659b4659d7661037ed1"
+    },
+    "production_branch_sha_independently_verified": true,
+    "raw_source_bundle_independently_rehashed": false,
+    "anonymous_runtime_probe_repeated": false,
+    "automated_runtime_probe_status": "SKIPPED_BY_NO_REPEAT_RULE"
+  },
+  "pr330_chairman_timeout_telemetry_phase6_20261217": {
+    "pr": 330,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/330",
+    "state": "OPEN",
+    "mergeable": true,
+    "reviewed": false,
+    "merged": false,
+    "branch": "fix/chairman-budget-success-telemetry-phase6-20261217",
+    "feature_head": "5da798b73f6caee407c7328a92df49126e80f43e",
+    "production_base_sha": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
+    "changes": [
+      "Chairman single Groq call receives independent bounded 45-second execution and per-call HTTP timeout; strict schema, Free gate, one invocation, zero retry/fallback retained.",
+      "Safe attempt telemetry preserves SUCCESS; HTTP 200 alone does not promote a failed attempt.",
+      "Zero-cost banner now describes current dynamic eligibility gate.",
+      "Phase 6 manual saved-claim/HTTPS source selection; no fetch until explicit button click; public-address verifier retained."
+    ],
+    "acceptance": {
+      "ci_push": {
+        "run_id": 50129946874,
+        "status": "SUCCESS",
+        "tests": "1413 passed / 3 skipped"
+      },
+      "ci_pull_request": {
+        "run_id": 50129956924,
+        "status": "SUCCESS",
+        "tests": "1413 passed / 3 skipped"
+      },
+      "release_zip_and_sha256": "PASS",
+      "mobile_phone_viewport": {
+        "run_id": 50129956900,
+        "status": "SUCCESS"
+      },
+      "supabase_auth_encrypted_restore_account_switching": {
+        "run_id": 50129956900,
+        "status": "SUCCESS"
+      },
+      "voice_virtual_microphone_preview": {
+        "run_id": 50129956962,
+        "status": "SUCCESS"
+      },
+      "isolated_supabase_rls_two_account_isolation": {
+        "run_id": 50129957070,
+        "status": "SUCCESS",
+        "local_stack_teardown": "SUCCESS"
+      },
+      "public_streamlit_app_shell": {
+        "run_id": 50129956955,
+        "status": "SUCCESS",
+        "anonymous_runtime_subjob": "SKIPPED"
+      }
+    },
+    "live_chairman_ready": "NOT_RUN",
+    "phase6_external_source_fetch": "NOT_RUN",
+    "production_mutation": false,
+    "merge_or_deploy_authorized": false
+  },
+  "production_source_merge_authorized": true,
+  "pr335_post_merge_production_acceptance_20261218": {
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/335",
+    "state": "CLOSED_MERGED",
+    "feature_head": "cc997b554eadb24132147e3a2ad04a0dc150bf4f",
+    "previous_production_sha": "4df9c15c6613a556912eb64293947f2b6565b309",
+    "merge_sha": "02ff2eb48c9b6260451fc2616ae77c21fc88102e",
+    "direct_production_branch_match": true,
+    "compare_commits": {
+      "ahead_by": 1,
+      "behind_by": 0,
+      "changed_files": [
+        "providers.py",
+        "tests/test_provider_runtime.py",
+        "tests/test_hotfix120_3_provider_response_path.py"
+      ]
+    },
+    "post_merge_ai_council_ci": {
+      "run_id": 50173308139,
+      "status": "SUCCESS",
+      "tests_passed": 1420,
+      "tests_skipped": 3,
+      "tests_failed": 0,
+      "production_core": "PASS",
+      "frozen_provider_identity": "PASS",
+      "hotfix16430_identity": "PASS",
+      "release_zip_integrity": "PASS",
+      "sha256_sidecar": "PASS",
+      "artifact_id": 17171651666,
+      "artifact_name": "HOTFIX164.30-automation-foundation-50173308139-1",
+      "artifact_size_bytes": 4552443,
+      "artifact_sha256": "178115b5898e277fea269eda642ea34ac573b141b992c8cdf708c9b55bd6df65"
+    },
+    "post_merge_hotfix16415": {
+      "run_id": 50173307920,
+      "status": "SUCCESS",
+      "validator_and_tests": "SUCCESS",
+      "tests_passed": 1420,
+      "tests_skipped": 3,
+      "publication_subjob": "SKIPPED_AUTOMATIC_PUSH_EVENT_NO_RELEASE_CLAIMED"
+    },
+    "hosted_runtime_identity": {
+      "status": "PASS_DIRECT_READ_ONLY_PUBLIC_PROBE",
+      "url": "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1",
+      "schema": "ai-council-public-runtime-identity/v1",
+      "result": "PASS",
+      "expected_branch": "gitops-v0.4-final",
+      "observed_git_commit_sha": "02ff2eb48c9b6260451fc2616ae77c21fc88102e",
+      "observed_git_commit_source": "git_rev_parse_HEAD",
+      "main_room_ui_revision": "council-main-room-v4-20261216",
+      "source_bundle_complete": true,
+      "source_bundle_sha256": "5cdd5bf8cc8371070bf1cbe622509ecb208ee8bf28e93245a86dea86a1d6b4b7",
+      "public_runtime_probe_module_sha256": "72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1",
+      "generated_at_utc": "2026-12-17T22:31:37+00:00"
+    },
+    "healthz": {
+      "http_status": 200,
+      "status": "ok"
+    },
+    "root_page_fetch_note": "The normal root-page extraction through the same read-only fetcher returned a CSS preload error. Since the dedicated runtime probe rendered a complete PASS, the fetcher error is classified as inspection-tool/page-render limitation, not a confirmed user-browser failure.",
+    "post_merge_provider_inference_by_assistant": false,
+    "remaining_functional_acceptance": {
+      "status": "OWNER_SUPPLIED_OUTPUT_EVIDENCE_RECEIVED",
+      "request_id": "6f2477021ea546989f023fc7fc4852a8",
+      "runtime_sha_in_request_record": "NOT_PRESENT",
+      "chairman_version": "V2_BEFORE_PR336",
+      "note": "Do not repeat this prior request. A new distinct request is needed only to validate Chairman v3 after its exact live Runtime Identity is proven."
+    },
+    "assistant_browser_runner": {
+      "status": "NOT_STARTED",
+      "reason": "TinyFish wallet reported -$0.104; auto-reload unconfigured; metered browser automation prohibited under strict $0.",
+      "top_up_attempted": false
+    },
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "owner_release_decision": "PUBLIC BETA — GO",
+    "strict_zero_dollar": true,
+    "owner_supplied_functional_request_evidence": {
+      "status": "OWNER_SUPPLIED_SAME_REQUEST_OUTPUT_EVIDENCE_RECEIVED",
+      "request_id": "6f2477021ea546989f023fc7fc4852a8",
+      "round": 1,
+      "gemini": {
+        "status": "SUCCESS",
+        "validated_google_modelVersion": "gemini-3.5-flash-lite",
+        "attempts": [
+          "gemini-3.8-flash:HTTP503",
+          "gemini-3.7-flash:HTTP503",
+          "gemini-3.6-flash:NO_RESPONSE",
+          "gemini-3.5-flash-lite:HTTP200"
+        ]
+      },
+      "cloudflare_workers_ai": {
+        "status": "SUCCESS",
+        "model": "@cf/zai-org/glm-4.7-flash"
+      },
+      "groq_normal_participant": "NOT_EXECUTED_AS_EXPECTED_FOR_CHAIRMAN_ONLY",
+      "groq_chairman": {
+        "status": "COMPLETED",
+        "model": "openai/gpt-oss-20b"
+      },
+      "provenance": "Owner-pasted in-app result in this conversation.",
+      "limitations": "Request output does not itself include a runtime SHA; this is evidence for the earlier PR #335 / Chairman v2 request shape, not Chairman v3 functional acceptance."
+    }
+  },
+  "updated_by": "AI Council PR #353 domain-neutral Chairman coverage acceptance sync",
+  "pr336_chairman_v3_20261218": {
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/336",
+    "state": "CLOSED_MERGED",
+    "feature_branch": "fix/chairman-verbatim-evidence-comparison-20261218",
+    "feature_head": "011042785eb4bb415c8472f4d6fbe9132d9fbd4d",
+    "previous_production_sha": "02ff2eb48c9b6260451fc2616ae77c21fc88102e",
+    "merge_sha": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+    "merge_method": "squash",
+    "changed_files": [
+      "council_chairman.py",
+      "main.py",
+      "tests/test_council_chairman.py",
+      "docs/AI_COUNCIL_CHAIRMAN_V2_ACCEPTANCE.md"
+    ],
+    "implementation": [
+      "Strict ai-council-chairman/v3 JSON Schema",
+      "Locally verified contiguous verbatim source quotes in key findings",
+      "Every comparison row covers each source exactly once",
+      "ADDRESSED / NOT_ADDRESSED / UNCLEAR coverage and no silence-as-consensus",
+      "One source-quality assessment per participant; incoherent flags require exact quotes",
+      "UI display of finding-level quotes, comparison matrix and source-quality evidence",
+      "Six focused regression/UI tests"
+    ],
+    "zero_cost_boundaries_preserved": [
+      "Existing one-call Groq Chairman route",
+      "Existing openai/gpt-oss-20b and Free gate",
+      "Strict JSON Schema; no additional retry/fallback/provider call",
+      "No provider/API inference call by assistant",
+      "No secrets/model allowlist/provider setting changes",
+      "No Cloudflare/Supabase Production/Auth/RLS/permission/billing changes",
+      "No Android/APK changes"
+    ],
+    "report_path": "evidence/continuation/20261218-pr336-chairman-v3-production-acceptance.md",
+    "report_sha256": "edbc44def5f445046e955e2c48945423b90b61fc6808661ffc654e7cf40995a0"
+  },
+  "post_pr336_production_checks_20261218": {
+    "production_sha": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+    "ai_council_ci": {
+      "run_id": 50180140613,
+      "status": "SUCCESS",
+      "tests_passed": 1426,
+      "tests_skipped": 3,
+      "tests_failed": 0,
+      "production_core": "PASS",
+      "frozen_provider_identity": "PASS",
+      "hotfix16430_identity": "PASS",
+      "zip_roundtrip": "PASS",
+      "sha256_sidecar": "PASS",
+      "candidate_zip_sha256": "745e15177e9b9d033ca0b5f6f5b36c51ae1b2c6fcb590c61115133563a9a7563",
+      "artifact_id": 17173398990,
+      "artifact_name": "HOTFIX164.30-automation-foundation-50180140613-1",
+      "artifact_size_bytes": 4556549,
+      "artifact_digest": "sha256:a642025ed9e057b81c411636a6ee369b8cddc685779b522f2a26308611abc792"
+    },
+    "hotfix16415": {
+      "run_id": 50180140579,
+      "status": "SUCCESS",
+      "publish_subjob": "SKIPPED_AUTOMATIC_PUSH_EVENT_NO_RELEASE_CLAIMED"
+    },
+    "hotfix16416": {
+      "run_id": 50180140666,
+      "status": "SUCCESS"
+    },
+    "hotfix16417": {
+      "run_id": 50180140720,
+      "status": "SUCCESS"
+    },
+    "mobile_ui": {
+      "run_id": 50180140705,
+      "status": "SUCCESS"
+    },
+    "voice": {
+      "run_id": 50180140628,
+      "status": "SUCCESS"
+    },
+    "isolated_local_rls": {
+      "run_id": 50179742761,
+      "status": "SUCCESS",
+      "tested_head": "011042785eb4bb415c8472f4d6fbe9132d9fbd4d",
+      "production_database_changed": false
+    },
+    "hosted_runtime_identity": {
+      "run_id": 50180140653,
+      "status": "FAILED_TIMEOUT_NOT_PROVEN",
+      "workflow_conclusion": "FAILURE",
+      "target_sha": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+      "result": "FAIL",
+      "failure_type": "RuntimeError",
+      "failure_code": "TimeoutError",
+      "attempts": 19,
+      "checked_at_utc": "2026-12-17T23:09:27+00:00",
+      "completed_at_utc": "2026-12-17T23:18:39+00:00",
+      "app_health_http_status": 200,
+      "app_health_status": "ok",
+      "production_head_before": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+      "production_head_after": "NOT_READ",
+      "runtime_commit": "NOT_PROVEN",
+      "runtime_commit_source": "NOT_PROVEN",
+      "source_bundle_complete": false,
+      "source_bundle_sha256": "NOT_PROVEN",
+      "public_runtime_probe_module_sha256": "NOT_PROVEN",
+      "main_room_ui_revision": "NOT_PROVEN",
+      "workflow_url": "https://github.com/Mamoussa1966/free-chat-app/actions/runs/50180140653",
+      "interpretation": "Public health endpoint responds; live source identity not established. This is not proof the application is down."
+    }
+  },
+  "latest_baseline_blob_sha_before_pr336_sync": "5690119cb3503a43cb08dd9f3be52e2c4a800eb1",
+  "latest_continuity_protocol_blob_sha_before_pr336_sync": "25b1ea9d82d498d2ece279f16c28299558fbbcc8",
+  "latest_github_commit_pr336_merge": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
+  "latest_continuity_protocol_blob_sha_after_pr336": "37776da7b92ed6ca4b2fc1dcd453896a0926f86e",
+  "latest_baseline_blob_sha_after_pr336": "5baab3ff32ed77ab4fc91da84408b00e2316ad7d",
+  "continuity_protocol_latest_update_commit": "f9b48d6521dbabe446a89f2cdc3cc688a7643e3f",
+  "latest_issue_comment_after_runtime_final": 7824382849,
+  "latest_baseline_blob_sha_after_pr336_final": "d951d3538190a6b03a09b1ce5eb6ed55a06efcd8",
+  "latest_continuity_protocol_blob_sha_after_pr336_final": "a821054e3dc8a2c6fdba98c4fa3573e33d3cb1fa",
+  "baseline_final_update_commit": "d51a845f3512a5f070e4c905c0c2d04dcacea4c5",
+  "continuity_protocol_final_update_commit": "9a82cabed9edffb7767d0a77e3f15803f1512814",
+  "report_final_update_commit": "928a8c78a8297b8d4bc45ac1794c12e71a215829",
+  "report_sidecar_final_update_commit": "0f19ac4308b8896f42bc13b8efbc574c54185972",
+  "baseline_final_runtime_owner_attestation_commit": "1f1320c22d128d8b2ccb16b6b0e0b0f2d13bfb18",
+  "baseline_final_runtime_owner_attestation_blob": "d951d3538190a6b03a09b1ce5eb6ed55a06efcd8",
+  "continuity_protocol_runtime_owner_attestation_commit": "0b51020f7b610be5cc907a8522f39ee28b793ae9",
+  "continuity_protocol_runtime_owner_attestation_blob": "a821054e3dc8a2c6fdba98c4fa3573e33d3cb1fa",
+  "owner_next_action": "Do not repeat the anonymous runtime probe or reboot Streamlit. Allow the existing post-merge Runtime Identity workflow 50721117435 to complete. If it does not produce PASS, use the existing signed-in app browser at https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1 (or the advanced Runtime Identity copy-report control) and provide only the read-only JSON attesting observed SHA 77b3b450c0abe92d0a2dcb8be3a3327ff306cb31, source git_rev_parse_HEAD, Runtime Match true, source_bundle_complete true, valid source/probe SHA-256 values, public probe PASS and current main_room_ui_revision. No prompt, Send, secrets, or reboot.",
+  "latest_user_handoff_comment_id": 7824474124,
+  "latest_sha_typo_correction_comment_id": 7824480666,
+  "latest_baseline_blob_sha_after_final_issue_sync": "d83a22e6e4d423feb4bf6e1e955b06f36f9a95f3",
+  "baseline_final_issue_sync_commit": "c261086c3ad6ec65ea12c4e73d6dbcc13c680923",
+  "pr350_chairman_quote_handles_20261218": {
+    "issue_comment_id": 7851734700,
+    "merge_sha": "38fb250e929cebb1c7d3a75adaa8d74bad4e90c9",
+    "status": "CLOSED_MERGED",
+    "change": "Source-scoped quote handles source-N:qNN resolve to exact excerpts from the same participant response; exact quote provenance guard retained."
+  },
+  "pr351_chairman_consensus_source_ids_20261218": {
+    "issue_comment_id": 7852276079,
+    "latest_correction_comment_id": 7852311197,
+    "merge_sha": "4182a187489e2e1caa235223d51c770a9d314187",
+    "status": "CLOSED_MERGED",
+    "change": "consensus_points and disagreements use structured statement/source_ids; two or more distinct issued IDs required."
+  },
+  "pr352_chairman_evidence_aspect_alignment_20261219": {
+    "pr": 352,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/352",
+    "state": "CLOSED_MERGED",
+    "feature_branch": "fix/chairman-evidence-aspect-alignment-20261219",
+    "feature_head": "be5d366e0e8a667a2e0320141e5819f51feeaa51",
+    "base_sha": "4182a187489e2e1caa235223d51c770a9d314187",
+    "merge_sha": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "files": [
+      "council_chairman.py",
+      "main.py",
+      "tests/test_council_chairman.py"
+    ],
+    "diagnosis": "Verbatim source provenance alone did not prove that the excerpt supported the comparison row. Cloudflare's final-mass row cited initial mass; final-concentration cited a heading only.",
+    "fix": [
+      "Conservative initial/final stage mismatch rejection",
+      "Require numeric value in quantitative comparison evidence",
+      "Allowlisted QUOTE_NOT_RELEVANT_TO_ASPECT diagnostic",
+      "No READY/PARTIAL gate relaxation or automatic promotion"
+    ],
+    "limitation": "Deterministic relevance plausibility check only; not semantic entailment or factual truth verification.",
+    "regression_tests": [
+      "Wrong-stage verbatim quote yields PARTIAL; correct same-source final mass excerpt yields READY",
+      "Heading-only quantitative excerpt yields PARTIAL",
+      "Arabic safe diagnostic renders"
+    ],
+    "report": "evidence/continuation/20261219-pr352-chairman-evidence-aspect-alignment.md",
+    "report_sha256": "dcd98e863468b78178119f3fd24b70375617e93c049bf83fa1daad0ef9bee508"
+  },
+  "post_pr352_production_checks_20261219": {
+    "production_sha": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "ai_council_ci": {
+      "run_id": 50392501639,
+      "run_number": 6003,
+      "status": "SUCCESS",
+      "tests_passed": 1464,
+      "tests_skipped": 3,
+      "tests_failed": 0,
+      "production_core": "PASS",
+      "frozen_provider_identity": "PASS",
+      "hotfix16430_identity": "PASS",
+      "release_zip_roundtrip": "PASS",
+      "candidate_zip_sha256": "9e6338751d7833fa9276991d882544a23dcca1e541f899f8365da3c5e84627dc",
+      "artifact_id": 17268898368,
+      "artifact_digest": "sha256:f89ad7a212b2bbdc093800876f95b219f5a90146be072c7fa1269446a5d90c57"
+    },
+    "hotfix16415": {
+      "run_id": 50392501670,
+      "run_number": 413,
+      "status": "SUCCESS",
+      "release_validator": "PASS",
+      "full_tests": "PASS",
+      "zip_roundtrip": "PASS",
+      "publication_job": "SKIPPED_BY_FINAL_CLOSURE_GATE"
+    },
+    "hotfix16416": {
+      "run_id": 50392501644,
+      "run_number": 396,
+      "status": "SUCCESS",
+      "tests_passed": 1464,
+      "tests_skipped": 3,
+      "production_core": "PASS",
+      "scope_guards": "PASS",
+      "zip_roundtrip": "PASS"
+    },
+    "hotfix16417": {
+      "run_id": 50392501566,
+      "run_number": 392,
+      "status": "SUCCESS",
+      "tests_passed": 1464,
+      "tests_skipped": 3,
+      "production_core": "PASS",
+      "scope_guards": "PASS",
+      "zip_roundtrip": "PASS"
+    },
+    "mobile_ui": {
+      "run_id": 50392501567,
+      "run_number": 465,
+      "status": "SUCCESS",
+      "phone_viewport": "PASS",
+      "auth_subjob": "SKIPPED_BY_WORKFLOW_POLICY"
+    },
+    "voice": {
+      "run_id": 50392501616,
+      "run_number": 568,
+      "status": "SUCCESS"
+    },
+    "runtime_identity": {
+      "run_id": 50392501522,
+      "run_number": 267,
+      "status": "IN_PROGRESS",
+      "job_id": 155473882676,
+      "active_step": "Wait for Streamlit deployment and verify live Git HEAD plus source bundle",
+      "runtime_sha": "NOT_PROVEN_AT_SNAPSHOT",
+      "source_bundle_complete": "NOT_PROVEN_AT_SNAPSHOT",
+      "note": "PR-context runtime SHA job was skipped; it is not deployment evidence."
+    }
+  },
+  "runtime_identity_after_pr352": {
+    "status": "IN_PROGRESS_NOT_PROVEN_AT_SNAPSHOT",
+    "workflow_run_id": 50392501522,
+    "job_id": 155473882676,
+    "target_sha": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "required_source": "git_rev_parse_HEAD",
+    "required_source_bundle_complete": true,
+    "prior_owner_attestation_sha": "4182a187489e2e1caa235223d51c770a9d314187",
+    "prior_owner_attestation_is_current": false
+  },
+  "latest_github_commit_pr352_merge": "788dd13789bfe13dacecdeccb24eb1777f001336",
+  "latest_baseline_blob_sha_after_pr352_sync": "6ffe6d0a9dab0ce07bc17ea7cea7469787b1becc",
+  "latest_continuity_protocol_blob_sha_after_pr352_sync": "1f6ec17fcfc8dd708c9f3fd89d3383f52625b87c",
+  "baseline_pr352_issue_sync_commit": "2b2c1df7b55bfb6449888694a8fa27ac568c1999",
+  "latest_report_blob_sha": "8306ce3c6cd2239ddbb163741856cc5beb5babdc",
+  "pr353_domain_neutral_chairman_coverage_20261219": {
+    "pr": 353,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/353",
+    "state": "CLOSED_MERGED",
+    "feature_branch": "fix/chairman-domain-neutral-coverage-validation-20261219",
+    "feature_head": "879ffebf9fe3ee2e684d07b9ee7a9e76ecec7fe6",
+    "base_sha": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "merge_sha": "dd508d9a5486db7e245275494820d29f08dd0bf5",
+    "files": [
+      "council_chairman.py",
+      "main.py",
+      "tests/test_council_chairman.py"
+    ],
+    "diagnosis": "The comparison matrix could mark an incorrect but materially responsive participant NOT_ADDRESSED, conflating coverage with correctness; narrow engineering-specific quote relevance also limited general topics.",
+    "implementation": [
+      "Coverage defined independently of correctness; wrong/conflicting answers remain ADDRESSED.",
+      "Reject NOT_ADDRESSED when conservative multilingual aspect anchors appear in the response; partial mention remains UNCLEAR/ADDRESSED rather than being hidden.",
+      "Domain-neutral English/Arabic aspect normalization and lexical anchor relevance.",
+      "Preserve initial/final stage mismatch and quantitative numeric-result checks.",
+      "Value-only quote context may inherit only from adjacent short heading, not unrelated neighboring full sentence.",
+      "Safe Arabic diagnostic for false NOT_ADDRESSED."
+    ],
+    "limitations": "Conservative lexical plausibility check only; not general semantic entailment or factual verification. Synonym/implicit cases should remain UNCLEAR.",
+    "regression_tests": [
+      "Wrong final-mass result cannot be hidden as NOT_ADDRESSED.",
+      "Correct and incorrect numeric answers remain ADDRESSED and can be represented as DISAGREEMENT with source-specific quotes.",
+      "Consumer-product battery-life row rejects unrelated screen-brightness quote.",
+      "Software/API and Arabic industrial corrosion examples pass topic-relevant evidence.",
+      "Partial product-performance mention cannot be labelled NOT_ADDRESSED.",
+      "Value-only quote gets context from short heading only, not unrelated adjacent sentence.",
+      "Genuine one-sided comparison remains valid.",
+      "Safe diagnostics do not expose raw provider text."
+    ],
+    "exact_pr_head_ci": {
+      "pr_run": 50399799871,
+      "push_run": 50399793886,
+      "status": "SUCCESS",
+      "tests_passed": 1470,
+      "tests_skipped": 3,
+      "tests_failed": 0
+    },
+    "exact_pr_companion_checks": {
+      "mobile_run": 50399799895,
+      "status_mobile": "SUCCESS",
+      "auth_ui_run": 50399799895,
+      "status_auth_ui": "SUCCESS",
+      "voice_run": 50399799912,
+      "status_voice": "SUCCESS",
+      "isolated_local_rls_run": 50399799867,
+      "status_rls": "SUCCESS",
+      "runtime_shell_run": 50399799875,
+      "status_shell": "SUCCESS",
+      "pr_runtime_subjob": "SKIPPED_NOT_DEPLOYMENT_EVIDENCE"
+    },
+    "report_path": "evidence/continuation/20261219-pr353-domain-neutral-chairman-coverage.md",
+    "report_sha256": "2cffe90f0869bebe4b59b4fcd16c866d625d1409eb2d3a2313a97b4ec0d80101"
+  },
+  "post_pr353_production_checks_20261219": {
+    "production_sha": "dd508d9a5486db7e245275494820d29f08dd0bf5",
+    "ai_council_ci": {
+      "run_id": 50400228212,
+      "status": "SUCCESS",
+      "tests_passed": 1470,
+      "tests_skipped": 3,
+      "tests_failed": 0,
+      "production_core": "PASS",
+      "frozen_provider_identity": "PASS",
+      "hotfix16430_identity": "PASS",
+      "release_zip_roundtrip": "PASS",
+      "sha256_sidecar": "PASS",
+      "artifact_id": 17271817226,
+      "artifact_sha256": "2d9cc512c55cd505fdca7807fc12f790034b213efdf9e24667b5505907bf7b32"
+    },
+    "hotfix16415": {
+      "run_id": 50400228267,
+      "status": "SUCCESS",
+      "release_validator": "PASS",
+      "full_tests": "PASS",
+      "zip_roundtrip": "PASS",
+      "publication_job": "SKIPPED_BY_NORMAL_FINAL_CLOSURE_GATE"
+    },
+    "hotfix16416": {
+      "run_id": 50400228276,
+      "status": "SUCCESS"
+    },
+    "hotfix16417": {
+      "run_id": 50400228335,
+      "status": "SUCCESS"
+    },
+    "mobile_ui": {
+      "run_id": 50400228315,
+      "status": "SUCCESS"
+    },
+    "voice": {
+      "run_id": 50400228302,
+      "status": "SUCCESS"
+    },
+    "supabase_preview": {
+      "run_id": 155500781550,
+      "status": "SUCCESS"
+    },
+    "workers_builds": {
+      "run_id": 155500641395,
+      "status": "SUCCESS",
+      "limitation": "Build evidence only; not proof of plan/billing/usage/traffic."
+    },
+    "production_status_read": {
+      "run_id": 50400360062,
+      "status": "SUCCESS"
+    },
+    "auth_ui_postmerge": "SKIPPED_BY_WORKFLOW_POLICY; exact PR-head Auth UI check passed.",
+    "public_shell_postmerge": "SKIPPED_BY_WORKFLOW_POLICY",
+    "all_code_and_companion_checks": "PASS"
+  },
+  "runtime_identity_after_pr353_20261219": {
+    "status": "IN_PROGRESS_NOT_PROVEN_AT_SNAPSHOT",
+    "workflow_run_id": 50400228283,
+    "job_id": 155500486718,
+    "target_sha": "dd508d9a5486db7e245275494820d29f08dd0bf5",
+    "required_source": "git_rev_parse_HEAD",
+    "prior_owner_attestation_sha": "788dd13789bfe13dacecdeccb24eb1777f001336",
+    "prior_owner_attestation_is_current": false,
+    "owner_supplied_prior_source_bundle_complete": true,
+    "owner_supplied_prior_source_bundle_sha256": "f2c9d84b41ce98d1c43a09977865893596004b964415eb56a50ccf5f62101163",
+    "current_sha_runtime_match": "NOT_PROVEN_AT_SNAPSHOT",
+    "action": "Do not repeat the anonymous probe. After its final status, use owner-authenticated sidebar report for exact new SHA if required; never reuse predecessor attestation."
+  },
+  "report_path": "evidence/continuation/20261219-pr353-domain-neutral-chairman-coverage.md",
+  "report_sha256": "2cffe90f0869bebe4b59b4fcd16c866d625d1409eb2d3a2313a97b4ec0d80101",
+  "latest_issue_comment_after_pr353": 7855010770,
+  "baseline_pr353_issue_sync_commit": "a0cea55da5bb8f0ea79a239fb25390f19b7f3bf1",
+  "latest_baseline_blob_sha_after_pr353_issue_sync": "563f8ac34c219cbde71d7560677b46b07ffede6a",
+  "latest_protocol_update_commit": "1d0614f31c88b72eff4d61cf4dff309614472ac6",
+  "latest_current_state_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
+  "latest_checkpoint": "PR #402 merged by squash to Production SHA 77b3b450c0abe92d0a2dcb8be3a3327ff306cb31. Chairman numbered-theme quotation scoping is fail-closed; exact-head and post-merge AI Council CI pass (1,572 passed / 3 skipped), HOTFIX164.15 validator, HOTFIX164.16 and HOTFIX164.17 pass; HOTFIX164.15 conditional publication remains skipped by strict Bridge gate. Automatic hosted Runtime Identity run 50721117435 is still in progress; hosted process SHA/source bundle remain NOT_PROVEN pending its final result or owner read-only JSON.",
+  "latest_merged_relevant_pr": 402,
+  "latest_production_head": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
+  "latest_pr_number": 402,
+  "latest_pr_merge_sha": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
+  "pr356_provider_output_truncation_diagnostic_20261219": {
+    "pr": 356,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/pull/356",
+    "state": "CLOSED_MERGED",
+    "feature_branch": "fix/provider-output-truncation-diagnostic-20261219",
+    "feature_head": "461a1e077f201826c1c4b631d981c9e10fc2802d",
+    "production_base_sha": "dbf3ae5b5ae6c7a95206cdd416e3c7738c45224d",
+    "merge_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "files": [
+      "providers.py",
+      "tests/test_cloudflare_workers_ai_policy.py",
+      "tests/test_gemini_latency_hardening.py"
+    ],
+    "root_cause": "Provider finish-reason token truncation and the independent MAX_RESPONSE_CHARS application safety cap were both projected as response_too_large, obscuring the exact Cloudflare HTTP-200 failure subtype in the safe diagnostic.",
+    "fix": [
+      "Gemini MAX_TOKENS and Cloudflare length/max_tokens now report provider_output_truncated.",
+      "MAX_RESPONSE_CHARS continues to report response_too_large.",
+      "Both remain API_ERROR and incomplete output remains fail-closed."
+    ],
+    "historical_request": {
+      "request_id": "419e37f853c242598e9ab89bb1dafcba",
+      "round": 1,
+      "gemini": "SUCCESS gemini-3.5-flash-lite after HTTP429, HTTP429, HTTP503, HTTP200 cascade",
+      "cloudflare": "API_ERROR response_too_large; HTTP200; HTTP_RESPONSE_RECEIVED; 26.458s",
+      "groq_chairman": "NOT_EXECUTED",
+      "chairman_final": "BLOCKED_INSUFFICIENT_COUNCIL_SOURCES",
+      "exact_finish_reason": "NOT_RETAINED_IN_HISTORICAL_SAFE_DIAGNOSTICS",
+      "acceptance": "NOT_ACCEPTED"
+    },
+    "exact_pr_checks": {
+      "ci_run": 50454961734,
+      "ci_status": "SUCCESS",
+      "tests_passed": 1473,
+      "tests_skipped": 3,
+      "tests_failed": 0,
+      "shell_run": 50454961709,
+      "shell_status": "SUCCESS"
+    },
+    "post_merge_checks": {
+      "production_ci": {
+        "run_id": 50455088921,
+        "status": "SUCCESS",
+        "tests_passed": 1473,
+        "tests_skipped": 3,
+        "tests_failed": 0,
+        "candidate_zip_sha256": "cb52a64090b850f9c9724d31cca6df721418b3aca15ede4a7dbd85c2ee54277e",
+        "artifact_id": 17296545999,
+        "artifact_digest": "cc22f02a668ce59bf09701a1f4948f9fff9c744eaa00db948a0fe6043072d98a"
+      },
+      "hotfix164_15": {
+        "run_id": 50455088922,
+        "status": "SUCCESS",
+        "tests_passed": 1473,
+        "tests_skipped": 3,
+        "publication_subjob": "SKIPPED_BY_NORMAL_FINAL_CLOSURE_GATE"
+      },
+      "hotfix164_16": {
+        "run_id": 50455088965,
+        "status": "SUCCESS",
+        "tests_passed": 1473,
+        "tests_skipped": 3,
+        "artifact_digest": "ff094c5d61a19e74eeb2cb3447ea0dd0dd2ddf4607c4cfedb3d60cd22ea5d1e1"
+      },
+      "hotfix164_17": {
+        "run_id": 50455088931,
+        "status": "SUCCESS",
+        "tests_passed": 1473,
+        "tests_skipped": 3,
+        "artifact_digest": "73bfdf9db9324d9cb2a8e0c5aea96997e331d19d0ce9e3f727995dc452f30eff"
+      },
+      "live_runtime_identity": {
+        "run_id": 50455088887,
+        "status": "IN_PROGRESS",
+        "current_sha_match": "NOT_PROVEN"
+      }
+    },
+    "report_path": "evidence/continuation/20261219-pr356-provider-output-truncation-diagnostic.md",
+    "report_sha256": "a084f92a47d556e1fa36f8dfcb5800b5eb42903022210817d28856450a461637"
+  },
+  "post_pr356_production_checks_20261219": {
+    "production_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "ai_council_ci": {
+      "run_id": 50455088921,
+      "status": "SUCCESS",
+      "tests": "1473 passed / 3 skipped / 0 failed",
+      "candidate_zip_sha256": "cb52a64090b850f9c9724d31cca6df721418b3aca15ede4a7dbd85c2ee54277e",
+      "artifact_id": 17296545999,
+      "artifact_digest": "sha256:cc22f02a668ce59bf09701a1f4948f9fff9c744eaa00db948a0fe6043072d98a"
+    },
+    "hotfix164_15": {
+      "run_id": 50455088922,
+      "status": "SUCCESS",
+      "tests": "1473 passed / 3 skipped",
+      "publication_subjob": "SKIPPED_BY_NORMAL_FINAL_CLOSURE_GATE"
+    },
+    "hotfix164_16": {
+      "run_id": 50455088965,
+      "status": "SUCCESS",
+      "tests": "1473 passed / 3 skipped",
+      "artifact_digest": "sha256:ff094c5d61a19e74eeb2cb3447ea0dd0dd2ddf4607c4cfedb3d60cd22ea5d1e1"
+    },
+    "hotfix164_17": {
+      "run_id": 50455088931,
+      "status": "SUCCESS",
+      "tests": "1473 passed / 3 skipped",
+      "artifact_digest": "sha256:73bfdf9db9324d9cb2a8e0c5aea96997e331d19d0ce9e3f727995dc452f30eff"
+    },
+    "live_runtime_identity": {
+      "run_id": 50455088887,
+      "status": "IN_PROGRESS",
+      "target_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+      "active_step": "Wait for Streamlit deployment and verify live Git HEAD plus source bundle",
+      "current_sha_match": "NOT_PROVEN"
+    }
+  },
+  "latest_checkpoint_pr356_20261219": {
+    "date": "2026-12-19",
+    "previous_request_id": "419e37f853c242598e9ab89bb1dafcba",
+    "previous_request_accepted": false,
+    "previous_request_outcome": "GEMINI_SUCCESS; CLOUDFLARE_API_ERROR_RESPONSE_TOO_LARGE_HTTP200; GROQ_CHAIRMAN_NOT_EXECUTED; BLOCKED_INSUFFICIENT_COUNCIL_SOURCES",
+    "production_head": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "runtime_identity_status": "OWNER_AUTHENTICATED_PASS",
+    "runtime_identity_generated_at_utc": "2026-12-19T06:45:23.554Z",
+    "runtime_identity_workflow_run": 50455088887,
+    "runtime_identity_automated_probe_disposition": "ANONYMOUS_TIMEOUT_ERROR_SUPERSEDED_BY_LATER_OWNER_REPORT",
+    "next_gate": "One owner-executed bounded live Chairman acceptance request; assistant and CI must not call providers.",
+    "new_request_status": "NOT_YET_RUN_OWNER_ACTION_READY",
+    "strict_zero_dollar": true,
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "owner_release_decision": "PUBLIC BETA — GO"
+  },
+  "continuity_protocol_final_issue_sync_commit": "3dba37647a9186b7956cdf5cab33901f8b858285",
+  "runtime_identity_after_pr356_20261219": {
+    "status": "OWNER_AUTHENTICATED_PASS",
+    "provenance": "OWNER_PROVIDED_AUTHENTICATED_IN_APP_RUNTIME_COPY_REPORT",
+    "runtime_checkout_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "source": "git_rev_parse_HEAD",
+    "observed_git_commit_from_git": true,
+    "observed_sha_matches_production": true,
+    "runtime_match": true,
+    "hotfix123_release_identity_gate": "PASS",
+    "source_bundle_complete": true,
+    "source_bundle_sha256": "ec4206d8c4021146c5e3a105921f3900c3b096194d69a93d402b0c2915f5af0d",
+    "public_runtime_probe_result": "PASS",
+    "public_runtime_probe_matches_runtime_attestation": true,
+    "public_runtime_probe_module_sha256": "72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1",
+    "public_runtime_probe_source_bundle_sha256": "7a6be79c976b0bfab47da85d0ef204d485130acb6e9b518dd8c4bf059bc5cc2c",
+    "main_room_ui_revision": "council-main-room-v4-20261216",
+    "app_script_execution_started_at_utc": "2026-12-19T06:45:23.554Z",
+    "owner_runtime_process_started_at_ast": "2026-12-19 09:44:25 AST",
+    "owner_runtime_process_started_at_utc": "2026-12-19 06:44:25 UTC",
+    "owner_runtime_pid": 247
+  },
+  "automated_runtime_identity_after_pr356_20261219": {
+    "workflow_run_id": 50455088887,
+    "job_id": 155681744253,
+    "status": "FAIL_TIMEOUT_ERROR",
+    "completed_at_utc": "2026-12-19T06:44:32Z",
+    "attempts": 19,
+    "healthz_http_status": 200,
+    "runtime_commit": "NOT_PROVEN",
+    "source_bundle_complete": false,
+    "failure_code": "TimeoutError",
+    "disposition": "ANONYMOUS_PROBE_TIMEOUT_NOT_APPLICATION_SHA_MISMATCH",
+    "superseded_by_later_owner_authenticated_report": true,
+    "user_login_or_data_access": false,
+    "prompt_submission_or_provider_inference": false
+  },
+  "pr356_owner_runtime_identity_pass_and_test_readiness_20261219": {
+    "production_sha": "610044488739a1e6b228f98ea9ad8157f146dd83",
+    "runtime_identity_status": "PASS_OWNER_AUTHENTICATED",
+    "runtime_source_identity_timestamp": "2026-12-19T06:45:23.554Z",
+    "process_start_ast": "2026-12-19 09:44:25 AST",
+    "process_start_utc": "2026-12-19 06:44:25 UTC",
+    "pid": 247,
+    "source": "git_rev_parse_HEAD",
+    "source_bundle_complete": true,
+    "source_bundle_sha256": "ec4206d8c4021146c5e3a105921f3900c3b096194d69a93d402b0c2915f5af0d",
+    "public_runtime_probe_result": "PASS",
+    "public_runtime_probe_matches_runtime_attestation": true,
+    "public_runtime_probe_module_sha256": "72cf2f8381dd60ff3465922ab4420a148a5993b42afef145d496f1ebe7d8cbb1",
+    "public_runtime_probe_source_bundle_sha256": "7a6be79c976b0bfab47da85d0ef204d485130acb6e9b518dd8c4bf059bc5cc2c",
+    "main_room_ui_revision": "council-main-room-v4-20261216",
+    "anonymous_runtime_probe_run": 50455088887,
+    "anonymous_runtime_probe_failure": "TimeoutError after 19 attempts; healthz 200",
+    "automated_failure_is_not_runtime_sha_mismatch": true,
+    "chairman_live_test": {
+      "status": "OWNER_ACTION_READY",
+      "ordinary_participants": [
+        "gemini",
+        "cloudflare_workers_ai"
+      ],
+      "chairman": "groq_cloud",
+      "rounds": 1,
+      "chairman_enabled": true,
+      "advanced_context_sharing": false,
+      "attachments": false,
+      "max_words_per_participant": 300,
+      "no_external_search": true,
+      "exact_prompt_delivered_in_current_conversation": true
+    },
+    "no_replay_request": "419e37f853c242598e9ab89bb1dafcba",
+    "report_path": "evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md",
+    "report_sha256": "d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc"
+  },
+  "pr_399_20261221": {
+    "state": "CLOSED_MERGED",
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/399",
+    "feature_head": "24a6497cec97ba8a4454b52165dde76dc2736e43",
+    "merge_sha": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+    "merge_method": "SQUASH",
+    "merge_time_utc": "2026-12-21T01:10:06Z",
+    "scope": [
+      "Retain non-empty Cloudflare output stopped by provider LENGTH/MAX_TOKENS as PARTIAL/TRUNCATED without promoting it to SUCCESS.",
+      "Preserve original partial text and provider finish reason.",
+      "Include usable SUCCESS and explicit PARTIAL/TRUNCATED participant sources in the Chairman manifest.",
+      "Chairman prompt explicitly directs use of only text received and forbids representing PARTIAL as complete.",
+      "Normal one-pass sequential participant handoff and one-round dispatch remain unchanged."
+    ],
+    "exact_head_checks": {
+      "ai_council_ci": 50705335924,
+      "duplicate_push_ci": 50705330429,
+      "mobile_auth": 50705335792,
+      "voice": 50705335799,
+      "isolated_supabase_rls": 50705335840,
+      "all": "SUCCESS"
+    },
+    "post_merge_checks": {
+      "ai_council_ci": 50705637917,
+      "hotfix164_15": 50705637862,
+      "hotfix164_16": 50705637927,
+      "hotfix164_17": 50705637984,
+      "mobile": 50705637909,
+      "voice": 50705637916,
+      "all": "SUCCESS",
+      "hotfix164_15_publish_subjob": "SKIPPED_BY_NORMAL_GATE"
+    },
+    "branch_rule": "Squash only; required CI / regression-and-package passed; no unresolved review threads."
+  },
+  "latest_runtime_verification_after_pr399_20261221": {
+    "production_branch": "gitops-v0.4-final",
+    "production_head": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+    "production_branch_verified_from_github_branch_ref": true,
+    "workflow_run_id": 50705637867,
+    "job_id": 156464397871,
+    "status": "COMPLETED_FAILURE_ANONYMOUS_OBSERVER_TIMEOUT",
+    "conclusion": "failure",
+    "completed_at_utc": "2026-12-21T01:19:57Z",
+    "schema": "ai-council-live-streamlit-runtime-sha/v2",
+    "app_health_http_status": 200,
+    "app_health_status": "ok",
+    "attempts": 19,
+    "failure_type": "RuntimeError",
+    "failure_code": "TimeoutError",
+    "runtime_commit": "NOT_PROVEN",
+    "runtime_commit_source": "NOT_PROVEN",
+    "production_head_after": "NOT_READ",
+    "main_room_ui_revision": "NOT_PROVEN",
+    "source_bundle_complete": false,
+    "source_bundle_sha256": "NOT_PROVEN",
+    "public_runtime_probe_module_sha256": "NOT_PROVEN",
+    "result": "FAIL",
+    "privacy_scope": "fresh anonymous browser only; no login, saved-chat access, prompt submission, Send action, or provider inference",
+    "interpretation": "Anonymous observer could not read runtime identity despite app health. This does not prove hosted app SHA mismatch. Runtime Match remains NOT_PROVEN.",
+    "next_owner_action": "Open https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1 in existing signed-in browser (or copy existing advanced Runtime Identity report) and supply only read-only JSON. Require exact checkout and observed SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41, git_rev_parse_HEAD, Runtime Match true, source_bundle_complete true, valid source/probe SHA-256, public probe PASS/match and current main_room_ui_revision.",
+    "do_not_repeat_anonymous_probe": true
+  },
+  "next_gate_after_pr399_20261221": "One owner read-only action: provide the in-app Runtime Identity JSON for exact Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41 using the signed-in app session at https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1 (or the existing advanced Runtime Identity copy-report control). No provider Request, Send, secrets or reboot. After Runtime Match PASS, run one new live single-pass Request: Cloudflare Workers AI + Groq Cloud ordinary participants, Gemini Chairman-only, one canonical Round, one call per participant, one Gemini Chairman synthesis. Require both participant SUCCESS, two Request-scoped source IDs/hashes/actual texts in manifest, and Gemini Chairman SUCCESS. Do not replay Requests 419e37f853c242598e9ab89bb1dafcba or bae053eec5f54b95a96364bdef4f9c54.",
+  "current_live_acceptance_contract_20261221": {
+    "architecture": "SINGLE_PASS_SHARED_RESULTS",
+    "canonical_rounds": 1,
+    "participant_dispatches_per_selected_seat": 1,
+    "participant_context": "CUMULATIVE_BY_DISPATCH_ORDER",
+    "chairman_invocations": 1,
+    "ordinary_participants": [
+      "cloudflare_workers_ai",
+      "groq_cloud"
+    ],
+    "chairman_only": "gemini",
+    "acceptance": {
+      "participant_results": [
+        "SUCCESS",
+        "SUCCESS"
+      ],
+      "distinct_request_scoped_source_ids": 2,
+      "source_manifest_contains_both_response_texts_and_hashes": true,
+      "chairman_provider": "Gemini",
+      "chairman_status": "SUCCESS",
+      "one_canonical_round": true,
+      "no_stage_a_or_stage_b": true,
+      "no_second_participant_pass": true
+    },
+    "prior_request_bae053eec5f54b95a96364bdef4f9c54": "NOT_ACCEPTED_DO_NOT_REPLAY",
+    "issue_79_reference": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7897098199"
+  },
+  "separate_release_publication_gate_20261221": {
+    "workflow": "HOTFIX164.15",
+    "status": "SKIPPED_BY_NORMAL_FINAL_CLOSURE_EVIDENCE_GATE",
+    "live_final_closure_proven": false,
+    "strict_bridge_runtime_evidence_json": "ABSENT_AT_CHECKPOINT",
+    "live_two_message_room_export": "NOT_RUN",
+    "required_order": [
+      "WRITE",
+      "VALIDATE",
+      "COMMIT",
+      "BARRIER",
+      "READ"
+    ],
+    "manual_publish_dispatch": "PROHIBITED_UNTIL_EVIDENCE_COMPLETE",
+    "distinct_from_g9": true,
+    "issue_79_reference": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7895092212"
+  },
+  "pr401_budget_restoration_20261221": {
+    "status": "CLOSED_MERGED",
+    "pr": 401,
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/401",
+    "reviewed_head": "5d2501b1173f124fd5af5225a5f038eeaf8d0f70",
+    "production_branch": "gitops-v0.4-final",
+    "production_sha": "01ffee366534a1d46b2b482cf8a22df68d99f65d",
+    "merge_method": "squash",
+    "exact_head_ci": {
+      "status": "SUCCESS",
+      "passed": 1570,
+      "skipped": 3,
+      "regression_runs": 2,
+      "release_zip_sha256": "PASS"
+    },
+    "exact_head_integrations": {
+      "mobile": "SUCCESS",
+      "voice": "SUCCESS",
+      "supabase_rls_two_account": "SUCCESS",
+      "supabase_auth_restore_account_switch": "SUCCESS"
+    },
+    "post_merge_checks": {
+      "ai_council_ci": {
+        "status": "SUCCESS",
+        "passed": 1570,
+        "skipped": 3,
+        "regression_runs": 2,
+        "zip_sha256": "PASS"
+      },
+      "mobile": "SUCCESS",
+      "voice": "SUCCESS",
+      "hotfix164_15_validator": "SUCCESS",
+      "hotfix164_15_conditional_publication": "SKIPPED_BY_STRICT_BRIDGE_FINAL_CLOSURE_GATE",
+      "hotfix164_17": "SUCCESS",
+      "hotfix164_16": "SUCCESS",
+      "runtime_identity": {
+        "workflow_run_id": 50714606288,
+        "job_id": 156492751426,
+        "status": "COMPLETED_FAILURE_ANONYMOUS_OBSERVER_TIMEOUT",
+        "conclusion": "failure",
+        "completed_at_utc": "2026-12-21T02:39:06Z",
+        "schema": "ai-council-live-streamlit-runtime-sha/v2",
+        "production_sha": "01ffee366534a1d46b2b482cf8a22df68d99f65d",
+        "production_head_before": "01ffee366534a1d46b2b482cf8a22df68d99f65d",
+        "app_health_http_status": 200,
+        "app_health_status": "ok",
+        "attempts": 19,
+        "failure_type": "RuntimeError",
+        "failure_code": "TimeoutError",
+        "runtime_commit": "NOT_PROVEN",
+        "runtime_commit_source": "NOT_PROVEN",
+        "production_head_after": "NOT_READ",
+        "main_room_ui_revision": "NOT_PROVEN",
+        "source_bundle_complete": false,
+        "source_bundle_sha256": "NOT_PROVEN",
+        "public_runtime_probe_module_sha256": "NOT_PROVEN",
+        "result": "FAIL",
+        "privacy_scope": "fresh anonymous browser; public source identity only; no login, saved-chat access, prompt submission, Send action, or provider inference",
+        "interpretation": "Anonymous observer could not read the public runtime identity payload despite HTTP 200 healthy app. This is not proof of a wrong/stale deployed SHA. Production HEAD is known but hosted process identity is NOT_PROVEN.",
+        "next_owner_action": "Using the existing signed-in app browser, open https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/?runtime_probe=1 (or the app's existing advanced Runtime Identity copy-report control) and provide only the read-only JSON report. Require checkout/observed SHA exactly 01ffee366534a1d46b2b482cf8a22df68d99f65d, source git_rev_parse_HEAD, Runtime Match true, source_bundle_complete true, valid source_bundle_sha256 and public_runtime_probe_module_sha256, public probe PASS/match and current main_room_ui_revision. No prompt, secrets or reboot.",
+        "do_not_repeat_anonymous_probe": true,
+        "do_not_manual_reboot_streamlit": true
+      },
+      "cloudflare_worker_build": "SUCCESS",
+      "supabase_preview": "SUCCESS",
+      "read_only_production_status_report": "SUCCESS",
+      "production_status_report_run_id": 50714746999
+    },
+    "restored_budgets": {
+      "gemini_chairman_seconds": 900,
+      "whole_request_seconds": 600,
+      "provider_attempt_default_seconds": 50,
+      "provider_attempt_override_max_seconds": 240,
+      "cloudflare_http_seconds": 180,
+      "per_seat_seconds": 600,
+      "participant_output_default_tokens": 4800,
+      "participant_output_max_tokens": 8192,
+      "cloudflare_output_max_tokens": 8192,
+      "shared_context_chars": 90000,
+      "groq_free_context_chars": 9000,
+      "gemini_structured_output_tokens": 32000,
+      "gemini_thinking": "HIGH"
+    },
+    "shared_handoff_fix": {
+      "path": "Cloudflare Workers AI -> Groq Cloud",
+      "current_request_source_prioritized": true,
+      "balanced_four_theme_excerpt": true,
+      "prepared_body_payload_verified": true,
+      "original_source_and_excerpt_sha256_bound": true,
+      "canonical_trimmed_source_receipt": true,
+      "false_heading_match_and_separator_budget_regressions_fixed": true
+    },
+    "architecture": "SINGLE_PASS_SHARED_RESULTS",
+    "canonical_rounds": 1,
+    "participant_dispatches_per_selected_seat": 1,
+    "chairman_invocations": 1,
+    "strict_zero_dollar": true,
+    "verified_free_only": true,
+    "no_paid_fallback": true,
+    "no_local_engine": true,
+    "assistant_or_ci_provider_inference": false,
+    "production_secrets_billing_permissions_data_mutated": false,
+    "cloudflare_or_supabase_production_config_mutated": false,
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "issue_79_comment_id": 7899659786,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786",
+    "evidence_report": "evidence/continuation/20261221-pr401-budget-restoration-and-handoff.md",
+    "latest_status": "MERGED_AND_ALL_POST_MERGE_CHECKS_PASS_EXCEPT_LIVE_RUNTIME_IDENTITY_NOT_PROVEN"
+  },
+  "pr_402_chairman_theme_context_validation_20261221": {
+    "status": "CLOSED_MERGED",
+    "pr": 402,
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/402",
+    "title": "fix(chairman): validate exact quotes within numbered theme context",
+    "reviewed_head": "9ea142e5cffa209d80f3b8360b70301deb47fee4",
+    "production_branch": "gitops-v0.4-final",
+    "previous_production_sha": "01ffee366534a1d46b2b482cf8a22df68d99f65d",
+    "production_sha": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
+    "merge_method": "squash",
+    "merged_at_utc": "2026-12-21T03:25:57Z",
+    "changed_files": [
+      "council_chairman.py",
+      "tests/test_council_chairman.py"
+    ],
+    "functional_summary": "Chairman exact-source comparison quotes may use only their own nearest numbered THEME/CASE heading as local aspect context. Heading-only, mismatched-heading, multi-theme and mid-quote cross-theme excerpts fail closed. Verbatim source ownership and existing evidence gates remain intact.",
+    "exact_head_ci": {
+      "status": "SUCCESS",
+      "passed": 1572,
+      "skipped": 3,
+      "failed": 0,
+      "pr_run_id": 50720883437,
+      "push_run_id": 50720877476,
+      "release_zip_sha256": "PASS"
+    },
+    "premerge_release_candidate": {
+      "candidate_sha256": "81d5ea3ba7c8c3dc570e0a14d081a1f1014d001939aafe4880f14f552834dd6e",
+      "artifact_id": 17404421367,
+      "artifact_digest": "sha256:6de07988eb0673cf3f1ea58ba9762a5aaf9ddd41719dacee180d0c5b4166b216"
+    },
+    "post_merge_checks": {
+      "ai_council_ci": {
+        "run_id": 50721117439,
+        "status": "SUCCESS",
+        "passed": 1572,
+        "skipped": 3,
+        "failed": 0,
+        "candidate_sha256": "e3b6f63e5589d00b7fea7edfcb911ac0a7b992b72a1a922b17915326f9454406",
+        "artifact_id": 17404197537,
+        "artifact_digest": "sha256:3f9ff5d3c18ccf7cd4b8d51bac8cf48a81062e45a890c10c436ab70dac2521b8"
+      },
+      "hotfix164_15": {
+        "run_id": 50721117458,
+        "status": "SUCCESS",
+        "conditional_publication": "SKIPPED_BY_STRICT_BRIDGE_FINAL_CLOSURE_GATE"
+      },
+      "hotfix164_16": {
+        "run_id": 50721117446,
+        "status": "SUCCESS"
+      },
+      "hotfix164_17": {
+        "run_id": 50721117466,
+        "status": "SUCCESS"
+      },
+      "runtime_identity": {
+        "run_id": 50721117435,
+        "job_id": 156513359961,
+        "workflow_url": "https://github.com/Mamoussa1966/free-chat-app/actions/runs/50721117435",
+        "status": "IN_PROGRESS",
+        "conclusion": "NOT_YET_REPORTED",
+        "runtime_commit": "NOT_PROVEN",
+        "runtime_commit_source": "NOT_PROVEN",
+        "source_bundle_complete": false,
+        "source_bundle_sha256": "NOT_PROVEN",
+        "public_runtime_probe_module_sha256": "NOT_PROVEN",
+        "result": "NOT_PROVEN",
+        "active_step": "Wait for Streamlit deployment and verify live Git HEAD plus source bundle",
+        "interpretation": "Automatic read-only anonymous observer has not reported its final outcome. Do not infer runtime identity from CI or Production HEAD."
+      }
+    },
+    "pr_browser_shell": {
+      "run_id": 50720883591,
+      "status": "SUCCESS"
+    },
+    "branch_protection": {
+      "ruleset_id": 25483477,
+      "required_check": "CI / regression-and-package",
+      "required_approving_reviews": 0,
+      "required_review_thread_resolution": true,
+      "squash_only": true,
+      "bypass_actors": 0,
+      "unresolved_review_threads": 0
+    },
+    "cost_and_safety": {
+      "strict_zero_dollar": true,
+      "verified_free_only": true,
+      "no_paid_fallback": true,
+      "no_local_engine": true,
+      "assistant_provider_api_calls": 0,
+      "ci_provider_inference": false,
+      "extra_participant_dispatches": 0,
+      "chairman_invocations_for_acceptance": 0
+    },
+    "production_mutations": {
+      "secrets": false,
+      "billing": false,
+      "permissions": false,
+      "authentication": false,
+      "production_data": false,
+      "cloudflare_configuration": false,
+      "supabase_production": false,
+      "manual_streamlit_reboot": false,
+      "manual_release_publication": false
+    },
+    "issue_79_comment_id": 7900649741,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7900649741",
+    "evidence_report": "evidence/continuation/20261221-pr402-chairman-theme-context-merge.md"
+  },
+  "weekly_roadmap_report_20261221": {
+    "review_date": "2026-12-21",
+    "production_sha": "77b3b450c0abe92d0a2dcb8be3a3327ff306cb31",
+    "latest_issue_79_comment_before_report": 7900649741,
+    "material_delta": true,
+    "prs": [
+      399,
+      401,
+      402
+    ],
+    "runtime_workflow_run": 50721117435,
+    "runtime_status": "ANONYMOUS_TIMEOUT_NOT_PROVEN",
+    "android_release": "android-v1.0.37",
+    "apk_sha256": "155908540222e4cd78f48763bd952e479ac6a749e8f7732fae189fce2ad09840",
+    "owner_release_decision": "PUBLIC BETA — GO",
+    "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+    "strict_zero_dollar": true,
+    "pdf_library_path": "/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-21_v1.1.pdf",
+    "pdf_library_file_id": "file_00000000e28881fdbfb0f3c6a44f3ed3",
+    "pdf_sha256": "d0fbcf358cc638b4387d5afd1c55209fc43ebc73eccb593e8bc0e7d09e4b31f3",
+    "manifest_path": "evidence/continuation/reports/AI_COUNCIL_WEEKLY_STATUS_ROADMAP_2026-12-21_v1.1.md",
+    "sidecar_path": "evidence/continuation/reports/AI_Council_Weekly_Status_Roadmap_2026-12-21_v1.1.pdf.sha256"
+  }
 }
