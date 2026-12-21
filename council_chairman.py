@@ -930,22 +930,23 @@ def _comparison_section_heading_supports_aspect(
         return False
 
     excerpt_segments = _comparison_segments(excerpt)
-    embedded_headings = [
-        segment for segment in excerpt_segments
+    embedded_heading_indexes = [
+        index for index, segment in enumerate(excerpt_segments)
         if _comparison_is_numbered_section_heading(segment)
     ]
-    if embedded_headings:
+    if embedded_heading_indexes:
+        # A quote that embeds a heading is accepted only when it is scoped by
+        # one leading heading. Multiple or mid-quote headings span sections and
+        # must not let an earlier matching heading authorize a later excerpt.
+        if embedded_heading_indexes != [0]:
+            return False
         substantive_segments = [
-            segment for segment in excerpt_segments
+            segment for segment in excerpt_segments[1:]
             if segment.strip() and not _comparison_is_numbered_section_heading(segment)
         ]
         if not substantive_segments:
             return False
-        if any(
-            _comparison_segment_matches_aspect(aspect, heading)
-            for heading in embedded_headings
-        ):
-            return True
+        return _comparison_segment_matches_aspect(aspect, excerpt_segments[0])
 
     segments = _comparison_segments(source_text)
     for index, segment in enumerate(segments):
