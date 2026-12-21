@@ -653,7 +653,7 @@ class SharedContextBridge:
         # provider-generated separators. Avoid line-anchored whitespace matching:
         # some provider adapters normalize line boundaries before preserving text.
         heading_pattern = re.compile(
-            r"(?i)(?:\bTHEME[ \t]*[1-4][ \t]*(?:[—–-]|:)|"
+            r"(?i)(?:\bTHEME[ \t]+[1-4][ \t]*(?:[—–]|:)|"
             r"(?:المحور|الموضوع)[ \t]*[1-4١٢٣٤][ \t]*(?:[—–-]|:))"
         )
         headings = list(heading_pattern.finditer(body))
