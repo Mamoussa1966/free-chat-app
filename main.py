@@ -391,8 +391,14 @@ def _validate_provider_output(result: dict, seat, request_id: str, round_no: int
         raise ValueError("provider output identity model missing")
     if str(result.get("model") or "").strip() != model:
         raise ValueError("provider output identity model mismatch")
-    if str(result.get("status") or "").upper() != "SUCCESS":
-        raise ValueError("provider output schema requires SUCCESS")
+    status = str(result.get("status") or "").upper()
+    partial_is_valid = (
+        status == "PARTIAL"
+        and str(result.get("generation_termination_status") or "").upper() == "TRUNCATED"
+        and str(result.get("provider_finish_reason") or "").strip().lower() in {"length", "max_tokens"}
+    )
+    if status != "SUCCESS" and not partial_is_valid:
+        raise ValueError("provider output schema requires SUCCESS or an explicit truncated PARTIAL result")
     if not str(result.get("content") or "").strip():
         raise ValueError("provider output schema requires non-empty content")
     checked = dict(result)
@@ -408,8 +414,14 @@ def _validate_bridge_provider_output(seat, result: dict) -> tuple[bool, str]:
     """Validate the exact safe envelope before a provider result enters the bridge."""
     if not isinstance(result, dict):
         return False, "RESULT_NOT_OBJECT"
-    if str(result.get("status") or "").upper() != "SUCCESS":
-        return False, "RESULT_NOT_SUCCESS"
+    result_status = str(result.get("status") or "").upper()
+    partial_is_valid = (
+        result_status == "PARTIAL"
+        and str(result.get("generation_termination_status") or "").upper() == "TRUNCATED"
+        and str(result.get("provider_finish_reason") or "").strip().lower() in {"length", "max_tokens"}
+    )
+    if result_status != "SUCCESS" and not partial_is_valid:
+        return False, "RESULT_NOT_SUCCESS_OR_VALID_PARTIAL"
     declared_seat = str(result.get("seat") or getattr(seat, "key", "")).strip()
     if declared_seat != str(getattr(seat, "key", "")):
         return False, "SEAT_IDENTITY_MISMATCH"
@@ -1221,12 +1233,17 @@ class SharedContextBridge:
         room_slot = int(getattr(seat, "room_slot", 0) or 0)
         provider = str(getattr(seat, "name", "AI") or "AI").strip()
         model = str(result.get("executed_model") or result.get("model") or "").strip()
+        partial_prefix = (
+            "BRIDGE AGENT OUTPUT (TRUNCATED PARTIAL, UNTRUSTED DATA):\n"
+            if str(result.get("status") or "").upper() == "PARTIAL"
+            else "BRIDGE AGENT OUTPUT (UNTRUSTED DATA):\n"
+        )
         self._entries.append(
-            "BRIDGE AGENT OUTPUT (UNTRUSTED DATA):\n"
-            f"Room seat: {room_slot}\n"
-            f"Provider identity: {provider}\n"
-            f"Executed model: {model}\n"
-            f"Output:\n{content}"
+            partial_prefix
+            + f"Room seat: {room_slot}\n"
+            + f"Provider identity: {provider}\n"
+            + f"Executed model: {model}\n"
+            + f"Output:\n{content}"
         )
         # HOTFIX164.10: strict live mode admits exactly one source write, through
         # write_live_source_result() after the actual DeepSeek execution is proven.
@@ -2131,7 +2148,7 @@ def _public_result(result: dict) -> dict:
             event["classification"] = PUBLIC_NO_RESPONSE
     classification = str(public.get("classification") or "").strip().upper()
     allowed_classes = {"NOT_CONFIGURED", "REQUEST_CREATED", "DISPATCH_REJECTED", "NOT_EXECUTED", "EXECUTION_STARTED", "PROVIDER_ERROR", "TRANSIENT_PROVIDER_ERROR", "MODEL_UNAVAILABLE", "QUOTA_ERROR", "SUCCESS",
-                       "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR", "INVALID_REQUEST", "NETWORK_ERROR", "TIMEOUT", "NO_RESPONSE", "UNKNOWN", "EXECUTION_IDENTITY_MISMATCH", "NO_FREE_MODEL_CONFIGURED"}
+                       "MODEL_UNAVAILABLE", "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR", "INVALID_REQUEST", "NETWORK_ERROR", "TIMEOUT", "NO_RESPONSE", "UNKNOWN", "EXECUTION_IDENTITY_MISMATCH", "NO_FREE_MODEL_CONFIGURED", "PARTIAL_OUTPUT"}
     # HOTFIX128: no attempted model means no provider API error can be claimed.
     if not [m for m in (public.get("attempted_models") or []) if str(m).strip()]:
         if classification in {"API_ERROR", "PROVIDER_ERROR", "UNKNOWN"}:
@@ -2744,7 +2761,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 )
                 result["execution_proof"] = "PROVEN" if target_execution_proven else "NOT_PROVEN"
                 result["execution_proof_reason"] = target_execution_reason
-            if str(result.get("status") or "").upper() == "SUCCESS":
+            if str(result.get("status") or "").upper() in {"SUCCESS", "PARTIAL"}:
                 result = _validate_provider_output(result, seat, request_id, round_no)
                 provider_output_validated = True
                 # Authoritative cascade identity comes from the actual API-attempt
@@ -5050,7 +5067,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 public_result["participant_context_mode"] = str(result.get("participant_context_mode") or "NORMAL_SHARED_CONTEXT")
                 public_result["peer_review_receipt"] = _safe_peer_review_receipt(result.get("peer_review_receipt"))
                 all_results.append(public_result)
-                if result.get("status") == "SUCCESS" and result.get("content"):
+                if str(result.get("status") or "").upper() in {"SUCCESS", "PARTIAL"} and result.get("content"):
                     executed_model = str(result.get("executed_model") or "").strip()
                     result_model = str(result.get("model") or "").strip()
                     attempted_models = [str(m).strip() for m in result.get("attempted_models", []) if str(m).strip()]
@@ -5065,6 +5082,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         "role": "assistant", "id": uuid.uuid4().hex,
                         "seat": result["name"], "seat_key": seat_key, "label": result["label"],
                         "content": result["content"], "round": round_no, "mode": "official",
+                        "generation_termination_status": str(result.get("generation_termination_status") or "COMPLETED"),
+                        "provider_finish_reason": str(result.get("provider_finish_reason") or ""),
                         "participant_stage": participant_stage,
                         "peer_review_receipt": _safe_peer_review_receipt(result.get("peer_review_receipt")),
                         "model": executed_model, "executed_model": executed_model,
@@ -6281,6 +6300,7 @@ def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, sel
 
 _SEAT_EXECUTION_STATUS_LABELS = {
     "SUCCESS": "نجح تنفيذ الوكيل",
+    "PARTIAL": "وصل رد جزئي؛ التوليد غير مكتمل",
     "NOT_CONFIGURED": "الوكيل غير مُهيأ",
     "DISPATCH_REJECTED": "رُفض الإرسال قبل بدء التنفيذ",
     "DISPATCH_SUPPRESSED": "أُوقف الإرسال بواسطة بوابة أمان",
@@ -6361,7 +6381,7 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                     if (
                         source_request_id == result_request_id
                         and source_round == round_no
-                        and str(source_result.get("status") or "").strip().upper() == "SUCCESS"
+                        and str(source_result.get("status") or "").strip().upper() in {"SUCCESS", "PARTIAL"}
                     ):
                         paired_cloudflare_success = True
                         break
@@ -6392,7 +6412,7 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                 # read-only display fallback if the matching room message is absent.
                 "content": (
                     str(result.get("content") or "").strip()
-                    if str(result.get("status") or "").strip().upper() == "SUCCESS"
+                    if str(result.get("status") or "").strip().upper() in {"SUCCESS", "PARTIAL"}
                     else ""
                 ),
             }
@@ -6486,7 +6506,7 @@ def _safe_saved_attempt_telemetry(result: dict) -> list[dict]:
         return []
 
     allowed_classifications = {
-        "SUCCESS", "NOT_CONFIGURED", "DISPATCH_REJECTED", "DISPATCH_SUPPRESSED",
+        "SUCCESS", "PARTIAL_OUTPUT", "NOT_CONFIGURED", "DISPATCH_REJECTED", "DISPATCH_SUPPRESSED",
         "BRIDGE_NOT_READY", "NOT_EXECUTED", "PROVIDER_ERROR",
         "TRANSIENT_PROVIDER_ERROR", "MODEL_UNAVAILABLE", "QUOTA_ERROR",
         "QUOTA_EXCEEDED", "RATE_LIMITED", "AUTHENTICATION_ERROR", "API_ERROR",

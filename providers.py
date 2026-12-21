@@ -2529,15 +2529,11 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 provider_reported_model = executed_model
                 provider_model_version = executed_model if seat.key == "gemini" else ""
             normalized_finish_reason = provider_finish_reason.lower()
+            # Gemini keeps its existing Free-cascade behavior: a MAX_TOKENS
+            # candidate advances to the next explicitly approved Free model.
             if seat.key == "gemini" and normalized_finish_reason == "max_tokens":
                 raise ProviderError(
                     "Gemini response reached the configured output-token limit",
-                    _current_transport_http_status_code(runtime_attestation),
-                    "provider_output_truncated",
-                )
-            if seat.key == CLOUDFLARE_WORKERS_AI_KEY and normalized_finish_reason in {"length", "max_tokens"}:
-                raise ProviderError(
-                    "Cloudflare response reached the configured output-token limit",
                     _current_transport_http_status_code(runtime_attestation),
                     "provider_output_truncated",
                 )
@@ -2622,6 +2618,22 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             result["execution_status"] = "SUCCESS"
             result["api_mode"] = "Official API"
             result["output_schema_valid"] = True
+            # Cloudflare has one approved model. Keep non-empty LENGTH /
+            # MAX_TOKENS output as an explicitly PARTIAL result rather than
+            # throwing it away as API_ERROR. The caller can share the exact
+            # text while all completion gates still see TRUNCATED.
+            if (
+                seat.key == CLOUDFLARE_WORKERS_AI_KEY
+                and normalized_finish_reason in {"length", "max_tokens"}
+            ):
+                result["status"] = "PARTIAL"
+                result["classification"] = "PARTIAL_OUTPUT"
+                result["execution_status"] = "PARTIAL"
+                result["generation_termination_status"] = "TRUNCATED"
+                for event in result.get("runtime_execution_events", []):
+                    if isinstance(event, dict) and int(event.get("attempt") or 0) == len(attempted):
+                        event["status"] = "PARTIAL"
+                        event["classification"] = "PARTIAL_OUTPUT"
             return result
         except ProviderError as exc:
             failed_runtime_attestation = _failed_runtime_attestation(exc, executed_model, runtime_attestation)

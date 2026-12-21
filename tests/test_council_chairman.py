@@ -421,7 +421,7 @@ def test_chairman_requires_two_distinct_successful_provider_seats():
     try:
         build_council_chairman_prompt("سؤال", rows, request_id=REQUEST_ID)
     except ValueError as exc:
-        assert str(exc) == "TWO_DISTINCT_SUCCESSFUL_SEATS_REQUIRED"
+        assert str(exc) == "TWO_DISTINCT_USABLE_SOURCES_REQUIRED"
     else:
         raise AssertionError("Repeated rounds from one seat must not count as two council members")
 
@@ -3996,3 +3996,96 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     chairman_renderer = source[render_start:render_end]
     assert 'if latest.get("council_chairman_requested") is True:' in chairman_renderer
     assert "تم طلب تحكيم رئيس المجلس، لكن لم يُسجَّل ناتج Chairman" in chairman_renderer
+
+def test_truncated_cloudflare_participant_output_is_preserved_for_chairman(monkeypatch):
+    seat = providers.Seat(
+        providers.CLOUDFLARE_WORKERS_AI_KEY,
+        "Cloudflare Workers AI",
+        "Cloudflare",
+        ("CLOUDFLARE_API_TOKEN",),
+        ("CLOUDFLARE_WORKERS_AI_FREE_MODELS",),
+        "https://api.cloudflare.com/client/v4/accounts/test/ai/run/{model}",
+        "cloudflare_workers_ai",
+        9,
+    )
+    partial_text = "النتيجة الجزئية: حجم الإضافة 85.714 لترًا."
+    model = "@cf/zai-org/glm-4.7-flash"
+    monkeypatch.setattr(
+        providers,
+        "get_model_candidates_for_dispatch",
+        lambda current: (model,),
+    )
+
+    def fake_official(*args, **kwargs):
+        return {
+            "text": partial_text,
+            "provider_reported_model": model,
+            "provider_finish_reason": "length",
+        }
+
+    monkeypatch.setattr(providers, "call_official", fake_official)
+    result = providers.call_seat(
+        seat,
+        "احسب ميزان الكتلة.",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=(model,),
+        request_id=REQUEST_ID,
+    )
+
+    assert result["status"] == "PARTIAL"
+    assert result["classification"] == "PARTIAL_OUTPUT"
+    assert result["generation_termination_status"] == "TRUNCATED"
+    assert result["content"] == partial_text
+    assert result["provider_finish_reason"] == "length"
+
+    partial_source = _source(
+        "cloudflare_workers_ai", "Cloudflare Workers AI", partial_text
+    )
+    partial_source["status"] = result["status"]
+    partial_source["generation_termination_status"] = result["generation_termination_status"]
+    partial_source["provider_finish_reason"] = result["provider_finish_reason"]
+    complete_source = _source(
+        "groq_cloud", "Groq Cloud", "الإجابة المكتملة من Groq."
+    )
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابات مع مراعاة اكتمال كل مصدر.",
+        [partial_source, complete_source],
+        request_id=REQUEST_ID,
+    )
+    assert bundle["source_manifest"][0]["source_status"] == "PARTIAL"
+    assert bundle["source_manifest"][0]["provider_finish_reason"] == "LENGTH"
+    assert partial_text in bundle["prompt"]
+    assert "response was truncated at an output limit" in bundle["prompt"]
+    assert "including completed SUCCESS responses and explicitly truncated PARTIAL responses" in bundle["prompt"]
+    assert "Compare only successful participant responses" not in bundle["prompt"]
+
+def test_truncated_cloudflare_output_is_available_to_later_participant_context():
+    model = "@cf/zai-org/glm-4.7-flash"
+    partial_text = "النتيجة الجزئية من Cloudflare."
+    cloudflare_seat = providers.Seat(
+        "cloudflare_workers_ai", "Cloudflare Workers AI", "Cloudflare",
+        ("CLOUDFLARE_API_TOKEN",), ("CLOUDFLARE_WORKERS_AI_FREE_MODELS",),
+        "https://api.cloudflare.com/client/v4/accounts/test/ai/run/{model}",
+        "cloudflare_workers_ai", 9,
+    )
+    bridge = main.SharedContextBridge("", request_id=REQUEST_ID, round_no=1)
+    bridge.append_agent_output(cloudflare_seat, {
+        "seat": "cloudflare_workers_ai",
+        "status": "PARTIAL",
+        "classification": "PARTIAL_OUTPUT",
+        "generation_termination_status": "TRUNCATED",
+        "provider_finish_reason": "length",
+        "model": model,
+        "executed_model": model,
+        "round": 1,
+        "content": partial_text,
+    })
+    next_participant_prompt = bridge.prompt_snapshot(providers.GROQ_CLOUD_SEAT)
+    assert partial_text in next_participant_prompt
+    assert "TRUNCATED PARTIAL" in next_participant_prompt
+    assert bridge._handoff_sources[-1]["source_output_available"] is True
+    assert bridge._handoff_sources[-1]["source_status"] == "PARTIAL"
+
