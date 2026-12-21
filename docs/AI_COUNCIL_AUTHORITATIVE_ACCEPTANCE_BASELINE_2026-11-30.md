@@ -14248,3 +14248,25 @@ The code-level N+1 correction is deployed. The observed `53.897s` pre-`run_app()
 
 Evidence report: `evidence/continuation/20261221-pr407-batched-saved-history-startup-fix.md`.
 Issue #79: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921979632
+
+
+---
+
+## 2026-12-21 — PR #408 merged: bounded saved-history batch and first-entry startup timing
+
+PR [#408](https://github.com/Mamoussa1966/free-chat-app/pull/408) was squash-merged only after the exact final PR head `f7f98878dda49424a5f77eb0296e3b80fd0ee61c` passed the required CI, Auth, backup/restore, local RLS, Auth UI, mobile, Voice and public-shell acceptance. No unresolved review threads; active production ruleset and required checks remained in force. Merge commit and verified Production `gitops-v0.4-final` HEAD: **`f104ed7a648caf612b735eb8920062d7552ea875`**.
+
+The implementation raises the fixed owner-scoped snapshot batch ceiling from 10 to 25 while processing one bounded batch at a time. It adds redacted phase timing for ID listing, snapshot batch retrieval/validation, local chat hydration and session merge. It preserves owner/RLS/schema/checksum/order/legacy fallback/omitted-row confirmation and unbounded paginated history semantics.
+
+PR #408 also corrects first-run startup measurement. The supplied predecessor report had `script_run_count=2`; `app_script_execution_started_at_utc` represented the latest script entry, so the 79.174s module-ready-to-app interval did **not** prove the first app-entry delay. New telemetry stores first and last `run_app()` entry separately and captures first module-ready-to-entry duration on the monotonic clock. Legacy multi-run records lacking the first entry fail closed as NOT_PROVEN.
+
+Exact PR-head `CI / regression-and-package` run `50869949259`: SUCCESS, **1,586 passed / 3 skipped**, ZIP/SHA verified. Exact-head backup/restore `50869949343`, Auth `50869949264`, RLS `50869949353`, Auth UI `50869949552`, mobile `50869949552`, Voice `50869949347`, and public shell job `157013933952`: SUCCESS. Anonymous runtime SHA child skipped by the existing owner marker and is not a runtime identity PASS.
+
+Post-merge Production SHA `f104ed7a...` read-back matched. CI `50870519136`: SUCCESS, 1,586 passed / 3 skipped, artifact `17467976843`, candidate SHA-256 `a9da23470f5044aed20cc0db463aaba9cc849eb1bbe590745f060173269501f3`, artifact digest `sha256:1a5c1b04548b940d8ef4dd066bae16c8689a60b1c305054711e930f901ba5926`. HOTFIX164.15 validator `50870519144`, HOTFIX164.16 `50870519097`, HOTFIX164.17 `50870519140`, Mobile `50870519087`, Voice `50870519121`, read-only Production Status `50870731327`, Supabase Preview and existing Workers Builds check all SUCCESS. HOTFIX164.15 conditional publication remains SKIPPED by the strict final-closure gate. Post-merge Auth UI/public shell child checks were SKIPPED by workflow conditions; pre-merge exact-head acceptance passed.
+
+The automatic post-merge Runtime Identity observer `50870518936` / job `157015845678` remained IN PROGRESS at this checkpoint; hosted source SHA is not claimed as proven. Do not retry the anonymous observer or reboot Streamlit. A final authenticated owner Copy report may be used if that existing observer fails/times out.
+
+Strict $0 / verified-Free-only; no provider API calls, paid operations, secrets, billing, permissions, Supabase Production data/Auth/RLS, hosting/Cloudflare manual changes, reboot or keep-warm. G9 CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
+
+Evidence report: `evidence/continuation/20261221-pr408-startup-batch-and-first-entry-timing-fix.md`.
+Issue #79: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7922740548
