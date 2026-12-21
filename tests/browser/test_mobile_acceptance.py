@@ -246,6 +246,55 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # source revision marker. Check the rendered styles at a real phone viewport.
             intro = page.locator(".st-key-council-room-intro")
             assert intro.is_visible()
+            page.wait_for_function(
+                """() => {
+                    const report = window.__aiCouncilStartupTelemetry;
+                    return Boolean(
+                        report &&
+                        report.schema === "ai-council-browser-startup-telemetry/v1" &&
+                        report.app_shell_marker_status !== "PENDING" &&
+                        report.room_title_status !== "PENDING"
+                    );
+                }""",
+                timeout=10_000,
+            )
+            browser_telemetry = page.evaluate("() => window.__aiCouncilStartupTelemetry")
+            expected_browser_fields = {
+                "schema",
+                "page_response_start_ms",
+                "dom_content_loaded_ms",
+                "load_event_end_ms",
+                "first_contentful_paint_ms",
+                "observer_started_after_navigation_ms",
+                "app_shell_marker_status",
+                "app_shell_marker_observed_after_navigation_ms",
+                "room_title_status",
+                "room_title_observed_after_navigation_ms",
+            }
+            assert set(browser_telemetry) == expected_browser_fields, browser_telemetry
+            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v1"
+            assert browser_telemetry["app_shell_marker_status"] in {
+                "PRESENT_AT_OBSERVER_START",
+                "OBSERVED_AFTER_OBSERVER",
+            }, browser_telemetry
+            assert browser_telemetry["room_title_status"] in {
+                "PRESENT_AT_OBSERVER_START",
+                "OBSERVED_AFTER_OBSERVER",
+            }, browser_telemetry
+            assert browser_telemetry["observer_started_after_navigation_ms"] >= 0
+            assert browser_telemetry["app_shell_marker_observed_after_navigation_ms"] >= 0
+            assert browser_telemetry["room_title_observed_after_navigation_ms"] >= 0
+            for timing_field in (
+                "page_response_start_ms",
+                "dom_content_loaded_ms",
+                "load_event_end_ms",
+                "first_contentful_paint_ms",
+            ):
+                value = browser_telemetry[timing_field]
+                assert value is None or value >= 0, browser_telemetry
+            assert browser_telemetry["room_title_observed_after_navigation_ms"] >= (
+                browser_telemetry["app_shell_marker_observed_after_navigation_ms"]
+            ), browser_telemetry
             assert intro.locator(".council-room-eyebrow").inner_text() == (
                 "AI COUNCIL · مساحة عمل ذكية"
             )
@@ -604,6 +653,14 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 state="visible", timeout=10_000
             )
             copied_payload = page.evaluate("navigator.clipboard.readText()")
+            browser_telemetry_marker = "Browser startup telemetry JSON: "
+            assert browser_telemetry_marker in copied_payload
+            copied_browser_telemetry = json.loads(
+                copied_payload.split(browser_telemetry_marker, 1)[1].splitlines()[0]
+            )
+            assert copied_browser_telemetry == browser_telemetry
+            assert "access_token" not in json.dumps(copied_browser_telemetry)
+            assert "refresh_token" not in json.dumps(copied_browser_telemetry)
             for expected_line in (
                 "Runtime checkout commit:",
                 "المصدر:",

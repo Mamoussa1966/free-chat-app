@@ -331,6 +331,61 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
     assert copied_identity["startup_phase_metrics"] == expected_metrics
     assert copied_identity["startup_phase_metrics"]["script_run_count"] == 3
     assert stale_metrics != copied_identity["startup_phase_metrics"]
+    assert "const getCopyPayload = () => {" in copy_html
+    assert "window.top.__aiCouncilStartupTelemetry" in copy_html
+    assert "Browser startup telemetry JSON: " in copy_html
+    for field in (
+        "page_response_start_ms",
+        "dom_content_loaded_ms",
+        "load_event_end_ms",
+        "first_contentful_paint_ms",
+        "observer_started_after_navigation_ms",
+        "app_shell_marker_status",
+        "app_shell_marker_observed_after_navigation_ms",
+        "room_title_status",
+        "room_title_observed_after_navigation_ms",
+    ):
+        assert f"{field}:" in copy_html
+
+
+def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_global_shell_policy() -> None:")
+    shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
+    shell = source[shell_start:shell_end]
+    telemetry_start = shell.index(
+        "// Preserve the first navigation's measurements across Streamlit"
+    )
+    telemetry = shell[telemetry_start:]
+
+    assert 'schema: "ai-council-browser-startup-telemetry/v1"' in telemetry
+    assert """doc.querySelector("span[hidden][aria-hidden='true'][data-revision]")""" in telemetry
+    assert 'doc.querySelectorAll("h1")' in telemetry
+    assert '"غرفة المجلس"' in telemetry
+    assert "page_response_start_ms" in telemetry
+    assert "first_contentful_paint_ms" in telemetry
+    assert "new host.MutationObserver" in telemetry
+    for forbidden in (
+        "document.location",
+        "localStorage",
+        "sessionStorage",
+        "document.cookie",
+        "fetch(",
+        "XMLHttpRequest",
+        "access_token",
+        "refresh_token",
+        "textarea",
+        "innerText",
+        "window.location",
+    ):
+        assert forbidden.lower() not in telemetry.lower()
+
+    copy_start = source.index("const getCopyPayload = () => {")
+    copy_end = source.index("const copyWithFallback = async () => {", copy_start)
+    copy_builder = source[copy_start:copy_end]
+    assert "window.top.__aiCouncilStartupTelemetry" in copy_builder
+    assert "JSON.stringify(browserTelemetry)" in copy_builder
+    assert "JSON.stringify(candidate)" not in copy_builder
 
 
 
