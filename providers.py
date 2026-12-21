@@ -2625,12 +2625,12 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             result["execution_status"] = "SUCCESS"
             result["api_mode"] = "Official API"
             result["output_schema_valid"] = True
-            # Cloudflare has one approved model. Keep non-empty LENGTH /
-            # MAX_TOKENS output as an explicitly PARTIAL result rather than
-            # throwing it away as API_ERROR. The caller can share the exact
-            # text while all completion gates still see TRUNCATED.
+            # Cloudflare and Groq participant outputs must not be labeled
+            # complete when the provider stopped at its output-token ceiling.
+            # Preserve the actual non-empty text as PARTIAL so the Chairman can
+            # inspect it without treating truncation as a complete source.
             if (
-                seat.key == CLOUDFLARE_WORKERS_AI_KEY
+                seat.key in {CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}
                 and normalized_finish_reason in {"length", "max_tokens"}
             ):
                 result["status"] = "PARTIAL"
