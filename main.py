@@ -663,7 +663,8 @@ class SharedContextBridge:
                 body[start:(starts[index + 1] if index + 1 < len(starts) else len(body))].strip()
                 for index, start in enumerate(starts)
             ]
-            section_budget = max(1, limit // len(sections))
+            separator_reserve = 2 * max(0, len(sections) - 1)
+            section_budget = max(1, (limit - separator_reserve) // len(sections))
             excerpts = []
             for section in sections:
                 if len(section) <= section_budget:
