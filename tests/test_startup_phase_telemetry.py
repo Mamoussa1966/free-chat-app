@@ -45,6 +45,8 @@ def test_startup_phase_snapshot_aggregates_only_allowlisted_metrics():
 
     assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v1"
     assert snapshot["script_run_count"] == 1
+    assert snapshot["first_script_entry_at_utc"] == "2026-12-21T16:00:00.000Z"
+    assert isinstance(snapshot["first_module_ready_to_app_seconds"], (int, float)) or snapshot["first_module_ready_to_app_seconds"] is None
     assert phase["attempts"] == 2
     assert phase["total_duration_seconds"] >= 0
     assert phase["max_duration_seconds"] >= 0
@@ -59,6 +61,32 @@ def test_startup_phase_snapshot_aggregates_only_allowlisted_metrics():
         "DO_NOT_EXPORT_PROMPT",
     ):
         assert sensitive_value not in serialized
+
+
+def test_first_run_entry_clock_is_preserved_across_streamlit_reruns():
+    session_state = {}
+    module_ready = time.perf_counter()
+    first_entry = module_ready + 0.125
+    second_entry = module_ready + 79.0
+
+    main._startup_phase_begin_run(
+        session_state,
+        "2026-12-21T18:00:00.125Z",
+        module_ready_monotonic=module_ready,
+        run_entry_monotonic=first_entry,
+    )
+    main._startup_phase_begin_run(
+        session_state,
+        "2026-12-21T18:01:19.000Z",
+        module_ready_monotonic=module_ready,
+        run_entry_monotonic=second_entry,
+    )
+
+    snapshot = main._startup_phase_snapshot(session_state)
+    assert snapshot["script_run_count"] == 2
+    assert snapshot["first_script_entry_at_utc"] == "2026-12-21T18:00:00.125Z"
+    assert snapshot["last_script_entry_at_utc"] == "2026-12-21T18:01:19.000Z"
+    assert snapshot["first_module_ready_to_app_seconds"] == 0.125
 
 
 def test_startup_telemetry_rejects_unrecognized_phase_and_sanitizes_status():
