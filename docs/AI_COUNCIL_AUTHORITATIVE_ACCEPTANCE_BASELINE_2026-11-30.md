@@ -13965,3 +13965,17 @@ Owner-authorized PR [#401](https://github.com/Mamoussa1966/free-chat-app/pull/40
 
 ### Safety invariants retained
 Strict $0 / verified-Free-only; existing model allowlists, free-tier quota stops, and provider eligibility gates unchanged; no paid API/fallback, no Local Engine, no extra participant pass or Stage A/B; no secrets, credentials, billing, permissions, Cloudflare settings, Supabase Production schema/data, or hosting settings changed. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
+
+
+## 2026-12-21 — PR #401 post-merge checks completed; Runtime Identity remains in progress
+
+Follow-up to the PR #401 merge addendum above:
+- Production `gitops-v0.4-final` remains at exact squash SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`.
+- Post-merge HOTFIX164.16 Bridge Runtime Evidence Closure completed SUCCESS (run `50714606264`); HOTFIX164.17 remained SUCCESS (run `50714606306`).
+- Cloudflare Worker build for `ai-council-cloudflare-canary` completed SUCCESS.
+- Supabase Preview and the read-only Production Status Report `50714746999` completed SUCCESS.
+- HOTFIX164.15 validator completed SUCCESS; its separate conditional publication job remains SKIPPED by strict-Bridge evidence requirements. No manual release publication.
+- Post-merge AI Council CI remains SUCCESS (1,570 passed / 3 skipped twice); Mobile and Voice remain SUCCESS.
+- Issue #79 comment `7899659786` was updated to include these completed outcomes.
+- Hosted Streamlit Runtime Identity workflow `50714606288`, job `156492751426`, remains IN_PROGRESS at the live Git HEAD/source-bundle observation. Exact Runtime Match for `01ffee366534a1d46b2b482cf8a22df68d99f65d` remains NOT PROVEN. Do not repeat the automated observer, reboot Streamlit, or claim deployment identity without its final report.
+- The next live request is still owner-controlled and remains single-pass: Cloudflare Workers AI + Groq Cloud participants, Gemini Chairman-only, one canonical Round, one dispatch per participant, and one Gemini Chairman synthesis; require both actual successful participant source records and hashes in its manifest.

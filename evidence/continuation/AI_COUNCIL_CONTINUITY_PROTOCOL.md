@@ -1259,3 +1259,12 @@ Exact PR-head CI passed (1,570 passed / 3 skipped twice; release ZIP/SHA PASS); 
 **Do not claim live deployment identity yet:** workflow `50714606288` / job `156492751426` is verifying the hosted Streamlit Git HEAD and complete source bundle for exact SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`. Previous owner Runtime PASS for `f85d765...` is valid only for that predecessor. Do not send the live acceptance Request until exact new-SHA Runtime Match PASS.
 
 Live acceptance after identity remains single-pass: Cloudflare Workers AI + Groq Cloud participants, Gemini Chairman-only, one canonical Round, one execution each, one Gemini synthesis, both actual participant output records in the Request-scoped manifest. Strict $0, verified-Free-only, no paid fallback, no Local Engine, no assistant/CI provider inference, G9 closed; no secrets, billing, permissions, Production data, Supabase or Cloudflare configuration changes.
+
+
+## 2026-12-21 — PR #401 final post-merge workflow update
+
+On exact Production SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d`, post-merge AI Council CI, Mobile, Voice, HOTFIX164.15 validator, HOTFIX164.16, HOTFIX164.17, Cloudflare Worker build, Supabase Preview and read-only Production Status Report all completed SUCCESS. HOTFIX164.15's conditional publication job remains SKIPPED until real strict-Bridge final-closure evidence exists; no manual dispatch.
+
+The live hosted Streamlit Runtime Identity workflow `50714606288` / job `156492751426` remains IN_PROGRESS at its wait/observation step in this checkpoint. Therefore exact deployed Runtime Match, source-bundle completeness and source/public-probe hashes remain NOT PROVEN. Do not manually reboot Streamlit or repeat the existing anonymous observer. If its final result is timeout, only the owner-authenticated, read-only in-app Runtime Identity report for exact SHA `01ffee366534a1d46b2b482cf8a22df68d99f65d` can close this proof.
+
+Current Request architecture remains one-pass shared results; no Stage A/B or extra participant dispatch. Strict $0 / verified-Free-only, no paid fallback, no Local Engine and G9 closed remain unchanged.
