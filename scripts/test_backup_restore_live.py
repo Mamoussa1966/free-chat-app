@@ -26,6 +26,11 @@ from conversation_repository import (
 )
 from supabase_auth import SupabaseAuthClient, SupabaseAuthError
 from supabase_conversation_repository import SupabaseConversationRepository
+from scripts.test_auth_refresh_live import (
+    TEST_TURNSTILE_SITE_KEY,
+    ensure_playwright_browser,
+    obtain_turnstile_token,
+)
 
 
 EXPECTED_TEST_HOST = "pidcepvwsezdrlhxqksg.supabase.co"
@@ -137,7 +142,11 @@ class DiagnosticAuthTransport:
 def sign_in_with_safe_diagnostic(auth, transport, label: str, email: str, password: str):
     """Sign in one disposable account without logging its email, password or tokens."""
     try:
-        session = auth.sign_in(email, password)
+        # The pinned test project enforces Auth CAPTCHA. Use the same public
+        # deterministic Test widget/token path as the sibling Auth acceptance
+        # probe; never bypass or disable the server-side CAPTCHA gate.
+        captcha_token = obtain_turnstile_token(TEST_TURNSTILE_SITE_KEY)
+        session = auth.sign_in(email, password, captcha_token=captcha_token)
     except SupabaseAuthError:
         status = transport.last_status
         provider_code = (
@@ -285,6 +294,11 @@ def main() -> int:
     password_a = required("SUPABASE_TEST_USER_A_PASSWORD", strip=False)
     email_b = required("SUPABASE_TEST_USER_B_EMAIL")
     password_b = required("SUPABASE_TEST_USER_B_PASSWORD", strip=False)
+
+    # Browser-based one-use Test token acquisition is needed because the
+    # dedicated test project's Supabase Auth CAPTCHA gate is enabled.
+    ensure_playwright_browser()
+    print("LIVE_BACKUP_RESTORE_TURNSTILE_BROWSER=PASS")
 
     # Match the two pre-authorized disposable Auth identities. These SHA-256
     # fingerprints disclose neither email address and prevent a stale/wrong
