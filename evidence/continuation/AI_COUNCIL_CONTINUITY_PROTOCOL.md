@@ -1289,3 +1289,10 @@ The owner-authenticated PR #403 runtime report for SHA `0fb848aa761c24c91718d6b6
 
 Evidence report: `evidence/continuation/20261221-pr404-clear-accepted-council-prompt-production-merge.md`.
 Strict $0 / verified-Free-only, no paid fallback, no Local Engine, no provider inference from CI, no secrets/billing/permissions/hosting/Cloudflare/Supabase Production data changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged.
+
+
+## 2026-12-21 — Owner-supplied coastal erosion Request is NOT ACCEPTED
+
+Owner-supplied Request `2a49ca17c8e942a98f47ff367ff5ea4c`, Round 1, displayed Groq Cloud and Cloudflare participant answer bodies, but its final UI explicitly reports that Chairman was requested and no Chairman result was recorded. Request state `COMPLETED` does not satisfy the strict acceptance contract. The supplied evidence does not prove a single Gemini invocation, Chairman SUCCESS, source manifest, or actual delivery of both exact participant output texts/hashes. This test is **NOT ACCEPTED / BLOCKED**, not READY. Do not replay the completed Request or add another participant pass. No conclusion is drawn about whether Gemini was skipped or its result was lost/unpersisted because the request's application-owned Chairman lifecycle/audit details were not included. A new one-pass live Request is required on exact current Production runtime to prove two participant SUCCESS results in one Round, one Gemini invocation, both source texts/IDs/hashes in the manifest, Chairman SUCCESS and READY. No provider calls by assistant/CI.
+
+PR #404's separate composer fix is merged; its merge does not resolve or retroactively accept this earlier Chairman test. The previous owner Runtime Identity report and its startup timings apply to SHA `0fb848aa...` only, not the later PR #404 production SHA `7ad648b...`. Automatic runtime identity run `50832798009` is still the deployment identity gate at this evidence checkpoint.
