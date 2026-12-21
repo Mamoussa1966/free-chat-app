@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -122,3 +123,148 @@ def test_startup_phase_telemetry_is_included_in_runtime_copy_report():
     assert '"startup_phase_metrics": (' in source
     assert '"normal_room_script_completion"' in source
     assert '"ai-council-startup-phase-telemetry/v1"' in source
+
+
+def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch):
+    """The copy payload must use this run's snapshot, not a stale cached attestation."""
+    expected_metrics = {
+        "schema": "ai-council-startup-phase-telemetry/v1",
+        "script_run_count": 3,
+        "phases": {
+            "supabase_auth_gate": {
+                "attempts": 1,
+                "total_duration_seconds": 0.0412,
+                "max_duration_seconds": 0.0412,
+                "last_duration_seconds": 0.0412,
+                "last_status": "ALLOWED",
+            },
+            "room_shell_render": {
+                "attempts": 1,
+                "total_duration_seconds": 0.0187,
+                "max_duration_seconds": 0.0187,
+                "last_duration_seconds": 0.0187,
+                "last_status": "COMPLETED",
+            },
+        },
+    }
+    stale_metrics = {
+        "schema": "ai-council-startup-phase-telemetry/v1",
+        "script_run_count": 0,
+        "phases": {},
+    }
+    commit_sha = "a91f187e8ea1c25e619ae1aa2bbdfb631f4215a6"
+    copied_html = []
+    builder_inputs = []
+
+    class _FakeContext:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    fake_streamlit = SimpleNamespace(
+        sidebar=_FakeContext(),
+        session_state={
+            "_hotfix16430_runtime_attestation": {
+                "process_start_time_status": "PASS",
+                "process_started_at_utc": "2026-12-21T17:00:00.000Z",
+                "process_id": 248,
+                "startup_phase_metrics": stale_metrics,
+            }
+        },
+        expander=lambda *args, **kwargs: _FakeContext(),
+        markdown=lambda *args, **kwargs: None,
+        caption=lambda *args, **kwargs: None,
+        json=lambda *args, **kwargs: None,
+        code=lambda *args, **kwargs: None,
+        warning=lambda *args, **kwargs: None,
+        components=SimpleNamespace(
+            v1=SimpleNamespace(
+                html=lambda html, **kwargs: copied_html.append(html)
+            )
+        ),
+    )
+    evidence_report = {
+        "runtime": {"matches_evidence_baseline": True, "sha": commit_sha},
+        "production_ci": {"status": "PASS"},
+        "cloudflare_account_evidence": {
+            "classification": "PARTIAL_UNVERIFIED",
+            "age_hours": 1,
+        },
+        "owner_decisions": {
+            "public_beta": "GO",
+            "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+        },
+    }
+
+    def _capture_evidence_inputs(*args):
+        builder_inputs.append(args[2])
+        return evidence_report
+
+    public_identity = {
+        "schema": "ai-council-public-runtime-identity/v1",
+        "result": "PASS",
+        "source_bundle_complete": True,
+        "observed_git_commit_sha": commit_sha,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "public_runtime_probe_module_sha256": "b" * 64,
+        "source_bundle_sha256": "c" * 64,
+    }
+    fresh_attestation = {
+        "observed_git_commit_sha": commit_sha,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "source_bundle_complete": True,
+        "source_bundle_sha256": "a" * 64,
+        "process_start_time_status": "PASS",
+        "process_started_at_utc": "2026-12-21T17:00:00.000Z",
+        "process_id": 248,
+        "main_module_import_started_at_utc": "2026-12-21T17:00:06.000Z",
+        "main_module_ready_at_utc": "2026-12-21T17:00:07.000Z",
+        "app_script_execution_started_at_utc": "2026-12-21T17:00:08.000Z",
+        "main_module_import_duration_seconds": 0.3,
+        "main_module_definition_duration_seconds": 0.001,
+        "startup_phase_metrics": expected_metrics,
+    }
+
+    monkeypatch.setattr(main, "st", fake_streamlit)
+    monkeypatch.setattr(
+        main, "build_operational_evidence_cockpit", _capture_evidence_inputs
+    )
+    monkeypatch.setattr(
+        main, "build_public_runtime_identity", lambda: public_identity
+    )
+
+    main._render_operational_evidence_cockpit(
+        commit_sha,
+        "git_rev_parse_HEAD",
+        True,
+        fresh_attestation,
+        {
+            "gate": "PASS",
+            "observed": {"provider_core": "V22.1-HOTFIX123.2"},
+            "runtime_matches_frozen_identity": True,
+        },
+    )
+
+    assert builder_inputs == [fresh_attestation]
+    copy_html = next(
+        html for html in copied_html if "copy-runtime-diagnostics" in html
+    )
+    payload_match = re.search(
+        r"const payload = (.+?);const button", copy_html, flags=re.DOTALL
+    )
+    assert payload_match is not None
+    copied_report = json.loads(payload_match.group(1))
+    identity_line = next(
+        line
+        for line in copied_report.splitlines()
+        if line.startswith("Runtime source identity JSON: ")
+    )
+    copied_identity = json.loads(identity_line.split(": ", 1)[1])
+
+    assert copied_identity["observed_git_commit_sha"] == commit_sha
+    assert copied_identity["public_runtime_probe_result"] == "PASS"
+    assert copied_identity["startup_phase_metrics"] == expected_metrics
+    assert copied_identity["startup_phase_metrics"]["script_run_count"] == 3
+    assert stale_metrics != copied_identity["startup_phase_metrics"]

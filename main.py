@@ -8046,6 +8046,12 @@ def _render_operational_evidence_cockpit(
     release_identity: dict,
 ) -> None:
     """Render detailed operational evidence in the sidebar, away from the chat room."""
+    # Preserve the caller's current-run copy. run_app() adds the fresh startup
+    # phase snapshot to this mapping before rendering; reloading the cached
+    # session-state attestation here would silently drop those new measurements.
+    runtime_attestation = (
+        dict(runtime_attestation) if isinstance(runtime_attestation, dict) else {}
+    )
     report = build_operational_evidence_cockpit(
         runtime_commit,
         runtime_commit_proven,
@@ -8074,7 +8080,6 @@ def _render_operational_evidence_cockpit(
 
 
         with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
-            runtime_attestation = st.session_state.get("_hotfix16430_runtime_attestation", {})
             process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
             process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
             process_display = None
