@@ -873,6 +873,16 @@ def _consume_github_link_callback(
 
 
 def _clear_session_data(state: Any, *, keep_auth: dict[str, Any] | None = None, subject: str = "") -> None:
+    # Startup timings are application-level, allowlisted aggregates, not
+    # account data. Preserve this one validated report so restoring/switching
+    # an Auth subject cannot erase the first script-entry timestamp.
+    startup_metrics = state.get(_STARTUP_PHASE_METRICS_KEY)
+    if (
+        not isinstance(startup_metrics, dict)
+        or startup_metrics.get("schema") != "ai-council-startup-phase-telemetry/v1"
+    ):
+        startup_metrics = None
+
     # All conversation, context, audit, and widget state is user-scoped. Clear it
     # on account changes and sign-out so one user cannot inherit another session.
     for key in list(state.keys()):
@@ -885,6 +895,11 @@ def _clear_session_data(state: Any, *, keep_auth: dict[str, Any] | None = None, 
             del state[key]
         except Exception:
             pass
+
+    # This contains only fixed timing values/status codes and no identity,
+    # prompts, conversation records, Auth tokens or widget values.
+    if startup_metrics is not None:
+        state[_STARTUP_PHASE_METRICS_KEY] = startup_metrics
     if keep_auth is not None:
         state[AUTH_SESSION_KEY] = keep_auth
     if subject:
