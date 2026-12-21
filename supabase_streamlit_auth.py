@@ -1204,10 +1204,16 @@ def ensure_supabase_auth(st: Any) -> bool | None:
     recovery_payload, recovery_checked, recovery_component_ok = _render_recovery_callback_component(st)
     _record_startup_phase(st, "supabase_recovery_listener", recovery_listener_started, "MOUNT_ERROR" if not recovery_component_ok else "READY" if recovery_checked else "WAITING")
     wait_state = st.session_state.get(_RECOVERY_READINESS_WAIT_KEY)
+    wait_state_process_id = 0
+    if isinstance(wait_state, dict):
+        try:
+            wait_state_process_id = int(wait_state.get("process_id") or 0)
+        except (TypeError, ValueError, OverflowError):
+            wait_state_process_id = 0
     if recovery_component_ok and not recovery_checked:
-        if not isinstance(wait_state, dict) or int(wait_state.get("process_id") or 0) != os.getpid():
+        if not isinstance(wait_state, dict) or wait_state_process_id != os.getpid():
             st.session_state[_RECOVERY_READINESS_WAIT_KEY] = {"process_id": os.getpid(), "started_monotonic": time.perf_counter()}
-    elif recovery_checked and isinstance(wait_state, dict) and int(wait_state.get("process_id") or 0) == os.getpid():
+    elif recovery_checked and isinstance(wait_state, dict) and wait_state_process_id == os.getpid():
         try:
             wait_started = float(wait_state.get("started_monotonic"))
             _record_startup_phase(st, "supabase_recovery_readiness_wait", wait_started, "READY")
@@ -1320,9 +1326,9 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             st.rerun()
             return False
         else:
-            session_status = "REFRESHED" if session.to_state() != stored else "SESSION_VALID"
-            _record_startup_phase(st, "supabase_saved_session_revalidation", session_restore_started, session_status)
             refreshed_state = session.to_state()
+            session_status = "REFRESHED" if refreshed_state != stored else "SESSION_VALID"
+            _record_startup_phase(st, "supabase_saved_session_revalidation", session_restore_started, session_status)
             needs_browser_update = refreshed_state != stored
             _activate_session(st, session)
             # Consume the callback before any refresh-triggered rerun; the
