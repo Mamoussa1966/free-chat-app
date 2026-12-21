@@ -100,6 +100,18 @@ def test_first_app_entry_fallback_requires_exactly_one_confirmed_run():
         app_started,
     ) == ""
     assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 0, "first_script_entry_at_utc": "2026-12-21T22:58:00.000Z"},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": "1", "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 1.0, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
         {"script_run_count": 1, "first_script_entry_at_utc": ""},
         app_started,
     ) == app_started
