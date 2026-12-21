@@ -728,7 +728,7 @@ class SharedContextBridge:
             prepared_sources.append((source, raw_content, safe_content, header))
             header_cost += len(header) + 240
 
-        # Keep 86% of this bounded context for current-Request source material.
+        # Keep 92% of this bounded context for current-Request source material.
         # The remaining space carries recent historical context; it never displaces
         # a current source excerpt. Groq Free's 9,000-character guard remains intact.
         source_region_budget = max(1, int(limit * 0.92))
