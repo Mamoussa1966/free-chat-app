@@ -188,6 +188,82 @@ def test_auth_subphases_write_to_same_redacted_startup_report():
     assert snapshot["phases"]["supabase_recovery_listener"]["last_status"] == "WAITING"
 
 
+def test_account_restore_clears_prior_user_state_but_preserves_startup_telemetry():
+    first_entry = "2026-12-22T00:01:02.345Z"
+    startup_metrics = {
+        "schema": "ai-council-startup-phase-telemetry/v1",
+        "script_run_count": 1,
+        "process_id": 244,
+        "first_script_entry_at_utc": first_entry,
+        "last_script_entry_at_utc": first_entry,
+        "first_module_ready_to_app_seconds": 0.75,
+        "phases": {
+            "global_shell_policy": {
+                "attempts": 1,
+                "total_duration_seconds": 0.001,
+                "max_duration_seconds": 0.001,
+                "last_duration_seconds": 0.001,
+                "last_status": "COMPLETED",
+            }
+        },
+    }
+    replacement_auth = {
+        "access_token": "NEW_AUTH_TOKEN_MUST_NOT_ENTER_TELEMETRY",
+        "user_id": "owner-b",
+    }
+    state = {
+        main._STARTUP_PHASE_METRICS_KEY: startup_metrics,
+        supabase_streamlit_auth.AUTH_SESSION_KEY: {"access_token": "OLD_AUTH_TOKEN"},
+        supabase_streamlit_auth.ACTIVE_SUBJECT_KEY: "owner-a",
+        "chats": [{"title": "PRIOR_ACCOUNT_PRIVATE_CHAT"}],
+        "active_chat_id": "prior-account-chat",
+        "chat_prompt": "PRIOR_ACCOUNT_PRIVATE_PROMPT",
+        "saved_history": [{"conversation_id": "prior-account-conversation"}],
+    }
+
+    supabase_streamlit_auth._clear_session_data(
+        state,
+        keep_auth=replacement_auth,
+        subject="owner-b",
+    )
+
+    assert set(state) == {
+        main._STARTUP_PHASE_METRICS_KEY,
+        supabase_streamlit_auth.AUTH_SESSION_KEY,
+        supabase_streamlit_auth.ACTIVE_SUBJECT_KEY,
+    }
+    assert state[main._STARTUP_PHASE_METRICS_KEY] is startup_metrics
+    assert state[supabase_streamlit_auth.AUTH_SESSION_KEY] == replacement_auth
+    assert state[supabase_streamlit_auth.ACTIVE_SUBJECT_KEY] == "owner-b"
+    for forbidden in (
+        "OLD_AUTH_TOKEN",
+        "NEW_AUTH_TOKEN_MUST_NOT_ENTER_TELEMETRY",
+        "PRIOR_ACCOUNT_PRIVATE_CHAT",
+        "PRIOR_ACCOUNT_PRIVATE_PROMPT",
+        "prior-account-conversation",
+    ):
+        assert forbidden not in json.dumps(main._startup_phase_snapshot(state))
+
+    # Auth's own phase writer must continue updating the preserved shared record.
+    started = time.perf_counter()
+    supabase_streamlit_auth._record_startup_phase(
+        SimpleNamespace(session_state=state),
+        "supabase_recovery_listener",
+        started,
+        "READY",
+    )
+    snapshot = main._startup_phase_snapshot(state)
+    assert snapshot["script_run_count"] == 1
+    assert snapshot["first_script_entry_at_utc"] == first_entry
+    assert snapshot["first_module_ready_to_app_seconds"] == 0.75
+    assert snapshot["phases"]["supabase_recovery_listener"]["last_status"] == "READY"
+
+    # Sign-out clears account state but keeps only the non-user startup aggregate.
+    supabase_streamlit_auth._clear_session_data(state)
+    assert set(state) == {main._STARTUP_PHASE_METRICS_KEY}
+    assert main._startup_phase_snapshot(state)["first_script_entry_at_utc"] == first_entry
+
+
 def test_security_and_session_gates_remain_fail_closed_and_in_order():
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
     auth_source = (ROOT / "supabase_streamlit_auth.py").read_text(encoding="utf-8")
@@ -405,6 +481,12 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     assert "page_response_start_ms" in telemetry
     assert "first_contentful_paint_ms" in telemetry
     assert "new host.MutationObserver" in telemetry
+    assert "st.html(" in shell
+    assert "unsafe_allow_javascript=True" in shell
+    assert "st.components.v1.html(" not in shell
+    assert "const host = window;" in shell
+    assert "const doc = window.document;" in shell
+    assert "window.top.document" not in shell
     for forbidden in (
         "document.location",
         "localStorage",

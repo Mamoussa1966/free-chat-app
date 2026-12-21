@@ -10338,18 +10338,18 @@ def _render_global_shell_policy() -> None:
         unsafe_allow_html=True,
     )
     # Community Cloud injects its red Hosted with Streamlit badge outside the
-    # Streamlit app root. A same-origin component frame hides only its external
-    # streamlit.io link and watches for the host to reinsert it after reruns.
-    # This existing same-origin component also records read-only browser startup
-    # timings. It observes only navigation/paint clocks and fixed UI markers; it
-    # never reads the URL, form values, Auth/session state, prompts, or chat data.
-    st.components.v1.html(
+    # app root. The source-controlled st.html script checks link hosts only to hide
+    # that badge, then observes navigation/paint clocks and two fixed DOM markers.
+    # Streamlit 1.66.1 supports this trusted inline script in the app document;
+    # no iframe is created. No link URL is exported, and telemetry never reads
+    # form values, Auth/session state, prompts, chat content, or secrets.
+    st.html(
         """
         <script>
         (() => {
           const hideHostedBadge = () => {
             try {
-              const doc = window.top.document;
+              const doc = window.document;
               for (const link of doc.querySelectorAll("a[href]")) {
                 try {
                   const target = new URL(link.href, doc.location.href);
@@ -10361,7 +10361,7 @@ def _render_global_shell_policy() -> None:
             } catch (_error) {}
           };
           try {
-            const host = window.top;
+            const host = window;
             const doc = host.document;
             const perf = host.performance;
             hideHostedBadge();
@@ -10474,9 +10474,7 @@ def _render_global_shell_policy() -> None:
         })();
         </script>
         """,
-        height=0,
-        width=0,
-        scrolling=False,
+        unsafe_allow_javascript=True,
     )
 
 

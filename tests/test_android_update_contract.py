@@ -936,7 +936,14 @@ def test_streamlit_account_chrome_and_revision_marker_are_global_before_auth():
     assert "stAppDeployButton" in helper
     assert "stStatusWidget" in helper
     assert "display:none !important" in helper
-    assert "window.top.document" in helper
+    # Hosted chrome and the revision marker are handled by the parent app
+    # document; the startup observer must not depend on a component iframe.
+    assert "const host = window;" in helper
+    assert "const doc = window.document;" in helper
+    assert "window.top.document" not in helper
+    assert "st.components.v1.html(" not in helper
+    assert "st.html(" in helper
+    assert "unsafe_allow_javascript=True" in helper
     assert "MutationObserver" in helper
     assert 'target.hostname === "streamlit.io"' in helper
     assert "visibility:hidden !important" in helper
