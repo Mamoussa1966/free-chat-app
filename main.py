@@ -10251,7 +10251,7 @@ _STARTUP_PHASE_NAMES = frozenset({
     "session_state_initialization", "saved_conversation_load",
     "release_identity_assertion", "provider_config_capture", "sidebar_render",
     "active_conversation_hydration", "canonical_reconciliation",
-    "room_shell_render", "first_room_shell_to_title", "supabase_auth_configuration",
+    "room_shell_render", "first_room_shell_to_title", "normal_room_script_completion", "supabase_auth_configuration",
     "supabase_recovery_listener", "supabase_recovery_readiness_wait",
     "supabase_github_callback_listener", "supabase_browser_session_bridge",
     "supabase_saved_session_revalidation", "supabase_turnstile_mount",
@@ -10262,7 +10262,7 @@ _STARTUP_PHASE_STATUSES = frozenset({
     "MISMATCH", "REBUILT", "CACHED", "FAILED", "PROBE_HANDLED",
     "NOT_REQUESTED", "SESSION_VALID", "SESSION_REJECTED", "LOGIN_REQUIRED",
     "MOUNT_ERROR", "NO_RESULT", "UNAVAILABLE", "EMPTY", "REFRESHED",
-    "TOKEN_READY", "RETURNED", "RENDER_CALL_EMITTED",
+    "TOKEN_READY", "RETURNED", "RENDER_CALL_EMITTED", "SCRIPT_COMPLETED",
 })
 
 
@@ -11333,6 +11333,13 @@ def run_app() -> None:
                     _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
                     st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
 
+    _startup_phase_record(
+        st.session_state,
+        "normal_room_script_completion",
+        run_app_started_monotonic,
+        status="SCRIPT_COMPLETED",
+        origin_monotonic=run_app_started_monotonic,
+    )
 
 
 _MAIN_MODULE_READY_MONOTONIC = _startup_timing_clock.perf_counter()
