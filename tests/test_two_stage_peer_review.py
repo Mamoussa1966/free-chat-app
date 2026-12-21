@@ -39,6 +39,9 @@ def test_single_pass_provider_and_context_budgets_restore_pre_reduction_values()
     assert providers.MAX_OUTPUT_TOKENS == 4800
     assert providers.CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS == 8192
     assert providers.MAX_SHARED_CONTEXT_CHARS == 90_000
+    assert inspect.signature(main._shared_context).parameters["max_chars"].default == 90_000
+    assert inspect.signature(main.SharedContextBridge).parameters["max_chars"].default == 90_000
+    assert "max_chars=90_000" in inspect.getsource(main._run_round)
     assert main.DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS == 600.0
     assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
 
