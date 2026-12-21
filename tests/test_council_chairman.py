@@ -1366,6 +1366,8 @@ def test_groq_strict_json_schema_contract_is_source_count_specific_and_locally_v
     assert "quote_candidates" in bundle["prompt"]
     assert "output only a source-local quote_id" in bundle["prompt"]
     assert "Never invent, rewrite or transfer quotes" in bundle["prompt"]
+    assert "nearest preceding numbered THEME/CASE heading" in bundle["prompt"]
+    assert "Never borrow a heading from another section" in bundle["prompt"]
     assert "source-local quote_id" in bundle["prompt"]
 
 
