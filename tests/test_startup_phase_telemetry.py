@@ -483,9 +483,10 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     assert "new host.MutationObserver" in telemetry
     assert "st.html(" in shell
     assert "unsafe_allow_javascript=True" in shell
-    assert "st.components.v1.html(" not in telemetry
-    assert "const host = window;" in telemetry
-    assert "const doc = window.document;" in telemetry
+    assert "st.components.v1.html(" not in shell
+    assert "const host = window;" in shell
+    assert "const doc = window.document;" in shell
+    assert "window.top.document" not in shell
     for forbidden in (
         "document.location",
         "localStorage",
