@@ -28,11 +28,14 @@ def test_textarea_value_reaches_request_payload_only_after_send_click():
     app.form_submit_button[0].click().run()
     assert not app.exception
     assert app.session_state["request_cycle_payloads"] == [message]
+    assert len(app.text_area) == 1
+    assert app.text_area[0].value == ""
 
-    # A plain subsequent rerun must not replay the one-run button event.
+    # A plain subsequent rerun must neither replay the request nor restore text.
     app.run()
     assert not app.exception
     assert app.session_state["request_cycle_payloads"] == [message]
+    assert app.text_area[0].value == ""
 
 
 def test_production_run_app_wires_exact_text_widget_and_send_event_to_request_path():
@@ -61,3 +64,15 @@ def test_production_run_app_wires_exact_text_widget_and_send_event_to_request_pa
     assert '"📨 إرسال إلى المجلس"' in send_block
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in send_block
     assert "disabled=not selected_provider_keys and not save_without_ai" in send_block
+
+    # Once the canonical user MessageRecord is committed, rotate the composer
+    # widget namespace before provider work. The accepted text must not depend
+    # on reaching the far end of slow/fallible provider and audit processing.
+    message_commit = source.index(
+        'record_message(chat, user_message_id, "user", prompt,',
+        send_end,
+    )
+    rotate_input = source.index("st.session_state.input_nonce += 1", message_commit)
+    provider_work = source.index('with st.spinner("المجلس ينفذ Free API Cascade…")', rotate_input)
+    assert message_commit < rotate_input < provider_work
+    assert source.count("st.session_state.input_nonce += 1") == 1
