@@ -37,6 +37,7 @@ def _run_round(
     independent_provider_context=False,
     peer_review_context_by_seat=None,
     chat_messages=None,
+    cloudflare_content=SOURCE_TEXT,
 ):
     seats = _seats()
     calls = []
@@ -73,7 +74,7 @@ def _run_round(
             "model": model,
             "executed_model": model,
             "provider_reported_model": model,
-            "content": SOURCE_TEXT,
+            "content": cloudflare_content if seat.key == "cloudflare_workers_ai" else SOURCE_TEXT,
             "error": None,
             "latency": 0.01,
             "attempted_models": [model],
@@ -199,6 +200,52 @@ def test_normal_cloudflare_to_groq_round_emits_and_persists_exact_body_receipt(m
     assert status["context_handoff_receipt_missing"] is False
 
 
+def test_long_cloudflare_result_is_shared_as_a_balanced_verified_free_excerpt(monkeypatch):
+    sections = [
+        f"THEME {number} — TECHNICAL ANALYSIS\n" + (f"theme-{number}-detail " * 520)
+        for number in range(1, 5)
+    ]
+    long_source = "\n\n".join(sections)
+    direct_excerpt = main.SharedContextBridge._bounded_source_excerpt(long_source, 7_700)
+    assert all(
+        f"THEME {number} — TECHNICAL ANALYSIS" in direct_excerpt
+        for number in range(1, 5)
+    )
+
+    calls, by_seat, contexts = _run_round(
+        monkeypatch,
+        cloudflare_content=long_source,
+    )
+
+    assert calls == ["cloudflare_workers_ai", "groq_cloud"]
+    groq_context = dict(contexts)["groq_cloud"]
+    delivered_excerpt = groq_context.split("Source output excerpt:\n", 1)[1]
+    missing_themes = [
+        number for number in range(1, 5)
+        if f"THEME {number} — TECHNICAL ANALYSIS" not in delivered_excerpt
+    ]
+    assert not missing_themes, (
+        f"Groq context chars={len(groq_context)}, excerpt chars={len(delivered_excerpt)}, "
+        f"missing themes={missing_themes}, excerpt head={delivered_excerpt[:160]!r}"
+    )
+    assert "characters omitted within this theme" in delivered_excerpt
+
+    receipt = by_seat["groq_cloud"]["context_handoff_receipts"][0]
+    canonical_source = long_source.strip()
+    assert receipt["source_output_available"] is True
+    assert receipt["source_output_sha256"] == hashlib.sha256(canonical_source.encode()).hexdigest()
+    assert receipt["source_output_chars"] == len(canonical_source)
+    assert receipt["source_output_delivery_mode"] == "BOUNDED_EXCERPT"
+    assert receipt["source_excerpt_chars"] < len(long_source)
+    assert receipt["source_output_in_target_payload"] == "PARTIAL"
+    assert receipt["target_shared_context_in_prepared_payload"] == "YES"
+    assert receipt["target_prepared_payload_verified"] is True
+    assert receipt["handoff_status"] == "BOUNDED_SOURCE_EXCERPT_INCLUDED"
+    assert receipt["source_excerpt_sha256"] == hashlib.sha256(
+        groq_context.split("Source output excerpt:\n", 1)[1].encode()
+    ).hexdigest()
+
+
 def test_successful_pair_without_target_attestation_is_visible_as_not_proven(monkeypatch):
     calls, by_seat, _ = _run_round(monkeypatch, include_groq_attestation=False)
 
@@ -267,6 +314,7 @@ def test_chairman_mode_isolates_cloudflare_and_groq_participant_inputs(monkeypat
     groq_receipt = by_seat["groq_cloud"]["context_handoff_receipts"][0]
     assert groq_receipt["source_output_available"] is True
     assert groq_receipt["source_output_in_target_payload"] == "NO"
+    assert groq_receipt["source_output_delivery_mode"] == "NOT_SENT"
     assert groq_receipt["target_prepared_payload_verified"] is True
 
 

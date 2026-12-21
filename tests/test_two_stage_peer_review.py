@@ -29,15 +29,38 @@ def test_single_pass_ui_does_not_offer_two_stage_peer_review_or_multiple_rounds(
 
 
 
-def test_single_pass_provider_and_context_budgets_remain_bounded():
+def test_single_pass_provider_and_context_budgets_restore_pre_reduction_values():
     import providers
 
-    assert providers.DEFAULT_PROVIDER_TIMEOUT_SECONDS == 25.0
-    assert providers.CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS == 90.0
-    assert providers.DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS == 300.0
-    assert providers.DEFAULT_MAX_OUTPUT_TOKENS == 2400
-    assert providers.MAX_OUTPUT_TOKENS == 2400
-    assert providers.CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS == 4096
-    assert providers.MAX_SHARED_CONTEXT_CHARS == 30_000
-    assert main.DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS == 300.0
-    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
+    assert providers.DEFAULT_PROVIDER_TIMEOUT_SECONDS == 50.0
+    assert providers.CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS == 180.0
+    assert providers.DEFAULT_PROVIDER_SEAT_BUDGET_SECONDS == 600.0
+    assert providers.DEFAULT_MAX_OUTPUT_TOKENS == 4800
+    assert providers.MAX_OUTPUT_TOKENS == 4800
+    assert providers.CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS == 8192
+    assert providers.MAX_SHARED_CONTEXT_CHARS == 90_000
+    assert inspect.signature(main._shared_context).parameters["max_chars"].default == 90_000
+    assert inspect.signature(main.SharedContextBridge).parameters["max_chars"].default == 90_000
+    assert "max_chars=90_000" in inspect.getsource(main._run_round)
+    assert main.DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS == 600.0
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
+
+
+def test_provider_timeout_override_restores_prior_two_x_cap(monkeypatch):
+    import providers
+
+    monkeypatch.setattr(
+        providers,
+        "_setting",
+        lambda names: "120" if tuple(names) == ("COUNCIL_PROVIDER_TIMEOUT_SECONDS",) else None,
+    )
+    assert providers._configured_provider_timeout_seconds() == 240.0
+
+
+def test_whole_request_timeout_override_restores_prior_two_x_cap(monkeypatch):
+    monkeypatch.setattr(
+        main,
+        "get_secret",
+        lambda names: "300" if tuple(names) == ("COUNCIL_EXECUTION_TIMEOUT_SECONDS",) else None,
+    )
+    assert main._configured_execution_timeout_seconds() == 600.0

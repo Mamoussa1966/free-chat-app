@@ -646,7 +646,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "high"
-    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
+    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["response_format"]["type"] == "json_schema"
     assert kwargs["response_format"]["json_schema"]["strict"] is True
@@ -1587,7 +1587,7 @@ def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_res
     assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
     chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
     assert "chairman_deadline" in chairman_call
-    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 180.0
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
     assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
 
 
@@ -1675,6 +1675,43 @@ def test_call_seat_propagates_chairman_schema_through_the_official_adapter(monke
     assert result["provider_output_mode"] == "GROQ_JSON_SCHEMA"
     assert result["provider_usage_metadata"]["completion_tokens"] == 20
 
+
+
+def test_groq_participant_length_finish_reason_is_preserved_as_partial(monkeypatch):
+    response_text = "Groq participant output stopped at the completion-token limit."
+
+    def fake_official(*args, **kwargs):
+        return {
+            "text": response_text,
+            "provider_reported_model": "openai/gpt-oss-120b",
+            "provider_finish_reason": "LENGTH",
+        }
+
+    monkeypatch.setattr(
+        providers, "get_model_candidates_for_dispatch",
+        lambda seat: ("openai/gpt-oss-120b",),
+    )
+    monkeypatch.setattr(providers, "groq_free_tier_is_confirmed", lambda api_key=None: True)
+    monkeypatch.setattr(providers, "call_official", fake_official)
+
+    result = providers.call_seat(
+        providers.GROQ_CLOUD_SEAT,
+        "Analyze the four coastal-erosion themes.",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("openai/gpt-oss-120b",),
+        request_id=REQUEST_ID,
+    )
+
+    assert result["status"] == "PARTIAL"
+    assert result["classification"] == "PARTIAL_OUTPUT"
+    assert result["execution_status"] == "PARTIAL"
+    assert result["generation_termination_status"] == "TRUNCATED"
+    assert result["content"] == response_text
+    assert str(result["provider_finish_reason"]).lower() == "length"
+    assert result["attempted_models"] == ["openai/gpt-oss-120b"]
 
 
 def test_chairman_failure_renderer_displays_only_safe_groq_support_metadata(monkeypatch):
