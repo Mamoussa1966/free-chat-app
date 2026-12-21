@@ -14139,3 +14139,56 @@ Create an isolated, read-only startup-phase telemetry change on a feature branch
 After exact-head CI and review, use one owner-authenticated cold-open report from the deployed feature merge to identify the dominant phase. Do not reboot Streamlit, use keep-warm traffic, disable Auth/Turnstile/recovery checks, submit a Council Request, or call any provider as part of this startup investigation.
 
 Strict $0 / verified-Free-only, no paid fallback, no Local Engine, no secrets/billing/permissions/hosting/Cloudflare/Supabase Production mutations. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
+
+
+## 2026-12-21 — PR #405 merged: read-only phase telemetry for pre-room security/startup diagnosis
+
+PR #405: https://github.com/Mamoussa1966/free-chat-app/pull/405
+- Feature branch: `diagnostics/startup-security-gate-phase-timing-20261221`.
+- Exact final PR head: `d525d6d03feb5438f4dbebc8b9da0e8d002cceb2`.
+- Squash merge commit: `a91f187e8ea1c25e619ae1aa2bbdfb631f4215a6`.
+- Verified Production branch `gitops-v0.4-final` compares IDENTICAL to merge SHA.
+- Changed only `main.py`, `supabase_streamlit_auth.py`, and `tests/test_startup_phase_telemetry.py`.
+
+### Interpretation of the owner's prior startup report
+
+For prior Production SHA `7ad648b4390a1d21f333d7c29bed6f9138bcc368`, owner-attested Runtime Match/source bundle/public probe all passed. The report showed module import 0.2928 s, module definitions 0.0011 s, and module-ready → `run_app()` entry 280.367 s (process birth → script entry 285.351 s).
+
+The timestamp `app_script_execution_started_at_utc` is captured at the first line of `run_app()`, **before** `_render_global_shell_policy()` and `ensure_supabase_auth(st)`. Thus, the measured 280.367 s is pre-`run_app()`; it is not time spent in the in-app Supabase Auth/recovery/session gate. The earlier report cannot identify the dominant post-entry security phase or actual room rendering time. No Auth gate has been removed or weakened.
+
+### Telemetry behavior
+
+The merged change measures the global shell, aggregate Supabase Auth gate, recovery listener invocation and readiness wait across reruns, GitHub callback listener, encrypted browser-session bridge, saved-session revalidation/refresh, Turnstile mount, runtime attestation match/rebuild, session initialization, saved-chat load, release identity check, provider-config capture, sidebar, active-conversation hydration, canonical reconciliation, room-shell call, title emission and normal room-script completion.
+
+Only phase names, numeric durations/counters, process/run metadata and fixed allowlisted status codes are exported in the authenticated Runtime Identity copy report. No tokens, secrets, email, callback values, prompts, conversation text, provider outputs or API payloads. Telemetry is non-fatal and does not alter Auth decisions or fail-closed order. This is diagnostic instrumentation, not a performance fix or claim of reduced startup time.
+
+### Exact-head CI and post-merge evidence
+
+Final PR head `d525d6d...`:
+- AI Council CI: **1,577 passed / 3 skipped / 0 failed**.
+- Supabase Auth live acceptance (pinned test project): SUCCESS.
+- Auth refresh/two-account test-project acceptance: SUCCESS.
+- Local Supabase RLS/two-account isolation: SUCCESS.
+- Mobile/phone viewport: SUCCESS.
+- Voice virtual microphone: SUCCESS.
+- Public Streamlit shell: SUCCESS.
+- No PR reviews or unresolved review threads.
+
+Post-merge SHA `a91f187e...`:
+- AI Council CI run `50843415865`: SUCCESS, 1,577 passed / 3 skipped; frozen provider identity PASS; production-core gate PASS; ZIP round-trip PASS.
+- HOTFIX164.15 run `50843415869`: SUCCESS; full tests and ZIP round-trip PASS. Its conditional final-closure publication remains SKIPPED under the existing strict gate.
+- HOTFIX164.16 run `50843415868`: SUCCESS.
+- HOTFIX164.17 run `50843415804`: SUCCESS.
+- Mobile run `50843415734`: SUCCESS.
+- Voice run `50843416912`: SUCCESS.
+- Runtime Identity push run `50843415692`: both jobs SKIPPED by the exact one-commit marker `[OWNER_SKIP_KNOWN_ANONYMOUS_RUNTIME_PROBE]`. This deliberately avoids repeating the known anonymous observer timeout; it is not a Runtime Identity PASS for the new SHA.
+
+Evidence report: `evidence/continuation/20261221-pr405-startup-security-phase-telemetry.md`.
+
+### One remaining owner action
+
+Use the already signed-in AI Council app's advanced **Runtime Identity / Copy report** control. Send the complete read-only report only when the runtime checkout shows exact SHA `a91f187e8ea1c25e619ae1aa2bbdfb631f4215a6`, Runtime Match true, source bundle complete, public probe PASS/match, and the JSON contains `startup_phase_metrics` schema `ai-council-startup-phase-telemetry/v1`.
+
+Do not send a prompt, call a provider, press Send, reboot, or trigger a keep-warm request. Inspect `supabase_recovery_readiness_wait`, `supabase_saved_session_revalidation`, `supabase_auth_gate`, `saved_conversation_load` and `normal_room_script_completion`. If these are fast while the pre-`run_app()` interval stays long, investigate the Streamlit/script-runner/hosting boundary rather than weakening application security.
+
+Strict $0 / verified-Free-only maintained. No paid services, secrets, billing, permissions, hosting, Cloudflare or Supabase Production data changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS.
