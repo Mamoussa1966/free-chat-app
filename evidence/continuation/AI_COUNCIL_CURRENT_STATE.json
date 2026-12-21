@@ -1954,7 +1954,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7900649741,
+  "latest_issue_79_comment_id": 7903041367,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -5263,7 +5263,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7903041367",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -11039,6 +11039,7 @@
     "pdf_library_file_id": "file_00000000e28881fdbfb0f3c6a44f3ed3",
     "pdf_sha256": "d0fbcf358cc638b4387d5afd1c55209fc43ebc73eccb593e8bc0e7d09e4b31f3",
     "manifest_path": "evidence/continuation/reports/AI_COUNCIL_WEEKLY_STATUS_ROADMAP_2026-12-21_v1.1.md",
-    "sidecar_path": "evidence/continuation/reports/AI_Council_Weekly_Status_Roadmap_2026-12-21_v1.1.pdf.sha256"
+    "sidecar_path": "evidence/continuation/reports/AI_Council_Weekly_Status_Roadmap_2026-12-21_v1.1.pdf.sha256",
+    "issue_79_comment_id": 7903041367
   }
 }
