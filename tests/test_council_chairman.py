@@ -2541,7 +2541,7 @@ def test_comparison_quote_uses_nearest_numbered_theme_heading_as_context_but_not
     # An earlier heading must not authorize content after a different heading,
     # even if the excerpt contains one aspect-matching phrase elsewhere.
     mismatched_scoped_excerpt = (
-        "THEME 2 — ENVIRONMENTAL IMPACTS\\n"
+        "THEME 2 — ENVIRONMENTAL IMPACTS\n"
         "The physical causes include wave action and sediment mobilization."
     )
     assert not _comparison_quote_supports_aspect(
