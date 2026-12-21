@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-22",
-  "snapshot_version": "2026-12-22.1",
+  "snapshot_version": "2026-12-22.2",
   "purpose": "PR #416 merged at Production SHA d277244ec935f53d085ac826ec5110df29fe9668. Startup diagnostics now survive Auth account restoration and the fixed browser observer runs in the app document. Exact-head and post-merge regression/release/phone/voice/Auth/RLS/Preview/Workers checks pass. Hosted Streamlit Runtime Identity remains in progress; no quantified startup-speed gain is claimed pending an owner-authenticated report on the exact merged SHA.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -2767,8 +2767,8 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "PENDING_COMMIT",
-  "continuity_protocol_update_commit": "PENDING_COMMIT",
+  "baseline_update_commit": "18907608c2899993cde13019d0348a0a49be9bf1",
+  "continuity_protocol_update_commit": "18907608c2899993cde13019d0348a0a49be9bf1",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
     "pr": 180,
@@ -6974,7 +6974,7 @@
     }
   },
   "latest_issue_79_comment_before_snapshot": 7930823807,
-  "latest_evidence_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
+  "latest_evidence_sync_commit": "18907608c2899993cde13019d0348a0a49be9bf1",
   "latest_governance_issue_comment_id": 7921050862,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921050862",
   "weekly_roadmap_report": {
@@ -10463,7 +10463,6 @@
   "baseline_pr353_issue_sync_commit": "a0cea55da5bb8f0ea79a239fb25390f19b7f3bf1",
   "latest_baseline_blob_sha_after_pr353_issue_sync": "563f8ac34c219cbde71d7560677b46b07ffede6a",
   "latest_protocol_update_commit": "1d0614f31c88b72eff4d61cf4dff309614472ac6",
-  "latest_current_state_sync_commit": "PENDING_COMMIT",
   "latest_checkpoint": "PR #416 merged at Production SHA d277244ec935f53d085ac826ec5110df29fe9668; post-merge checks green; live Runtime Identity pending.",
   "latest_merged_relevant_pr": 416,
   "latest_production_head": "d277244ec935f53d085ac826ec5110df29fe9668",
@@ -11521,5 +11520,6 @@
     "no_numeric_speed_gain_claimed": true
   },
   "latest_checkpoint_date": "2026-12-22",
-  "updatedBy": "ChatGPT engineering continuation 2026-12-22"
+  "updatedBy": "ChatGPT engineering continuation 2026-12-22",
+  "latest_current_state_sync_parent_commit": "18907608c2899993cde13019d0348a0a49be9bf1"
 }
