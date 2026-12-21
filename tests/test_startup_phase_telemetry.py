@@ -91,6 +91,44 @@ def test_first_run_entry_clock_is_preserved_across_streamlit_reruns():
     assert snapshot["first_module_ready_to_app_seconds"] == 0.125
 
 
+def test_first_app_entry_fallback_requires_exactly_one_confirmed_run():
+    app_started = "2026-12-21T22:59:23.186Z"
+
+    # A zero count is missing evidence, not proof of a single script run.
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 0, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 0, "first_script_entry_at_utc": "2026-12-21T22:58:00.000Z"},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": "1", "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 1.0, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 1, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == app_started
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 2, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 2, "first_script_entry_at_utc": "2026-12-21T22:58:00.000Z"},
+        app_started,
+    ) == "2026-12-21T22:58:00.000Z"
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": True, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+
+
 def test_legacy_multi_run_metrics_do_not_invent_a_first_entry():
     session_state = {
         main._STARTUP_PHASE_METRICS_KEY: {

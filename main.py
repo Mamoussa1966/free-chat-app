@@ -8055,14 +8055,10 @@ def _build_runtime_diagnostics_payload(
         if isinstance(attestation.get("startup_phase_metrics"), dict)
         else {}
     )
-    first_app_started_at_utc = str(
-        startup_phase_metrics.get("first_script_entry_at_utc") or ""
-    ).strip()
-    if not first_app_started_at_utc and int(startup_phase_metrics.get("script_run_count") or 0) <= 1:
-        # Backward compatibility is safe only when the report proves there was
-        # a single script entry. With multiple entries, the last-entry clock
-        # must never be mislabelled as initial application startup.
-        first_app_started_at_utc = app_started_at_utc
+    first_app_started_at_utc = _first_script_entry_for_runtime_report(
+        startup_phase_metrics,
+        app_started_at_utc,
+    )
 
     source_identity = {
         "schema": "ai-council-runtime-source-identity/v1",
@@ -10507,6 +10503,27 @@ _STARTUP_PHASE_STATUSES = frozenset({
     "MOUNT_ERROR", "NO_RESULT", "UNAVAILABLE", "EMPTY", "REFRESHED",
     "TOKEN_READY", "RETURNED", "RENDER_CALL_EMITTED", "SCRIPT_COMPLETED", "DEFERRED",
 })
+
+
+def _first_script_entry_for_runtime_report(
+    startup_phase_metrics: object,
+    app_started_at_utc: object,
+) -> str:
+    """Return a first-run timestamp only when the report proves its provenance."""
+    metrics = startup_phase_metrics if isinstance(startup_phase_metrics, dict) else {}
+    run_count = metrics.get("script_run_count")
+    # The snapshot schema emits an integer. Reject booleans, strings, floats,
+    # missing counts, and zero rather than normalizing uncertain values.
+    if isinstance(run_count, bool) or not isinstance(run_count, int) or run_count < 1:
+        return ""
+    first_entry = str(metrics.get("first_script_entry_at_utc") or "").strip()
+    if first_entry:
+        return first_entry
+    # A missing first-entry field may be backfilled only for a proven
+    # single-run legacy report. Multiple runs cannot use the last-run clock.
+    if run_count == 1:
+        return str(app_started_at_utc or "").strip()
+    return ""
 
 
 def _startup_phase_begin_run(
