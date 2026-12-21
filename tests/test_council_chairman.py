@@ -2480,10 +2480,10 @@ def test_chairman_does_not_call_a_partial_topic_mention_not_addressed():
 
 def test_comparison_quote_uses_nearest_numbered_theme_heading_as_context_but_not_heading_only():
     source_text = (
-        "THEME 1 — PHYSICAL CAUSES\\n"
-        "Wave action transfers momentum to the shoreline and mobilizes sediment.\\n"
-        "THEME 2 — ENVIRONMENTAL IMPACTS\\n"
-        "Wetland habitat loss reduces biodiversity and ecological function.\\n"
+        "THEME 1 — PHYSICAL CAUSES\n"
+        "Wave action transfers momentum to the shoreline and mobilizes sediment.\n"
+        "THEME 2 — ENVIRONMENTAL IMPACTS\n"
+        "Wetland habitat loss reduces biodiversity and ecological function.\n"
     )
     physical_quote = "Wave action transfers momentum to the shoreline and mobilizes sediment."
     environmental_quote = "Wetland habitat loss reduces biodiversity and ecological function."
@@ -2512,7 +2512,7 @@ def test_comparison_quote_uses_nearest_numbered_theme_heading_as_context_but_not
 
 def test_chairman_matrix_passes_when_verbatim_quote_is_scoped_by_its_numbered_theme_heading():
     quote = "Wave action transfers momentum to the shoreline and mobilizes sediment."
-    source_text = "THEME 1 — PHYSICAL CAUSES\\n" + quote
+    source_text = "THEME 1 — PHYSICAL CAUSES\n" + quote
     bundle = build_council_chairman_prompt(
         "Compare THEME 1 — PHYSICAL CAUSES.",
         [
