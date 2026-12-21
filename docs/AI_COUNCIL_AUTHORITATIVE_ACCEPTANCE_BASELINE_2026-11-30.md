@@ -14045,3 +14045,39 @@ Post-merge Runtime Identity workflow `50828248445` was still running at this evi
 
 **Status:** phase-level diagnosis instrumentation is deployed; the 112-second cold-start reduction is **not yet proven or claimed**. A targeted optimization must follow the measured dominant phase, not a speculative lazy-import or hosting change. Strict $0, verified-Free-only, no paid fallback, no Local Engine, G9 CLOSED — PASS WITH RECORDED RESIDUALS, and owner PUBLIC BETA — GO remain unchanged.
 
+
+---
+
+## 2026-12-21 — PR #404 merged: clear accepted Council prompt; owner timing report for PR #403
+
+PR [#404](https://github.com/Mamoussa1966/free-chat-app/pull/404) was squash-merged into protected Production branch `gitops-v0.4-final`.
+- Reviewed head: `69cfee58eb3df2c96b0fa455b22646a26b492aee`.
+- Previous Production SHA: `0fb848aa761c24c91718d6b648767f6ec42b6dfc`.
+- Production merge SHA: `7ad648b4390a1d21f333d7c29bed6f9138bcc368`; branch ref read-back matched this SHA.
+- The fix rotates `input_nonce` immediately after the accepted user MessageRecord/Request identity is recorded and before provider work, rather than waiting until the far end of the provider, Chairman, audit and persistence pipeline. The accepted composer widget therefore receives a fresh key before slow/fallible downstream work.
+- The previous form deliberately used `clear_on_submit=False`; its test proved exact-once delivery but did not assert an empty text area. PR #404 adds AppTest assertions for exact-once send, empty textarea after submit, and no replay/old text on a subsequent rerun.
+- Exact PR-head AI Council CI: **1,572 passed / 3 skipped / 0 failed**, release ZIP/SHA verification PASS. Mobile/Auth, Voice, isolated Supabase RLS/two-account and public shell checks PASS. No review threads remained. Squash-only protected ruleset and expected-head SHA were honored.
+
+Post-merge checks on `7ad648b4390a1d21f333d7c29bed6f9138bcc368`:
+- AI Council CI run `50832798124`: SUCCESS.
+- Mobile run `50832797886`: SUCCESS.
+- Voice run `50832797986`: SUCCESS.
+- HOTFIX164.15 validator run `50832797792`: SUCCESS; its separate conditional publication remains subject to the existing strict-Bridge evidence gate and is not bypassed.
+- HOTFIX164.16 run `50832797970`: SUCCESS.
+- HOTFIX164.17 run `50832797973`: regression/ZIP job SUCCESS.
+- Post-merge Runtime Identity run `50832798009`: IN PROGRESS at this checkpoint. No hosted Runtime Match for the new SHA is claimed until exact SHA and source bundle are proven. The previous report is not transferable across SHAs.
+
+### Owner-authenticated timing evidence on preceding PR #403 SHA
+
+The owner-provided Runtime Identity report for `0fb848aa761c24c91718d6b648767f6ec42b6dfc` reports Runtime Match=True, HOTFIX123 Release Identity Gate PASS, `source_bundle_complete=true`, and public runtime probe PASS/match. The source bundle SHA-256 is `9308310e26e21200944a5dc5044c9b4a741166c025f6b1f170520dabccfd4227`; public probe module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; public-probe source bundle SHA-256 `2228bdccfe32b9a379216cd43c8a256e9a950261999fcc736e455eb3f1f29175`.
+
+The report's startup durations are:
+- Process birth → module import start: **6.519 s**.
+- Dependency imports: **0.546 s**.
+- Module definition/initialization: **0.0015 s**.
+- Module ready → `run_app()`: **24.958 s**.
+- Process birth → `run_app()`: **32.024 s**.
+
+The process started at `2026-12-21 18:12:13 AST / 15:12:13 UTC`; app script entry was `2026-12-21T15:12:45.505Z`. This sample shows that Python dependency imports/module definitions are not the dominant measured phase; the module-ready→app-entry interval is approximately 25 seconds. It does not measure the whole user-visible delay before process creation or the time to first fully rendered screen. Therefore the previously owner-reported **112-second** first-open wait is **not proven resolved**. Do not infer the remaining delay by subtracting incomparable samples, and do not make speculative lazy-import changes or add paid keep-warm/hosting services. This owner report applies only to `0fb848aa...`, not the newer PR #404 SHA.
+
+Strict $0 / verified-Free-only, no paid fallback, no Local Engine, no unauthorized provider calls, and no host/secrets/billing/permissions/Production-data changes remain. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Owner PUBLIC BETA — GO remains unchanged. The next gate is the existing automatic Runtime Identity workflow `50832798009`; if it cannot prove the exact new SHA, one owner-authenticated read-only report for `7ad648b4390a1d21f333d7c29bed6f9138bcc368` is required.
