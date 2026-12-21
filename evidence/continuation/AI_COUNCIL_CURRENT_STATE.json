@@ -1,8 +1,8 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-21",
-  "snapshot_version": "2026-12-21.1",
-  "purpose": "PR #399 is merged to protected Production at f85d765160ab07a2ade1d2751dd2e1abefd44a41. Exact-head and all post-merge code, regression, bridge, mobile, voice and isolated-RLS checks pass. The post-merge public Runtime Identity workflow is still running and has not yet proven hosted Streamlit SHA/source-bundle identity for this new Production commit. One bounded owner live Chairman acceptance Request remains after exact Runtime identity. Strict $0, G9 CLOSED and PUBLIC BETA GO unchanged.",
+  "snapshot_version": "2026-12-21.2",
+  "purpose": "PR #399 is merged at Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41. All exact-head and post-merge CI/regression, bridge, mobile, voice and isolated-RLS checks pass. The anonymous hosted Runtime Identity workflow for this SHA is still IN_PROGRESS / NOT_PROVEN. The current live acceptance follows the owner's final PR #397/#398 single-pass design: Cloudflare Workers AI and Groq Cloud participants, Gemini Chairman-only, one Round, one participant dispatch each, and one Chairman synthesis. The earlier four-case Request bae053... is already NOT ACCEPTED and must not be replayed. The HOTFIX164.15 strict-Bridge release-publication gate remains separately skipped pending explicit live two-message Bridge evidence. Strict $0, G9 CLOSED and PUBLIC BETA GO unchanged.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261218-pr336-chairman-v3-production",
@@ -5679,7 +5679,7 @@
   "latest_report_sidecar_commit": "12505aa47d8d85313089f92ff2e3ebfc3a5b678e",
   "production_head_rechecked_after_records": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
   "documentation_only": true,
-  "production_mutation": "PR #399 merged by owner-authorized scope; no other production settings changed.",
+  "production_mutation": "PR #399 merged by owner-authorized scope; no further Production source/configuration change in this snapshot.",
   "workflows_dispatched_or_rerun": false,
   "provider_api_calls": 0,
   "paid_operations": 0,
@@ -9651,6 +9651,20 @@
       "merge_sha": "d8c9502a829bbd3a95986b288db68e98cf9512d6",
       "next_required_delta": "Wait for existing runtime workflow #50180140653 to complete. Only if it passes, request one new Chairman v3 live Request. Do not repeat owner Request 6f2477021ea546989f023fc7fc4852a8; it is V2-era evidence.",
       "do_not_repeat_successful_tests": true
+    },
+    {
+      "key": "runtime_identity_and_single_pass_acceptance_after_pr399",
+      "status": "RUNTIME_IDENTITY_AUTOMATION_IN_PROGRESS; LIVE_REQUEST_NOT_STARTED",
+      "requested_once": false,
+      "production_sha": "f85d765160ab07a2ade1d2751dd2e1abefd44a41",
+      "runtime_workflow_run": 50705637867,
+      "runtime_job": 156464397871,
+      "next_owner_action": "Only if anonymous Runtime job ends without exact-SHA match, provide one authenticated in-app Runtime Identity report for SHA f85d765...",
+      "following_action": "After Runtime PASS, run one fresh single-pass Request with Cloudflare+Groq participants and Gemini Chairman-only.",
+      "do_not_replay_requests": [
+        "419e37f853c242598e9ab89bb1dafcba",
+        "bae053eec5f54b95a96364bdef4f9c54"
+      ]
     }
   ],
   "post_pr328_live_handoff_request_c5f1025ed93b485bad9d31aafce933a4": {
@@ -10857,5 +10871,49 @@
     "public_runtime_probe_module_sha256": "NOT_PROVEN",
     "note": "Automated anonymous read-only probe is still waiting for hosted Streamlit deployment and exact Git HEAD/source-bundle match. Previous owner-authenticated Runtime PASS applies to predecessor SHA 610044488739a1e6b228f98ea9ad8157f146dd83 only and is not carried forward."
   },
-  "next_gate_after_pr399_20261221": "Wait for the exact-SHA post-merge Runtime Identity result. If it passes, execute only one owner-operated four-case multilingual Chairman acceptance Request: Gemini and Cloudflare Workers AI participants; Groq Cloud Chairman-only; one round; final synthesis ON; Advanced context sharing/Bridge OFF; no attachments; current Free-only gates; 300-word limit per participant; no external search; exact source-local evidence and one source-quality assessment per source. Do not replay Request 419e37f853c242598e9ab89bb1dafcba. Acceptance requires both participants SUCCESS, Groq Chairman SUCCESS using both outputs, two distinct issued source IDs, all four cases covered with exact source-local evidence, one quality assessment per source, and local parser READY. PARTIAL is NOT ACCEPTED. No provider calls by assistant or CI."
+  "next_gate_after_pr399_20261221": "1) Establish exact hosted Runtime Identity for Production SHA f85d765160ab07a2ade1d2751dd2e1abefd44a41. Current anonymous run 50705637867 / job 156464397871 is IN_PROGRESS; if it ends without a match, use one owner-authenticated in-app report for this exact SHA. 2) After Runtime PASS, submit one new owner-operated single-pass Request: Cloudflare Workers AI + Groq Cloud as ordinary participants; Gemini Chairman-only; exactly one canonical Round; one participant dispatch per seat; one Gemini Chairman invocation. Require both participant SUCCESS, two distinct Request-scoped source IDs/hashes in the manifest, actual source text delivered to Gemini, and Chairman SUCCESS. No Stage A/B, second participant pass, paid fallback or assistant/CI provider call. Do not replay Request 419e37f853c242598e9ab89bb1dafcba or four-case Request bae053eec5f54b95a96364bdef4f9c54. 3) Treat HOTFIX164.15 release-publication separately: its publish job remains skipped until the explicitly required strict-Bridge live two-message evidence exists; do not bypass it or manufacture evidence.",
+  "current_live_acceptance_contract_20261221": {
+    "architecture": "SINGLE_PASS_SHARED_RESULTS",
+    "canonical_rounds": 1,
+    "participant_dispatches_per_selected_seat": 1,
+    "participant_context": "CUMULATIVE_BY_DISPATCH_ORDER",
+    "chairman_invocations": 1,
+    "ordinary_participants": [
+      "cloudflare_workers_ai",
+      "groq_cloud"
+    ],
+    "chairman_only": "gemini",
+    "acceptance": {
+      "participant_results": [
+        "SUCCESS",
+        "SUCCESS"
+      ],
+      "distinct_request_scoped_source_ids": 2,
+      "source_manifest_contains_both_response_texts_and_hashes": true,
+      "chairman_provider": "Gemini",
+      "chairman_status": "SUCCESS",
+      "one_canonical_round": true,
+      "no_stage_a_or_stage_b": true,
+      "no_second_participant_pass": true
+    },
+    "prior_request_bae053eec5f54b95a96364bdef4f9c54": "NOT_ACCEPTED_DO_NOT_REPLAY",
+    "issue_79_reference": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7897098199"
+  },
+  "separate_release_publication_gate_20261221": {
+    "workflow": "HOTFIX164.15",
+    "status": "SKIPPED_BY_NORMAL_FINAL_CLOSURE_EVIDENCE_GATE",
+    "live_final_closure_proven": false,
+    "strict_bridge_runtime_evidence_json": "ABSENT_AT_CHECKPOINT",
+    "live_two_message_room_export": "NOT_RUN",
+    "required_order": [
+      "WRITE",
+      "VALIDATE",
+      "COMMIT",
+      "BARRIER",
+      "READ"
+    ],
+    "manual_publish_dispatch": "PROHIBITED_UNTIL_EVIDENCE_COMPLETE",
+    "issue_79_reference": "https://github.com/mamoussa1966/free-chat-app/issues/79#issuecomment-7895092212",
+    "distinct_from_g9": true
+  }
 }
