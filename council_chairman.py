@@ -909,8 +909,8 @@ def _comparison_is_numbered_section_heading(value: Any) -> bool:
         return False
     return bool(re.match(
         r"(?i)^\s{0,3}(?:#{1,6}\s*)?(?:"
-        r"(?:THEME|CASE|CASO|CAS)\s*#?\s*[1-8](?:\s*[—–:-]\s*.+)?|"
-        r"(?:المحور|الموضوع|الحالة)\s*[1-8١٢٣٤٥٦٧٨](?:\s*[—–:-]\s*.+)?"
+        r"(?:THEME|CASE|CASO|CAS)\s*#?\s*[1-8](?:\s*[—–-]\s*[^:;.!?؟؛=]+|\s*:\s*[^:;.!?؟؛=]+)?|"
+        r"(?:المحور|الموضوع|الحالة)\s*[1-8١٢٣٤٥٦٧٨](?:\s*[—–-]\s*[^:;.!?؟؛=]+|\s*:\s*[^:;.!?؟؛=]+)?"
         r")$",
         text,
     ))
@@ -928,6 +928,25 @@ def _comparison_section_heading_supports_aspect(
     normalized_excerpt = _comparison_normalize_text(excerpt)
     if not normalized_excerpt:
         return False
+
+    excerpt_segments = _comparison_segments(excerpt)
+    embedded_headings = [
+        segment for segment in excerpt_segments
+        if _comparison_is_numbered_section_heading(segment)
+    ]
+    if embedded_headings:
+        substantive_segments = [
+            segment for segment in excerpt_segments
+            if segment.strip() and not _comparison_is_numbered_section_heading(segment)
+        ]
+        if not substantive_segments:
+            return False
+        if any(
+            _comparison_segment_matches_aspect(aspect, heading)
+            for heading in embedded_headings
+        ):
+            return True
+
     segments = _comparison_segments(source_text)
     for index, segment in enumerate(segments):
         normalized_segment = _comparison_normalize_text(segment)
@@ -1627,6 +1646,7 @@ def _normalize_ambiguous_comparison_coverage(
                     and bool(quotes)
                     and all(
                         isinstance(quote, str)
+                        and not _comparison_is_numbered_section_heading(quote)
                         and _normalized_evidence_text(quote) in normalized_section_quote
                         for quote in quotes
                     )
