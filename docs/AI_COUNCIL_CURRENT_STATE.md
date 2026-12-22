@@ -1,3 +1,47 @@
+# PR #438 POST-MERGE CHECKPOINT — 2026-12-22
+
+## Production ref
+- PR #438 merged by squash: merge commit `245a1660726944cd71fdeb9cde505c94337f3366`.
+- Direct GitHub Production ref `refs/heads/gitops-v0.4-final` independently read after merge and returned the exact same SHA: `245a1660726944cd71fdeb9cde505c94337f3366`.
+- PR #438 exact tested head: `52904473369092ab6e2c7d18d1c0c29c7171e750`; PR state CLOSED/MERGED; changed four files; no reviews or unresolved threads were present at final pre-merge review.
+- Merge method: SQUASH, matching the active repository ruleset `AI Council production branch protection`, which permits only squash, enforces linear history and required CI context `CI / regression-and-package`. Direct branch-protection endpoint returned 403 to this integration; active ruleset metadata was readable and verified.
+
+## Exact-head PR #438 acceptance before merge
+- AI Council CI #51142906089: SUCCESS; continuity preflight PASS; frozen HOTFIX164.30 identity PASS; 1,627 tests passed, 3 skipped; ZIP/SHA-256 sidecar round-trip PASS; artifact digest `d0e4e92e0861f9075c3dcb45392cb07ff17328171d8c7c251c336847973c1e66`.
+- Supabase Auth refresh/two-account rotated-token acceptance #51142906252: SUCCESS.
+- Mobile acceptance #51142906048: SUCCESS; both browser Auth restore/account-switch and phone viewport jobs passed, 2 tests each.
+- Supabase RLS/two-account isolation #51142906201: SUCCESS.
+- Voice virtual-microphone browser test #51142906110: SUCCESS.
+- AI Council Live Runtime Identity PR shell preflight #51142906262: SUCCESS; deployed-SHA verification was SKIPPED on PR event as expected.
+- PR #438 full diff and exact final head reviewed; no review comments or threads present at merge.
+
+## Post-merge Production workflows (commit 245a166...)
+- AI Council CI push run #51144077078: SUCCESS.
+- HOTFIX164.15 final closure run #51144077139: SUCCESS.
+- HOTFIX164.16 bridge evidence closure run #51144077167: SUCCESS.
+- HOTFIX164.17 per-request bridge runtime proof run #51144077070: SUCCESS.
+- Direct Production Git ref matches the merge commit exactly.
+
+## Still in progress at snapshot
+- Post-merge runtime identity / live Production SHA workflow #51144077096: IN_PROGRESS; its job is waiting for Streamlit deployment and independent live Git HEAD/source bundle proof. Do not infer runtime match from Production Git ref or PR-time runtime shell preflight.
+- Post-merge mobile viewport workflow #51144077041: IN_PROGRESS at the last status read; separate from its exact-head PR run which passed.
+- Post-merge voice workflow #51144077113: IN_PROGRESS at the last status read; separate from its exact-head PR run which passed.
+- Post-merge Auth restore/account-switch job was SKIPPED on push event, as configured; the exact-head PR Auth browser job passed before merge.
+- RLS workflow is pull_request-only for these paths and its exact-head run passed; no separate postmerge RLS write/test job triggered.
+
+## No performance gain claim
+PR #438 only adds native-inner-textarea visibility/enabled telemetry and makes the existing combined composer-ready milestone require that native element. It does not change form batching, Auth/recovery, persistence, participant/advanced control ordering, providers, Chairman, voice or history.
+- Exact-head isolated Auth browser batch (local Streamlit + pinned Supabase project, 3 independent page navigations): 1,576.6 / 1,623.1 / 1,607.4 ms; median 1,607.4 ms. Native inner textarea and Streamlit widget wrapper were observed in the same observer frame in all three openings. This is local test evidence only, not a Production performance result.
+- Production median/cold/warm classification remain NOT_VERIFIED until fresh owner-generated telemetry v3 from the deployed merge SHA is available. The prior Production v2 single navigation was 9,543.8 ms to widget wrapper and did not separately observe native textarea readiness.
+- Strict $0 and all security/data invariants remain unchanged. No deployment configuration, secrets, permissions, billing, Cloudflare activation/traffic or production database settings were changed by this PR.
+
+## Next verification
+- Wait for the post-merge runtime workflow's terminal result. If it fails again with the anonymous schema visibility timeout, keep it distinct from app-generated owner runtime identity; do not weaken Auth or change hosting.
+- Obtain a fresh owner/app-generated runtime v3 identity/telemetry report for SHA `245a1660726944cd71fdeb9cde505c94337f3366` through the existing safe in-app diagnostics path; only then can the Production native textarea time be interpreted.
+- Issue #79 has been updated with the PR #438 merge and all known workflow evidence; see its newest checkpoint after this addendum is committed.
+
+---
+
 # PR #438 — native composer input readiness diagnostics (OPEN, NOT MERGED)
 
 Snapshot: 2026-12-22. This addendum is current only for the exact head listed below; re-read moving GitHub refs before the next action.
