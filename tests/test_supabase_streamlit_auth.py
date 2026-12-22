@@ -638,6 +638,135 @@ def test_activate_session_preserves_only_a_matching_pending_github_link_on_recon
     assert st.session_state[auth.AUTH_SESSION_KEY]["user_id"] == other_user_session.user_id
 
 
+
+def test_browser_session_persistence_ignores_verified_at_only():
+    stored = session_state()
+    refreshed = dict(stored, verified_at=stored["verified_at"] + 600)
+
+    assert auth._browser_session_requires_persistence_update(stored, refreshed) is False
+
+    for field, value in (
+        ("access_token", "rotated-access-token"),
+        ("refresh_token", "rotated-refresh-token"),
+        ("expires_at", stored["expires_at"] + 3600),
+        ("user_id", "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeee0002"),
+        ("email", "updated@example.org"),
+        ("issuer", "https://other-project.supabase.co/auth/v1"),
+    ):
+        changed = dict(refreshed, **{field: value})
+        assert auth._browser_session_requires_persistence_update(stored, changed) is True
+
+
+def test_verified_at_refresh_updates_server_session_without_browser_write_or_rerun(monkeypatch):
+    from types import SimpleNamespace
+
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    stored = session_state()
+    stored["verified_at"] -= 600
+    refreshed = dict(stored, verified_at=int(time.time()))
+    st.session_state[auth.AUTH_SESSION_KEY] = stored
+    st.session_state[auth.ACTIVE_SUBJECT_KEY] = USER_ID
+    browser_writes = []
+
+    class FakeClient:
+        def restore_or_refresh(self, value):
+            assert value == stored
+            return SimpleNamespace(
+                user_id=USER_ID,
+                issuer=ISSUER,
+                to_state=lambda: dict(refreshed),
+            )
+
+    monkeypatch.setattr(auth, "_client", lambda _st: FakeClient())
+    monkeypatch.setattr(
+        auth,
+        "_render_recovery_callback_component",
+        lambda _st: (None, True, True),
+    )
+    monkeypatch.setattr(
+        auth,
+        "_render_github_link_callback_component",
+        lambda _st: (None, True, True),
+    )
+    monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
+    monkeypatch.setattr(
+        auth,
+        "_schedule_browser_write",
+        lambda *_args, **_kwargs: browser_writes.append(True),
+    )
+    monkeypatch.setattr(
+        st,
+        "rerun",
+        lambda: (_ for _ in ()).throw(AssertionError("metadata-only validation must not force a browser-write rerun")),
+        raising=False,
+    )
+
+    assert auth.ensure_supabase_auth(st) is True
+    assert st.session_state[auth.AUTH_SESSION_KEY] == refreshed
+    assert browser_writes == []
+    assert auth._PENDING_BROWSER_PAYLOAD not in st.session_state
+
+
+def test_rotated_auth_tokens_still_require_encrypted_browser_write_and_rerun(monkeypatch):
+    from types import SimpleNamespace
+
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    stored = session_state()
+    stored["expires_at"] = int(time.time()) + 30
+    refreshed = dict(
+        stored,
+        access_token="rotated-access-token",
+        refresh_token="rotated-refresh-token",
+        expires_at=int(time.time()) + 3600,
+        verified_at=int(time.time()),
+    )
+    st.session_state[auth.AUTH_SESSION_KEY] = stored
+    st.session_state[auth.ACTIVE_SUBJECT_KEY] = USER_ID
+    browser_writes = []
+
+    class RerunRequested(Exception):
+        pass
+
+    class FakeClient:
+        def restore_or_refresh(self, value):
+            assert value == stored
+            return SimpleNamespace(
+                user_id=USER_ID,
+                issuer=ISSUER,
+                to_state=lambda: dict(refreshed),
+            )
+
+    monkeypatch.setattr(auth, "_client", lambda _st: FakeClient())
+    monkeypatch.setattr(
+        auth,
+        "_render_recovery_callback_component",
+        lambda _st: (None, True, True),
+    )
+    monkeypatch.setattr(
+        auth,
+        "_render_github_link_callback_component",
+        lambda _st: (None, True, True),
+    )
+    monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
+    monkeypatch.setattr(
+        auth,
+        "_schedule_browser_write",
+        lambda _st, value, **_kwargs: browser_writes.append(dict(value)),
+    )
+    monkeypatch.setattr(
+        st,
+        "rerun",
+        lambda: (_ for _ in ()).throw(RerunRequested()),
+        raising=False,
+    )
+
+    with pytest.raises(RerunRequested):
+        auth.ensure_supabase_auth(st)
+
+    assert browser_writes == [refreshed]
+    assert st.session_state[auth.AUTH_SESSION_KEY] == refreshed
+
+
 def test_github_callback_listener_not_ready_does_not_block_existing_auth_session(monkeypatch):
     from types import SimpleNamespace
 
