@@ -207,3 +207,21 @@ def test_authenticated_runtime_copy_report_fails_closed_when_probe_digest_is_una
     assert identity["public_runtime_probe_source_bundle_sha256"] == "NOT_PROVEN"
     assert "private filesystem detail" not in payload
 
+def test_live_runtime_identity_workflow_watches_both_supabase_auth_modules():
+    workflow = (
+        ROOT / ".github/workflows/android-native-streamlit-origin.yml"
+    ).read_text(encoding="utf-8")
+
+    pull_request_paths = workflow.split("  pull_request:", 1)[1].split(
+        "  push:", 1
+    )[0]
+    push_paths = workflow.split("  push:", 1)[1].split(
+        "\npermissions:", 1
+    )[0]
+
+    # Runtime identity is relevant to both the Streamlit/Auth bridge and the
+    # lower-level Auth transport. A change to either must schedule the live
+    # deployment identity check after a protected Production push.
+    for paths in (pull_request_paths, push_paths):
+        assert '"supabase_streamlit_auth.py"' in paths
+        assert '"supabase_auth.py"' in paths
