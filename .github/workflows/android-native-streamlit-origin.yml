@@ -6,6 +6,7 @@ on:
       - gitops-v0.4-final
     paths:
       - "main.py"
+      - "supabase_streamlit_auth.py"
       - "council_chairman.py"
       - "providers.py"
       - "hotfix16430_deployment_attestation.py"
@@ -23,6 +24,7 @@ on:
       - gitops-v0.4-final
     paths:
       - "main.py"
+      - "supabase_streamlit_auth.py"
       - "council_chairman.py"
       - "providers.py"
       - "hotfix16430_deployment_attestation.py"
