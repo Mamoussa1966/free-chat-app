@@ -207,3 +207,203 @@ def test_authenticated_runtime_copy_report_fails_closed_when_probe_digest_is_una
     assert identity["public_runtime_probe_source_bundle_sha256"] == "NOT_PROVEN"
     assert "private filesystem detail" not in payload
 
+def test_live_runtime_identity_workflow_watches_both_supabase_auth_modules():
+    workflow = (
+        ROOT / ".github/workflows/android-native-streamlit-origin.yml"
+    ).read_text(encoding="utf-8")
+
+    pull_request_paths = workflow.split("  pull_request:", 1)[1].split(
+        "  push:", 1
+    )[0]
+    push_paths = workflow.split("  push:", 1)[1].split(
+        "\npermissions:", 1
+    )[0]
+
+    # Runtime identity is relevant to both the Streamlit/Auth bridge and the
+    # lower-level Auth transport. A change to either must schedule the live
+    # deployment identity check after a protected Production push.
+    for paths in (pull_request_paths, push_paths):
+        assert '"supabase_streamlit_auth.py"' in paths
+        assert '"supabase_auth.py"' in paths
+        assert '"tests/test_runtime_script_execution_evidence.py"' in paths
+
+def _load_hosted_runtime_probe_module():
+    import importlib.util
+
+    source = ROOT / ".github" / "scripts" / "verify_hosted_streamlit_runtime_sha.py"
+    spec = importlib.util.spec_from_file_location(
+        "ai_council_hosted_runtime_probe_test", source
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_hosted_runtime_probe_reports_navigation_timeout_without_page_details():
+    module = _load_hosted_runtime_probe_module()
+    timeout_error = type("TimeoutError", (Exception,), {})
+
+    class Page:
+        def goto(self, *args, **kwargs):
+            raise timeout_error("private URL or page detail")
+
+    try:
+        module.read_runtime_probe(Page())
+    except RuntimeError as exc:
+        assert str(exc) == "RUNTIME_PROBE_NAVIGATION_TIMEOUT"
+    else:
+        raise AssertionError("Expected a navigation timeout to be classified.")
+
+
+def test_hosted_runtime_probe_reports_schema_timeout_without_page_details():
+    module = _load_hosted_runtime_probe_module()
+    timeout_error = type("TimeoutError", (Exception,), {})
+
+    class Locator:
+        def wait_for(self, *args, **kwargs):
+            raise timeout_error("private page content")
+
+    class Page:
+        def goto(self, *args, **kwargs):
+            return None
+
+        def get_by_text(self, *args, **kwargs):
+            return Locator()
+
+    try:
+        module.read_runtime_probe(Page())
+    except RuntimeError as exc:
+        assert str(exc) == "RUNTIME_PROBE_SCHEMA_TIMEOUT"
+    else:
+        raise AssertionError("Expected a schema visibility timeout to be classified.")
+
+
+def test_hosted_runtime_probe_reports_code_block_timeout_without_content():
+    module = _load_hosted_runtime_probe_module()
+    timeout_error = type("TimeoutError", (Exception,), {})
+
+    class LastLocator:
+        def inner_text(self, *args, **kwargs):
+            raise timeout_error("private response body")
+
+    class Locator:
+        last = LastLocator()
+
+        def wait_for(self, *args, **kwargs):
+            return None
+
+    class Page:
+        def goto(self, *args, **kwargs):
+            return None
+
+        def get_by_text(self, *args, **kwargs):
+            return Locator()
+
+        def locator(self, *args, **kwargs):
+            return Locator()
+
+    try:
+        module.read_runtime_probe(Page())
+    except RuntimeError as exc:
+        assert str(exc) == "RUNTIME_PROBE_CODE_BLOCK_TIMEOUT"
+    else:
+        raise AssertionError("Expected a code-block timeout to be classified.")
+
+
+def test_hosted_runtime_probe_rejects_invalid_json_with_fixed_code():
+    module = _load_hosted_runtime_probe_module()
+
+    class LastLocator:
+        def inner_text(self, *args, **kwargs):
+            return "not-json"
+
+    class Locator:
+        last = LastLocator()
+
+        def wait_for(self, *args, **kwargs):
+            return None
+
+    class Page:
+        def goto(self, *args, **kwargs):
+            return None
+
+        def get_by_text(self, *args, **kwargs):
+            return Locator()
+
+        def locator(self, *args, **kwargs):
+            return Locator()
+
+    try:
+        module.read_runtime_probe(Page())
+    except RuntimeError as exc:
+        assert str(exc) == "RUNTIME_PROBE_JSON_INVALID"
+    else:
+        raise AssertionError("Expected invalid probe JSON to be rejected.")
+
+
+def test_hosted_runtime_failure_export_never_includes_exception_message():
+    module = _load_hosted_runtime_probe_module()
+    sensitive_detail = "private response token or query string"
+    assert module._safe_probe_failure_code(RuntimeError(sensitive_detail)) == "RuntimeError"
+    assert module._safe_probe_failure_code(
+        RuntimeError("RUNTIME_PROBE_SCHEMA_TIMEOUT")
+    ) == "RUNTIME_PROBE_SCHEMA_TIMEOUT"
+
+
+def test_hosted_runtime_probe_returns_valid_public_payload():
+    module = _load_hosted_runtime_probe_module()
+    expected = {"schema": module.PROBE_SCHEMA, "result": "PASS"}
+
+    class LastLocator:
+        def inner_text(self, *args, **kwargs):
+            return json.dumps(expected)
+
+    class Locator:
+        last = LastLocator()
+
+        def wait_for(self, *args, **kwargs):
+            return None
+
+    class Page:
+        def goto(self, *args, **kwargs):
+            return None
+
+        def get_by_text(self, *args, **kwargs):
+            return Locator()
+
+        def locator(self, *args, **kwargs):
+            return Locator()
+
+    assert module.read_runtime_probe(Page()) == expected
+
+
+def test_hosted_runtime_probe_rejects_non_object_json_payload():
+    module = _load_hosted_runtime_probe_module()
+
+    class LastLocator:
+        def inner_text(self, *args, **kwargs):
+            return json.dumps(["not", "an", "object"])
+
+    class Locator:
+        last = LastLocator()
+
+        def wait_for(self, *args, **kwargs):
+            return None
+
+    class Page:
+        def goto(self, *args, **kwargs):
+            return None
+
+        def get_by_text(self, *args, **kwargs):
+            return Locator()
+
+        def locator(self, *args, **kwargs):
+            return Locator()
+
+    try:
+        module.read_runtime_probe(Page())
+    except RuntimeError as exc:
+        assert str(exc) == "RUNTIME_PROBE_PAYLOAD_INVALID"
+    else:
+        raise AssertionError("Expected a non-object payload to be rejected.")
