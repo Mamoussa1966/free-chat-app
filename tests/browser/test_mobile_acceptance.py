@@ -275,7 +275,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     const report = window.__aiCouncilStartupTelemetry;
                     return Boolean(
                         report &&
-                        report.schema === "ai-council-browser-startup-telemetry/v2" &&
+                        report.schema === "ai-council-browser-startup-telemetry/v3" &&
                         report.app_shell_marker_status !== "PENDING" &&
                         report.room_title_status !== "PENDING" &&
                         [
@@ -284,6 +284,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                             "advanced_panel_status",
                             "composer_panel_status",
                             "composer_textarea_status",
+                            "composer_native_textarea_status",
                             "composer_send_button_status",
                             "composer_visible_status"
                         ].every((key) => report[key] !== "PENDING")
@@ -314,13 +315,15 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "composer_panel_observed_after_navigation_ms",
                 "composer_textarea_status",
                 "composer_textarea_observed_after_navigation_ms",
+                "composer_native_textarea_status",
+                "composer_native_textarea_observed_after_navigation_ms",
                 "composer_send_button_status",
                 "composer_send_button_observed_after_navigation_ms",
                 "composer_visible_status",
                 "composer_visible_after_navigation_ms",
             }
             assert set(browser_telemetry) == expected_browser_fields, browser_telemetry
-            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v2"
+            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v3"
             assert browser_telemetry["app_shell_marker_status"] in {
                 "PRESENT_AT_OBSERVER_START",
                 "OBSERVED_AFTER_OBSERVER",
@@ -351,6 +354,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "advanced_panel_status",
                 "composer_panel_status",
                 "composer_textarea_status",
+                "composer_native_textarea_status",
                 "composer_send_button_status",
                 "composer_visible_status",
             ):
@@ -368,6 +372,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "advanced_panel_observed_after_navigation_ms",
                 "composer_panel_observed_after_navigation_ms",
                 "composer_textarea_observed_after_navigation_ms",
+                "composer_native_textarea_observed_after_navigation_ms",
                 "composer_send_button_observed_after_navigation_ms",
                 "page_response_start_ms",
                 "dom_content_loaded_ms",
@@ -394,11 +399,14 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert browser_telemetry["composer_textarea_observed_after_navigation_ms"] >= (
                 browser_telemetry["composer_panel_observed_after_navigation_ms"]
             ), browser_telemetry
+            assert browser_telemetry["composer_native_textarea_observed_after_navigation_ms"] >= (
+                browser_telemetry["composer_textarea_observed_after_navigation_ms"]
+            ), browser_telemetry
             assert browser_telemetry["composer_send_button_observed_after_navigation_ms"] >= (
                 browser_telemetry["composer_panel_observed_after_navigation_ms"]
             ), browser_telemetry
             assert browser_telemetry["composer_visible_after_navigation_ms"] >= max(
-                browser_telemetry["composer_textarea_observed_after_navigation_ms"],
+                browser_telemetry["composer_native_textarea_observed_after_navigation_ms"],
                 browser_telemetry["composer_send_button_observed_after_navigation_ms"],
             ), browser_telemetry
             assert intro.locator(".council-room-eyebrow").inner_text() == (
