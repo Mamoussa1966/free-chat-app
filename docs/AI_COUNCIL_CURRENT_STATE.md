@@ -86,7 +86,7 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - PR #437: [perf(telemetry): split browser room startup milestones](https://github.com/Mamoussa1966/free-chat-app/pull/437) — MERGED by squash at `2026-12-22T18:36:52Z`.
 - Exact tested PR head: `ed51b474188632b461fde049e3aef468644b6272`; merge commit is a single commit ahead of previous Production HEAD `da5b6e4f6e517183e7ab652bb6b3bdf29cacdb19`.
 - Diff scope: only `main.py`, `tests/browser/test_mobile_acceptance.py`, `tests/browser/test_supabase_auth_ui.py`, and `tests/test_startup_phase_telemetry.py`. Change adds read-only browser visibility milestones; no application workflow, authentication, storage, provider dispatch, database, secret or billing behavior was intentionally modified.
-- Newest Issue #79 comment at this checkpoint: [#7963150349](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7963150349).
+- Newest Issue #79 comment at this checkpoint: [#7963205575](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7963205575).
 
 ### Exact-head PR and security/function acceptance
 - AI Council CI on exact PR head [run #51136854695](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136854695): PASS. Continuity preflight, frozen provider identity, HOTFIX164.30 identity, full pytest, production core gate, release ZIP and SHA-256 sidecar all passed; `1,627 passed, 3 skipped`. Same-head push CI [#51136783087](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136783087): PASS.
