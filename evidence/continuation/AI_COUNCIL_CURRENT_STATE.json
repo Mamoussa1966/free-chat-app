@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-22",
-  "snapshot_version": "2026-12-22.5",
+  "snapshot_version": "2026-12-22.6",
   "purpose": "PR #417 merged at Production SHA d5bcb82e974443a62c68111e55d7d2392a2d1e5d. Runtime diagnostics copy now reads the browser startup observer directly in the same app document. Exact PR and post-merge CI/HOTFIX/phone/voice/Auth/RLS/Preview/Workers checks pass; anonymous live Runtime Identity remains in progress. No quantified performance gain is claimed pending a fresh owner-authenticated browser report on the exact merge SHA.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -1605,6 +1605,35 @@
       "strict_zero_dollar": true,
       "report_path": "evidence/continuation/20261219-pr356-owner-runtime-identity-pass-and-chairman-test-readiness.md",
       "report_sha256": "d9d58c7e776906849e4d4662ea9e8acfc22710bd53c68ec84fae45728b8052cc"
+    },
+    {
+      "key": "pr417_owner_authenticated_runtime_copy_after_merge_20261222",
+      "status": "ONE_NEW_OWNER_READONLY_REPORT_REQUIRED_FOR_EXACT_MERGE_SHA",
+      "requested_once": true,
+      "requested_on": "2026-12-22",
+      "target_production_sha": "d5bcb82e974443a62c68111e55d7d2392a2d1e5d",
+      "predecessor_owner_runtime_report_sha": "d277244ec935f53d085ac826ec5110df29fe9668",
+      "automated_runtime_identity_run_id": 50933186551,
+      "automated_runtime_identity_status": "IN_PROGRESS_AT_ANONYMOUS_LIVE_PROBE",
+      "required_evidence": [
+        "Runtime checkout SHA exactly d5bcb82e974443a62c68111e55d7d2392a2d1e5d from git_rev_parse_HEAD",
+        "HOTFIX123 PASS and Runtime Match true",
+        "Complete source bundle and matching Public Runtime Probe PASS",
+        "startup_phase_metrics.script_run_count greater than zero",
+        "Browser startup telemetry schema ai-council-browser-startup-telemetry/v1 with real timing values",
+        "app_shell_marker_status and room_title_status both captured rather than PENDING/NOT_OBSERVED",
+        "Copied report must not return status NOT_AVAILABLE"
+      ],
+      "prohibited_actions": [
+        "No Council prompt",
+        "No Send",
+        "No provider/API inference",
+        "No secret/credential disclosure",
+        "No manual Streamlit reboot",
+        "No repeated anonymous probe"
+      ],
+      "no_repeat_until": "Owner supplies this exact-SHA report or explicitly asks to resume",
+      "do_not_request_again": true
     }
   ],
   "zero_cost_and_safety": {
@@ -11680,5 +11709,6 @@
     "no_anonymous_probe_retry": true,
     "no_manual_reboot": true,
     "no_numeric_speed_gain_claimed": true
-  }
+  },
+  "latest_user_action_ledger_key": "pr417_owner_authenticated_runtime_copy_after_merge_20261222"
 }
