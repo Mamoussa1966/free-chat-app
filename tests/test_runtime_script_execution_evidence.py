@@ -225,3 +225,4 @@ def test_live_runtime_identity_workflow_watches_both_supabase_auth_modules():
     for paths in (pull_request_paths, push_paths):
         assert '"supabase_streamlit_auth.py"' in paths
         assert '"supabase_auth.py"' in paths
+        assert '"tests/test_runtime_script_execution_evidence.py"' in paths
