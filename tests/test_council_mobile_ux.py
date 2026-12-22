@@ -328,7 +328,8 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     assert "document.execCommand('copy')" in details
     assert "نسخ تقرير التشغيل كاملًا" in details
     assert "runtime_diagnostic_payload = _build_runtime_diagnostics_payload(" in details
-    assert "                runtime_attestation,\n            )" in details
+    payload_builder = details[details.index("runtime_diagnostic_payload = _build_runtime_diagnostics_payload("):]
+    assert "runtime_attestation," in payload_builder[:700]
     assert "st.code(runtime_commit, language=None)" in details
 
     run_start = source.index("def run_app() -> None:")
