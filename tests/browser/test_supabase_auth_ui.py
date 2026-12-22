@@ -726,7 +726,7 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                     "app_shell_marker_observed_after_navigation_ms": telemetry.get("app_shell_marker_observed_after_navigation_ms"),
                     "room_title_observed_after_navigation_ms": telemetry.get("room_title_observed_after_navigation_ms"),
                     "history_panel_status": telemetry.get("history_panel_status"),
-                    "history_panel_observed_after_navigation_ms": telemetry.get("history_panel_observed_after_navigation_ms"),
+                    "history_panel_resolved_after_navigation_ms": telemetry.get("history_panel_resolved_after_navigation_ms"),
                     "participant_panel_status": telemetry.get("participant_panel_status"),
                     "participant_panel_observed_after_navigation_ms": telemetry.get("participant_panel_observed_after_navigation_ms"),
                     "advanced_panel_status": telemetry.get("advanced_panel_status"),
