@@ -43,7 +43,7 @@ def test_single_pass_provider_and_context_budgets_restore_pre_reduction_values()
     assert inspect.signature(main.SharedContextBridge).parameters["max_chars"].default == 90_000
     assert "max_chars=90_000" in inspect.getsource(main._run_round)
     assert main.DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS == 600.0
-    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 420.0
 
 
 def test_provider_timeout_override_restores_prior_two_x_cap(monkeypatch):

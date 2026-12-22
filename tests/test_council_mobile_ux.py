@@ -136,17 +136,24 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'if eligible_provider_keys:' in source
     assert 'placeholder="اختر نموذجًا أو أكثر..."' in source
     assert 'seat.key: str(seat.label or seat.name)' in source
+    assert 'value=False,' in source[source.index('enable_council_chairman = bool(st.checkbox('):source.index('if len(selected_provider_keys) < 2:', source.index('enable_council_chairman = bool(st.checkbox('))]
+    assert 'key=f"council_chairman_enabled_v2_{selection_nonce}"' in source
     assert 'لا توجد نماذج مؤهلة للإرسال الآن' in source
     assert 'PREFLIGHT CLEAR' not in source
     assert 'No options to select' not in source
 
-    # The primary composer is the first main-room action; optional controls follow its send form.
+    # Optional settings precede the composer; uploads remain inside its atomic form.
     participant_panel = source.index('with st.container(key="council-participant-panel"):')
     normal_picker = source.index(
         'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
         participant_panel,
     )
-    composer_panel = source.index('with st.container(key="council-composer-panel"):', normal_picker)
+    advanced_panel = source.index('with st.container(key="council-advanced-panel"):', normal_picker)
+    advanced_picker = source.index(
+        'with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):',
+        advanced_panel,
+    )
+    composer_panel = source.index('with st.container(key="council-composer-panel"):', advanced_picker)
     composer_form = source.index("with st.form(", composer_panel)
     composer_textarea = source.index("typed_prompt = st.text_area(", composer_form)
     attachment_picker = source.index(
@@ -160,13 +167,8 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
         send_button,
     )
-    advanced_panel = source.index('with st.container(key="council-advanced-panel"):', composer_record)
-    advanced_picker = source.index(
-        'with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):',
-        advanced_panel,
-    )
-    voice_rooms = source.index("voice_submission = _render_agent_rooms(", advanced_picker)
-    assert participant_panel < normal_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < composer_state < send_button < composer_record < advanced_panel < advanced_picker < voice_rooms
+    voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_record)
+    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < composer_state < send_button < composer_record < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
@@ -571,13 +573,59 @@ def test_response_cards_keep_provider_diagnostics_collapsed_and_hide_seat_number
 
     assert 'st.subheader(str(seat.label or seat.name))' in ai_room
     assert "seat.room_slot" not in ai_room
-    assert 'diagnostics_available = bool(' in ai_room
-    assert 'with st.expander("تفاصيل آخر تنفيذ", expanded=diagnostics_available):' in ai_room
+    assert 'diagnostics_available = bool(' not in ai_room
+    assert 'with st.expander("تفاصيل آخر تنفيذ", expanded=False):' in ai_room
     assert 'with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):' in ai_room
     details_start = ai_room.index('with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):')
     assert "Request ID =" in ai_room[details_start:]
     assert "Google responseId:" in ai_room[details_start:]
     assert "usageMetadata" in ai_room[details_start:]
+
+
+def test_latest_request_room_scope_uses_only_explicitly_selected_seats():
+    chat = {
+        "request_records": [
+            {"request_id": "request-old", "selected_seat_keys": ["gemini", "groq_cloud"]},
+            {"request_id": "request-latest", "selected_seat_keys": ["cloudflare_workers_ai"]},
+        ]
+    }
+    request_id, selected = main._latest_request_room_scope(chat)
+    assert request_id == "request-latest"
+    assert selected == {"cloudflare_workers_ai"}
+
+    user_only = {
+        "request_records": [
+            {"request_id": "request-latest", "selected_seat_keys": []},
+        ]
+    }
+    request_id, selected = main._latest_request_room_scope(user_only)
+    assert request_id == "request-latest"
+    assert selected == set()
+
+    legacy = {"request_records": [{"request_id": "legacy-request"}]}
+    request_id, selected = main._latest_request_room_scope(legacy)
+    assert request_id == "legacy-request"
+    assert selected is None
+
+
+def test_latest_seat_result_can_be_filtered_to_one_request():
+    chat = {
+        "request_records": [
+            {
+                "request_id": "request-old",
+                "results": [{"request_id": "request-old", "seat": "gemini", "status": "SUCCESS", "content": "old"}],
+            },
+            {
+                "request_id": "request-latest",
+                "results": [{"request_id": "request-latest", "seat": "cloudflare_workers_ai", "status": "SUCCESS", "content": "latest"}],
+            },
+        ]
+    }
+    assert main._latest_seat_execution_result(chat, "gemini", request_id="request-latest") is None
+    latest = main._latest_seat_execution_result(chat, "cloudflare_workers_ai", request_id="request-latest")
+    assert latest is not None
+    assert latest["request_id"] == "request-latest"
+    assert latest["content"] == "latest"
 
 
 def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width():
@@ -612,10 +660,13 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     user_end = source.index("def _display_safe_agent_content(", user_start)
     user_room = source[user_start:user_end]
 
-    # First-use pages must not render a waiting card for each unselected seat.
-    assert "active_seats = []" in agent
-    assert "if has_saved_messages or has_latest_result:" in agent
+    # Result cards are scoped to the latest Request's explicit participant selection.
+    assert "latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)" in agent
+    assert "if seat.key not in latest_selected_keys:" in agent
+    assert "_latest_seat_execution_result(chat, seat.key, request_id=latest_request_id)" in agent
     assert 'st.subheader("إجابات أعضاء المجلس")' in agent
+    assert 'request_id=latest_request_id if latest_selected_keys is not None else None' in agent
+    assert "if has_saved_messages or has_latest_result:" in agent
     assert agent.index("if active_seats:") < agent.index("st.columns(2, gap=")
 
     # Guard before the card is created, and use content height for result-only states.
@@ -639,16 +690,16 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
         'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
         participant_panel,
     )
-    composer_panel = run_app.index('with st.container(key="council-composer-panel"):', participant_picker)
-    composer_form = run_app.index("with st.form(", composer_panel)
-    composer_textarea = run_app.index("typed_prompt = st.text_area(", composer_form)
-    advanced_panel = run_app.index('with st.container(key="council-advanced-panel"):', composer_form)
+    advanced_panel = run_app.index('with st.container(key="council-advanced-panel"):', participant_picker)
     advanced_picker = run_app.index(
         'with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):',
         advanced_panel,
     )
-    voice_rooms = run_app.index("voice_submission = _render_agent_rooms(", advanced_picker)
-    assert participant_panel < participant_picker < composer_panel < composer_form < composer_textarea < advanced_panel < advanced_picker < voice_rooms
+    composer_panel = run_app.index('with st.container(key="council-composer-panel"):', advanced_picker)
+    composer_form = run_app.index("with st.form(", composer_panel)
+    composer_textarea = run_app.index("typed_prompt = st.text_area(", composer_form)
+    voice_rooms = run_app.index("voice_submission = _render_agent_rooms(", composer_textarea)
+    assert participant_panel < participant_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < voice_rooms
     assert "voice_submission = None" in run_app[participant_picker:composer_form]
 
 

@@ -129,10 +129,10 @@ MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
-# Chairman runs after participant execution and owns its restored 15-minute budget.
-# Gemini may advance only through the verified Free model allowlist; no same-model
-# transport retry, paid fallback, or Local Engine fallback is permitted.
-CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 900.0
+# An explicitly enabled Chairman keeps its full model/token/reasoning configuration,
+# but its single synchronous dispatch is bounded to seven minutes end-to-end.
+# No same-model retry, paid fallback, or Local Engine fallback is permitted.
+CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 420.0
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
@@ -6603,7 +6603,7 @@ _SEAT_DISPATCH_REASON_LABELS = {
 }
 
 
-def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
+def _latest_seat_execution_result(chat: dict, seat_key: str, request_id: str | None = None) -> dict | None:
     """Return a small, non-sensitive projection of the latest persisted seat result.
 
     Results live on canonical request records even when a provider failed and no
@@ -6614,6 +6614,7 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
     if not isinstance(request_records, list):
         return None
     target_seat = str(seat_key or "").strip()
+    target_request_id = str(request_id or "").strip()
     if not target_seat:
         return None
     for request_record in reversed(request_records):
@@ -6623,10 +6624,14 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
         if not isinstance(results, list):
             continue
         record_request_id = str(request_record.get("request_id") or "").strip()
+        if target_request_id and record_request_id != target_request_id:
+            continue
         for result in reversed(results):
             if not isinstance(result, dict) or str(result.get("seat") or "").strip() != target_seat:
                 continue
             result_request_id = str(result.get("request_id") or record_request_id).strip()
+            if target_request_id and result_request_id != target_request_id:
+                continue
             if record_request_id and result_request_id and record_request_id != result_request_id:
                 continue
             try:
@@ -6685,6 +6690,30 @@ def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
                 ),
             }
     return None
+
+
+def _latest_request_room_scope(chat: dict) -> tuple[str | None, set[str] | None]:
+    """Return the latest Request ID and its explicit participant selection.
+
+    A recorded empty selection is meaningful (user-only message); None means an
+    older record predates explicit per-Request participant selection.
+    """
+    records = chat.get("request_records") if isinstance(chat, dict) else None
+    if not isinstance(records, list):
+        return None, None
+    for record in reversed(records):
+        if not isinstance(record, dict):
+            continue
+        request_id = str(record.get("request_id") or "").strip()
+        if not request_id:
+            continue
+        selected = record.get("selected_seat_keys")
+        if isinstance(selected, (list, tuple, set)):
+            return request_id, {
+                str(item).strip() for item in selected if str(item).strip()
+            }
+        return request_id, None
+    return None, None
 
 
 def _is_chairman_only_seat_for_request(chat: dict, seat_key: str, request_id: str) -> bool:
@@ -7161,9 +7190,15 @@ def _saved_result_uses_different_current_first_model(result: dict, current_model
     return bool(executed and executed != models[0] and models[0] not in attempted)
 
 
-def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
-    messages = [m for m in chat.get("messages", []) if m.get("seat") == seat.name]
-    latest_result = _latest_seat_execution_result(chat, seat.key)
+def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | None = None) -> None:
+    target_request_id = str(request_id or "").strip()
+    messages = [
+        message for message in chat.get("messages", [])
+        if isinstance(message, dict)
+        and message.get("seat") == seat.name
+        and (not target_request_id or str(message.get("request_id") or "").strip() == target_request_id)
+    ]
+    latest_result = _latest_seat_execution_result(chat, seat.key, request_id=target_request_id or None)
     if not messages and latest_result is None:
         return
 
@@ -7217,16 +7252,8 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
                 else:
                     st.warning(f"آخر نتيجة: {latest_status['label']}")
 
-            # Successful seats also retain expandable request diagnostics. This
-            # is required to inspect the target-side context handoff after the
-            # response message has been rendered.
-            diagnostics_available = bool(
-                latest_status["attempt_telemetry"]
-                or latest_status["context_handoff_receipts"]
-                or latest_status["context_handoff_receipt_missing"]
-                or latest_status["provider_finish_reason"] != "NOT_REPORTED"
-            )
-            with st.expander("تفاصيل آخر تنفيذ", expanded=diagnostics_available):
+            # Keep diagnostics available on demand without expanding every model card.
+            with st.expander("تفاصيل آخر تنفيذ", expanded=False):
                 if latest_status["reason"]:
                     st.caption(latest_status["reason"])
                 st.caption(f"حالة التنفيذ: {latest_status['status']}")
@@ -7377,26 +7404,43 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
 
 
 def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = (), require_two_provider_test: bool = False):
-    """Render the user room and only provider seats that have a real result to show."""
+    """Render response rooms for the latest Request's selected participants only."""
     selected_provider_keys = tuple(str(key) for key in (selected_provider_keys or ()))
     voice_submission = _render_user_room(
         chat, credentials, model_candidates, selected_provider_keys,
         require_two_provider_test,
     )
 
-    # Empty seats used to create large, fixed-height waiting cards before the
-    # composer. Keep the selected-seat policy in the participant picker, and
-    # render response cards only after that seat has a saved message/result.
+    latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)
     conversation_messages = chat.get("messages")
     if not isinstance(conversation_messages, list):
         conversation_messages = []
     active_seats = []
     for seat in get_seats():
-        has_saved_messages = any(
-            isinstance(message, dict) and message.get("seat") == seat.name
-            for message in conversation_messages
-        )
-        has_latest_result = _latest_seat_execution_result(chat, seat.key) is not None
+        if latest_selected_keys is not None:
+            # An explicit empty selection is a user-only Request, not permission
+            # to display every seat with old conversation history.
+            if seat.key not in latest_selected_keys:
+                continue
+            has_saved_messages = any(
+                isinstance(message, dict)
+                and message.get("seat") == seat.name
+                and str(message.get("request_id") or "").strip() == str(latest_request_id or "")
+                for message in conversation_messages
+            )
+            has_latest_result = (
+                _latest_seat_execution_result(chat, seat.key, request_id=latest_request_id) is not None
+            )
+        else:
+            # Compatibility for legacy Request records that predate explicit seat selection.
+            conversation_messages = chat.get("messages")
+            if not isinstance(conversation_messages, list):
+                conversation_messages = []
+            has_saved_messages = any(
+                isinstance(message, dict) and message.get("seat") == seat.name
+                for message in conversation_messages
+            )
+            has_latest_result = _latest_seat_execution_result(chat, seat.key) is not None
         if has_saved_messages or has_latest_result:
             active_seats.append(seat)
 
@@ -7405,12 +7449,17 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, s
         for index in range(0, len(active_seats), 2):
             cols = st.columns(2, gap="medium")
             with cols[0]:
-                _render_ai_room(chat, active_seats[index], model_candidates)
+                _render_ai_room(
+                    chat, active_seats[index], model_candidates,
+                    request_id=latest_request_id if latest_selected_keys is not None else None,
+                )
             if index + 1 < len(active_seats):
                 with cols[1]:
-                    _render_ai_room(chat, active_seats[index + 1], model_candidates)
+                    _render_ai_room(
+                        chat, active_seats[index + 1], model_candidates,
+                        request_id=latest_request_id if latest_selected_keys is not None else None,
+                    )
     return voice_submission
-
 
 def _result_error_classification(result: dict) -> str:
     details = result.get("attempt_diagnostics", []) or []
@@ -11224,6 +11273,52 @@ def run_app() -> None:
     # Keep the text input first; upload widgets remain inside the same atomic form submission.
     _startup_phase_record(st.session_state, "participant_controls_render", participant_controls_started)
 
+    # Keep optional settings immediately above the composer; no option is enabled by default.
+    with st.container(key="council-advanced-panel"):
+        with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
+            require_two_provider_test = bool(st.checkbox(
+                "اختبار متقدم: مشاركة السياق بين نموذجين",
+                value=False,
+                key=f"council_require_two_providers_{selection_nonce}",
+                help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
+            ))
+            if require_two_provider_test and len(selected_provider_keys) < 2:
+                st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
+            # The Chairman is a separate synthesis engine, not a Council participant.
+            # Offer only seats with a current Free-policy pass and a tested strict-schema model.
+            chairman_candidates = (
+                [
+                    seat for seat in eligible_provider_seats
+                    if _chairman_engine_model_candidates(seat)
+                ]
+                if len(selected_provider_keys) >= 2 else []
+            )
+            enable_council_chairman = bool(st.checkbox(
+                "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
+                value=False,
+                key=f"council_chairman_enabled_v2_{selection_nonce}",
+                disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
+                help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يتيح الإجابات المحفوظة في غرفة نتائج مشتركة وسياق الرسائل التالية. يتلقى رئيس المجلس الإجابات الناجحة كلها في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
+            ))
+            if len(selected_provider_keys) < 2:
+                st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
+                enable_council_chairman = False
+            elif not chairman_candidates:
+                st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
+                enable_council_chairman = False
+            if enable_council_chairman:
+                chairman_options = [seat.key for seat in chairman_candidates]
+                preferred = "gemini"
+                options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
+                chairman_seat_key = st.selectbox(
+                    "اختر محرك رئيس المجلس (مستقل عن المشاركين)",
+                    options=chairman_options,
+                    index=chairman_options.index(preferred) if preferred in chairman_options else 0,
+                    format_func=lambda key: provider_labels.get(key, key),
+                    key=f"council_chairman_provider_{selection_nonce}_{options_key}",
+                )
+                st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
+
     # The normal text composer is the primary action; optional voice capture
     # and saved response rooms are rendered after the message form.
     voice_submission = None
@@ -11284,50 +11379,6 @@ def run_app() -> None:
             if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
                 st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
     _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
-
-    # Keep nonessential advanced controls after the primary composer so the
-    # native text input and Send action are emitted before optional selectors.
-    with st.container(key="council-advanced-panel"):
-        with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
-            require_two_provider_test = bool(st.checkbox(
-                "اختبار متقدم: مشاركة السياق بين نموذجين",
-                value=False,
-                key=f"council_require_two_providers_{selection_nonce}",
-                help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
-            ))
-            if require_two_provider_test and len(selected_provider_keys) < 2:
-                st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
-            # The Chairman is a separate synthesis engine, not a Council participant.
-            # Offer only seats with a current Free-policy pass and a tested strict-schema model.
-            chairman_candidates = [
-                seat for seat in eligible_provider_seats
-                if _chairman_engine_model_candidates(seat)
-            ]
-            enable_council_chairman = bool(st.checkbox(
-                "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
-                value=True,
-                key=f"council_chairman_enabled_{selection_nonce}",
-                disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يتيح الإجابات المحفوظة في غرفة نتائج مشتركة وسياق الرسائل التالية. يتلقى رئيس المجلس الإجابات الناجحة كلها في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
-            ))
-            if len(selected_provider_keys) < 2:
-                st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
-                enable_council_chairman = False
-            elif not chairman_candidates:
-                st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
-                enable_council_chairman = False
-            if enable_council_chairman:
-                chairman_options = [seat.key for seat in chairman_candidates]
-                preferred = "gemini"
-                options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
-                chairman_seat_key = st.selectbox(
-                    "اختر محرك رئيس المجلس (مستقل عن المشاركين)",
-                    options=chairman_options,
-                    index=chairman_options.index(preferred) if preferred in chairman_options else 0,
-                    format_func=lambda key: provider_labels.get(key, key),
-                    key=f"council_chairman_provider_{selection_nonce}_{options_key}",
-                )
-                st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
 
     # Advanced runtime evidence is rendered after the primary room milestones.
     # The report therefore includes this run's timeline/participant/composer timings,

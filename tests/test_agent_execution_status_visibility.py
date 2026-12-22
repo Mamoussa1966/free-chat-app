@@ -461,7 +461,7 @@ def test_provider_diagnostics_expander_opens_automatically_when_saved_telemetry_
     }
     main._render_ai_room(chat, seat, {"cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",)})
     assert captured["label"] == "تفاصيل آخر تنفيذ"
-    assert captured["expanded"] is True
+    assert captured["expanded"] is False
 
 def test_latest_saved_telemetry_preserves_safe_transport_failure_fields(monkeypatch):
     import main
