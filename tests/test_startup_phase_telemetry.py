@@ -640,18 +640,32 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     )
     telemetry = shell[telemetry_start:]
 
-    assert 'schema: "ai-council-browser-startup-telemetry/v1"' in telemetry
+    assert 'schema: "ai-council-browser-startup-telemetry/v2"' in telemetry
     assert 'doc.getElementById("ai-council-main-room-ui-revision")' in telemetry
     assert 'doc.querySelector(".st-key-council-room-intro")' in telemetry
     assert "getClientRects()" in telemetry
     assert "navigation_time_origin_epoch_ms" in telemetry
     assert "page_response_start_ms" in telemetry
     assert "first_contentful_paint_ms" in telemetry
+    assert "history_panel_status" in telemetry
+    assert "NOT_RENDERED" in telemetry
+    assert 'doc.querySelector(".st-key-council-history-panel")' in telemetry
+    assert "historyTimeline = historyPanel?.querySelector" in telemetry
+    assert "historyTimeline.getClientRects().length > 0" in telemetry
+    assert "participant_panel_status" in telemetry
+    assert 'doc.querySelector(".st-key-council-participant-panel")' in telemetry
+    assert "advanced_panel_status" in telemetry
+    assert 'doc.querySelector(".st-key-council-advanced-panel")' in telemetry
+    assert "composer_panel_status" in telemetry
+    assert "composer_textarea_status" in telemetry
+    assert "composer_send_button_status" in telemetry
     assert "composer_visible_status" in telemetry
     assert "composer_visible_after_navigation_ms" in telemetry
     assert "[data-testid='stTextArea']" in telemetry
     assert "getClientRects()" in telemetry
     assert "new host.MutationObserver" in telemetry
+    assert "visibilityMilestones.some(" in telemetry
+    assert "visibilityMilestones.every(" in telemetry
     assert "host.setTimeout" in telemetry
     assert "st.html(" in shell
     assert "unsafe_allow_javascript=True" in shell

@@ -8223,11 +8223,11 @@ def _render_operational_evidence_cockpit(
                     "const status = document.getElementById('copy-runtime-diagnostics-status');"
                     "if (!button || !status) return;"
                     "const getCopyPayload = () => {"
-                    "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v1', status: 'NOT_AVAILABLE'};"
+                    "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v2', status: 'NOT_AVAILABLE'};"
                     "try {"
                     "const candidate = window.__aiCouncilStartupTelemetry;"
-                    "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v1') {"
-                    "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED']);"
+                    "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v2') {"
+                    "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED', 'NOT_RENDERED']);"
                     "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
                     "browserTelemetry = {"
                     "schema: candidate.schema,"
@@ -8241,6 +8241,18 @@ def _render_operational_evidence_cockpit(
                     "app_shell_marker_observed_after_navigation_ms: safeNumber(candidate.app_shell_marker_observed_after_navigation_ms),"
                     "room_title_status: statuses.has(candidate.room_title_status) ? candidate.room_title_status : 'NOT_OBSERVED',"
                     "room_title_observed_after_navigation_ms: safeNumber(candidate.room_title_observed_after_navigation_ms),"
+                    "history_panel_status: statuses.has(candidate.history_panel_status) ? candidate.history_panel_status : 'NOT_OBSERVED',"
+                    "history_panel_resolved_after_navigation_ms: safeNumber(candidate.history_panel_resolved_after_navigation_ms),"
+                    "participant_panel_status: statuses.has(candidate.participant_panel_status) ? candidate.participant_panel_status : 'NOT_OBSERVED',"
+                    "participant_panel_observed_after_navigation_ms: safeNumber(candidate.participant_panel_observed_after_navigation_ms),"
+                    "advanced_panel_status: statuses.has(candidate.advanced_panel_status) ? candidate.advanced_panel_status : 'NOT_OBSERVED',"
+                    "advanced_panel_observed_after_navigation_ms: safeNumber(candidate.advanced_panel_observed_after_navigation_ms),"
+                    "composer_panel_status: statuses.has(candidate.composer_panel_status) ? candidate.composer_panel_status : 'NOT_OBSERVED',"
+                    "composer_panel_observed_after_navigation_ms: safeNumber(candidate.composer_panel_observed_after_navigation_ms),"
+                    "composer_textarea_status: statuses.has(candidate.composer_textarea_status) ? candidate.composer_textarea_status : 'NOT_OBSERVED',"
+                    "composer_textarea_observed_after_navigation_ms: safeNumber(candidate.composer_textarea_observed_after_navigation_ms),"
+                    "composer_send_button_status: statuses.has(candidate.composer_send_button_status) ? candidate.composer_send_button_status : 'NOT_OBSERVED',"
+                    "composer_send_button_observed_after_navigation_ms: safeNumber(candidate.composer_send_button_observed_after_navigation_ms),"
                     "composer_visible_status: statuses.has(candidate.composer_visible_status) ? candidate.composer_visible_status : 'NOT_OBSERVED',"
                     "composer_visible_after_navigation_ms: safeNumber(candidate.composer_visible_after_navigation_ms)"
                     "};"
@@ -10470,7 +10482,7 @@ def _render_global_shell_policy() -> None:
               const paintEntries = perf.getEntriesByType("paint");
               const firstPaint = paintEntries.find((entry) => entry.name === "first-contentful-paint");
               const telemetry = {
-                schema: "ai-council-browser-startup-telemetry/v1",
+                schema: "ai-council-browser-startup-telemetry/v2",
                 navigation_time_origin_epoch_ms: finiteMs(perf.timeOrigin),
                 page_response_start_ms: navigation ? finiteMs(navigation.responseStart) : null,
                 dom_content_loaded_ms: navigation ? finiteMs(navigation.domContentLoadedEventEnd) : null,
@@ -10481,53 +10493,103 @@ def _render_global_shell_policy() -> None:
                 app_shell_marker_observed_after_navigation_ms: null,
                 room_title_status: "PENDING",
                 room_title_observed_after_navigation_ms: null,
+                history_panel_status: "PENDING",
+                history_panel_resolved_after_navigation_ms: null,
+                participant_panel_status: "PENDING",
+                participant_panel_observed_after_navigation_ms: null,
+                advanced_panel_status: "PENDING",
+                advanced_panel_observed_after_navigation_ms: null,
+                composer_panel_status: "PENDING",
+                composer_panel_observed_after_navigation_ms: null,
+                composer_textarea_status: "PENDING",
+                composer_textarea_observed_after_navigation_ms: null,
+                composer_send_button_status: "PENDING",
+                composer_send_button_observed_after_navigation_ms: null,
                 composer_visible_status: "PENDING",
                 composer_visible_after_navigation_ms: null
               };
               host.__aiCouncilStartupTelemetry = telemetry;
               host.__aiCouncilStartupTelemetryTimeOrigin = perf.timeOrigin;
 
+              // Fixed selectors and visibility only: never inspect text, values,
+              // URLs, cookies, storage, Auth state, or conversation content.
+              const visibilityMilestones = [
+                ["app_shell_marker_status", "app_shell_marker_observed_after_navigation_ms"],
+                ["room_title_status", "room_title_observed_after_navigation_ms"],
+                ["history_panel_status", "history_panel_resolved_after_navigation_ms"],
+                ["participant_panel_status", "participant_panel_observed_after_navigation_ms"],
+                ["advanced_panel_status", "advanced_panel_observed_after_navigation_ms"],
+                ["composer_panel_status", "composer_panel_observed_after_navigation_ms"],
+                ["composer_textarea_status", "composer_textarea_observed_after_navigation_ms"],
+                ["composer_send_button_status", "composer_send_button_observed_after_navigation_ms"],
+                ["composer_visible_status", "composer_visible_after_navigation_ms"]
+              ];
+
               const captureVisibleMilestones = (observedStatus) => {
                 const observedAt = finiteMs(perf.now());
+                const captureVisibleElement = (statusKey, timeKey, element) => {
+                  if (
+                    telemetry[statusKey] !== "PENDING" ||
+                    !element ||
+                    element.getClientRects().length === 0
+                  ) return;
+                  telemetry[statusKey] = observedStatus;
+                  telemetry[timeKey] = observedAt;
+                };
+
                 if (telemetry.app_shell_marker_status === "PENDING") {
                   const revisionMarker = doc.getElementById("ai-council-main-room-ui-revision");
                   if (
                     revisionMarker &&
                     String(revisionMarker.getAttribute("data-revision") || "").trim()
                   ) {
+                    // The revision marker is intentionally hidden; its presence and
+                    // non-empty revision attribute are the signal, not layout visibility.
                     telemetry.app_shell_marker_status = observedStatus;
                     telemetry.app_shell_marker_observed_after_navigation_ms = observedAt;
                   }
                 }
-                if (telemetry.room_title_status === "PENDING") {
-                  const roomIntro = doc.querySelector(".st-key-council-room-intro");
-                  if (roomIntro && roomIntro.getClientRects().length > 0) {
-                    telemetry.room_title_status = observedStatus;
-                    telemetry.room_title_observed_after_navigation_ms = observedAt;
+                captureVisibleElement("room_title_status", "room_title_observed_after_navigation_ms", doc.querySelector(".st-key-council-room-intro"));
+                // The timeline is optional when a conversation has no messages.
+                // Record wrapper presence even when its empty layout has no rect;
+                // otherwise resolve it as NOT_RENDERED once the next panel appears.
+                if (telemetry.history_panel_status === "PENDING") {
+                  const historyPanel = doc.querySelector(".st-key-council-history-panel");
+                  const historyTimeline = historyPanel?.querySelector("[data-testid='stExpander']");
+                  const participantPanel = doc.querySelector(".st-key-council-participant-panel");
+                  if (historyTimeline && historyTimeline.getClientRects().length > 0) {
+                    // The outer Streamlit container exists even for an empty room;
+                    // only its timeline expander proves that history UI was rendered.
+                    telemetry.history_panel_status = observedStatus;
+                    telemetry.history_panel_resolved_after_navigation_ms = observedAt;
+                  } else if (participantPanel && participantPanel.getClientRects().length > 0) {
+                    telemetry.history_panel_status = "NOT_RENDERED";
+                    telemetry.history_panel_resolved_after_navigation_ms = observedAt;
                   }
                 }
-                if (telemetry.composer_visible_status === "PENDING") {
-                  const composerPanel = doc.querySelector(".st-key-council-composer-panel");
-                  const composerInputWidget = composerPanel?.querySelector("[data-testid='stTextArea']");
-                  const composerSendButton = composerPanel?.querySelector("[data-testid='stFormSubmitButton'] button");
-                  if (
-                    composerPanel &&
-                    composerPanel.getClientRects().length > 0 &&
-                    composerInputWidget &&
-                    composerInputWidget.getClientRects().length > 0 &&
-                    composerSendButton &&
-                    composerSendButton.getClientRects().length > 0
-                  ) {
-                    // Observe only widget presence/visibility. Never inspect the
-                    // user's draft, field value, labels, or conversation text.
-                    telemetry.composer_visible_status = observedStatus;
-                    telemetry.composer_visible_after_navigation_ms = observedAt;
-                  }
+                captureVisibleElement("participant_panel_status", "participant_panel_observed_after_navigation_ms", doc.querySelector(".st-key-council-participant-panel"));
+                captureVisibleElement("advanced_panel_status", "advanced_panel_observed_after_navigation_ms", doc.querySelector(".st-key-council-advanced-panel"));
+
+                const composerPanel = doc.querySelector(".st-key-council-composer-panel");
+                const composerInputWidget = composerPanel?.querySelector("[data-testid='stTextArea']");
+                const composerSendButton = composerPanel?.querySelector("[data-testid='stFormSubmitButton'] button");
+                captureVisibleElement("composer_panel_status", "composer_panel_observed_after_navigation_ms", composerPanel);
+                captureVisibleElement("composer_textarea_status", "composer_textarea_observed_after_navigation_ms", composerInputWidget);
+                captureVisibleElement("composer_send_button_status", "composer_send_button_observed_after_navigation_ms", composerSendButton);
+                if (
+                  telemetry.composer_visible_status === "PENDING" &&
+                  composerPanel &&
+                  composerPanel.getClientRects().length > 0 &&
+                  composerInputWidget &&
+                  composerInputWidget.getClientRects().length > 0 &&
+                  composerSendButton &&
+                  composerSendButton.getClientRects().length > 0
+                ) {
+                  telemetry.composer_visible_status = observedStatus;
+                  telemetry.composer_visible_after_navigation_ms = observedAt;
                 }
-                const allMilestonesCaptured = (
-                  telemetry.app_shell_marker_status !== "PENDING" &&
-                  telemetry.room_title_status !== "PENDING" &&
-                  telemetry.composer_visible_status !== "PENDING"
+                const allMilestonesCaptured = visibilityMilestones.every(
+                  ([statusKey]) => telemetry[statusKey] !== "PENDING"
                 );
                 if (allMilestonesCaptured) {
                   host.__aiCouncilStartupTelemetryObserver?.disconnect();
@@ -10540,11 +10602,9 @@ def _render_global_shell_policy() -> None:
               };
 
               captureVisibleMilestones("PRESENT_AT_OBSERVER_START");
-              if (
-                telemetry.app_shell_marker_status === "PENDING" ||
-                telemetry.room_title_status === "PENDING" ||
-                telemetry.composer_visible_status === "PENDING"
-              ) {
+              if (visibilityMilestones.some(
+                ([statusKey]) => telemetry[statusKey] === "PENDING"
+              )) {
                 // Streamlit can emit many DOM mutation batches while the room and
                 // widgets mount. Coalesce diagnostic visibility reads to one per
                 // animation frame so telemetry does not compete with UI hydration.
@@ -10577,11 +10637,7 @@ def _render_global_shell_policy() -> None:
                     host.cancelAnimationFrame(milestoneCaptureFrame);
                     milestoneCaptureFrame = null;
                   }
-                  for (const field of [
-                    ["app_shell_marker_status", "app_shell_marker_observed_after_navigation_ms"],
-                    ["room_title_status", "room_title_observed_after_navigation_ms"],
-                    ["composer_visible_status", "composer_visible_after_navigation_ms"]
-                  ]) {
+                  for (const field of visibilityMilestones) {
                     if (telemetry[field[0]] === "PENDING") {
                       telemetry[field[0]] = "NOT_OBSERVED";
                       telemetry[field[1]] = null;

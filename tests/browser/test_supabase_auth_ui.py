@@ -681,7 +681,7 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                       const visible = (element) => !!element && element.getClientRects().length > 0;
                       const telemetry = window.__aiCouncilStartupTelemetry;
                       return visible(panel) && visible(textarea) && visible(sendButton)
-                        && telemetry?.schema === "ai-council-browser-startup-telemetry/v1"
+                        && telemetry?.schema === "ai-council-browser-startup-telemetry/v2"
                         && telemetry.composer_visible_status !== "PENDING";
                     }""",
                     timeout=20_000,
@@ -698,6 +698,19 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                     "OBSERVED_AFTER_OBSERVER",
                 }:
                     raise AssertionError("The browser observer did not capture the visible composer milestone.")
+                for milestone in (
+                    "history_panel_status",
+                    "participant_panel_status",
+                    "advanced_panel_status",
+                    "composer_panel_status",
+                    "composer_textarea_status",
+                    "composer_send_button_status",
+                ):
+                    allowed_statuses = {"PRESENT_AT_OBSERVER_START", "OBSERVED_AFTER_OBSERVER"}
+                    if milestone == "history_panel_status":
+                        allowed_statuses.add("NOT_RENDERED")
+                    if telemetry.get(milestone) not in allowed_statuses:
+                        raise AssertionError(f"The browser observer did not capture {milestone}.")
                 navigation_origin = telemetry.get("navigation_time_origin_epoch_ms")
                 if not isinstance(navigation_origin, (int, float)) or navigation_origin in navigation_origins:
                     raise AssertionError("The three startup samples did not come from independent document navigations.")
@@ -725,6 +738,18 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                     "first_contentful_paint_ms": telemetry.get("first_contentful_paint_ms"),
                     "app_shell_marker_observed_after_navigation_ms": telemetry.get("app_shell_marker_observed_after_navigation_ms"),
                     "room_title_observed_after_navigation_ms": telemetry.get("room_title_observed_after_navigation_ms"),
+                    "history_panel_status": telemetry.get("history_panel_status"),
+                    "history_panel_resolved_after_navigation_ms": telemetry.get("history_panel_resolved_after_navigation_ms"),
+                    "participant_panel_status": telemetry.get("participant_panel_status"),
+                    "participant_panel_observed_after_navigation_ms": telemetry.get("participant_panel_observed_after_navigation_ms"),
+                    "advanced_panel_status": telemetry.get("advanced_panel_status"),
+                    "advanced_panel_observed_after_navigation_ms": telemetry.get("advanced_panel_observed_after_navigation_ms"),
+                    "composer_panel_status": telemetry.get("composer_panel_status"),
+                    "composer_panel_observed_after_navigation_ms": telemetry.get("composer_panel_observed_after_navigation_ms"),
+                    "composer_textarea_status": telemetry.get("composer_textarea_status"),
+                    "composer_textarea_observed_after_navigation_ms": telemetry.get("composer_textarea_observed_after_navigation_ms"),
+                    "composer_send_button_status": telemetry.get("composer_send_button_status"),
+                    "composer_send_button_observed_after_navigation_ms": telemetry.get("composer_send_button_observed_after_navigation_ms"),
                     "composer_visible_after_navigation_ms": telemetry.get("composer_visible_after_navigation_ms"),
                     "composer_visibility_status": telemetry.get("composer_visible_status"),
                     "stale_verified_at_envelope_retained": current_envelope == aged_envelope,
