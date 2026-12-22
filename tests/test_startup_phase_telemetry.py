@@ -536,6 +536,8 @@ def test_hosted_badge_observer_scans_only_initial_and_changed_link_subtrees():
     assert "hideHostedLinksIn(doc.documentElement)" in badge_code
     assert "doc.querySelectorAll(\"a[href]\")" not in badge_code
     assert "host.__aiCouncilHostedBadgeObserver" in badge_code
+    assert 'host.__aiCouncilHostedBadgeObserverVersion !== "hosted-link-subtree-v2"' in badge_code
+    assert "host.__aiCouncilHostedBadgeObserver?.disconnect()" in badge_code
 
 
 def test_startup_metrics_separate_timeline_participant_and_composer_rendering():
