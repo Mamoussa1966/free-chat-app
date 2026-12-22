@@ -851,7 +851,7 @@ def test_pending_encrypted_browser_restore_defers_turnstile_and_offers_explicit_
 
     monkeypatch.setattr(auth, "_client", lambda _st: object())
     monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True, None))
-    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True, None))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(auth, "_render_auth_captcha", lambda _st: captcha_calls.append(True) or ("", True, "loading"))
     monkeypatch.setattr(st, "info", lambda message: messages.append(message), raising=False)
@@ -873,7 +873,7 @@ def test_explicit_login_fallback_never_restores_a_late_old_browser_envelope(monk
 
     monkeypatch.setattr(auth, "_client", lambda _st: object())
     monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True, None))
-    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True, None))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(st, "info", lambda *_args, **_kwargs: None, raising=False)
     monkeypatch.setattr(st, "button", lambda *_args, **_kwargs: True, raising=False)
@@ -910,7 +910,7 @@ def test_pending_browser_clear_does_not_offer_login_fallback_or_mount_turnstile(
 
     monkeypatch.setattr(auth, "_client", lambda _st: object())
     monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True, None))
-    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True, None))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(st, "info", lambda message: messages.append(message), raising=False)
     monkeypatch.setattr(st, "button", lambda *args, **kwargs: buttons.append((args, kwargs)) or True, raising=False)
