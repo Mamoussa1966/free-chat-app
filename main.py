@@ -11099,99 +11099,135 @@ def run_app() -> None:
     enable_council_chairman = False
     chairman_seat_key = ""
     participant_controls_started = time.perf_counter()
+    save_without_ai = False
+    selected_provider_keys: tuple[str, ...] = ()
     with st.container(key="council-participant-panel"):
-        with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
-            save_without_ai = bool(st.checkbox(
-                "حفظ الرسالة فقط دون إرسالها إلى نموذج",
-                value=False,
-                key=f"council_user_only_mode_{selection_nonce}",
-                help="يحفظ رسالتك في سجل المحادثة دون إرسالها لأي نموذج.",
-            ))
-            if eligible_provider_keys:
-                selected_provider_keys = tuple(st.multiselect(
-                    "اختر النماذج التي تريد أن تجيب عن رسالتك",
-                    options=eligible_provider_keys,
-                    default=[],
-                    format_func=lambda key: provider_labels.get(key, key),
-                    placeholder="اختر نموذجًا أو أكثر...",
-                    key=f"council_selected_providers_{selection_nonce}",
-                    disabled=save_without_ai,
-                    help="لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
+        participant_expander = st.expander(
+            "🎛️ اختيار المشاركين في هذه الرسالة",
+            expanded=False,
+            on_change="rerun",
+            key="council_lazy_participant_controls",
+        )
+        if participant_expander.open:
+            st.session_state["_council_main_room_participant_controls_mounted"] = True
+        # Retain existing selections across a hot code reload, and keep widgets
+        # mounted after first open so collapsing the panel does not clear state.
+        if any(
+            str(key).startswith(("council_user_only_mode_", "council_selected_providers_"))
+            for key in st.session_state
+        ):
+            st.session_state["_council_main_room_participant_controls_mounted"] = True
+        if st.session_state.get("_council_main_room_participant_controls_mounted"):
+            with participant_expander:
+                save_without_ai = bool(st.checkbox(
+                    "حفظ الرسالة فقط دون إرسالها إلى نموذج",
+                    value=False,
+                    key=f"council_user_only_mode_{selection_nonce}",
+                    help="يحفظ رسالتك في سجل المحادثة دون إرسالها لأي مزوّد.",
                 ))
-            else:
-                selected_provider_keys = ()
-                st.caption("لا توجد نماذج مؤهلة للإرسال الآن. يمكنك حفظ الرسالة دون إرسالها إلى أي مزوّد.")
-            if save_without_ai:
-                selected_provider_keys = ()
-                st.caption("الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.")
-            elif selected_provider_keys:
-                st.caption(f"سيتم إرسال الرسالة إلى {len(selected_provider_keys)} نموذجًا اخترتها.")
-            elif eligible_provider_keys:
-                st.caption("اختر نموذجًا واحدًا على الأقل، أو فعّل الحفظ فقط.")
-            selected_preflight_rows = [
-                {
-                    "key": seat.key,
-                    "name": seat.name,
-                    "room_slot": seat.room_slot,
-                    "candidate_models": list(get_model_candidates_for_dispatch(seat) or ()),
-                    "block_reason": str(provider_zero_cost_policy_block_reason(seat) or ""),
-                }
-                for seat in get_seats()
-            ]
-            selected_preflight = build_dispatch_preflight(selected_preflight_rows, selected_provider_keys)
-            if selected_provider_keys and selected_preflight["readiness"] == "BLOCKED":
-                st.error(
-                    "تعذر اعتماد أحد النماذج المحددة حاليًا. لن يتم تجاوزه عند الإرسال؛ "
-                    "راجع إعدادات المجلس."
-                )
-            elif selected_provider_keys:
-                st.caption(
-                    "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
-                )
+                if eligible_provider_keys:
+                    selected_provider_keys = tuple(st.multiselect(
+                        "اختر النماذج التي تريد أن تجيب عن رسالتك",
+                        options=eligible_provider_keys,
+                        default=[],
+                        format_func=lambda key: provider_labels.get(key, key),
+                        placeholder="اختر نموذجًا أو أكثر...",
+                        key=f"council_selected_providers_{selection_nonce}",
+                        disabled=save_without_ai,
+                        help="لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
+                    ))
+                else:
+                    selected_provider_keys = ()
+                    st.caption("لا توجد نماذج مؤهلة للإرسال الآن. يمكنك حفظ الرسالة دون إرسالها إلى أي مزوّد.")
+                if save_without_ai:
+                    selected_provider_keys = ()
+                    st.caption("الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.")
+                elif selected_provider_keys:
+                    st.caption(f"سيتم إرسال الرسالة إلى {len(selected_provider_keys)} نموذجًا اخترتها.")
+                elif eligible_provider_keys:
+                    st.caption("اختر نموذجًا واحدًا على الأقل، أو فعّل الحفظ فقط.")
+                selected_preflight_rows = [
+                    {
+                        "key": seat.key,
+                        "name": seat.name,
+                        "room_slot": seat.room_slot,
+                        "candidate_models": list(get_model_candidates_for_dispatch(seat) or ()),
+                        "block_reason": str(provider_zero_cost_policy_block_reason(seat) or ""),
+                    }
+                    for seat in get_seats()
+                ]
+                selected_preflight = build_dispatch_preflight(selected_preflight_rows, selected_provider_keys)
+                if selected_provider_keys and selected_preflight["readiness"] == "BLOCKED":
+                    st.error(
+                        "تعذر اعتماد أحد النماذج المحددة حاليًا. لن يتم تجاوزه عند الإرسال؛ "
+                        "راجع إعدادات المجلس."
+                    )
+                elif selected_provider_keys:
+                    st.caption(
+                        "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
+                    )
 
-    # Keep specialist controls and whole-folder upload in one optional section.
+    # Lazy-load optional advanced widgets. After first open, retain their mount
+    # so directory uploads and option values remain available while collapsed.
+    require_two_provider_test = False
+    enable_council_chairman = False
+    chairman_seat_key = ""
+    folder_files: list[dict] = []
     with st.container(key="council-advanced-panel"):
-        with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
-            require_two_provider_test = bool(st.checkbox(
-                "اختبار متقدم: مشاركة السياق بين نموذجين",
-                value=False,
-                key=f"council_require_two_providers_{selection_nonce}",
-                help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
-            ))
-            if require_two_provider_test and len(selected_provider_keys) < 2:
-                st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
-            # The Chairman is a separate synthesis engine, not a Council participant.
-            # Offer only seats with a current Free-policy pass and a tested strict-schema model.
-            chairman_candidates = [
-                seat for seat in eligible_provider_seats
-                if _chairman_engine_model_candidates(seat)
-            ]
-            enable_council_chairman = bool(st.checkbox(
-                "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
-                value=True,
-                key=f"council_chairman_enabled_{selection_nonce}",
-                disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يتيح الإجابات المحفوظة في غرفة نتائج مشتركة وسياق الرسائل التالية. يتلقى رئيس المجلس الإجابات الناجحة كلها في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
-            ))
-            if len(selected_provider_keys) < 2:
-                st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
-                enable_council_chairman = False
-            elif not chairman_candidates:
-                st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
-                enable_council_chairman = False
-            if enable_council_chairman:
-                chairman_options = [seat.key for seat in chairman_candidates]
-                preferred = "gemini"
-                options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
-                chairman_seat_key = st.selectbox(
-                    "اختر محرك رئيس المجلس (مستقل عن المشاركين)",
-                    options=chairman_options,
-                    index=chairman_options.index(preferred) if preferred in chairman_options else 0,
-                    format_func=lambda key: provider_labels.get(key, key),
-                    key=f"council_chairman_provider_{selection_nonce}_{options_key}",
-                )
-                st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
-            folder_files = _render_attachment_picker()
+        advanced_expander = st.expander(
+            "⚙️ خيارات إضافية (اختياري)",
+            expanded=False,
+            on_change="rerun",
+            key="council_lazy_advanced_controls",
+        )
+        if advanced_expander.open:
+            st.session_state["_council_main_room_advanced_controls_mounted"] = True
+        if any(
+            str(key).startswith(("council_chairman_enabled_", "council_chairman_provider_", "chat_folder_"))
+            for key in st.session_state
+        ):
+            st.session_state["_council_main_room_advanced_controls_mounted"] = True
+        if st.session_state.get("_council_main_room_advanced_controls_mounted"):
+            with advanced_expander:
+                require_two_provider_test = bool(st.checkbox(
+                    "اختبار متقدم: مشاركة السياق بين نموذجين",
+                    value=False,
+                    help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
+                ))
+                if require_two_provider_test and len(selected_provider_keys) < 2:
+                    st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
+                # The Chairman is a separate synthesis engine, not a Council participant.
+                # Offer only seats with a current Free-policy pass and a tested strict-schema model.
+                chairman_candidates = [
+                    seat for seat in eligible_provider_seats
+                    if _chairman_engine_model_candidates(seat)
+                ]
+                enable_council_chairman = bool(st.checkbox(
+                    "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
+                    value=True,
+                    key=f"council_chairman_enabled_{selection_nonce}",
+                    disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
+                    help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يتيح الإجابات المحفوظة في غرفة نتائج مشتركة وسياق الرسائل التالية. يتلقى رئيس المجلس الإجابات الناجحة كلها في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
+                ))
+                if len(selected_provider_keys) < 2:
+                    st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
+                    enable_council_chairman = False
+                elif not chairman_candidates:
+                    st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
+                    enable_council_chairman = False
+                if enable_council_chairman:
+                    chairman_options = [seat.key for seat in chairman_candidates]
+                    preferred = "gemini"
+                    options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
+                    chairman_seat_key = st.selectbox(
+                        "اختر محرك رئيس المجلس (مستقل عن المشاركين)",
+                        options=chairman_options,
+                        index=chairman_options.index(preferred) if preferred in chairman_options else 0,
+                        format_func=lambda key: provider_labels.get(key, key),
+                        key=f"council_chairman_provider_{selection_nonce}_{options_key}",
+                    )
+                    st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
+                folder_files = _render_attachment_picker()
     _startup_phase_record(st.session_state, "participant_controls_render", participant_controls_started)
 
     # The normal text composer is the primary action; optional voice capture

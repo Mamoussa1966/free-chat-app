@@ -468,6 +468,50 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert first_fold["composerTop"] < first_fold["viewportHeight"], first_fold
             assert first_fold["sendTop"] < first_fold["viewportHeight"], first_fold
 
+            # Secondary participant/advanced widgets must not mount during first room paint.
+            participant_section = page.locator(".st-key-council-participant-panel")
+            participant_group = participant_section.locator('[data-testid="stExpander"]').filter(
+                has_text="🎛️ اختيار المشاركين في هذه الرسالة"
+            ).first
+            participant_details = participant_group.locator("details")
+            assert participant_details.count() == 1
+            assert participant_details.evaluate("(element) => element.open") is False
+            participant_checkbox = participant_section.get_by_role(
+                "checkbox", name="حفظ الرسالة فقط دون إرسالها إلى نموذج"
+            )
+            assert participant_checkbox.count() == 0
+            participant_details.locator("summary").click()
+            participant_checkbox.wait_for(state="visible", timeout=10_000)
+            participant_checkbox.check()
+            participant_details.locator("summary").click()
+            assert participant_details.evaluate("(element) => element.open") is False
+            participant_details.locator("summary").click()
+            assert participant_checkbox.is_checked(), "Participant widget state was lost after collapsing the panel."
+
+            advanced_section = page.locator(".st-key-council-advanced-panel")
+            advanced_group = advanced_section.locator('[data-testid="stExpander"]').filter(
+                has_text="⚙️ خيارات إضافية (اختياري)"
+            ).first
+            advanced_details = advanced_group.locator("details")
+            assert advanced_details.count() == 1
+            assert advanced_details.evaluate("(element) => element.open") is False
+            folder_uploader = advanced_section.locator('[data-testid="stFileUploader"]')
+            assert folder_uploader.count() == 0
+            advanced_details.locator("summary").click()
+            require_two_models = advanced_section.get_by_role(
+                "checkbox", name="اختبار متقدم: مشاركة السياق بين نموذجين"
+            )
+            require_two_models.wait_for(state="visible", timeout=10_000)
+            folder_uploader.wait_for(state="visible", timeout=10_000)
+            require_two_models.check()
+            advanced_details.locator("summary").click()
+            assert advanced_details.evaluate("(element) => element.open") is False
+            advanced_details.locator("summary").click()
+            assert require_two_models.is_checked(), "Advanced widget state was lost after collapsing the panel."
+            assert folder_uploader.count() == 1
+            print("COUNCIL_PRIMARY_ROOM_OPTIONAL_CONTROLS_LAZY_AND_STATEFUL=PASS")
+
+
             # Direct attachments remain available but do not occupy the first-use fold.
             attachment_panel = page.locator('[data-testid="stExpander"]').filter(
                 has_text="📎 إرفاق ملفات أو صور (اختياري)"

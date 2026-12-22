@@ -142,12 +142,12 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
 
     participant_panel = source.index('with st.container(key="council-participant-panel"):')
     normal_picker = source.index(
-        'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
+        'participant_expander = st.expander(',
         participant_panel,
     )
     advanced_panel = source.index('with st.container(key="council-advanced-panel"):', normal_picker)
     advanced_picker = source.index(
-        'with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):',
+        'advanced_expander = st.expander(',
         advanced_panel,
     )
     composer_panel = source.index('with st.container(key="council-composer-panel"):', advanced_picker)
@@ -159,6 +159,37 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
     assert "المقعد 6" not in user_room
+
+
+
+def test_primary_room_optional_controls_use_lazy_expanders_and_preserve_widget_state():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+
+    participant_start = run_app.index('participant_expander = st.expander(')
+    advanced_start = run_app.index('advanced_expander = st.expander(', participant_start)
+    composer_start = run_app.index('with st.container(key="council-composer-panel"):', advanced_start)
+    participant = run_app[participant_start:advanced_start]
+    advanced = run_app[advanced_start:composer_start]
+
+    assert 'on_change="rerun"' in participant
+    assert "if participant_expander.open:" in participant
+    assert 'st.session_state["_council_main_room_participant_controls_mounted"] = True' in participant
+    assert 'if st.session_state.get("_council_main_room_participant_controls_mounted"):' in participant
+    assert "with participant_expander:" in participant
+    assert 'key=f"council_selected_providers_{selection_nonce}"' in participant
+    assert 'key=f"council_user_only_mode_{selection_nonce}"' in participant
+
+    assert 'on_change="rerun"' in advanced
+    assert "if advanced_expander.open:" in advanced
+    assert 'st.session_state["_council_main_room_advanced_controls_mounted"] = True' in advanced
+    assert 'if st.session_state.get("_council_main_room_advanced_controls_mounted"):' in advanced
+    assert "with advanced_expander:" in advanced
+    assert "folder_files = _render_attachment_picker()" in advanced
+    assert 'key=f"council_chairman_enabled_{selection_nonce}"' in advanced
+
+    assert participant_start < advanced_start < composer_start
+    assert "disabled=not selected_provider_keys and not save_without_ai" in run_app[composer_start:]
 
 
 def test_voice_transcription_requires_explicit_gemini_selection():
@@ -624,12 +655,12 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     run_app = source[run_start:]
     participant_panel = run_app.index('with st.container(key="council-participant-panel"):')
     participant_picker = run_app.index(
-        'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
+        'participant_expander = st.expander(',
         participant_panel,
     )
     advanced_panel = run_app.index('with st.container(key="council-advanced-panel"):', participant_picker)
     advanced_picker = run_app.index(
-        'with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):',
+        'advanced_expander = st.expander(',
         advanced_panel,
     )
     composer_panel = run_app.index('with st.container(key="council-composer-panel"):', advanced_picker)
