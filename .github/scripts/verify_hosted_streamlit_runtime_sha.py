@@ -98,11 +98,12 @@ def fetch_health() -> dict[str, object]:
     return {"http_status": status, "status": str(payload.get("status") or "").lower()}
 
 
-def read_runtime_probe(page) -> dict:
-    _run_probe_step(
-        lambda: page.goto(PROBE_URL, wait_until="domcontentloaded", timeout=30_000),
-        "RUNTIME_PROBE_NAVIGATION_TIMEOUT",
-    )
+def read_runtime_probe(page, *, navigate: bool = True) -> dict:
+    if navigate:
+        _run_probe_step(
+            lambda: page.goto(PROBE_URL, wait_until="domcontentloaded", timeout=30_000),
+            "RUNTIME_PROBE_NAVIGATION_TIMEOUT",
+        )
     _run_probe_step(
         lambda: page.get_by_text(PROBE_SCHEMA, exact=False).wait_for(
             state="visible", timeout=12_000
@@ -120,6 +121,70 @@ def read_runtime_probe(page) -> dict:
     if not isinstance(payload, dict):
         raise RuntimeError("RUNTIME_PROBE_PAYLOAD_INVALID")
     return payload
+
+
+def read_runtime_probe_until_available(
+    page,
+    *,
+    deadline: float,
+    on_attempt=None,
+    sleep_fn=time.sleep,
+) -> dict:
+    """Wait on one persistent Streamlit page instead of recreating its session.
+
+    A schema-visibility timeout does not reload or close the page: Streamlit may
+    still be executing its first script after the document shell is ready. The
+    same browser context and websocket remain alive until the probe is readable
+    or the bounded deployment deadline expires.
+    """
+    last_failure = "RUNTIME_PROBE_NOT_YET_AVAILABLE"
+    navigated = False
+
+    while time.monotonic() < deadline:
+        if on_attempt is not None:
+            on_attempt()
+
+        if not navigated:
+            try:
+                _run_probe_step(
+                    lambda: page.goto(
+                        PROBE_URL,
+                        wait_until="domcontentloaded",
+                        timeout=30_000,
+                    ),
+                    "RUNTIME_PROBE_NAVIGATION_TIMEOUT",
+                )
+                navigated = True
+            except Exception as exc:
+                last_failure = _safe_probe_failure_code(exc)
+                if last_failure != "RUNTIME_PROBE_NAVIGATION_TIMEOUT":
+                    raise
+                remaining = max(0.0, deadline - time.monotonic())
+                if remaining:
+                    sleep_fn(min(RETRY_INTERVAL_SECONDS, remaining))
+                continue
+
+        try:
+            return read_runtime_probe(page, navigate=False)
+        except Exception as exc:
+            last_failure = _safe_probe_failure_code(exc)
+            if last_failure == "RUNTIME_PROBE_NAVIGATION_TIMEOUT":
+                navigated = False
+            elif last_failure in {
+                "RUNTIME_PROBE_SCHEMA_TIMEOUT",
+                "RUNTIME_PROBE_CODE_BLOCK_TIMEOUT",
+            }:
+                # Crucial: preserve the same live page/session and retry only
+                # the wait/read operation. Do not navigate or close the context.
+                navigated = True
+            else:
+                raise
+
+            remaining = max(0.0, deadline - time.monotonic())
+            if remaining:
+                sleep_fn(min(RETRY_INTERVAL_SECONDS, remaining))
+
+    raise RuntimeError(last_failure)
 
 
 def main() -> int:
@@ -160,23 +225,29 @@ def main() -> int:
 
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
-            while time.monotonic() < deadline:
+            context = browser.new_context(
+                viewport={"width": 1024, "height": 768},
+                device_scale_factor=1,
+                locale="ar-SA",
+                timezone_id="Asia/Riyadh",
+                service_workers="block",
+            )
+            page = context.new_page()
+
+            def record_probe_attempt():
                 report["attempts"] = int(report["attempts"]) + 1
 
-                current_head = fetch_production_head()
-                if current_head != production_head_before:
-                    raise RuntimeError("PRODUCTION_HEAD_CHANGED_DURING_PROBE")
+            try:
+                while time.monotonic() < deadline:
+                    current_head = fetch_production_head()
+                    if current_head != production_head_before:
+                        raise RuntimeError("PRODUCTION_HEAD_CHANGED_DURING_PROBE")
 
-                context = browser.new_context(
-                    viewport={"width": 1024, "height": 768},
-                    device_scale_factor=1,
-                    locale="ar-SA",
-                    timezone_id="Asia/Riyadh",
-                    service_workers="block",
-                )
-                page = context.new_page()
-                try:
-                    payload = read_runtime_probe(page)
+                    payload = read_runtime_probe_until_available(
+                        page,
+                        deadline=deadline,
+                        on_attempt=record_probe_attempt,
+                    )
                     report["runtime_commit"] = str(
                         payload.get("observed_git_commit_sha") or "NOT_PROVEN"
                     ).lower()
@@ -217,20 +288,16 @@ def main() -> int:
 
                     last_failure = "LIVE_RUNTIME_NOT_YET_MATCHING_PRODUCTION"
                     report["last_probe_failure_code"] = last_failure
-                except Exception as exc:
-                    # Record only a fixed phase code or exception type. Page text,
-                    # URLs, response bodies and browser state are never exported.
-                    last_failure = _safe_probe_failure_code(exc)
-                    report["last_probe_failure_code"] = last_failure
-                finally:
-                    context.close()
-
-                time.sleep(RETRY_INTERVAL_SECONDS)
-            else:
-                raise RuntimeError(last_failure)
+                    remaining = max(0.0, deadline - time.monotonic())
+                    if remaining:
+                        time.sleep(min(RETRY_INTERVAL_SECONDS, remaining))
+            finally:
+                context.close()
 
             browser.close()
             browser = None
+            if report["result"] != "PASS_LIVE_RUNTIME_MATCHES_PRODUCTION":
+                raise RuntimeError(str(report["last_probe_failure_code"]))
 
         production_head_after = fetch_production_head()
         report["production_head_after"] = production_head_after
