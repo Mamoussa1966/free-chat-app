@@ -891,6 +891,7 @@ def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_fr
     assert "milestoneCaptureFrame = host.requestAnimationFrame(() => {" in observer
     assert "captureVisibleMilestones(\"OBSERVED_AFTER_OBSERVER\");" in observer
     assert "milestoneObserver = new host.MutationObserver(() => {" in observer
+    assert "captureComposerDomInsertionMilestones();" in observer
     assert "scheduleVisibleMilestoneCapture();" in observer
     assert "milestoneObserver.observe(doc.documentElement, {" in observer
     assert "childList: true" in observer
@@ -898,3 +899,15 @@ def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_fr
     assert "characterData: true" in observer
     assert "host.cancelAnimationFrame(milestoneCaptureFrame);" in observer
     assert "telemetry[field[0]] = \"NOT_OBSERVED\";" in observer
+    assert "composer_panel_dom_inserted_after_navigation_ms" in observer
+    assert "composer_textarea_widget_dom_inserted_after_navigation_ms" in observer
+    assert "composer_native_textarea_dom_inserted_after_navigation_ms" in observer
+    assert "composer_send_button_dom_inserted_after_navigation_ms" in observer
+    assert "new host.PerformanceObserver((list) => {" in observer
+    assert 'longTaskObserver.observe({type: "longtask", buffered: true});' in observer
+    assert "if (telemetry.long_task_entries.length < 128)" in observer
+    assert "long_task_entries_truncated" in observer
+    assert "entry.name" not in observer
+    assert "attribution" not in observer
+    assert "textContent" not in observer
+    assert ".value" not in observer
