@@ -844,6 +844,24 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             for key in derived_telemetry_fields:
                 value = copied_browser_telemetry[key]
                 assert isinstance(value, (int, float)) and value >= 0, (key, value)
+            for derived_key, inserted_key, visible_key in (
+                (
+                    "composer_widget_insert_to_visible_ms",
+                    "composer_textarea_widget_dom_inserted_after_navigation_ms",
+                    "composer_textarea_observed_after_navigation_ms",
+                ),
+                (
+                    "composer_native_insert_to_visible_ms",
+                    "composer_native_textarea_dom_inserted_after_navigation_ms",
+                    "composer_native_textarea_observed_after_navigation_ms",
+                ),
+            ):
+                expected_delta = round(
+                    (copied_browser_telemetry[visible_key] - copied_browser_telemetry[inserted_key]) * 10
+                ) / 10
+                assert copied_browser_telemetry[derived_key] == expected_delta, (
+                    derived_key, expected_delta, copied_browser_telemetry[derived_key]
+                )
             assert "access_token" not in json.dumps(copied_browser_telemetry)
             assert "refresh_token" not in json.dumps(copied_browser_telemetry)
             for expected_line in (
