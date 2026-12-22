@@ -145,15 +145,19 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
         participant_panel,
     )
-    folder_picker = source.index(
-        'with st.expander("📎 إرفاق مجلد كامل (اختياري)", expanded=False):',
-        normal_picker,
-    )
-    composer_panel = source.index('with st.container(key="council-composer-panel"):', folder_picker)
+    composer_panel = source.index('with st.container(key="council-composer-panel"):', normal_picker)
     composer_form = source.index("with st.form(", composer_panel)
+    composer_textarea = source.index("typed_prompt = st.text_area(", composer_form)
+    attachment_picker = source.index(
+        'with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):',
+        composer_textarea,
+    )
+    folder_picker = source.index("folder_files = _render_attachment_picker()", attachment_picker)
+    composer_state = source.index("composer_state = _composer_submission_state(", folder_picker)
+    send_button = source.index("send_clicked = st.form_submit_button(", composer_state)
     composer_record = source.index(
         '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
-        composer_form,
+        send_button,
     )
     advanced_panel = source.index('with st.container(key="council-advanced-panel"):', composer_record)
     advanced_picker = source.index(
@@ -161,8 +165,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         advanced_panel,
     )
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", advanced_picker)
-    assert 'with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):' in source
-    assert participant_panel < normal_picker < folder_picker < composer_panel < composer_form < composer_record < advanced_panel < advanced_picker < voice_rooms
+    assert participant_panel < normal_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < composer_state < send_button < composer_record < advanced_panel < advanced_picker < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
