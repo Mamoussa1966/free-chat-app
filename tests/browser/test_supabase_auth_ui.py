@@ -698,6 +698,19 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                     "OBSERVED_AFTER_OBSERVER",
                 }:
                     raise AssertionError("The browser observer did not capture the visible composer milestone.")
+                for milestone in (
+                    "history_panel_status",
+                    "participant_panel_status",
+                    "advanced_panel_status",
+                    "composer_panel_status",
+                    "composer_textarea_status",
+                    "composer_send_button_status",
+                ):
+                    allowed_statuses = {"PRESENT_AT_OBSERVER_START", "OBSERVED_AFTER_OBSERVER"}
+                    if milestone == "history_panel_status":
+                        allowed_statuses.add("NOT_RENDERED")
+                    if telemetry.get(milestone) not in allowed_statuses:
+                        raise AssertionError(f"The browser observer did not capture {milestone}.")
                 navigation_origin = telemetry.get("navigation_time_origin_epoch_ms")
                 if not isinstance(navigation_origin, (int, float)) or navigation_origin in navigation_origins:
                     raise AssertionError("The three startup samples did not come from independent document navigations.")
