@@ -479,6 +479,37 @@ def test_explicit_login_fallback_is_forwarded_to_combined_browser_component(monk
 
 
 
+
+def test_browser_session_clear_accepts_unavailable_ack_when_storage_is_blocked(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    clear_id = "clear-session-storage-unavailable"
+    st.session_state[auth._PENDING_BROWSER_CLEAR] = True
+    st.session_state[auth._PENDING_BROWSER_CLEAR_ID] = clear_id
+    seen = {}
+
+    def component(**kwargs):
+        seen.update(kwargs)
+        return {
+            "recovery_checked": True,
+            "recovery_payload": None,
+            "browser_session_result": {
+                "status": "unavailable",
+                "clear_id": clear_id,
+            },
+        }
+
+    monkeypatch.setattr(auth, "_RECOVERY_CALLBACK_COMPONENT", component)
+
+    result = auth._render_recovery_callback_component(st)
+
+    assert seen["data"]["clear"] is True
+    assert seen["data"]["clear_id"] == clear_id
+    assert result == (None, True, True, {"status": "unavailable", "clear_id": clear_id})
+    assert auth._PENDING_BROWSER_CLEAR not in st.session_state
+    assert auth._PENDING_BROWSER_CLEAR_ID not in st.session_state
+
+
+
 def test_browser_session_write_requires_exact_encrypted_payload_ack(monkeypatch):
     st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
     expected = "gAAAA-encrypted-current-session"
