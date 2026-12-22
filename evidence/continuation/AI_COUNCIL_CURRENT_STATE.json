@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2026-12-22",
-  "snapshot_version": "2026-12-22.4",
+  "snapshot_version": "2026-12-22.5",
   "purpose": "PR #417 merged at Production SHA d5bcb82e974443a62c68111e55d7d2392a2d1e5d. Runtime diagnostics copy now reads the browser startup observer directly in the same app document. Exact PR and post-merge CI/HOTFIX/phone/voice/Auth/RLS/Preview/Workers checks pass; anonymous live Runtime Identity remains in progress. No quantified performance gain is claimed pending a fresh owner-authenticated browser report on the exact merge SHA.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -2767,8 +2767,8 @@
     "evidence_sha256": "81473468e97debb9f51c0c80eec31d024f86dd5798dc20f5f919021c36c7c07b",
     "repeat_policy": "Do not request these exact-SHA fields again. Revalidate only after Production advances or a concrete Runtime regression."
   },
-  "baseline_update_commit": "18907608c2899993cde13019d0348a0a49be9bf1",
-  "continuity_protocol_update_commit": "18907608c2899993cde13019d0348a0a49be9bf1",
+  "baseline_update_commit": "7133dc71f4c33ebac4eabb051aedb9d7c7d7d947",
+  "continuity_protocol_update_commit": "7133dc71f4c33ebac4eabb051aedb9d7c7d7d947",
   "phase6": {
     "status": "MERGED_PRODUCTION_EXACT_HEAD_AND_POSTMERGE_CHECKS_PASS",
     "pr": 180,
@@ -3530,7 +3530,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7930823807,
+  "latest_issue_comment_id": 7931475974,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5092,7 +5092,7 @@
     "no_paid_operations": true,
     "production_secrets_billing_permissions_or_data_mutated": false
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7930823807",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7931475974",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5872,7 +5872,7 @@
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
   "latest_baseline_blob_sha_after_sync": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72",
-  "production_mutation_scope": "Owner-authorized squash merge of PR #417 only; no Production data/config/account/secret/billing/permission change.",
+  "production_mutation_scope": "Owner-authorized squash merges PR #416 and PR #417 only; no Production data/config/account/secret/billing/permission changes.",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
     "result": "PR133_AND_POSTMERGE_PRODUCTION_CHECKS_SUCCESS; LIVE_PREFLIGHT_GEMINI_ELIGIBILITY_OWNER_CONFIRMED; HOSTED_RUNTIME_SHA_NOT_INCLUDED",
@@ -6070,7 +6070,7 @@
       "issue_comment_id": 7705272404
     }
   },
-  "latest_issue_comment_before_snapshot": 7814083931,
+  "latest_issue_comment_before_snapshot": 7931475974,
   "android_v1_0_26_pr291_20261214": {
     "key": "android_stale_main_ui_pr291_v1_0_26_20261214",
     "status": "PR291_MERGED_V1_0_26_RELEASED_ANDROID15_INPLACE_UPGRADE_PASS_API23_PASS_API29_HARNESS_TIMEOUT_OPEN_PHYSICAL_HANDSET_CONFIRMATION_PENDING",
@@ -6973,8 +6973,8 @@
       "no_repeat_needed": true
     }
   },
-  "latest_issue_79_comment_before_snapshot": 7930823807,
-  "latest_evidence_sync_commit": "18907608c2899993cde13019d0348a0a49be9bf1",
+  "latest_issue_79_comment_before_snapshot": 7931475974,
+  "latest_evidence_sync_commit": "7133dc71f4c33ebac4eabb051aedb9d7c7d7d947",
   "latest_governance_issue_comment_id": 7921050862,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7921050862",
   "weekly_roadmap_report": {
@@ -7534,7 +7534,7 @@
     "runtime_identity_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7796027357",
     "runtime_identity_report_sha256": "c8c097f2c8ac8102fc33d3df2e9b47166bd1ef371efcb45a18dda706d9fcc5be"
   },
-  "latest_baseline_update_commit": "a0cea55da5bb8f0ea79a239fb25390f19b7f3bf1",
+  "latest_baseline_update_commit": "7133dc71f4c33ebac4eabb051aedb9d7c7d7d947",
   "last_evidence_verification": {
     "production_branch": "gitops-v0.4-final",
     "production_head": "2b63712a69c53698ebe60d42a1e66ffbf6042e58",
@@ -9882,7 +9882,7 @@
     "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7815844970",
     "continuity_protocol_commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e"
   },
-  "latest_continuity_protocol_update_commit": "c72a8fdad9cb28d74b4661cc6d4fef1deacdf11e",
+  "latest_continuity_protocol_update_commit": "7133dc71f4c33ebac4eabb051aedb9d7c7d7d947",
   "latest_continuity_protocol_blob_sha": "1dd92277aef0ccc2268164ee89cbb9ff05701885",
   "runtime_identity_after_pr329_20261217": {
     "status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_AND_COMPLETE_SOURCE_BUNDLE",
@@ -10463,7 +10463,7 @@
   "baseline_pr353_issue_sync_commit": "a0cea55da5bb8f0ea79a239fb25390f19b7f3bf1",
   "latest_baseline_blob_sha_after_pr353_issue_sync": "563f8ac34c219cbde71d7560677b46b07ffede6a",
   "latest_protocol_update_commit": "1d0614f31c88b72eff4d61cf4dff309614472ac6",
-  "latest_checkpoint": "PR #417 merged at Production SHA d5bcb82e974443a62c68111e55d7d2392a2d1e5d; exact PR and production code checks pass; live Runtime Identity remains in progress; copy handoff fixed for next authenticated report.",
+  "latest_checkpoint": "PR #417 merged at Production SHA d5bcb82e974443a62c68111e55d7d2392a2d1e5d; exact PR and Production CI/HOTFIX/Mobile/Voice/Supabase Preview/Workers checks pass; live Runtime Identity is still in progress; authenticated browser telemetry copy report on exact merge SHA remains the next evidence.",
   "latest_merged_relevant_pr": 417,
   "latest_production_head": "d5bcb82e974443a62c68111e55d7d2392a2d1e5d",
   "latest_pr_number": 417,
@@ -11521,7 +11521,7 @@
   },
   "latest_checkpoint_date": "2026-12-22",
   "updatedBy": "ChatGPT engineering continuation 2026-12-22",
-  "latest_current_state_sync_parent_commit": "18907608c2899993cde13019d0348a0a49be9bf1",
+  "latest_current_state_sync_parent_commit": "7133dc71f4c33ebac4eabb051aedb9d7c7d7d947",
   "pr417_same_document_browser_telemetry_20261222": {
     "pr": 417,
     "status": "CLOSED_MERGED",
