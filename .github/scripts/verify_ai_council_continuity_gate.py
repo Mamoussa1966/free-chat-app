@@ -12,6 +12,8 @@ from typing import Any
 
 MARKER = "<!-- AI_COUNCIL_CONTINUITY_GATE:v1 -->"
 TARGET_BASE = "gitops-v0.4-final"
+PINNED_BASELINE_COMMIT = "0d636f59ba8a79bbe011a4d68d4ba733fda3c646"
+PINNED_BASELINE_BLOB = "0c2958a4c6886a5a169c68c131cd087067b50284"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 FIELD_LABELS = (
     "Acceptance Baseline commit SHA",
