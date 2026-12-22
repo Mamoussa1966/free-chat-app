@@ -310,6 +310,7 @@ def main() -> int:
         report["result"] = "FAIL"
         report["failure_type"] = type(exc).__name__
         report["failure_code"] = _safe_probe_failure_code(exc)
+        report["last_probe_failure_code"] = report["failure_code"]
     finally:
         if browser is not None:
             try:
