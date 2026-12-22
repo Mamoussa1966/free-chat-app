@@ -856,3 +856,28 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
     assert [chat["conversation_id"] for chat in fake_streamlit.session_state["chats"]] == conversation_ids
     assert fake_streamlit.session_state["active_chat_id"] == conversation_ids[0]
     assert fake_streamlit.session_state["_supabase_history_loaded_subject"] == owner.subject
+
+
+def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_frame():
+    """The diagnostic observer must not rescan the room for every DOM mutation batch."""
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    observer_start = source.index("const captureVisibleMilestones = (observedStatus) => {")
+    observer_end = source.index(
+        "if (telemetry.first_contentful_paint_ms === null && host.PerformanceObserver)",
+        observer_start,
+    )
+    observer = source[observer_start:observer_end]
+
+    assert "let milestoneCaptureFrame = null;" in observer
+    assert "const scheduleVisibleMilestoneCapture = () => {" in observer
+    assert "if (milestoneCaptureFrame !== null) return;" in observer
+    assert "milestoneCaptureFrame = host.requestAnimationFrame(() => {" in observer
+    assert "captureVisibleMilestones(\"OBSERVED_AFTER_OBSERVER\");" in observer
+    assert "milestoneObserver = new host.MutationObserver(() => {" in observer
+    assert "scheduleVisibleMilestoneCapture();" in observer
+    assert "milestoneObserver.observe(doc.documentElement, {" in observer
+    assert "childList: true" in observer
+    assert "subtree: true" in observer
+    assert "characterData: true" in observer
+    assert "host.cancelAnimationFrame(milestoneCaptureFrame);" in observer
+    assert "telemetry[field[0]] = \"NOT_OBSERVED\";" in observer
