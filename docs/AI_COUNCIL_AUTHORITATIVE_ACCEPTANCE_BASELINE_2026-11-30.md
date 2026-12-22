@@ -14468,3 +14468,61 @@ The next and only owner evidence is one authenticated, read-only Runtime Identit
 Strict $0. No AI provider API calls, paid operations, Production data/Auth/RLS/schema mutations, secrets, billing, permissions, Cloudflare account/Worker or hosting changes. Canonical Message→Request→Round and all security gates remain unchanged.
 
 Detailed report: `evidence/continuation/20261222-pr420-auth-metadata-only-persistence-rerun-optimization.md`.
+
+
+---
+
+## 2026-12-22 — PR #421 merged: compress only the Streamlit web render of the unchanged Council brand PNG
+
+PR [#421](https://github.com/Mamoussa1966/free-chat-app/pull/421) was reviewed and squash-merged after all required exact-head checks passed.
+
+- Exact tested PR source head: `4d8a7835691d30acc162211f4674a981c66c3259`.
+- Exact base / previous Production HEAD: `f99361d2c3a1e30bb9ba96af5423d8474d0e1beb`.
+- Production squash merge SHA / directly verified protected `gitops-v0.4-final` HEAD: **`4d1ee2b3aa7950ac06070cf839e48ff8bcc9388c`**.
+- Exactly four files: `main.py`, `tests/browser/test_mobile_acceptance.py`, `tests/test_council_mobile_ux.py`, `tests/test_streamlit_app_icon.py`.
+
+### Change and asset preservation
+
+The main room brand artwork is rendered before the first title/composer. Its canonical PNG is 1536×1024 RGB and 1,756,858 bytes. It is shared by the Streamlit page icon, Android icon generation/build, share-page artwork and release-source assets.
+
+PR #421 changes only the Streamlit room display to `st.image(council_logo_path, width="stretch", output_format="JPEG")`. The exact pinned Streamlit 1.66.1 conversion source was inspected: a PNG is reformatted to JPEG quality 90, with the normal maximum-content-width resize boundary (1460 px). No new binary, remote image host, CDN, library, alternate logo, crop, or source asset was added.
+
+The unchanged canonical PNG blob at Production merge SHA is **`9dfd4cbcbe09d4077c048dd9443fc9142d2803fe`**, exactly matching the predecessor blob; size remains 1,756,858 bytes. `app.py` still uses `page_icon="ai_council_brand.png"`. Android/share/favicon/brand artwork are unchanged.
+
+A local reproduction of the pinned Streamlit conversion produced a 1460×973 JPEG of 232,054 bytes from the 1,756,858-byte source PNG (~86.8% smaller). The exact PR-head phone browser acceptance separately fetched the actual emitted Streamlit media URL and asserted HTTP success, `image/jpeg`, JPEG magic bytes, and an actual response smaller than 25% of the canonical PNG size. The exact browser response byte count is not exported in CI logs; 232,054 bytes is recorded as the local reproduction, not as an observed Production HTTP byte count.
+
+### Exact PR-head validation — all required checks SUCCESS
+
+On exact source head `4d8a7835691d30acc162211f4674a981c66c3259`:
+- AI Council CI #50953657796: **1,598 passed / 3 skipped**, HOTFIX123 and Production Core PASS, candidate SHA-256 `addea93470bc366b89f463f2e2e788270f3764169012a50d57c98309eeaa911f`, sidecar and full ZIP roundtrip PASS.
+- Feature-branch push CI #50953623985: SUCCESS.
+- Mobile #50953657709: SUCCESS, **2 passed**, including the real JPEG media HTTP/MIME/body-size assertion and existing brand/mobile layout checks.
+- Auth browser login/encrypted restore/account switch #50953657709: SUCCESS, **2 passed**.
+- Voice #50953657667: SUCCESS, **2 passed**.
+- Supabase local migration/PostgreSQL two-owner RLS #50953657710: SUCCESS; migrations applied, SQL result PASS, isolated local Supabase stack stopped.
+- Public Streamlit shell #50953657909: SUCCESS; the anonymous deployed-SHA subcheck was skipped on the PR event, as expected.
+- No PR review threads, comments, or changes-requested reviews.
+
+### Exact Production post-merge checks — SUCCESS
+
+Production `gitops-v0.4-final` is directly re-read and compares **IDENTICAL** to merge SHA `4d1ee2b3aa7950ac06070cf839e48ff8bcc9388c` (ahead 0 / behind 0).
+
+- AI Council CI #50954425376: SUCCESS, **1,598 passed / 3 skipped**, HOTFIX123 + Production Core PASS, candidate SHA-256 `354df533fe1f76ae17b60da59fff32907054fcdc4068005400260265a4f67684`, sidecar and full ZIP roundtrip PASS.
+- HOTFIX164.15 #50954425284: SUCCESS, **1,598 passed / 3 skipped**, frozen provider/version contract PASS. Conditional publication child #157302215749 remains SKIPPED by the existing strict final-closure evidence gate; no bypass occurred.
+- HOTFIX164.16 #50954425296: SUCCESS, **1,598 passed / 3 skipped**, release ZIP roundtrip PASS.
+- HOTFIX164.17 #50954425325: SUCCESS, **1,598 passed / 3 skipped**, Production Core/version identity PASS.
+- Mobile #50954425249: SUCCESS, **2 passed**.
+- Voice #50954425252: SUCCESS, **2 passed**.
+- Auth browser and public shell post-push subjobs were skipped by existing push-event conditions; exact PR-head Auth/browser and public-shell acceptance passed before merge.
+
+### Runtime and speed status
+
+The predecessor authenticated report for exact SHA `f99361d...` measured FCP 2,564 ms, app-shell revision marker 3,466.4 ms, room title 7,258.7 ms and composer visible 7,851.7 ms. Compared with the earlier `2373fc5d...` sample (3,184 / 4,002 / 10,073.1 / 11,371.9 ms), this was a clear sample-to-sample improvement that was already present before PR #421. These values do not measure PR #421's JPEG transfer specifically and are not a controlled benchmark.
+
+The automatic post-merge Runtime Identity workflow #50954425302 / job #157301537651 remained **IN_PROGRESS** at the wait-for-deployment/live Git SHA and source-bundle step at the last check. Its public-shell child #157301539956 was SKIPPED on the push event. Therefore the hosted Streamlit process identity for `4d1ee2b...` is not yet claimed PASS.
+
+One new owner-authenticated, read-only Runtime Identity → Copy report is required after the signed-in app serves exact SHA `4d1ee2b3aa7950ac06070cf839e48ff8bcc9388c`. Require `git_rev_parse_HEAD`, HOTFIX123 PASS, Runtime Match, complete source bundle/Public Probe, positive script count and browser FCP/shell/title/composer timings. No prompt, Send, provider request, credentials/secrets, manual reboot or repeated anonymous probe. The `f99361d...` predecessor report is already received and must not be requested again.
+
+Strict $0. No AI provider API calls, paid operations, Production data/Auth/RLS/schema changes, secrets, billing, permissions, Cloudflare/Worker/traffic or hosting mutations. Canonical Message→Request→Round and all release/security gates remain intact.
+
+Detailed report: `evidence/continuation/20261222-pr421-web-brand-image-transfer-jpeg-optimization.md`.
