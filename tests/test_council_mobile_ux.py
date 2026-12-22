@@ -186,6 +186,7 @@ def test_primary_room_optional_controls_use_lazy_expanders_and_preserve_widget_s
     assert 'if st.session_state.get("_council_main_room_advanced_controls_mounted"):' in advanced
     assert "with advanced_expander:" in advanced
     assert "folder_files = _render_attachment_picker()" in advanced
+    assert 'key=f"council_require_two_providers_{selection_nonce}"' in advanced
     assert 'key=f"council_chairman_enabled_{selection_nonce}"' in advanced
 
     assert participant_start < advanced_start < composer_start
