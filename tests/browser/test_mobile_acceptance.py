@@ -329,6 +329,22 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "PRESENT_AT_OBSERVER_START",
                 "OBSERVED_AFTER_OBSERVER",
             }, browser_telemetry
+            history_timeline_is_visible = page.evaluate(
+                """() => {
+                    const timeline = document.querySelector(
+                        ".st-key-council-history-panel [data-testid='stExpander']"
+                    );
+                    return !!timeline && timeline.getClientRects().length > 0;
+                }"""
+            )
+            if history_timeline_is_visible:
+                assert browser_telemetry["history_panel_status"] in {
+                    "PRESENT_AT_OBSERVER_START",
+                    "OBSERVED_AFTER_OBSERVER",
+                }, browser_telemetry
+            else:
+                assert browser_telemetry["history_panel_status"] == "NOT_RENDERED", browser_telemetry
+
             for milestone in (
                 "history_panel_status",
                 "participant_panel_status",
