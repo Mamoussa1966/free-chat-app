@@ -7412,6 +7412,9 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, s
     )
 
     latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)
+    conversation_messages = chat.get("messages")
+    if not isinstance(conversation_messages, list):
+        conversation_messages = []
     active_seats = []
     for seat in get_seats():
         if latest_selected_keys is not None:
@@ -7423,7 +7426,7 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, s
                 isinstance(message, dict)
                 and message.get("seat") == seat.name
                 and str(message.get("request_id") or "").strip() == str(latest_request_id or "")
-                for message in (chat.get("messages") if isinstance(chat.get("messages"), list) else [])
+                for message in conversation_messages
             )
             has_latest_result = (
                 _latest_seat_execution_result(chat, seat.key, request_id=latest_request_id) is not None
