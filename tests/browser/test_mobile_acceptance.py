@@ -167,6 +167,28 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             brand.wait_for(state="visible", timeout=45_000)
             brand_mark = brand.locator("img").first
             brand_mark.wait_for(state="visible", timeout=10_000)
+            # Verify the actual browser media response, not just the source contract.
+            logo_src = brand_mark.get_attribute("src")
+            assert logo_src, "Council brand image has no browser media URL."
+            logo_response = page.request.get(logo_src, timeout=10_000)
+            assert logo_response.ok, {
+                "status": logo_response.status,
+                "url": logo_src,
+            }
+            logo_content_type = str(logo_response.headers.get("content-type") or "").lower()
+            logo_response_bytes = logo_response.body()
+            assert "image/jpeg" in logo_content_type, {
+                "content_type": logo_content_type,
+            }
+            assert 0 < len(logo_response_bytes) < 400_000, {
+                "content_type": logo_content_type,
+                "bytes": len(logo_response_bytes),
+            }
+            assert logo_response_bytes[:3] == bytes((0xFF, 0xD8, 0xFF)), "Brand media is not a JPEG stream."
+            print(
+                "COUNCIL_BRAND_WEB_MEDIA=PASS "
+                f"bytes={len(logo_response_bytes)} content_type={logo_content_type}"
+            )
             mark_box = brand_mark.bounding_box()
             assert mark_box, "Approved full-width Council artwork has no visible box."
             artwork_metrics = brand_mark.evaluate(
