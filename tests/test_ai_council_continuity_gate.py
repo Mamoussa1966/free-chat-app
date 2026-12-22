@@ -32,7 +32,7 @@ def valid_event():
     return {
         "pull_request": {
             "body": body,
-            "base": {"ref": "gitops-v0.4-final"},
+            "base": {"ref": "gitops-v0.4-final", "sha": production},
             "head": {"sha": pr_head},
         }
     }
@@ -55,6 +55,22 @@ def test_mismatched_pr_head_fails_closed():
     event["pull_request"]["head"]["sha"] = "a" * 40
     errors = MODULE.validate_event(event)
     assert any("does not match" in error for error in errors)
+
+
+def test_wrong_pinned_baseline_fails_closed():
+    event = valid_event()
+    event["pull_request"]["body"] = event["pull_request"]["body"].replace(
+        "0d636f59ba8a79bbe011a4d68d4ba733fda3c646", "1" * 40
+    )
+    errors = MODULE.validate_event(event)
+    assert any("owner-pinned baseline" in error for error in errors)
+
+
+def test_recorded_production_head_must_match_event_base_sha():
+    event = valid_event()
+    event["pull_request"]["base"]["sha"] = "a" * 40
+    errors = MODULE.validate_event(event)
+    assert any("current PR base SHA" in error for error in errors)
 
 
 def test_non_production_pr_is_not_in_this_gate_scope():
