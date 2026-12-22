@@ -424,21 +424,26 @@ def test_browser_session_clear_accepts_only_matching_v2_ack(monkeypatch):
     st.session_state[auth._PENDING_BROWSER_CLEAR] = True
     st.session_state[auth._PENDING_BROWSER_CLEAR_ID] = clear_id
 
-    monkeypatch.setattr(
-        auth,
-        "_RECOVERY_CALLBACK_COMPONENT",
-        lambda **_kwargs: {
+    seen = {}
+
+    def component(**kwargs):
+        seen.update(kwargs)
+        return {
             "recovery_checked": True,
             "recovery_payload": None,
             "browser_session_result": {
                 "status": "empty",
                 "clear_id": clear_id,
             },
-        },
-    )
+        }
+
+    monkeypatch.setattr(auth, "_RECOVERY_CALLBACK_COMPONENT", component)
 
     result = auth._render_recovery_callback_component(st)
 
+    assert seen["data"]["clear"] is True
+    assert seen["data"]["clear_id"] == clear_id
+    assert seen["data"]["persisted_payload"] == ""
     assert result == (None, True, True, {"status": "empty", "clear_id": clear_id})
     assert auth._PENDING_BROWSER_CLEAR not in st.session_state
     assert auth._PENDING_BROWSER_CLEAR_ID not in st.session_state
