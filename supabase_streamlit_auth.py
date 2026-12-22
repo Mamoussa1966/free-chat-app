@@ -47,7 +47,7 @@ _RECOVERY_CONFIRM_WIDGET_KEY = "supabase_recovery_confirm_password"
 GITHUB_LINK_PENDING_KEY = "_supabase_pending_github_identity_link"
 GITHUB_LINK_SUCCESS_NOTICE_KEY = "_supabase_github_identity_link_success"
 GITHUB_LINK_CALLBACK_READY_KEY = "_supabase_github_identity_link_callback_ready"
-_GITHUB_LINK_CALLBACK_COMPONENT_KEY = "_supabase_github_identity_link_callback"
+_GITHUB_LINK_CALLBACK_CHECKED_KEY = "_supabase_github_identity_link_callback_checked"
 _GITHUB_LINK_CALLBACK_PENDING_KEY = "_supabase_github_identity_link_callback_pending"
 _AUTH_CAPTCHA_RESET_GENERATION_KEY = "_supabase_auth_captcha_generation"
 _AUTH_CAPTCHA_COMPONENT_KEY = "_supabase_auth_captcha"
@@ -58,6 +58,8 @@ export default function(component) {
   const { setStateValue, setTriggerValue, data = {} } = component;
   let captured = false;
   let initializationReported = false;
+  let githubCallbackCaptured = false;
+  let githubCallbackInspected = false;
   const bridgeState = window.__aiCouncilAuthSessionBridgeState || { lastClearId: "" };
   window.__aiCouncilAuthSessionBridgeState = bridgeState;
 
@@ -128,6 +130,79 @@ export default function(component) {
         clear_id: clearRequested ? clearId : (bridgeState.lastClearId || "")
       });
     }
+  }
+
+  function inspectGithubLinkCallback() {
+    const search = new URLSearchParams(String(window.location.search || "").replace(/^\\?/, ""));
+    const hashText = String(window.location.hash || "");
+    const hash = new URLSearchParams(hashText.replace(/^#/, ""));
+    const isRecovery =
+      hash.get("type") === "recovery" ||
+      search.get("type") === "recovery";
+
+    // Password recovery owns recovery URLs. Never reinterpret its parameters
+    // as a GitHub OAuth callback.
+    if (isRecovery) {
+      if (!githubCallbackInspected) {
+        githubCallbackInspected = true;
+        setStateValue("github_link_checked", true);
+      }
+      return;
+    }
+
+    const code = search.get("code") || hash.get("code") || "";
+    const error = search.get("error") || hash.get("error") || "";
+    if (!code && !error) {
+      if (!githubCallbackInspected) {
+        githubCallbackInspected = true;
+        setStateValue("github_link_checked", true);
+      }
+      return;
+    }
+    if (githubCallbackCaptured) return;
+    githubCallbackCaptured = true;
+
+    // Scrub one-time authorization values before sending the callback to Python.
+    let scrubbed = false;
+    try {
+      const safeUrl = new URL(window.location.href);
+      ["code", "error", "error_description", "error_code", "state"].forEach(
+        (name) => safeUrl.searchParams.delete(name)
+      );
+      safeUrl.hash = "";
+      window.history.replaceState(
+        window.history.state,
+        document.title,
+        safeUrl.pathname + safeUrl.search
+      );
+      scrubbed = true;
+    } catch (_error) {
+      // Fail closed: never forward the OAuth code if the URL cannot be scrubbed.
+    }
+
+    if (!githubCallbackInspected) {
+      githubCallbackInspected = true;
+      setStateValue("github_link_checked", true);
+    }
+    if (!scrubbed) {
+      setTriggerValue("github_link_callback", {
+        status: "invalid_callback",
+        error: "url_scrub_failed"
+      });
+      return;
+    }
+    if (!code || code.length > 4096) {
+      setTriggerValue("github_link_callback", {
+        status: "invalid_callback",
+        error: error ? "oauth_denied" : "missing_code"
+      });
+      return;
+    }
+    setTriggerValue("github_link_callback", {
+      status: "callback",
+      auth_code: code,
+      error: error || ""
+    });
   }
 
   function captureRecoveryCallback() {
@@ -202,11 +277,18 @@ export default function(component) {
     });
   }
 
+  // Inspect OAuth callbacks in this same V2 component, but let password
+  // recovery take precedence and finish URL inspection before session restore.
+  inspectGithubLinkCallback();
   captureRecoveryCallback();
+  window.addEventListener("hashchange", inspectGithubLinkCallback);
+  window.addEventListener("popstate", inspectGithubLinkCallback);
   window.addEventListener("hashchange", captureRecoveryCallback);
   window.addEventListener("popstate", captureRecoveryCallback);
 
   return () => {
+    window.removeEventListener("hashchange", inspectGithubLinkCallback);
+    window.removeEventListener("popstate", inspectGithubLinkCallback);
     window.removeEventListener("hashchange", captureRecoveryCallback);
     window.removeEventListener("popstate", captureRecoveryCallback);
   };
@@ -217,87 +299,6 @@ _RECOVERY_CALLBACK_COMPONENT = declare_component_v2(
     html="<span aria-hidden='true'></span>",
     css="span { display: none !important; }",
     js=_RECOVERY_CALLBACK_COMPONENT_JS,
-)
-
-_GITHUB_LINK_CALLBACK_COMPONENT_JS = r"""
-export default function({ setStateValue, setTriggerValue }) {
-  let captured = false;
-  let inspected = false;
-
-  function inspectCallback() {
-    const search = new URLSearchParams(String(window.location.search || "").replace(/^\?/, ""));
-    const hashText = String(window.location.hash || "");
-    const hash = new URLSearchParams(hashText.replace(/^#/, ""));
-    const code = search.get("code") || hash.get("code") || "";
-    const error = search.get("error") || hash.get("error") || "";
-
-    if (!code && !error) {
-      if (!inspected) {
-        inspected = true;
-        setStateValue("github_link_checked", true);
-      }
-      return;
-    }
-    if (captured) return;
-    captured = true;
-
-    // Scrub one-time authorization values before sending the callback to Python.
-    let scrubbed = false;
-    try {
-      const safeUrl = new URL(window.location.href);
-      ["code", "error", "error_description", "error_code", "state"].forEach(
-        (name) => safeUrl.searchParams.delete(name)
-      );
-      safeUrl.hash = "";
-      window.history.replaceState(
-        window.history.state,
-        document.title,
-        safeUrl.pathname + safeUrl.search
-      );
-      scrubbed = true;
-    } catch (_error) {
-      // Fail closed: never forward the OAuth code if the URL cannot be scrubbed.
-    }
-
-    if (!inspected) {
-      inspected = true;
-      setStateValue("github_link_checked", true);
-    }
-    if (!scrubbed) {
-      setTriggerValue("github_link_callback", {
-        status: "invalid_callback",
-        error: "url_scrub_failed"
-      });
-      return;
-    }
-    if (!code || code.length > 4096) {
-      setTriggerValue("github_link_callback", {
-        status: "invalid_callback",
-        error: error ? "oauth_denied" : "missing_code"
-      });
-      return;
-    }
-    setTriggerValue("github_link_callback", {
-      status: "callback",
-      auth_code: code,
-      error: error || ""
-    });
-  }
-
-  inspectCallback();
-  window.addEventListener("popstate", inspectCallback);
-  window.addEventListener("hashchange", inspectCallback);
-  return () => {
-    window.removeEventListener("popstate", inspectCallback);
-    window.removeEventListener("hashchange", inspectCallback);
-  };
-}
-""";
-_GITHUB_LINK_CALLBACK_COMPONENT = declare_component_v2(
-    "ai_council_supabase_github_link_callback_v2",
-    html="<span aria-hidden='true'></span>",
-    css="span { display: none !important; }",
-    js=_GITHUB_LINK_CALLBACK_COMPONENT_JS,
 )
 
 _AUTH_CAPTCHA_COMPONENT_JS = r"""
@@ -642,10 +643,14 @@ def _render_recovery_callback_component(
             default={
                 "recovery_checked": False,
                 "browser_session_result": None,
+                "github_link_checked": False,
+                "github_link_callback": None,
             },
             on_recovery_checked_change=lambda: None,
             on_recovery_payload_change=lambda: None,
             on_browser_session_result_change=lambda: None,
+            on_github_link_checked_change=lambda: None,
+            on_github_link_callback_change=lambda: None,
             key=_AUTH_BROWSER_BRIDGE_COMPONENT_KEY,
         )
     except Exception:
@@ -658,12 +663,21 @@ def _render_recovery_callback_component(
     payload = getattr(result, "recovery_payload", None)
     checked = getattr(result, "recovery_checked", False)
     browser_result = getattr(result, "browser_session_result", None)
+    github_link_payload = getattr(result, "github_link_callback", None)
+    github_link_checked = getattr(result, "github_link_checked", False)
     if isinstance(result, dict):
         if not isinstance(payload, dict):
             payload = result.get("recovery_payload")
         checked = result.get("recovery_checked", checked)
         if not isinstance(browser_result, dict):
             browser_result = result.get("browser_session_result")
+        if not isinstance(github_link_payload, dict):
+            github_link_payload = result.get("github_link_callback")
+        github_link_checked = result.get("github_link_checked", github_link_checked)
+
+    if isinstance(github_link_payload, dict):
+        state[_GITHUB_LINK_CALLBACK_PENDING_KEY] = github_link_payload
+    state[_GITHUB_LINK_CALLBACK_CHECKED_KEY] = github_link_checked is True
 
     if not isinstance(payload, dict):
         payload = None
@@ -708,28 +722,10 @@ def _render_recovery_callback_component(
 
 
 def _render_github_link_callback_component(st: Any) -> tuple[dict[str, Any] | None, bool, bool]:
-    """Capture and immediately scrub the one-time Supabase PKCE callback code."""
-    try:
-        result = _GITHUB_LINK_CALLBACK_COMPONENT(
-            on_github_link_checked_change=lambda: None,
-            on_github_link_callback_change=lambda: None,
-            key=_GITHUB_LINK_CALLBACK_COMPONENT_KEY,
-        )
-    except Exception:
-        st.session_state[_AUTH_NOTICE_KEY] = (
-            "تعذّر تشغيل مستقبِل عودة ربط GitHub. أعد تحميل التطبيق."
-        )
-        return None, False, False
-
-    payload = getattr(result, "github_link_callback", None)
-    checked = getattr(result, "github_link_checked", False)
-    if isinstance(result, dict):
-        if not isinstance(payload, dict):
-            payload = result.get("github_link_callback")
-        checked = result.get("github_link_checked", checked)
-    return payload if isinstance(payload, dict) else None, bool(checked), True
-
-
+    """Read GitHub callback state already captured by the recovery/session V2 component."""
+    payload = st.session_state.get(_GITHUB_LINK_CALLBACK_PENDING_KEY)
+    checked = st.session_state.get(_GITHUB_LINK_CALLBACK_CHECKED_KEY) is True
+    return payload if isinstance(payload, dict) else None, checked, True
 def _normalize_auth_captcha_status(value: Any) -> str:
     """Accept only known component statuses and sanitized numeric Cloudflare codes."""
     raw = str(value or "loading")
