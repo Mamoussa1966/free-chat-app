@@ -8600,7 +8600,10 @@ def _render_main_room_shell() -> None:
 
     council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")
     with st.container(key="council-brand"):
-        st.image(council_logo_path, width="stretch")
+        # The original PNG remains the canonical Android/share/app-icon asset.
+        # Streamlit 1.66.1 converts this web-only render to JPEG (quality 90),
+        # avoiding transfer of the 1.7 MB source PNG on every initial room load.
+        st.image(council_logo_path, width="stretch", output_format="JPEG")
         st.markdown(
             (
                 f'<div class="council-version-badge" role="note" '
