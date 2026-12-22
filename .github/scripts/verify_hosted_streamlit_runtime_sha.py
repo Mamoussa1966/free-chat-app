@@ -12,7 +12,6 @@ import re
 import time
 from urllib.request import Request, urlopen
 
-from playwright.sync_api import sync_playwright
 
 APP_URL = "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
 PROBE_URL = APP_URL + "?runtime_probe=1"
@@ -28,6 +27,39 @@ MAIN_ROOM_UI_REVISION = "council-main-room-v4-20261216"
 RUNTIME_SOURCE = "git_rev_parse_HEAD"
 DEPLOYMENT_WAIT_SECONDS = 540
 RETRY_INTERVAL_SECONDS = 15
+
+
+PROBE_TIMEOUT_CODES = frozenset({
+    "RUNTIME_PROBE_NAVIGATION_TIMEOUT",
+    "RUNTIME_PROBE_SCHEMA_TIMEOUT",
+    "RUNTIME_PROBE_CODE_BLOCK_TIMEOUT",
+    "RUNTIME_PROBE_JSON_INVALID",
+    "RUNTIME_PROBE_PAYLOAD_INVALID",
+    "RUNTIME_PROBE_NOT_YET_AVAILABLE",
+    "LIVE_RUNTIME_NOT_YET_MATCHING_PRODUCTION",
+    "PRODUCTION_BRANCH_SHA_UNAVAILABLE",
+    "STREAMLIT_HEALTH_NOT_OK",
+    "PRODUCTION_HEAD_CHANGED_DURING_PROBE",
+    "LIVE_RUNTIME_SHA_DOES_NOT_MATCH_PRODUCTION_HEAD",
+})
+
+
+def _safe_probe_failure_code(exc: Exception) -> str:
+    """Expose only fixed, non-sensitive failure identifiers in CI evidence."""
+    detail = str(exc)
+    if type(exc).__name__ == "RuntimeError" and detail in PROBE_TIMEOUT_CODES:
+        return detail
+    return type(exc).__name__
+
+
+def _run_probe_step(operation, timeout_code: str):
+    """Map a Playwright timeout to a safe, phase-specific diagnostic code."""
+    try:
+        return operation()
+    except Exception as exc:
+        if type(exc).__name__ == "TimeoutError":
+            raise RuntimeError(timeout_code) from None
+        raise
 
 
 def utc_now() -> str:
@@ -67,12 +99,24 @@ def fetch_health() -> dict[str, object]:
 
 
 def read_runtime_probe(page) -> dict:
-    page.goto(PROBE_URL, wait_until="domcontentloaded", timeout=30_000)
-    page.get_by_text(PROBE_SCHEMA, exact=False).wait_for(
-        state="visible", timeout=12_000
+    _run_probe_step(
+        lambda: page.goto(PROBE_URL, wait_until="domcontentloaded", timeout=30_000),
+        "RUNTIME_PROBE_NAVIGATION_TIMEOUT",
     )
-    code = page.locator("pre").last.inner_text(timeout=5_000)
-    payload = json.loads(code)
+    _run_probe_step(
+        lambda: page.get_by_text(PROBE_SCHEMA, exact=False).wait_for(
+            state="visible", timeout=12_000
+        ),
+        "RUNTIME_PROBE_SCHEMA_TIMEOUT",
+    )
+    code = _run_probe_step(
+        lambda: page.locator("pre").last.inner_text(timeout=5_000),
+        "RUNTIME_PROBE_CODE_BLOCK_TIMEOUT",
+    )
+    try:
+        payload = json.loads(code)
+    except (json.JSONDecodeError, TypeError):
+        raise RuntimeError("RUNTIME_PROBE_JSON_INVALID") from None
     if not isinstance(payload, dict):
         raise RuntimeError("RUNTIME_PROBE_PAYLOAD_INVALID")
     return payload
@@ -111,6 +155,9 @@ def main() -> int:
 
         deadline = time.monotonic() + DEPLOYMENT_WAIT_SECONDS
         last_failure = "RUNTIME_PROBE_NOT_YET_AVAILABLE"
+        report["last_probe_failure_code"] = last_failure
+        from playwright.sync_api import sync_playwright
+
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
             while time.monotonic() < deadline:
@@ -170,9 +217,10 @@ def main() -> int:
 
                     last_failure = "LIVE_RUNTIME_NOT_YET_MATCHING_PRODUCTION"
                 except Exception as exc:
-                    # Record only the exception type; page text, URLs and
-                    # response bodies are deliberately excluded from evidence.
-                    last_failure = type(exc).__name__
+                    # Record only a fixed phase code or exception type. Page text,
+                    # URLs, response bodies and browser state are never exported.
+                    last_failure = _safe_probe_failure_code(exc)
+                    report["last_probe_failure_code"] = last_failure
                 finally:
                     context.close()
 
@@ -193,7 +241,7 @@ def main() -> int:
     except Exception as exc:
         report["result"] = "FAIL"
         report["failure_type"] = type(exc).__name__
-        report["failure_code"] = str(exc)[:160]
+        report["failure_code"] = _safe_probe_failure_code(exc)
     finally:
         if browser is not None:
             try:
