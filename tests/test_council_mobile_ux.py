@@ -602,6 +602,11 @@ def test_latest_request_room_scope_uses_only_explicitly_selected_seats():
     assert request_id == "request-latest"
     assert selected == set()
 
+    legacy = {"request_records": [{"request_id": "legacy-request"}]}
+    request_id, selected = main._latest_request_room_scope(legacy)
+    assert request_id == "legacy-request"
+    assert selected is None
+
 
 def test_latest_seat_result_can_be_filtered_to_one_request():
     chat = {
