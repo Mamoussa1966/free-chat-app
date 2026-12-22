@@ -640,7 +640,7 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     )
     telemetry = shell[telemetry_start:]
 
-    assert 'schema: "ai-council-browser-startup-telemetry/v2"' in telemetry
+    assert 'schema: "ai-council-browser-startup-telemetry/v3"' in telemetry
     assert 'doc.getElementById("ai-council-main-room-ui-revision")' in telemetry
     assert 'doc.querySelector(".st-key-council-room-intro")' in telemetry
     assert "getClientRects()" in telemetry
@@ -658,6 +658,9 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     assert 'doc.querySelector(".st-key-council-advanced-panel")' in telemetry
     assert "composer_panel_status" in telemetry
     assert "composer_textarea_status" in telemetry
+    assert "composer_native_textarea_status" in telemetry
+    assert 'composerInputWidget?.querySelector("textarea")' in telemetry
+    assert "composerNativeTextarea.disabled" in telemetry
     assert "composer_send_button_status" in telemetry
     assert "composer_visible_status" in telemetry
     assert "composer_visible_after_navigation_ms" in telemetry

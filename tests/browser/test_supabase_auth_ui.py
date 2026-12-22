@@ -676,12 +676,14 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                 page.wait_for_function(
                     """() => {
                       const panel = document.querySelector(".st-key-council-composer-panel");
-                      const textarea = panel?.querySelector("[data-testid='stTextArea']");
+                      const textareaWidget = panel?.querySelector("[data-testid='stTextArea']");
+                      const nativeTextarea = textareaWidget?.querySelector("textarea");
                       const sendButton = panel?.querySelector("[data-testid='stFormSubmitButton'] button");
                       const visible = (element) => !!element && element.getClientRects().length > 0;
                       const telemetry = window.__aiCouncilStartupTelemetry;
-                      return visible(panel) && visible(textarea) && visible(sendButton)
-                        && telemetry?.schema === "ai-council-browser-startup-telemetry/v2"
+                      return visible(panel) && visible(textareaWidget) && visible(nativeTextarea)
+                        && !nativeTextarea.disabled && visible(sendButton)
+                        && telemetry?.schema === "ai-council-browser-startup-telemetry/v3"
                         && telemetry.composer_visible_status !== "PENDING";
                     }""",
                     timeout=20_000,
@@ -704,6 +706,7 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                     "advanced_panel_status",
                     "composer_panel_status",
                     "composer_textarea_status",
+                    "composer_native_textarea_status",
                     "composer_send_button_status",
                 ):
                     allowed_statuses = {"PRESENT_AT_OBSERVER_START", "OBSERVED_AFTER_OBSERVER"}
@@ -748,6 +751,8 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                     "composer_panel_observed_after_navigation_ms": telemetry.get("composer_panel_observed_after_navigation_ms"),
                     "composer_textarea_status": telemetry.get("composer_textarea_status"),
                     "composer_textarea_observed_after_navigation_ms": telemetry.get("composer_textarea_observed_after_navigation_ms"),
+                    "composer_native_textarea_status": telemetry.get("composer_native_textarea_status"),
+                    "composer_native_textarea_observed_after_navigation_ms": telemetry.get("composer_native_textarea_observed_after_navigation_ms"),
                     "composer_send_button_status": telemetry.get("composer_send_button_status"),
                     "composer_send_button_observed_after_navigation_ms": telemetry.get("composer_send_button_observed_after_navigation_ms"),
                     "composer_visible_after_navigation_ms": telemetry.get("composer_visible_after_navigation_ms"),
