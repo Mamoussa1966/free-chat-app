@@ -394,7 +394,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 browser_telemetry["participant_panel_observed_after_navigation_ms"]
             ), browser_telemetry
             assert browser_telemetry["composer_panel_observed_after_navigation_ms"] >= (
-                browser_telemetry["participant_panel_observed_after_navigation_ms"]
+                browser_telemetry["advanced_panel_observed_after_navigation_ms"]
             ), browser_telemetry
             assert browser_telemetry["composer_textarea_observed_after_navigation_ms"] >= (
                 browser_telemetry["composer_panel_observed_after_navigation_ms"]
@@ -409,17 +409,17 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 browser_telemetry["composer_native_textarea_observed_after_navigation_ms"],
                 browser_telemetry["composer_send_button_observed_after_navigation_ms"],
             ), browser_telemetry
-            composer_precedes_advanced_controls = page.evaluate(
+            advanced_controls_precede_composer = page.evaluate(
                 """() => {
                     const composer = document.querySelector(".st-key-council-composer-panel");
                     const advanced = document.querySelector(".st-key-council-advanced-panel");
                     return Boolean(
                         composer && advanced &&
-                        (composer.compareDocumentPosition(advanced) & Node.DOCUMENT_POSITION_FOLLOWING)
+                        (advanced.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING)
                     );
                 }"""
             )
-            assert composer_precedes_advanced_controls, "Primary composer must precede optional advanced controls."
+            assert advanced_controls_precede_composer, "Optional advanced controls must precede the primary composer."
             assert intro.locator(".council-room-eyebrow").inner_text() == (
                 "AI COUNCIL · مساحة عمل ذكية"
             )
