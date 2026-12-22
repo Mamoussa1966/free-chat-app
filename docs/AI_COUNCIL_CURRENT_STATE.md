@@ -1,3 +1,53 @@
+# LATEST OWNER-PROVIDED PRODUCTION RUNTIME CHECKPOINT — 2026-12-22 21:40 AST
+
+This addendum supersedes earlier statements below that the owner had not yet supplied a current-Production runtime attestation. It does NOT erase or change the separate terminal failure of the anonymous GitHub browser verifier.
+
+## Current Production ref and PR #437
+- Direct GitHub API ref read: `refs/heads/gitops-v0.4-final` → `158984643ca9a4376388ec7929ae21b6a8aa6a80`.
+- PR #437 merged; exact tested PR head `ed51b474188632b461fde049e3aef468644b6272`; merge commit `158984643ca9a4376388ec7929ae21b6a8aa6a80`.
+- Newest Issue #79 evidence: [#7963554205](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7963554205).
+
+## Owner-provided app-generated Runtime Identity — PASS / MATCH
+At 2026-12-22 21:40:20 AST (18:40:20 UTC), Streamlit PID 247 reported:
+- observed Git SHA `158984643ca9a4376388ec7929ae21b6a8aa6a80`, source `git_rev_parse_HEAD`;
+- HOTFIX123 Release Identity PASS; Frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match=true;
+- V26.3 authoritative conversation persistence / Message→Request→Round chain / HOTFIX145 core preserved;
+- schema `ai-council-runtime-source-identity/v1`; complete source bundle; contract `hotfix164.30-deployment-source-attestation/v1`; app-reported public runtime probe PASS and matches runtime attestation;
+- module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`;
+- public-probe source bundle SHA-256 `74be043cd366c8f64e6b21952250631496cd73faa1ce463f214e40fd5fe0d43e`;
+- runtime source bundle SHA-256 `dd0d193306e7729015f074942e5cf432a7e905e62db50c8180234b7b06f5c72d`.
+This is owner-provided, in-app source attestation for the exact Production SHA and may be recorded as such.
+
+## Separate automated anonymous Runtime Identity verifier — FAIL / NOT_VERIFIED
+- Workflow [#51138141335](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141335) remains terminal FAIL: `RUNTIME_PROBE_SCHEMA_TIMEOUT` after 19 anonymous-browser attempts; health endpoint HTTP 200/status=ok; public probe schema not observed.
+- Sanitized verifier output: runtime commit/source and module/source bundle fingerprints NOT_PROVEN; production_head_before exact; production_head_after NOT_READ.
+- This failure concerns anonymous browser probe visibility/transport. It does not prove a mismatched SHA and must not override the owner-provided app attestation. Do not weaken Auth, add access bypasses, change hosting settings, or reboot as a shortcut.
+
+## Production browser startup telemetry v2 — one observed navigation
+- Navigation origin `2026-12-22T18:41:24.126Z`; response start 333.0 ms; DOMContentLoaded 1,403.3 ms; load 1,403.9 ms; FCP 2,972.0 ms.
+- Observer start 3,877.6 ms; app shell marker 4,032.4 ms; room title 5,972.7 ms.
+- History timeline `NOT_RENDERED` at 7,708.4 ms (empty room); participant, advanced and composer panels plus send-button visibility recorded in the same observer frame at 7,708.4 ms.
+- Streamlit `[data-testid='stTextArea']` widget wrapper visible at 9,543.8 ms; combined composer-visibility marker also 9,543.8 ms.
+- Intervals: navigation→widget wrapper 9,543.8 ms; shell→title 1,940.3 ms; title→panels 1,735.7 ms; panel/send-button→widget wrapper 1,835.4 ms.
+- Measurement limitation: v2 observes the Streamlit text-area widget wrapper, not a separately measured native inner `textarea` element. The 9,543.8 ms mark is not yet proof of native input readiness.
+- This is one Production navigation only. Production cold/warm class and median remain NOT_VERIFIED.
+
+## Server/Auth phase interpretation
+- Python module import 0.4268 s; module-ready→first app script 45.0101 s; process→first `run_app` 66.277 s. First app script began 18:41:26.915 UTC, only 2.789 s after the browser navigation at 18:41:24.126 UTC. The long module-ready interval mostly reflects the Streamlit process waiting for the browser-triggered first script, not the end user's post-navigation delay.
+- First app run `AUTH_BLOCKED`; second run began 18:41:28.659 UTC (1.744 s after the first). Recovery readiness wait 1.7426 s spans that rerun boundary; it is not a single-run render duration.
+- Saved-session revalidation 0.7851 s; Auth Gate 0.788 s / ALLOWED; `SESSION_VALID`; recovery and GitHub callback listeners READY.
+- Server renders: room shell 94.2 ms; sidebar 22.1 ms; participant controls 4.2 ms; composer 2.2 ms; authenticated script completion 0.9316 s.
+- No auth/recovery shortcut is justified. Preserve Fernet, recovery-first, Auth /user, refresh rotation, RLS, persisted conversation and Message→Request→Round integrity.
+
+## Next bounded engineering step
+- New Production timings point to browser-side Streamlit UI mounting after room title, especially the ~1.835 s delay from composer panel/send-button visibility to the text-area widget wrapper. Server render calls are milliseconds.
+- Before a UI performance change, instrument native inner `textarea` visible/enabled separately from the current `stTextArea` wrapper, then capture comparable cold and warm Production navigations. Do not yet claim a Production median.
+- Do not reorder/defer participant or advanced controls, change form batching, or alter provider/voice/history behavior without a separate exact-head regression plan proving those invariants.
+- No application code, production refs, Auth/session, database, Worker, hosting, secret, permission, Cloudflare activation/traffic, billing or account configuration was changed in this checkpoint. Strict $0 remains.
+- Cloudflare's automatic repository integration remains separately recorded: Build ID `bc25d934-6241-423d-b1cc-d76b189c0fb4`, Version ID `1c00c0f5-21a5-44d2-b2be-8d062f894948`, Workers Builds SUCCESS; activation/traffic NOT_VERIFIED; G9 CLOSED.
+
+---
+
 # AI Council — Current State Snapshot
 
 **Snapshot date:** 2026-12-22  
