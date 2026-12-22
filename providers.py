@@ -2258,9 +2258,9 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
     )
     started = time.perf_counter()
-    # Chairman has a fresh, independent 15-minute deadline. Do not let the
-    # generic 300-second participant-seat budget silently shorten it. The
-    # normal provider cascade budget remains unchanged for non-Chairman calls.
+    # Chairman receives a fresh caller-owned deadline from the orchestrator.
+    # The explicit ceiling remains independent of participant-seat budgets;
+    # normal provider cascade budgets remain unchanged for participant calls.
     chairman_timeout_override = None
     if chairman_prompt and request_timeout_seconds is not None:
         try:
