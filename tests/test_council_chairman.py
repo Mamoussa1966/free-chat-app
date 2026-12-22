@@ -879,10 +879,10 @@ def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     assert chairman_execution < checkpoint_projection < final_round_checkpoint
 
 
-def test_chairman_ui_defaults_to_single_pass_shared_results_when_free_chairman_is_eligible():
+def test_chairman_ui_requires_explicit_opt_in_for_single_pass_shared_results():
     source = Path(main.__file__).read_text(encoding="utf-8")
-    marker = source.index('key=f"council_chairman_enabled_')
-    assert "value=True" in source[marker - 500:marker + 200]
+    marker = source.index('key=f"council_chairman_enabled_v2_{selection_nonce}"')
+    assert "value=False" in source[marker - 500:marker + 200]
     assert 'len(selected_provider_keys) < 2' in source
     assert 'if _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
@@ -1448,9 +1448,9 @@ def test_chairman_orchestrator_uses_single_round_and_shared_prior_results():
     assert "total_rounds = _single_pass_round_count(rounds)" in orchestrator
     assert orchestrator.count("independent_provider_context=False") == 3
     assert "require_independent_context=True" not in source
-    checkbox = source[source.index('key=f"council_chairman_enabled_{selection_nonce}"') - 300:
-                      source.index('key=f"council_chairman_enabled_{selection_nonce}"') + 500]
-    assert "value=True" in checkbox
+    checkbox = source[source.index('key=f"council_chairman_enabled_v2_{selection_nonce}"') - 300:
+                      source.index('key=f"council_chairman_enabled_v2_{selection_nonce}"') + 500]
+    assert "value=False" in checkbox
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
     assert "_run_round(\n                        participant_prompt, chat" in orchestrator
     assert "_run_council_chairman(\n                    user_prompt," in orchestrator
@@ -1513,7 +1513,7 @@ def test_chairman_engine_is_independent_from_selected_participant_seats(monkeypa
 
 def test_chairman_ui_does_not_require_engine_to_be_a_participant():
     source = Path(main.__file__).read_text(encoding="utf-8")
-    start = source.index("            chairman_candidates = [")
+    start = source.index("            chairman_candidates = (")
     end = source.index("            enable_council_chairman = bool", start)
     candidate_block = source[start:end]
     assert "seat.key in set(selected_provider_keys)" not in candidate_block
