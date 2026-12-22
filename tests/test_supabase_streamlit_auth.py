@@ -354,6 +354,7 @@ def test_recovery_callback_component_result_is_returned_to_python(monkeypatch):
 
 
 def test_browser_session_component_state_is_combined_with_recovery_readiness(monkeypatch):
+    """The V2 mount reports recovery readiness and the encrypted browser result together."""
     st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
     saved = {"status": "ready", "payload": "opaque-fernet-envelope"}
     seen = {}
