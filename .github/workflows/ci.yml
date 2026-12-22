@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - gitops-v0.4-final
+    types: [opened, synchronize, reopened, edited]
   # Around-the-clock regression/package verification every 6 hours.
   # Minute 17 avoids the top-of-hour congestion window.
   # GitHub scheduled runs are best-effort, not a guaranteed always-on worker.
