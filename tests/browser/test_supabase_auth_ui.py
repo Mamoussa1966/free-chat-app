@@ -661,11 +661,16 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
             # existing browser telemetry reports FCP and actual composer
             # visibility from navigation start; Playwright independently
             # measures navigation-to-visible-composer wall time.
+            # Close the login page so each sample is a brand-new browser page
+            # and Streamlit session, while the context's same-origin localStorage
+            # continues to hold only the encrypted Fernet envelope.
+            page.close()
             startup_openings = []
             navigation_origins = set()
             for opening in range(1, 4):
+                page = context.new_page()
                 navigation_started = time.monotonic()
-                page.reload(wait_until="domcontentloaded", timeout=30_000)
+                page.goto(authenticated_council_app, wait_until="domcontentloaded", timeout=30_000)
                 composer_panel = page.locator(".st-key-council-composer-panel")
                 composer_panel.wait_for(state="visible", timeout=45_000)
                 page.wait_for_function(
@@ -725,6 +730,8 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                     "stale_verified_at_envelope_retained": current_envelope == aged_envelope,
                     "authenticated_account_a_confirmed": True,
                 })
+                if opening < 3:
+                    page.close()
 
             median_navigation_to_composer_ms = sorted(
                 item["navigation_to_composer_ms"] for item in startup_openings
