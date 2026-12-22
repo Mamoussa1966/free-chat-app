@@ -479,7 +479,12 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     assert "navigation_time_origin_epoch_ms" in telemetry
     assert "page_response_start_ms" in telemetry
     assert "first_contentful_paint_ms" in telemetry
+    assert "composer_visible_status" in telemetry
+    assert "composer_visible_after_navigation_ms" in telemetry
+    assert "[data-testid='stTextArea']" in telemetry
+    assert "getClientRects()" in telemetry
     assert "new host.MutationObserver" in telemetry
+    assert "host.setTimeout" in telemetry
     assert "st.html(" in shell
     assert "unsafe_allow_javascript=True" in shell
     assert "st.components.v1.html(" not in shell
@@ -495,7 +500,8 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
         "XMLHttpRequest",
         "access_token",
         "refresh_token",
-        "textarea",
+        ".value",
+        "textContent",
         "innerText",
         "window.location",
     ):
@@ -513,6 +519,37 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
 
 
 
+def test_hosted_badge_observer_scans_only_initial_and_changed_link_subtrees():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_global_shell_policy() -> None:")
+    shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
+    shell = source[shell_start:shell_end]
+    badge_start = shell.index("const hideHostedLinksIn = (root) => {")
+    badge_end = shell.index("// Preserve the first navigation's measurements", badge_start)
+    badge_code = shell[badge_start:badge_end]
+
+    assert "root.matches(\"a[href]\")" in badge_code
+    assert 'root.querySelectorAll("a[href]")' in badge_code
+    assert "mutation.addedNodes" in badge_code
+    assert 'mutation.type === "attributes"' in badge_code
+    assert 'attributeFilter: ["href"]' in badge_code
+    assert "hideHostedLinksIn(doc.documentElement)" in badge_code
+    assert "doc.querySelectorAll(\"a[href]\")" not in badge_code
+    assert "host.__aiCouncilHostedBadgeObserver" in badge_code
+
+
+def test_startup_metrics_separate_timeline_participant_and_composer_rendering():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert {
+        "conversation_timeline_render",
+        "participant_controls_render",
+        "composer_server_render",
+    }.issubset(main._STARTUP_PHASE_NAMES)
+    assert '_startup_phase_record(st.session_state, "conversation_timeline_render"' in source
+    assert '_startup_phase_record(st.session_state, "participant_controls_render"' in source
+    assert '_startup_phase_record(st.session_state, "composer_server_render"' in source
+    assert "room_title_started = time.perf_counter()" in source
+    assert '_startup_phase_record(st.session_state, "first_room_shell_to_title", room_title_started' in source
 
 def test_saved_history_is_not_hydrated_until_the_owner_requests_it(monkeypatch):
     """Opening the room does not fetch remote history; the explicit sidebar action does."""
