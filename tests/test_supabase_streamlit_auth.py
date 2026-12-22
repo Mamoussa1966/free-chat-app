@@ -444,6 +444,36 @@ def test_browser_session_clear_accepts_only_matching_v2_ack(monkeypatch):
     assert auth._PENDING_BROWSER_CLEAR_ID not in st.session_state
 
 
+
+def test_explicit_login_fallback_is_forwarded_to_combined_browser_component(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    st.session_state[auth._SKIP_BROWSER_SESSION_RESTORE_KEY] = True
+    seen = {}
+
+    def component(**kwargs):
+        seen.update(kwargs)
+        return {
+            "recovery_checked": True,
+            "recovery_payload": None,
+            # A late value from an earlier render must not be consumed after
+            # the user explicitly selected login instead of saved-session restore.
+            "browser_session_result": {
+                "status": "ready",
+                "payload": "late-old-user-envelope",
+            },
+        }
+
+    monkeypatch.setattr(auth, "_RECOVERY_CALLBACK_COMPONENT", component)
+
+    result = auth._render_recovery_callback_component(st)
+
+    assert seen["data"]["skip_saved_restore"] is True
+    assert seen["data"]["persisted_payload"] == ""
+    assert result == (None, True, True, None)
+    assert st.session_state[auth._SKIP_BROWSER_SESSION_RESTORE_KEY] is True
+
+
+
 def test_browser_session_write_requires_exact_encrypted_payload_ack(monkeypatch):
     st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
     expected = "gAAAA-encrypted-current-session"
