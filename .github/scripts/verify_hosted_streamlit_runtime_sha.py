@@ -216,6 +216,7 @@ def main() -> int:
                         break
 
                     last_failure = "LIVE_RUNTIME_NOT_YET_MATCHING_PRODUCTION"
+                    report["last_probe_failure_code"] = last_failure
                 except Exception as exc:
                     # Record only a fixed phase code or exception type. Page text,
                     # URLs, response bodies and browser state are never exported.
