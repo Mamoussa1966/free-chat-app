@@ -1,3 +1,44 @@
+# PR #438 — native composer input readiness diagnostics (OPEN, NOT MERGED)
+
+Snapshot: 2026-12-22. This addendum is current only for the exact head listed below; re-read moving GitHub refs before the next action.
+
+## Continuity preflight
+- Owner-pinned Acceptance Baseline: commit 0d636f59ba8a79bbe011a4d68d4ba733fda3c646, file blob 0c2958a4c6886a5a169c68c131cd087067b50284.
+- Latest Issue #79 checkpoint used: [#7963554205](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7963554205).
+- Direct Production ref: 158984643ca9a4376388ec7929ae21b6a8aa6a80.
+- Current open PR inventory at preflight: 23. Relevant open PR #175 (Streamlit 1.68 dependency) had failing CI and remains untouched; relevant open PR #342 affects saved Cloudflare transport attempt diagnostics, not the browser composer. No overlapping open startup instrumentation PR.
+- Historical experiments reviewed: #424 requestAnimationFrame observer coalescing (already in Production), #425 closed/unmerged broad Components V2/Auth bridge attempt, #429 merged Auth component bridge, #430 merged runtime workflow path fix, #435 closed/unmerged failed combined-listener speed experiment. No repeat of #435.
+- Existing continuity protocol and PR template read from Production. PR #438 includes the exact continuity gate marker and exact-head SHA.
+
+## PR #438 scope and exact head
+- PR: [#438 — perf(telemetry): measure native composer input readiness](https://github.com/Mamoussa1966/free-chat-app/pull/438).
+- Branch: perf/native-composer-input-readiness-20261222.
+- Base: Production SHA 158984643ca9a4376388ec7929ae21b6a8aa6a80.
+- Current exact PR head: 52904473369092ab6e2c7d18d1c0c29c7171e750.
+- Four files only: main.py, tests/test_startup_phase_telemetry.py, tests/browser/test_supabase_auth_ui.py, tests/browser/test_mobile_acceptance.py.
+- Full diff reviewed: v3 browser telemetry adds a separate native textarea milestone, captured only when the descendant exists, has a visible rect, and is not disabled. The combined composer-visible milestone now also requires that native input. The projection exports only allowlisted status/timestamp values. No text, input value, placeholder, URLs, cookies, storage, Auth/session payload or conversation content is inspected.
+- No form submission, upload batching, Auth/recovery, session, RLS, persistence, provider, Chairman, voice, history, room ordering, secrets, hosting, Worker, Cloudflare or billing behavior is changed. No dependency update included.
+- PR reviews and review threads were empty at the time of this snapshot; recheck before merge.
+
+## Exact-head CI and tests (head 529044733...)
+- AI Council CI run [#51142906089](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51142906089): PASS; mandatory continuity preflight PASS; frozen HOTFIX164.30 identity PASS; full regression 1,627 passed, 3 skipped; release ZIP and SHA-256 sidecar round-trip PASS; candidate archive SHA-256 d0e4e92e0861f9075c3dcb45392cb07ff17328171d8c7c251c336847973c1e66.
+- Auth refresh / two-account rotated-token acceptance [#51142906252](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51142906252): PASS.
+- Runtime Identity workflow [#51142906262](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51142906262): public Streamlit shell preflight PASS; post-merge/deployed-SHA verification correctly SKIPPED on the PR event. This is not production Runtime Identity proof.
+- Mobile phone viewport job in [#51142906048](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51142906048): PASS, 2 tests.
+- Auth login, encrypted restore, and account-switch browser job in [#51142906048](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51142906048): PASS, 2 tests. It verified all three native textarea milestones as visible/enabled, retained the stale verified_at encrypted envelope, and confirmed Account A after each opening; no prompt was submitted and no provider was called.
+- Exact-head isolated Auth browser timings (three independent page navigations, local Streamlit + pinned Supabase test project; revalidation age 301 seconds): 1,576.6 / 1,623.1 / 1,607.4 ms; median navigation→native textarea ready 1,607.4 ms. Native textarea and widget-wrapper milestones were captured in the same observer frame for all three samples. History correctly NOT_RENDERED. The ≤2 s median is met in this isolated harness; it is not Production timing and is not evidence of a speed gain from this diagnostics-only PR.
+- Supabase RLS/two-account isolation [#51142906201](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51142906201): IN PROGRESS at snapshot; local stack started, versioned migrations applying; SQL RLS suite not yet run.
+- Voice virtual microphone / audio preview [#51142906110](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51142906110): IN PROGRESS at snapshot; dependencies installing; test not yet run.
+- No check above is to be treated as complete while status is pending/in progress. PR #438 is NOT eligible to merge until RLS and voice both finish SUCCESS and the exact PR head/diff/reviews/checks are re-read.
+
+## Merge/deploy boundary
+- PR #438 remains OPEN and UNMERGED.
+- No production ref, production app, secret, permission, billing, Worker, Cloudflare account, hosting or database configuration was changed.
+- After merge (only after all checks pass), re-read Production HEAD directly and obtain fresh owner-provided in-app Runtime Identity for that exact SHA. The separate anonymous Runtime Identity verifier #51138141335 for PR #437 remains its historical terminal FAIL/NOT_VERIFIED; do not infer it proves a SHA mismatch or weaken Auth in response.
+- Strict $0 remains mandatory. Cloudflare G9 remains CLOSED.
+
+---
+
 # LATEST OWNER-PROVIDED PRODUCTION RUNTIME CHECKPOINT — 2026-12-22 21:40 AST
 
 This addendum supersedes earlier statements below that the owner had not yet supplied a current-Production runtime attestation. It does NOT erase or change the separate terminal failure of the anonymous GitHub browser verifier.
