@@ -378,3 +378,10 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - It supersedes the earlier PR #439 post-merge status note where workflows were described as queued/in progress: AI Council CI #51159803249, HOTFIX164.15 #51159803192, HOTFIX164.16 #51159803256, HOTFIX164.17 #51159803103, Mobile #51159803101 and Voice #51159803459 are now all verified SUCCESS on merge SHA `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`.
 - Runtime Identity #51159803088 remains IN_PROGRESS at latest read; production merge SHA is confirmed, but live source-bundle attestation for this SHA remains PENDING / NOT_VERIFIED.
 - Performance acceptance is OPEN. Local authenticated three-opening median on exact PR head `e62669ce...` was 2,425.7ms vs previous separate-run local median 1,607.4ms; these are CI-local, not Production data. The only Production observation before merge was one navigation at 7,879.6ms. Do not claim speed target met.
+
+
+## Automatic Cloudflare integration check after PR #439 — 2026-12-22
+
+- GitHub check `Workers Builds: ai-council-cloudflare-canary` on merge SHA `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`: SUCCESS; Build ID `513a1c54-2b13-477b-af8f-c7f4679212bf`; Version ID `07352daf-d6c8-4c3a-ae29-2c063d104e4f`.
+- This was an automatic repository-integration build. PR #439 changed only `main.py` and two tests; no Cloudflare Worker source file was changed. No manual Cloudflare action, activation, traffic weighting, secret/account/permission/billing/plan change was performed. Serving activation/traffic for that version remains NOT_VERIFIED; no inference of Worker traffic or billing state is allowed.
+- Cloudflare G9 remains CLOSED. Strict $0 preserved.
