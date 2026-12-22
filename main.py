@@ -8101,7 +8101,7 @@ def _build_runtime_diagnostics_payload(
         "startup_phase_metrics": (
             startup_phase_metrics
             if startup_phase_metrics
-            else {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
+            else {"schema": "ai-council-startup-phase-telemetry/v2", "script_run_count": 0, "phases": {}}
         ),
     }
     return "\n".join(
@@ -10603,6 +10603,9 @@ def _render_global_shell_policy() -> None:
 
 
 _STARTUP_PHASE_METRICS_KEY = "_ai_council_startup_phase_metrics"
+_STARTUP_PHASE_METRICS_SCHEMA = "ai-council-startup-phase-telemetry/v2"
+_STARTUP_PHASE_MAX_RUNS = 12
+_STARTUP_PHASE_MAX_EVENTS_PER_RUN = 48
 _STARTUP_PHASE_NAMES = frozenset({
     "public_runtime_probe_dispatch", "global_shell_policy", "supabase_auth_gate",
     "runtime_attestation_match", "runtime_attestation_rebuild",
@@ -10625,127 +10628,217 @@ _STARTUP_PHASE_STATUSES = frozenset({
     "MOUNT_ERROR", "NO_RESULT", "UNAVAILABLE", "EMPTY", "REFRESHED",
     "TOKEN_READY", "RETURNED", "RENDER_CALL_EMITTED", "SCRIPT_COMPLETED", "DEFERRED",
 })
+_STARTUP_RUN_STATUSES = frozenset({
+    "IN_PROGRESS", "ROOM_COMPLETED", "AUTH_BLOCKED", "PUBLIC_PROBE_HANDLED",
+    "READ_ONLY_FORENSICS", "RERUN_OR_ABORT_UNCLASSIFIED",
+})
 
 
-def _first_script_entry_for_runtime_report(
-    startup_phase_metrics: object,
-    app_started_at_utc: object,
-) -> str:
+def _first_script_entry_for_runtime_report(startup_phase_metrics: object, app_started_at_utc: object) -> str:
     """Return a first-run timestamp only when the report proves its provenance."""
     metrics = startup_phase_metrics if isinstance(startup_phase_metrics, dict) else {}
     run_count = metrics.get("script_run_count")
-    # The snapshot schema emits an integer. Reject booleans, strings, floats,
-    # missing counts, and zero rather than normalizing uncertain values.
     if isinstance(run_count, bool) or not isinstance(run_count, int) or run_count < 1:
         return ""
     first_entry = str(metrics.get("first_script_entry_at_utc") or "").strip()
     if first_entry:
         return first_entry
-    # A missing first-entry field may be backfilled only for a proven
-    # single-run legacy report. Multiple runs cannot use the last-run clock.
-    if run_count == 1:
-        return str(app_started_at_utc or "").strip()
-    return ""
+    return str(app_started_at_utc or "").strip() if run_count == 1 else ""
 
 
 def _startup_phase_begin_run(
-    session_state,
-    script_entry_at_utc: str,
-    *,
+    session_state, script_entry_at_utc: str, *,
     module_ready_monotonic: float | None = None,
     run_entry_monotonic: float | None = None,
 ) -> float:
-    """Start safe, read-only phase telemetry; never records user or credential data."""
+    """Start bounded per-run telemetry; never records user or credential data."""
+    started = (
+        float(run_entry_monotonic)
+        if isinstance(run_entry_monotonic, (int, float)) and not isinstance(run_entry_monotonic, bool)
+        else time.perf_counter()
+    )
     try:
         report = session_state.get(_STARTUP_PHASE_METRICS_KEY)
-        if not isinstance(report, dict) or report.get("schema") != "ai-council-startup-phase-telemetry/v1":
-            report = {
-                "schema": "ai-council-startup-phase-telemetry/v1",
-                "script_run_count": 0,
-                "phases": {},
-            }
-        previous_run_count = int(report.get("script_run_count") or 0)
-        if previous_run_count == 0:
+        if not isinstance(report, dict) or report.get("schema") != _STARTUP_PHASE_METRICS_SCHEMA:
+            report = {"schema": _STARTUP_PHASE_METRICS_SCHEMA, "script_run_count": 0, "phases": {}, "runs": []}
+        count = report.get("script_run_count")
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            count = 0
+        run_id = count + 1
+        runs = report.get("runs") if isinstance(report.get("runs"), list) else []
+        runs = [item for item in runs if isinstance(item, dict)]
+        if runs and runs[-1].get("status") == "IN_PROGRESS":
+            previous = runs[-1]
+            previous_started = previous.get("started_monotonic")
+            if isinstance(previous_started, (int, float)) and not isinstance(previous_started, bool):
+                previous["elapsed_until_next_run_seconds"] = round(max(0.0, started - float(previous_started)), 4)
+            previous["status"] = "RERUN_OR_ABORT_UNCLASSIFIED"
+            previous["ended_by_run_id"] = run_id
+            previous["ended_at_utc"] = str(script_entry_at_utc)
+        if count == 0:
             report["first_script_entry_at_utc"] = str(script_entry_at_utc)
-            if module_ready_monotonic is not None and run_entry_monotonic is not None:
-                report["first_module_ready_to_app_seconds"] = round(
-                    max(0.0, float(run_entry_monotonic) - float(module_ready_monotonic)), 4
-                )
-        report["script_run_count"] = previous_run_count + 1
-        report["process_id"] = os.getpid()
-        report["last_script_entry_at_utc"] = str(script_entry_at_utc)
+            if module_ready_monotonic is not None:
+                report["first_module_ready_to_app_seconds"] = round(max(0.0, started - float(module_ready_monotonic)), 4)
+        runs.append({
+            "run_id": run_id, "entry_at_utc": str(script_entry_at_utc),
+            "started_monotonic": started, "status": "IN_PROGRESS", "phase_events": [],
+        })
+        report["runs"] = runs[-_STARTUP_PHASE_MAX_RUNS:]
+        report.update({
+            "script_run_count": run_id, "process_id": os.getpid(),
+            "last_script_entry_at_utc": str(script_entry_at_utc),
+            "current_run_id": run_id, "current_run_started_monotonic": started,
+        })
         if not isinstance(report.get("phases"), dict):
             report["phases"] = {}
         session_state[_STARTUP_PHASE_METRICS_KEY] = report
     except Exception:
         pass
-    return time.perf_counter()
+    return started
+
+
+def _startup_phase_finish_run(session_state, status: str) -> None:
+    """Close the current run with a fixed, allowlisted outcome code."""
+    if status not in _STARTUP_RUN_STATUSES or status == "IN_PROGRESS":
+        return
+    try:
+        report = session_state.get(_STARTUP_PHASE_METRICS_KEY)
+        runs = report.get("runs") if isinstance(report, dict) and report.get("schema") == _STARTUP_PHASE_METRICS_SCHEMA else None
+        if not isinstance(runs, list) or not runs or not isinstance(runs[-1], dict) or runs[-1].get("status") != "IN_PROGRESS":
+            return
+        run = runs[-1]
+        ended = time.perf_counter()
+        started = run.get("started_monotonic")
+        run["status"] = status
+        if isinstance(started, (int, float)) and not isinstance(started, bool):
+            run["elapsed_seconds"] = round(max(0.0, ended - float(started)), 4)
+        run["ended_at_utc"] = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        session_state[_STARTUP_PHASE_METRICS_KEY] = report
+    except Exception:
+        return
 
 
 def _startup_phase_record(
-    session_state,
-    phase: str,
-    started_monotonic: float,
-    *,
-    status: str = "COMPLETED",
-    origin_monotonic: float | None = None,
+    session_state, phase: str, started_monotonic: float, *,
+    status: str = "COMPLETED", origin_monotonic: float | None = None,
 ) -> None:
-    """Store bounded numeric timings and fixed status codes only."""
+    """Store bounded timings and sanitized per-run lifecycle events."""
     if phase not in _STARTUP_PHASE_NAMES:
         return
     safe_status = status if status in _STARTUP_PHASE_STATUSES else "ERROR"
+    finish_status = None
     try:
         finished = time.perf_counter()
         duration = round(max(0.0, finished - float(started_monotonic)), 4)
         report = session_state.get(_STARTUP_PHASE_METRICS_KEY)
-        if not isinstance(report, dict) or report.get("schema") != "ai-council-startup-phase-telemetry/v1":
-            report = {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
-        phases = report.get("phases")
-        if not isinstance(phases, dict):
-            phases = {}
-        item = phases.get(phase)
-        if not isinstance(item, dict):
-            item = {"attempts": 0, "total_duration_seconds": 0.0, "max_duration_seconds": 0.0}
+        if not isinstance(report, dict) or report.get("schema") != _STARTUP_PHASE_METRICS_SCHEMA:
+            report = {"schema": _STARTUP_PHASE_METRICS_SCHEMA, "script_run_count": 0, "phases": {}, "runs": []}
+        phases = report.get("phases") if isinstance(report.get("phases"), dict) else {}
+        item = phases.get(phase) if isinstance(phases.get(phase), dict) else {
+            "attempts": 0, "total_duration_seconds": 0.0, "max_duration_seconds": 0.0,
+        }
         item["attempts"] = int(item.get("attempts") or 0) + 1
         item["total_duration_seconds"] = round(float(item.get("total_duration_seconds") or 0.0) + duration, 4)
         item["max_duration_seconds"] = round(max(float(item.get("max_duration_seconds") or 0.0), duration), 4)
         item["last_duration_seconds"] = duration
         item["last_status"] = safe_status
-        if origin_monotonic is not None:
-            item["last_elapsed_from_script_entry_seconds"] = round(max(0.0, finished - float(origin_monotonic)), 4)
+        runs = report.get("runs")
+        if isinstance(runs, list) and runs and isinstance(runs[-1], dict):
+            current = runs[-1]
+            current_started = current.get("started_monotonic")
+            if isinstance(current_started, (int, float)) and not isinstance(current_started, bool):
+                elapsed = round(max(0.0, finished - float(current_started)), 4)
+                origin = float(origin_monotonic) if origin_monotonic is not None else float(current_started)
+                item["last_elapsed_from_script_entry_seconds"] = round(max(0.0, finished - origin), 4)
+                events = current.get("phase_events") if isinstance(current.get("phase_events"), list) else []
+                events.append({
+                    "phase": phase, "status": safe_status, "duration_seconds": duration,
+                    "elapsed_from_script_entry_seconds": elapsed,
+                })
+                current["phase_events"] = events[-_STARTUP_PHASE_MAX_EVENTS_PER_RUN:]
+            if phase == "normal_room_script_completion":
+                finish_status = "ROOM_COMPLETED"
+            elif phase == "supabase_auth_gate" and safe_status == "BLOCKED":
+                finish_status = "AUTH_BLOCKED"
+            elif phase == "public_runtime_probe_dispatch" and safe_status == "PROBE_HANDLED":
+                finish_status = "PUBLIC_PROBE_HANDLED"
         phases[phase] = item
         report["phases"] = phases
         session_state[_STARTUP_PHASE_METRICS_KEY] = report
+        if finish_status:
+            _startup_phase_finish_run(session_state, finish_status)
     except Exception:
-        # Diagnostics must never block or alter authentication/application startup.
         return
 
 
 def _startup_phase_snapshot(session_state) -> dict:
-    """Return only aggregate timings and allowlisted statuses for the copy report."""
+    """Return only bounded timings, fixed statuses, and safe per-run events."""
     try:
         report = session_state.get(_STARTUP_PHASE_METRICS_KEY)
-        if not isinstance(report, dict) or report.get("schema") != "ai-council-startup-phase-telemetry/v1":
-            return {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
+        if not isinstance(report, dict) or report.get("schema") != _STARTUP_PHASE_METRICS_SCHEMA:
+            return {"schema": _STARTUP_PHASE_METRICS_SCHEMA, "script_run_count": 0, "phases": {}, "runs": []}
         phases = report.get("phases") if isinstance(report.get("phases"), dict) else {}
         safe_phases = {}
         for phase in sorted(_STARTUP_PHASE_NAMES):
             item = phases.get(phase)
             if not isinstance(item, dict):
                 continue
-            status = str(item.get("last_status") or "ERROR")
-            safe_phases[phase] = {
+            value = {
                 "attempts": max(0, int(item.get("attempts") or 0)),
                 "total_duration_seconds": round(max(0.0, float(item.get("total_duration_seconds") or 0.0)), 4),
                 "max_duration_seconds": round(max(0.0, float(item.get("max_duration_seconds") or 0.0)), 4),
                 "last_duration_seconds": round(max(0.0, float(item.get("last_duration_seconds") or 0.0)), 4),
-                "last_status": status if status in _STARTUP_PHASE_STATUSES else "ERROR",
+                "last_status": str(item.get("last_status") or "ERROR"),
             }
+            if value["last_status"] not in _STARTUP_PHASE_STATUSES:
+                value["last_status"] = "ERROR"
             elapsed = item.get("last_elapsed_from_script_entry_seconds")
-            if isinstance(elapsed, (int, float)) and elapsed >= 0:
-                safe_phases[phase]["last_elapsed_from_script_entry_seconds"] = round(float(elapsed), 4)
+            if isinstance(elapsed, (int, float)) and not isinstance(elapsed, bool) and elapsed >= 0:
+                value["last_elapsed_from_script_entry_seconds"] = round(float(elapsed), 4)
+            safe_phases[phase] = value
+
+        safe_runs = []
+        raw_runs = report.get("runs") if isinstance(report.get("runs"), list) else []
+        for run in raw_runs[-_STARTUP_PHASE_MAX_RUNS:]:
+            if not isinstance(run, dict):
+                continue
+            run_id = run.get("run_id")
+            if isinstance(run_id, bool) or not isinstance(run_id, int) or run_id < 1:
+                continue
+            status_value = str(run.get("status") or "ERROR")
+            safe_run = {
+                "run_id": run_id,
+                "entry_at_utc": str(run.get("entry_at_utc") or "")[:40],
+                "status": status_value if status_value in _STARTUP_RUN_STATUSES else "ERROR",
+                "phase_events": [],
+            }
+            for key in ("elapsed_seconds", "elapsed_until_next_run_seconds"):
+                number = run.get(key)
+                if isinstance(number, (int, float)) and not isinstance(number, bool) and number >= 0:
+                    safe_run[key] = round(float(number), 4)
+            ended_by = run.get("ended_by_run_id")
+            if isinstance(ended_by, int) and not isinstance(ended_by, bool) and ended_by > 0:
+                safe_run["ended_by_run_id"] = ended_by
+            raw_events = run.get("phase_events") if isinstance(run.get("phase_events"), list) else []
+            for event in raw_events[-_STARTUP_PHASE_MAX_EVENTS_PER_RUN:]:
+                if not isinstance(event, dict):
+                    continue
+                event_phase = str(event.get("phase") or "")
+                if event_phase not in _STARTUP_PHASE_NAMES:
+                    continue
+                event_status = str(event.get("status") or "ERROR")
+                safe_event = {
+                    "phase": event_phase,
+                    "status": event_status if event_status in _STARTUP_PHASE_STATUSES else "ERROR",
+                }
+                for key in ("duration_seconds", "elapsed_from_script_entry_seconds"):
+                    number = event.get(key)
+                    if isinstance(number, (int, float)) and not isinstance(number, bool) and number >= 0:
+                        safe_event[key] = round(float(number), 4)
+                safe_run["phase_events"].append(safe_event)
+            safe_runs.append(safe_run)
         return {
-            "schema": "ai-council-startup-phase-telemetry/v1",
+            "schema": _STARTUP_PHASE_METRICS_SCHEMA,
             "script_run_count": max(0, int(report.get("script_run_count") or 0)),
             "process_id": int(report.get("process_id") or 0),
             "last_script_entry_at_utc": str(report.get("last_script_entry_at_utc") or ""),
@@ -10753,12 +10846,13 @@ def _startup_phase_snapshot(session_state) -> dict:
             "first_module_ready_to_app_seconds": (
                 round(max(0.0, float(report.get("first_module_ready_to_app_seconds"))), 4)
                 if isinstance(report.get("first_module_ready_to_app_seconds"), (int, float))
-                else None
+                and not isinstance(report.get("first_module_ready_to_app_seconds"), bool) else None
             ),
             "phases": safe_phases,
+            "runs": safe_runs,
         }
     except Exception:
-        return {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
+        return {"schema": _STARTUP_PHASE_METRICS_SCHEMA, "script_run_count": 0, "phases": {}, "runs": []}
 
 
 
@@ -10782,6 +10876,7 @@ def run_app() -> None:
     public_probe_started = time.perf_counter()
     if _render_public_runtime_identity_probe():
         _startup_phase_record(st.session_state, "public_runtime_probe_dispatch", public_probe_started, status="PROBE_HANDLED")
+        _startup_phase_finish_run(st.session_state, "PUBLIC_PROBE_HANDLED")
         return
     _startup_phase_record(st.session_state, "public_runtime_probe_dispatch", public_probe_started, status="NOT_REQUESTED")
     # Apply hosted-shell chrome and the refresh fingerprint before Auth renders
@@ -10794,6 +10889,7 @@ def run_app() -> None:
     auth_gate = ensure_supabase_auth(st)
     _startup_phase_record(st.session_state, "supabase_auth_gate", auth_gate_started, status="BLOCKED" if auth_gate is False else "ALLOWED")
     if auth_gate is False:
+        _startup_phase_finish_run(st.session_state, "AUTH_BLOCKED")
         return
     # Refresh the runtime identity when either the worker process or its
     # checked-out source changes. Streamlit sessions may survive same-PID
@@ -10842,6 +10938,7 @@ def run_app() -> None:
     # health checks, provider configuration, context rebuilding, or audit tests.
     if st.session_state.get("_hotfix16422_read_only_mode"):
         _render_hotfix16419_read_only_page()
+        _startup_phase_finish_run(st.session_state, "READ_ONLY_FORENSICS")
         return
     if st.sidebar.button("🧭 HOTFIX164.30 — Deployed Commit Closure Gate", key="hotfix16422_read_only_entry", use_container_width=True):
         st.session_state["_hotfix16422_read_only_requested"] = True
@@ -10851,6 +10948,7 @@ def run_app() -> None:
             str(st.session_state.get("hotfix16422_target_request_2") or HOTFIX16420_DEFAULT_TARGET_REQUEST_IDS[1]).strip(),
         ])
         _render_hotfix16419_read_only_page()
+        _startup_phase_finish_run(st.session_state, "READ_ONLY_FORENSICS")
         return
     # A click from the regular sidebar is detected before all normal lifecycle work.
     if st.session_state.get("_hotfix16422_read_only_requested"):
@@ -10861,6 +10959,7 @@ def run_app() -> None:
         st.session_state["_hotfix16422_read_only_requested"] = False
         st.session_state["_hotfix16422_read_only_mode"] = True
         _render_hotfix16419_read_only_page()
+        _startup_phase_finish_run(st.session_state, "READ_ONLY_FORENSICS")
         return
     init_state_started = time.perf_counter()
     _init_state()

@@ -902,7 +902,7 @@ def _clear_session_data(state: Any, *, keep_auth: dict[str, Any] | None = None, 
     startup_metrics = state.get(_STARTUP_PHASE_METRICS_KEY)
     if (
         not isinstance(startup_metrics, dict)
-        or startup_metrics.get("schema") != "ai-council-startup-phase-telemetry/v1"
+        or startup_metrics.get("schema") != "ai-council-startup-phase-telemetry/v2"
     ):
         startup_metrics = None
 
@@ -1195,8 +1195,8 @@ def _record_startup_phase(st: Any, phase: str, started_monotonic: float, status:
         finished = time.perf_counter()
         duration = round(max(0.0, finished - float(started_monotonic)), 4)
         report = st.session_state.get(_STARTUP_PHASE_METRICS_KEY)
-        if not isinstance(report, dict) or report.get("schema") != "ai-council-startup-phase-telemetry/v1":
-            report = {"schema": "ai-council-startup-phase-telemetry/v1", "script_run_count": 0, "phases": {}}
+        if not isinstance(report, dict) or report.get("schema") != "ai-council-startup-phase-telemetry/v2":
+            report = {"schema": "ai-council-startup-phase-telemetry/v2", "script_run_count": 0, "phases": {}, "runs": []}
         phases = report.get("phases")
         if not isinstance(phases, dict):
             phases = {}
@@ -1210,6 +1210,27 @@ def _record_startup_phase(st: Any, phase: str, started_monotonic: float, status:
         item["last_status"] = safe_status
         phases[phase] = item
         report["phases"] = phases
+
+        # Main creates each run. Auth contributes only fixed phase/status codes
+        # and monotonic timings; no tokens, cookies, email, URL or Auth payload.
+        runs = report.get("runs")
+        if isinstance(runs, list) and runs and isinstance(runs[-1], dict):
+            current_run = runs[-1]
+            run_started = current_run.get("started_monotonic")
+            if isinstance(run_started, (int, float)) and not isinstance(run_started, bool):
+                elapsed = round(max(0.0, finished - float(run_started)), 4)
+                item["last_elapsed_from_script_entry_seconds"] = elapsed
+                events = current_run.get("phase_events")
+                if not isinstance(events, list):
+                    events = []
+                events.append({
+                    "phase": phase,
+                    "status": safe_status,
+                    "duration_seconds": duration,
+                    "elapsed_from_script_entry_seconds": elapsed,
+                })
+                current_run["phase_events"] = events[-48:]
+
         st.session_state[_STARTUP_PHASE_METRICS_KEY] = report
     except Exception:
         # Startup diagnostics are strictly observational and must never block Auth.
