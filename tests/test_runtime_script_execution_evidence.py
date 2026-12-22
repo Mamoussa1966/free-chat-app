@@ -95,7 +95,7 @@ def _runtime_identity_diagnostic_payload():
             "main_module_definition_duration_seconds": 1.5,
             "main_module_ready_at_utc": "2026-12-19T00:00:03Z",
             "startup_phase_metrics": {
-                "schema": "ai-council-startup-phase-telemetry/v1",
+                "schema": "ai-council-startup-phase-telemetry/v2",
                 "script_run_count": 1,
                 "first_script_entry_at_utc": "2026-12-19T00:00:04Z",
                 "first_module_ready_to_app_seconds": 1.0,
@@ -151,7 +151,7 @@ def test_multi_run_report_uses_first_script_entry_for_startup_elapsed_time():
         "main_module_ready_at_utc": "2026-12-21T18:00:10Z",
         "app_script_execution_started_at_utc": "2026-12-21T18:01:29Z",
         "startup_phase_metrics": {
-            "schema": "ai-council-startup-phase-telemetry/v1",
+            "schema": "ai-council-startup-phase-telemetry/v2",
             "script_run_count": 2,
             "first_script_entry_at_utc": "2026-12-21T18:00:10.250Z",
             "first_module_ready_to_app_seconds": 0.25,
