@@ -385,3 +385,11 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - GitHub check `Workers Builds: ai-council-cloudflare-canary` on merge SHA `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`: SUCCESS; Build ID `513a1c54-2b13-477b-af8f-c7f4679212bf`; Version ID `07352daf-d6c8-4c3a-ae29-2c063d104e4f`.
 - This was an automatic repository-integration build. PR #439 changed only `main.py` and two tests; no Cloudflare Worker source file was changed. No manual Cloudflare action, activation, traffic weighting, secret/account/permission/billing/plan change was performed. Serving activation/traffic for that version remains NOT_VERIFIED; no inference of Worker traffic or billing state is allowed.
 - Cloudflare G9 remains CLOSED. Strict $0 preserved.
+
+
+## Read-only production status report on merge SHA — 2026-12-22
+
+- Read-only Production/workflow status report run [#51160100039](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51160100039): workflow SUCCESS, report_status `WARN`, production commit bound to `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`.
+- Report states current-commit CI `PASS`; 309 AI Council CI runs in the last 30 days with 0 CI failures. It also counts 90 failures among a capped sample of 1,000 total workflow runs; its recent failure sample is dominated by superseded early PR #439 heads/branches and other historical workflow events. Keep this as a repository-history WARN, not as a failure of the accepted production SHA or a reason to rerun already-passing current-commit suites.
+- The report was read-only: `provider_api_calls=0`, `repository_mutations=0`. Artifact ID `17590044134`, SHA-256 `d608cdac6823bf7cc18ce0b9b7684bf8704d5a364acb924666f65d91a696fa83`.
+- Runtime Identity #51159803088 remains the only current post-merge acceptance workflow in progress; exact merge SHA and Production HEAD remain equal at `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`.
