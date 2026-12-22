@@ -14408,3 +14408,63 @@ One owner action only: after the signed-in app serves exact SHA `2373fc5d54b8d9f
 Strict $0 remains. No provider API call, paid operation, Production data/Auth/RLS/schema write, secret, billing, permission, Cloudflare or hosting mutation. Canonical Message→Request→Round and every security gate remain preserved.
 
 Detailed report: `evidence/continuation/20261222-pr419-lazy-sidebar-performance-and-runtime-copy-ordering.md`. Issue #79 continuation will carry the final synchronized checkpoint.
+
+
+---
+
+## 2026-12-22 — PR #420 merged: avoid Auth browser persistence/rerun for verified_at-only updates
+
+PR [#420](https://github.com/Mamoussa1966/free-chat-app/pull/420) was reviewed and squash-merged after all exact-head required checks passed.
+
+- Exact tested source head: `2a838f02332c7a56721ab43968b295ba6b8fc8fb`.
+- Exact base / previous Production HEAD: `2373fc5d54b8d9fbbaf3a8c45e638dfb7ec76980`.
+- Production squash merge SHA / directly re-read protected `gitops-v0.4-final` HEAD: **`f99361d2c3a1e30bb9ba96af5423d8474d0e1beb`**.
+- Exactly two files changed: `supabase_streamlit_auth.py` and `tests/test_supabase_streamlit_auth.py`.
+
+### Purpose and implementation
+
+Source inspection found that `SupabaseAuthClient.restore_or_refresh()` deliberately returns an updated `verified_at` timestamp after a successful periodic Auth `/user` identity check. Before PR #420, `ensure_supabase_auth()` compared the entire refreshed session dict with the previous dict. If only `verified_at` differed, the application treated it as a changed browser-persistence payload, wrote the Fernet-encrypted session envelope through the legacy browser component, then forced an additional full Streamlit rerun.
+
+PR #420 adds `_browser_session_requires_persistence_update()`, which ignores only `verified_at` for the browser-write decision:
+- The newly verified timestamp is still retained in the current server-side Streamlit Auth session via the existing `_activate_session()`.
+- A verified-at-only change does not rewrite browser localStorage and does not force a persistence-triggered rerun.
+- Every other session-field change continues to require encrypted browser persistence and the existing rerun. This includes access-token rotation, refresh-token rotation, expiry, user ID, email, issuer and any unrecognized/additional field.
+- If the encrypted browser copy retains an older verification timestamp, a later independent Streamlit connection safely revalidates it again when stale. This is conservative, not a bypass.
+
+The actual `client.restore_or_refresh(stored)` call remains in place. Missing/invalid credentials, identity mismatch, the existing five-minute `/user` revalidation interval, the 90-second token refresh margin, refresh-token rotation, recovery, Turnstile, OAuth/PKCE, account switching, logout and encrypted browser clear behavior are unchanged.
+
+### Exact PR-head acceptance — all required checks SUCCESS
+
+On exact tested head `2a838f02332c7a56721ab43968b295ba6b8fc8fb`:
+- AI Council CI #50947612707: **1,598 passed / 3 skipped**, HOTFIX123 and Production Core PASS, candidate archive SHA-256 `172718a3aad508f0e371e3bf0f6c9c550855a21bd632b5426a2acb20050f060e`, sidecar verified and full extracted ZIP roundtrip PASS.
+- Feature-branch push CI #50947322238: SUCCESS; same full regression/package checks.
+- Supabase Auth refresh-token live acceptance #50947612709: SUCCESS. Both pinned dedicated test accounts signed in, restored/refreshed, passed token-chain checks and identity isolation, and were cleaned up.
+- Supabase Auth/PostgREST RLS live acceptance #50947612644: SUCCESS; direct account-B PATCH and DELETE were filtered by RLS. Its optional signup smoke was SKIPPED by the existing condition.
+- Isolated local Supabase migration/RLS/two-account #50947612871: SUCCESS; SQL tests returned `Result: PASS`; local stack was stopped.
+- Mobile #50947612786: SUCCESS, **2 passed**.
+- Auth browser login/encrypted restore/account switching #50947612786: SUCCESS, **2 passed**.
+- No unresolved review threads or changes-requested reviews.
+
+### Exact Production post-merge acceptance
+
+Production `gitops-v0.4-final` directly compares **IDENTICAL** to merge SHA `f99361d2c3a1e30bb9ba96af5423d8474d0e1beb` (ahead 0 / behind 0).
+
+- AI Council CI #50948289619: SUCCESS, **1,598 passed / 3 skipped**, HOTFIX123 and Production Core PASS; archive SHA-256 `357cd59565b31caf91aa515b1663baeb8da905fc7f8f2793957c5969b7c98917`; sidecar and ZIP roundtrip PASS.
+- HOTFIX164.15 #50948289701: SUCCESS, **1,598 passed / 3 skipped**, version contract PASS. Conditional final-closure publication child #157281609158 remains SKIPPED under the existing strict closure evidence gate; not bypassed.
+- HOTFIX164.16 #50948289666: SUCCESS, **1,598 passed / 3 skipped**, ZIP roundtrip PASS.
+- HOTFIX164.17 #50948289756: SUCCESS, **1,598 passed / 3 skipped**, Production Core and version contract PASS.
+- No Production database/RLS/schema mutation. Auth live acceptance used pinned dedicated test identities; RLS local environment was stopped.
+
+### Startup interpretation and remaining proof
+
+The owner supplied the exact predecessor Production report for SHA `2373fc5d...`: Runtime Match and HOTFIX123 PASS; complete source bundle/Public Probe match; script_run_count 7; browser FCP 3,184 ms, shell 4,002 ms, room title 10,073.1 ms, composer visible 11,371.9 ms. Saved-session revalidation telemetry recorded four attempts, aggregate 1.3908 s, maximum 1.3908 s. These observations are recorded exactly, but the report does not identify whether the long revalidation attempt changed only `verified_at` or rotated credentials. Therefore it is not proven that the entire 1.3908 s or the full 1.846 s difference from the earlier 9.526 s sample is the path PR #420 removes.
+
+PR #420 is a bounded source-level optimization: it removes an avoidable browser write and forced rerun only for verification-metadata-only updates, and keeps the Auth verification request. **No numerical startup-speed gain is claimed until measured on the new exact Production SHA.**
+
+The push workflow set for merge SHA `f99361d...` completed AI Council CI and HOTFIX164.15/.16/.17. No automatic hosted Runtime Identity workflow appeared in that push run set, so hosted Streamlit process identity is not inferred from the GitHub source branch alone.
+
+The next and only owner evidence is one authenticated, read-only Runtime Identity → Copy report from the already signed-in app after exact SHA `f99361d2c3a1e30bb9ba96af5423d8474d0e1beb` is loaded. Require `git_rev_parse_HEAD`, HOTFIX123 PASS, Runtime Match, complete source bundle and Public Probe match, positive script count, browser FCP/shell/title/composer timings, and same-run Auth/recovery/saved-session revalidation and room-shell/timeline/participants/composer timings. No prompt, Send, provider request, secrets/credentials, manual reboot or repeated anonymous probe. The earlier `2373fc5d...` owner report is received and must not be requested again.
+
+Strict $0. No AI provider API calls, paid operations, Production data/Auth/RLS/schema mutations, secrets, billing, permissions, Cloudflare account/Worker or hosting changes. Canonical Message→Request→Round and all security gates remain unchanged.
+
+Detailed report: `evidence/continuation/20261222-pr420-auth-metadata-only-persistence-rerun-optimization.md`.
