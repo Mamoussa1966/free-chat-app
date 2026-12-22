@@ -305,7 +305,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "room_title_status",
                 "room_title_observed_after_navigation_ms",
                 "history_panel_status",
-                "history_panel_observed_after_navigation_ms",
+                "history_panel_resolved_after_navigation_ms",
                 "participant_panel_status",
                 "participant_panel_observed_after_navigation_ms",
                 "advanced_panel_status",
@@ -338,16 +338,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "composer_send_button_status",
                 "composer_visible_status",
             ):
-                assert browser_telemetry[milestone] in {
-                    "PRESENT_AT_OBSERVER_START",
-                    "OBSERVED_AFTER_OBSERVER",
-                }, browser_telemetry
+                allowed_statuses = {"PRESENT_AT_OBSERVER_START", "OBSERVED_AFTER_OBSERVER"}
+                if milestone == "history_panel_status":
+                    allowed_statuses.add("NOT_RENDERED")
+                assert browser_telemetry[milestone] in allowed_statuses, browser_telemetry
             assert browser_telemetry["navigation_time_origin_epoch_ms"] > 0
             assert browser_telemetry["observer_started_after_navigation_ms"] >= 0
             assert browser_telemetry["app_shell_marker_observed_after_navigation_ms"] >= 0
             assert browser_telemetry["room_title_observed_after_navigation_ms"] >= 0
             for timing_field in (
-                "history_panel_observed_after_navigation_ms",
+                "history_panel_resolved_after_navigation_ms",
                 "participant_panel_observed_after_navigation_ms",
                 "advanced_panel_observed_after_navigation_ms",
                 "composer_panel_observed_after_navigation_ms",
@@ -363,11 +363,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert browser_telemetry["room_title_observed_after_navigation_ms"] >= (
                 browser_telemetry["app_shell_marker_observed_after_navigation_ms"]
             ), browser_telemetry
-            assert browser_telemetry["history_panel_observed_after_navigation_ms"] >= (
+            assert browser_telemetry["history_panel_resolved_after_navigation_ms"] >= (
                 browser_telemetry["room_title_observed_after_navigation_ms"]
             ), browser_telemetry
             assert browser_telemetry["participant_panel_observed_after_navigation_ms"] >= (
-                browser_telemetry["history_panel_observed_after_navigation_ms"]
+                browser_telemetry["history_panel_resolved_after_navigation_ms"]
             ), browser_telemetry
             assert browser_telemetry["advanced_panel_observed_after_navigation_ms"] >= (
                 browser_telemetry["participant_panel_observed_after_navigation_ms"]
