@@ -8227,7 +8227,7 @@ def _render_operational_evidence_cockpit(
                     "try {"
                     "const candidate = window.__aiCouncilStartupTelemetry;"
                     "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v2') {"
-                    "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED']);"
+                    "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED', 'NOT_RENDERED']);"
                     "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
                     "browserTelemetry = {"
                     "schema: candidate.schema,"
@@ -8242,7 +8242,7 @@ def _render_operational_evidence_cockpit(
                     "room_title_status: statuses.has(candidate.room_title_status) ? candidate.room_title_status : 'NOT_OBSERVED',"
                     "room_title_observed_after_navigation_ms: safeNumber(candidate.room_title_observed_after_navigation_ms),"
                     "history_panel_status: statuses.has(candidate.history_panel_status) ? candidate.history_panel_status : 'NOT_OBSERVED',"
-                    "history_panel_observed_after_navigation_ms: safeNumber(candidate.history_panel_observed_after_navigation_ms),"
+                    "history_panel_resolved_after_navigation_ms: safeNumber(candidate.history_panel_resolved_after_navigation_ms),"
                     "participant_panel_status: statuses.has(candidate.participant_panel_status) ? candidate.participant_panel_status : 'NOT_OBSERVED',"
                     "participant_panel_observed_after_navigation_ms: safeNumber(candidate.participant_panel_observed_after_navigation_ms),"
                     "advanced_panel_status: statuses.has(candidate.advanced_panel_status) ? candidate.advanced_panel_status : 'NOT_OBSERVED',"
@@ -10494,7 +10494,7 @@ def _render_global_shell_policy() -> None:
                 room_title_status: "PENDING",
                 room_title_observed_after_navigation_ms: null,
                 history_panel_status: "PENDING",
-                history_panel_observed_after_navigation_ms: null,
+                history_panel_resolved_after_navigation_ms: null,
                 participant_panel_status: "PENDING",
                 participant_panel_observed_after_navigation_ms: null,
                 advanced_panel_status: "PENDING",
@@ -10516,7 +10516,7 @@ def _render_global_shell_policy() -> None:
               const visibilityMilestones = [
                 ["app_shell_marker_status", "app_shell_marker_observed_after_navigation_ms"],
                 ["room_title_status", "room_title_observed_after_navigation_ms"],
-                ["history_panel_status", "history_panel_observed_after_navigation_ms"],
+                ["history_panel_status", "history_panel_resolved_after_navigation_ms"],
                 ["participant_panel_status", "participant_panel_observed_after_navigation_ms"],
                 ["advanced_panel_status", "advanced_panel_observed_after_navigation_ms"],
                 ["composer_panel_status", "composer_panel_observed_after_navigation_ms"],
@@ -10550,7 +10550,20 @@ def _render_global_shell_policy() -> None:
                   }
                 }
                 captureVisibleElement("room_title_status", "room_title_observed_after_navigation_ms", doc.querySelector(".st-key-council-room-intro"));
-                captureVisibleElement("history_panel_status", "history_panel_observed_after_navigation_ms", doc.querySelector(".st-key-council-history-panel"));
+                // The timeline is optional when a conversation has no messages.
+                // Record wrapper presence even when its empty layout has no rect;
+                // otherwise resolve it as NOT_RENDERED once the next panel appears.
+                if (telemetry.history_panel_status === "PENDING") {
+                  const historyPanel = doc.querySelector(".st-key-council-history-panel");
+                  const participantPanel = doc.querySelector(".st-key-council-participant-panel");
+                  if (historyPanel) {
+                    telemetry.history_panel_status = observedStatus;
+                    telemetry.history_panel_resolved_after_navigation_ms = observedAt;
+                  } else if (participantPanel && participantPanel.getClientRects().length > 0) {
+                    telemetry.history_panel_status = "NOT_RENDERED";
+                    telemetry.history_panel_resolved_after_navigation_ms = observedAt;
+                  }
+                }
                 captureVisibleElement("participant_panel_status", "participant_panel_observed_after_navigation_ms", doc.querySelector(".st-key-council-participant-panel"));
                 captureVisibleElement("advanced_panel_status", "advanced_panel_observed_after_navigation_ms", doc.querySelector(".st-key-council-advanced-panel"));
 
