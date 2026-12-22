@@ -10543,7 +10543,10 @@ def _render_global_shell_policy() -> None:
                     revisionMarker &&
                     String(revisionMarker.getAttribute("data-revision") || "").trim()
                   ) {
-                    captureVisibleElement("app_shell_marker_status", "app_shell_marker_observed_after_navigation_ms", revisionMarker);
+                    // The revision marker is intentionally hidden; its presence and
+                    // non-empty revision attribute are the signal, not layout visibility.
+                    telemetry.app_shell_marker_status = observedStatus;
+                    telemetry.app_shell_marker_observed_after_navigation_ms = observedAt;
                   }
                 }
                 captureVisibleElement("room_title_status", "room_title_observed_after_navigation_ms", doc.querySelector(".st-key-council-room-intro"));
