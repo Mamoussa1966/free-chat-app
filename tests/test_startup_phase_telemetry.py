@@ -356,11 +356,7 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
         json=lambda *args, **kwargs: None,
         code=lambda *args, **kwargs: None,
         warning=lambda *args, **kwargs: None,
-        components=SimpleNamespace(
-            v1=SimpleNamespace(
-                html=lambda html, **kwargs: copied_html.append(html)
-            )
-        ),
+        html=lambda html, **kwargs: copied_html.append(html),
     )
     evidence_report = {
         "runtime": {"matches_evidence_baseline": True, "sha": commit_sha},
@@ -446,7 +442,10 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
     assert copied_identity["startup_phase_metrics"]["script_run_count"] == 3
     assert stale_metrics != copied_identity["startup_phase_metrics"]
     assert "const getCopyPayload = () => {" in copy_html
-    assert "window.top.__aiCouncilStartupTelemetry" in copy_html
+    assert "const candidate = window.__aiCouncilStartupTelemetry;" in copy_html
+    assert "window.top.__aiCouncilStartupTelemetry" not in copy_html
+    assert "<!doctype html>" not in copy_html.lower()
+    assert "<html>" not in copy_html.lower()
     assert "Browser startup telemetry JSON: " in copy_html
     for field in (
         "navigation_time_origin_epoch_ms",
@@ -505,7 +504,8 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     copy_start = source.index("const getCopyPayload = () => {")
     copy_end = source.index("const copyWithFallback = async () => {", copy_start)
     copy_builder = source[copy_start:copy_end]
-    assert "window.top.__aiCouncilStartupTelemetry" in copy_builder
+    assert "window.__aiCouncilStartupTelemetry" in copy_builder
+    assert "window.top.__aiCouncilStartupTelemetry" not in copy_builder
     assert "JSON.stringify(browserTelemetry)" in copy_builder
     assert "JSON.stringify(candidate)" not in copy_builder
 
