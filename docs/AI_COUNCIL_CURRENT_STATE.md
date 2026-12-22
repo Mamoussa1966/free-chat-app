@@ -440,3 +440,26 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 ### Latest Issue #79 continuation pointer — owner Runtime Identity + production browser timing
 - Latest discussion entry: [Issue #79 comment #7966800430](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7966800430).
 - This entry supersedes the prior Runtime Identity NOT_VERIFIED state for merge SHA `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c` with owner-generated PASS, while keeping performance OPEN pending two additional independent Production page navigations.
+
+## 2026-12-23 live startup review and PR #440 verification — pending
+
+### Production runtime and browser measurements
+- Owner-provided Runtime Identity reports identify live checkout `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c` on `gitops-v0.4-final`; `git_rev_parse_HEAD`, `Runtime Match=True`, HOTFIX123 PASS, public runtime probe PASS, and complete `hotfix164.30-deployment-source-attestation/v1` bundle. This matches the directly read GitHub Production ref.
+- Runtime source bundle SHA-256: `347d0958818b6340e29676e4a7b6e7ca692493a86de40860f83292eb0c8f41f6`; public probe bundle SHA-256: `de29091be2075a09424b0c5145200b4c5c11b4adc80c61174ad39639606740f7`; module SHA-256 remains `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Three Production browser document navigations from the same warm Streamlit process PID 241 yielded native textarea/composer-ready 8,947.0ms, 6,905.9ms and 9,516.2ms; median 8,947.0ms. These are not three cold process starts. Panel/Send→native textarea visibility gaps: 2,047.1ms, 1,568.8ms and 1,726.0ms; median 1,726.0ms. Python composer render remains 2.1–4.3ms. This supports a browser-side widget insertion/layout investigation; it does not prove a precise internal cause or meet the 7,000ms target.
+- Auth recovery-first and saved-session revalidation were observed; a run reached ROOM_COMPLETED after recovery readiness. These read-only startup reports did not submit a user prompt, call a provider, or create a Message/Request/Round. Do not label them as a completed live council turn.
+
+### PR #440 — diagnostic-only telemetry v4
+- PR: https://github.com/Mamoussa1966/free-chat-app/pull/440
+- Base Production SHA: `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`.
+- Current exact PR head: `b0c2c91087efc7e7ca2d654810216bf468b1f900`.
+- Scope remains `main.py` plus three browser/unit test files; no form order, Auth/recovery, encrypted session, RLS, persistence, provider dispatch, secrets, hosting, Worker or billing behavior change.
+- Initial mobile test on earlier head `6b09d970...` failed because the test compared a copied live long-task aggregate against an earlier snapshot while the observer continued updating. The assertion was changed to compare stable fields exactly, validate monotonic counters, and verify derived insertion-to-visible deltas.
+- An intermediate CI run on head `b7abb384...` failed the mandatory continuity gate because the PR body still carried the previous head SHA. The PR body marker was corrected, and a new commit/head `b0c2c910...` was pushed so the pull_request event carries the current marker. The stale run was not treated as source-test evidence.
+- Exact-head CI run #51180841146; Auth #51180816973; Runtime Identity #51180816807; Mobile #51180816895; RLS #51180816800; Voice #51180816830 were IN_PROGRESS at the latest recorded check. No merge authorized while any required result is pending or failed. No PR reviews or inline review threads were present at latest inspection.
+- Direct Production ref remained `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`; no production commit or deployment was made.
+
+### Live council-turn test boundary
+- Automated Auth, encrypted restore/account-switch, RLS, mobile room UI, voice and full deterministic council lifecycle coverage are being checked on the exact PR head.
+- A production live provider-backed council turn has NOT been executed in this session: no authorized signed-in app browser session is available to this assistant, and the repository has no dedicated isolated zero-cost live-council dispatch harness. The supplied read-only diagnostics are not a substitute. Do not create a test turn in the user's production conversation or call providers without a verified free-only isolated target.
+- Strict $0 remains; Cloudflare G9 remains CLOSED; no paid browser automation, provider call, production data mutation, secrets or billing change was made.
