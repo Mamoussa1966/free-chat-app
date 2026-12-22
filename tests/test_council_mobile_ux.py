@@ -298,6 +298,8 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     assert "window.__aiCouncilStartupTelemetry" in details
     assert "window.top.__aiCouncilStartupTelemetry" not in details
     assert "navigator.clipboard.writeText(copyPayload)" in details
+    assert "composer_visible_status" in details
+    assert "composer_visible_after_navigation_ms" in details
     assert "document.execCommand('copy')" in details
     assert "نسخ تقرير التشغيل كاملًا" in details
     assert "runtime_diagnostic_payload = _build_runtime_diagnostics_payload(" in details
