@@ -8233,7 +8233,7 @@ def _render_operational_evidence_cockpit(
                     "const deltaMs = (start, end) => Number.isFinite(start) && Number.isFinite(end) && end >= start ? safeNumber(end - start) : null;"
                     "const waitStart = safeNumber(candidate.composer_panel_observed_after_navigation_ms);"
                     "const waitEnd = safeNumber(candidate.composer_native_textarea_observed_after_navigation_ms);"
-                    "const longTaskEntries = Array.isArray(candidate.long_task_entries) ? candidate.long_task_entries : [];"
+                    "const longTaskEntries = Array.isArray(window.__aiCouncilStartupLongTaskEntries) ? window.__aiCouncilStartupLongTaskEntries : [];"
                     "let waitLongTaskCount = null; let waitLongTaskTotalMs = null; let waitLongTaskMaxMs = null;"
                     "if (waitStart !== null && waitEnd !== null && waitEnd >= waitStart && ['OBSERVING', 'COMPLETE'].includes(candidate.long_task_observer_status) && candidate.long_task_entries_truncated !== true) {"
                     "waitLongTaskCount = 0; waitLongTaskTotalMs = 0; waitLongTaskMaxMs = 0;"
@@ -10549,7 +10549,6 @@ def _render_global_shell_policy() -> None:
                 long_task_entry_count: 0,
                 long_task_total_duration_ms: 0,
                 long_task_max_duration_ms: 0,
-                long_task_entries: [],
                 long_task_entries_truncated: false
               };
               host.__aiCouncilStartupTelemetry = telemetry;
@@ -10680,6 +10679,10 @@ def _render_global_shell_policy() -> None:
                 }
               };
 
+              // Keep raw timing entries separate from the public telemetry object.
+              // The copied report emits only bounded aggregates, never this list.
+              const longTaskEntries = [];
+              host.__aiCouncilStartupLongTaskEntries = longTaskEntries;
               // Long-task entries are timing-only. Do not store task attribution,
               // URLs, script names, user text, or browser storage.
               try {
@@ -10699,8 +10702,8 @@ def _render_global_shell_policy() -> None:
                       telemetry.long_task_max_duration_ms = Math.max(
                         telemetry.long_task_max_duration_ms, durationMs
                       );
-                      if (telemetry.long_task_entries.length < 128) {
-                        telemetry.long_task_entries.push({start_ms: startMs, duration_ms: durationMs});
+                      if (longTaskEntries.length < 128) {
+                        longTaskEntries.push({start_ms: startMs, duration_ms: durationMs});
                       } else {
                         telemetry.long_task_entries_truncated = true;
                       }
