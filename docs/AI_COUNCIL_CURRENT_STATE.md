@@ -463,3 +463,13 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - Automated Auth, encrypted restore/account-switch, RLS, mobile room UI, voice and full deterministic council lifecycle coverage are being checked on the exact PR head.
 - A production live provider-backed council turn has NOT been executed in this session: no authorized signed-in app browser session is available to this assistant, and the repository has no dedicated isolated zero-cost live-council dispatch harness. The supplied read-only diagnostics are not a substitute. Do not create a test turn in the user's production conversation or call providers without a verified free-only isolated target.
 - Strict $0 remains; Cloudflare G9 remains CLOSED; no paid browser automation, provider call, production data mutation, secrets or billing change was made.
+
+### Exact PR #440 head follow-up — 2026-12-23
+- Exact tested PR head remains `b0c2c91087efc7e7ca2d654810216bf468b1f900`; mandatory continuity preflight now PASS on AI Council CI #51180841146.
+- AI Council CI #51180841146: SUCCESS; full pytest 1,628 passed / 3 skipped; release ZIP round-trip PASS; candidate ZIP SHA-256 `b3a3e0608ab0a5031373414702bbf3eb4da278bdb0e20d2f3d40172b8ed5fa9b`; artifact ID `17598797233`, artifact digest `3e9c44a5b5f8ea9a4d3571f307a2879bf34a127cb018a873aa7f33a192a5530d`.
+- Supabase Auth browser acceptance #51180816895: SUCCESS (encrypted restore/account switching). Mobile real Council phone viewport in the same run: SUCCESS.
+- Supabase RLS/two-account isolation #51180816800: SUCCESS.
+- Voice virtual-microphone smoke #51180816830: SUCCESS.
+- Runtime Identity PR preflight #51180816807: public app shell check SUCCESS; deployed-SHA check SKIPPED because this is a PR event. The separately supplied owner runtime attestation remains the current Production proof for SHA `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`.
+- Live Auth refresh / rotated-token acceptance #51180816973 remains IN_PROGRESS at latest check. No merge until this required exact-head gate completes successfully.
+- Production ref is still `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`; no production merge/deploy has occurred. PR #440 remains OPEN / NO MERGE.
