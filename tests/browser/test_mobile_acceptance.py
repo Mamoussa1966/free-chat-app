@@ -325,16 +325,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "composer_textarea_widget_dom_inserted_after_navigation_ms",
                 "composer_native_textarea_dom_inserted_after_navigation_ms",
                 "composer_send_button_dom_inserted_after_navigation_ms",
-                "composer_widget_insert_to_visible_ms",
-                "composer_native_insert_to_visible_ms",
                 "long_task_observer_status",
                 "long_task_entry_count",
                 "long_task_total_duration_ms",
                 "long_task_max_duration_ms",
                 "long_task_entries_truncated",
-                "composer_wait_long_task_count",
-                "composer_wait_long_task_total_ms",
-                "composer_wait_long_task_max_ms",
             }
             assert set(browser_telemetry) == expected_browser_fields, browser_telemetry
             assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v4"
