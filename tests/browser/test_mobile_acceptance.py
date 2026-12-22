@@ -805,7 +805,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     };
                     return hidden(ids.direct) && hidden(ids.nested) && hidden(ids.changed);
                 }""",
-                badge_probe,
+                arg=badge_probe,
                 timeout=10_000,
             )
             page.evaluate(
