@@ -504,3 +504,14 @@ def test_hosted_runtime_probe_retries_navigation_on_same_page():
     assert page.goto_calls == 2
     assert page.locator_instance.wait_calls == 1
     assert attempts["count"] == 2
+
+def test_hosted_runtime_probe_keeps_browser_context_open_outside_retry_loop():
+    source = (
+        ROOT / ".github" / "scripts" / "verify_hosted_streamlit_runtime_sha.py"
+    ).read_text(encoding="utf-8")
+    context_creation = source.index("context = browser.new_context(")
+    retry_loop = source.index("while time.monotonic() < deadline:", context_creation)
+    context_close = source.index("context.close()", retry_loop)
+
+    assert source.count("context = browser.new_context(") == 1
+    assert context_creation < retry_loop < context_close
