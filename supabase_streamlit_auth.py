@@ -36,6 +36,7 @@ _PENDING_BROWSER_CLEAR = "_supabase_pending_browser_clear"
 _PENDING_BROWSER_CLEAR_ID = "_supabase_pending_browser_clear_id"
 _AUTH_NOTICE_KEY = "_supabase_auth_notice"
 _BROWSER_COMPONENT_KEY = "_supabase_browser_session_bridge"
+_SKIP_BROWSER_SESSION_RESTORE_KEY = "_supabase_skip_saved_session_restore_for_login"
 _BROWSER_STORAGE_KEY = "ai_council_supabase_session_v1"
 _BROWSER_SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
 _RECOVERY_STATE_KEY = "_supabase_password_recovery"
@@ -1186,7 +1187,7 @@ def _record_startup_phase(st: Any, phase: str, started_monotonic: float, status:
         "DISABLED", "ENABLED", "INVALID_CONFIG", "READY", "WAITING",
         "MOUNT_ERROR", "RETURNED", "NO_RESULT", "SESSION_VALID",
         "SESSION_REJECTED", "TOKEN_READY", "LOGIN_REQUIRED", "UNAVAILABLE",
-        "EMPTY", "REFRESHED", "ERROR",
+        "EMPTY", "REFRESHED", "SKIPPED", "ERROR",
     }
     if phase not in allowed_phases:
         return
@@ -1328,10 +1329,25 @@ def ensure_supabase_auth(st: Any) -> bool | None:
     # callback listener has confirmed that it inspected the current URL.
     browser_bridge_started = time.perf_counter()
     browser_result = _render_browser_session_bridge(st)
+    skip_saved_session_restore = (
+        st.session_state.get(_SKIP_BROWSER_SESSION_RESTORE_KEY) is True
+        and not isinstance(st.session_state.get(AUTH_SESSION_KEY), dict)
+        and not st.session_state.get(_PENDING_BROWSER_CLEAR)
+    )
+    if skip_saved_session_restore:
+        # A late old envelope is deliberately ignored after an explicit choice
+        # to authenticate instead of restoring the previous browser session.
+        browser_result = {"status": "skipped"}
+
     browser_bridge_status = "NO_RESULT"
     if isinstance(browser_result, dict):
         raw_browser_status = str(browser_result.get("status") or "").lower()
-        browser_bridge_status = "UNAVAILABLE" if raw_browser_status == "unavailable" else "EMPTY" if raw_browser_status == "empty" else "RETURNED"
+        browser_bridge_status = (
+            "SKIPPED" if raw_browser_status == "skipped"
+            else "UNAVAILABLE" if raw_browser_status == "unavailable"
+            else "EMPTY" if raw_browser_status == "empty"
+            else "RETURNED"
+        )
     _record_startup_phase(st, "supabase_browser_session_bridge", browser_bridge_started, browser_bridge_status)
     if cipher_status != "READY":
         st.warning(
@@ -1393,6 +1409,7 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             session_status = "REFRESHED" if needs_browser_update else "SESSION_VALID"
             _record_startup_phase(st, "supabase_saved_session_revalidation", session_restore_started, session_status)
             _activate_session(st, session)
+            st.session_state.pop(_SKIP_BROWSER_SESSION_RESTORE_KEY, None)
             # Consume the callback before any refresh-triggered rerun; the
             # one-time authorization code is scrubbed from the URL already.
             if pending_github_callback is not None:
@@ -1418,6 +1435,29 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             "وصلت عودة OAuth دون جلسة Supabase أصلية صالحة. لم نستخدم الرمز ولم نبدّل الحساب."
         )
         st.session_state.pop(_GITHUB_LINK_CALLBACK_PENDING_KEY, None)
+        return False
+
+    # Do not mount login-only Turnstile while the encrypted browser-session
+    # component is still resolving. Recovery and GitHub callback inspection
+    # remain ahead of this point, and Auth /user verification is unchanged.
+    if browser_result is None and st.session_state.get(_PENDING_BROWSER_CLEAR):
+        st.info("جارٍ تأكيد مسح الجلسة السابقة من المتصفح. لن نستخدم أي جلسة قديمة.")
+        return False
+
+    if (
+        browser_result is None
+        and cipher is not None
+        and cipher_status == "READY"
+        and not isinstance(st.session_state.get(AUTH_SESSION_KEY), dict)
+    ):
+        st.info("جارٍ التحقق من الجلسة المحفوظة والمشفّرة في هذا المتصفح…")
+        if st.button(
+            "المتابعة إلى تسجيل الدخول دون استعادة الجلسة المحفوظة",
+            key="supabase_skip_saved_session_restore",
+            use_container_width=True,
+        ):
+            st.session_state[_SKIP_BROWSER_SESSION_RESTORE_KEY] = True
+            st.rerun()
         return False
 
     captcha_started = time.perf_counter()

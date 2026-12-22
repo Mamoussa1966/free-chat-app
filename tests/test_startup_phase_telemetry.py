@@ -123,6 +123,20 @@ def test_per_run_lifecycle_correlates_main_and_auth_phases_without_sensitive_sta
     assert len(snapshot["runs"]) <= main._STARTUP_PHASE_MAX_RUNS
 
 
+def test_browser_session_skip_status_survives_redacted_startup_snapshot():
+    state = {}
+    main._startup_phase_begin_run(state, "2026-12-22T03:30:00.000Z")
+    supabase_streamlit_auth._record_startup_phase(
+        SimpleNamespace(session_state=state),
+        "supabase_browser_session_bridge",
+        time.perf_counter(),
+        "SKIPPED",
+    )
+    snapshot = main._startup_phase_snapshot(state)
+    assert snapshot["phases"]["supabase_browser_session_bridge"]["last_status"] == "SKIPPED"
+    assert snapshot["runs"][-1]["phase_events"][-1]["status"] == "SKIPPED"
+
+
 def test_per_run_history_is_bounded_to_the_latest_twelve_runs():
     state = {}
     for run_number in range(15):

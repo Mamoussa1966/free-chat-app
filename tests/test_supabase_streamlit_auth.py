@@ -639,6 +639,95 @@ def test_activate_session_preserves_only_a_matching_pending_github_link_on_recon
 
 
 
+def _prepare_auth_login_ui_stubs(st, monkeypatch):
+    from contextlib import nullcontext
+
+    for name in ("success", "warning", "info", "error", "title", "caption"):
+        monkeypatch.setattr(st, name, lambda *_args, **_kwargs: None, raising=False)
+    monkeypatch.setattr(st, "tabs", lambda _labels: (nullcontext(), nullcontext()), raising=False)
+    monkeypatch.setattr(st, "form", lambda *_args, **_kwargs: nullcontext(), raising=False)
+    monkeypatch.setattr(st, "text_input", lambda *_args, **_kwargs: "", raising=False)
+    monkeypatch.setattr(st, "form_submit_button", lambda *_args, **_kwargs: False, raising=False)
+
+
+def test_pending_encrypted_browser_restore_defers_turnstile_and_offers_explicit_login_fallback(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    messages, buttons, captcha_calls = [], [], []
+
+    monkeypatch.setattr(auth, "_client", lambda _st: object())
+    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
+    monkeypatch.setattr(auth, "_render_auth_captcha", lambda _st: captcha_calls.append(True) or ("", True, "loading"))
+    monkeypatch.setattr(st, "info", lambda message: messages.append(message), raising=False)
+    monkeypatch.setattr(st, "button", lambda *args, **kwargs: buttons.append((args, kwargs)) or False, raising=False)
+
+    assert auth.ensure_supabase_auth(st) is False
+    assert captcha_calls == []
+    assert len(buttons) == 1
+    assert "المتابعة إلى تسجيل الدخول" in buttons[0][0][0]
+    assert any("الجلسة المحفوظة والمشفّرة" in message for message in messages)
+    assert auth._SKIP_BROWSER_SESSION_RESTORE_KEY not in st.session_state
+
+
+def test_explicit_login_fallback_never_restores_a_late_old_browser_envelope(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+
+    class RerunRequested(Exception):
+        pass
+
+    monkeypatch.setattr(auth, "_client", lambda _st: object())
+    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
+    monkeypatch.setattr(st, "info", lambda *_args, **_kwargs: None, raising=False)
+    monkeypatch.setattr(st, "button", lambda *_args, **_kwargs: True, raising=False)
+    monkeypatch.setattr(st, "rerun", lambda: (_ for _ in ()).throw(RerunRequested()), raising=False)
+
+    with pytest.raises(RerunRequested):
+        auth.ensure_supabase_auth(st)
+    assert st.session_state[auth._SKIP_BROWSER_SESSION_RESTORE_KEY] is True
+
+    monkeypatch.setattr(
+        auth, "_render_browser_session_bridge",
+        lambda _st: {"status": "ready", "payload": "old-user-encrypted-envelope"},
+    )
+    monkeypatch.setattr(
+        auth, "_unseal_browser_session_envelope",
+        lambda *_args, **_kwargs: pytest.fail("late browser envelope must be ignored"),
+    )
+    _prepare_auth_login_ui_stubs(st, monkeypatch)
+    captcha_calls = []
+    monkeypatch.setattr(auth, "_render_auth_captcha", lambda _st: captcha_calls.append(True) or ("", True, "ready"))
+
+    assert auth.ensure_supabase_auth(st) is False
+    assert captcha_calls == [True]
+    assert st.session_state[auth._STARTUP_PHASE_METRICS_KEY]["phases"][
+        "supabase_browser_session_bridge"
+    ]["last_status"] == "SKIPPED"
+
+
+def test_pending_browser_clear_does_not_offer_login_fallback_or_mount_turnstile(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    st.session_state[auth._PENDING_BROWSER_CLEAR] = True
+    st.session_state[auth._PENDING_BROWSER_CLEAR_ID] = "logout-clear-ack"
+    messages, buttons, captcha_calls = [], [], []
+
+    monkeypatch.setattr(auth, "_client", lambda _st: object())
+    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
+    monkeypatch.setattr(st, "info", lambda message: messages.append(message), raising=False)
+    monkeypatch.setattr(st, "button", lambda *args, **kwargs: buttons.append((args, kwargs)) or True, raising=False)
+    monkeypatch.setattr(auth, "_render_auth_captcha", lambda _st: captcha_calls.append(True) or ("", True, "loading"))
+
+    assert auth.ensure_supabase_auth(st) is False
+    assert buttons == []
+    assert captcha_calls == []
+    assert any("مسح الجلسة السابقة" in message for message in messages)
+    assert auth._PENDING_BROWSER_CLEAR in st.session_state
+
+
 def test_browser_session_persistence_ignores_verified_at_only():
     stored = session_state()
     refreshed = dict(stored, verified_at=stored["verified_at"] + 600)
@@ -666,6 +755,7 @@ def test_verified_at_refresh_updates_server_session_without_browser_write_or_rer
     refreshed = dict(stored, verified_at=int(time.time()))
     st.session_state[auth.AUTH_SESSION_KEY] = stored
     st.session_state[auth.ACTIVE_SUBJECT_KEY] = USER_ID
+    st.session_state[auth._SKIP_BROWSER_SESSION_RESTORE_KEY] = True
     browser_writes = []
 
     class FakeClient:
@@ -703,6 +793,7 @@ def test_verified_at_refresh_updates_server_session_without_browser_write_or_rer
 
     assert auth.ensure_supabase_auth(st) is True
     assert st.session_state[auth.AUTH_SESSION_KEY] == refreshed
+    assert auth._SKIP_BROWSER_SESSION_RESTORE_KEY not in st.session_state
     assert browser_writes == []
     assert auth._PENDING_BROWSER_PAYLOAD not in st.session_state
 
