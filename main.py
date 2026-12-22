@@ -8223,10 +8223,10 @@ def _render_operational_evidence_cockpit(
                     "const status = document.getElementById('copy-runtime-diagnostics-status');"
                     "if (!button || !status) return;"
                     "const getCopyPayload = () => {"
-                    "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v2', status: 'NOT_AVAILABLE'};"
+                    "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v3', status: 'NOT_AVAILABLE'};"
                     "try {"
                     "const candidate = window.__aiCouncilStartupTelemetry;"
-                    "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v2') {"
+                    "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v3') {"
                     "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED', 'NOT_RENDERED']);"
                     "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
                     "browserTelemetry = {"
@@ -8251,6 +8251,8 @@ def _render_operational_evidence_cockpit(
                     "composer_panel_observed_after_navigation_ms: safeNumber(candidate.composer_panel_observed_after_navigation_ms),"
                     "composer_textarea_status: statuses.has(candidate.composer_textarea_status) ? candidate.composer_textarea_status : 'NOT_OBSERVED',"
                     "composer_textarea_observed_after_navigation_ms: safeNumber(candidate.composer_textarea_observed_after_navigation_ms),"
+                    "composer_native_textarea_status: statuses.has(candidate.composer_native_textarea_status) ? candidate.composer_native_textarea_status : 'NOT_OBSERVED',"
+                    "composer_native_textarea_observed_after_navigation_ms: safeNumber(candidate.composer_native_textarea_observed_after_navigation_ms),"
                     "composer_send_button_status: statuses.has(candidate.composer_send_button_status) ? candidate.composer_send_button_status : 'NOT_OBSERVED',"
                     "composer_send_button_observed_after_navigation_ms: safeNumber(candidate.composer_send_button_observed_after_navigation_ms),"
                     "composer_visible_status: statuses.has(candidate.composer_visible_status) ? candidate.composer_visible_status : 'NOT_OBSERVED',"
@@ -10482,7 +10484,7 @@ def _render_global_shell_policy() -> None:
               const paintEntries = perf.getEntriesByType("paint");
               const firstPaint = paintEntries.find((entry) => entry.name === "first-contentful-paint");
               const telemetry = {
-                schema: "ai-council-browser-startup-telemetry/v2",
+                schema: "ai-council-browser-startup-telemetry/v3",
                 navigation_time_origin_epoch_ms: finiteMs(perf.timeOrigin),
                 page_response_start_ms: navigation ? finiteMs(navigation.responseStart) : null,
                 dom_content_loaded_ms: navigation ? finiteMs(navigation.domContentLoadedEventEnd) : null,
@@ -10503,6 +10505,8 @@ def _render_global_shell_policy() -> None:
                 composer_panel_observed_after_navigation_ms: null,
                 composer_textarea_status: "PENDING",
                 composer_textarea_observed_after_navigation_ms: null,
+                composer_native_textarea_status: "PENDING",
+                composer_native_textarea_observed_after_navigation_ms: null,
                 composer_send_button_status: "PENDING",
                 composer_send_button_observed_after_navigation_ms: null,
                 composer_visible_status: "PENDING",
@@ -10521,6 +10525,7 @@ def _render_global_shell_policy() -> None:
                 ["advanced_panel_status", "advanced_panel_observed_after_navigation_ms"],
                 ["composer_panel_status", "composer_panel_observed_after_navigation_ms"],
                 ["composer_textarea_status", "composer_textarea_observed_after_navigation_ms"],
+                ["composer_native_textarea_status", "composer_native_textarea_observed_after_navigation_ms"],
                 ["composer_send_button_status", "composer_send_button_observed_after_navigation_ms"],
                 ["composer_visible_status", "composer_visible_after_navigation_ms"]
               ];
@@ -10572,9 +10577,17 @@ def _render_global_shell_policy() -> None:
 
                 const composerPanel = doc.querySelector(".st-key-council-composer-panel");
                 const composerInputWidget = composerPanel?.querySelector("[data-testid='stTextArea']");
+                const composerNativeTextarea = composerInputWidget?.querySelector("textarea");
                 const composerSendButton = composerPanel?.querySelector("[data-testid='stFormSubmitButton'] button");
                 captureVisibleElement("composer_panel_status", "composer_panel_observed_after_navigation_ms", composerPanel);
                 captureVisibleElement("composer_textarea_status", "composer_textarea_observed_after_navigation_ms", composerInputWidget);
+                // Native input readiness is separate from the Streamlit widget wrapper.
+                // Read only visibility and disabled state; never inspect the draft value.
+                captureVisibleElement(
+                  "composer_native_textarea_status",
+                  "composer_native_textarea_observed_after_navigation_ms",
+                  composerNativeTextarea && !composerNativeTextarea.disabled ? composerNativeTextarea : null
+                );
                 captureVisibleElement("composer_send_button_status", "composer_send_button_observed_after_navigation_ms", composerSendButton);
                 if (
                   telemetry.composer_visible_status === "PENDING" &&
@@ -10582,6 +10595,9 @@ def _render_global_shell_policy() -> None:
                   composerPanel.getClientRects().length > 0 &&
                   composerInputWidget &&
                   composerInputWidget.getClientRects().length > 0 &&
+                  composerNativeTextarea &&
+                  composerNativeTextarea.getClientRects().length > 0 &&
+                  !composerNativeTextarea.disabled &&
                   composerSendButton &&
                   composerSendButton.getClientRects().length > 0
                 ) {
