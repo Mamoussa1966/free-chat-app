@@ -60,6 +60,18 @@ def validate_event(event: dict[str, Any]) -> list[str]:
     if errors:
         return errors
 
+    if values["Acceptance Baseline commit SHA"] != PINNED_BASELINE_COMMIT:
+        errors.append("Acceptance Baseline commit SHA does not match the owner-pinned baseline.")
+    if values["Acceptance Baseline blob SHA"] != PINNED_BASELINE_BLOB:
+        errors.append("Acceptance Baseline blob SHA does not match the owner-pinned baseline.")
+
+    recorded_production_head = (values["Production `gitops-v0.4-final` HEAD inspected directly"] or "").lower()
+    event_base_sha = (base.get("sha") or "").lower()
+    if not SHA_RE.fullmatch(event_base_sha):
+        errors.append("GitHub event did not provide a valid pull_request.base.sha.")
+    elif recorded_production_head != event_base_sha:
+        errors.append("Recorded Production HEAD does not match the current PR base SHA in the GitHub event.")
+
     for label in ("Acceptance Baseline commit SHA", "Acceptance Baseline blob SHA",
                   "Production `gitops-v0.4-final` HEAD inspected directly",
                   "Exact PR head SHA (must equal the head SHA tested by this PR's CI)"):
