@@ -332,3 +332,28 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - PR #438 telemetry v3 now distinguishes native textarea readiness. The current single Production navigation measured 7,879.6 ms; it is not a three-opening median and does not yet satisfy the PR #429 acceptance target. The 1,279.6 ms interval is browser-side DOM readiness, not Python composer render time.
 - Decision: no production source change/PR created from this single sample. Reordering the primary composer ahead of the advanced panel would affect UI ordering and the attachment-picker dependency; it requires a scoped experiment and full exact-head mobile/Auth/RLS/persistence acceptance. Existing failed mobile acceptance on UI rearrangement PRs #154/#155 is a relevant regression warning. No speculative layout change is justified yet.
 - Current runtime identity remains owner-proven PASS for exact Production SHA `245a166...`; anonymous Runtime Identity workflow #51144077096 remains a separate transport/schema timeout, not a SHA mismatch. Strict $0; no hosting, Auth, session, RLS, database, provider, Worker, secrets, permissions, billing or production changes.
+
+
+## PR #439 — primary composer render-order experiment — merged 2026-12-22
+
+### Production binding
+- PR: [#439](https://github.com/Mamoussa1966/free-chat-app/pull/439), title `perf(ui): prioritize the primary composer before optional controls`.
+- Base Production SHA was directly verified as `245a1660726944cd71fdeb9cde505c94337f3366`; exact tested PR head `e62669cebc75bf80b2dcbf6d1cb3a99ebefb65ef`.
+- Full three-file diff reviewed: `main.py`, `tests/test_council_mobile_ux.py`, `tests/browser/test_mobile_acceptance.py`. Only render order changed: the primary multiline input/Send form is emitted before optional advanced/Chairman controls; direct and folder uploads remain in that form; selected participant controls remain ahead of the composer. No Auth/session/RLS/database/provider/persistence/Message→Request→Round/hosting/secret/Worker/billing code changed.
+- An exact-head CI failure on the first PR head was caused by one stale source-order assertion in `test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space`: it still expected advanced controls before the composer. Corrected that assertion (without weakening it) and updated the PR preflight head field. Final tested head is `e62669cebc75bf80b2dcbf6d1cb3a99ebefb65ef`.
+- Premerge review: PR mergeable; zero review submissions and zero unresolved inline review threads. Production HEAD remained `245a166...` through the premerge gate.
+  
+### Exact-head acceptance on `e62669ce...`
+- AI Council CI [#51158946848](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51158946848): SUCCESS; 1,627 passed / 3 skipped; continuity gate PASS; frozen provider and HOTFIX164.30 identity PASS; production-core gate PASS; release candidate ZIP round-trip and sidecar verification PASS. Candidate ZIP SHA-256: `de87b67e42d8c7053d077d7a6ef43be1f90b5e911004d314316113e80df79400`; uploaded outer artifact ID `17590051671`, digest `8cdf270131755adbe76fba1fd2dadeedf2c36bbd29b2aa656fd8fe98de3052c8`.
+- Mobile/functional/Auth browser [#51158922454](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51158922454): SUCCESS; real Council phone viewport PASS; encrypted saved-session restore, account A confirmation, stale verified-at envelope retention and account switching PASS; 2 tests passed.
+- Supabase local RLS/two-account isolation [#51158922327](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51158922327): SUCCESS.
+- Voice / virtual microphone [#51158922245](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51158922245): SUCCESS; 2 tests passed.
+- Public Streamlit shell preflight [#51158922313](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51158922313): SUCCESS; deployed-SHA check skipped as expected on pull_request event.
+- Local authenticated three-opening diagnostic from Auth job: median navigation→composer `2,425.7 ms`, with two-second diagnostic target NOT MET. Prior PR #438 local test run #51142906048 recorded `1,607.4 ms`. Difference is +818.3 ms (~50.9%) across separate CI runner instances; record this as a local performance-regression signal, not as a Production result or proven causal regression. PR #439 is a bounded Production render-order experiment, not a demonstrated speed win. Do not claim local or Production speed acceptance from these CI tests.
+  
+### Merge and post-merge verification
+- PR #439 squash-merged at `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c` using expected-head guard `e62669ce...`.
+- Direct GitHub read of `refs/heads/gitops-v0.4-final` after merge returned exactly `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`; fetched merge commit SHA matches.
+- Post-merge Production push workflows initiated: Runtime Identity #51159803088; AI Council CI #51159803249; HOTFIX164.15 #51159803192; HOTFIX164.17 #51159803103; Voice #51159803459; Mobile #51159803101. At the time of this record these were queued/in progress; post-merge conclusions and live Runtime Identity remain pending. Do not state deployment or runtime match PASS until fresh evidence is available.
+- Runtime Identity app workflow must be treated separately from the owner-generated premerge report on old SHA `245a166...`. That owner report does not attest the new merge SHA. If the anonymous post-merge probe cannot verify the new SHA, keep the workflow limitation separate and obtain a new owner-generated report bound to `209acec...`; do not weaken Auth or hosting.
+- No Worker/Cloudflare source changed; Cloudflare G9 stays CLOSED; strict $0 remains.
