@@ -10545,11 +10545,24 @@ def _render_global_shell_policy() -> None:
                 telemetry.room_title_status === "PENDING" ||
                 telemetry.composer_visible_status === "PENDING"
               ) {
-                const observer = new host.MutationObserver(() => {
-                  captureVisibleMilestones("OBSERVED_AFTER_OBSERVER");
+                // Streamlit can emit many DOM mutation batches while the room and
+                // widgets mount. Coalesce diagnostic visibility reads to one per
+                // animation frame so telemetry does not compete with UI hydration.
+                let milestoneCaptureFrame = null;
+                let milestoneObserver = null;
+                const scheduleVisibleMilestoneCapture = () => {
+                  if (milestoneCaptureFrame !== null) return;
+                  milestoneCaptureFrame = host.requestAnimationFrame(() => {
+                    milestoneCaptureFrame = null;
+                    if (host.__aiCouncilStartupTelemetryObserver !== milestoneObserver) return;
+                    captureVisibleMilestones("OBSERVED_AFTER_OBSERVER");
+                  });
+                };
+                milestoneObserver = new host.MutationObserver(() => {
+                  scheduleVisibleMilestoneCapture();
                 });
-                host.__aiCouncilStartupTelemetryObserver = observer;
-                observer.observe(doc.documentElement, {
+                host.__aiCouncilStartupTelemetryObserver = milestoneObserver;
+                milestoneObserver.observe(doc.documentElement, {
                   childList: true,
                   subtree: true,
                   characterData: true
@@ -10557,9 +10570,13 @@ def _render_global_shell_policy() -> None:
                 // Bound observer lifetime on login/recovery pages where the
                 // authenticated composer is intentionally not present.
                 host.__aiCouncilStartupTelemetryTimeout = host.setTimeout(() => {
-                  if (host.__aiCouncilStartupTelemetryObserver !== observer) return;
-                  observer.disconnect();
+                  if (host.__aiCouncilStartupTelemetryObserver !== milestoneObserver) return;
+                  milestoneObserver.disconnect();
                   host.__aiCouncilStartupTelemetryObserver = null;
+                  if (milestoneCaptureFrame !== null) {
+                    host.cancelAnimationFrame(milestoneCaptureFrame);
+                    milestoneCaptureFrame = null;
+                  }
                   for (const field of [
                     ["app_shell_marker_status", "app_shell_marker_observed_after_navigation_ms"],
                     ["room_title_status", "room_title_observed_after_navigation_ms"],
