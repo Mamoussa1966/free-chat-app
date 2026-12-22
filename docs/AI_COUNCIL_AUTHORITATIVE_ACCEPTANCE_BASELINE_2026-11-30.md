@@ -14301,3 +14301,48 @@ Owner's predecessor report for `d277244...` proved Runtime Match and complete so
 Strict $0/no paid fallback. No provider API, Production data, Auth/RLS/schema, secret, billing, permission, Cloudflare, or hosting mutation. No conversation history deletion or persistence contract change.
 
 Detailed report: `evidence/continuation/20261222-pr417-runtime-copy-browser-telemetry-production-merge.md`. Latest Issue #79 before sync: #7930823807.
+
+
+---
+
+## 2026-12-22 — PR #418 merged: targeted Hosted badge observer and composer readiness telemetry
+
+PR [#418](https://github.com/Mamoussa1966/free-chat-app/pull/418) was merged by squash only after exact-head review and passing PR-head CI, mobile/browser, Auth, Voice, and isolated local Supabase RLS acceptance.
+
+- Exact validated PR head: `7db24c89be4c981c4c0b7ad1e0df81100a3ed6b8`.
+- Exact base: `d5bcb82e974443a62c68111e55d7d2392a2d1e5d`.
+- Merge SHA and verified `gitops-v0.4-final` Production HEAD: **`9748d911f2a1c823ebd475494d7726b6b7b684ab`**.
+- Exactly four changed files: `main.py`, `tests/browser/test_mobile_acceptance.py`, `tests/test_council_mobile_ux.py`, `tests/test_startup_phase_telemetry.py`.
+
+### Change
+The Hosted badge observer previously rescanned every `a[href]` in the entire document for every DOM mutation. PR #418 performs one initial scan, then inspects only added element subtrees and the target of an `href` change. Both `streamlit.io` and `www.streamlit.io` remain hidden. A versioned migration guard disconnects the previous full-document observer on open tabs before installing the targeted observer.
+
+The existing browser telemetry schema now records visible composer-panel, textarea-widget and Send-control presence/time, without reading form values, prompts, chat content, Auth state, tokens, cookies or provider payloads. The observer disconnects after shell/title/composer capture, or at a bounded 15-second timeout on login/recovery views where the composer is intentionally absent. Server telemetry separately records conversation timeline, participant controls and composer render-call durations. The first room-title duration now starts after shell rendering; script-entry-relative timing remains separately available.
+
+### Exact PR-head acceptance — all SUCCESS
+- AI Council CI #50938737744: **1,592 passed / 3 skipped**, frozen HOTFIX164.30/HOTFIX123 identity, Production Core, ZIP/SHA and extracted archive round trip PASS. Candidate SHA-256: `91b58c84478846a370c084e8882e3d16b394d1616482ad742ed375b5c874d034`.
+- Push CI #50938730819: **1,592 passed / 3 skipped**, Production Core and ZIP/SHA round trip PASS. Candidate SHA-256: `d416975e7b0bf559014e0ab33dbdab44ef5f8debc55508642dd5e9685ebc930b`.
+- Isolated local Supabase migrations + RLS/two-account #50938737793: SUCCESS; local stack stopped.
+- Mobile phone/browser #50938737785: SUCCESS, 2 passed.
+- Auth login/encrypted restore/account switching #50938737785: SUCCESS, 2 passed.
+- Voice virtual microphone/audio preview #50938737741: SUCCESS, 2 passed.
+- Public Streamlit shell #50938737768: SUCCESS.
+- No PR review threads or unresolved comments. Two intermediate test-only issues (strict source declaration matching and Playwright `arg=` keyword) were caught, corrected on the PR branch, and the final exact-head suite passed; neither intermediate state was merged.
+
+### Exact Production post-merge acceptance on `9748d911...`
+- AI Council CI #50939273615: SUCCESS, **1,592 passed / 3 skipped**, HOTFIX123 + Production Core PASS; archive SHA-256 `9898d7fc8947f9fb427f8abd554d88566d4afa556f5ade90d96cee2d3cbfa9ca`; sidecar and ZIP round trip PASS.
+- HOTFIX164.15 #50939273513, .16 #50939273507, .17 #50939273582: all SUCCESS, each 1,592 passed / 3 skipped and ZIP/identity checks PASS. The .15 conditional publication child remains SKIPPED under the existing strict final-closure evidence gate; not bypassed.
+- Mobile #50939273825: SUCCESS, 2 passed.
+- Voice #50939274107: SUCCESS, 2 passed.
+- Production branch compare against merge SHA: IDENTICAL (ahead 0 / behind 0).
+
+### Runtime/performance acceptance
+The owner's supplied exact predecessor report for `d5bcb82...` proves that process-module-ready→first app script interval of 81.373s was process idle time before a browser request, not browser open latency: browser navigation started about 2.509s before first script entry. Browser FCP was 2.688s, app-shell marker 3.642s, and room-title marker 6.836s. Auth gate was 0.025s, recovery readiness 1.494s, active conversation hydration 0.0002s and saved history DEFERRED. These are predecessor measurements only.
+
+PR #418 adds the missing composer milestone and splits server-side timeline/participant/composer phase times; it is a focused browser observer workload reduction and measurement improvement, **not yet a quantified startup speed gain**. Exact Production Runtime Identity workflow #50939273341 / job #157250999507 remains IN_PROGRESS at the anonymous deployed-SHA/source-bundle probe in this checkpoint. It is not reported as PASS or FAIL. Do not retry or dispatch another anonymous probe and do not manually reboot Streamlit.
+
+The next and only owner evidence is one read-only authenticated Runtime Identity → Copy report from the already signed-in app once exact Production SHA `9748d911f2a1c823ebd475494d7726b6b7b684ab` is loaded. Require matching `git_rev_parse_HEAD`, HOTFIX123 PASS, Runtime Match, complete source bundle and public probe match, positive script count, browser shell/title/composer status+times, and the three new server render timings. No prompt, Send, provider call, credential, secret or reboot.
+
+Strict $0 maintained. No provider API call, paid operation, Production conversation-data/Auth/RLS/schema write, secrets/billing/permissions change, Cloudflare account/Worker mutation, or hosting reboot. Canonical Message→Request→Round and all security gates remain unchanged.
+
+Detailed report: `evidence/continuation/20261222-pr418-hosted-badge-observer-composer-startup-measurement.md`. Latest Issue #79 continuation records the same SHA and evidence.
