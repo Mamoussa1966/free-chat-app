@@ -10555,8 +10555,11 @@ def _render_global_shell_policy() -> None:
                 // otherwise resolve it as NOT_RENDERED once the next panel appears.
                 if (telemetry.history_panel_status === "PENDING") {
                   const historyPanel = doc.querySelector(".st-key-council-history-panel");
+                  const historyTimeline = historyPanel?.querySelector("[data-testid='stExpander']");
                   const participantPanel = doc.querySelector(".st-key-council-participant-panel");
-                  if (historyPanel) {
+                  if (historyTimeline && historyTimeline.getClientRects().length > 0) {
+                    // The outer Streamlit container exists even for an empty room;
+                    // only its timeline expander proves that history UI was rendered.
                     telemetry.history_panel_status = observedStatus;
                     telemetry.history_panel_resolved_after_navigation_ms = observedAt;
                   } else if (participantPanel && participantPanel.getClientRects().length > 0) {
