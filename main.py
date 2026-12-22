@@ -10573,6 +10573,12 @@ def _render_global_shell_policy() -> None:
               // Record DOM insertion independently from visible layout. Only fixed
               // structural selectors are inspected; no widget values or content.
               const captureComposerDomInsertionMilestones = () => {
+                if (
+                  telemetry.composer_panel_dom_inserted_after_navigation_ms !== null &&
+                  telemetry.composer_textarea_widget_dom_inserted_after_navigation_ms !== null &&
+                  telemetry.composer_native_textarea_dom_inserted_after_navigation_ms !== null &&
+                  telemetry.composer_send_button_dom_inserted_after_navigation_ms !== null
+                ) return;
                 const observedAt = finiteMs(perf.now());
                 const capture = (key, element) => {
                   if (telemetry[key] === null && element) telemetry[key] = observedAt;
