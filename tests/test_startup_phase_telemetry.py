@@ -905,7 +905,7 @@ def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_fr
     assert "composer_send_button_dom_inserted_after_navigation_ms" in observer
     assert "new host.PerformanceObserver((list) => {" in observer
     assert 'longTaskObserver.observe({type: "longtask", buffered: true});' in observer
-    assert "if (telemetry.long_task_entries.length < 128)" in observer
+    assert "if (longTaskEntries.length < 128)" in observer
     assert "long_task_entries_truncated" in observer
     assert "entry.name" not in observer
     assert "entry.attribution" not in observer
