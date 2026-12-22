@@ -473,3 +473,11 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - Runtime Identity PR preflight #51180816807: public app shell check SUCCESS; deployed-SHA check SKIPPED because this is a PR event. The separately supplied owner runtime attestation remains the current Production proof for SHA `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`.
 - Live Auth refresh / rotated-token acceptance #51180816973 remains IN_PROGRESS at latest check. No merge until this required exact-head gate completes successfully.
 - Production ref is still `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`; no production merge/deploy has occurred. PR #440 remains OPEN / NO MERGE.
+
+### PR #440 final-head continuity update — 2026-12-23
+- The exact PR head advanced to `2a5d92d1c089c6937a95b8622250fc58dfa5da08` for one additional browser-test privacy assertion that raw long-task entry objects are never copied. No production application behavior changed in this commit.
+- PR body continuity preflight now records latest Issue #79 comment `7969382783`, exact current head `2a5d92d1c089c6937a95b8622250fc58dfa5da08`, immutable baseline commit/blob, and directly inspected Production SHA.
+- Exact-head workflows: AI Council CI #51181603181 IN_PROGRESS; Auth refresh #51181584102 QUEUED; Mobile UI #51181584097 IN_PROGRESS; Runtime Identity #51181584216 IN_PROGRESS (deployed-SHA check skipped as expected for PR event); Voice #51181584233 IN_PROGRESS; RLS #51181584074 IN_PROGRESS.
+- Earlier exact head `b0c2c910...` had AI Council CI #51180841146 PASS (1,628 passed / 3 skipped), Auth browser and Mobile Council viewport PASS, RLS PASS, Voice PASS, Runtime public shell PASS. Those results are retained as evidence but do not replace required checks for the current final head.
+- No production merge/deploy. Production ref remains `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`. PR #440 remains OPEN / NO MERGE while current exact-head checks are pending.
+- No production provider-backed council turn was sent; read-only diagnostics and browser acceptance did not create Message/Request/Round records. Strict $0 and Cloudflare G9 CLOSED.
