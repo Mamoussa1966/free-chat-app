@@ -2,20 +2,20 @@
 
 This addendum supersedes the older Runtime Identity and startup-performance statements below where they conflict. It does not replace the immutable owner-pinned Acceptance Baseline.
 
-## PR #437 — browser startup stage diagnostics (open, not merged)
+## PR #437 — browser startup stage diagnostics (all required checks PASS; open, not merged)
 
 - PR: [#437](https://github.com/Mamoussa1966/free-chat-app/pull/437), branch `perf/browser-composer-mount-diagnostics-20261222`.
-- Exact PR head: `727c0db2100cdddb331587a9c4fe312759a89e00`; base Production SHA: `da5b6e4f6e517183e7ab652bb6b3bdf29cacdb19`.
+- Exact PR head: `ed51b474188632b461fde049e3aef468644b6272`; base Production SHA: `da5b6e4f6e517183e7ab652bb6b3bdf29cacdb19`.
 - Scope: diagnostics-only browser milestone instrumentation in `main.py` and three tests. No Auth, Recovery, Fernet, RLS, persistence, provider, Cloudflare, hosting, secret, permission, billing, or production data changes.
-- Exact-head AI Council CI run 7309: SUCCESS, including continuity preflight, frozen HOTFIX164.30 identity contract, full regression/package, release ZIP and SHA-256 sidecar.
-- Exact-head Mobile UI acceptance run 749: SUCCESS. Authenticated browser UI acceptance: SUCCESS, including login, encrypted restore, stale verified_at envelope retention, and account A→B isolation.
-- Exact-head Supabase RLS/two-account isolation run 937: SUCCESS.
-- Exact-head Runtime Identity acceptance run 595: SUCCESS (PR workflow result only; not a substitute for post-merge production Runtime Identity).
-- Exact-head Voice browser smoke run 843: SUCCESS.
-- Supabase Auth refresh-token live acceptance run 122: PENDING with no job yet assigned. It is not PASS; no merge until it resolves successfully.
+- Exact-head AI Council CI run 7323 on exact final head: SUCCESS, including continuity preflight, frozen HOTFIX164.30 identity contract, full regression/package, release ZIP and SHA-256 sidecar.
+- Exact-head Mobile UI acceptance run 754 on exact final head: SUCCESS, including phone viewport and Auth UI encrypted restore/account-switching browser jobs. Authenticated browser UI acceptance: SUCCESS, including login, encrypted restore, stale verified_at envelope retention, and account A→B isolation.
+- Exact-head Supabase RLS/two-account isolation run 942 on exact final head: SUCCESS.
+- Exact-head Runtime Identity acceptance run 600 on exact final head: SUCCESS (PR workflow result only; not a substitute for post-merge production Runtime Identity).
+- Exact-head Voice browser smoke run 848 on exact final head: SUCCESS.
+- Supabase Auth refresh-token live acceptance run 127 on exact final head: SUCCESS. Log confirms account A and B sign-in, restore refresh, refresh chain, identity isolation, and both session cleanups.
 - Initial CI run 7307 failed only at continuity preflight because the PR body recorded a stale head SHA; no tests ran in that attempt. The preflight was corrected to the exact head; the subsequent run 7309 passed. Run 7308 was cancelled during head/body synchronization.
 - Authenticated browser test emitted three local isolated openings: median navigation→composer 2,065.5 ms (target ≤2,000 ms NOT MET); first FCP 236–240 ms; shell 1,102–1,123 ms; room title 1,634–2,187 ms; participant/advanced/composer panel about 1,745–2,301 ms; textarea 1,936–2,422 ms. Empty timeline correctly classified `NOT_RENDERED`. These are isolated test-environment measurements, not Production timing.
-- PR #437 remains OPEN and unmerged. No production deployment or source mutation occurred. No review threads or reviews were present at the inspected head.
+- PR #437 remains OPEN and unmerged. No production deployment or source mutation occurred. No review threads or reviews were present at the inspected head. All required exact-head checks are PASS. The old AI Council CI run 7322 failed only at the continuity preflight due a stale recorded SHA and skipped all tests; exact-head run 7323 passed after the PR body was synchronized. Authenticated browser median remains 2,065.5 ms, so the ≤2 s target is NOT MET.
 
 ## Fresh continuity references
 - Owner-pinned Acceptance Baseline commit: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`.
