@@ -6,6 +6,7 @@ import uuid
 
 import pytest
 
+import supabase_auth as auth_module
 from supabase_auth import SupabaseAuthClient, SupabaseAuthError
 
 
@@ -89,6 +90,41 @@ def make_client(fake=None):
         session=transport,
         password_breach_checker=lambda _password: False,
     ), transport
+
+
+def test_default_auth_clients_share_only_transport_pool_and_isolate_session_state():
+    first = SupabaseAuthClient(
+        supabase_url=PROJECT_URL,
+        publishable_key=PUBLISHABLE_KEY,
+        password_breach_checker=lambda _password: False,
+    )
+    second = SupabaseAuthClient(
+        supabase_url=PROJECT_URL,
+        publishable_key=PUBLISHABLE_KEY,
+        password_breach_checker=lambda _password: False,
+    )
+
+    first_session = first._session
+    second_session = second._session
+    first_adapter = first_session.get_adapter(PROJECT_URL)
+    second_adapter = second_session.get_adapter(PROJECT_URL)
+
+    # Only the HTTPS transport is shared; request/session state is per client.
+    assert first_session is not second_session
+    assert first_session.cookies is not second_session.cookies
+    assert first_session.headers is not second_session.headers
+    assert first_adapter is second_adapter
+    assert first_adapter is auth_module._AUTH_HTTPS_ADAPTER
+    assert first_adapter.max_retries.total == 0
+
+    first_session.cookies.set("auth-session-probe", "account-a")
+    first_session.headers["Authorization"] = "Bearer account-a"
+    assert second_session.cookies.get("auth-session-probe") is None
+    assert "Authorization" not in second_session.headers
+
+    # Closing one per-client Session must not tear down the process-wide pool.
+    first_session.close()
+    assert second_session.get_adapter(PROJECT_URL) is auth_module._AUTH_HTTPS_ADAPTER
 
 
 def test_signup_returns_identity_from_verified_auth_user_response():
