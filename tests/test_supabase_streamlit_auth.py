@@ -301,7 +301,7 @@ def test_test_password_recovery_updates_only_with_recovery_session_and_does_not_
 
 
 
-def test_recovery_callback_component_captures_top_level_tokens_without_iframe_messaging():
+def test_recovery_and_encrypted_browser_session_share_the_top_level_component():
     source = auth._RECOVERY_CALLBACK_COMPONENT_JS
 
     assert "window.location.hash" in source
@@ -311,6 +311,10 @@ def test_recovery_callback_component_captures_top_level_tokens_without_iframe_me
     assert 'setStateValue("recovery_checked", true)' in source
     assert 'setTriggerValue("recovery_payload"' in source
     assert "window.history.replaceState" in source
+    assert 'setStateValue("browser_session_result"' in source
+    assert "window.localStorage.getItem(storageKey)" in source
+    assert "window.localStorage.setItem(storageKey, persistedPayload)" in source
+    assert "window.localStorage.removeItem(storageKey)" in source
     assert "window.parent" not in source
     assert "postMessage" not in source
 
@@ -328,7 +332,15 @@ def test_recovery_callback_component_result_is_returned_to_python(monkeypatch):
         def __call__(self, **kwargs):
             assert callable(kwargs["on_recovery_checked_change"])
             assert callable(kwargs["on_recovery_payload_change"])
-            return SimpleNamespace(recovery_payload=payload, recovery_checked=True)
+            assert callable(kwargs["on_browser_session_result_change"])
+            assert kwargs["data"]["storage_key"] == auth._BROWSER_STORAGE_KEY
+            assert kwargs["data"]["clear"] is False
+            assert kwargs["key"] == auth._AUTH_BROWSER_BRIDGE_COMPONENT_KEY
+            return SimpleNamespace(
+                recovery_payload=payload,
+                recovery_checked=True,
+                browser_session_result={"status": "ready", "payload": "stale-envelope"},
+            )
 
     monkeypatch.setattr(auth, "_RECOVERY_CALLBACK_COMPONENT", FakeComponent())
 
@@ -336,7 +348,119 @@ def test_recovery_callback_component_result_is_returned_to_python(monkeypatch):
         FakeStreamlit(Fernet.generate_key().decode("ascii"))
     )
 
-    assert result == (payload, True, True)
+    # A recovery callback always suppresses the previously saved browser envelope.
+    assert result == (payload, True, True, None)
+
+
+
+def test_browser_session_component_state_is_combined_with_recovery_readiness(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    saved = {"status": "ready", "payload": "opaque-fernet-envelope"}
+    seen = {}
+
+    class FakeComponent:
+        def __call__(self, **kwargs):
+            seen.update(kwargs)
+            return {
+                "recovery_checked": True,
+                "recovery_payload": None,
+                "browser_session_result": saved,
+            }
+
+    monkeypatch.setattr(auth, "_RECOVERY_CALLBACK_COMPONENT", FakeComponent())
+    monkeypatch.setattr(
+        auth,
+        "_BROWSER_SESSION_COMPONENT",
+        lambda **_kwargs: pytest.fail("The legacy V1 session iframe must not be mounted."),
+    )
+
+    result = auth._render_recovery_callback_component(st)
+
+    assert result == (None, True, True, saved)
+    assert seen["data"] == {
+        "storage_key": auth._BROWSER_STORAGE_KEY,
+        "persisted_payload": "",
+        "clear": False,
+        "clear_id": "",
+        "skip_saved_restore": False,
+    }
+    assert callable(seen["on_browser_session_result_change"])
+
+
+def test_browser_session_clear_requires_matching_v2_operation_ack(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    clear_id = "clear-session-current-account"
+    st.session_state[auth._PENDING_BROWSER_CLEAR] = True
+    st.session_state[auth._PENDING_BROWSER_CLEAR_ID] = clear_id
+
+    monkeypatch.setattr(
+        auth,
+        "_RECOVERY_CALLBACK_COMPONENT",
+        lambda **_kwargs: {
+            "recovery_checked": True,
+            "recovery_payload": None,
+            "browser_session_result": {
+                "status": "empty",
+                "clear_id": "clear-session-stale-operation",
+            },
+        },
+    )
+
+    result = auth._render_recovery_callback_component(st)
+
+    assert result == (None, True, True, None)
+    assert st.session_state[auth._PENDING_BROWSER_CLEAR] is True
+    assert st.session_state[auth._PENDING_BROWSER_CLEAR_ID] == clear_id
+
+
+def test_browser_session_clear_accepts_only_matching_v2_ack(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    clear_id = "clear-session-current-account"
+    st.session_state[auth._PENDING_BROWSER_CLEAR] = True
+    st.session_state[auth._PENDING_BROWSER_CLEAR_ID] = clear_id
+
+    monkeypatch.setattr(
+        auth,
+        "_RECOVERY_CALLBACK_COMPONENT",
+        lambda **_kwargs: {
+            "recovery_checked": True,
+            "recovery_payload": None,
+            "browser_session_result": {
+                "status": "empty",
+                "clear_id": clear_id,
+            },
+        },
+    )
+
+    result = auth._render_recovery_callback_component(st)
+
+    assert result == (None, True, True, {"status": "empty", "clear_id": clear_id})
+    assert auth._PENDING_BROWSER_CLEAR not in st.session_state
+    assert auth._PENDING_BROWSER_CLEAR_ID not in st.session_state
+
+
+def test_browser_session_write_requires_exact_encrypted_payload_ack(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    expected = "gAAAA-encrypted-current-session"
+    st.session_state[auth._PENDING_BROWSER_PAYLOAD] = expected
+
+    monkeypatch.setattr(
+        auth,
+        "_RECOVERY_CALLBACK_COMPONENT",
+        lambda **_kwargs: {
+            "recovery_checked": True,
+            "recovery_payload": None,
+            "browser_session_result": {
+                "status": "ready",
+                "payload": "gAAAA-stale-previous-session",
+            },
+        },
+    )
+
+    result = auth._render_recovery_callback_component(st)
+
+    assert result == (None, True, True, None)
+    assert st.session_state[auth._PENDING_BROWSER_PAYLOAD] == expected
 
 
 def test_recovery_callback_with_missing_access_token_shows_actionable_notice():
@@ -363,7 +487,7 @@ def test_browser_storage_component_no_longer_contains_recovery_message_bridge():
     assert "PARENT_ORIGIN" not in component
 
 
-def test_recovery_callback_is_processed_before_legacy_browser_storage_bridge(monkeypatch):
+def test_recovery_callback_is_processed_before_any_saved_session_restore(monkeypatch):
     st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
     st.success = lambda *_args, **_kwargs: None
     st.warning = lambda *_args, **_kwargs: None
@@ -388,7 +512,7 @@ def test_recovery_callback_is_processed_before_legacy_browser_storage_bridge(mon
     monkeypatch.setattr(
         auth,
         "_render_recovery_callback_component",
-        lambda _st: (payload, True, True),
+        lambda _st: (payload, True, True, {"status": "ready", "payload": "stale-encrypted-envelope"}),
     )
 
     def capture(_st, supplied):
@@ -423,7 +547,7 @@ def test_recovery_callback_is_processed_before_legacy_browser_storage_bridge(mon
     assert "legacy-browser-bridge" not in calls
 
 
-def test_legacy_browser_storage_bridge_waits_until_recovery_listener_is_ready(monkeypatch):
+def test_saved_session_result_is_not_consumed_until_recovery_listener_is_ready(monkeypatch):
     st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
     st.success = lambda *_args, **_kwargs: None
     st.warning = lambda *_args, **_kwargs: None
@@ -439,7 +563,7 @@ def test_legacy_browser_storage_bridge_waits_until_recovery_listener_is_ready(mo
     monkeypatch.setattr(
         auth,
         "_render_recovery_callback_component",
-        lambda _st: (None, False, True),
+        lambda _st: (None, False, True, {"status": "ready", "payload": "stale-envelope"}),
     )
     browser_calls = []
     monkeypatch.setattr(
@@ -655,8 +779,8 @@ def test_pending_encrypted_browser_restore_defers_turnstile_and_offers_explicit_
     messages, buttons, captcha_calls = [], [], []
 
     monkeypatch.setattr(auth, "_client", lambda _st: object())
-    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True))
-    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True, None))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True, None))
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(auth, "_render_auth_captcha", lambda _st: captcha_calls.append(True) or ("", True, "loading"))
     monkeypatch.setattr(st, "info", lambda message: messages.append(message), raising=False)
@@ -677,8 +801,8 @@ def test_explicit_login_fallback_never_restores_a_late_old_browser_envelope(monk
         pass
 
     monkeypatch.setattr(auth, "_client", lambda _st: object())
-    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True))
-    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True, None))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True, None))
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(st, "info", lambda *_args, **_kwargs: None, raising=False)
     monkeypatch.setattr(st, "button", lambda *_args, **_kwargs: True, raising=False)
@@ -714,8 +838,8 @@ def test_pending_browser_clear_does_not_offer_login_fallback_or_mount_turnstile(
     messages, buttons, captcha_calls = [], [], []
 
     monkeypatch.setattr(auth, "_client", lambda _st: object())
-    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True))
-    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True, None))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True, None))
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(st, "info", lambda message: messages.append(message), raising=False)
     monkeypatch.setattr(st, "button", lambda *args, **kwargs: buttons.append((args, kwargs)) or True, raising=False)
@@ -771,12 +895,12 @@ def test_verified_at_refresh_updates_server_session_without_browser_write_or_rer
     monkeypatch.setattr(
         auth,
         "_render_recovery_callback_component",
-        lambda _st: (None, True, True),
+        lambda _st: (None, True, True, None),
     )
     monkeypatch.setattr(
         auth,
         "_render_github_link_callback_component",
-        lambda _st: (None, True, True),
+        lambda _st: (None, True, True, None),
     )
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(
@@ -831,12 +955,12 @@ def test_rotated_auth_tokens_still_require_encrypted_browser_write_and_rerun(mon
     monkeypatch.setattr(
         auth,
         "_render_recovery_callback_component",
-        lambda _st: (None, True, True),
+        lambda _st: (None, True, True, None),
     )
     monkeypatch.setattr(
         auth,
         "_render_github_link_callback_component",
-        lambda _st: (None, True, True),
+        lambda _st: (None, True, True, None),
     )
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(
@@ -877,7 +1001,7 @@ def test_github_callback_listener_not_ready_does_not_block_existing_auth_session
     monkeypatch.setattr(
         auth,
         "_render_recovery_callback_component",
-        lambda _st: (None, True, True),
+        lambda _st: (None, True, True, None),
     )
     monkeypatch.setattr(
         auth,
