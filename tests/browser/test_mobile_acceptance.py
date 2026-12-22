@@ -170,7 +170,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # Verify the actual browser media response, not just the source contract.
             logo_src = brand_mark.get_attribute("src")
             assert logo_src, "Council brand image has no browser media URL."
-            logo_response = page.request.get(logo_src, timeout=10_000)
+            logo_response = context.request.get(logo_src, timeout=10_000)
             assert logo_response.ok, {
                 "status": logo_response.status,
                 "url": logo_src,
@@ -180,9 +180,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "image/jpeg" in logo_content_type, {
                 "content_type": logo_content_type,
             }
-            assert 0 < len(logo_response_bytes) < 400_000, {
+            canonical_png_bytes = (ROOT / "ai_council_brand.png").stat().st_size
+            assert 0 < len(logo_response_bytes) < canonical_png_bytes * 0.25, {
                 "content_type": logo_content_type,
-                "bytes": len(logo_response_bytes),
+                "rendered_bytes": len(logo_response_bytes),
+                "canonical_png_bytes": canonical_png_bytes,
             }
             assert logo_response_bytes[:3] == bytes((0xFF, 0xD8, 0xFF)), "Brand media is not a JPEG stream."
             print(
