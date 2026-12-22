@@ -140,6 +140,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'PREFLIGHT CLEAR' not in source
     assert 'No options to select' not in source
 
+    # The primary composer is the first main-room action; optional controls follow its send form.
     participant_panel = source.index('with st.container(key="council-participant-panel"):')
     normal_picker = source.index(
         'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
