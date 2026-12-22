@@ -878,7 +878,7 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
 def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_frame():
     """The diagnostic observer must not rescan the room for every DOM mutation batch."""
     source = (ROOT / "main.py").read_text(encoding="utf-8")
-    observer_start = source.index("const captureVisibleMilestones = (observedStatus) => {")
+    observer_start = source.index("const captureComposerDomInsertionMilestones = () => {")
     observer_end = source.index(
         "if (telemetry.first_contentful_paint_ms === null && host.PerformanceObserver)",
         observer_start,
