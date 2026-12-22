@@ -39,6 +39,12 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
+      - name: Enforce mandatory AI Council continuity preflight
+        if: github.event_name == 'pull_request' && github.base_ref == 'gitops-v0.4-final'
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: python .github/scripts/verify_ai_council_continuity_gate.py
+
       - name: Install project dependencies
         run: |
           python -m pip install --upgrade pip
