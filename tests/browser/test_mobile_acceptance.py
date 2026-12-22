@@ -864,6 +864,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 )
             assert "access_token" not in json.dumps(copied_browser_telemetry)
             assert "refresh_token" not in json.dumps(copied_browser_telemetry)
+            assert "long_task_entries" not in copied_browser_telemetry
             for expected_line in (
                 "Runtime checkout commit:",
                 "المصدر:",
