@@ -52,14 +52,87 @@ _GITHUB_LINK_CALLBACK_PENDING_KEY = "_supabase_github_identity_link_callback_pen
 _AUTH_CAPTCHA_RESET_GENERATION_KEY = "_supabase_auth_captcha_generation"
 _AUTH_CAPTCHA_COMPONENT_KEY = "_supabase_auth_captcha"
 _AUTH_CAPTCHA_NOTICE_KEY = "_supabase_auth_captcha_notice"
+_AUTH_BROWSER_BRIDGE_COMPONENT_KEY = "_supabase_auth_recovery_browser_bridge"
 _RECOVERY_CALLBACK_COMPONENT_JS = r"""
-export default function({ setStateValue, setTriggerValue }) {
+export default function(component) {
+  const { setStateValue, setTriggerValue, data = {} } = component;
   let captured = false;
   let initializationReported = false;
+  const bridgeState = window.__aiCouncilAuthSessionBridgeState || { lastClearId: "" };
+  window.__aiCouncilAuthSessionBridgeState = bridgeState;
+
+  function reportRecoveryReady() {
+    if (initializationReported) return;
+    initializationReported = true;
+    setStateValue("recovery_checked", true);
+  }
+
+  function synchronizeEncryptedBrowserSession() {
+    const storageKey = (
+      typeof data.storage_key === "string" && data.storage_key
+    ) ? data.storage_key : "ai_council_supabase_session_v1";
+    const persistedPayload = typeof data.persisted_payload === "string"
+      ? data.persisted_payload : "";
+    const clearRequested = data.clear === true;
+    const clearId = typeof data.clear_id === "string" ? data.clear_id : "";
+
+    try {
+      if (clearRequested) {
+        window.localStorage.removeItem(storageKey);
+        bridgeState.lastClearId = clearId;
+        setStateValue("browser_session_result", {
+          status: "empty",
+          clear_id: clearId
+        });
+        return;
+      }
+
+      if (persistedPayload) {
+        const current = window.localStorage.getItem(storageKey);
+        if (current !== persistedPayload) {
+          window.localStorage.setItem(storageKey, persistedPayload);
+        }
+        setStateValue("browser_session_result", {
+          status: "ready",
+          payload: persistedPayload
+        });
+        return;
+      }
+
+      if (data.skip_saved_restore === true) {
+        setStateValue("browser_session_result", { status: "skipped" });
+        return;
+      }
+
+      const saved = window.localStorage.getItem(storageKey);
+      if (saved) {
+        setStateValue("browser_session_result", {
+          status: "ready",
+          payload: saved
+        });
+      } else {
+        // Preserve the exact clear acknowledgement on the next rerun. Emitting
+        // a second, semantically equivalent empty state would cause another
+        // Streamlit rerun after logout/account switching.
+        setStateValue("browser_session_result", {
+          status: "empty",
+          clear_id: bridgeState.lastClearId || ""
+        });
+      }
+    } catch (_error) {
+      // Browser storage can be unavailable by policy. Only encrypted opaque
+      // envelopes are ever read or written; raw tokens never enter localStorage.
+      if (clearRequested) bridgeState.lastClearId = clearId;
+      setStateValue("browser_session_result", {
+        status: "unavailable",
+        clear_id: clearRequested ? clearId : (bridgeState.lastClearId || "")
+      });
+    }
+  }
 
   function captureRecoveryCallback() {
-    // Components v2 shares the main app page (unlike the v1 iframe). Read the
-    // callback from this page before mounting the legacy localStorage bridge.
+    // Components v2 shares the top-level app page. Inspect and process a
+    // recovery URL before reading or changing the saved browser session.
     const hashText = String(window.location.hash || "");
     const queryText = String(window.location.search || "");
     const hashParams = new URLSearchParams(hashText.startsWith("#") ? hashText.slice(1) : hashText);
@@ -70,13 +143,8 @@ export default function({ setStateValue, setTriggerValue }) {
       queryParams.get("type") === "recovery";
 
     if (!isRecovery) {
-      if (!initializationReported) {
-        initializationReported = true;
-        // This persistent state causes one rerun only after the callback
-        // listener is mounted. Python can then safely mount the v1 storage
-        // component without racing a recovery callback.
-        setStateValue("recovery_checked", true);
-      }
+      reportRecoveryReady();
+      synchronizeEncryptedBrowserSession();
       return;
     }
     if (captured) return;
@@ -87,12 +155,9 @@ export default function({ setStateValue, setTriggerValue }) {
     const tokenType = String(hashParams.get("token_type") || queryParams.get("token_type") || "bearer");
     const expiresIn = Number(hashParams.get("expires_in") || queryParams.get("expires_in") || 1800);
 
-    // The callback listener is ready. Send both the persistent readiness state
-    // and the one-time recovery event in this same component update cycle.
-    if (!initializationReported) {
-      initializationReported = true;
-      setStateValue("recovery_checked", true);
-    }
+    // Recovery readiness and the one-time callback are reported together.
+    // Never inspect or restore the previous saved session on a recovery URL.
+    reportRecoveryReady();
 
     // Strip one-time credentials from both query and fragment before notifying Python.
     try {
@@ -546,36 +611,100 @@ def _browser_session_requires_persistence_update(
     return previous_material != refreshed_material
 
 
-def _render_recovery_callback_component(st: Any) -> tuple[dict[str, Any] | None, bool, bool]:
-    """Mount the top-level recovery listener before the legacy browser-storage iframe.
+def _render_recovery_callback_component(
+    st: Any,
+) -> tuple[dict[str, Any] | None, bool, bool, dict[str, Any] | None]:
+    """Inspect recovery callbacks and synchronize the encrypted browser session in one V2 component.
 
-    Returns (recovery_payload, callback_listener_ready, component_ok). The
-    readiness state intentionally causes one initial rerun on ordinary page
-    loads; only after that signal may the v1 localStorage bridge be mounted.
+    The same-page component publishes recovery readiness and the browser
+    session result together. Python will not consume a saved envelope until
+    the recovery listener has confirmed that it inspected the current URL.
     """
+    state = st.session_state
+    pending_payload = str(state.get(_PENDING_BROWSER_PAYLOAD) or "")
+    clear_pending = bool(state.get(_PENDING_BROWSER_CLEAR))
+    clear_id = str(state.get(_PENDING_BROWSER_CLEAR_ID) or "")
+    skip_saved_restore = (
+        state.get(_SKIP_BROWSER_SESSION_RESTORE_KEY) is True
+        and not isinstance(state.get(AUTH_SESSION_KEY), dict)
+        and not clear_pending
+    )
+    component_data = {
+        "storage_key": _BROWSER_STORAGE_KEY,
+        "persisted_payload": pending_payload if not clear_pending and not skip_saved_restore else "",
+        "clear": clear_pending,
+        "clear_id": clear_id,
+        "skip_saved_restore": skip_saved_restore,
+    }
     try:
         result = _RECOVERY_CALLBACK_COMPONENT(
+            data=component_data,
+            default={
+                "recovery_checked": False,
+                "browser_session_result": None,
+            },
             on_recovery_checked_change=lambda: None,
             on_recovery_payload_change=lambda: None,
+            on_browser_session_result_change=lambda: None,
+            key=_AUTH_BROWSER_BRIDGE_COMPONENT_KEY,
         )
     except Exception:
-        st.session_state[_AUTH_NOTICE_KEY] = (
+        state[_AUTH_NOTICE_KEY] = (
             "تعذّر تشغيل مستقبِل رابط الاستعادة داخل التطبيق. "
             "أعد تحميل التطبيق واطلب رسالة استعادة جديدة."
         )
-        return None, False, False
+        return None, False, False, None
 
     payload = getattr(result, "recovery_payload", None)
     checked = getattr(result, "recovery_checked", False)
+    browser_result = getattr(result, "browser_session_result", None)
     if isinstance(result, dict):
         if not isinstance(payload, dict):
             payload = result.get("recovery_payload")
         checked = result.get("recovery_checked", checked)
-    return (
-        payload if isinstance(payload, dict) else None,
-        bool(checked),
-        True,
-    )
+        if not isinstance(browser_result, dict):
+            browser_result = result.get("browser_session_result")
+
+    if not isinstance(payload, dict):
+        payload = None
+    if not isinstance(browser_result, dict):
+        browser_result = None
+
+    # Recovery always wins over an old browser envelope. The callback URL is
+    # scrubbed by the component before its one-time payload reaches Python.
+    if payload is not None or not bool(checked):
+        browser_result = None
+    elif clear_pending:
+        clear_acknowledged = (
+            isinstance(browser_result, dict)
+            and browser_result.get("clear_id") == clear_id
+            and browser_result.get("status") in {"empty", "unavailable"}
+        )
+        if clear_acknowledged:
+            state.pop(_PENDING_BROWSER_CLEAR, None)
+            state.pop(_PENDING_BROWSER_CLEAR_ID, None)
+        else:
+            # Never let a previously returned ready envelope race a logout or
+            # account switch. Wait for this operation's exact clear ID.
+            browser_result = None
+    elif pending_payload:
+        payload_acknowledged = (
+            isinstance(browser_result, dict)
+            and browser_result.get("status") == "ready"
+            and browser_result.get("payload") == pending_payload
+        )
+        if payload_acknowledged:
+            state.pop(_PENDING_BROWSER_PAYLOAD, None)
+        else:
+            browser_result = None
+    elif skip_saved_restore:
+        if not (
+            isinstance(browser_result, dict)
+            and browser_result.get("status") == "skipped"
+        ):
+            browser_result = None
+
+    return payload, bool(checked), True, browser_result
 
 
 def _render_github_link_callback_component(st: Any) -> tuple[dict[str, Any] | None, bool, bool]:
@@ -1261,7 +1390,7 @@ def ensure_supabase_auth(st: Any) -> bool | None:
 
     cipher, cipher_status = _session_fernet(st)
     recovery_listener_started = time.perf_counter()
-    recovery_payload, recovery_checked, recovery_component_ok = _render_recovery_callback_component(st)
+    recovery_payload, recovery_checked, recovery_component_ok, browser_result = _render_recovery_callback_component(st)
     _record_startup_phase(st, "supabase_recovery_listener", recovery_listener_started, "MOUNT_ERROR" if not recovery_component_ok else "READY" if recovery_checked else "WAITING")
     wait_state = st.session_state.get(_RECOVERY_READINESS_WAIT_KEY)
     wait_state_process_id = 0
@@ -1325,18 +1454,16 @@ def ensure_supabase_auth(st: Any) -> bool | None:
     elif not github_link_component_ok:
         st.session_state[GITHUB_LINK_CALLBACK_READY_KEY] = False
 
-    # Mount the legacy localStorage bridge only after the v2 page-level
-    # callback listener has confirmed that it inspected the current URL.
+    # The recovery V2 component has already inspected the URL and returned
+    # the encrypted localStorage result in the same frontend update. Do not
+    # mount the legacy V1 iframe or consume any result before recovery readiness.
     browser_bridge_started = time.perf_counter()
-    browser_result = _render_browser_session_bridge(st)
     skip_saved_session_restore = (
         st.session_state.get(_SKIP_BROWSER_SESSION_RESTORE_KEY) is True
         and not isinstance(st.session_state.get(AUTH_SESSION_KEY), dict)
         and not st.session_state.get(_PENDING_BROWSER_CLEAR)
     )
     if skip_saved_session_restore:
-        # A late old envelope is deliberately ignored after an explicit choice
-        # to authenticate instead of restoring the previous browser session.
         browser_result = {"status": "skipped"}
 
     browser_bridge_status = "NO_RESULT"

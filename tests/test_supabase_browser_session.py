@@ -110,7 +110,11 @@ def test_new_streamlit_session_recovers_and_revalidates_browser_session(monkeypa
     monkeypatch.setattr(
         browser_auth,
         "_RECOVERY_CALLBACK_COMPONENT",
-        lambda **_kwargs: SimpleNamespace(recovery_checked=True, recovery_payload=None),
+        lambda **_kwargs: SimpleNamespace(
+            recovery_checked=True,
+            recovery_payload=None,
+            browser_session_result={"status": "ready", "payload": payload},
+        ),
     )
     monkeypatch.setattr(
         browser_auth,
@@ -120,7 +124,7 @@ def test_new_streamlit_session_recovers_and_revalidates_browser_session(monkeypa
     monkeypatch.setattr(
         browser_auth,
         "_BROWSER_SESSION_COMPONENT",
-        lambda **_kwargs: {"status": "ready", "payload": payload},
+        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("legacy V1 iframe must not be mounted")),
     )
 
     assert browser_auth.ensure_supabase_auth(st) is True
