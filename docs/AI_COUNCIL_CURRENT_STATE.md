@@ -1,3 +1,49 @@
+# LATEST OWNER-PROVIDED RUNTIME CHECKPOINT — 2026-12-22 21:07 AST
+
+This addendum supersedes the older Runtime Identity and startup-performance statements below where they conflict. It does not replace the immutable owner-pinned Acceptance Baseline.
+
+## Fresh continuity references
+- Owner-pinned Acceptance Baseline commit: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`.
+- Baseline file blob SHA: `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Latest Issue #79 evidence: [#7962476188](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7962476188).
+- Previous mandatory-continuity merge checkpoint: [#7961723554](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7961723554).
+- Production `gitops-v0.4-final` SHA: `da5b6e4f6e517183e7ab652bb6b3bdf29cacdb19`, independently recorded in the immediately preceding Issue #79 merge checkpoint and confirmed by owner-provided Runtime Identity.
+
+## Owner-provided live Runtime Identity — PASS
+- Runtime checkout SHA: `da5b6e4f6e517183e7ab652bb6b3bdf29cacdb19`; branch `gitops-v0.4-final`; PID 247.
+- HOTFIX123 Release Identity Gate PASS; Runtime Match=true; frozen provider/core identity `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- V26.3 Authoritative Conversation Persistence / Message→Request→Round Chain / HOTFIX145 Core Preserved.
+- Runtime schema `ai-council-runtime-source-identity/v1`; complete source bundle; `hotfix164.30-deployment-source-attestation/v1`; public runtime probe PASS and matches runtime attestation.
+- Module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Public probe source bundle SHA-256: `b4ac9646ffeb098ec39e8bc431fd46cb256295f9e97c7d2b55838acaf61ff5bb`.
+- Runtime source bundle SHA-256: `dbc9342f54d27a149bf41d5b428592a8b95e995d18984c7ac56bb045d4279c3e`.
+- Main room UI revision: `council-main-room-v4-20261216`.
+
+## Browser startup measurements — one owner-provided navigation
+- Navigation time origin: 2026-12-22 18:07:42.7126 UTC.
+- Response start 336.1 ms; DOMContentLoaded 1,530.8 ms; load 1,531.5 ms; FCP 2,988 ms.
+- Observer started 3,618.5 ms; app shell 3,874.4 ms; room title 4,924.1 ms; composer panel + textarea + submit button visible 8,030 ms.
+- Room title→usable composer: 3,105.9 ms. Navigation→composer: 8.030 s.
+- This is one observed navigation, not a three-run cold/warm acceptance batch. Hosted navigation→composer ≤2 s remains NOT_PROVEN.
+
+## Correct interpretation of server phases
+- Process start 18:07:08 UTC; module import 0.4577 s; module-ready→first app script 27.5179 s; process→first app script 37.006 s.
+- Navigation began 18:07:42.7126 UTC; first app script entry 18:07:45.511 UTC, 2.7984 s after navigation. Thus module-ready→app primarily includes idle wait for the first browser-triggered Streamlit script; it is not 27.5 s of Python import or room-render work.
+- Recovery readiness 1.5198 s spans run 1 entry 18:07:45.511 UTC to run 2 entry 18:07:47.032 UTC (1.521 s). It is a valid cross-rerun recovery-first readiness interval, not a timing contradiction.
+- Auth Gate ALLOWED; saved session SESSION_VALID; runtime attestation MATCH; release identity PASS.
+- Server render phases: room shell 86.5 ms; sidebar 23.6 ms; participant controls 4.1 ms; composer server render 4.1 ms; normal room script completion 130.7 ms.
+- These server timings do not explain the browser-visible 3.106 s gap from room title to composer. The remaining measured delay is in browser-side Streamlit UI delivery/mounting, but the current telemetry does not isolate history/participant/advanced-panel and textarea/button sub-stages.
+
+## Engineering decision
+- Do not modify Auth, recovery-first, Fernet encryption, saved-session revalidation, refresh-token rotation, RLS, persistence, or Message→Request→Round to pursue speed.
+- Do not repeat PR #435's failed combined-listener experiment.
+- A future narrow diagnostics-only PR may add privacy-safe browser milestones for history, participant controls, advanced controls, composer panel, textarea and submit button separately. It must not inspect values/text/URLs/cookies/storage, make network/provider calls, or alter auth/persistence behavior. Exact-head CI and relevant Auth/RLS/browser regressions remain mandatory before merge.
+- No application source, hosting, Worker, Supabase, secrets, permissions, billing, provider, or production-data mutation was made for this checkpoint.
+- Strict $0 preserved. Cloudflare G9 remains CLOSED.
+- Current open PR inventory after PR #436: 23 open PRs as recorded in Issue #79 comment #7961723554; no active startup-performance PR is present. PR #342 is an unrelated saved-provider-telemetry change; PR #357 is an evidence-only PR based on an evidence branch, not Production.
+
+---
+
 # AI Council — Current State Snapshot
 
 **Snapshot date:** 2026-12-22  
