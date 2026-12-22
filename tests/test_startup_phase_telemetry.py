@@ -911,3 +911,24 @@ def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_fr
     assert "attribution" not in observer
     assert "textContent" not in observer
     assert ".value" not in observer
+
+
+
+def test_browser_startup_copy_exports_long_task_aggregates_without_raw_entries():
+    """Copied diagnostics expose only bounded timing aggregates, never raw entry objects."""
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    copy_start = source.index('"browserTelemetry = {"')
+    copy_end = source.index('"return payload + String.fromCharCode(10)', copy_start)
+    projection = source[copy_start:copy_end]
+
+    assert '"long_task_observer_status:' in projection
+    assert '"long_task_entry_count:' in projection
+    assert '"long_task_total_duration_ms:' in projection
+    assert '"long_task_max_duration_ms:' in projection
+    assert '"composer_wait_long_task_count:' in projection
+    assert '"composer_wait_long_task_total_ms:' in projection
+    assert '"composer_wait_long_task_max_ms"' in projection
+    assert '"long_task_entries:' not in projection
+    assert '"start_ms:' not in projection
+    assert '"duration_ms:' not in projection
+    assert '"attribution' not in projection
