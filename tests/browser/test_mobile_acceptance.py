@@ -253,10 +253,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         report &&
                         report.schema === "ai-council-browser-startup-telemetry/v1" &&
                         report.app_shell_marker_status !== "PENDING" &&
-                        report.room_title_status !== "PENDING"
+                        report.room_title_status !== "PENDING" &&
+                        report.composer_visible_status !== "PENDING"
                     );
                 }""",
-                timeout=10_000,
+                timeout=15_000,
             )
             browser_telemetry = page.evaluate("() => window.__aiCouncilStartupTelemetry")
             expected_browser_fields = {
@@ -271,6 +272,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "app_shell_marker_observed_after_navigation_ms",
                 "room_title_status",
                 "room_title_observed_after_navigation_ms",
+                "composer_visible_status",
+                "composer_visible_after_navigation_ms",
             }
             assert set(browser_telemetry) == expected_browser_fields, browser_telemetry
             assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v1"
@@ -279,6 +282,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "OBSERVED_AFTER_OBSERVER",
             }, browser_telemetry
             assert browser_telemetry["room_title_status"] in {
+                "PRESENT_AT_OBSERVER_START",
+                "OBSERVED_AFTER_OBSERVER",
+            }, browser_telemetry
+            assert browser_telemetry["composer_visible_status"] in {
                 "PRESENT_AT_OBSERVER_START",
                 "OBSERVED_AFTER_OBSERVER",
             }, browser_telemetry
@@ -296,6 +303,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 assert value is None or value >= 0, browser_telemetry
             assert browser_telemetry["room_title_observed_after_navigation_ms"] >= (
                 browser_telemetry["app_shell_marker_observed_after_navigation_ms"]
+            ), browser_telemetry
+            assert browser_telemetry["composer_visible_after_navigation_ms"] >= (
+                browser_telemetry["room_title_observed_after_navigation_ms"]
             ), browser_telemetry
             assert intro.locator(".council-room-eyebrow").inner_text() == (
                 "AI COUNCIL · مساحة عمل ذكية"
@@ -758,6 +768,52 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             send_button = page.get_by_role("button", name="📨 إرسال إلى المجلس")
             assert not send_button.is_enabled()
             assert composer.input_value() == message
+
+
+            # Dynamically inserted or href-mutated Hosted badges stay hidden.
+            # Neither probe link is navigated to; this only exercises the observer.
+            badge_probe = page.evaluate(
+                """() => {
+                    const wrapper = document.createElement("div");
+                    wrapper.id = "ai-council-hosted-badge-probe";
+                    const direct = document.createElement("a");
+                    direct.id = "ai-council-hosted-badge-direct";
+                    direct.href = "https://streamlit.io/community-cloud";
+                    wrapper.appendChild(direct);
+                    const nestedWrapper = document.createElement("div");
+                    const nested = document.createElement("a");
+                    nested.id = "ai-council-hosted-badge-nested";
+                    nested.href = "https://www.streamlit.io/";
+                    nestedWrapper.appendChild(nested);
+                    wrapper.appendChild(nestedWrapper);
+                    document.body.appendChild(wrapper);
+                    const changed = document.createElement("a");
+                    changed.id = "ai-council-hosted-badge-href-change";
+                    changed.href = "https://example.org/not-hosted";
+                    document.body.appendChild(changed);
+                    changed.setAttribute("href", "https://www.streamlit.io/changed");
+                    return {direct: direct.id, nested: nested.id, changed: changed.id};
+                }"""
+            )
+            page.wait_for_function(
+                """ids => {
+                    const hidden = id => {
+                        const node = document.getElementById(id);
+                        return !!node &&
+                            getComputedStyle(node).display === "none" &&
+                            node.style.getPropertyPriority("display") === "important";
+                    };
+                    return hidden(ids.direct) && hidden(ids.nested) && hidden(ids.changed);
+                }""",
+                badge_probe,
+                timeout=10_000,
+            )
+            page.evaluate(
+                """() => {
+                    document.getElementById("ai-council-hosted-badge-probe")?.remove();
+                    document.getElementById("ai-council-hosted-badge-href-change")?.remove();
+                }"""
+            )
 
             dimensions = page.evaluate(
                 """() => ({
