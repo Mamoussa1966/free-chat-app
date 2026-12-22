@@ -11222,48 +11222,11 @@ def run_app() -> None:
                 )
 
     # Keep specialist controls and whole-folder upload in one optional section.
-    with st.container(key="council-advanced-panel"):
-        with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
-            require_two_provider_test = bool(st.checkbox(
-                "اختبار متقدم: مشاركة السياق بين نموذجين",
-                value=False,
-                key=f"council_require_two_providers_{selection_nonce}",
-                help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
-            ))
-            if require_two_provider_test and len(selected_provider_keys) < 2:
-                st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
-            # The Chairman is a separate synthesis engine, not a Council participant.
-            # Offer only seats with a current Free-policy pass and a tested strict-schema model.
-            chairman_candidates = [
-                seat for seat in eligible_provider_seats
-                if _chairman_engine_model_candidates(seat)
-            ]
-            enable_council_chairman = bool(st.checkbox(
-                "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
-                value=True,
-                key=f"council_chairman_enabled_{selection_nonce}",
-                disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يتيح الإجابات المحفوظة في غرفة نتائج مشتركة وسياق الرسائل التالية. يتلقى رئيس المجلس الإجابات الناجحة كلها في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
-            ))
-            if len(selected_provider_keys) < 2:
-                st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
-                enable_council_chairman = False
-            elif not chairman_candidates:
-                st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
-                enable_council_chairman = False
-            if enable_council_chairman:
-                chairman_options = [seat.key for seat in chairman_candidates]
-                preferred = "gemini"
-                options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
-                chairman_seat_key = st.selectbox(
-                    "اختر محرك رئيس المجلس (مستقل عن المشاركين)",
-                    options=chairman_options,
-                    index=chairman_options.index(preferred) if preferred in chairman_options else 0,
-                    format_func=lambda key: provider_labels.get(key, key),
-                    key=f"council_chairman_provider_{selection_nonce}_{options_key}",
-                )
-                st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
-            folder_files = _render_attachment_picker()
+    # The folder picker is the only part of the optional controls required by the
+    # submission form, so keep it before the primary composer. Defer nonessential
+    # participant/Chairman options until after the text input and Send action render.
+    with st.expander("📎 إرفاق مجلد كامل (اختياري)", expanded=False):
+        folder_files = _render_attachment_picker()
     _startup_phase_record(st.session_state, "participant_controls_render", participant_controls_started)
 
     # The normal text composer is the primary action; optional voice capture
@@ -11325,6 +11288,50 @@ def run_app() -> None:
             if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
                 st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
     _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
+
+    # Keep nonessential advanced controls after the primary composer so the
+    # native text input and Send action are emitted before optional selectors.
+    with st.container(key="council-advanced-panel"):
+        with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
+            require_two_provider_test = bool(st.checkbox(
+                "اختبار متقدم: مشاركة السياق بين نموذجين",
+                value=False,
+                key=f"council_require_two_providers_{selection_nonce}",
+                help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
+            ))
+            if require_two_provider_test and len(selected_provider_keys) < 2:
+                st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
+            # The Chairman is a separate synthesis engine, not a Council participant.
+            # Offer only seats with a current Free-policy pass and a tested strict-schema model.
+            chairman_candidates = [
+                seat for seat in eligible_provider_seats
+                if _chairman_engine_model_candidates(seat)
+            ]
+            enable_council_chairman = bool(st.checkbox(
+                "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
+                value=True,
+                key=f"council_chairman_enabled_{selection_nonce}",
+                disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
+                help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يتيح الإجابات المحفوظة في غرفة نتائج مشتركة وسياق الرسائل التالية. يتلقى رئيس المجلس الإجابات الناجحة كلها في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
+            ))
+            if len(selected_provider_keys) < 2:
+                st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
+                enable_council_chairman = False
+            elif not chairman_candidates:
+                st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
+                enable_council_chairman = False
+            if enable_council_chairman:
+                chairman_options = [seat.key for seat in chairman_candidates]
+                preferred = "gemini"
+                options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
+                chairman_seat_key = st.selectbox(
+                    "اختر محرك رئيس المجلس (مستقل عن المشاركين)",
+                    options=chairman_options,
+                    index=chairman_options.index(preferred) if preferred in chairman_options else 0,
+                    format_func=lambda key: provider_labels.get(key, key),
+                    key=f"council_chairman_provider_{selection_nonce}_{options_key}",
+                )
+                st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
 
     # Advanced runtime evidence is rendered after the primary room milestones.
     # The report therefore includes this run's timeline/participant/composer timings,
