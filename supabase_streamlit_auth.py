@@ -522,6 +522,29 @@ def _browser_payload_from_result(value: Any) -> str:
     return ""
 
 
+def _browser_session_requires_persistence_update(
+    previous: dict[str, Any],
+    refreshed: dict[str, Any],
+) -> bool:
+    """Return whether encrypted browser storage must receive new session material.
+
+    verified_at is server-side revalidation metadata, not a credential. A
+    successful /user check updates it in the active Streamlit session, but
+    persisting that timestamp alone needlessly writes through the legacy
+    browser component and forces another full app rerun. The encrypted browser
+    copy may retain the older timestamp; a later Streamlit connection will
+    safely revalidate it again. All other session fields, including access and
+    refresh tokens, expiry, issuer, user ID, and email, remain persistence-critical.
+    """
+    if not isinstance(previous, dict) or not isinstance(refreshed, dict):
+        return True
+    previous_material = dict(previous)
+    refreshed_material = dict(refreshed)
+    previous_material.pop("verified_at", None)
+    refreshed_material.pop("verified_at", None)
+    return previous_material != refreshed_material
+
+
 def _render_recovery_callback_component(st: Any) -> tuple[dict[str, Any] | None, bool, bool]:
     """Mount the top-level recovery listener before the legacy browser-storage iframe.
 
@@ -1342,9 +1365,12 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             return False
         else:
             refreshed_state = session.to_state()
-            session_status = "REFRESHED" if refreshed_state != stored else "SESSION_VALID"
+            needs_browser_update = _browser_session_requires_persistence_update(
+                stored,
+                refreshed_state,
+            )
+            session_status = "REFRESHED" if needs_browser_update else "SESSION_VALID"
             _record_startup_phase(st, "supabase_saved_session_revalidation", session_restore_started, session_status)
-            needs_browser_update = refreshed_state != stored
             _activate_session(st, session)
             # Consume the callback before any refresh-triggered rerun; the
             # one-time authorization code is scrubbed from the URL already.
