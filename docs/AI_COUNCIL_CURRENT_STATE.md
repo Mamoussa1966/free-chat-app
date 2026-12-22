@@ -23,11 +23,13 @@
 - Direct Production Git ref matches the merge commit exactly.
 
 ## Still in progress at snapshot
-- Post-merge runtime identity / live Production SHA workflow #51144077096: IN_PROGRESS; its job is waiting for Streamlit deployment and independent live Git HEAD/source bundle proof. Do not infer runtime match from Production Git ref or PR-time runtime shell preflight.
-- Post-merge mobile viewport workflow #51144077041: IN_PROGRESS at the last status read; separate from its exact-head PR run which passed.
-- Post-merge voice workflow #51144077113: IN_PROGRESS at the last status read; separate from its exact-head PR run which passed.
+- Post-merge AI Council CI push run #51144077078: SUCCESS.
+- Post-merge HOTFIX164.15 run #51144077139: SUCCESS; HOTFIX164.16 run #51144077167: SUCCESS; HOTFIX164.17 run #51144077070: SUCCESS.
+- Post-merge mobile viewport run #51144077041: SUCCESS.
+- Post-merge voice virtual-microphone run #51144077113: SUCCESS.
 - Post-merge Auth restore/account-switch job was SKIPPED on push event, as configured; the exact-head PR Auth browser job passed before merge.
-- RLS workflow is pull_request-only for these paths and its exact-head run passed; no separate postmerge RLS write/test job triggered.
+- RLS workflow is pull_request-only for these paths and its exact-head run #51142906201 passed; no separate postmerge RLS write/test job triggered.
+- Post-merge runtime identity / live Production SHA workflow #51144077096 remains IN_PROGRESS at last read; its job is waiting for Streamlit deployment and independent live Git HEAD/source bundle proof. Do not infer runtime match from Production Git ref or PR-time runtime shell preflight.
 
 ## No performance gain claim
 PR #438 only adds native-inner-textarea visibility/enabled telemetry and makes the existing combined composer-ready milestone require that native element. It does not change form batching, Auth/recovery, persistence, participant/advanced control ordering, providers, Chairman, voice or history.
