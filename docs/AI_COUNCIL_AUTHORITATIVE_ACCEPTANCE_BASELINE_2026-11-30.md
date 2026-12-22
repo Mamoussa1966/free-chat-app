@@ -14274,3 +14274,30 @@ The automatic live Streamlit identity workflow #50928958064 was still IN_PROGRES
 Next evidence is one owner-authenticated, read-only advanced Runtime Identity / Copy report from the signed-in app for exact SHA `d277244ec935f53d085ac826ec5110df29fe9668`, proving `git_rev_parse_HEAD`, Runtime Match, complete source bundle, public probe PASS/match, positive script-run count, and non-PENDING app-shell/title markers. No prompt, Send, provider call, manual reboot or gate relaxation. Known anonymous observer is not to be retried.
 
 Strict $0 and no paid fallback; no secrets, billing, permissions, Production data/Auth/RLS/schema, Cloudflare account/Worker or hosting changes. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; PUBLIC BETA — GO unchanged. Detailed report: `evidence/continuation/20261222-pr416-startup-telemetry-merge.md` (GitHub blob SHA to be recorded in Current State after commit). Issue #79 comment #7930823807.
+
+
+---
+
+## 2026-12-22 — PR #417 merged: same-document Runtime Identity browser telemetry copy
+
+PR [#417](https://github.com/Mamoussa1966/free-chat-app/pull/417) was squash-merged after exact-head review and successful tests. Exact PR head `dbd35c1542e31a8348e392f79848d6ce372057b4`; exact base `d277244ec935f53d085ac826ec5110df29fe9668`; merge SHA and directly re-read protected `gitops-v0.4-final` HEAD **`d5bcb82e974443a62c68111e55d7d2392a2d1e5d`**.
+
+### Root cause and fix
+PR #416 placed the startup observer in the main app document but left its Runtime Identity copy button in an iframe, reading `window.top.__aiCouncilStartupTelemetry`. The owner's exact SHA `d277244...` report returned Browser startup telemetry `NOT_AVAILABLE`. PR #417 moves the small, source-controlled copy fragment to `st.html(..., unsafe_allow_javascript=True)` in the same document and reads `window.__aiCouncilStartupTelemetry` directly. It escapes embedded JSON for script context, wraps the code in an IIFE, and uses a replaceable onclick handler. The phone browser test proves the copy button and telemetry share the main document and that copied allowlisted telemetry equals the live window object.
+
+Four files changed: `main.py`, `tests/test_startup_phase_telemetry.py`, `tests/browser/test_mobile_acceptance.py`, `tests/test_council_mobile_ux.py`. No Auth/recovery/Turnstile ordering, RLS, schemas/migrations, saved history, Message→Request→Round, provider/Chairman path, or security gate changed.
+
+### Validation
+- Exact PR-head CI #50932700936 and push CI #50932608247: **1,590 passed / 3 skipped**, HOTFIX123/Production Core and ZIP/SHA pass.
+- PR Auth/restore #50932700925: SUCCESS (2 passed); isolated local Supabase migration and RLS/two-account #50932700921: SUCCESS; local stack stopped; phone test #50932700925: SUCCESS (2 passed); Voice #50932700875: SUCCESS (2 passed); Public Shell #50932701137: SUCCESS.
+- Exact Production CI #50933186513: **1,590 passed / 3 skipped**, candidate ZIP SHA-256 `338c5c39311f3852c8a11ea3e8a4ce821331f27b2c33b018756edbafa6742c07`; sidecar and archive round-trip pass.
+- HOTFIX164.15 #50933186481, .16 #50933186437, .17 #50933186408, Mobile #50933186476 and Voice #50933186458 all SUCCESS. .15 conditional publication remains SKIPPED by the existing strict final-closure gate.
+- Supabase Preview #157230762041 and Workers Builds #157230643760 SUCCESS.
+- Read-only Production Status Report #50933418559 workflow SUCCESS; internal WARN is historical context; current SHA CI PASS and 30-day CI failure count zero.
+
+### Runtime/performance status
+Owner's predecessor report for `d277244...` proved Runtime Match and complete source bundle, but browser telemetry copy was `NOT_AVAILABLE`. PR #417 fixes the transport only; no numeric speedup is claimed. Its post-merge automated live Runtime Identity run #50933186551 is still IN_PROGRESS at the anonymous live source check in this checkpoint. Do not rerun the anonymous observer or reboot. The app's `app.py` imports `main.run_app` and calls it directly after page configuration; `main.py` stamps module-ready immediately before its direct run guard. Thus the observed 29.106s module-ready→first-script entry and 94.499s process→module-import are pre/entry execution boundaries, not proven Auth or data hydration time. The browser navigation→first room/title telemetry must be obtained from a fresh owner-authenticated copy report for exact SHA `d5bcb82...` before selecting another performance optimization.
+
+Strict $0/no paid fallback. No provider API, Production data, Auth/RLS/schema, secret, billing, permission, Cloudflare, or hosting mutation. No conversation history deletion or persistence contract change.
+
+Detailed report: `evidence/continuation/20261222-pr417-runtime-copy-browser-telemetry-production-merge.md`. Latest Issue #79 before sync: #7930823807.
