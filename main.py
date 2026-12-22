@@ -10173,7 +10173,7 @@ def _render_technical_audit_sidebar(
             key="council_lazy_v23_platform_audit",
         )
         if v23_panel.open:
-with v23_panel:
+            with v23_panel:
                 # HOTFIX151.4: the expander label IS the single V23 audit heading.
                 # Keep this as the single V23 heading. Controls are stacked vertically
                 # for comfortable use in the narrow sidebar on phone screens.
