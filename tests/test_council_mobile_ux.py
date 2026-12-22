@@ -293,8 +293,11 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     timeline_start = source.index("_render_conversation_timeline(chat)", expander_start)
     details = source[expander_start:timeline_start]
 
-    assert "st.components.v1.html(copy_control, height=58, scrolling=False)" in details
-    assert "navigator.clipboard.writeText(payload)" in details
+    assert "st.html(copy_control, unsafe_allow_javascript=True)" in details
+    assert "st.components.v1.html(copy_control" not in details
+    assert "window.__aiCouncilStartupTelemetry" in details
+    assert "window.top.__aiCouncilStartupTelemetry" not in details
+    assert "navigator.clipboard.writeText(copyPayload)" in details
     assert "document.execCommand('copy')" in details
     assert "نسخ تقرير التشغيل كاملًا" in details
     assert "runtime_diagnostic_payload = _build_runtime_diagnostics_payload(" in details
