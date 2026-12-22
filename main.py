@@ -11221,7 +11221,72 @@ def run_app() -> None:
                     "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
                 )
 
-    # Keep specialist controls and whole-folder upload in one optional section.
+    # Keep the text input first; upload widgets remain inside the same atomic form submission.
+    _startup_phase_record(st.session_state, "participant_controls_render", participant_controls_started)
+
+    # The normal text composer is the primary action; optional voice capture
+    # and saved response rooms are rendered after the message form.
+    voice_submission = None
+
+    # HOTFIX156: mobile-first multiline composer. Streamlit's chat_input treats
+    # Enter as submit, which prevents ordinary line breaks on Android. A textarea
+    # makes Enter insert a newline; the explicit Send button owns submission.
+    input_key = f"council_message_input_{st.session_state.input_nonce}"
+    file_key = f"council_message_files_{st.session_state.input_nonce}"
+    # Batch text, files, and the submit event in one request. This avoids
+    # mobile races between a textarea update and a separate button click.
+    composer_server_started = time.perf_counter()
+    with st.container(key="council-composer-panel"):
+        with st.form(
+            key=f"council_message_form_{st.session_state.input_nonce}",
+            clear_on_submit=False,
+            enter_to_submit=False,
+        ):
+            typed_prompt = st.text_area(
+                "💬 رسالة المجلس",
+                placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
+                height=104,
+                max_chars=MAX_PROMPT_CHARS,
+                help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
+                key=input_key,
+            )
+            with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):
+                direct_files = st.file_uploader(
+                    "اختر ملفًا أو أكثر",
+                    accept_multiple_files=True,
+                    key=file_key,
+                    help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
+                )
+                folder_files = _render_attachment_picker()
+            pending_voice_hint = st.session_state.get("pending_voice_recording")
+            composer_state = _composer_submission_state(
+                typed_prompt,
+                direct_files=direct_files,
+                folder_files=folder_files,
+                voice_submission=voice_submission,
+                pending_voice=pending_voice_hint,
+                active_chat_id=str(chat.get("id") or ""),
+            )
+            if composer_state["over_limit"]:
+                st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
+            if composer_state["pending_voice_ready"]:
+                st.info(
+                    "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
+                    "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
+                )
+            send_clicked = st.form_submit_button(
+                "📨 إرسال إلى المجلس",
+                type="primary",
+                use_container_width=True,
+                key=f"send_message_{st.session_state.input_nonce}",
+                disabled=not selected_provider_keys and not save_without_ai,
+            )
+            if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
+                st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+    _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
+
+    # Keep nonessential advanced controls after the primary composer so the
+    # native text input and Send action are emitted before optional selectors.
     with st.container(key="council-advanced-panel"):
         with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
             require_two_provider_test = bool(st.checkbox(
@@ -11263,68 +11328,6 @@ def run_app() -> None:
                     key=f"council_chairman_provider_{selection_nonce}_{options_key}",
                 )
                 st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
-            folder_files = _render_attachment_picker()
-    _startup_phase_record(st.session_state, "participant_controls_render", participant_controls_started)
-
-    # The normal text composer is the primary action; optional voice capture
-    # and saved response rooms are rendered after the message form.
-    voice_submission = None
-
-    # HOTFIX156: mobile-first multiline composer. Streamlit's chat_input treats
-    # Enter as submit, which prevents ordinary line breaks on Android. A textarea
-    # makes Enter insert a newline; the explicit Send button owns submission.
-    input_key = f"council_message_input_{st.session_state.input_nonce}"
-    file_key = f"council_message_files_{st.session_state.input_nonce}"
-    # Batch text, files, and the submit event in one request. This avoids
-    # mobile races between a textarea update and a separate button click.
-    composer_server_started = time.perf_counter()
-    with st.container(key="council-composer-panel"):
-        with st.form(
-            key=f"council_message_form_{st.session_state.input_nonce}",
-            clear_on_submit=False,
-            enter_to_submit=False,
-        ):
-            typed_prompt = st.text_area(
-                "💬 رسالة المجلس",
-                placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
-                height=104,
-                max_chars=MAX_PROMPT_CHARS,
-                help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
-                key=input_key,
-            )
-            with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):
-                direct_files = st.file_uploader(
-                    "اختر ملفًا أو أكثر",
-                    accept_multiple_files=True,
-                    key=file_key,
-                    help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
-                )
-            pending_voice_hint = st.session_state.get("pending_voice_recording")
-            composer_state = _composer_submission_state(
-                typed_prompt,
-                direct_files=direct_files,
-                folder_files=folder_files,
-                voice_submission=voice_submission,
-                pending_voice=pending_voice_hint,
-                active_chat_id=str(chat.get("id") or ""),
-            )
-            if composer_state["over_limit"]:
-                st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
-            if composer_state["pending_voice_ready"]:
-                st.info(
-                    "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
-                    "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
-                )
-            send_clicked = st.form_submit_button(
-                "📨 إرسال إلى المجلس",
-                type="primary",
-                use_container_width=True,
-                key=f"send_message_{st.session_state.input_nonce}",
-                disabled=not selected_provider_keys and not save_without_ai,
-            )
-            if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
-                st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
-    _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
 
     # Advanced runtime evidence is rendered after the primary room milestones.
     # The report therefore includes this run's timeline/participant/composer timings,
