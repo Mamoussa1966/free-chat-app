@@ -287,3 +287,37 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - Investigate the anonymous runtime-probe visibility boundary with read-only source/workflow review only. `/healthz` returned 200, but the browser did not see the probe schema after 19 attempts; the application route is intentionally served before normal Auth and only exposes non-sensitive source identity. Do not weaken Auth, bypass recovery, read saved chats, add a probe exception, change Streamlit hosting settings, or manually reboot the app as a shortcut. The script's timeout code is `RUNTIME_PROBE_SCHEMA_TIMEOUT`, not an SHA mismatch.
 - Obtain a fresh, owner-controlled runtime attestation for Production HEAD `158984643ca9a4376388ec7929ae21b6a8aa6a80` only through an already authorized safe read-only path; until then leave Runtime Identity `NOT_VERIFIED`. Do not treat the prior owner-supplied `da5b6...` attestation as proof for the new SHA.
 - Only after hosted runtime evidence is independently matched should the diagnostics be used to choose the next narrow performance change. Do not revive PR #435 or bypass Auth/recovery readiness, RLS, encrypted-session restoration, or persistence gates.
+
+
+## OWNER-PROVIDED RUNTIME PASS + PRODUCTION TELEMETRY v3 — 2026-12-22 22:27 AST
+
+### Authoritative references and runtime proof
+- Immutable owner-pinned Acceptance Baseline commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; verified file blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Mandatory Continuity Protocol blob on Production: `1529a3c605938367ec3213cf986dae128587fde9`.
+- Latest Issue #79 comment before this update: `#7963554205`; new owner-runtime evidence comment: `#7964805518` (https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7964805518).
+- Direct Production ref read: `gitops-v0.4-final` = `245a1660726944cd71fdeb9cde505c94337f3366`.
+- Fresh owner-generated in-app report: 2026-12-22 22:27:26 AST / 19:27:26 UTC; PID 248; `git_rev_parse_HEAD` observed SHA exactly matches Production; HOTFIX123 Release Identity `PASS`; `Runtime Match=True`; V26.3 authoritative persistence / Message→Request→Round / HOTFIX145 core preserved.
+- Runtime schema `ai-council-runtime-source-identity/v1`; public runtime probe `PASS` (`ai-council-public-runtime-identity/v1`) and matches runtime attestation; `source_bundle_complete=true`; contract `hotfix164.30-deployment-source-attestation/v1`.
+- Module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; public-probe source bundle SHA-256 `92b4266a59daad187d1eda034d2c4d3d000df6b7f0d39858612dcc63464fc60a`; runtime source bundle SHA-256 `ba444efee426bc1b121d288804eb30154bbea3b9782e3f5f3114ce8027fe7634`; UI revision `council-main-room-v4-20261216`.
+- This fresh owner in-app proof supersedes the prior `NOT_VERIFIED` status for Runtime Identity on SHA `245a166...`. Keep anonymous workflow #51144077096 terminal `FAIL / RUNTIME_PROBE_SCHEMA_TIMEOUT` separate: it received health 200 but no identity payload; it does not show a SHA mismatch and must not be worked around by weakening Auth or hosting.
+
+### Production browser startup telemetry v3 — one navigation only
+- `navigation_time_origin_epoch_ms=1797967689315.6` = `2026-12-22T19:28:09.315Z`; response start 567.5 ms; DOMContentLoaded 1,586.1 ms; load 1,586.5 ms; FCP 3,364.0 ms; observer start 4,094.6 ms.
+- Shell marker 4,369.5 ms; room title 5,539.9 ms; participant/advanced/composer panels and send button 6,600.0 ms; `stTextArea` wrapper and native inner textarea visible/enabled 7,879.6 ms.
+- Navigation→native textarea readiness 7,879.6 ms; shell→title 1,170.4 ms; title→panels 1,060.1 ms; panels/send button→native textarea 1,279.6 ms. Empty-room history `NOT_RENDERED` is expected.
+- This is one Production navigation. Cold/warm classification and Production median remain `NOT_VERIFIED`. This v3 native-element observation is not directly comparable to the older v2 outer-widget-wrapper milestone; do not claim a speed improvement.
+
+### Correlated server and Auth phases
+- PID 248 process start `2026-12-22 22:27:26 AST / 19:27:26 UTC`; module import start 19:27:35.793Z; complete 19:27:36.251Z; import duration 0.4583 s.
+- Module-ready→first app script 36.073 s; process→first `run_app` 45.913 s. First browser navigation was 19:28:09.315Z, and first script entry 19:28:12.326Z (+3,010.4 ms). The 36.073 s interval therefore largely predates the navigation and is not the user's post-navigation wait.
+- Run 1 `AUTH_BLOCKED`; recovery readiness wait 1.7245 s across rerun; run 2 `ROOM_COMPLETED`, normal room script completion 0.1283 s; run 3 `IN_PROGRESS` at report capture. Saved-session revalidation `SESSION_VALID`; Supabase Auth gate `ALLOWED`.
+- Server render durations on the completed room run: room shell 75.7 ms, sidebar 21.3 ms, participant controls 4.6 ms, composer 1.6 ms, active conversation hydration 0.3 ms, timeline 0.2 ms. These do not account for browser/client mounting time. Preserve Auth/recovery-first, encrypted session restoration, `/user` revalidation, refresh rotation, Auth Gate, RLS and Message→Request→Round.
+
+### Current open PR coordination
+- 23 open PRs were enumerated. Relevant PRs inspected: #175 (Streamlit 1.68.0: AI Council CI and Python compatibility FAIL, mobile cancelled, voice PASS; no reviews/threads); #154 and #155 (Draft UI rearrangements: AI Council CI/RLS/voice PASS but mobile acceptance FAIL; no reviews/threads); #153 (Draft planning-only docs: AI Council CI PASS; no reviews/threads); #276 (`cryptography` 51.0.1: AI Council CI and Python compatibility FAIL, mobile and voice PASS; no reviews/threads). Do not merge/promote these changes as part of this telemetry step.
+- Production push checks for `245a166...`: AI Council CI #51144077078, HOTFIX164.15 #51144077139, HOTFIX164.16 #51144077167, HOTFIX164.17 #51144077070, Mobile #51144077041, Voice #51144077113 all `SUCCESS`.
+
+### Engineering decision / next evidence
+- No application code PR is justified by one navigation. Next measurement: three distinct Production navigations on the same still-running PID (warm-process samples), each with a fresh v3 diagnostic copy. Do not reboot/redeploy or force a cold start just to create a sample. Cold-start comparison stays `NOT_VERIFIED` until safe, naturally available evidence exists.
+- No production code, Auth/session/RLS/database/persistence, provider, Cloudflare Worker/account/traffic, hosting, secret, permission, billing or data mutation was made. Cloudflare G9 remains CLOSED. Strict `$0` is preserved.
+- Current State is evidence-only; Production branch remains unchanged.
