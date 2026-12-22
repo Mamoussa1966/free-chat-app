@@ -10352,8 +10352,8 @@ def _render_global_shell_policy() -> None:
         unsafe_allow_html=True,
     )
     # Community Cloud injects its red Hosted with Streamlit badge outside the
-    # app root. The source-controlled st.html script checks link hosts only to hide
-    # that badge, then observes navigation/paint clocks and two fixed DOM markers.
+    # app root. The source-controlled st.html script hides matching links, then
+    # records navigation/paint and visible room/composer milestones.
     # Streamlit 1.66.1 supports this trusted inline script in the app document;
     # no iframe is created. No link URL is exported, and telemetry never reads
     # form values, Auth/session state, prompts, chat content, or secrets.
@@ -10392,7 +10392,10 @@ def _render_global_shell_policy() -> None:
             };
             // Scan the existing document once per navigation. Later Streamlit
             // reruns reuse this observer instead of rescanning every anchor.
-            if (!host.__aiCouncilHostedBadgeObserver) {
+            if (host.__aiCouncilHostedBadgeObserverVersion !== "hosted-link-subtree-v2") {
+              // Replace the previous full-document observer in an already-open
+              // tab, rather than leaving the old callback active after deploy.
+              host.__aiCouncilHostedBadgeObserver?.disconnect();
               hideHostedLinksIn(doc.documentElement);
               const badgeObserver = new host.MutationObserver(handleHostedBadgeMutations);
               badgeObserver.observe(doc.documentElement, {
@@ -10402,6 +10405,7 @@ def _render_global_shell_policy() -> None:
                 attributeFilter: ["href"]
               });
               host.__aiCouncilHostedBadgeObserver = badgeObserver;
+              host.__aiCouncilHostedBadgeObserverVersion = "hosted-link-subtree-v2";
             }
 
             // Preserve the first navigation's measurements across Streamlit
