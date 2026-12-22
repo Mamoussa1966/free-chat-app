@@ -10363,7 +10363,7 @@ def _render_global_shell_policy() -> None:
         (() => {
           try {
             const host = window;
-            const doc = host.document;
+            const doc = window.document;
             const perf = host.performance;
             const hideHostedLinksIn = (root) => {
               if (!root || root.nodeType !== 1) return;
