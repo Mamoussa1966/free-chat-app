@@ -647,11 +647,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert "وقت بدء عملية Streamlit" in runtime_text
             assert "HOTFIX123 Release Identity Gate:" in runtime_text
             assert "V26.3: Authoritative Conversation Persistence" in runtime_text
-            copy_frame = runtime_group.frame_locator("iframe")
-            copy_button = copy_frame.get_by_role("button", name="نسخ تقرير التشغيل كاملًا")
+            # The diagnostics control shares the main app document with
+            # the startup observer; it must not depend on a cross-origin iframe.
+            copy_button = runtime_group.get_by_role("button", name="نسخ تقرير التشغيل كاملًا")
             copy_button.wait_for(state="visible", timeout=10_000)
+            assert copy_button.evaluate("(element) => element.ownerDocument.defaultView === window")
             copy_button.click()
-            copy_frame.get_by_text("✓ تم نسخ تقرير التشغيل كاملًا", exact=True).wait_for(
+            runtime_group.get_by_text("✓ تم نسخ تقرير التشغيل كاملًا", exact=True).wait_for(
                 state="visible", timeout=10_000
             )
             copied_payload = page.evaluate("navigator.clipboard.readText()")
