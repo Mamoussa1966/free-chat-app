@@ -317,6 +317,10 @@ def test_recovery_and_encrypted_browser_session_share_the_top_level_component():
     assert "window.localStorage.removeItem(storageKey)" in source
     assert "window.parent" not in source
     assert "postMessage" not in source
+    # The one browser-storage synchronization call is reachable only on ordinary URLs,
+    # never on the password-recovery callback path.
+    assert source.count("synchronizeEncryptedBrowserSession();") == 1
+    assert source.index("if (!isRecovery)") < source.index("synchronizeEncryptedBrowserSession();") < source.index("if (captured) return;")
 
 
 def test_recovery_callback_component_result_is_returned_to_python(monkeypatch):
