@@ -815,7 +815,35 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             copied_browser_telemetry = json.loads(
                 copied_payload.split(browser_telemetry_marker, 1)[1].splitlines()[0]
             )
-            assert copied_browser_telemetry == browser_telemetry
+            # Long-task counters are live aggregates and may advance between the
+            # browser snapshot above and the clipboard copy. Compare the stable
+            # milestones exactly, then verify monotonic counters and derived fields.
+            mutable_telemetry_fields = {
+                "long_task_entry_count",
+                "long_task_total_duration_ms",
+                "long_task_max_duration_ms",
+            }
+            derived_telemetry_fields = {
+                "composer_widget_insert_to_visible_ms",
+                "composer_native_insert_to_visible_ms",
+                "composer_wait_long_task_count",
+                "composer_wait_long_task_total_ms",
+                "composer_wait_long_task_max_ms",
+            }
+            assert set(copied_browser_telemetry) == (
+                set(browser_telemetry) | derived_telemetry_fields
+            ), copied_browser_telemetry
+            for key, expected_value in browser_telemetry.items():
+                actual_value = copied_browser_telemetry[key]
+                if key in mutable_telemetry_fields:
+                    assert isinstance(actual_value, (int, float)) and actual_value >= expected_value, (
+                        key, expected_value, actual_value
+                    )
+                else:
+                    assert actual_value == expected_value, (key, expected_value, actual_value)
+            for key in derived_telemetry_fields:
+                value = copied_browser_telemetry[key]
+                assert isinstance(value, (int, float)) and value >= 0, (key, value)
             assert "access_token" not in json.dumps(copied_browser_telemetry)
             assert "refresh_token" not in json.dumps(copied_browser_telemetry)
             for expected_line in (
