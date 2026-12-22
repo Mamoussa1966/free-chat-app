@@ -11096,8 +11096,6 @@ def run_app() -> None:
         for seat in eligible_provider_seats
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
-    enable_council_chairman = False
-    chairman_seat_key = ""
     participant_controls_started = time.perf_counter()
     save_without_ai = False
     selected_provider_keys: tuple[str, ...] = ()
@@ -11183,7 +11181,7 @@ def run_app() -> None:
         if advanced_expander.open:
             st.session_state["_council_main_room_advanced_controls_mounted"] = True
         if any(
-            str(key).startswith(("council_chairman_enabled_", "council_chairman_provider_", "chat_folder_"))
+            str(key).startswith(("council_require_two_providers_", "council_chairman_enabled_", "council_chairman_provider_", "chat_folder_"))
             for key in st.session_state
         ):
             st.session_state["_council_main_room_advanced_controls_mounted"] = True
@@ -11192,6 +11190,7 @@ def run_app() -> None:
                 require_two_provider_test = bool(st.checkbox(
                     "اختبار متقدم: مشاركة السياق بين نموذجين",
                     value=False,
+                    key=f"council_require_two_providers_{selection_nonce}",
                     help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
                 ))
                 if require_two_provider_test and len(selected_provider_keys) < 2:
