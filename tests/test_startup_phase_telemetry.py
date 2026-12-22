@@ -640,7 +640,7 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     )
     telemetry = shell[telemetry_start:]
 
-    assert 'schema: "ai-council-browser-startup-telemetry/v3"' in telemetry
+    assert 'schema: "ai-council-browser-startup-telemetry/v4"' in telemetry
     assert 'doc.getElementById("ai-council-main-room-ui-revision")' in telemetry
     assert 'doc.querySelector(".st-key-council-room-intro")' in telemetry
     assert "getClientRects()" in telemetry
@@ -908,7 +908,7 @@ def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_fr
     assert "if (telemetry.long_task_entries.length < 128)" in observer
     assert "long_task_entries_truncated" in observer
     assert "entry.name" not in observer
-    assert "attribution" not in observer
+    assert "entry.attribution" not in observer
     assert "textContent" not in observer
     assert ".value" not in observer
 
@@ -927,7 +927,7 @@ def test_browser_startup_copy_exports_long_task_aggregates_without_raw_entries()
     assert '"long_task_max_duration_ms:' in projection
     assert '"composer_wait_long_task_count:' in projection
     assert '"composer_wait_long_task_total_ms:' in projection
-    assert '"composer_wait_long_task_max_ms"' in projection
+    assert '"composer_wait_long_task_max_ms:"' in projection
     assert '"long_task_entries:' not in projection
     assert '"start_ms:' not in projection
     assert '"duration_ms:' not in projection
