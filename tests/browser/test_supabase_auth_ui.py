@@ -683,7 +683,7 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                       const telemetry = window.__aiCouncilStartupTelemetry;
                       return visible(panel) && visible(textareaWidget) && visible(nativeTextarea)
                         && !nativeTextarea.disabled && visible(sendButton)
-                        && telemetry?.schema === "ai-council-browser-startup-telemetry/v3"
+                        && telemetry?.schema === "ai-council-browser-startup-telemetry/v4"
                         && telemetry.composer_visible_status !== "PENDING";
                     }""",
                     timeout=20_000,
@@ -714,6 +714,20 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                         allowed_statuses.add("NOT_RENDERED")
                     if telemetry.get(milestone) not in allowed_statuses:
                         raise AssertionError(f"The browser observer did not capture {milestone}.")
+                for inserted_key, visible_key in (
+                    ("composer_panel_dom_inserted_after_navigation_ms", "composer_panel_observed_after_navigation_ms"),
+                    ("composer_textarea_widget_dom_inserted_after_navigation_ms", "composer_textarea_observed_after_navigation_ms"),
+                    ("composer_native_textarea_dom_inserted_after_navigation_ms", "composer_native_textarea_observed_after_navigation_ms"),
+                    ("composer_send_button_dom_inserted_after_navigation_ms", "composer_send_button_observed_after_navigation_ms"),
+                ):
+                    inserted_at = telemetry.get(inserted_key)
+                    visible_at = telemetry.get(visible_key)
+                    if not isinstance(inserted_at, (int, float)) or not isinstance(visible_at, (int, float)):
+                        raise AssertionError(f"Missing DOM-insertion or visibility timestamp: {inserted_key}.")
+                    if inserted_at > visible_at:
+                        raise AssertionError(f"DOM insertion was recorded after visibility: {inserted_key}.")
+                if telemetry.get("long_task_observer_status") not in {"OBSERVING", "COMPLETE", "UNSUPPORTED"}:
+                    raise AssertionError("Browser long-task observer did not report an allowlisted state.")
                 navigation_origin = telemetry.get("navigation_time_origin_epoch_ms")
                 if not isinstance(navigation_origin, (int, float)) or navigation_origin in navigation_origins:
                     raise AssertionError("The three startup samples did not come from independent document navigations.")
@@ -757,6 +771,23 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                     "composer_send_button_observed_after_navigation_ms": telemetry.get("composer_send_button_observed_after_navigation_ms"),
                     "composer_visible_after_navigation_ms": telemetry.get("composer_visible_after_navigation_ms"),
                     "composer_visibility_status": telemetry.get("composer_visible_status"),
+                    "composer_panel_dom_inserted_after_navigation_ms": telemetry.get("composer_panel_dom_inserted_after_navigation_ms"),
+                    "composer_textarea_widget_dom_inserted_after_navigation_ms": telemetry.get("composer_textarea_widget_dom_inserted_after_navigation_ms"),
+                    "composer_native_textarea_dom_inserted_after_navigation_ms": telemetry.get("composer_native_textarea_dom_inserted_after_navigation_ms"),
+                    "composer_send_button_dom_inserted_after_navigation_ms": telemetry.get("composer_send_button_dom_inserted_after_navigation_ms"),
+                    "composer_widget_insert_to_visible_ms": (
+                        telemetry.get("composer_textarea_observed_after_navigation_ms", 0)
+                        - telemetry.get("composer_textarea_widget_dom_inserted_after_navigation_ms", 0)
+                    ),
+                    "composer_native_insert_to_visible_ms": (
+                        telemetry.get("composer_native_textarea_observed_after_navigation_ms", 0)
+                        - telemetry.get("composer_native_textarea_dom_inserted_after_navigation_ms", 0)
+                    ),
+                    "long_task_observer_status": telemetry.get("long_task_observer_status"),
+                    "long_task_entry_count": telemetry.get("long_task_entry_count"),
+                    "long_task_total_duration_ms": telemetry.get("long_task_total_duration_ms"),
+                    "long_task_max_duration_ms": telemetry.get("long_task_max_duration_ms"),
+                    "long_task_entries_truncated": telemetry.get("long_task_entries_truncated"),
                     "stale_verified_at_envelope_retained": current_envelope == aged_envelope,
                     "authenticated_account_a_confirmed": True,
                 })
