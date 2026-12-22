@@ -8186,9 +8186,18 @@ def _render_operational_evidence_cockpit(
                 release_identity,
                 runtime_attestation,
             )
+            # Embed the diagnostics copy control in the same document as the
+            # browser observer. The observer now lives in st.html's app window;
+            # an iframe copy control can cross a different origin boundary and
+            # incorrectly report NOT_AVAILABLE in the hosted app.
+            payload_literal = (
+                json.dumps(runtime_diagnostic_payload, ensure_ascii=False)
+                .replace("</", "<\\/")
+                .replace("\u2028", "\\u2028")
+                .replace("\u2029", "\\u2029")
+            )
             copy_control = (
-                "<!doctype html><html><body style='margin:0;padding:0;'>"
-                "<div style='font-family:sans-serif;width:100%;'>"
+                "<div data-testid='ai-council-runtime-copy-control' style='font-family:sans-serif;width:100%;'>"
                 "<button id='copy-runtime-diagnostics' type='button' "
                 "aria-label='نسخ تقرير التشغيل كاملًا' title='نسخ تقرير التشغيل كاملًا' "
                 "style='height:38px;min-width:76px;width:100%;padding:0 8px;"
@@ -8198,13 +8207,15 @@ def _render_operational_evidence_cockpit(
                 "<div id='copy-runtime-diagnostics-status' aria-live='polite' "
                 "style='font-size:11px;margin-top:3px;text-align:center;min-height:14px;'></div>"
                 "</div><script>"
-                f"const payload = {json.dumps(runtime_diagnostic_payload, ensure_ascii=False)};"
+                "(() => {"
+                f"const payload = {payload_literal};"
                 "const button = document.getElementById('copy-runtime-diagnostics');"
                 "const status = document.getElementById('copy-runtime-diagnostics-status');"
+                "if (!button || !status) return;"
                 "const getCopyPayload = () => {"
                 "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v1', status: 'NOT_AVAILABLE'};"
                 "try {"
-                "const candidate = window.top.__aiCouncilStartupTelemetry;"
+                "const candidate = window.__aiCouncilStartupTelemetry;"
                 "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v1') {"
                 "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER']);"
                 "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
@@ -8239,17 +8250,18 @@ def _render_operational_evidence_cockpit(
                 "try { copied = document.execCommand('copy'); } finally { helper.remove(); }"
                 "return copied;"
                 "};"
-                "button.addEventListener('click', async () => {"
+                "button.onclick = async () => {"
                 "const copied = await copyWithFallback();"
                 "status.textContent = copied ? '✓ تم نسخ تقرير التشغيل كاملًا' : 'تعذر النسخ؛ اسمح بالوصول إلى الحافظة ثم أعد المحاولة.';"
                 "button.textContent = copied ? '✓ تم النسخ' : 'تعذر النسخ';"
-                "});"
-                "</script></body></html>"
+                "};"
+                "})();"
+                "</script>"
             )
 
             if runtime_commit_proven:
                 st.caption("Runtime checkout commit:")
-                st.components.v1.html(copy_control, height=58, scrolling=False)
+                st.html(copy_control, unsafe_allow_javascript=True)
                 st.code(runtime_commit, language=None)
                 st.caption(
                     f"المصدر: {runtime_commit_source} · الفرع المرجعي: gitops-v0.4-final."
@@ -8259,7 +8271,7 @@ def _render_operational_evidence_cockpit(
                     "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
                     "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
                 )
-                st.components.v1.html(copy_control, height=58, scrolling=False)
+                st.html(copy_control, unsafe_allow_javascript=True)
 
             if process_display:
                 st.caption(process_display)
