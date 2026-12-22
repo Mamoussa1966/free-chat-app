@@ -76,3 +76,51 @@ No open PR for the PR #435 startup component-combination experiment was present.
 ## Mandatory resume rule
 
 At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from the beginning. Re-fetch all moving references. This snapshot is a pointer only and must never be treated as current without those reads.
+
+
+## Post-merge evidence — PR #437 (2026-12-22)
+
+### Current production identity
+- Production branch: `gitops-v0.4-final`.
+- Directly fetched Production HEAD after merge: `158984643ca9a4376388ec7929ae21b6a8aa6a80`.
+- PR #437: [perf(telemetry): split browser room startup milestones](https://github.com/Mamoussa1966/free-chat-app/pull/437) — MERGED by squash at `2026-12-22T18:36:52Z`.
+- Exact tested PR head: `ed51b474188632b461fde049e3aef468644b6272`; merge commit is a single commit ahead of previous Production HEAD `da5b6e4f6e517183e7ab652bb6b3bdf29cacdb19`.
+- Diff scope: only `main.py`, `tests/browser/test_mobile_acceptance.py`, `tests/browser/test_supabase_auth_ui.py`, and `tests/test_startup_phase_telemetry.py`. Change adds read-only browser visibility milestones; no application workflow, authentication, storage, provider dispatch, database, secret or billing behavior was intentionally modified.
+- Newest Issue #79 comment at this checkpoint: [#7963150349](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7963150349).
+
+### Exact-head PR and security/function acceptance
+- AI Council CI on exact PR head [run #51136854695](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136854695): PASS. Continuity preflight, frozen provider identity, HOTFIX164.30 identity, full pytest, production core gate, release ZIP and SHA-256 sidecar all passed; `1,627 passed, 3 skipped`. Same-head push CI [#51136783087](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136783087): PASS.
+- Supabase two-account RLS [#51136798117](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136798117): PASS; 53 SQL tests across the two policy files.
+- Auth refresh/rotated-token acceptance [#51136798151](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136798151): PASS.
+- Auth browser login, encrypted-session restore and account switching: second job of [Mobile UI workflow #51136798021](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136798021), PASS; 2 tests in 40.28s.
+- Phone viewport acceptance [#51136798021](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136798021): PASS; 2 browser tests in 14.99s. It explicitly verifies the empty-history panel is `NOT_RENDERED`, rather than counting the always-present outer container as a rendered timeline.
+- Voice virtual-microphone browser smoke [#51136798143](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136798143): PASS.
+- Public Streamlit runtime-shell preflight [#51136798066](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51136798066): PASS. The deployed-SHA job was appropriately skipped for the PR event and is handled by the post-merge push workflow.
+- The authenticated browser batch used three independent document navigations in the isolated local Streamlit + pinned Supabase test project. Fernet envelope revalidation age: 301 seconds. Account A was confirmed authenticated after each opening; the encrypted envelope was retained. No prompt was submitted and no model/provider inference was called.
+
+### Comparable startup diagnostics (local isolated browser only)
+- Prior baseline: PR #431 browser acceptance [run #51107081760](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51107081760), three authenticated openings; median navigation-to-visible-composer `1,934.0 ms`.
+- New diagnostics: PR #437 Auth browser acceptance, three openings; median navigation-to-visible-composer `1,692.2 ms` (`241.8 ms` lower observation). Per-opening total times: `2,494.5 / 1,669.2 / 1,692.2 ms`.
+- Median FCP: `160 → 192 ms` (+32ms). Median room-title: `1,553.8 → 1,465.1 ms` (88.7ms faster). Median composer-visibility telemetry: `1,723.9 → 1,628.5 ms` (95.4ms faster).
+- The hidden `app_shell_marker` median was `740.6 → 896.4 ms` (+155.8ms). This is a hidden instrumentation marker and is not a visible shell/readiness proof; retain it as a separate diagnostic, never report it as user-visible opening time.
+- All three authenticated empty-room openings classified the timeline as `NOT_RENDERED`. Cold/warm classification remains `NOT_VERIFIED`. These are comparable isolated local-harness observations, not hosted-production navigation results. PR #437 is a diagnostic instrumentation change; do not claim it itself establishes a production speed gain. Use the new hosted measurements to locate any remaining delay before choosing the next performance change.
+
+### Post-merge Production checks
+- Direct Production ref read after merge returned exactly `158984643ca9a4376388ec7929ae21b6a8aa6a80`.
+- Post-merge AI Council CI [#51138141259](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141259): PASS.
+- HOTFIX164.15 [#51138141202](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141202): PASS; publication-only step remained SKIPPED behind its explicit final-closure evidence gate (not a publication PASS).
+- HOTFIX164.16 [#51138141208](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141208): PASS.
+- HOTFIX164.17 [#51138141334](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141334): PASS.
+- Post-merge mobile [#51138141178](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141178): PASS.
+- Post-merge voice [#51138141238](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141238): PASS.
+- Read-only production report [#51138399936](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138399936): workflow PASS, report status WARN. It records current commit CI PASS, 307 CI runs and 0 CI failures in the last 30 days, while broad workflow history had 77 failures among the capped 1,000-run sample; listed recent failures include superseded PR-head attempts and unrelated Dependabot branches. Treat the warning as historical workflow noise, not a failure of the accepted Production commit.
+- Hosted Streamlit Runtime Identity run [#51138141335](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141335): IN_PROGRESS at checkpoint. Until its probe completes and exact live SHA/source bundle match is recorded, hosted runtime identity remains `NOT_VERIFIED`; do not infer deployment solely from Git merge or CI.
+
+### Cloudflare integration side effect and cost boundary
+- The GitHub Cloudflare Workers and Pages app emitted a successful automatic check for `ai-council-cloudflare-canary` after the Production merge: Build ID `bc25d934-6241-423d-b1cc-d76b189c0fb4`; Version ID `1c00c0f5-21a5-44d2-b2be-8d062f894948`; check `Workers Builds` completed SUCCESS.
+- This was an automatic repository integration side effect; no manual Cloudflare dashboard action, Worker source/config edit, secret/token/scope change, traffic allocation, billing or account setting change was performed. Activation/traffic weight of that version is `NOT_VERIFIED`; do not infer an account-level billing/Free entitlement or reopen G9.
+- No provider API/inference calls were made. No paid API or paid service was invoked. Strict `$0` policy remains in force. G9 stays CLOSED with all previously recorded residuals unchanged.
+
+### Immediate next action
+- Retrieve the terminal result of [post-merge Runtime Identity run #51138141335](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141335), verify live `git_rev_parse_HEAD` equals Production HEAD and the complete source bundle/module hashes match. Then append the exact result (or fixed failure code) here and in Issue #79.
+- Only after hosted runtime evidence is terminal should the diagnostics be used to choose the next narrow performance change. Do not revive PR #435 or bypass Auth/recovery readiness, RLS, encrypted-session restoration, or persistence gates.
