@@ -37,9 +37,12 @@ def test_hotfix156_v23_actions_are_stacked_in_sidebar_and_complete():
     helper_start = TEXT.index("def _render_technical_audit_sidebar(")
     run_start = TEXT.index("def run_app() -> None:", helper_start)
     helper = TEXT[helper_start:run_start]
-    start = helper.index('with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):')
+    start = helper.index("v23_panel = st.expander(")
     block = helper[start:]
     assert "with st.sidebar:" in helper
+    assert 'key="council_lazy_v23_platform_audit"' in block
+    assert "if v23_panel.open:" in block
+    assert "with v23_panel:" in block
     assert 'if st.button("▶️ Run full V23 platform audit", key="v23_platform_audit_actionbar", use_container_width=True):' in block
     assert "v23_full_audit_print_disabled_156" in block
     assert "v23_full_audit_download_151_3" in block
