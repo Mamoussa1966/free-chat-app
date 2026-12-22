@@ -8136,13 +8136,13 @@ def _render_operational_evidence_cockpit(
             key="council_lazy_operational_evidence",
         )
         if evidence_expander.open:
-report = build_operational_evidence_cockpit(
-    runtime_commit,
-    runtime_commit_proven,
-    runtime_attestation,
-    release_identity,
-)
-with evidence_expander:
+            report = build_operational_evidence_cockpit(
+                runtime_commit,
+                runtime_commit_proven,
+                runtime_attestation,
+                release_identity,
+            )
+            with evidence_expander:
                 runtime_state = "MATCH" if report["runtime"]["matches_evidence_baseline"] else "NOT_BOUND"
                 ci_state = report["production_ci"]["status"]
                 cloudflare_state = report["cloudflare_account_evidence"]["classification"]
@@ -8162,13 +8162,13 @@ with evidence_expander:
                     st.json(report)
 
         runtime_expander = st.expander(
-"🛠️ معلومات الإصدار والتشغيل (متقدم)",
-expanded=False,
-on_change="rerun",
-key="council_lazy_runtime_diagnostics",
+            "🛠️ معلومات الإصدار والتشغيل (متقدم)",
+            expanded=False,
+            on_change="rerun",
+            key="council_lazy_runtime_diagnostics",
         )
         if runtime_expander.open:
-with runtime_expander:
+            with runtime_expander:
                 process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
                 process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
                 process_display = None
