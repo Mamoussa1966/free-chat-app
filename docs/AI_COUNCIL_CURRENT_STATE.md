@@ -370,3 +370,11 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - Post-merge Runtime Identity [#51159803088](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51159803088): still IN_PROGRESS at latest check. It is explicitly waiting up to 540 seconds for the live app to expose runtime identity bound to merge SHA `209acec...`. Owner-provided Runtime Identity for old SHA `245a166...` cannot attest the merge. Live runtime identity remains PENDING / NOT_VERIFIED until this run or a fresh owner-generated in-app report proves exact SHA and source bundle.
 - All above post-merge workflows checked out the merge commit `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`. Cloudflare G9 remains CLOSED; no Worker/Cloudflare source change; no secrets/hosting/Auth/RLS/data/billing change; strict $0 retained.
 - Performance acceptance remains OPEN. The local authenticated browser median on PR head was 2,425.7 ms versus prior local 1,607.4 ms; this is a warning signal across separate CI runner instances, not Production evidence. The only Production navigation before merge was 7,879.6 ms. Need Production measurement after new runtime is verified; do not claim success or rollback decision based solely on either local run.
+
+
+## Latest Issue #79 consolidation pointer — 2026-12-22
+
+- Latest production-follow-up comment: [Issue #79 comment #7966358190](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7966358190).
+- It supersedes the earlier PR #439 post-merge status note where workflows were described as queued/in progress: AI Council CI #51159803249, HOTFIX164.15 #51159803192, HOTFIX164.16 #51159803256, HOTFIX164.17 #51159803103, Mobile #51159803101 and Voice #51159803459 are now all verified SUCCESS on merge SHA `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`.
+- Runtime Identity #51159803088 remains IN_PROGRESS at latest read; production merge SHA is confirmed, but live source-bundle attestation for this SHA remains PENDING / NOT_VERIFIED.
+- Performance acceptance is OPEN. Local authenticated three-opening median on exact PR head `e62669ce...` was 2,425.7ms vs previous separate-run local median 1,607.4ms; these are CI-local, not Production data. The only Production observation before merge was one navigation at 7,879.6ms. Do not claim speed target met.
