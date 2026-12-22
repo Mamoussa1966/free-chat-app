@@ -8217,7 +8217,7 @@ def _render_operational_evidence_cockpit(
                 "try {"
                 "const candidate = window.__aiCouncilStartupTelemetry;"
                 "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v1') {"
-                "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER']);"
+                "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED']);"
                 "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
                 "browserTelemetry = {"
                 "schema: candidate.schema,"
@@ -8230,7 +8230,9 @@ def _render_operational_evidence_cockpit(
                 "app_shell_marker_status: statuses.has(candidate.app_shell_marker_status) ? candidate.app_shell_marker_status : 'NOT_OBSERVED',"
                 "app_shell_marker_observed_after_navigation_ms: safeNumber(candidate.app_shell_marker_observed_after_navigation_ms),"
                 "room_title_status: statuses.has(candidate.room_title_status) ? candidate.room_title_status : 'NOT_OBSERVED',"
-                "room_title_observed_after_navigation_ms: safeNumber(candidate.room_title_observed_after_navigation_ms)"
+                "room_title_observed_after_navigation_ms: safeNumber(candidate.room_title_observed_after_navigation_ms),"
+                "composer_visible_status: statuses.has(candidate.composer_visible_status) ? candidate.composer_visible_status : 'NOT_OBSERVED',"
+                "composer_visible_after_navigation_ms: safeNumber(candidate.composer_visible_after_navigation_ms)"
                 "};"
                 "}"
                 "} catch (_error) {}"
@@ -10350,8 +10352,8 @@ def _render_global_shell_policy() -> None:
         unsafe_allow_html=True,
     )
     # Community Cloud injects its red Hosted with Streamlit badge outside the
-    # app root. The source-controlled st.html script checks link hosts only to hide
-    # that badge, then observes navigation/paint clocks and two fixed DOM markers.
+    # app root. The source-controlled st.html script hides matching links, then
+    # records navigation/paint and visible room/composer milestones.
     # Streamlit 1.66.1 supports this trusted inline script in the app document;
     # no iframe is created. No link URL is exported, and telemetry never reads
     # form values, Auth/session state, prompts, chat content, or secrets.
@@ -10359,30 +10361,51 @@ def _render_global_shell_policy() -> None:
         """
         <script>
         (() => {
-          const hideHostedBadge = () => {
-            try {
-              const doc = window.document;
-              for (const link of doc.querySelectorAll("a[href]")) {
-                try {
-                  const target = new URL(link.href, doc.location.href);
-                  if (target.hostname === "streamlit.io" || target.hostname === "www.streamlit.io") {
-                    link.style.setProperty("display", "none", "important");
-                  }
-                } catch (_error) {}
-              }
-            } catch (_error) {}
-          };
           try {
             const host = window;
-            const doc = host.document;
+            const doc = window.document;
             const perf = host.performance;
-            hideHostedBadge();
-            if (!host.__aiCouncilHostedBadgeObserver) {
-              host.__aiCouncilHostedBadgeObserver = new host.MutationObserver(hideHostedBadge);
-              host.__aiCouncilHostedBadgeObserver.observe(doc.documentElement, {
+            const hideHostedLinksIn = (root) => {
+              if (!root || root.nodeType !== 1) return;
+              try {
+                const links = [];
+                if (root.matches("a[href]")) links.push(root);
+                for (const link of root.querySelectorAll("a[href]")) links.push(link);
+                for (const link of links) {
+                  try {
+                    const target = new URL(link.href, doc.location.href);
+                    if (target.hostname === "streamlit.io" || target.hostname === "www.streamlit.io") {
+                      link.style.setProperty("display", "none", "important");
+                    }
+                  } catch (_error) {}
+                }
+              } catch (_error) {}
+            };
+            const handleHostedBadgeMutations = (mutations) => {
+              for (const mutation of mutations) {
+                if (mutation.type === "attributes") {
+                  hideHostedLinksIn(mutation.target);
+                  continue;
+                }
+                for (const node of mutation.addedNodes) hideHostedLinksIn(node);
+              }
+            };
+            // Scan the existing document once per navigation. Later Streamlit
+            // reruns reuse this observer instead of rescanning every anchor.
+            if (host.__aiCouncilHostedBadgeObserverVersion !== "hosted-link-subtree-v2") {
+              // Replace the previous full-document observer in an already-open
+              // tab, rather than leaving the old callback active after deploy.
+              host.__aiCouncilHostedBadgeObserver?.disconnect();
+              hideHostedLinksIn(doc.documentElement);
+              const badgeObserver = new host.MutationObserver(handleHostedBadgeMutations);
+              badgeObserver.observe(doc.documentElement, {
                 childList: true,
-                subtree: true
+                subtree: true,
+                attributes: true,
+                attributeFilter: ["href"]
               });
+              host.__aiCouncilHostedBadgeObserver = badgeObserver;
+              host.__aiCouncilHostedBadgeObserverVersion = "hosted-link-subtree-v2";
             }
 
             // Preserve the first navigation's measurements across Streamlit
@@ -10392,7 +10415,12 @@ def _render_global_shell_policy() -> None:
               try {
                 host.__aiCouncilStartupTelemetryObserver?.disconnect();
                 host.__aiCouncilStartupTelemetryPaintObserver?.disconnect();
+                if (host.__aiCouncilStartupTelemetryTimeout) {
+                  host.clearTimeout(host.__aiCouncilStartupTelemetryTimeout);
+                }
               } catch (_error) {}
+              host.__aiCouncilStartupTelemetryObserver = null;
+              host.__aiCouncilStartupTelemetryTimeout = null;
 
               const finiteMs = (value) => (
                 Number.isFinite(value) && value > 0
@@ -10413,44 +10441,70 @@ def _render_global_shell_policy() -> None:
                 app_shell_marker_status: "PENDING",
                 app_shell_marker_observed_after_navigation_ms: null,
                 room_title_status: "PENDING",
-                room_title_observed_after_navigation_ms: null
+                room_title_observed_after_navigation_ms: null,
+                composer_visible_status: "PENDING",
+                composer_visible_after_navigation_ms: null
               };
               host.__aiCouncilStartupTelemetry = telemetry;
               host.__aiCouncilStartupTelemetryTimeOrigin = perf.timeOrigin;
 
               const captureVisibleMilestones = (observedStatus) => {
                 const observedAt = finiteMs(perf.now());
-                const revisionMarker = doc.getElementById("ai-council-main-room-ui-revision");
-                if (
-                  telemetry.app_shell_marker_status === "PENDING" &&
-                  revisionMarker &&
-                  String(revisionMarker.getAttribute("data-revision") || "").trim()
-                ) {
-                  telemetry.app_shell_marker_status = observedStatus;
-                  telemetry.app_shell_marker_observed_after_navigation_ms = observedAt;
+                if (telemetry.app_shell_marker_status === "PENDING") {
+                  const revisionMarker = doc.getElementById("ai-council-main-room-ui-revision");
+                  if (
+                    revisionMarker &&
+                    String(revisionMarker.getAttribute("data-revision") || "").trim()
+                  ) {
+                    telemetry.app_shell_marker_status = observedStatus;
+                    telemetry.app_shell_marker_observed_after_navigation_ms = observedAt;
+                  }
                 }
-                const roomIntro = doc.querySelector(".st-key-council-room-intro");
-                if (
-                  telemetry.room_title_status === "PENDING" &&
-                  roomIntro &&
-                  roomIntro.getClientRects().length > 0
-                ) {
-                  telemetry.room_title_status = observedStatus;
-                  telemetry.room_title_observed_after_navigation_ms = observedAt;
+                if (telemetry.room_title_status === "PENDING") {
+                  const roomIntro = doc.querySelector(".st-key-council-room-intro");
+                  if (roomIntro && roomIntro.getClientRects().length > 0) {
+                    telemetry.room_title_status = observedStatus;
+                    telemetry.room_title_observed_after_navigation_ms = observedAt;
+                  }
                 }
-                if (
+                if (telemetry.composer_visible_status === "PENDING") {
+                  const composerPanel = doc.querySelector(".st-key-council-composer-panel");
+                  const composerInputWidget = composerPanel?.querySelector("[data-testid='stTextArea']");
+                  const composerSendButton = composerPanel?.querySelector("[data-testid='stFormSubmitButton'] button");
+                  if (
+                    composerPanel &&
+                    composerPanel.getClientRects().length > 0 &&
+                    composerInputWidget &&
+                    composerInputWidget.getClientRects().length > 0 &&
+                    composerSendButton &&
+                    composerSendButton.getClientRects().length > 0
+                  ) {
+                    // Observe only widget presence/visibility. Never inspect the
+                    // user's draft, field value, labels, or conversation text.
+                    telemetry.composer_visible_status = observedStatus;
+                    telemetry.composer_visible_after_navigation_ms = observedAt;
+                  }
+                }
+                const allMilestonesCaptured = (
                   telemetry.app_shell_marker_status !== "PENDING" &&
-                  telemetry.room_title_status !== "PENDING"
-                ) {
+                  telemetry.room_title_status !== "PENDING" &&
+                  telemetry.composer_visible_status !== "PENDING"
+                );
+                if (allMilestonesCaptured) {
                   host.__aiCouncilStartupTelemetryObserver?.disconnect();
                   host.__aiCouncilStartupTelemetryObserver = null;
+                  if (host.__aiCouncilStartupTelemetryTimeout) {
+                    host.clearTimeout(host.__aiCouncilStartupTelemetryTimeout);
+                    host.__aiCouncilStartupTelemetryTimeout = null;
+                  }
                 }
               };
 
               captureVisibleMilestones("PRESENT_AT_OBSERVER_START");
               if (
                 telemetry.app_shell_marker_status === "PENDING" ||
-                telemetry.room_title_status === "PENDING"
+                telemetry.room_title_status === "PENDING" ||
+                telemetry.composer_visible_status === "PENDING"
               ) {
                 const observer = new host.MutationObserver(() => {
                   captureVisibleMilestones("OBSERVED_AFTER_OBSERVER");
@@ -10461,6 +10515,24 @@ def _render_global_shell_policy() -> None:
                   subtree: true,
                   characterData: true
                 });
+                // Bound observer lifetime on login/recovery pages where the
+                // authenticated composer is intentionally not present.
+                host.__aiCouncilStartupTelemetryTimeout = host.setTimeout(() => {
+                  if (host.__aiCouncilStartupTelemetryObserver !== observer) return;
+                  observer.disconnect();
+                  host.__aiCouncilStartupTelemetryObserver = null;
+                  for (const field of [
+                    ["app_shell_marker_status", "app_shell_marker_observed_after_navigation_ms"],
+                    ["room_title_status", "room_title_observed_after_navigation_ms"],
+                    ["composer_visible_status", "composer_visible_after_navigation_ms"]
+                  ]) {
+                    if (telemetry[field[0]] === "PENDING") {
+                      telemetry[field[0]] = "NOT_OBSERVED";
+                      telemetry[field[1]] = null;
+                    }
+                  }
+                  host.__aiCouncilStartupTelemetryTimeout = null;
+                }, 15000);
               }
 
               if (telemetry.first_contentful_paint_ms === null && host.PerformanceObserver) {
@@ -10500,7 +10572,8 @@ _STARTUP_PHASE_NAMES = frozenset({
     "saved_history_chat_hydration", "saved_history_session_merge",
     "release_identity_assertion", "provider_config_capture", "sidebar_render",
     "active_conversation_hydration", "canonical_reconciliation",
-    "room_shell_render", "first_room_shell_to_title", "normal_room_script_completion", "supabase_auth_configuration",
+    "room_shell_render", "first_room_shell_to_title", "conversation_timeline_render",
+    "participant_controls_render", "composer_server_render", "normal_room_script_completion", "supabase_auth_configuration",
     "supabase_recovery_listener", "supabase_recovery_readiness_wait",
     "supabase_github_callback_listener", "supabase_browser_session_bridge",
     "supabase_saved_session_revalidation", "supabase_turnstile_mount",
@@ -10765,13 +10838,14 @@ def run_app() -> None:
     room_shell_started = time.perf_counter()
     _render_main_room_shell()
     _startup_phase_record(st.session_state, "room_shell_render", room_shell_started)
+    room_title_started = time.perf_counter()
     with st.container(key="council-room-intro"):
         st.markdown(
             '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>',
             unsafe_allow_html=True,
         )
         st.title("غرفة المجلس")
-        _startup_phase_record(st.session_state, "first_room_shell_to_title", run_app_started_monotonic, status="RENDER_CALL_EMITTED", origin_monotonic=run_app_started_monotonic)
+        _startup_phase_record(st.session_state, "first_room_shell_to_title", room_title_started, status="RENDER_CALL_EMITTED", origin_monotonic=run_app_started_monotonic)
         st.caption("اختر أعضاء المجلس، اكتب رسالتك، ثم أرسلها إلى النماذج التي تحددها.")
     deferred_history_started = time.perf_counter()
     _startup_phase_record(
@@ -10837,8 +10911,10 @@ def run_app() -> None:
         release_identity,
     )
 
+    conversation_timeline_started = time.perf_counter()
     with st.container(key="council-history-panel"):
         _render_conversation_timeline(chat)
+    _startup_phase_record(st.session_state, "conversation_timeline_render", conversation_timeline_started)
 
     round_repair = st.session_state.get("_canonical_round_status_repair")
     if isinstance(round_repair, dict) and str(round_repair.get("conversation_id") or "") == str(chat.get("conversation_id") or ""):
@@ -10881,6 +10957,7 @@ def run_app() -> None:
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
     enable_council_chairman = False
     chairman_seat_key = ""
+    participant_controls_started = time.perf_counter()
     with st.container(key="council-participant-panel"):
         with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
             save_without_ai = bool(st.checkbox(
@@ -10974,6 +11051,7 @@ def run_app() -> None:
                 )
                 st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
             folder_files = _render_attachment_picker()
+    _startup_phase_record(st.session_state, "participant_controls_render", participant_controls_started)
 
     # The normal text composer is the primary action; optional voice capture
     # and saved response rooms are rendered after the message form.
@@ -10986,6 +11064,7 @@ def run_app() -> None:
     file_key = f"council_message_files_{st.session_state.input_nonce}"
     # Batch text, files, and the submit event in one request. This avoids
     # mobile races between a textarea update and a separate button click.
+    composer_server_started = time.perf_counter()
     with st.container(key="council-composer-panel"):
         with st.form(
             key=f"council_message_form_{st.session_state.input_nonce}",
@@ -11032,6 +11111,7 @@ def run_app() -> None:
             )
             if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
                 st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+    _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
 
     # Render voice capture and saved council response rooms only after the
     # primary composer. This keeps the textarea and Send action ahead of the
